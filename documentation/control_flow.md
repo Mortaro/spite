@@ -1,6 +1,6 @@
 # Control flow
 
-```gdscript
+```gdscript piece
 if condition { } else if other_condition { } else { }
 while condition { }
 switch enemy {
@@ -93,7 +93,7 @@ func show(value: Mixed?) {
 
 Whatever the left side of an `and` has checked is known on its right, in every condition, however long it is:
 
-```gdscript
+```gdscript piece
 if stall and stall.animal and stall.animal.class == Dog {
     console.print(stall.animal.name)
 }
@@ -165,7 +165,7 @@ place tags may be nested.
 
 Two `if`s with nothing between them are one condition, and the compiler asks for that:
 
-```gdscript
+```gdscript piece
 func stamp_of(path: Path): String {
     var file = File(path)
     var modified = file.last_written()

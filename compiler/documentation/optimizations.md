@@ -22,7 +22,7 @@ caller before the call and let go after it, so the call cannot free it under the
 **What a program can observe:** nothing but time. `drop()` runs at the same moment as before, since the count a
 call made was never the last one.
 
-```gdscript
+```gdscript piece
 func Naive() {
     var rows = List<Integer>()
     rows.append(3)
@@ -57,7 +57,7 @@ Then the caller counts the argument for the call. A path through a back referenc
 
 **What a program can observe:** nothing but time.
 
-```gdscript
+```gdscript piece
 var readings = List<Integer>()
 var settings = Settings()
 
@@ -104,7 +104,7 @@ storage moves the slot the name points into.
 
 **What a program can observe:** nothing but time.
 
-```gdscript
+```gdscript piece
 func contains(value: $element_type): Boolean {
     var index = 0
     while index < _length {
@@ -153,7 +153,7 @@ slot.
 
 **What a program can observe:** nothing but time.
 
-```gdscript
+```gdscript piece
 var held = names[at]
 crash held
 names[at] = held
@@ -230,7 +230,7 @@ func Holder(start: Integer) {
 `Holder(start)` makes neither the default list nor the default text. Three million holders went from 3.1 s to
 1.5 s.
 
-```gdscript
+```gdscript piece
 var state = State()
 var writing = Writing(state)
 var reading = Reading(state)
@@ -338,7 +338,7 @@ leaves out nothing but that work.
 
 ## A default handed another left-out default runs on it
 
-```gdscript
+```gdscript piece
 var no_functions = List<HighFunction>()
 var facts = Facts(no_functions)
 
@@ -363,7 +363,7 @@ that reads what stays, so a making that could change it stays as well.
 
 ## A default only left-out defaults read is never made
 
-```gdscript
+```gdscript piece
 var no_program = Model.ProgramModel()
 var no_resolver = Resolver(no_program)
 var context = Context(no_program, no_resolver)
@@ -399,7 +399,7 @@ crash or holds a `drop()` is not quiet, so it stays and runs in order; a singlet
 
 ## A default replaced right after its making is never made
 
-```gdscript
+```gdscript piece
 func built(): Panel {
     var panel = Panel()
     panel.title = "outer"
@@ -493,7 +493,7 @@ for that call, which remembers every object copied, unless [the proof](proofs.md
 shows nothing its copy reaches can be reached twice; such a class's copy is a plain sequence of copies and stores,
 with no table, no lookup and nothing remembered.
 
-```gdscript
+```gdscript piece
 var id = 0
 var customer = Customer("", 0)
 var lines = List<Line>()
@@ -541,7 +541,7 @@ reaches.
 **What a program can observe:** fewer allocations under `--debug-memory`, and the time: every value read through
 the copy is the original's, which nothing changes while the copy lives.
 
-```gdscript
+```gdscript piece
 var sum = 0
 var round = 0
 while round < 4 {
@@ -578,7 +578,7 @@ range for each operand (the proof `proofs/ranges`), the rule of
   `counter < bound`. So a `Long` total of `Integer` terms over a list's items keeps no check, since the count is an
   `Integer`.
 
-```gdscript
+```gdscript piece
 func total(values: List<Integer>): Long {
     var sum: Long = 0
     var index = 0
@@ -607,7 +607,7 @@ An attribute that no built function writes outside its default, whose default co
 ([proofs.md](proofs.md#an-attribute-nothing-writes-is-read-as-its-default)). A bound given a name proves arithmetic
 as the literal does:
 
-```gdscript
+```gdscript piece
 var _hundred = 100
 var _thousand = 1000
 
@@ -641,7 +641,7 @@ never overflow.
 It does not follow a register written from itself (a loop's counter, `total = total + item`), nor bounds wider than
 2^31 on either operand of what it unchecks, and it never unchecks a division.
 
-```gdscript
+```gdscript piece
 func score(value: Integer): Integer {
     return value * 2 + bonus
 }
@@ -661,7 +661,7 @@ unsigned comparison is answered only when neither side can be negative. A regist
 counter) has no bounds here, so its tests stay; [a bound a signed test already
 proved](#a-bound-a-signed-test-already-proved-is-not-tested-again) covers a loop's counter.
 
-```gdscript
+```gdscript piece
 func digit_of(alphabet: String, group: Integer, shift: Integer): Integer {
     var value = group.shifted_right(shift).bits_and(63)
     return alphabet.byte_at(value)
@@ -684,7 +684,7 @@ list changed, one load of the item (two for a union that holds numbers, whose se
 item that is counted the count the call's answer would have taken. In a loop whose own test proves the index, the
 comparison goes too, and nothing is tested. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
 
-```gdscript
+```gdscript piece
 func rises(values: List<Integer>, threshold: Integer): Integer {
     var count = 0
     var index = 1
@@ -723,7 +723,7 @@ counted until the join is written when a later piece calls a function, since tha
 (`"{name} then {rename()}"`). A chain of pairs would make a whole new text at every piece and copy
 everything joined so far into it.
 
-```gdscript
+```gdscript piece
 func greeting(first: String, second: String): String {
     return "{first} meets {second} at the gate."
 }
@@ -745,7 +745,7 @@ join, and the time.
 digits (and the `-`) before the text is made, so they are part of its one room, and then writes them from the
 last, so no text is made for the number.
 
-```gdscript
+```gdscript piece
 func label(index: Integer, round: Integer): String {
     return "line {index} of {round};"
 }
@@ -771,7 +771,7 @@ the copy are `String._ready_to_grow$made`, which the high pass `high_optimizatio
 pass runs in every build, after the constant texts are settled, so every proof before it reads the plain assignment.
 A template that opens with a hole [starts from an empty text](architecture.md#a-join-is-read-from-its-shape); the pass looks past it.
 
-```gdscript
+```gdscript piece
 func words(count: Integer): String {
     var text = ""
     var index = 0
@@ -798,7 +798,7 @@ itself too, so a short buffer is one allocation and not two ([an empty or a larg
 none](#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes)). When the bytes outgrow the room, they move to storage
 of their own, and the room inside is not used again.
 
-```gdscript
+```gdscript piece
 func labels(count: Integer): List<String> {
     var made = List<String>()
     var index = 0
@@ -827,7 +827,7 @@ A text whose length is known where it is made is made with room for its bytes an
 bytes, and no more: a name of 7 letters is a block of 72 bytes with its tag, where room for 47 letters made every
 short text one of 112. Programs hold many short texts for long (names, keys, words of a file), so this is most of what a text costs.
 
-```gdscript
+```gdscript piece
 func initials(names: List<String>): List<String> {
     var made = List<String>()
     var index = 0
@@ -869,14 +869,14 @@ one is made on the heap as before. The text marks itself as living in the frame 
 in one block holds 1), its count is kept as on the heap, and the release that brings it to 0 lets go of bytes that
 outgrew the room and, seeing the mark, leaves the room alone.
 
-```gdscript
+```gdscript piece
 func tagged(count: Integer): Integer {
     var total = 0
     var index = 0
     while index < count {
         var digit = index % 10
         var text = "id{digit}"
-        total = total + text.length()
+        total = total + text.length
         index = index + 1
     }
     return total
@@ -910,7 +910,7 @@ too, is the next step (mortaro/spite#394).
 go, the text needs no block of its own, but the function can't put it into its own frame, which is gone when it returns. So
 the caller lends it a room:
 
-```gdscript
+```gdscript piece
 func label(number: Integer): String {
     return "id{number}"
 }
@@ -952,7 +952,7 @@ block; a longer one is made on the heap and freed after the call, as before. Whe
 call runs, so the compiler writes both, as for [a short text in the
 frame](#a-short-text-that-never-leaves-its-function-lives-in-the-frame).
 
-```gdscript
+```gdscript piece
 func length_of(text: String): Long {
     var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
     call.arguments["text"] = text
@@ -976,7 +976,7 @@ executable's data, laid out as a text made in one block (its `String`, its `Buff
 pointers between them filled in when the executable is written) and with counts that never reach zero. Evaluating
 it is its address: no allocation, no copy, nothing let go. Equal literals share one text.
 
-```gdscript
+```gdscript piece
 func tally(words: List<String>): Integer {
     var found = 0
     var index = 0
@@ -1060,7 +1060,7 @@ addresses. Nothing is turned back into text: the number is the address of the te
 `length`, slicing and every call that takes any `String` read the literal as before. A dictionary whose keys are
 all such texts hashes them by their address too ([below](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses)).
 
-```gdscript
+```gdscript piece
 var _sites = List<String>()
 var _counts = List<Integer>()
 
@@ -1119,7 +1119,7 @@ the class hashes a key by its address (one multiply by the dictionary's own mult
 slot's tag) and compares two keys by their addresses: in that class's `_tag_of` the call of `_text_hash` and in its
 `_same_key` the call of `_same_text` are lowered to those instead. The library is unchanged.
 
-```gdscript
+```gdscript piece
 var counts = Dictionary<String, Integer>()
 
 func noted(kind: String) {
@@ -1160,7 +1160,7 @@ searched, the compiler calls `String._holds_piece(separator, piece)`, which it w
 does and compares the piece where it lies, so no list and no text is made. An empty separator, whose pieces are the
 characters, still splits.
 
-```gdscript
+```gdscript piece
 func names_any(key: String, registers: List<Integer>): Boolean {
     var words = key.split(" ")
     var index = 0
@@ -1200,7 +1200,7 @@ Each walks the other text from a start with `_pieces_end_at_tw`, which compares 
 each `Integer` or `Long` hole digit by digit (`_whole_ends_at`, the digits its text has, with the `-`), so
 no text is made.
 
-```gdscript
+```gdscript piece
 func names_any(key: String, registers: List<Integer>): Boolean {
     var words = key.split(" ")
     var index = 0
@@ -1238,7 +1238,7 @@ the ones the made text gave.
 
 The library copies a run of bytes the plain way, one byte read and written per pass of a loop (D1735):
 
-```gdscript
+```gdscript piece
 var index = 0
 while index < wanted {
     var copied = other._read_byte_at(start + index)
@@ -1257,14 +1257,16 @@ where the buffers, the starts and the end are names the loop does not assign. `S
 `read_buffer_at` and `read_string_at` are each one copy per run instead of a call per byte. `equals`, `starts_with`, `ends_with`,
 `contains`, `index_of`, `split` and `replace` compare eight bytes at a time (one 64-bit load from each side), and
 look for a match only where the first byte matches. `last_index_of` searches from the end, so it stops at the
-place it answers (`tests/a_texts_last_place_is_searched_from_its_end`). A number's text counts its digits, makes room once
+place it answers (`tests/a_texts_last_place_is_searched_from_its_end`). A text compared with itself, or with a copy
+that shares its bytes, is equal without reading them: `equals` and a dictionary's look at a key first ask whether both
+read the same `Buffer` (`tests/the_same_text_equals_itself_at_once`). A number's text counts its digits, makes room once
 and writes them from the last, into the text it answers.
 
-```gdscript
+```gdscript piece
 func shout(line: String): String {
     var words = line.split(" ")
     var joined = words.join("! ")
-    return joined.upper_case()
+    return joined.upper_case
 }
 ```
 
@@ -1277,7 +1279,7 @@ compiler writes a read at 0 of the number's own type from that room as the numbe
 so `"{index}"`, `index.absolute` and the rest of the numbers' functions cost no allocation. A read of
 another type or offset (a number's bytes) still makes the room, and lets it go once read.
 
-```gdscript
+```gdscript piece
 func digits(count: Integer): String {
     return count
 }
@@ -1296,7 +1298,7 @@ for a local, a parameter and an answer nobody keeps: the release carries the cla
 calls that class's free function. A value two types were noted for is searched as before.
 A `Spite` class (`Spite.Function`, which holds a function value of another class) is let go through `_release`.
 
-```gdscript
+```gdscript piece
 func Lists() {
     var names = List<String>()
     names.append("ada")
@@ -1378,7 +1380,7 @@ constants, its retains and releases are left out; so is the retain of a name a b
 (`name = "right"` in one branch of an `if`), though the name is let go of as before where the paths join. In a program with threads those were locked updates of count
 words every thread shares, so they also stop bouncing a cache line between the cores.
 
-```gdscript
+```gdscript piece
 func holds_a_word(key: String, register: Integer): Boolean {
     var words = key.split(" ")
     return words.contains("r{register}")
@@ -1443,7 +1445,7 @@ object's own first, then what it holds in order, each with everything it alone h
 buffer let go before the last link, and the memory of the object given back before it, when its count is already zero
 and a back reference to it reads `null`.
 
-```gdscript
+```gdscript piece
 var next: Link? = null
 var label: String
 
@@ -1476,7 +1478,7 @@ link that does not.
 
 **What a program can observe:** nothing but the stack it needs.
 
-```gdscript
+```gdscript piece
 var next: Step? = null
 var note = Note()
 ```
@@ -1527,7 +1529,7 @@ a pending list, a function value found on that list puts the object on it too (`
 of starting a second list inside the first. A chain of a million `Link`s, each holding `reach` of the one before, is let go
 in the stack of one free (`tests/free_a_long_chain_of_function_values`); it overflowed the stack before.
 
-```gdscript
+```gdscript piece
 var held: Function<Integer>?
 
 func Link(given: Function<Integer>?) {
@@ -1771,7 +1773,7 @@ too. Whether threads can enter is asked once, before anything is lowered
 ([Whether threads can enter is asked before lowering](#whether-threads-can-enter-is-asked-before-lowering)), and the
 generator and the passes that write counts (`released_in_place`, the free functions) read that answer.
 
-```gdscript
+```gdscript piece
 func Counts() {
     var names = List<String>()
     names.append("ada")
@@ -1811,7 +1813,7 @@ touches the program's `Point`s. The proof [no other thread counts a class](proof
 finds every class whose objects code on another thread can count, and every count of an object of any other class
 is plain arithmetic, in the whole program, while the classes another thread counts keep their atomic counts.
 
-```gdscript
+```gdscript piece
 func PlainCounts() {
     var summer = Summer(1000000)
     var sum = summer.total()
@@ -1874,7 +1876,7 @@ in the program. A class whose every object the passes handle was made by the pas
 object one pass made is seen by no other band, and by the rest of the program only once the bands are joined, so
 two threads never count it at once.
 
-```gdscript
+```gdscript piece
 func transformed(): Shape {
     var tallies = List<Tally>()
     var round = 0
@@ -1913,7 +1915,7 @@ or let go is settled. A count in a function no band and no overlapped call can r
 plain arithmetic, whatever its class, even a class the bands count too, a union, a shape or a function value's
 captured object.
 
-```gdscript
+```gdscript piece
 func gathered(shapes: List<Shape>): Integer {
     var even = List<Shape>()
     var index = 0
@@ -2063,7 +2065,7 @@ system heap; a `--debug-memory` build calls its routines for every allocation an
 its whole chunk is free ([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
 fault of the compiler that reads freed memory shows at once instead of by luck.
 
-```gdscript
+```gdscript piece
 var count = 0
 
 func Points() {
@@ -2078,6 +2080,33 @@ func Points() {
 
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
+
+## Blocks freed out of their stretch wait, grouped by chunk
+
+A free list hands out the block freed last. After a program let go of many objects in a mixed order, the list jumps
+over every chunk the thread holds, and whatever is made next lies just as scattered: a chain of 1,000,000 small
+objects made from such blocks took 2,400 ms for 20 walks against 60 ms in fresh memory (mortaro/spite#1533, D5614). The
+order inside one chunk doesn't matter: the same chain made from blocks mixed only inside each 64 KiB chunk, one chunk
+after another, took 40 to 80 ms. So each size class now keeps two lists and the chunk it hands out from:
+
+- **Its stretch** is the chunk of the blocks it hands out now: the one it carves from, or the first of a group.
+- **A free in its stretch** goes on the class's list as before, so a program that lets go of an object and makes the next
+  one of its size gets the same block back.
+- **A free out of its stretch** takes the shared routine and waits on the class's second list. Three frees of one chunk in a
+  row, as when a structure is let go of from its end, make that chunk the stretch, and so does a free into an empty list.
+  In a mixed order that is rare, so the list doesn't fill with scattered blocks again.
+- **When the list runs dry**, the waiting blocks are grouped by chunk in one walk, each into a bucket in its chunk's
+  first word (zero between sweeps), the buckets joined one after another, and the list goes on from the first group.
+  No chunk is carved while blocks wait, and a sweep groups every class's waiting blocks into its list before it counts.
+
+An allocation in place is the same as before. A free in place compares the block's chunk with its class's stretch
+first (four instructions); a block out of it takes the routine.
+
+**When it does not apply:** blocks above 1016 bytes; a `--debug-memory` build, whose routines take every block from the
+system heap.
+
+**What a user can observe:** only the time: objects made one after another lie near each other, also in memory freed
+before.
 
 ## A thread keeps the large blocks it lets go of
 
@@ -2354,7 +2383,7 @@ such operations, is worked out while compiling and written as its answer. A loca
 where it is read, until something assigns it again (the ranges of
 [Arithmetic a range proves is not checked](#arithmetic-a-range-proves-is-not-checked)).
 
-```gdscript
+```gdscript piece
 func area(): Integer {
     var width = 12
     var height = width * 3
@@ -2537,12 +2566,12 @@ The class's defaults and every constructor's leading copy of them leave out the 
 It applies to the library's classes and to attributes read only from functions the program never reaches: the
 program's own attributes must be read somewhere, or the compiler refuses them as never read.
 
-```gdscript
+```gdscript piece
 var console = Console()
 
 func Inventory() {
     var name = "sword"
-    console.print(name.length())
+    console.print(name.length)
 }
 ```
 
@@ -2582,7 +2611,7 @@ every read. A table rebuilt where read is built at each read: a function that re
 builds it on every call. A list of constants isn't built at all: [it is made
 once](#a-list-of-constants-nothing-changes-is-made-once).
 
-```gdscript
+```gdscript piece
 var name = "slime"
 var health = 100
 var attack = 9
@@ -2605,7 +2634,7 @@ list is written once into the executable's data: the list, its room and the item
 the pointers between them filled in when the executable is written and with counts that never reach zero. Reading the
 attribute is the list's address. No object has a slot for it, and no code fills it, at the start of the program either.
 
-```gdscript
+```gdscript piece
 var _commands = ["CALL", "CD", "CLS", "COPY", "DEL", "DIR", "ECHO"]
 
 func is_a_command(name: String): Boolean {
@@ -2670,7 +2699,7 @@ numbers](#an-enum-of-few-numbers-takes-one-byte)), each at its natural alignment
 whose layout the generated code knows by offset keeps its declared layout: `Buffer`, `ForeignCallback`, the
 number classes and the compiler's own `Spite.` classes.
 
-```gdscript
+```gdscript piece
 var alive = true
 var health = 100
 var flying = false
@@ -2725,7 +2754,7 @@ It does not apply to a member some class of the union answers with a function, t
 reference, or when the classes cannot agree on a free offset because another union already placed the member
 elsewhere in one of them: that member is read by testing the class, as before.
 
-```gdscript
+```gdscript piece
 union Combatant {
     Player
     Monster
@@ -2774,9 +2803,9 @@ objects in that order; a loop over that list that calls a function through the l
 written as one direct call per item, to the function of the class the item is, with no test of its class and no
 loop. This is how each stage of the compiler runs its passes: its setup registers them, and its `run` calls them.
 
-```gdscript
+```gdscript piece
 type Step {
-    applied: Spite.Function<Integer, Integer>
+    applied: Function<Integer, Integer>
 }
 
 var steps = List<Step>()
@@ -2880,10 +2909,10 @@ it as a constant (the class's name, whether it is a singleton, an enum, a list o
 it there instead: a call of a function that only answers such an attribute, on a class object it knows, is that
 constant.
 
-```gdscript
+```gdscript piece
 func describe(monster: Monster) {
     var alone = Monster.is_singleton
-    var described: Spite.Class = Monster
+    var described: Class = Monster
     var its = monster.class
     console.print(alone, described.name, described.is_enum, its.name_with_outer_classes)
 }
@@ -2919,7 +2948,7 @@ what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-i
 the lists of a declaration's `.reads` and `.writes` (`Context.reach_fillers`) are called by fills alone, so the
 classes they name count only when such a fill is reached.
 
-```gdscript
+```gdscript piece
 enum Part {
     'wing'
 }
@@ -2947,7 +2976,7 @@ fill runs inside another and the start-up keeps no list of fills still to run
 collections of the reflection fields nothing reads, nor the class objects only those named
 ([proofs.md](proofs.md#a-fill-makes-nothing-but-its-objects)).
 
-```gdscript
+```gdscript piece
 enum Part {
     'wing'
 }
@@ -2982,7 +3011,7 @@ statement and carries what that statement is handed: a place in the texts of the
 the function that reads another class object. Statements that differ only in those share one function, made once for the
 program, and one loop, `_filled_from_a_table`, walks the rows.
 
-```gdscript
+```gdscript piece
 var console = Console()
 
 func Ledger() {
@@ -3013,7 +3042,7 @@ branches of an `if` on one are built and checked. Once the proof `compile_time_f
 pass `high_optimization_passes/answered_facts` replaces each such `if` (its condition the answer or its `not`) by the
 branch the answer takes, and drops the other, before the functions nothing reaches are removed:
 
-```gdscript
+```gdscript piece
 if Mixer.function_waits("blend") {
     started_slowly()
 } else {
@@ -3091,7 +3120,7 @@ with no test, and a check of a local every `var` and assignment of which in its 
 parameter) is a late answer: the high pass `high_optimization_passes/answered_facts` keeps only the branch it takes
 (`fitted_narrowings.spite` finds the locals), so the check, its report and its cold path are not in the executable:
 
-```gdscript
+```gdscript piece
 var masked = value.bits_and(15)
 var maybe: Tiny? = masked
 crash maybe
@@ -3203,7 +3232,7 @@ A call in a `crash` condition is run once, into a hidden local the check and the
 ([failure.md](../../documentation/failure.md#what-a-crash-reports)). The hidden locals and the check are built as a
 block of their own, so the answer is let go as soon as the check passes, not when the function ends:
 
-```gdscript
+```gdscript piece
 func check(seed: Integer) {
     crash probe(seed).value > 0
     console.print("after the check")
@@ -3231,7 +3260,7 @@ site, tab separated). A `fallback` of several parts joined by `and` is a site pe
 part that failed. The crash line carries its site's id (`, site 1a2b3c4d`), so `grep` finds it in the map. The executable keeps only what the report
 prints as the program halts: the place and each value with its name.
 
-```gdscript
+```gdscript piece
 func half_of(value: Integer): Integer {
     crash value >= 0
     return value / 2
@@ -3291,7 +3320,7 @@ written in (each copied instruction keeps its owner); a native fault in inlined 
 function's place, because each copied block carries that place and the place table gets an entry where the code
 changes place. The executable holds the callee's body once per call site, and the callee itself too.
 
-```gdscript
+```gdscript piece
 func Lists() {
     var marks = List<Integer>()
     marks.append(0)
@@ -3365,7 +3394,7 @@ calls the new code at its next pass ([hot_reload.md](hot_reload.md#the-parts)).
 
 What a moron can observe: nothing in the output. The executable holds the callee once per call site.
 
-```gdscript
+```gdscript piece
 func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
     var total = 0.0
     var step = 0
@@ -3442,7 +3471,7 @@ It applies when the object is made in this function, held in a register written 
 class word is written once, in the block that makes it, before anything else reads the object. A class number read
 from an object passed in, read from memory, or of an object made in a loop's other branch is read at run time.
 
-```gdscript
+```gdscript piece
 func measure_all(steps: Integer): Double {
     var total: Double = 0.0
     var crate = Crate(1.0, 2.0, 3.0)
@@ -3478,7 +3507,7 @@ apply to a function that waits, or takes or answers a decimal in a register (one
 
 What a moron can observe: nothing; the function value still describes its arguments when asked.
 
-```gdscript
+```gdscript piece
 func apply_all(scorer: Scorer, count: Integer): Long {
     var applied: Long = 0
     var index = 0
@@ -3573,7 +3602,7 @@ rounds (`Intrinsics.typed_access`), the spec programs at most 70 (`function_valu
 What a moron can observe: only time and memory. An object in registers or in the frame is never allocated, so
 `--debug-memory` counts fewer allocations and frees; its `drop`-less class has nothing else to run.
 
-```gdscript
+```gdscript piece
 func simulate(steps: Integer): Offset {
     var position = Offset(0.0, 0.0, 0.0)
     var velocity = Offset(1.0, 0.5, 0.25)
@@ -3671,7 +3700,7 @@ that keeps it.
 
 **What a program can observe:** fewer allocations under `--debug-memory`, and the time.
 
-```gdscript
+```gdscript piece
 func largest(...values: List<Integer>): Integer {
     var biggest = 0
     var index = 0
@@ -3725,7 +3754,7 @@ rest in `high_intermediary_representation/building/room_forms.spite`:
 The functions are placed at the attribute they serve, so a crash inside one names that line, and they are
 [tested in place](#a-call-that-returns-at-once-on-a-test-is-tested-in-place) and inlined like the library's own.
 
-```gdscript
+```gdscript piece
 func squares(count: Integer): List<Integer> {
     var made = List<Integer>()
     var index = 0
@@ -3755,7 +3784,7 @@ own in the heap. Checked by: tests/a_buffer_grows_past_one_gibibyte, tests/a_buf
 A loop that counts up says before it starts how often it runs, so a `Buffer` or a `List` it adds to on every pass gets
 its room once, before the loop, instead of growing by doubling on the way (D5427, mortaro/spite#85).
 
-```gdscript
+```gdscript piece
 func filled(size: Integer): Buffer {
     var bytes = Buffer()
     var index = 0
@@ -3946,7 +3975,7 @@ slot, then the count grows by one), when neither the constructor nor the default
 change which list the receiver is; any other object appended is made, copied into its slot and let go of, so
 `--debug-memory` counts it. The list's storage is larger by the objects it now holds.
 
-```gdscript
+```gdscript piece
 func sum_points(): Long {
     var total: Long = 0
     var position = 0
@@ -4001,7 +4030,7 @@ one array per attribute).
 
 **What a program can observe:** only time and memory.
 
-```gdscript
+```gdscript piece
 func sum_points(): Long {
     var total: Long = 0
     var position = 0
@@ -4082,7 +4111,7 @@ it.
 **What a program can observe:** only time and memory: the index is a `Dictionary` the list holds and lets go with
 it, made once the searches have paid for it, and `--debug-memory` counts it.
 
-```gdscript
+```gdscript piece
 func mark(slot: String) {
     var entry = "{current_key}|{slot}"
     if not written.contains(entry) {
@@ -4111,7 +4140,7 @@ three million times and checks it takes no longer than the same search of a list
 A loop that walks such a list from its first item and answers the place of the first item equal to a name is the
 list's `index_of`:
 
-```gdscript
+```gdscript piece
 func flowing_index(key: String): Integer {
     var index = 0
     while index < flowing_keys.count {
@@ -4136,10 +4165,11 @@ A `List` the program only appends to, takes from the front, counts and peeks at 
 in a slot of its own, so `remove_first` takes the same time however long the list is. A queue drained in a loop is
 the plain form, and it costs what walking the list by an index would:
 
-```gdscript
+```gdscript piece
 func drained(): Integer {
     var waiting = List<Job>()
-    waiting.append(Job(1))
+    var first = Job(1)
+    waiting.append(first)
     var total = 0
     while not waiting.is_empty() {
         var next = waiting.remove_first()
@@ -4227,7 +4257,7 @@ A `List` the program appends to and takes its smallest item from, by a plain sca
 kept as a binary heap: the take reads the item at the root and moves at most a branch of the heap, instead of
 walking every item and then moving every item behind it. The open list of a pathfinding search is the plain form:
 
-```gdscript
+```gdscript piece
 func cheapest(open: List<Step>): Step {
     var chosen = 0
     var index = 1
@@ -4313,7 +4343,7 @@ A `Dictionary` from a key to a number, whose smallest entry the program takes by
 as a binary heap in the same way. An open set of a pathfinding search that improves a node's cost by writing it
 again is the plain form:
 
-```gdscript
+```gdscript piece
 func cheapest(): Integer {
     var nodes = open.keys()
     var best = nodes[0]
@@ -4418,7 +4448,7 @@ list makes nothing else unknown. The other rooms a function takes stay unknown t
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
 the program with the same report.
 
-```gdscript
+```gdscript piece
 func largest_remainder(round: Integer): Integer {
     var remainders = [round % 10, round % 7, round % 13, round % 3]
     var weights = [4, 3, 2, 1]
@@ -4439,7 +4469,7 @@ func largest_remainder(round: Integer): Integer {
 Both lists live in the frame: four stores each, a count of 4 and loads at fixed offsets
 (`a_local_list_of_known_size_lives_in_the_frame`: 695 ms before, 98 ms after).
 
-```gdscript
+```gdscript piece
 func sum_from(numbers: List<Integer>, at: Integer): Integer {
     fallback at < numbers.count
     return numbers[at] + sum_from(numbers, at + 1)
@@ -4459,7 +4489,7 @@ each item as a parameter and calls each walker with each item, in order. No list
 and the callee, `each` and `append` go when nothing else calls them
 ([proofs.md](proofs.md#a-list-its-callee-only-walks-is-never-made)).
 
-```gdscript
+```gdscript piece
 func show(face: Face) {
     var shown = [face]
     skeleton.add_all(shown)
@@ -4506,12 +4536,12 @@ for each member it ranges over. `$type.values`, where the generic is bound to an
 values. Nothing of a walk is left at run time: no reflection object is made, no list of classes or values is
 kept, and a walker nobody walks is not compiled.
 
-```gdscript
+```gdscript piece
 func Schedule() {
     System.nested_classes.each(add_system)
 }
 
-func add_system(system: Spite.Class) {
+func add_system(system: Class) {
     var runner = Runner<system>()
     runners.append(runner)
 }
@@ -4567,7 +4597,7 @@ operands (`0.5.cosine()`) is such a call, Spite code like any other, and so is e
 instruction left with known operands: a decimal operation, a conversion, a read of a text's bytes or of an object
 made in the same block.
 
-```gdscript
+```gdscript piece
 func label(count: Integer): String {
     var plural = "cactus".plural
     return "{count} {plural}"
@@ -4658,7 +4688,7 @@ start knows nothing new. So a list filled before a loop is still known inside it
 can write it, and every instruction left with known operands becomes its answer: a read from a known object is
 the number it holds, a test on known values is a jump, and a call on known values is run as before.
 
-```gdscript
+```gdscript piece
 var steps = List<Step>()
 
 func Checkout() {
@@ -4755,7 +4785,7 @@ loop's exits from known values, so a loop whose end only the run knows stops bei
 loop that ends early on a value only the run knows (`while all and index < headers.count`) is still unrolled:
 each copy keeps that test.
 
-```gdscript
+```gdscript piece
 func match_into(entity: Integer, found: List<Integer>): Boolean {
     var index = 0
     var all = true
@@ -4789,7 +4819,7 @@ argument let the evaluation make a call direct, decide a test or read a known va
 in a program, each of a function of at most 4 000 instructions, and a chain of copies ends where it would copy a
 function it already copied on its way (#601).
 
-```gdscript
+```gdscript piece
 func turn_all(points: List<Point>) {
     var round = 0
     while round < 200 {
@@ -4837,7 +4867,7 @@ attributes from parameters), nothing else in the program writes it, and it holds
    carries the marks to the low call; if any function the pass followed a parameter of is reached in a way it did
    not see (a function address, a call from code the compiler wrote), nothing is split.
 
-```gdscript
+```gdscript piece
 func measure(values: List<Integer>, plain: Meter, squared: Meter) {
     var index = 0
     while index < values.count {
@@ -5603,7 +5633,7 @@ can. A build that inspects the running program (`--development`, `--hot-reload`,
 
 ## A call that does nothing is left out
 
-```gdscript
+```gdscript piece
 func grant_everything(level: Integer) {
     fallback build.server
     var vault = SecretVault()
@@ -5725,7 +5755,7 @@ to (`--development`, `--hot-reload`, `--repl`).
 
 ## A change is made only for an observer someone subscribed to
 
-```gdscript
+```gdscript piece
 func append(value: $element_type) {
     var change = ListChange<$element_type>('appended', _length, value)
     _write_value(_length, value)
@@ -5749,10 +5779,10 @@ build has no need of it: there an observer class nothing subscribes to is never 
 
 ## A list makes its observer at its first subscription
 
-```gdscript
+```gdscript piece
 var _observer = Observer<ListChange<$element_type>>()
 
-func subscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
+func subscribe(function: Function<ListChange<$element_type>, Nothing>) {
     _observer.subscribe(function)
 }
 ```
@@ -5843,7 +5873,7 @@ reloaded.
 
 ## A function value is compared only with the functions that reach the comparison
 
-```gdscript
+```gdscript piece
 func Room() {
     var lobby = Lobby("hall")
     var field = Field(lobby.typed)
@@ -5884,9 +5914,9 @@ A number class reads its value through the bytes of its room (`Float.get_this()`
 `_buffer._read_float_at(0)`), and the room of a number is made only when its bytes are needed. A read of the room
 at offset 0, of the number's own width and sign, is the number itself: no `Buffer` is made, written and read back.
 
-```gdscript
+```gdscript piece
 func half_of(value: Float): Float {
-    return value.divide(2.0)
+    return value / 2.0
 }
 ```
 
@@ -5960,7 +5990,7 @@ enter, and in a function that waits.
 **What a program can observe:** nothing but time. `drop()` runs at the same moment, since the count removed was
 never the one that reached zero.
 
-```gdscript
+```gdscript piece
 func ticks(positions: List<Position>, velocities: List<Velocity>) {
     var index = 0
     while index < positions.count {
@@ -5984,7 +6014,7 @@ side; true on the true side when the condition is a comparison). The block jumpe
 copies and comparisons that nothing outside it reads, and release a register that is known to be null there. A register
 written once in the whole function, by a constant, is known in every block, wherever that constant stands.
 
-```gdscript
+```gdscript piece
 crash velocities[index]
 ```
 
@@ -6071,7 +6101,7 @@ so more of them stay in registers.
 
 How the live registers are found is [below](#each-register-is-followed-on-its-own).
 
-```gdscript
+```gdscript piece
 func ended(steps: Integer): Offset {
     var position = Offset(0.0, 0.0, 0.0)
     var velocity = Offset(1.0, 0.5, 0.25)
@@ -6180,7 +6210,7 @@ into it) has already read or stored, only the loads of that same attribute and t
 what was read from or stored into every other attribute stays known. A call, an allocation, a free, a copy of bytes
 or a store that carries no attribute still forgets every load.
 
-```gdscript
+```gdscript piece
 func step() {
     velocity_y = velocity_y - 9.8 * 0.016
     position_x = position_x + velocity_x * 0.016
@@ -6202,7 +6232,7 @@ the storage is, and a loop that writes a buffer reads these three once, before i
 (`index <= filled_bytes - 1`) is then proven by the loop's own condition, as it is for a loop that reads
 ([an index below a count](proofs.md#an-index-below-a-count-is-at-most-one-less)).
 
-```gdscript
+```gdscript piece
 func fill(bytes: Buffer) {
     var size = bytes.filled_bytes
     var index = 0
@@ -6265,7 +6295,7 @@ at offsets that do not overlap, keeps the places it writes in registers even whe
 reached through a shape, `counting.total`), when each such place is reached on every pass and the program has no
 threads.
 
-```gdscript
+```gdscript piece
 func advance() {
     var step = 0
     while step < 1000 {
@@ -6283,7 +6313,7 @@ func advance() {
 before the loop, and `angle` and `turns` are written once, after it, also when `advance` runs in a
 [band](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands).
 
-```gdscript
+```gdscript piece
 func count_up(limit: Integer) {
     var step = 0
     while step < limit {
@@ -6300,7 +6330,7 @@ func count_up(limit: Integer) {
 `total` lives in a register for every pass; it is stored before the list grows and before `trim`, which reads and
 writes it, and loaded again after each.
 
-```gdscript
+```gdscript piece
 func add(amount: Integer) {
     total = total + amount
     calls = calls + 1
@@ -6379,7 +6409,7 @@ keeps its jump, and so does a function that computes with decimals.
 **What a program can observe:** only time. The body's sums still halt on overflow exactly when they would have:
 an addition the test skips adds 0.
 
-```gdscript
+```gdscript piece
 var biggest = 0
 var index = 0
 while index < 4 {
@@ -6409,7 +6439,7 @@ and asking whether a value lives there is a binary search. The room is four byte
 where it lives. A dictionary with a key for each value in each block needs many times that, and it needs it at
 once for every function whose registers are being given, which in a large program is many functions.
 
-```gdscript
+```gdscript piece
 var entering = BlockRegisters()
 
 entering.note(register, block_index)
@@ -6710,9 +6740,9 @@ starts. A decimal comparison read only by the branch after it is the branch: `uc
 neither `ja` nor `jae`); `==` and `!=` jump on the parity flag first, to the false side for `==` and to the true side
 for `!=` (a NaN equals nothing, itself included), then on the zero flag, so they make no answer either.
 
-```gdscript
+```gdscript piece
 func scaled_sum(values: List<Float>, shift: Float): Float {
-    var total: Float = 0.0
+    var total = 0.0
     var index = 0
     while index < values.count {
         total = total + (values[index] + shift) * 1.5 + 0.25
@@ -6766,7 +6796,7 @@ every path to it went through one side of that earlier branch: the block that si
 dominates the later branch. The later branch becomes a jump to the side the earlier answer gives (`<` true means
 `>=` false), and the comparison is left unread and goes.
 
-```gdscript
+```gdscript piece
 func read_twice(values: List<Integer>, at: Integer): Integer {
     crash values[at]
     return values[at] * 2
@@ -6788,7 +6818,7 @@ A register written more than once, such as a loop's counter, counts too when the
 block of its own branch and nothing writes the register on any way from there to the later comparison. So a function
 copied into a loop does not repeat the loop's own test:
 
-```gdscript
+```gdscript piece
 while index < limit {
     total = total + weight_below(index, limit)
     index = index + 1
@@ -6825,12 +6855,12 @@ The tests are looked for twice in each round of cleaning: once early, and once m
 have moved out of it and equal loads have been merged, since a loop's count read in its test and again in the read
 (`bucket.count` and `bucket[at]`) are two loads until then.
 
-```gdscript
+```gdscript piece
 func add_up(values: List<Float>): Float {
     var total = 0.0
     var index = 0
     while index < values.count {
-        total = total + values[index]
+        total = total + values[index] * 2.0
         index = index + 1
     }
     return total
@@ -6880,7 +6910,7 @@ change is looked for once more right after it (`loop_invariants/settled_loads.sp
 only: a constant or a sum that left its loop this late would hold a register that is given out already. Only a function
 that just lost a branch is looked at (`LowFunction.has_lost_a_branch`).
 
-```gdscript
+```gdscript piece
 while index < cells.count {
     total = total + weight_of(index)
     index = index + 1
@@ -6930,6 +6960,40 @@ The block written right after such a head and entered from it (the body the copi
 fetch block; the padding runs once, on the way in from the head.
 **What a program can observe:** the time, and an executable a few bytes larger per loop.
 
+## A small hot loop begins on a cache line
+
+A loop runs up to 18 % slower only because of where it lands in memory: the same bytes of `compared_set_keeps_its_index`'s
+loop take 325 ms when they begin a 64-byte line and 378 ms when they begin in the middle of one, and any change to the
+code in front of the loop can move it there. So in a release build the code that a small hot loop repeats begins on a
+64-byte line: the head, or for [a loop that tests at the bottom](#a-loop-tests-its-condition-at-the-bottom) the block
+after it, which the copied test jumps back to.
+
+```spite
+var total = 0
+var value = 1
+var round = 0
+while round < rounds {
+    value = value * 7 % 1013
+    if value % 3 == 0 {
+        total = total + value
+    }
+    round = round + 1
+}
+```
+
+Such a loop is innermost (no other loop head lies between its head and its last jump back), its head is not
+[rare](#what-rarely-runs-is-written-after-the-function), it calls nothing in the blocks that are not rare, and
+those blocks hold at most 24 low instructions. A loop with a call spends its time in the call, and a large loop spans
+several lines wherever it begins. The padding in front of the line is jumped over when it is longer than one no-op of
+8 bytes, so the way into the loop runs a 2-byte jump instead of up to 63 bytes of no-ops
+(`Encoder.place_on_a_line`, `BlockAnalysis.find_the_hot_loop_starts`). The places count from the start of the code,
+which begins on a page in both executables, so Windows and Linux follow one rule.
+
+**When it does not apply:** a development build (`Allocation.OwnSlots` asks for no alignment), every other loop, which
+keeps its head on 32 bytes, and code outside functions, such as the slow halves and what a reload writes.
+**What a program can observe:** the time, and a larger executable: at most 63 bytes for each such loop.
+`tests/a_small_hot_loop_begins_on_a_cache_line` reads its own machine code.
+
 ## A block that only stops the program is written after the function
 
 The generator lays the blocks out along the likely path (see [Blocks are laid out along the likely
@@ -6974,7 +7038,7 @@ The pass decides from the code alone. A block is rare when it can only be reache
   `null` may jump to that arm without testing it again. Such a jump is one more way to the missing value, so the arm stays
   rare.
 
-```gdscript
+```gdscript piece
 func add(number: Integer) {
     numbers.append(number)
     sum = sum + number
@@ -7002,7 +7066,7 @@ fits (`Encoder.jump_to`, `Encoder.jump_if_to`). Every such jump goes through the
 written, a loop's way back, the slow half of an allocation going back to the function, and the waiting loops of the
 runtime routines, on every system.
 
-```gdscript
+```gdscript piece
 func sum_to(last: Integer): Integer {
     var sum = 0
     var number = 1
@@ -7027,7 +7091,7 @@ takes the long form for every jump ahead and notes which of them landed at most 
 function's bytes are taken back, with everything noted about them (the calls to fill in, the lines, the call sites), and it
 is written again, with the short form for those jumps.
 
-```gdscript
+```gdscript piece
 func step(kind: Integer) {
     if kind == 0 {
         across = across + 1
@@ -7117,7 +7181,7 @@ for every 64-bit `x` (the remainder is `x - quotient * d`); by a power of two ab
 constant of 2^63 or more (written as a negative `Long`) the quotient is `x >= d`, one comparison, and the remainder
 `x` less `d` when it is. A multiplication by a power of two that is not checked is a shift.
 
-```gdscript
+```gdscript piece
 func Sums(): Long {
     var total: Long = 0
     var index: Long = 0
@@ -7139,7 +7203,7 @@ generator writes four instructions where the sign is not known (and a real divis
 pass `power_divisions` writes the division as one shift right and the remainder as one `and` with the power less
 one, for every power from 2 to 2^62, with no check (neither can fail).
 
-```gdscript
+```gdscript piece
 func half_of(value: Float): UnsignedShort {
     return value.to_half_precision()
 }
@@ -7162,7 +7226,7 @@ divisor that is checked is tested for zero once (and, signed, for -1 once: the q
 not fit, and the remainder zero); the division that stops names the one written first, which is the one that would
 have stopped first.
 
-```gdscript
+```gdscript piece
 func digits(value: Integer, base: Integer): Integer {
     crash base > 1
     var rest = value
@@ -7190,7 +7254,7 @@ first is checked and halts on the same divisor first). `var digit = rest % base`
 When the first of the pair stands in a block that every way to the second passes through, and each of the two numbers is
 written once in the function, both work on the same values (mortaro/spite#149):
 
-```gdscript
+```gdscript piece
 func shown(seconds: Integer): String {
     var minutes = seconds / 60
     if minutes < 60 {
@@ -7216,7 +7280,7 @@ nor -1, so neither can halt) are in one block, moved beside each other as in
 the quotient: `value - quotient * divisor`, one multiplication and one subtraction, neither checked, since the
 product is never larger than the value and the difference is the exact remainder.
 
-```gdscript
+```gdscript piece
 func clock(seconds: Integer): Integer {
     var minutes = seconds / 60
     var rest = seconds % 60
@@ -7239,7 +7303,7 @@ could change it (`crash count > 0` then `total / count`).
 What a moron can observe: only time; a divisor the range cannot prove is tested as before and halts with the same
 report.
 
-```gdscript
+```gdscript piece
 func shares(amounts: List<Integer>, parts: Integer): Long {
     crash parts > 0
     var total: Long = 0
@@ -7270,7 +7334,7 @@ shift by a constant below 32) works in 32 bits in its target's register. The pro
 register it writes 32 bits of, which is how an unsigned number is held, so nothing follows it. A signed one is
 sign-extended in place after it. Shifting a signed number right keeps the sign in 64 bits, and needs no extension.
 
-```gdscript
+```gdscript piece
 func mixed(value: UnsignedInteger, other: UnsignedInteger): UnsignedInteger {
     var sum = value.wrapping_sum(other)
     return sum.bits_exclusive_or(value)
@@ -7290,7 +7354,7 @@ are gone when nothing else reads them. It holds for unsigned numbers of 32 and 6
 greater than 0 that add up to the width and both shifts stand in the join's block, which they do once
 [small functions are inlined](#small-functions-are-inlined).
 
-```gdscript
+```gdscript piece
 func rotated(value: UnsignedInteger): UnsignedInteger {
     var right = value.shifted_right(7)
     var left = value.shifted_left(25)
@@ -7322,7 +7386,7 @@ hashed again, and an empty dictionary has no table.
 A `String` key is hashed by its bytes, eight at a time (one exclusive or and one multiply each, then the bytes
 left over), and two keys are compared eight bytes at a time.
 
-```gdscript
+```gdscript piece
 func count_words(words: List<String>): Dictionary<String, Integer> {
     var counts = Dictionary<String, Integer>()
     var index = 0
@@ -7355,7 +7419,7 @@ body, and the compiler answers the key's own register, so an object is hashed by
 stored being the key `keys()` answers. The slot is the top bits of the product, so keys that differ only in their
 high bits (addresses, `Long`s) still spread over the table.
 
-```gdscript
+```gdscript piece
 func squares(): Dictionary<Integer, Integer> {
     var table = Dictionary<Integer, Integer>()
     var index = 0
@@ -7377,7 +7441,7 @@ every width, whole or decimal) are one load or one store of that width with the 
 `_read_integer_big_endian_at(at)` and the rest with no body, and the compiler writes each one; nothing is copied to
 read a number, where before each read made a `Buffer` of the bytes reversed.
 
-```gdscript
+```gdscript piece
 func identity_of(record: Buffer, at: Integer): Integer? {
     return record.read_integer_big_endian_at(at)
 }
@@ -7397,7 +7461,7 @@ dictionary is built first, as written, and the high pass `high_optimization_pass
 out, so what the program may say is the same with and without it. A test of whether a folded entry is there (the
 `crash` above, and the report it would print) is decided there too, so only the branch it takes is left.
 
-```gdscript
+```gdscript piece
 func points_for(golds: Integer, silvers: Integer): Integer {
     var points = {"gold": 50, "silver": 20}
     crash points["gold"]
@@ -7631,7 +7695,7 @@ reads a singleton is then small enough to be [inlined](#small-functions-are-inli
 attribute [read in place](#attributes-nothing-writes-are-rebuilt-where-read) an object that held it holds nothing
 but its numbers, so it lives in registers.
 
-```gdscript
+```gdscript piece
 var rules = Rules()
 var number = 0
 
@@ -7716,7 +7780,7 @@ joined before anything goes on ([proofs.md](proofs.md#a-singleton-no-band-writes
 forms run as if alone: a reader sees a value from before or after a call, never one half-way through it, and
 every update counts.
 
-```gdscript
+```gdscript piece
 var counter = HitCounter()
 var settings = Settings()
 
@@ -7793,7 +7857,7 @@ call it from a thread of its own that is not counted; there a free lock is claim
 **What a program can observe:** only the time. Counting a task is one atomic addition when the thread starts and
 one when its work ends, made only in a program where some singleton takes a lock.
 
-```gdscript
+```gdscript piece
 var tally = Tally()
 
 func add_many(count: Integer): Integer {
@@ -7838,7 +7902,7 @@ takes no other lock while it holds this one, and it holds it across no wait.
 **What a program can observe:** only the time. Other threads calling the singleton wait for the whole loop instead
 of for each call, which is one of the orders they could already run in.
 
-```gdscript
+```gdscript piece
 var tally = Tally()
 var rounds = 0
 
@@ -7878,7 +7942,7 @@ waiting forever: `while not mailbox.has_mail() { }` waits for exactly that threa
   code, and nothing in the loop can start one, so nobody can wait for the lock.
 - one runs: the loop as it is written, each call taking the lock for itself.
 
-```gdscript
+```gdscript piece
 func add_many(count: Integer): Integer {
     var index = 0
     while index < count {
@@ -7910,7 +7974,7 @@ through a change and a change never runs beside a reader. A thread that already 
 inside one of its changing calls) takes it again as the owner. The count of readers is a word of the singleton's
 slot, and only a singleton some such loop reads makes its changing functions wait for it.
 
-```gdscript
+```gdscript piece
 func run(): Integer {
     var total = 0
     var row = 0
@@ -8043,7 +8107,7 @@ calls running in order makes (D2210, D2211). The first such call is every taken 
 `Spite.Asserts.failed(site, streams)`, which keeps the ring of the last 32 fallback sites a crash report prints.
 `Spite.Asserts` is written as a plain singleton; the compiler picks this form for it, and its source stays naive.
 
-```gdscript
+```gdscript piece
 func settle() {
     var corner = corners.first
     fallback corner
@@ -8115,7 +8179,7 @@ A taken `fallback` calls `Spite.Asserts.failed(site, streams)`, a plain singleto
 lists (mortaro/spite#1445). In an optimized build the compiler writes the place into a small room of its own instead,
 the trail, and the lists take the lines over only when somebody reads them, which is a crash report.
 
-```gdscript
+```gdscript piece
 func settle() {
     fallback corner
     total = total + corner.weight
@@ -8237,14 +8301,13 @@ A call on a value whose type is a `type` runs the function of whichever class fi
 [weight](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) of such a call is the heaviest of them
 (`weight_of_a_shape_call` in `proofs/work_weights.spite`), so this walk runs in bands though the loop names no class:
 
-```gdscript
+```gdscript piece
 type Settling {
     settled: Function<Integer, Integer>
 }
 
 func settled_by_all(seeds: List<Integer>): List<Integer> {
-    var answers = seeds.map(settled_by_one)
-    return answers
+    return seeds.map(settled_by_one)
 }
 
 func settled_by_one(seed: Integer): Integer {
@@ -8262,7 +8325,7 @@ A singleton that remembers answers is asked [under its lock](proofs.md#a-singlet
 one pass at a time. What a pass does beside asking is all that bands can do at once, and handing the lock from one thread to the next costs more than
 asking alone. So a loop whose passes weigh less than 512 without the cache's function runs in order, and the report lists it.
 
-```gdscript
+```gdscript piece
 func ask() {
     answer = answer + sizes.size_of(name)
 }
@@ -8282,7 +8345,7 @@ something only the item knows, such as the length of its own list. Such a loop c
 for 106 fillers before it ran in bands, though each of them works for a tenth of a millisecond, and 64 of them ran on one
 processor:
 
-```gdscript
+```gdscript piece
 func fill_all(fillers: List<Filler>) {
     fillers.each(fill)
 }
@@ -8326,7 +8389,7 @@ counts is the same in every run.
 
 A weight is the longest way through a pass. For a pass that starts with a way out, that says little about what it does:
 
-```gdscript
+```gdscript piece
 func think() {
     fallback _is_awake
     var step = 0
@@ -8359,7 +8422,7 @@ asks for no table and no log, so the call can be put back in place of the loop, 
 (tests/a_short_list_of_numbers_runs_its_loop_directly). In a counted loop of one such pass the rounds count
 too, since each band runs them all.
 
-```gdscript
+```gdscript piece
 var x = 0.0
 var speed = 0.0
 
@@ -8471,7 +8534,7 @@ times, with a time limit).
 
 ## A counted loop of one banded pass runs its count inside each band
 
-```gdscript
+```gdscript piece
 func advance_ticks() {
     var tick = 0
     while tick < 10 {
@@ -8506,7 +8569,7 @@ band.
 
 ## A loop over a list's positions whose passes write only what they alone reach runs in bands
 
-```gdscript
+```gdscript piece
 func optimized(low: LoweredProgram) {
     var index = 0
     while index < low.lowered_functions.count {
@@ -8602,7 +8665,7 @@ prove the calls independent, by the proof a [loop over a list's positions](#a-lo
 uses. There is no parallel form to write and nothing to declare: the program writes the walk, and when the proof
 fails it runs in order, as written (D184, D1758; mortaro/spite#777, #778).
 
-```gdscript
+```gdscript piece
 var energies = particles.map(measured)
 particles.each(settle)
 ```
@@ -8672,7 +8735,7 @@ Built in production builds (mortaro/spite#421); a build that can be inspected (`
 `--repl`) or traces fallbacks runs the loop as written, so a debugging build shows every pass. A loop that repeats one
 pass over a list until no pass changes anything
 
-```gdscript
+```gdscript piece
 changed = true
 while changed {
     changed = false
@@ -8757,7 +8820,7 @@ comes first; a call that may halt is joined right after the run, so nothing the 
 its crash. Nothing is written in the program: the high pass `high_optimization_passes/overlapped_work` rewrites
 `var left = mixer.blend(3)` into a handle local `left$running` and a `var left` that joins it.
 
-```gdscript
+```gdscript piece
 func blend(seed: Integer): Double {
     var total: Double = 0.0
     var step: Double = seed
@@ -8820,7 +8883,7 @@ the program's start calls up to and including the defaults, the fault handler an
 exit; any function one of them reaches keeps every test. A function value is called only through an address taken
 by code that ran before, so following the addresses taken is enough.
 
-```gdscript
+```gdscript piece
 var counter = HitCounter()
 var settings = Settings()
 
@@ -8946,7 +9009,7 @@ var answers = numbers.filter(is_prime).map(mixed)
 
 is built as if this were written, with 134 worked out by the compiler:
 
-```gdscript
+```gdscript piece
 if numbers.count > 134 {
     var kept = numbers.filter(is_prime)
     var answers = kept.map(mixed)
@@ -9048,7 +9111,7 @@ the copy of its item), under the same test, so the executable carries only code 
 about again each time one that called it goes, since that one may have been its last caller. The pass runs a
 second time after [shared copies](#a-deep-copy-nothing-changes-is-the-original), for the calls that pass replaced.
 
-```gdscript
+```gdscript piece
 var lamps = List<Lamp>()
 
 func total(): Integer {
@@ -9113,7 +9176,7 @@ answer of `==` are the same.
 
 ## A list of lists cleared and filled with new lists keeps their room
 
-```gdscript
+```gdscript piece
 func group() {
     buckets.clear()
     var made = 0
@@ -9147,7 +9210,7 @@ one. Tested by `a_list_of_lists_filled_again_keeps_each_lists_room` and `a_list_
 
 ## An object let go before anything reads it is never made
 
-```gdscript
+```gdscript piece
 func run(entity_count: Integer) {
     var entity = 0
     while entity < entity_count {
@@ -9234,7 +9297,7 @@ nothing of it.
 
 ## An object handed to the place that keeps it is not counted
 
-```gdscript
+```gdscript piece
 func one_round(round: Integer): Integer {
     var items = List<Item>()
     var index = 0
@@ -9300,7 +9363,7 @@ address hands nothing over either, as the call through the address did
 
 ## An item written back to the slot it came from is not written
 
-```gdscript
+```gdscript piece
 func step() {
     var index = 0
     while index < particles.count {
@@ -9378,7 +9441,7 @@ written.
 loop as written, so it is the same to the last bit; a halt happens at the same pass with the same report. A program
 that has no such loop carries nothing of this, not even the `cpuid` test.
 
-```gdscript
+```gdscript piece
 func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     var index = 0
     while index < from.count {
@@ -9390,7 +9453,7 @@ func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
 
 ## A call that writes back what the slot already holds is not made
 
-```gdscript
+```gdscript piece
 func take(index: Integer) {
     at = index
     crash pages[at]
@@ -9576,7 +9639,7 @@ cleaned once more instead of 80, and building it took 15% more processor time.
 
 ## A list of fixed size lies inside its object
 
-```gdscript
+```gdscript piece
 var margins = List<Float>()
 
 func Box(start: Integer) {
@@ -9653,7 +9716,7 @@ loop must not write memory, so throwing its work away loses nothing.
 Outside a vector loop, two `Float`s that lie side by side in an object and get the same calculation are read, computed
 and written with one instruction each:
 
-```gdscript
+```gdscript piece
 func move(speed: Spot, time: Float) {
     across = across + speed.across * time
     along = along + speed.along * time
@@ -9745,9 +9808,9 @@ order: the loop still runs in lanes if it has no such total, and runs as written
 
 **What a program can observe:** only time; the answer is the same to the last bit.
 
-```gdscript
+```gdscript piece
 func scaled_sum(values: List<Float>, shift: Float): Float {
-    var total: Float = 0.0
+    var total = 0.0
     var index = 0
     while index < values.count {
         total = total + (values[index] + shift) * 1.5 + 0.25
@@ -9789,7 +9852,7 @@ A field of a class (`var paint: Color = "#ffffff"`) is read from the singleton, 
 (`tests/build_folding`), of a `switch` as of an `if`
 (`tests/a_build_setting_takes_every_type_a_text_becomes`).
 
-```gdscript
+```gdscript piece
 var console = Console()
 var build = Build()
 
@@ -9829,7 +9892,7 @@ function is not in the `.functions` map either, nor in `--low-ir`; `--optimizati
 executable is smaller: what nothing reaches is half the code of a program that prints one line, a third of the test
 runner's and an eighth of the compiler's.
 
-```gdscript
+```gdscript piece
 var console = Console()
 
 func Doubling() {
@@ -9907,7 +9970,7 @@ debugger names the kept function. The `.functions` map still lists every folded 
 and a fourth field `folded into <kept>`, and a native fault in shared code names every function sharing it
 (`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB.
 
-```gdscript
+```gdscript piece
 var console = Console()
 var left = Left()
 var right = Right()
@@ -9974,7 +10037,7 @@ Everything that exists to look inside a running program is compiled only into th
 **When it applies:** always: it is the inspecting itself, present only where it is asked for. **What a moron can
 observe:** an ordinary build's executable holds none of it, and runs as if those flags did not exist.
 
-```gdscript
+```gdscript piece
 var console = Console()
 
 func Plain() {
@@ -9998,7 +10061,7 @@ A lookup by a name known while compiling (`Watched.functions["set_{name}"]` in a
 **When it applies:** every attribute access with no setter or getter doing more than store or answer. **What a moron
 can observe:** nothing: the 86 benchmarks compile to executables of the same size as before the rule (mortaro/spite#635).
 
-```gdscript
+```gdscript piece
 var level = 0
 
 func raise() {
@@ -10063,7 +10126,7 @@ after it.
 again. A walk over `.functions` still reads each function's object from the class's list to hand it over; a walk over
 `.attributes` reads nothing. **What a moron can observe:** nothing (`tests/a_setter_known_in_a_walk_is_not_looked_up`).
 
-```gdscript
+```gdscript piece
 func raise(attribute: AttributeDeclaration) {
     var setter = Monster.functions["set_{attribute.name}"]
     crash setter

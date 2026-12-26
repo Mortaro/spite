@@ -1087,6 +1087,23 @@ long chain still reads each left side once, as below. The building itself reads 
   library nothing is recorded, since the type may differ per copy.
 - **Checked by**: conformance/a_side_that_is_always_there_goes, conformance/a_condition_that_is_always_there.
 
+### A place that is proven is asked once
+
+- **Status**: built (mortaro/spite#1519).
+- **Rule**: what a `crash`, a `fallback` or an `if` proved of a place holds for the next question about the same place: an attribute, a getter
+  such as `crates.first`, or an item such as `crates[0]` and `crates[place]`. An `if` that asks again is taken out, and so is one side of an `and`. Where
+  something in between may have changed the list, the item or the index, the question stays and runs.
+- **How**: `Statements.note_a_proven_condition` records the question, `ItemQuestions.note` the one about an item. The item's read is
+  followed by a `NarrowedRead` with its `maybe_item`, so another item put in that place counts too (`Collections.note_a_rechecked_item`), and
+  `KeptCopies.may_change_under` answers whether anything may have changed. Every call is logged as it is built, the question's own getter
+  included. Asking a getter or a list for the same place again changes nothing (`KeptCopies.only_asks_the_path`).
+- **Buys**: no question whose answer is known.
+- **Falls back**: the question stays in the condition of a `while`, for a value that can count as false, in a generic class, a walk and the library, and in
+  a file that several programs load when a call stands in between. So it does when a call in between is
+  [handed the list](#a-call-handed-what-holds-a-path-may-change-it).
+- **Lives in**: `building/statements.spite`, `building/item_questions.spite`, `building/collections.spite`, `proofs/proven_checks`.
+- **Checked by**: conformance/a_place_in_a_list_is_asked_once, tests/a_place_is_asked_again_after_its_list_changed.
+
 ### A copy made to narrow is an error
 
 - **Status**: built (D1447).
@@ -3067,10 +3084,8 @@ every build.
 - **A default** that isn't `null` counts, and so does every link of a class the program calls `copy()` on: the copy names
   the same object, which holds the first one and not the copy. Which classes those are is known once the build has
   read every call, and the study is [made again](#a-deep-copy-is-written-when-every-class-is-known) when one is new.
-- **A second class with a link to the same parent** counts too once one link of the parent's own children counts
-  (`another_link_counts`). A counted `coach.team` is one more way to hold the team, so
-  [a held child keeps its parent](#a-held-child-keeps-its-parent) would refuse `player.team`, and a player held from
-  elsewhere would lose the team it had without the coach.
+- **Another class with a link to the same parent** may lose its parent once this link counts, so its link
+  [counts too](#a-parent-that-can-hold-itself-is-counted-by-every-link).
 - **Costs**: nothing where every store is answered: the link holds no count, as before. A link that counts costs one
   count up and one down at each store, and its cycle is freed by the count that knows it.
 - **Missing**: `child.deep_copy()` names the parent of the first child without a count when the copy doesn't hold it.
@@ -3078,10 +3093,27 @@ every build.
   link such an object, under "Links to a parent".
 - **Lives in**: `model/given_links.spite`, `model/open_store.spite` and the judging in `model/back_references.spite`.
 - **Checked by**: tests/a_link_keeps_what_it_is_given, the same one in development,
-  tests/a_link_to_a_choice_keeps_its_object, tests/a_link_beside_a_counted_one_keeps_its_own,
+  tests/a_link_to_a_choice_keeps_its_object, tests/links_to_a_parent_are_reported.
+
+### A parent that can hold itself is counted by every link
+
+- **Status**: written, not measured (mortaro/spite#1529).
+- **Rule**: a link to a parent holds no count only while the parent can't hold itself. When a way of holds that count
+  leads from the parent back to it, every link to that parent counts, whatever the reason those holds count for.
+- **Why**: a team holds its players and its coaches, and both name the team. When `coach.team` counts, a coach is one
+  more way to hold the team, so [a held child keeps its parent](#a-held-child-keeps-its-parent) refuses
+  `player.team`. A player held from elsewhere then read `null` where it had its team, because of a coach it never met.
+- **How**: `SelfHoldingParents` reads once which class holds which, through attributes, the bound types of a list or a
+  dictionary, and the classes of a union or a `type`. A link that holds no count is no way. `CallCycles` finds the
+  classes that lie on a ring. A link to one of them counts from then on and is a way itself, so the search goes on until
+  no link joins.
+- **When it does not apply**: a tree of one class, which has [its own way](#a-held-node-keeps-the-whole-way-up); a link
+  that is never `null`; and a way through a function value, which the pair still refuses and the report names.
+- **Costs**: one count up and one down at each store of such a link, and the count for cycles frees the ring.
+- **Lives in**: `model/self_holding_parents.spite`, asked by `BackReferences.holds_no_count`.
+- **Checked by**: tests/a_link_beside_a_counted_one_keeps_its_own, tests/links_to_a_parent_are_reported,
   tests/a_link_given_a_new_object_spares_its_sibling, tests/a_link_given_in_a_helper_spares_its_sibling,
-  tests/a_counted_link_spares_both_its_siblings,
-  tests/links_to_a_parent_are_reported.
+  tests/a_counted_link_spares_both_its_siblings, tests/a_link_never_tied_both_ways_spares_its_sibling.
 
 ### A link is known by its class and its attribute
 

@@ -3,7 +3,7 @@
 Asks web servers. It speaks plain HTTP, without encryption: it can't open an `https://` address, and everybody in between can read
 what is sent. It is good for servers on your own computer or in your own network.
 
-```gdscript
+```gdscript title=weather/weather.spite entry
 var console = Console()
 var http = Http.Client()
 
@@ -304,7 +304,7 @@ Not Found text/plain no such page
 A connection that stays open, where both sides send messages whenever they like: for chats, for games in a browser. A message
 arrives whole or not at all. A `WebSocket.Client` calls, a [`WebSocket.Server`](#websocketserver) gets a `WebSocket.Connection`.
 
-```gdscript
+```gdscript title=chat/chat.spite entry
 var console = Console()
 var chat = WebSocket.Client()
 
@@ -357,7 +357,7 @@ connection with 1009. A message that breaks the rules ends it with 1002, a text 
 
 Sits on top of an [`Http.Server`](#httpserver), on the same port. You ask each request whether it wants a WebSocket.
 
-```gdscript
+```gdscript title=web_example_1/web_example_1.spite entry
 var http = Http.Server()
 var sockets = WebSocket.Server(http)
 

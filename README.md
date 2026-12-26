@@ -108,7 +108,7 @@ steps](documentation/getting_started.md#change-it-while-it-runs).
 
 You are new to Spite, or tired, or your fingers still speak another language. Your shop has products with a `price`, so you write this:
 
-```gdscript
+```gdscript error
 const console = new Console();
 
 func Shop() {
@@ -127,7 +127,7 @@ func Shop() {
 
 It compiles, it prints `total: 45`, and your file now says:
 
-```gdscript
+```gdscript piece
 var console = Console()
 
 func Shop() {

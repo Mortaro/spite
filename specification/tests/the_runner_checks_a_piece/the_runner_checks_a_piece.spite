@@ -1,0 +1,89 @@
+var console = Console()
+var program = Program()
+
+var _made = ".spite/piece_fixture"
+
+func TheRunnerChecksAPiece() {
+    write_the_fixture()
+    build_the_runner()
+    check("docs/page_md_line3,docs/page_md_line8,docs/page_md_line17")
+}
+
+func write_the_fixture() {
+    var folder = folder_at(_made)
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+    make_a_folder(".spite")
+    make_a_folder(_made)
+    make_a_folder("{_made}/specification")
+    make_a_folder("{_made}/specification/runner")
+    make_a_folder("{_made}/specification/tests")
+    make_a_folder("{_made}/specification/conformance")
+    make_a_folder("{_made}/documentation")
+    var lacking = "# Page\n\n```gdscript piece\nvar size = elsewhere.length\nsize = size + 1\n```\n\n"
+    var old_form = "```gdscript piece\nvar console = Console()\nvar line = \"abc\"\nvar size = line.length()\nfunc Shout() \{\n    console.print(size)\n\}\n```\n\n"
+    var wrong = "```gdscript piece\nvar size: Integer = \"abc\"\nsize = size + 1\n```\n"
+    write("documentation/page.md", "{lacking}{old_form}{wrong}")
+    write("specification/runner/untitled_blocks.txt", "0\n")
+}
+
+func make_a_folder(path: String) {
+    var folder = folder_at(path)
+    if not folder.exists() {
+        crash folder.create()
+    }
+}
+
+func write(inside: String, text: String) {
+    var file = file_at("{_made}/{inside}")
+    crash file.write_string(text)
+}
+
+func compiler(): String {
+    var given = program.environment("SPITE_COMPILER")
+    crash given
+    return given
+}
+
+func build_the_runner() {
+    var working = program.working_directory()
+    crash working
+    var built = "{working}/{_made}/runner.exe"
+    var given = compiler()
+    var building = Process(given, ["--release", "--build", "--executable-path={built}"])
+    building.working_directory = "{working}/runner"
+    var code = building.run()
+    crash code == 0
+}
+
+func check(names: String) {
+    var working = program.working_directory()
+    crash working
+    var running = Process("{working}/{_made}/runner.exe", ["--tests={names}", "--jobs=1"])
+    running.working_directory = "{working}/{_made}/specification"
+    var given = compiler()
+    running.environment_variables["SPITE_COMPILER"] = given
+    running.environment_variables["SPITE_LIBRARY"] = "{working}/../standard_library"
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    console.print("exit", code)
+    var forward = working.replace("\\", "/")
+    var placed = "{forward}/{_made}/specification/"
+    var shown = printed.replace(placed, "")
+    console.print(shown)
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}

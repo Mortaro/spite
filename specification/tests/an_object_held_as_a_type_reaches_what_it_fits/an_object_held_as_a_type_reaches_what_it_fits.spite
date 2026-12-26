@@ -1,0 +1,48 @@
+type Piece {
+    weight: Integer
+}
+
+var console = Console()
+var hall = Hall()
+var room = Room()
+
+var _held: Piece? = null
+
+# ../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func AnObjectHeldAsATypeReachesWhatItFits() {
+    var said = Said("hello")
+    tell(said)
+    var left = Left(4)
+    tell(left)
+    hall.count_to(3)
+    room.name_it("room")
+    console.print(hall.is_near(2), room.is_near(2))
+}
+
+func tell(piece: Piece) {
+    _held = piece
+    Hall.functions.each(hand_to_the_hall)
+    Room.functions.each(hand_to_the_room)
+}
+
+func hand_to_the_hall(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    var argument = function.arguments[0]
+    var held = _held
+    fallback argument and held
+    fallback held.class == argument.class
+    var call = Call(function, hall)
+    call.arguments[argument.name] = held
+    call.call()
+}
+
+func hand_to_the_room(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    var argument = function.arguments[0]
+    var held = _held
+    fallback argument and held
+    fallback held.class.satisfies_type(argument.class)
+    var call = Call(function, room)
+    call.arguments[argument.name] = held
+    call.call()
+}

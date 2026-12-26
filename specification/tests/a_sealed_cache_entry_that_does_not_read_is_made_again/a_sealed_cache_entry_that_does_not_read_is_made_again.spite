@@ -100,8 +100,47 @@ func checked(compiler: String, store_path: String): String {
 }
 
 func entries_in(path: String): Integer {
+    var names = names_in(path)
+    return names.count
+}
+
+func names_in(path: String): List<String> {
+    var reading = PackReading()
     var files = files_in(path)
-    return files.count
+    var found = List<String>()
+    var index = 0
+    while index < files.count {
+        var names = reading.names_in(files[index])
+        var place = 0
+        while place < names.count {
+            var name = names[place]
+            if not found.contains(name) {
+                found.append(name)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return smallest_first(found)
+}
+
+func smallest_first(names: List<String>): List<String> {
+    var left = names.copy()
+    var sorted = List<String>()
+    while left.count > 0 {
+        var smallest = left[0]
+        var index = 1
+        while index < left.count {
+            var name = left[index]
+            if name < smallest {
+                smallest = name
+            }
+            index = index + 1
+        }
+        sorted.append(smallest)
+        left.remove(smallest)
+    }
+    return sorted
 }
 
 func files_in(path: String): List<File> {
@@ -118,8 +157,7 @@ func files_in(path: String): List<File> {
             var deeper = files_in(entry.path)
             deeper.each(found.append)
         }
-        var is_kept = entry.path.contains("/objects/") or entry.path.contains("/records/")
-        if entry.class == File and is_kept {
+        if entry.class == File and entry.path.contains("/packs/") {
             found.append(entry)
         }
         index = index + 1
@@ -128,13 +166,31 @@ func files_in(path: String): List<File> {
 }
 
 func replace_the_entries(path: String, body: Buffer, most: Integer): Integer {
+    var names = names_in(path)
     var files = files_in(path)
+    var sealed = sealed_copy(body)
+    var pack = Buffer()
+    var rows = Buffer()
     var index = 0
-    while index < files.count and index < most {
-        var file = files[index]
-        var sealed = sealed_copy(body)
-        crash file.write_buffer(sealed)
+    while index < names.count and index < most {
+        var start: Long = pack.filled_bytes
+        rows.append_string(names[index])
+        rows.append_long_little_endian(start)
+        rows.append_integer_little_endian(sealed.filled_bytes)
+        pack.append_buffer(sealed, 0, sealed.filled_bytes)
         index = index + 1
+    }
+    var sealed_rows = sealed_copy(rows)
+    var length: Long = sealed_rows.filled_bytes
+    pack.append_buffer(sealed_rows, 0, sealed_rows.filled_bytes)
+    pack.append_long_little_endian(length)
+    var kept = files[0]
+    crash kept
+    crash kept.write_buffer(pack)
+    var other = 1
+    while other < files.count {
+        crash files[other].remove()
+        other = other + 1
     }
     return index
 }

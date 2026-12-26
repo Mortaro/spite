@@ -186,20 +186,28 @@ must correct nothing and refuse nothing new, so a fix never writes code that the
 ### Every block is a program or says what it is
 
 A Spite block of a page with a `title=` is compiled. A block without one says after its language what it is: `piece` (not
-a whole program) or `error` (it shows something wrong). Neither shows on GitHub. The blocks that still say nothing are
+a whole program) or `error` (it shows something wrong). Neither shows on GitHub. A `piece` is checked, not run: its
+statements are put in a constructor, and a `fixed:` line or any error fails it, except the few that say only that the rest
+of the program is missing (`runner/pieces.spite` lists them), so a piece does not prove that the names it uses exist. The blocks that still say nothing are
 counted, and `runner/untitled_blocks.txt` holds their number: a run that reads the pages fails when there are more, and
 when there are fewer it says to write the lower number there, so the number only goes down.
 
 ### The healed form is written back
 
 `runner.exe --heal=true --tests=...` writes the form the compiler healed a program to back into its source, so the
-specification and the code blocks of the pages follow the language (D5621). For a test in `tests/` that passes, the
-`.spite` files of its copy are written over its own; for a titled block of a page, the block's lines are replaced, and
-everything around them, the title line and the line endings stay as they were. Never written: a program in
-`conformance/`, a block of a program marked `error`, a test or a page program whose expected output has a `fixed:` line
-(it tests a fix), and a program whose healed source does not compile again without one. What was written, and what
-could not be, is listed at the end with file and line; a program in which the compiler made or moved a file is listed
-and left alone. A second run changes nothing. Try it on a copy of a few programs first (`--documentation=<folder>` for
+specification and the code blocks of the pages follow the language (D5621). By itself it writes only the same program
+spelled differently: a renamed getter and its calls, call parentheses, `var` become `uses`, `== null` and `!= null`,
+spacing and blank lines. `runner/spelling.spite` is the one place that says so: it compares the two sources with exactly
+those differences taken out. A repair that removes, adds, replaces or moves a statement, a condition, a loop or a branch
+is not written, since a test or a page often has that form on purpose: the program is listed for a person with the file,
+the line, both forms and the compiler's `fixed:` lines, and none of its files is touched.
+
+For a test in `tests/` that passes, the `.spite` files of its copy are written over its own; for a titled block of a page,
+the block's lines are replaced, and everything around them, the title line and the line endings stay as they were. Never
+written: a program in `conformance/`, a block of a program marked `error`, a test or a page program whose expected output
+has a `fixed:` line (it tests a fix), and a program whose healed source does not compile again without one. What was
+written, and what could not be, is listed at the end; a program in which the compiler made or moved a file is listed and
+left alone. A second run writes nothing more. Try it on a copy of a few programs first (`--documentation=<folder>` for
 pages), and read `git diff` afterwards.
 
 ### A program that compiles is told no error

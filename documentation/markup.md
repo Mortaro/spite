@@ -135,7 +135,7 @@ Many frameworks keep a user interface up to date with signals: special values th
 Others run a whole component again, build a second tree and compare the two. In Spite, signals are part of the language. **Every attribute is one**, and you
 write it like any other:
 
-```gdscript
+```gdscript piece
 var label = "none"
 var count = 0
 
@@ -170,7 +170,7 @@ A plain `spite` [watches your files](repl.md#live-reload---hot-reload). Save a c
 happened to them so far. Go on with the program from the top of this page. Its customer is Ben, and he has two cups. Now save `order.spite` with a new text
 and one more tag:
 
-```gdscript
+```gdscript piece
 func Order() {
     <Label text="Fresh tea for {customer}" />
     <Cups />
@@ -404,7 +404,7 @@ A line of text that starts with one of these four words is taken as a statement.
 
 An `if` and `else` directly inside another is [usually an error](control_flow.md#if). Where the branches place tags it is fine:
 
-```gdscript
+```gdscript piece
 func ThemedButton() {
     if themed {
         if disabled {
@@ -439,7 +439,7 @@ Everything that a tag places stands in one tree, and `tree_node` is an object's 
 outside for every class. A class that looks around in the tree itself declares it, with the type of what the tree holds, as `Bloom`
 [above](#the-children-a-tag-is-passed) does:
 
-```gdscript
+```gdscript piece
 var tree_node: TreeNode<PassedWherePlaced.Piece>
 
 func show() {
@@ -470,7 +470,7 @@ func show() {
 
 A piece that asks the tree, for example for all lamps, runs again when the tree changes there:
 
-```gdscript
+```gdscript piece
 var tree_node: TreeNode<Shop.Piece>
 
 func Shelf() {
@@ -515,7 +515,7 @@ The rest of this page is for looking things up. This part goes through what a br
 
 The local is made anew first, with all the lines that gave it its value:
 
-```gdscript
+```gdscript piece
 func Slot() {
     var shown = "none"
     if count > 0 {
@@ -537,7 +537,7 @@ with nobody, and `==` doesn't compare it.
 
 `{hero.total}` runs again when anything is written that `get_total` reads, and at no other write:
 
-```gdscript
+```gdscript piece
 var tree_node: TreeNode<Garden.Piece>
 
 func get_total(): Integer {
@@ -560,7 +560,7 @@ of the hero, and the compiler [tells you](#a-read-the-compiler-cannot-follow).
 
 Inside a function that a brace calls, a local is followed by the object it held the last time:
 
-```gdscript
+```gdscript piece
 var items = List<Item>()
 var chosen = 0
 
@@ -605,7 +605,7 @@ such as inside another list, may make the piece run more often than needed, and 
 
 A piece follows the items that it reads, and no others:
 
-```gdscript
+```gdscript piece
 var pods = List<Pod>()
 
 func Board() {
@@ -747,11 +747,11 @@ Two tags in the source never share an object, not even in two branches of an `if
 An `if` whose branches make the same tag with one different prop would make a new object at each change. Write one tag and let a getter choose, so that
 only the prop changes:
 
-```gdscript
+```gdscript piece
 <Ui.Box position='absolute' background={box_background} />
 ```
 
-```gdscript
+```gdscript piece
 func get_box_background(): Color {
     if selected {
         return _selected_fill

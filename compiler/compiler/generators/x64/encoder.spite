@@ -47,6 +47,7 @@ var _divide_unsigned_rcx_operands = 241
 var _zero_extend_byte_opcode = 182
 var _jump_relative_opcode = 233
 var _short_jump_opcode = 235
+var _most_run_no_operation = 8
 var _short_condition_below_near = 16
 var _byte_room = 256
 var _nearest_back = -128
@@ -117,6 +118,17 @@ func align_to(alignment: Integer) {
         no_operation(step)
         missing = missing - step
     }
+}
+
+# ../../../documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
+func place_on_a_line(alignment: Integer) {
+    var missing = (alignment - code.filled_bytes % alignment) % alignment
+    if missing > _most_run_no_operation {
+        byte(_short_jump_opcode)
+        var over = (alignment - (code.filled_bytes + 1) % alignment) % alignment
+        byte(over)
+    }
+    align_to(alignment)
 }
 
 func no_operation(size: Integer) {

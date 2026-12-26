@@ -191,7 +191,7 @@ ordinary Spite: walk the classes of a folder, read a question each one answers, 
 wrong. A `crash` whose condition is decided while compiling and is false is a compile error, not a run-time
 surprise. This rule says that every class in `system/` has a function `update`:
 
-```gdscript
+```gdscript piece
 func check_system(system: Class) {
     crash system.has_function("update")
 }

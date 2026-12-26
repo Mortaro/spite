@@ -2,7 +2,7 @@
 
 A function takes values, does something, and may return a value:
 
-```gdscript
+```gdscript piece
 func damage_after_armor(damage: Integer, armor: Integer): Integer {
     return damage - armor
 }
@@ -383,7 +383,7 @@ Everywhere else, check it first.
 
 `null` is never turned into `0`, `""` or an empty object for you. Returning it from a function that promises a `Crate` is an error:
 
-```gdscript
+```gdscript piece
 func packed(): Crate {
     return null
 }
@@ -400,7 +400,7 @@ written for a `Cat`, so nothing is looked up while the program runs. Versions th
 
 You notice it in one place. Each version has to be right for its class, so an error can name a line inside the function and the call that led to it:
 
-```gdscript
+```gdscript piece
 type Stocked {
     class: Class
 }
@@ -826,7 +826,7 @@ a `get_age` that takes something.
 
 A setter is a function, so you can pass it on. Here, whatever the loader loads ends up in `_body`:
 
-```gdscript
+```gdscript piece
 var _body: Body? = null
 
 func wire(loader: Loader) {

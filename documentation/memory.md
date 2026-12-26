@@ -60,7 +60,7 @@ original label b
 After `var box = boxes[0]`, `box.label = "b"` changes the box in the list. `box = replacement` doesn't, since it only makes the name stand for another
 box. If that is the last use of the name, you surely meant the list, and it is an error:
 
-```gdscript
+```gdscript piece
 var boxes = List<Box>()
 
 func relabel(replacement: Box) {
@@ -646,7 +646,7 @@ parent is freed, so hold the parent as well where you need it:
 - somebody holds the parent's list itself (`var kept = team.players`) at the moment the parent goes;
 - two parents hold each other's children, and nobody holds either parent:
 
-```gdscript
+```gdscript piece
 reds.former.append(blues_player)
 blues.former.append(reds_player)
 ```
@@ -1123,7 +1123,7 @@ How much memory a buffer keeps, and when it grows, is up to the compiler. The li
 - Adding something first raises `filled_bytes` and then writes below it. Raising it makes the room.
 - A `List` writes its new item at `_length`, and that write makes the room.
 
-```gdscript
+```gdscript piece
 func append(value: Byte) {
     var at = filled_bytes
     filled_bytes = at + 1
