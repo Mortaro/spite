@@ -13,6 +13,7 @@ var compiler = "..\\compiler\\.spite\\spite.exe"
 var library = "../standard_library"
 var documentation_folder = "../documentation"
 var documentation = Documentation()
+var healing = Healing()
 var documentation_is_read = false
 var passed = 0
 var failed = 0
@@ -93,11 +94,18 @@ func Runner() {
     }
     write_the_documentation(named)
     named = network_tests.without_those_not_asked_for(named)
+    if environment.heal {
+        healing.start()
+    }
     waiting = named
     if is_the_whole_suite {
         waiting = likely_failures_first(named)
     }
     run_the_waiting()
+    if environment.heal {
+        healing.write_back(documentation)
+        healing.print_the_notes()
+    }
     refuse_what_is_beside_the_copies()
     remove_the_runner_folder()
     keep_the_failures()
@@ -201,6 +209,9 @@ func start_one(folder: String) {
     var handed = ""
     if environment.linux {
         handed = " --linux"
+    }
+    if environment.heal {
+        handed = " --heal=true"
     }
     if environment.both {
         handed = " --both"
@@ -690,7 +701,21 @@ func run_documentation(folder: String) {
     if output_file.exists() {
         fallback documentation_output_matches(shown, expected, program_folder, name, settings)
     }
+    if environment.heal and not is_error {
+        fallback allows_healing(shown, expected, program_folder, flags, printed)
+    }
     passed = passed + 1
+}
+
+# ../README.md#the-healed-form-is-written-back
+func allows_healing(shown: String, expected: String, program_folder: String, flags: String, printed: String): Boolean {
+    var output = optional_text(expected, "expected_output.txt")
+    var diagnostic = optional_text(expected, "expected_diagnostic.txt")
+    fallback not output.contains("fixed: ") and not diagnostic.contains("fixed: ")
+    fallback fixed_source_checks_clean(shown, program_folder, "{flags} --build", printed)
+    var marker = file_at("{expected}/healed.txt")
+    crash marker.write_string("")
+    return true
 }
 
 func settings_from(expected: String): String {
@@ -713,12 +738,12 @@ func documentation_words_are_there(shown: String, expected: String, printed: Str
         return true
     }
     var wanted = optional_text(expected, "expected_diagnostic.txt")
-    var flat_printed = flattened(printed)
+    var flat_printed = answers.flattened(printed)
     var lines = wanted.split("\n")
     var index = 0
     while index < lines.count {
         var line = lines[index]
-        var flat_line = flattened(line)
+        var flat_line = answers.flattened(line)
         if not flat_line.is_empty and not flat_printed.contains(flat_line) {
             fail(shown, "the compiler did not print what the page shows\n  expected: {line}\n  got:      {printed}")
             return false
@@ -746,44 +771,14 @@ func documentation_output_matches(
     fallback answered.class == Integer
     var printed = printed_by(running)
     var shown = answers.without_the_listening_line(printed)
-    var got = without_trailing_spaces(shown)
+    var got = answers.without_trailing_spaces(shown)
     var wanted_text = optional_text(expected, "expected_output.txt")
-    var wanted = without_trailing_spaces(wanted_text)
+    var wanted = answers.without_trailing_spaces(wanted_text)
     if got != wanted {
         fail(shown, "the output differs from the page\n  expected: {wanted}\n  got:      {got}")
         return false
     }
     return true
-}
-
-func flattened(text: String): String {
-    var tabs = text.replace("\t", " ")
-    var returns = tabs.replace("\r", " ")
-    var flat = returns.replace("\n", " ")
-    while flat.contains("  ") {
-        flat = flat.replace("  ", " ")
-    }
-    return flat.trimmed
-}
-
-func without_trailing_spaces(text: String): String {
-    var lines = text.lines()
-    var kept = List<String>()
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var trimmed = line
-        while trimmed.ends_with(" ") or trimmed.ends_with("\t") {
-            var trimmed_length = trimmed.length
-            var shorter = trimmed.slice(0, trimmed_length - 1)
-            crash shorter.class == String
-            trimmed = shorter
-        }
-        kept.append(trimmed)
-        index = index + 1
-    }
-    var joined = kept.join("\n")
-    return joined.trimmed
 }
 
 func run_test(folder: String) {
@@ -852,6 +847,9 @@ func run_test(folder: String) {
         }
     }
     fallback builds_the_same_elsewhere(folder, copy, flags)
+    if environment.heal {
+        healing.heal_test(folder, copy)
+    }
     passed = passed + 1
 }
 

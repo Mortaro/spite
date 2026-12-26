@@ -247,3 +247,33 @@ func shown_bytes(bytes: Buffer): String {
     crash shown.class == String
     return "{shown}\n(some bytes are no text, shown as question marks)"
 }
+
+func flattened(text: String): String {
+    var tabs = text.replace("\t", " ")
+    var returns = tabs.replace("\r", " ")
+    var flat = returns.replace("\n", " ")
+    while flat.contains("  ") {
+        flat = flat.replace("  ", " ")
+    }
+    return flat.trimmed
+}
+
+func without_trailing_spaces(text: String): String {
+    var lines = text.lines()
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var trimmed = line
+        while trimmed.ends_with(" ") or trimmed.ends_with("\t") {
+            var trimmed_length = trimmed.length
+            var shorter = trimmed.slice(0, trimmed_length - 1)
+            crash shorter.class == String
+            trimmed = shorter
+        }
+        kept.append(trimmed)
+        index = index + 1
+    }
+    var joined = kept.join("\n")
+    return joined.trimmed
+}

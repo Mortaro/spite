@@ -178,6 +178,18 @@ a program in the documentation show a rule, and the rule holds in a function nob
 When the compiler corrects a test's source (`fixed:`), the runner compiles the corrected copy once more. That second compile
 must correct nothing and refuse nothing new, so a fix never writes code that the compiler then refuses.
 
+### The healed form is written back
+
+`runner.exe --heal=true --tests=...` writes the form the compiler healed a program to back into its source, so the
+specification and the code blocks of the pages follow the language (D5621). For a test in `tests/` that passes, the
+`.spite` files of its copy are written over its own; for a titled block of a page, the block's lines are replaced, and
+everything around them, the title line and the line endings stay as they were. Never written: a program in
+`conformance/`, a block of a program marked `error`, a test or a page program whose expected output has a `fixed:` line
+(it tests a fix), and a program whose healed source does not compile again without one. What was written, and what
+could not be, is listed at the end with file and line; a program in which the compiler made or moved a file is listed
+and left alone. A second run changes nothing. Try it on a copy of a few programs first (`--documentation=<folder>` for
+pages), and read `git diff` afterwards.
+
 ### A program that compiles is told no error
 
 When the compiler makes a program and still prints an `error:` line, the test fails, whatever the program answers. Whoever

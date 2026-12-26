@@ -12,6 +12,10 @@ var _lines = List<String>()
 var _previous_end = -1
 var _beside_names = List<String>()
 var _beside_texts = List<String>()
+var _beside_spans = List<BlockSpan>()
+var _path = ""
+var _closing = 0
+var _indent = ""
 var _beside_folder = "spite"
 
 func read_pages(root: String) {
@@ -77,6 +81,7 @@ func read_child_file(root: String, inside: String, child: String) {
         unreadable.append(page)
         return
     }
+    _path = "{root}/{page}"
     read_page(page, text)
 }
 
@@ -95,6 +100,7 @@ func read_page(page: String, text: String) {
     _previous_end = -1
     _beside_names = List<String>()
     _beside_texts = List<String>()
+    _beside_spans = List<BlockSpan>()
     var index = 0
     while index < _lines.count {
         var line = _lines[index]
@@ -153,6 +159,8 @@ func read_block(opening: Integer, indent: String, rest: String): Integer {
     var joined = body.join("\n")
     var text = "{joined}\n"
     var is_adjacent = follows_the_last_block(opening)
+    _closing = index
+    _indent = indent
     take_block(opening, language, information, text, is_adjacent)
     _previous_end = index
     return index + 1
@@ -243,13 +251,15 @@ func take_spite_block(opening: Integer, information: String, text: String) {
     if relative.class != String {
         relative = ""
     }
+    var span = span_of(opening)
     if folder == _beside_folder {
         _beside_names.append(relative)
         _beside_texts.append(text)
+        _beside_spans.append(span)
         return
     }
     var program = program_for(folder, relative, opening)
-    program.add_file(relative, text)
+    program.add_file(relative, text, span)
     take_the_beside_files(program)
     if is_entry {
         program.entry = relative
@@ -265,12 +275,24 @@ func take_the_beside_files(program: DocumentationProgram) {
     while index < _beside_names.count {
         var relative = _beside_names[index]
         var text = _beside_texts[index]
+        var span = _beside_spans[index]
         crash text.class == String
-        program.add_beside_file(relative, text)
+        crash span
+        program.add_beside_file(relative, text, span)
         index = index + 1
     }
     _beside_names = List<String>()
     _beside_texts = List<String>()
+    _beside_spans = List<BlockSpan>()
+}
+
+func span_of(opening: Integer): BlockSpan {
+    var span = BlockSpan()
+    span.path = _path
+    span.opening = opening
+    span.closing = _closing
+    span.indent = _indent
+    return span
 }
 
 func program_for(folder: String, relative: String, opening: Integer): DocumentationProgram {
