@@ -198,6 +198,7 @@ getter decides. The error names the class, and the way out is always a `var`:
 
 A second check of the same thing has no place in a program. Neither has a condition that is
 [always true or always false](failure.md#a-condition-known-while-compiling-asks-nothing), or a copy that you make only to check it.
+The compiler takes such a check out. After `crash crates[0]`, `if crates[0]` goes too, unless the list or the index may have changed in between.
 
 ### Every path ends in a `return`
 

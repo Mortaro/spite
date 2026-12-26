@@ -748,6 +748,10 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
         tested = tested.operand
     }
     fallback not TypeTests(state.values.context, state.values).reads_a_class_again(tested)
+    if tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        note_a_proven_item(tested)
+        return
+    }
     fallback is_a_bare_path(tested)
     crash tested
     var printer = Printers.Spite.ExpressionPrinter(tested)
@@ -779,6 +783,36 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     state.context.rechecked_site = site
     var loop_tests = LoopTests(state.context)
     loop_tests.note(site, fact_path, narrowed_type)
+}
+
+# ../../../documentation/proofs.md#a-place-that-is-proven-is-asked-once
+func note_a_proven_item(tested: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
+    var tests = ConditionTests(state.values.context, state.values)
+    var is_in_a_loop_condition = state.context.loop_condition_since >= 0
+    fallback tests.is_judged_where_it_is_written and state.context.is_in_the_programs_own_file
+    fallback not is_in_a_loop_condition and not holds_a_call(tested)
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    var path = printer.text()
+    var since = 0
+    if state.context.loop_bases.last.class == Integer {
+        since = state.context.loop_bases.last
+    }
+    fallback state.context.scope.frame_of(path) >= since
+    var narrowed_type = state.context.scope.narrowed_type_of(path)
+    fallback narrowed_type
+    fallback not narrowed_type.is_nullable and not state.context.can_count_as_false(narrowed_type)
+    var site = CheckSite("proven check", state.context)
+    site.written = path
+    site.check = "an earlier check"
+    site.test = tested
+    site.holds = true
+    site.reads_quietly = true
+    site.awaits_its_item = true
+    state.context.note_a_check_site(site)
+    state.context.rechecked_path = path
+    state.context.rechecked_site = site
+    var loop_tests = LoopTests(state.context)
+    loop_tests.note(site, path, narrowed_type)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
