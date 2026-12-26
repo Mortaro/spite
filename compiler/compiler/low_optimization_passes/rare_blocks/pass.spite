@@ -5,6 +5,7 @@ var edges = LowOptimizationPasses.BlockEdges()
 var tests = BranchTests()
 var stops = List<Boolean>()
 var rare_arms = List<Integer>()
+var missing_at = Dictionary<Integer, Integer>()
 var usual = List<Boolean>()
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
@@ -81,11 +82,32 @@ func only_stops_follow(block_index: Integer): Boolean {
 
 func find_the_rare_arms() {
     rare_arms.clear()
+    missing_at.clear()
     var index = 0
     while index < function.blocks.count {
         var rare_arm = tests.rare_arm_of(index)
         rare_arms.append(rare_arm)
+        if rare_arm >= 0 and tests.nothing >= 0 {
+            missing_at[rare_arm] = tests.nothing
+        }
         index = index + 1
+    }
+    index = 0
+    while index < function.blocks.count {
+        note_a_way_with_nothing(index)
+        index = index + 1
+    }
+}
+
+func note_a_way_with_nothing(block_index: Integer) {
+    var leaving = edges.successors[block_index]
+    crash leaving.class == List<Integer>
+    fallback leaving.count == 1
+    var next = leaving[0]
+    var missing = missing_at[next]
+    fallback missing.class == Integer
+    if tests.brings_nothing(block_index, missing) {
+        rare_arms[block_index] = next
     }
 }
 

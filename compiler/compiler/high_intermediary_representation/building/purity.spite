@@ -50,6 +50,15 @@ func impurity_of(function: Model.FunctionModel): String {
     if facts.writes(function, "h:this") {
         return "it changes what its object holds"
     }
+    return impurity_past_its_object(function)
+}
+
+# ../../../documentation/proofs.md#what-a-step-starts-with-has-no-effect
+func impurity_past_its_object(function: Model.FunctionModel): String {
+    var key = function.key
+    if facts.waits(key) {
+        return "it waits"
+    }
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]

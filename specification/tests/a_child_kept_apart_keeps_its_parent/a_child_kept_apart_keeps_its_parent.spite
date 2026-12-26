@@ -1,0 +1,58 @@
+var console = Console()
+
+var kept: Leaf? = null
+
+# ../../../documentation/memory.md#a-held-child-keeps-its-parent
+func AChildKeptApartKeepsItsParent() {
+    var picked_leaf = picked()
+    crash picked_leaf
+    tell("answered in a list", picked_leaf)
+    plant_and_keep()
+    crash kept
+    tell("kept in an attribute", kept)
+    var held_leaf = Leaf()
+    plant_a_held_tree(held_leaf)
+    tell("in a tree another object held", held_leaf)
+    console.print("the end")
+}
+
+func tell(way: String, leaf: Leaf) {
+    if leaf.tree {
+        console.print("{way}: {leaf.tree.name} with {leaf.tree.leaves.count} leaf")
+    } else {
+        console.print("{way}: no tree")
+    }
+}
+
+func plant(leaf: Leaf, name: String) {
+    var tree = Tree(name)
+    tree.leaves.append(leaf)
+    leaf.tree = tree
+}
+
+func picked(): Leaf? {
+    var found = planted()
+    return found.first
+}
+
+func planted(): List<Leaf> {
+    var leaf = Leaf()
+    plant(leaf, "oak")
+    var found = List<Leaf>()
+    found.append(leaf)
+    return found
+}
+
+func plant_and_keep() {
+    var leaf = Leaf()
+    plant(leaf, "elm")
+    kept = leaf
+}
+
+func plant_a_held_tree(leaf: Leaf) {
+    var forest = Forest()
+    var tree = forest.trees[0]
+    crash tree
+    tree.leaves.append(leaf)
+    leaf.tree = tree
+}

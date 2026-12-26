@@ -906,6 +906,7 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 | `at=` | the file with the failing instruction, and where in it |
 | `foreign=`, `library=`, `from=` | the C function that was running, its library, and the line of Spite that called it |
 | `spite.function`, `spite.caller` | the function, and those that called it |
+| `spite.map` | stands instead of the names when the `.functions` file is another build's |
 
 ### Every thread keeps room for the report
 
@@ -919,10 +920,21 @@ A thread has 64 MiB of stack, and 1 GiB in a development build, where each call 
 The names come from the file `<name>.functions` beside the executable. Two names on one line mean that both functions had the same code and are now
 one. A `-` is code that the compiler wrote for itself.
 
+Copy the two files together. The executable knows its own file, and names no function from another build's:
+
+```text
+spite.map	the .functions file beside this program is from another build, so no function is named
+```
+
 ### A fault a foreign library catches itself
 
 Some C libraries fault on purpose and catch it, such as a graphics driver that tries out memory. On Windows, the library gets to handle its own
 faults first, and only what it leaves is reported. That is the same in a development build.
+
+### Who called the C function
+
+`from=` is the line that called the C function. The functions that led there stand below as `spite.caller`, as for any other fault. The first one is the
+function `from=` lies in. In a line you send to a running program, the list ends where the line began.
 
 ### A C++ exception through a Spite frame
 

@@ -1,0 +1,66 @@
+var console = Console()
+var program = Program()
+
+var lamp = Lamp()
+var client = Tcp.Client()
+
+var _port = 47398
+var _most_waits = 2400
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-answers-a-typed-line
+func HotReloadShowsAPlainValueQuickly() {
+    crash client.connect_locally(_port)
+    ask("\"text\"")
+    ask("3")
+    ask("true")
+    ask("2.5")
+    ask("console.print(\"printed\")")
+    ask("console.print(lamp.label)")
+    var told = log_text()
+    var lines = told.split("\n")
+    var answered = lines.count_where(is_an_answer)
+    var full = lines.count_where(is_full)
+    console.print("answers: {answered}, full: {full}")
+    program.exit(0)
+}
+
+func ask(line: String) {
+    var answered = answers_logged()
+    crash client.write_line(line)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while answers_logged() == answered and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var answer = client.read_line()
+    crash answer.class == String
+    console.print(answer)
+}
+
+func answers_logged(): Integer {
+    var told = log_text()
+    var lines = told.split("\n")
+    return lines.count_where(is_an_answer)
+}
+
+func is_an_answer(line: String): Boolean {
+    return line.starts_with("answered ")
+}
+
+func is_full(line: String): Boolean {
+    return line.starts_with("answered full")
+}
+
+func log_text(): String {
+    var executable = program.executable_path()
+    crash executable.class == String
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.compile_server.log"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}

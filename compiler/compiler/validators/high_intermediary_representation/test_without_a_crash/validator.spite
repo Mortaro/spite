@@ -1,0 +1,29 @@
+var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+
+# ../../../../../documentation/testing.md#every-way-through-a-test-reaches-a-crash
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    ways: Proofs.TestsReachACrash.Ways,
+): Validators.Answer {
+    var name = every_rule.shown_function_name(context.current_function)
+    if ways.way_out > 0 {
+        return every_rule.mistake_at(
+            context,
+            ways.way_out,
+            "'{name}' can end here before it reaches a 'crash', so it would pass without checking anything: write a 'crash' above this line, or ask only what the compiler knows, like 'build.target_operating_system'",
+        )
+    }
+    crash context.current_function.declaration
+    if ways.sees_a_crash {
+        return every_rule.mistake_at(
+            context,
+            context.current_function.declaration.line,
+            "'{name}' can end without reaching a 'crash', since each one stands in a branch or a loop that may not run: write a 'crash' that every way through the test reaches",
+        )
+    }
+    return every_rule.mistake_at(
+        context,
+        context.current_function.declaration.line,
+        "'{name}' has no 'crash' that it always reaches, so it could pass without checking anything: write what has to be true, like 'crash total == 3'",
+    )
+}

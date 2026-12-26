@@ -28,7 +28,7 @@ None of this is in a build without hot reload: no slots, no watcher and no reloa
 - **The slot.** Every function starts with a jump through eight bytes of data that hold the address of its body. Calls, function values and threads all go to
   the function's start, so changing its slot redirects all of them. Functions are aligned to 32 bytes here, so that the code of one doesn't depend on where
   it lands.
-- **The manifest**, `<program>.reload_host`, says what the running program has. A reload is compiled against it.
+- **The manifest**, `<program>.build_host` with the changes in `<program>.reload_host`, says what the running program has. A reload is compiled against it.
 - **The reloader** is ordinary Spite in the standard library: `Spite.HotReload`, with a part for Windows. The compiler writes only
   `Spite.ReloadPoint`, which holds what differs from build to build: the folder, the flags, the folders to watch.
 - **The check point** is where a program can take new code: at the end of each pass of a loop in the program's own code, around each call that waits, and
@@ -63,11 +63,14 @@ One fact on each line, with tabs between the fields:
 | `quick <name> <kinds> <answer>` | a function that a line can [call without a compile](#a-line-that-only-calls-a-function) |
 | `session <variable>` | a variable a typed line declared |
 | `file <path> <digest>` | each file of the program |
+| `called <key> <digest>` | what one of the program's own functions [takes and answers](#a-function-that-takes-other-things-is-a-new-one) |
+| `old <key> <attributes>` | an old body that may still be called, and [what it reads](#an-old-body-never-reads-an-attribute-that-is-gone) |
+| `reads <key> <attributes>`, `callers <key> <keys>`, `stops <key>` | what a function of the program reads or writes, who calls it (`!`: code that may be stopped), and that it [may be stopped itself](#an-old-body-never-reads-an-attribute-that-is-gone) |
 
 The first line names the form of the manifest. A manifest of another form, or one with a line that cannot be read, is answered as no manifest: a reload asks for the program
 to be built again, and a kept build is [built again](#a-run-starts-from-the-kept-build) instead of started.
 
-It is not written as JSON, because each typed line and each save writes all of it and reads it back: for a program of a few lines that is 380 KB in this form and 730 KB in JSON,
+It is not written as JSON, because each typed line and each save reads all of it back and compares it with what it says now: for a program of a few lines that is 380 KB in this form and 730 KB in JSON,
 and a typed line took 118 ms instead of 72.
 
 **Digests don't depend on places.** A digest of machine code leaves out each reference to somewhere else and puts in the name of what it refers to, so
@@ -81,8 +84,13 @@ value, the reload is refused.
 **Classes keep their ids**, since every object carries one. A new class gets the next free id. A literal object, which has no name, is known by the function that
 writes it, by its attributes, and by its place among the literals of the same form there. So a literal that you add before another one doesn't take its id.
 
-A reload writes the next manifest as `<program>.reload_pending`, and the program renames it when the code is in. So `reload_host` always describes the code
-that runs.
+The build writes its manifest whole, as `<program>.build_host`. It never changes while the program runs. `<program>.reload_host` holds only what has changed since, line by
+line (`Model.ManifestChanges`): `= <line> <count>` takes lines of `build_host`, `+` begins a new line, and `.` ends the file, so a half written one is no manifest. Its second
+line is the digest of the `build_host` it was made against. Before the first reload it says `unchanged`. So a save writes about as much as its own code, and everything still
+lies on the disk when the compile server crashes.
+
+A reload writes the next changes as `<program>.reload_pending`, and the program renames that file when the code is in. So `build_host` with `reload_host` always describes
+the code that runs.
 
 ### What a reload never writes is read only
 
@@ -95,6 +103,7 @@ a large program that is tens of megabytes less at the start. A constant that the
 - the program doesn't compile,
 - the values of an enum change in another way than by new ones at the end,
 - a class gets more attributes than its objects [have room for](#a-reload-moves-objects-to-new-attributes),
+- it removes an attribute, or changes its type, and [an old body that may still be called reads it](#an-old-body-never-reads-an-attribute-that-is-gone),
 - a function writes more or fewer literal objects of one form than before, since nobody could say which running object came from which literal,
 - the routines that all functions share are compiled differently,
 - changed code reaches state without a name,
@@ -104,6 +113,53 @@ a large program that is tens of megabytes less at the start. A constant that the
 The program then keeps all of its code.
 
 ## Swapping
+
+### A function that takes other things is a new one
+
+A call goes through the slot, and code that still runs hands over what the function took when that code was written. So when a save changes the types, the number or the order
+of a function's parameters, or the type of its answer, the new body doesn't get the old slot. It gets a start and a slot of its own, like a function the program never
+had (`RenewedFunctions`, mortaro/spite#1486):
+
+- **Code that still runs**, such as the program's own loop, and a function value that was taken before the save keep the old start. That leads to the old body.
+- **Every function that calls it** is written again, also one whose own code came out the same, and calls the new start.
+- **An entry that the compiler wrote** for such a function is renewed with it: the one of a function value that holds its owner back, of a callback from C, of started work.
+
+`FunctionModel.call_form` tells whether a call still fits: a digest of the types, followed by the names if two parameters have the same type, since then only the names show
+that they changed places. A parameter that only gets a new name keeps the function as it is. The manifest keeps the form for the program's own functions.
+
+A setter, a constructor and a function of a generic class are functions like any other here.
+
+**What stays behind** is the old body and its eight bytes of slot, as with every replaced body: a library is never unloaded. It is a fixed amount for each function that
+changed, and it doesn't grow while the program runs.
+
+**A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
+that no function starts there.
+
+### An old body never reads an attribute that is gone
+
+A running body that is called as it was knows the objects as they were. An attribute that a save removes or gives another type keeps nothing in objects made
+later, and its place may be given to another one. So a reload is refused if an old body that may still be called reads such an attribute, whether both changed in one save or one after the
+other.
+
+The manifest holds what this needs, for the program's own functions. Every compile adds to it (`RunningBodies`), so it always fits the code that runs:
+
+- **Who calls each function.** Callers are never taken out again: the program's own loop may still run a body from many saves ago, and calls what that body names.
+- **Which functions a check point can stop**: those with a loop, those that wait or call something unknown, and those that call one of them.
+- **What each body reads or writes.**
+
+An old body may still be called if a function that a check point can stop calls it, or another old body of which the same is true. If only functions that always
+run to their end between two check points call it, nobody can call the old body once the new code is in, and nothing is refused. After the swap the manifest names each
+old body that may still be called, so a later save is judged too.
+
+The program doesn't tell when the last caller has returned, so the refusal lasts until the next start. It names the function and the attribute, and
+putting the attribute back lets the save in. These cases refuse, always only if the old body reads or writes the attribute:
+
+| The old body is called by | Why |
+|---|---|
+| a loop that never ends, such as the program's own | it does call it, on every pass |
+| a function that has a loop or waits, or calls one that does | the save may have come while it ran, even if it ended long ago |
+| whoever holds it as a function value | nothing counts who does |
+| a function that C calls back or that runs as started work, or what one of them calls | another thread may stand in it while the new code goes in |
 
 ### System functions a reload adds
 
@@ -123,6 +179,9 @@ If you change `var health = 30` to `50`, the objects that still have 30 get 50. 
 [in the allocator's own memory](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks), and writes the new default where the old one still
 stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
 defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
+
+Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
+class's constructors again with it (`QuickReload.starts_with_a_changed_default`).
 
 `_reload_settle` runs once for each reload. The library reaches it through `_settle_the_reload()`, a function without a body that means nothing in other builds.
 
@@ -456,6 +515,16 @@ Nothing stays in memory when the program ends, however it ends. The run starts t
   starts no other. A program that starts itself again hands the run's id on: the second one finds the run marked (`<program>.running_<id>`) and neither marks it nor
   waits for the lock.
 
+When the system can't start a server, for example because memory ran out for a moment, or when one ends with a fault, the log says so and the keeper starts
+another one.
+
+**A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
+lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. The program looks once a second, without waiting
+(`_is_held_by_another`), and speaks after three seconds without a keeper, or after thirty when it has never seen one: on a busy computer the keeper may start later than the
+program. A server that has only ended says nothing, since the keeper starts the next one.
+
+A program that waits ten seconds for the code of a function's first call says that it waits for its server. No check point is reached meanwhile.
+
 A server that is busy finds that file itself, [between two steps of its work](architecture.md#a-compile-nobody-waits-for-ends). One that waits for a question
 hears it over its port, and someone who connects there and says nothing for five seconds is sent away, so no one keeps it from hearing.
 
@@ -472,6 +541,9 @@ not used.
 that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
 stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
 folder again first, or the server would never be told (`tests/a_watcher_ends_when_its_folder_is_taken_away`, `tests/a_start_goes_on_when_its_folder_is_taken_away`).
+
+The program's whole folder can go as well, on Linux even while its keeper runs. The file that tells the keeper to stop goes with it, so the keeper also ends once the
+folder is gone, instead of starting servers for it (`tests/a_keeper_ends_when_its_folder_is_taken_away`).
 
 ## What a quick reload compiles
 
@@ -558,17 +630,22 @@ A changed function may write an attribute that it didn't write before: the first
 That matters only to a running function that holds what the attribute gave while it calls the changed one. `HeldWrites` looks for such a function once a new write
 is found, and the save compiles everything only when there is one:
 
-- A write to an object that the function has just made counts for nothing. No running function has that object.
+- A write to an object that the function has just made counts for nothing. No running function has that object. This holds for the functions it calls on the object
+  too, so a body that starts to make a text is swapped in quickly (`MadeObjects`). Once the object is handed on, someone else can have it, but only while the function that
+  made it waits. So in a program that starts work side by side only texts are treated this way: a text is complete before anyone else gets it.
 - A running function can hold what an attribute gave if it reads the attribute itself, or calls a function that reads it and answers something. It is asked whether it
   reaches the changed function.
 
 ### A reload asks again which chains are one loop
 
-[A chain of `filter_` steps is one loop](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop) in every build, since that decides the order in which its members are
-called. The loop calls the members and holds none of their code, so a changed member is swapped alone. Two things depend on what a member does:
+[A chain of loops over lists is one loop](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop) in every build, since that decides the order in which its members are
+called. The loop calls the members and the passed functions and holds none of their code, so a changed member is swapped alone. Three things are asked again:
 
-- If it now changes the list, the chain has to run step by step, and the answer is `full`.
+- If a member now changes the list, the chain has to run step by step, and the answer is `full`.
 - If it no longer does, the functions with such chains, noted as `keys_keeping_a_chain`, are asked again and swapped in as one loop.
+- The loop does hold a copy of each step's own body (`HighFunction.merged_from` names the steps). When a save changes a step that the program added to `List`, `TakenApart`
+  forgets the loops made from it, writes their calls as the steps again and notes the callers in `keys_keeping_a_chain`. The same pass then merges them anew,
+  or leaves them step by step if the step is no such loop any more, and the callers are swapped in either way.
 
 A chain that is running when its member changes finishes with the new one. Since that may change the list, the loop takes the count once at its start and never goes past the
 present one.
@@ -589,8 +666,8 @@ server lowers and writes for it (`LineReach`), before anything new is studied:
   stops the line and asks the server for a library of its own. The answer writes all of them into the line's one
   library. A save does not do this: its new code may never run.
 
-The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (their
-fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
+The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (the
+defaults of their kind and their fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
 server counts both: `2 functions studied, 18 brought along, 61 left aside`.
 `tests/repl_line_brings_along_what_it_reaches`.
 
@@ -608,7 +685,16 @@ functions are built again without it. The answer is `full` in three cases (`Remo
 - the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   is studied over the whole program, so the server studies it again and compares every answer that the running program used.
 
-A private function with another signature is removed and added.
+### A public function with another signature is swapped in
+
+A function whose parameters or answer changed is removed and added in one save, and [gets a slot of its own](#a-function-that-takes-other-things-is-a-new-one). A save
+builds every function of the files it changed again, so their calls lead to the new one. Private functions are treated the same way. The answer is `full` if
+
+- a function in a file the save left alone still calls it (`RemovedFunctions.still_called`),
+- a `type` has a member of that name, since the class may fill it no longer, or only now (`RenewedLines.fill_no_type`),
+- a default takes its type from it, such as `var made = _made(1)`, and that type is another one now (`RetypedDefaults.fit_the_new_functions`),
+- it is a getter, a setter, a constructor or `drop()`, which the compiler calls where no call is written,
+- the program reflects the class.
 
 ### A typed function is swapped in
 
@@ -664,10 +750,19 @@ A new file is a new class, and it can be nearer than the one that a name meant u
 A constructor doesn't make a default that it
 [replaces anyway](optimizations.md#defaults-the-constructor-replaces-are-never-made). Development builds do this too, although it is an optimisation, because
 without it the compiler's own objects would each make a whole resolver for nothing. Which defaults are left out depends on other classes, so the server asks
-again after every save. If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
+again after every save, each constructor from all of the defaults it started with (`HighFunction.whole_defaults`). If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
 since only new code makes objects with it (`QuickReload.keys_the_running_code_makes_with`). Neither does one whose
 left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
 files without the lines typed before. `tests/repl_line_describes_a_class_for_the_first_time`.
+
+### A default of another type is compiled in full
+
+`var count = 3` writes no type: the attribute takes it from its default. Saving `4.5` there changes the type of the attribute, and with it the layout of the class and every
+body that reads it, while the line looks as if only a value changed. So the server works out the type of each new default before it takes a save
+(`RetypedDefaults.keep_their_types`) and leaves the save to a whole compile if the type is another one. A new value of the same type stays quick.
+The objects already made get the new default whatever they held, since their old value has no meaning in the new type
+([a reload moves objects](#a-reload-moves-objects-to-new-attributes)); comparing it with the old default is only for an attribute that kept its type.
+`tests/hot_reload_a_default_of_another_type_is_taken`.
 
 ### A brace that reads more is compiled in full
 

@@ -262,7 +262,8 @@ Values of an enum are written by themselves, `'mage'`. Only a variable's type ne
 Declare a union or a type in the class that uses it. When two classes of one folder use the same one, it belongs in the folder's class.
 For classes in different folders, it belongs in the class of the nearest folder around both.
 
-Two unions with the same name and different members are two unions, each in its own class.
+Two unions with the same name and different members are two unions, each in its own class. A member is what its name means in that class:
+if two classes have an enum `Tone` each, a `Tone` in the one isn't a `Tone` in the other.
 
 ## Constructors
 

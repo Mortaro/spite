@@ -2,8 +2,6 @@
 
 var path: String
 
-var _source_heading = "# source "
-var _heading_bytes = 256
 var _piece_bytes = 1048576
 
 func CompilerDigest(starting_path: String) {
@@ -38,26 +36,12 @@ func digest_of_the_bytes(): String {
     return quick.text
 }
 
-# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+# ../../documentation/cache.md#an-executable-says-its-own-source
 func source_of_the_compiler(): String {
-    var executable_name = CommandLine.ExecutableName()
-    var map_path: Path? = executable_name.beside(path, "functions")
-    fallback map_path
-    var map = File(map_path)
-    fallback map.exists()
-    var opening = map.read_buffer_at(0, _heading_bytes)
-    fallback opening.class == Buffer
-    var text = opening.read_as_string()
-    fallback text.class == String
-    var end = text.index_of("\n")
-    fallback end.class == Integer
-    var heading_length = _source_heading.length
-    var start = end + 1 + heading_length
-    var stop = start + 64
-    fallback stop <= text.length
-    var heading = text.slice(end + 1, start)
-    fallback heading.class == String and heading == _source_heading
-    var digest = text.slice(start, stop)
-    fallback digest.class == String
-    return digest
+    var file_path: Path? = path
+    fallback file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var stamp = ExecutableStamp()
+    return stamp.source_of(file)
 }

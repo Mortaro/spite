@@ -1,0 +1,197 @@
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+
+var taken_item = "$taken_item"
+var item_name = ""
+var next: StepCopy? = null
+var step: Step
+var owner: Model.ClassModel
+var number: Integer
+var line: Integer
+var keeps_its_lines: Boolean
+
+func StepCopy(
+    starting_step: Step,
+    starting_owner: Model.ClassModel,
+    starting_number: Integer,
+    starting_line: Integer,
+    starting_keeps_its_lines: Boolean,
+) {
+    step = starting_step
+    owner = starting_owner
+    number = starting_number
+    line = starting_line
+    keeps_its_lines = starting_keeps_its_lines
+}
+
+func name_in_the_copy(name: String): String {
+    var names_the_item = name == taken_item or name == step.item_local
+    if names_the_item and not item_name.is_empty and not name.is_empty {
+        return item_name
+    }
+    if number == 0 or name.is_empty {
+        return name
+    }
+    return "{name}$step{number}"
+}
+
+func line_in_the_copy(written: Integer): Integer {
+    if keeps_its_lines {
+        return written
+    }
+    return line
+}
+
+func parameters(): List<Model.ParameterModel> {
+    return step.function.parameters.map(parameter_in_the_copy)
+}
+
+func parameter_in_the_copy(parameter: Model.ParameterModel): Model.ParameterModel {
+    var made = parameter.copy()
+    made.name = name_in_the_copy(parameter.name)
+    made.is_variadic = false
+    return made
+}
+
+func started(): List<Compiler.Statement> {
+    if step.only_counts {
+        var nothing_yet = List<Compiler.Statement>()
+        var counting = starts_counting()
+        nothing_yet.append(counting)
+        return nothing_yet
+    }
+    var kept = step.start.filter(is_kept_at_the_start)
+    return copied(kept)
+}
+
+func is_kept_at_the_start(statement: Compiler.Statement): Boolean {
+    if statement.class != HighIntermediaryRepresentation.Statements.Declare {
+        return true
+    }
+    fallback not next or statement.name != step.gathered
+    return number == 0 or step.keeps_the_position or statement.name != step.position
+}
+
+func ended(): List<Compiler.Statement> {
+    if step.only_counts {
+        return copied(step.body.statements)
+    }
+    return copied(step.end)
+}
+
+func copied(statements: List<Compiler.Statement>): List<Compiler.Statement> {
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.statements_of(statements)
+}
+
+func looped(): HighIntermediaryRepresentation.Statements.While {
+    crash step.loop
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.while_of(step.loop)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func taken(item: Compiler.Value, item_type: Model.Type): List<Compiler.Statement> {
+    var made = List<Compiler.Statement>()
+    if step.only_counts {
+        var counted = counts_one_more()
+        made.append(counted)
+        return made
+    }
+    crash step.loop
+    if item.class == HighIntermediaryRepresentation.Values.LocalRead {
+        item_name = item.name
+    } else {
+        item_name = "step{number}$item"
+        var held = HighIntermediaryRepresentation.Statements.Declare(item_name, item_type, item, line, "")
+        made.append(held)
+    }
+    var walked = step.loop.body.statements
+    var end = walked.count
+    if not step.keeps_the_position {
+        end = end - 1
+    }
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    if not step.item_local.is_empty {
+        index = 1
+    }
+    while index < end {
+        var statement = walked[index]
+        crash statement
+        kept.append(statement)
+        index = index + 1
+    }
+    var steps = copied(kept)
+    steps.each(made.append)
+    return made
+}
+
+func integer(): Model.Type {
+    return Model.Type('scalar', "Integer")
+}
+
+func get_count_name(): String {
+    return "step{number}$count"
+}
+
+func starts_counting(): Compiler.Statement {
+    var of_type = integer()
+    var zero = HighIntermediaryRepresentation.Values.WholeNumber(of_type, 0, false)
+    var name = count_name
+    return HighIntermediaryRepresentation.Statements.Declare(name, of_type, zero, line, "")
+}
+
+func counts_one_more(): Compiler.Statement {
+    var of_type = integer()
+    var name = count_name
+    var before = HighIntermediaryRepresentation.Values.LocalRead(of_type, name)
+    var one = HighIntermediaryRepresentation.Values.WholeNumber(of_type, 1, false)
+    var added = HighIntermediaryRepresentation.Values.MachineOperation(of_type, 'add', before, one, null)
+    return HighIntermediaryRepresentation.Statements.Assign(name, added, line)
+}
+
+func placed(statement: Compiler.Statement): List<Compiler.Statement>? {
+    fallback step.gathers(statement)
+    var given = step.item_given
+    fallback given
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    var item = copy.value_of(given)
+    var item_type = given.value_type
+    fallback next
+    return next.taken(item, item_type)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if number > 0 and step.only_counts and step.is_the_length(value) {
+        var of_type = integer()
+        var name = count_name
+        return HighIntermediaryRepresentation.Values.LocalRead(of_type, name)
+    }
+    if number > 0 and step.reads_the_item(value) {
+        return item_read_as(value)
+    }
+    if number > 0 and step.is_read_of_the_list(value) {
+        return read_of_the_first_list(value)
+    }
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.own_node(value)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func read_of_the_first_list(read: Compiler.Value): Compiler.Value {
+    crash read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var attribute = owner.attribute_named(read.attribute.name)
+    crash attribute
+    var first_type = owner.type_of_an_instance()
+    var first_list = HighIntermediaryRepresentation.Values.ThisRead(first_type)
+    return HighIntermediaryRepresentation.Values.AttributeRead(first_list, attribute)
+}
+
+func item_read_as(read: Compiler.Value): Compiler.Value {
+    crash step.item_type
+    if read.value_type.is_the_same_as(step.item_type) {
+        return HighIntermediaryRepresentation.Values.LocalRead(step.item_type, item_name)
+    }
+    var item = HighIntermediaryRepresentation.Values.LocalRead(step.item_type, taken_item)
+    return HighIntermediaryRepresentation.Values.Conversion(read.value_type, 'nullable', item, "")
+}

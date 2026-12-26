@@ -12,7 +12,6 @@ var now = Dictionary<String, String>()
 var host = Model.ReloadHost()
 
 var _block_header = 32
-var _text_prefix = "text\t"
 var _block_class_number = 24
 var _settle_an_object = "_reload_settle_an_object"
 var _settle_a_state = "_reload_settle_a_state"
@@ -70,8 +69,7 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
         var written = now[key]
         var running = host.defaults[key]
         crash written.class == String
-        var is_settled_elsewhere = written.starts_with(_text_prefix) or written.starts_with(reading.made_prefix)
-        if running.class == String and running != written and not is_settled_elsewhere {
+        if running.class == String and running != written and is_held_as_bits(running) and is_held_as_bits(written) {
             add_a_changed(key)
         }
         index = index + 1
@@ -91,6 +89,14 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
     machine.closed(after)
     called_alone("_reload_let_the_threads_go")
     return settles_objects
+}
+
+# ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func is_held_as_bits(described: String): Boolean {
+    var first = described.split("\t").first
+    fallback first.class == String
+    var bits: Long? = first
+    return bits.class == Long
 }
 
 # ../../../documentation/hot_reload.md#a-reload-settles-with-every-other-thread-stopped

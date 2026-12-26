@@ -1,0 +1,58 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var ledger = Ledger()
+
+var keeper = Keeper()
+var weight = 1
+var frames = 0
+
+var _words = 40000
+var _last_weight = 4
+var _most_frames = 20000
+
+# ../../../compiler/documentation/hot_reload.md#a-reload-settles-with-every-other-thread-stopped
+func HotReloadReadsASingletonAThreadHolds() {
+    var words = List<String>()
+    while words.count < _words {
+        words.append("word")
+    }
+    var text = words.join(",")
+    write_a_file("read_under_the_lock.txt", text)
+    console.print("before: {Piece().weight}")
+    var one_millisecond = Duration(1, 'milliseconds')
+    next_weight()
+    while weight <= _last_weight and frames < _most_frames {
+        frames = frames + 1
+        if not keeper.busy {
+            keeper.keep()
+        }
+        var piece = Piece()
+        if piece.weight == weight + ledger.owed {
+            console.print("weight {weight}: read through the ledger")
+            next_weight()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("done: {weight > _last_weight}, the ledger was held: {keeper.kept > 0}")
+}
+
+func next_weight() {
+    weight = weight + 1
+    if weight <= _last_weight {
+        write_a_file(
+            "piece.spite",
+            "var ledger = Ledger()\n\nvar added_{weight} = ledger.owed\nvar weight = {weight} + added_{weight}\n",
+        )
+    }
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}
