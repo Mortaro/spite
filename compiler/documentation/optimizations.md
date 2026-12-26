@@ -8983,7 +8983,9 @@ union, a shape, a nullable value. Then the place counts what it keeps, as before
 A class frees quietly when it is no singleton, has no `drop()`, and every attribute and bound type it holds frees
 quietly: a number, a `Boolean`, an enum, an object of a class that frees quietly, or a union whose every member
 does (#716: a `Box` whose `parent: Holder?` is `union Holder { Box; Shelf }` frees as quietly as one whose parent is
-`Shelf?`). A shape, a function value or a handle may hold anything, so a class holding one does not. Moving a `Box`
+`Shelf?`). A shape, a function value or a handle may hold anything, so a class holding one does not. Classes that hold
+each other are asked as one question: what is answered while an outer class is still asked trusts that one to be quiet,
+so it is forgotten when the outer one isn't (`tests/a_guest_stays_until_its_block_ends`). Moving a `Box`
 with `remove_at(0)` and `append` 2,000 times took 11.0 ms with the union attribute and 0.4 ms with `Shelf?`: the
 union one counted the name, counted it again in `append`, and let it go through the cycle collector's due count.
 Both now take 0.4 ms.
