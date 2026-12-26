@@ -23,7 +23,8 @@ func heal_test(folder: Path, copy: Path, printed: String) {
     var changed = List<String>()
     var index = 0
     while index < copied.count {
-        var name = copied[index]
+        var name: Path? = copied[index]
+        crash name
         if originals.contains(name) {
             keep_if_changed(changed, folder, copy, name)
         }
@@ -43,7 +44,8 @@ func heal_test(folder: Path, copy: Path, printed: String) {
     var is_listed = false
     var checked = 0
     while checked < changed.count {
-        var name = changed[checked]
+        var name: Path? = changed[checked]
+        crash name
         var written = text_in(folder, name)
         var healed = text_in(copy, name)
         if is_for_a_person("{folder}/{name}", 0, written, healed, printed) {
@@ -57,7 +59,8 @@ func heal_test(folder: Path, copy: Path, printed: String) {
     }
     var at = 0
     while at < changed.count {
-        var name = changed[at]
+        var name: Path? = changed[at]
+        crash name
         write_the_test_file(folder, copy, name)
         note("healed: {folder}/{name}")
         at = at + 1
@@ -99,7 +102,7 @@ func repairs_in(printed: String): String {
     return repairs.join("; ")
 }
 
-func keep_if_changed(changed: List<String>, folder: Path, copy: Path, name: String) {
+func keep_if_changed(changed: List<String>, folder: Path, copy: Path, name: Path) {
     var written = text_in(folder, name)
     var healed = text_in(copy, name)
     var same_written = without_returns(written)
@@ -108,14 +111,14 @@ func keep_if_changed(changed: List<String>, folder: Path, copy: Path, name: Stri
     changed.append(name)
 }
 
-func write_the_test_file(folder: Path, copy: Path, name: String) {
+func write_the_test_file(folder: Path, copy: Path, name: Path) {
     var written = text_in(folder, name)
     var healed = text_in(copy, name)
     var text = without_returns(healed)
     if written.contains("\r\n") {
         text = text.replace("\n", "\r\n")
     }
-    var path = path_in(folder, name)
+    var path = folder.joined(name)
     var file = File(path)
     crash file.write_string(text)
 }
@@ -158,32 +161,33 @@ func add_sources(found: List<String>, root: Path, inside: Path?) {
     while index < entries.count {
         var entry = entries[index]
         switch entry {
-            Directory: add_sources_below(found, root, inside, entry.folder_name)
-            File: add_a_source(found, inside, entry.file_name)
+            Directory: add_sources_below(found, root, inside, entry)
+            File: add_a_source(found, inside, entry)
         }
         index = index + 1
     }
 }
 
-func add_sources_below(found: List<String>, root: Path, inside: Path?, child: String) {
-    fallback not child.starts_with(".")
+func add_sources_below(found: List<String>, root: Path, inside: Path?, folder: Directory) {
+    fallback not folder.folder_name.starts_with(".")
+    var child: Path? = folder.folder_name
+    crash child
     var below = joined(inside, child)
     add_sources(found, root, below)
 }
 
-func add_a_source(found: List<String>, inside: Path?, child: String) {
-    fallback child.ends_with(".spite")
-    var name = joined(inside, child)
-    found.append(name)
+func add_a_source(found: List<String>, inside: Path?, file: File) {
+    var child: Path? = file.file_name
+    fallback child and child.extension == "spite"
+    var source = joined(inside, child)
+    found.append(source)
 }
 
-func joined(inside: Path?, child: String): Path {
-    var path: Path? = child
-    crash path
+func joined(inside: Path?, child: Path): Path {
     if inside {
-        return inside.joined(path)
+        return inside.joined(child)
     }
-    return path
+    return child
 }
 
 func note(line: String) {
@@ -194,7 +198,9 @@ func write_the_notes(folder: String) {
     fallback not _notes.is_empty
     var name = folder.replace("/", "_")
     var text = _notes.join("\n")
-    var path = path_in(notes_folder, "{name}.txt")
+    var file_name: Path? = "{name}.txt"
+    crash file_name
+    var path = notes_folder.joined(file_name)
     var file = File(path)
     crash file.write_string("{text}\n")
 }
@@ -212,14 +218,16 @@ func write_back(documentation: Documentation) {
 }
 
 func read_a_healed_program(documentation: Documentation, program: DocumentationProgram) {
-    var expected = path_in(documentation.expected_folder, program.name)
+    var name: Path? = program.name
+    crash name
+    var expected = documentation.expected_folder.joined(name)
     var marker_path = expected.joined("healed.txt")
     var marker = File(marker_path)
     fallback marker.exists()
-    var outer = path_in(documentation.programs_folder, program.name)
+    var outer = documentation.programs_folder.joined(name)
     var folder = outer
     if not program.beside_names.is_empty {
-        folder = path_in(outer, program.name)
+        folder = outer.joined(name)
     }
     var beside = outer.joined("spite")
     var known = sources_in(folder)
@@ -253,12 +261,13 @@ func lists_a_block(
     var is_listed = false
     var index = 0
     while index < names.count {
-        var name = names[index]
+        var name: Path? = names[index]
+        crash name
         var text = texts[index]
         var span = spans[index]
         crash text != null
         crash span
-        var path = path_in(folder, name)
+        var path = folder.joined(name)
         var file = File(path)
         if file.exists() {
             var healed = text_of(path)
@@ -275,12 +284,13 @@ func lists_a_block(
 func keep_the_changed_blocks(folder: Path, names: List<String>, texts: List<String>, spans: List<BlockSpan>) {
     var index = 0
     while index < names.count {
-        var name = names[index]
+        var name: Path? = names[index]
+        crash name
         var text = texts[index]
         var span = spans[index]
         crash text != null
         crash span
-        var path = path_in(folder, name)
+        var path = folder.joined(name)
         var file = File(path)
         if file.exists() {
             keep_a_changed_block(path, text, span)
@@ -404,8 +414,9 @@ func print_the_notes() {
     while index < entries.count {
         var entry = entries[index]
         if entry.class == File {
-            var name = entry.file_name
-            var text = text_in(notes_folder, name)
+            var path: Path? = entry.path
+            crash path
+            var text = text_of(path)
             lines.append(text)
         }
         index = index + 1
@@ -421,14 +432,8 @@ func make_the_folder(path: Path) {
     crash folder.create()
 }
 
-func path_in(folder: Path, name: String): Path {
-    var path: Path? = name
-    crash path
-    return folder.joined(path)
-}
-
-func text_in(folder: Path, name: String): String {
-    var path = path_in(folder, name)
+func text_in(folder: Path, name: Path): String {
+    var path = folder.joined(name)
     return text_of(path)
 }
 

@@ -36,7 +36,7 @@ func read_what_stands_above(repository: Path) {
     var readme_path = repository.joined("README.md")
     var readme = File(readme_path)
     if readme.exists() {
-        read_child_file(repository, null, "README.md")
+        read_child_file(repository, null, readme)
     }
     read_folder_if_there(repository, "standard_library/documentation")
     read_folder_if_there(repository, "skills")
@@ -65,21 +65,24 @@ func read_folder(root: Path, inside: Path?) {
     while index < entries.count {
         var entry = entries[index]
         switch entry {
-            Directory: read_child_folder(root, inside, entry.folder_name)
-            File: read_child_file(root, inside, entry.file_name)
+            Directory: read_child_folder(root, inside, entry)
+            File: read_child_file(root, inside, entry)
         }
         index = index + 1
     }
 }
 
-func read_child_folder(root: Path, inside: Path?, child: String) {
-    fallback not child.starts_with(".")
+func read_child_folder(root: Path, inside: Path?, folder: Directory) {
+    fallback not folder.folder_name.starts_with(".")
+    var child: Path? = folder.folder_name
+    crash child
     var below = joined_name(inside, child)
     read_folder(root, below)
 }
 
-func read_child_file(root: Path, inside: Path?, child: String) {
-    fallback child.ends_with(".md")
+func read_child_file(root: Path, inside: Path?, page_file: File) {
+    var child: Path? = page_file.file_name
+    fallback child and child.extension == "md"
     var page = joined_name(inside, child)
     var path = root.joined(page)
     var file = File(path)
@@ -92,13 +95,11 @@ func read_child_file(root: Path, inside: Path?, child: String) {
     read_page(page, text)
 }
 
-func joined_name(inside: Path?, child: String): Path {
-    var path: Path? = child
-    crash path
+func joined_name(inside: Path?, child: Path): Path {
     if inside {
-        return inside.joined(path)
+        return inside.joined(child)
     }
-    return path
+    return child
 }
 
 func read_page(page: String, text: String) {
@@ -484,7 +485,8 @@ func write_program(program: DocumentationProgram) {
     make_folders(expected)
     var beside_index = 0
     while beside_index < program.beside_names.count {
-        var beside_relative = program.beside_names[beside_index]
+        var beside_relative: Path? = program.beside_names[beside_index]
+        crash beside_relative
         var beside_text = program.beside_texts[beside_index]
         crash beside_text != null
         write_text(beside, beside_relative, beside_text)
@@ -492,7 +494,8 @@ func write_program(program: DocumentationProgram) {
     }
     var index = 0
     while index < program.file_names.count {
-        var relative = program.file_names[index]
+        var relative: Path? = program.file_names[index]
+        crash relative
         var text = program.file_texts[index]
         crash text != null
         write_text(folder, relative, text)
@@ -520,8 +523,8 @@ func write_program(program: DocumentationProgram) {
     write_text(expected, "expected_diagnostic.txt", program.diagnostic)
 }
 
-func write_text(folder: Path, name: String, text: String) {
-    var path = joined_name(folder, name)
+func write_text(folder: Path, name: Path, text: String) {
+    var path = folder.joined(name)
     var above = path.parent()
     make_folders(above)
     var file = File(path)

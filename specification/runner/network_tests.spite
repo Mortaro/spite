@@ -18,7 +18,9 @@ func without_those_not_asked_for(folders: List<String>): List<String> {
 }
 
 func asks_nobody(folder: String): Boolean {
-    if not is_marked(folder) or is_only_built(folder) {
+    var place: Path? = folder
+    crash place
+    if not is_marked(folder) or is_only_built(place) {
         return true
     }
     left_out = left_out + 1
@@ -27,10 +29,8 @@ func asks_nobody(folder: String): Boolean {
 }
 
 # ../README.md#a-program-for-another-system-is-built-and-not-run
-func is_only_built(folder: String): Boolean {
-    var place: Path? = folder
-    crash place
-    var path = place.joined("runs_on.txt")
+func is_only_built(folder: Path): Boolean {
+    var path = folder.joined("runs_on.txt")
     var system_file = File(path)
     var system = system_file.read_as_string()
     fallback system != null
@@ -80,8 +80,9 @@ func listens_everywhere(folder: Path): Boolean {
 func is_a_listener(entry: Directory.Entry): Boolean {
     if entry.class == Directory {
         var name = entry.folder_name
-        var path = entry.path
-        return not name.starts_with(".") and listens_everywhere(path)
+        var path: Path? = entry.path
+        fallback path and not name.starts_with(".")
+        return listens_everywhere(path)
     }
     fallback entry.class == File and entry.file_name.ends_with(".spite")
     var text = entry.read_as_string()

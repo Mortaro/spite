@@ -47,12 +47,12 @@ var started_count = 0
 var of_one_build = 0
 var left_behind = 0
 var network_tests = NetworkTests()
+var copies_of_tests = CopiesOfTests()
 
 var _refused_mark = "refused for Linux:"
 var _left_out_mark = "left out:"
 var _ran_mark = "exit code"
 var _most_removals = 500
-var _most_levels = 12
 var _build_flags = ["--development", "--hot-reload", "--release"]
 
 func Runner() {
@@ -429,7 +429,9 @@ func compared_in_both_builds(folders: List<String>): List<String> {
     var index = 0
     while index < folders.count {
         var folder = folders[index]
-        var reason_path = folder.joined("runs_in_one_build.txt")
+        var place: Path? = folder
+        crash place
+        var reason_path = place.joined("runs_in_one_build.txt")
         var reason = File(reason_path)
         if reason.exists() {
             of_one_build = of_one_build + 1
@@ -800,13 +802,13 @@ func documentation_words_are_there(shown: String, expected: Path, printed: Strin
 
 func documentation_output_matches(
     shown: String,
-    expected: String,
-    program_folder: String,
+    expected: Path,
+    program_folder: Path,
     name: String,
     settings: String,
 ): Boolean {
     var working = absolute_working()
-    var project = project_in(program_folder)
+    var project = copies_of_tests.project_in(program_folder)
     var windows_folder = with_backslashes(project)
     var at = "{working}\\{windows_folder}"
     var command = "{settings}cd /d \"{at}\" && \"{at}\\.spite\\build\\{name}.exe\" <nul 2>&1"
@@ -836,7 +838,7 @@ func run_test(folder: Path) {
         return
     }
     var copy = copy_of(folder)
-    fallback copy != null
+    fallback copy
     var flags = flags_for_its_system(folder, written_flags)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
@@ -1013,7 +1015,7 @@ func answer_of_a_start(folder: Path, flags: String): String? {
     var answered = exit_code_of(running, folder)
     fallback answered != null
     var printed = printed_by(running)
-    stop_the_compile_server(copy)
+    copies_of_tests.stop_the_compile_server(copy)
     var moved = in_the_folder(printed, copy, folder)
     var whole_output = answers.cleaned(moved)
     var output = without_the_fixes(whole_output, folder)
@@ -1060,59 +1062,9 @@ func without_the_fixes(printed: String, folder: String): String {
 }
 
 # ../README.md#the-same-answers-in-both-builds
-func stop_the_compile_server(copy: Path) {
-    var name: Path? = "{copy.name}.compile_server"
-    crash name
-    var project = project_in(copy)
-    var build_folder = project.joined(".spite/build")
-    var port_path = build_folder.joined(name)
-    stop_the_server_of(port_path)
-}
-
-# ../README.md#every-run-starts-fresh
-func stop_the_servers_in(folder: Directory, levels: Integer) {
-    fallback levels > 0
-    var entries = folder.entries()
-    fallback entries != null
-    var index = 0
-    while index < entries.count {
-        var entry = entries[index]
-        if entry.class == Directory {
-            stop_the_servers_in(entry, levels - 1)
-        } else if entry.class == File {
-            var path = entry.path
-            if path.extension == "compile_server" {
-                stop_the_server_of(path)
-            }
-        }
-        index = index + 1
-    }
-}
-
-func stop_the_server_of(path: Path) {
-    var port_file = File(path)
-    fallback port_file.exists()
-    var told = port_file.read_as_string()
-    fallback told != null
-    var parts = told.trimmed.split(" ")
-    fallback parts.count == 2
-    var id = parts[1]
-    var stop_path: Path? = "{path}_stop_{id}"
-    crash stop_path
-    var stop_file = File(stop_path)
-    fallback stop_file.write_string(id)
-    var port_text = parts[0]
-    var port: Integer? = port_text
-    fallback port != null
-    var socket = Tcp.Client()
-    fallback socket.connect_locally(port) and socket.write_line("stop")
-    socket.close()
-}
-
-# ../README.md#the-same-answers-in-both-builds
 func answer_of_a_build(folder: Path, flags: String, runs_in_the_copy: Boolean): String? {
     var copy = copy_of(folder)
-    fallback copy != null
+    fallback copy
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
     var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
@@ -1135,7 +1087,7 @@ func answer_of_a_build(folder: Path, flags: String, runs_in_the_copy: Boolean): 
     var executable = executable_of(copy)
     var place = working
     if runs_in_the_copy {
-        var project = project_in(copy)
+        var project = copies_of_tests.project_in(copy)
         var windows_project = with_backslashes(project)
         place = "{working}\\{windows_project}"
     }
@@ -1173,7 +1125,7 @@ func refused_in_both_builds(folder: Path) {
 
 func refusal_of_a_build(folder: Path, flags: String): String? {
     var copy = copy_of(folder)
-    fallback copy != null
+    fallback copy
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
     var compile = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
@@ -1221,7 +1173,7 @@ func build_for_linux(folder: Path) {
         return
     }
     var copy = copy_of(folder)
-    fallback copy != null
+    fallback copy
     var written_flags = optional_text(folder, "flags.txt")
     var without_target = written_flags.replace("--target-operating-system=linux", "")
     var flags = "{without_target} --target-operating-system=linux"
@@ -1354,8 +1306,8 @@ func builds_the_same_elsewhere(folder: Path, copy: Path, flags: String): Boolean
 }
 
 func same_bytes(folder: Path, copy: Path, elsewhere: Path, built_name: String): Boolean {
-    var copy_project = project_in(copy)
-    var elsewhere_project = project_in(elsewhere)
+    var copy_project = copies_of_tests.project_in(copy)
+    var elsewhere_project = copies_of_tests.project_in(elsewhere)
     var windows_copy = with_backslashes(copy_project)
     var windows_elsewhere = with_backslashes(elsewhere_project)
     var first = "{windows_copy}\\.spite\\build\\{built_name}"
@@ -1380,7 +1332,7 @@ func source_is_unchanged(folder: Path, copy: Path): Boolean {
     if not asked.exists() {
         return true
     }
-    var entry = entry_of(folder)
+    var entry = copies_of_tests.entry_of(folder)
     var written = optional_text(folder, entry)
     var compiled = optional_text(copy, entry)
     if written == compiled {
@@ -1392,7 +1344,7 @@ func source_is_unchanged(folder: Path, copy: Path): Boolean {
 
 func compiling_in(copy: Path, flags: String): String {
     var working = absolute_working()
-    var project = project_in(copy)
+    var project = copies_of_tests.project_in(copy)
     var windows_copy = with_backslashes(project)
     var windows_compiler = with_backslashes(compiler)
     var library_given = library_flag(working, flags)
@@ -1454,32 +1406,6 @@ func library_flag(working: String, flags: String): String {
     return " \"--standard-library-path={placed}\""
 }
 
-# ../README.md#a-program-beside-its-spite-folder
-func project_in(place: Path): Path {
-    var name: Path? = place.name
-    var entry: Path? = "{place.name}.spite"
-    crash name and entry
-    var inside = place.joined(name)
-    var nested_path = inside.joined(entry)
-    var nested = File(nested_path)
-    if nested.exists() {
-        return inside
-    }
-    return place
-}
-
-# ../README.md#a-program-beside-its-spite-folder
-func entry_of(folder: Path): Path {
-    var name: Path? = folder.name
-    var entry: Path? = "{folder.name}.spite"
-    crash name and entry
-    var project = project_in(folder)
-    if project == folder {
-        return entry
-    }
-    return name.joined(entry)
-}
-
 # ../README.md#a-test-that-compiles-a-program
 func compiler_under_test(): String {
     var working = absolute_working()
@@ -1512,7 +1438,7 @@ func run_conformance(folder: Path) {
     var wanted = expected_text(folder, "expected_errors.txt")
     fallback wanted != null
     var copy = copy_of(folder)
-    fallback copy != null
+    fallback copy
     var flags = built_only(folder)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
@@ -1555,7 +1481,7 @@ func tells_no_error(folder: String, printed: String): Boolean {
 }
 
 # ../README.md#a-fixed-program-is-compiled-again
-func fixed_source_checks_clean(folder: Path, copy: Path, flags: String, first: String): Boolean {
+func fixed_source_checks_clean(folder: String, copy: Path, flags: String, first: String): Boolean {
     if not first.contains(": fixed: ") {
         return true
     }
@@ -1630,7 +1556,7 @@ func check_formatted_once(folder: Path, copy: Path, flags: String) {
 }
 
 func source_is_as_expected(folder: Path, copy: Path): Boolean {
-    var entry = entry_of(folder)
+    var entry = copies_of_tests.entry_of(folder)
     var entry_is_right = source_matches(folder, copy, entry, "expected_source.txt")
     fallback entry_is_right
     var others = optional_text(folder, "expected_other_sources.txt")
@@ -1683,24 +1609,8 @@ func copy_of(folder: Path): Path? {
     return copy
 }
 
-# ../README.md#every-run-starts-fresh
-func made_free(copy: Path): Boolean {
-    var last_copy = Directory(copy)
-    if not last_copy.exists() {
-        return true
-    }
-    stop_the_servers_in(last_copy, _most_levels)
-    var twenty_milliseconds = Duration(20, 'milliseconds')
-    var tries = 0
-    while tries < _most_removals and not last_copy.remove_all() {
-        program.sleep(twenty_milliseconds)
-        tries = tries + 1
-    }
-    return not last_copy.exists()
-}
-
 func mirrored(folder: Path, copy: Path): Boolean {
-    if not made_free(copy) {
+    if not copies_of_tests.made_free(copy) {
         fail(folder, "its copy from the last run, {copy}, could not be removed, and every run copies it fresh")
         return false
     }
@@ -1725,8 +1635,8 @@ func mirrored(folder: Path, copy: Path): Boolean {
 }
 
 func build_moved_back(copy: Path, folder: Path): Boolean {
-    var copy_project = project_in(copy)
-    var folder_project = project_in(folder)
+    var copy_project = copies_of_tests.project_in(copy)
+    var folder_project = copies_of_tests.project_in(folder)
     var windows_copy = with_backslashes(copy_project)
     var windows_folder = with_backslashes(folder_project)
     var no_arguments = List<String>()
@@ -1799,7 +1709,7 @@ func expected_text(folder: Path, name: Path): String? {
 }
 
 func executable_of(folder: Path): String {
-    var project = project_in(folder)
+    var project = copies_of_tests.project_in(folder)
     var windows_folder = with_backslashes(project)
     var ending = ""
     if built_for(folder) == "windows" {
