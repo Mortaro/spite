@@ -1,6 +1,6 @@
 # Getting started
 
-Spite is one executable of less than 200 MB. It's the language, the compiler, the linter, the formatter, the linker, hot reload and the
+Spite is one executable of about 150 MB. It's the language, the compiler, the linter, the formatter, the linker, hot reload and the
 standard library, and it needs nothing beside it: no C compiler, no libc, no package to install first. Your program
 carries only what it uses: a released hello world is one file of about 0.3 MB that runs on its own.
 

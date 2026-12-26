@@ -9,7 +9,7 @@ and functions, and with a real standard library you rarely write a loop yourself
 compiles it, is written in Spite, builds itself and writes machine code directly.
 
 **One file is all you need.** The language, compiler, linter, formatter, linker, hot reload and standard library are a single executable of
-less than 200 MB. There's no toolchain to set up, no C compiler and no libc. Your program carries only what it uses:
+about 150 MB. There's no toolchain to set up, no C compiler and no libc. Your program carries only what it uses:
 a released hello world is one file of about 0.3 MB.
 
 **It reads like a high-level language and runs like a low-level one.** There is less to learn than in TypeScript, and every program
