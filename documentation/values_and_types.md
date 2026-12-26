@@ -443,6 +443,16 @@ says more: `var size: Long = 0`, `var maybe: Float? = 0.0`, `List<Integer>()`.
 
 Where a decimal is wanted, write the point: `speed * 2.0` when `speed` is a `Float`. So a reader always sees which it is.
 
+### A written decimal is never cut
+
+A number you write never loses its fraction without a word:
+
+- `count = 3.9` and `show(3.9)`, where `count` and the parameter are whole numbers, are errors: write `3`, or make them decimals.
+- `count = 3.0` is rewritten to `count = 3`.
+- `[1, 2.5]` and `{"a": 1, "b": 2.5}` hold decimals, so `1` is rewritten to `1.0`.
+
+A line that writes the type, `var count: Integer = 2.5`, keeps the part before the point: you asked for it there.
+
 ## `String`
 
 ```gdscript title=string_basics/string_basics.spite entry

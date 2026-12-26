@@ -43,6 +43,18 @@ func dictionary_type_from(
     var key = literal_type_of(first.key)
     var value = literal_type_of(first.value)
     fallback not key.is_empty and not value.is_empty
+    var held = List<Compiler.Expression>()
+    var index = 0
+    while index < dictionary.pairs.count {
+        var pair = dictionary.pairs[index]
+        if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral and pair.value {
+            held.append(pair.value)
+        }
+        index = index + 1
+    }
+    if value == "Integer" and are_written_numbers_with_a_decimal(held) {
+        value = "Float"
+    }
     var key_argument = plain_argument(key)
     var value_argument = plain_argument(value)
     var arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
@@ -110,12 +122,38 @@ func list_type_of(list: AbstractSyntaxTree.Shapes.Expressions.ListLiteral): Abst
     fallback first
     var argument = element_argument_of(first)
     fallback argument
+    if literal_type_of(first) == "Integer" and are_written_numbers_with_a_decimal(list.entries) {
+        argument = plain_argument("Float")
+    }
     var arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     arguments.append(argument)
     var list_path = List<String>()
     list_path.append("Spite")
     list_path.append("List")
     return AbstractSyntaxTree.Shapes.Types.NamedType(list_path, arguments)
+}
+
+# ../../../documentation/collections.md#a-literal-is-cast-like-any-value
+func are_written_numbers_with_a_decimal(written: List<Compiler.Expression>): Boolean {
+    var has_a_decimal = false
+    var index = 0
+    while index < written.count {
+        var entry = written[index]
+        crash entry
+        var number = entry
+        if entry.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+            var negated = entry.operand
+            fallback negated
+            number = negated
+        }
+        fallback number.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+        fallback number.kind == 'integer_literal' or number.kind == 'decimal_literal'
+        if number.kind == 'decimal_literal' {
+            has_a_decimal = true
+        }
+        index = index + 1
+    }
+    return has_a_decimal
 }
 
 func element_argument_of(first: Compiler.Expression): AbstractSyntaxTree.Shapes.Types.GenericArgument? {

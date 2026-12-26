@@ -4,6 +4,14 @@ var decimals_at = Dictionary<String, String>()
 var kept_at = Dictionary<String, Boolean>()
 var kept_opening = "kept|"
 var whole_opening = "whole|"
+var fraction_at = Dictionary<String, String>()
+var fraction_opening = "fraction|"
+var typed_values = List<Compiler.Expression>()
+var fraction_walks = List<AbstractSyntaxTree.Walk>()
+var fraction_literals = List<AbstractSyntaxTree.Shapes.Expressions.LiteralExpression>()
+var fraction_types = List<String>()
+var fraction_classes = List<String>()
+var fraction_functions = List<String>()
 var range_steps = List<Compiler.Expression>()
 var point_walks = List<AbstractSyntaxTree.Walk>()
 var point_literals = List<AbstractSyntaxTree.Shapes.Expressions.LiteralExpression>()
@@ -20,6 +28,7 @@ var _nine_code = 57
 func check(walks: List<AbstractSyntaxTree.Walk>, class_names: List<String>, decimal_places: List<String>) {
     decimals_at = Dictionary<String, String>()
     kept_at = Dictionary<String, Boolean>()
+    fraction_at = Dictionary<String, String>()
     decimal_places.each(note_a_place)
     var index = 0
     while index < walks.count {
@@ -41,6 +50,10 @@ func note_a_place(place: String) {
         kept_at[kept] = true
         return
     }
+    if place.starts_with(fraction_opening) {
+        note_a_fraction(place)
+        return
+    }
     fallback place.starts_with(whole_opening)
     var parts = place.split(":")
     var built = parts.last
@@ -52,6 +65,18 @@ func note_a_place(place: String) {
     decimals_at[at] = built
 }
 
+func note_a_fraction(place: String) {
+    var parts = place.split(":")
+    var wanted = parts.last
+    crash wanted.class == String
+    var length = place.length
+    var wanted_length = wanted.length
+    var start = fraction_opening.length
+    var at = place.slice(start, length - wanted_length)
+    crash at.class == String
+    fraction_at[at] = wanted
+}
+
 func check_walk(walk: AbstractSyntaxTree.Walk, name: String) {
     walked = walk
     path = walk.file.path
@@ -59,6 +84,122 @@ func check_walk(walk: AbstractSyntaxTree.Walk, name: String) {
     range_steps = List<Compiler.Expression>()
     walk.expressions.each(note_a_range_step)
     walk.expressions.each(check_found)
+    typed_values = List<Compiler.Expression>()
+    walk.attribute_declarations.each(note_a_typed_attribute)
+    walk.statements.each(note_a_typed_local)
+    walk.expressions.each(check_a_fraction)
+}
+
+# ../../../../../documentation/values_and_types.md#a-written-decimal-is-never-cut
+func note_a_typed_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    fallback attribute.declared_type
+    note_a_typed_value(attribute.value)
+}
+
+func note_a_typed_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback statement.declared_type
+    note_a_typed_value(statement.value)
+}
+
+func note_a_typed_value(value: Compiler.Expression?) {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        var negated = value.operand
+        fallback negated
+        typed_values.append(negated)
+        return
+    }
+    typed_values.append(value)
+}
+
+func check_a_fraction(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback expression.kind == 'decimal_literal' and not expression.is_written_by_the_compiler
+    var at = "{path}:{expression.line}:{expression.column}:"
+    var wanted = fraction_at[at]
+    fallback wanted.class == String
+    fallback not is_a_typed_value(expression)
+    fraction_walks.append(walked)
+    fraction_literals.append(expression)
+    fraction_types.append(wanted)
+    fraction_classes.append(class_name)
+    fraction_functions.append(found.function_name)
+}
+
+func is_a_typed_value(literal: Compiler.Expression): Boolean {
+    var index = 0
+    while index < typed_values.count {
+        var value = typed_values[index]
+        if value === literal {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/values_and_types.md#a-written-decimal-is-never-cut
+func whole_form_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    var digits = literal.text.replace("_", "")
+    var number: Double? = digits
+    fallback number.class == Double
+    var whole: Long? = number
+    fallback whole.class == Long
+    var back: Double = whole
+    fallback back == number
+    var parts = literal.text.split(".")
+    var before = parts.first
+    crash before.class == String
+    var halves = digits.split(".")
+    var rest = halves.last
+    crash rest.class == String
+    var only_zeros = rest.replace("0", "").is_empty
+    if parts.count == 2 and only_zeros {
+        return before
+    }
+    var written = "{whole}"
+    return written
+}
+
+func check_a_fraction_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Answer {
+    var walk = fraction_walks[index]
+    var literal = fraction_literals[index]
+    var wanted = fraction_types[index]
+    crash walk and literal and wanted.class == String
+    var held_path = walk.file.path
+    var whole = whole_form_of(literal)
+    var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+    var article = naming.article_of(wanted)
+    var as_written = Symbols.FixesAsWritten(table)
+    if not whole.is_empty and as_written.may_fix_the_value(held_path, literal) {
+        var fixable = Validators.Answer()
+        fixable.fix = "write {whole}"
+        return fixable
+    }
+    var cut: Double? = literal.text.replace("_", "")
+    var words = "the number {literal.text} loses its fraction in {article} {wanted}: write the whole number you mean, or make what it goes into a Float"
+    if cut.class == Double {
+        var kept: Long? = cut
+        if kept.class == Long {
+            words = "the number {literal.text} loses its fraction in {article} {wanted}: write {kept}, or make what it goes into a Float"
+        }
+    }
+    if not whole.is_empty {
+        words = "the number {literal.text} goes into {article} {wanted}, which has no fraction: write {whole}"
+    }
+    var held_class = fraction_classes[index]
+    var function_name = fraction_functions[index]
+    crash held_class.class == String and function_name.class == String
+    var problem = Diagnostics.Problem(held_path, literal.line, words)
+    problem.class_name = held_class
+    problem.function_name = function_name
+    problem.is_among_the_attributes = function_name.is_empty
+    var refused = Validators.Answer()
+    refused.mistakes.append(problem)
+    return refused
 }
 
 # ../../../../../documentation/collections.md#a-range-of-numbers
