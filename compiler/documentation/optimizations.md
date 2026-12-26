@@ -1705,7 +1705,9 @@ left (a callback it writes, a thread it starts) would reach the others only afte
 therefore asked of the built program before any function is lowered (`Waits.lets_threads_enter`): threads can enter
 when it starts pool work or a banded loop (`Waits.started_in_parallel`), reaches a `ForeignCallback`
 (`Waits.has_callbacks`), or makes work and calls a function that waits, which a thread of the pool may then run for it
-(`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). A program whose only work
+(`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). In a build that swaps code
+they always can (`plan.swaps`): the next save may bring the first call that waits, and the routines every function
+shares can't be swapped under the running program. A program whose only work
 is frame work that calls nothing that waits runs on one thread and counts plainly. `Lowering.answer_whether_threads_enter`
 gives it to `LoweredProgram.answer_whether_threads_enter`, once, and every pass reads the same `uses_threads`; reading
 it before it is answered stops the compiler, and lowering a thread's start or a callback where the answer is no stops
