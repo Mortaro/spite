@@ -22,6 +22,11 @@ when it stops the program, is on [a page of the library's own folder](https://gi
 [Which class is on which page](reference.md#built-in-classes). Read the page before you use a class for the first time,
 and before you write a function the library may have.
 
+Whoever writes Spite is **the moron**: a human or an AI, you included, and the author first. It is said with affection
+([why](https://github.com/mortaro/spite/blob/master/documentation/WHY.md)). In every page, message and explanation about
+Spite, write "the moron" where another language would say the programmer, the developer or the user. "User" is left for an
+account of Windows or Linux and for a user interface.
+
 ## The flow: one running program, every change through it
 
 This is the only way to work on a Spite program. Agents that skip it waste minutes per change and machine memory.
@@ -57,7 +62,7 @@ the command, the time and the memory, then use the slower way only until it is f
 Do not compile the whole program after every change. Start it once, and let every save swap into the running
 program:
 
-```
+```bash
 cd game
 spite
 ```
@@ -378,7 +383,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `0`, `false`, `""`, an empty list, or a fresh object of a class made with no arguments; an enum or a class whose
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
   caller must tell that from a real answer. `crash condition` halts on
-  a developer mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
+  the moron's mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
   function on the stack, named as you wrote it (an attribute's getter or setter at the attribute's line, a tag, brace
   or attribute default as its constructor at its own line, a compiler-written `Json(from:)` at its class's file and
   line 1); what the compiler needs only for itself is left out.

@@ -20,7 +20,7 @@ Now that agents write code, the usual answer is a stricter and wordier language.
 machine can check it. Spite bets on the other way around: an expressive language, where a program says what it wants and never how.
 
 A compiler has to respect what a program spells out. What the program leaves open, it can optimise. Spite programs don't say which thread runs something, how
-memory is laid out, what needs a lock or how long a value lives. So the compiler is free to pick the fastest way that it can prove, and the writer never has to
+memory is laid out, what needs a lock or how long a value lives. So the compiler is free to pick the fastest way that it can prove, and the moron never has to
 know that there was a choice. It also takes fewer tokens to write, and fewer to read.
 
 The bet can be lost. The compiler has to find by itself what other languages ask the writer for, and where it can't, the plain program is slow. Those

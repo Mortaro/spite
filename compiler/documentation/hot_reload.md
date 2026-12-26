@@ -5,7 +5,7 @@ You save a file, and the running program goes on with the new code and with ever
     spite: rebuilt Monster
 
 This page explains how the compiler and the program do that together. [repl.md](../../documentation/repl.md) says what a reload may
-change, for the people who use it. [Development builds](development_builds.md) explains how such a program starts.
+change, for the morons who use it. [Development builds](development_builds.md) explains how such a program starts.
 
 ## A save, from start to end
 
