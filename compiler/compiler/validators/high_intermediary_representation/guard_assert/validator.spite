@@ -36,6 +36,9 @@ func check_a_terminal_if(
     if site.function.declaration and guards.refuses_a_fallback_of(site.function.declaration, site.owner) {
         return Validators.Answer()
     }
+    if would_end_a_test_early(site) {
+        return Validators.Answer()
+    }
     var tree = tree_of_the_last_if(context, site)
     if tree and sites.changes_the_line(context, site.statement_line) {
         return Validators.Answer()
@@ -61,6 +64,19 @@ func check_a_terminal_if(
         context.line,
         "this 'if' is the last thing the function does and has no 'else', so it only checks '{written}': write 'fallback {written}' and let the rest of the function run unindented",
     )
+}
+
+# ../../../../../documentation/testing.md#every-way-through-a-test-reaches-a-crash
+func would_end_a_test_early(site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    var names = Testing.TestNames()
+    fallback names.is_a_test(site.function)
+    var index = 0
+    while index < site.block_index {
+        var before = site.block[index]
+        fallback before.class != AbstractSyntaxTree.Shapes.Statements.CrashStatement
+        index = index + 1
+    }
+    return true
 }
 
 # ../../../../../documentation/failure.md#an-if-before-the-empty-answer

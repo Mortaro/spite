@@ -782,6 +782,8 @@ func announce() {
 Aria
 ```
 
+In [a test](testing.md#every-way-through-a-test-reaches-a-crash) such an `if` stays until a `crash` stands above it: a `fallback` there would let the test end without checking anything.
+
 ### An `if` before the empty answer
 
 The same goes for an `if` with nothing after it but an answer that says nothing, `return null`, `return false`, `return 0` or `return ""`. That is
