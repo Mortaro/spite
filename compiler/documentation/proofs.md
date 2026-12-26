@@ -985,14 +985,54 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/live_writes_in_a_loop_run_the_piece_once, tests/live_writes_read_between_keep_every_run,
   tests/live_writes_to_a_printing_piece_keep_every_run.
 
+### A local goes after its last read when its block still does much
+
+- **Status**: built (mortaro/spite#1410).
+- **Rule**: a local that may hold much is let go right after the statement of its block that reads it last, when what
+  comes after that statement in the block runs a loop or calls a function that may. Everywhere else it is let go at the
+  end of its block, as before: letting go of a large structure right before the end wins nothing.
+- **What may hold much**: a class from which a list, a dictionary, a `Buffer`, a text or a class met twice on the way
+  hangs. An object of a fixed size is left alone.
+- **What must be true**, each decided while compiling, and what would make it wrong:
+  - *a `drop()` below it*: its moment and its order may not move, so nothing the local may hold, however deep, may have
+    one, nor hold a function value or a handle ([an object whose end no `drop()` can
+    show](#an-object-whose-end-no-drop-can-show));
+  - *a name that borrows from it*: `var first = tracks[0]` holds no count, `tracks` holds the item. So a name written
+    from a value that mentions the local leans on it, a name written from that one too, and the local goes only after
+    the last read of all of them. A number is no exception, since it may be an address;
+  - *a link without a count*: `ada.team` is read long after the last mention of `team`, and nothing there names it. So
+    a local stays when its class, or one it may hold, is what such a link points to: a back reference, a child that
+    never outlives its owner, a pair cleared when it goes. A maker of [a helper](#a-helper-its-maker-keeps-holds-its-maker-without-a-count),
+    or an object a helper was handed, stays too, and so does what a name of such a class was read from;
+  - *an attribute of the block written from it with a number or a borrowed item*: nobody follows it further, so the
+    local stays;
+  - *a loop that comes back to the read*: only the statements of the local's own block are counted, a loop or a branch
+    as one, so a round never reads what an earlier round let go;
+  - *another thread, a started call*: a started call holds what it was handed itself, and a function that waits and goes
+    on later keeps every local. Work the compiler starts on its own threads counts nothing, so the name of its handle
+    leans on what it was handed, until it is joined; a handle kept in anything but a name keeps the local;
+  - *C*: what a foreign call was handed, C may still know, so such a local stays;
+  - *a walk over attributes, a crash report*: each reads the local by its name, which counts as a read;
+  - *a name written again*: the place it stands for changes, so it stays.
+- **Falls back**: let go at the end of its block. When in doubt a local stays.
+- **What a user can observe**: less memory in use while the rest of the block runs, and nothing else. A development
+  build and a session with hot reload let go at the block's end.
+- **Lives in**: `proofs/locals_go_after_their_last_read` (`proof.spite`; `held_classes.spite` for the classes,
+  `readers.spite` for the names, `long_runs.spite` for what comes after), the last of the high passes. It writes the
+  statement into the declaration (`Declare.last_reader`), and `low_intermediary_representation/lowering/statements.spite`
+  (`let_go_of_what_was_read_last`) lets go there. A pass that would copy or move the statement afterwards only brings the
+  end of the block back.
+- **Checked by**: tests/a_local_goes_after_its_last_read, tests/what_leans_on_a_local_keeps_it.
+
 ### An address keeps its owner alive
 
 - **Status**: built, by construction.
 - **Rule**: an address read out of an object counts as a use of that object, so the object is let go only after the
   address's last use ([memory.md](../../documentation/memory.md)).
 - **Buys**: no address outlives its object.
-- **Falls back**: nothing to fall back to: the library has no `Memory.Address`, and every object is let go at the
-  end of its block or statement, never earlier. The rule comes back with addresses or with a release at last use.
+- **Falls back**: nothing to fall back to: the library has no `Memory.Address`, and an object is let go at the end of its
+  block or statement. Where [a local goes earlier](#a-local-goes-after-its-last-read-when-its-block-still-does-much), a
+  number wide enough for an address leans on the local it was read from.
 - **Lives in**: `low_intermediary_representation/lowering/statements.spite` (`lower_block`) and `counting.spite`
   (`release_the_pending`, `is_the_last_use`).
 - **Checked by**: none.

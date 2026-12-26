@@ -1,0 +1,24 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var is_a_new_name = false
+var attribute: Model.AttributeModel? = null
+var name = ""
+var read: NamesRead
+var written_type: Model.Type
+
+func NameWrite(value: Compiler.Value) {
+    read = NamesRead(value)
+    written_type = value.value_type
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func get_may_be_an_address(): Boolean {
+    var kind = written_type.kind
+    var is_wide = written_type.name == "Long" or written_type.name == "UnsignedLong"
+    return kind == 'handle' or kind == 'scalar' and is_wide
+}
+
+func get_may_borrow(): Boolean {
+    var kind = written_type.kind
+    return kind != 'scalar' and kind != 'enumeration' and kind != 'nothing'
+}

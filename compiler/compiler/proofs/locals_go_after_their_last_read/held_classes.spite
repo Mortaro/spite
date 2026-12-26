@@ -1,0 +1,56 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var known = Dictionary<String, Boolean>()
+var known_to_c = Dictionary<String, Boolean>()
+var high: HighIntermediaryRepresentation.HighProgram
+var ends: HighIntermediaryRepresentation.Ownership.SilentEnds
+
+func HeldClasses(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    ends = HighIntermediaryRepresentation.Ownership.SilentEnds(starting_high.model, true)
+}
+
+func note_what_c_may_know(class_key: String) {
+    known_to_c[class_key] = true
+}
+
+func may_go_early(class_key: String): Boolean {
+    var answer = known[class_key]
+    if answer.class == Boolean {
+        return answer
+    }
+    var decided = is_let_go_early(class_key)
+    known[class_key] = decided
+    return decided
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func is_let_go_early(class_key: String): Boolean {
+    fallback not is_linked_to(class_key)
+    var model = high.model.class_named(class_key)
+    fallback model and not model.is_singleton
+    var below = ends.silent_classes_below(class_key)
+    return below.any(may_hold_much) and not below.any(is_leaned_on)
+}
+
+func may_hold_much(class_key: String): Boolean {
+    var model = high.model.class_named(class_key)
+    fallback model
+    return not model.bound_types.is_empty or class_key == "String" or class_key == "Buffer"
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func is_leaned_on(class_key: String): Boolean {
+    fallback high.layout
+    return known_to_c.contains(class_key) or high.layout.is_back_held(class_key)
+}
+
+func is_linked_to(class_key: String): Boolean {
+    fallback high.layout
+    return high.layout.is_back_held(class_key) or high.layout.makes_a_helper(class_key)
+}
+
+func holds_no_count(attribute: Model.AttributeModel): Boolean {
+    fallback high.layout
+    return high.layout.is_lent(attribute) or high.layout.is_back(attribute)
+}

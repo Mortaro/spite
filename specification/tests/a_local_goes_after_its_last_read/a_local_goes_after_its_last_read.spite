@@ -1,0 +1,94 @@
+var console = Console()
+
+var _memory = ProcessMemory()
+var _numbers = 10000000
+var _branches = 40
+var _weights = 250000
+var _rounds = 3
+var _allowed: Long = 20000000
+
+func ALocalGoesAfterItsLastRead() {
+    var before = _memory.bytes_held()
+    var listed = sum_and_measure()
+    console.print("a list is gone:", listed - before < _allowed)
+    var linked = weigh_and_measure()
+    console.print("what hangs together is gone:", linked - before < _allowed)
+    var in_rounds = measure_in_rounds()
+    console.print("in each round of a loop too:", in_rounds - before < _allowed)
+}
+
+func sum_and_measure(): Long {
+    var numbers = numbers_to(_numbers)
+    var sum = sum_of(numbers)
+    console.print("the sum:", sum)
+    var held = _memory.bytes_held()
+    console.print("measured")
+    return held
+}
+
+func weigh_and_measure(): Long {
+    var first = branches()
+    var weight = weight_of(first)
+    console.print("the weight:", weight)
+    var held = _memory.bytes_held()
+    console.print("measured")
+    return held
+}
+
+func measure_in_rounds(): Long {
+    var greatest: Long = 0
+    var round = 0
+    while round < _rounds {
+        var numbers = numbers_to(_numbers)
+        var sum = sum_of(numbers)
+        console.print("round", round, "sum", sum)
+        var held = _memory.bytes_held()
+        if held > greatest {
+            greatest = held
+        }
+        round = round + 1
+    }
+    return greatest
+}
+
+func numbers_to(count: Integer): List<Integer> {
+    var numbers = List<Integer>()
+    while numbers.count < count {
+        numbers.append(numbers.count % 7)
+    }
+    return numbers
+}
+
+func sum_of(numbers: List<Integer>): Integer {
+    var sum = 0
+    var index = 0
+    while index < numbers.count {
+        sum = sum + numbers[index]
+        index = index + 1
+    }
+    return sum
+}
+
+func branches(): Branch {
+    var weights = numbers_to(_weights)
+    var first = Branch(weights)
+    var made = 1
+    while made < _branches {
+        var other_weights = numbers_to(_weights)
+        var branch = Branch(other_weights)
+        branch.next = first
+        first = branch
+        made = made + 1
+    }
+    return first
+}
+
+func weight_of(first: Branch): Integer {
+    var weight = 0
+    var branch: Branch? = first
+    while branch {
+        weight = weight + sum_of(branch.weights)
+        branch = branch.next
+    }
+    return weight
+}

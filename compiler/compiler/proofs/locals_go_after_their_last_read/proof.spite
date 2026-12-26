@@ -1,0 +1,84 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var held = HeldClasses(high)
+var long_runs = LongRuns()
+var names = WrittenNames()
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    fallback starting_high.is_optimized and starting_high.layout
+    high = starting_high
+    held = HeldClasses(high)
+    high.built_functions.each(note_what_c_is_handed)
+    long_runs = LongRuns()
+    long_runs.study(high)
+    high.built_functions.each(mark_the_locals_of)
+}
+
+func note_what_c_is_handed(found: HighIntermediaryRepresentation.HighFunction) {
+    var handed = HandedToC(held)
+    handed.read(found)
+}
+
+func mark_the_locals_of(found: HighIntermediaryRepresentation.HighFunction) {
+    fallback high.waits and not high.waits.is_resumable(found.function.key)
+    names = WrittenNames()
+    names.read(found)
+    mark_a_block(found.body)
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func mark_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var readers: Readers? = null
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class != HighIntermediaryRepresentation.Statements.Declare {
+            mark_the_blocks_inside(statement)
+        } else if may_go_early(statement) {
+            if not readers {
+                readers = Readers(block, held)
+            }
+            mark_the_last_reader(statement, index, readers)
+        }
+        index = index + 1
+    }
+}
+
+func may_go_early(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    var of_type = declared.declared_type
+    fallback of_type.kind == 'object' and declared.hides.is_empty and names.is_written_once(declared.name)
+    return held.may_go_early(of_type.name)
+}
+
+func mark_the_last_reader(declared: HighIntermediaryRepresentation.Statements.Declare, index: Integer, readers: Readers) {
+    var last = readers.last_reader_of(declared.name, index)
+    fallback last > index and long_runs.is_long_after(readers.block, last)
+    declared.last_reader = readers.block.statements[last]
+}
+
+func mark_the_blocks_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        mark_the_branches(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        mark_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        mark_a_block(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func mark_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        mark_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            mark_a_block(current.else_branch)
+        }
+    }
+}

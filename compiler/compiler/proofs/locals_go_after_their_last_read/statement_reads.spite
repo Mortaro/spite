@@ -1,0 +1,129 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var writes = List<NameWrite>()
+var reads = List<NamesRead>()
+var unnamed_reads = List<NamesRead>()
+
+func StatementReads(statement: Compiler.Statement) {
+    read_a_statement(statement)
+}
+
+func reads_any(wanted: Dictionary<String, Boolean>): Boolean {
+    var index = 0
+    while index < reads.count {
+        if reads[index].reads_any(wanted) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func starts_work_with(wanted: Dictionary<String, Boolean>): Boolean {
+    var index = 0
+    while index < unnamed_reads.count {
+        var read = unnamed_reads[index]
+        if read.starts_work and read.reads_any(wanted) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func read_a_value(value: Compiler.Value?) {
+    fallback value
+    var read = NamesRead(value)
+    reads.append(read)
+    unnamed_reads.append(read)
+}
+
+func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: read_a_declaration(statement)
+        HighIntermediaryRepresentation.Statements.Assign: read_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: read_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: read_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.If: read_the_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: read_a_loop(statement)
+        HighIntermediaryRepresentation.Statements.Return: read_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: read_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
+    }
+}
+
+func read_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    fallback declared.value
+    var write = NameWrite(declared.value)
+    write.name = declared.name
+    write.is_a_new_name = true
+    note_a_write(write)
+}
+
+func read_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    fallback assigned.value
+    var write = NameWrite(assigned.value)
+    write.name = assigned.name
+    note_a_write(write)
+}
+
+func read_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    read_a_value(written.object)
+    fallback written.value
+    var write = NameWrite(written.value)
+    write.attribute = written.attribute
+    note_a_write(write)
+}
+
+func read_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    read_a_value(written.object)
+    fallback written.value
+    var write = NameWrite(written.value)
+    note_a_write(write)
+}
+
+func note_a_write(write: NameWrite) {
+    writes.append(write)
+    reads.append(write.read)
+}
+
+func read_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    read_a_value(evaluated.value)
+    read_a_value(evaluated.waited)
+}
+
+func read_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    read_a_value(loop.condition)
+    read_a_block(loop.body)
+}
+
+func read_a_stop(stopped: HighIntermediaryRepresentation.Statements.Stop) {
+    stopped.shown.each(read_a_shown_value)
+    read_a_value(stopped.then)
+}
+
+func read_a_shown_value(value: Compiler.Value) {
+    read_a_value(value)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func read_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        read_a_value(current.condition)
+        read_a_value(current.decided_condition)
+        read_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            read_a_block(current.else_branch)
+        }
+    }
+}

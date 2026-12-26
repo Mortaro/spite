@@ -1,0 +1,34 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var held: HeldClasses
+
+func HandedToC(starting_held: HeldClasses) {
+    held = starting_held
+}
+
+func read(found: HighIntermediaryRepresentation.HighFunction) {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(found.body)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+        value.arguments.each(note_an_argument)
+    }
+    return value
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func note_an_argument(argument: Compiler.Value) {
+    var inner: Compiler.Value? = argument
+    while inner {
+        var current = inner
+        inner = null
+        if current.value_type.kind == 'object' {
+            held.note_what_c_may_know(current.value_type.name)
+        }
+        if current.class == HighIntermediaryRepresentation.Values.Conversion {
+            inner = current.converted
+        }
+    }
+}

@@ -1,0 +1,112 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var is_long = Dictionary<String, Boolean>()
+var callers = Dictionary<String, List<String>>()
+var waiting = List<String>()
+var found_long = false
+var reading = ""
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func study(high: HighIntermediaryRepresentation.HighProgram) {
+    high.built_functions.each(read_a_function)
+    var index = 0
+    while index < waiting.count {
+        var known = callers[waiting[index]]
+        if known.class == List<String> {
+            known.each(note_a_long_one)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_function(found: HighIntermediaryRepresentation.HighFunction) {
+    reading = found.function.key
+    found_long = false
+    look_at(found.body)
+    fallback found_long
+    note_a_long_one(reading)
+}
+
+func note_a_long_one(function_key: String) {
+    fallback not is_long.contains(function_key)
+    is_long[function_key] = true
+    waiting.append(function_key)
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func is_long_after(block: HighIntermediaryRepresentation.Statements.Block, index: Integer): Boolean {
+    var rest = HighIntermediaryRepresentation.Statements.Block(block.line)
+    var at = index + 1
+    while at < block.statements.count {
+        rest.statements.append(block.statements[at])
+        at = at + 1
+    }
+    reading = ""
+    found_long = false
+    look_at(rest)
+    return found_long
+}
+
+func look_at(block: HighIntermediaryRepresentation.Statements.Block) {
+    block.statements.each(look_at_a_statement)
+    fallback not found_long
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(block)
+}
+
+func look_at_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        found_long = true
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        statement.statements.each(look_at_a_statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        look_at_the_branches(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_at_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_at_a_branch(current.then_branch)
+        link = current.else_if
+        if not link {
+            look_at_a_branch(current.else_branch)
+        }
+    }
+}
+
+func look_at_a_branch(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at_a_statement)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value.function.key)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        if value.constructor {
+            note_a_call(value.constructor.key)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall or value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        found_long = true
+    } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+        found_long = true
+    }
+    return value
+}
+
+func note_a_call(function_key: String) {
+    if is_long.contains(function_key) {
+        found_long = true
+        return
+    }
+    fallback reading != ""
+    var known = callers[function_key]
+    if known.class == List<String> {
+        known.append(reading)
+        return
+    }
+    callers[function_key] = [reading]
+}

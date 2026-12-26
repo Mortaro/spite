@@ -1,0 +1,58 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var written = Dictionary<String, Integer>()
+
+func read(found: HighIntermediaryRepresentation.HighFunction) {
+    found.function.parameters.each(note_a_parameter)
+    read_a_block(found.body)
+}
+
+func is_written_once(name: String): Boolean {
+    return written[name] == 1
+}
+
+func note_a_parameter(parameter: Model.ParameterModel) {
+    note(parameter.name)
+}
+
+func note(name: String) {
+    var known = written[name]
+    var count = 1
+    if known.class == Integer {
+        count = known + 1
+    }
+    written[name] = count
+}
+
+func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        note(statement.name)
+        note(statement.hides)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        note(statement.name)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        read_the_branches(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        read_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        read_a_block(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func read_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        read_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            read_a_block(current.else_branch)
+        }
+    }
+}

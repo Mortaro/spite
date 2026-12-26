@@ -13,6 +13,7 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         state.lowers_the_defaults = true
     }
     var held = List<Integer>()
+    var early = List<HighIntermediaryRepresentation.Statements.Declare>()
     state.scopes.append(held)
     var outer_statements = state.block_statements
     var outer_index = state.statement_index
@@ -28,6 +29,10 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         state.gathers_for_the_statement = false
         state.statement_index = state.statement_index + 1
         release_at_the_statement_end(statement)
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.last_reader {
+            early.append(statement)
+        }
+        let_go_of_what_was_read_last(statement, early, held)
     }
     state.statement_releases = outer_releases
     state.gathers_for_the_statement = outer_gathering
@@ -41,6 +46,24 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     state.lowers_the_defaults = lowered_the_defaults
     if state.high_function and state.high_function.is_its_defaults(block) and not block.statements.is_empty {
         end_the_defaults(first_block)
+    }
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func let_go_of_what_was_read_last(
+    statement: Compiler.Statement,
+    early: List<HighIntermediaryRepresentation.Statements.Declare>,
+    held: List<Integer>,
+) {
+    fallback not early.is_empty and not state.terminated
+    var counting = Counting(state)
+    var index = 0
+    while index < early.count {
+        var declared = early[index]
+        if declared.last_reader === statement {
+            counting.release_after_the_last_read(declared.name, held)
+        }
+        index = index + 1
     }
 }
 

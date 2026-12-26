@@ -1,0 +1,25 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var names = Dictionary<String, Boolean>()
+var starts_work = false
+
+func NamesRead(value: Compiler.Value?) {
+    fallback value
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var same = rewriting.rewritten_value(value)
+    crash same === value
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        names[value.name] = true
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'into_handle' {
+        starts_work = true
+    }
+    return value
+}
+
+func reads_any(wanted: Dictionary<String, Boolean>): Boolean {
+    var read = names.keys()
+    return read.any(wanted.contains)
+}

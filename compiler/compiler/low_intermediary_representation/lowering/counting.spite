@@ -9,6 +9,7 @@ var _kept = "kept: a second place holds it"
 var _last_use = "its last use: nothing keeps it"
 var _read_through = "its last use: the statement that read it is done"
 var _scope_end = "the end of its scope"
+var _last_read = "its last read: its block still does much"
 var _returns = "the function returns"
 
 func Counting(starting_state: FunctionLoweringState) {
@@ -269,6 +270,16 @@ func is_unknown_to_callbacks(class_key: String): Boolean {
 
 func release_held(register: Integer) {
     release_held_because(register, _scope_end)
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func release_after_the_last_read(name: String, held: List<Integer>) {
+    var register = state.locals[name]
+    fallback register.class == Integer and not state.closing_slots.contains(register)
+    var at = held.index_of(register)
+    fallback at.class == Integer
+    held.remove_at(at)
+    release_held_because(register, _last_read)
 }
 
 func release_held_because(register: Integer, reason: String) {

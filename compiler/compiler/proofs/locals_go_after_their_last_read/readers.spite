@@ -1,0 +1,69 @@
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+
+var leaning = Dictionary<String, Boolean>()
+var statements = List<StatementReads>()
+var has_grown = false
+var stays = false
+var block: HighIntermediaryRepresentation.Statements.Block
+var held: HeldClasses
+
+func Readers(starting_block: HighIntermediaryRepresentation.Statements.Block, starting_held: HeldClasses) {
+    block = starting_block
+    held = starting_held
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    var read = StatementReads(statement)
+    statements.append(read)
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func last_reader_of(name: String, declared_at: Integer): Integer {
+    leaning = Dictionary<String, Boolean>()
+    leaning[name] = true
+    stays = false
+    has_grown = true
+    while has_grown and not stays {
+        has_grown = false
+        follow_the_writes_after(declared_at)
+    }
+    if stays {
+        return -1
+    }
+    var index = statements.count - 1
+    while index > declared_at {
+        if statements[index].reads_any(leaning) {
+            return index
+        }
+        index = index - 1
+    }
+    return declared_at
+}
+
+func follow_the_writes_after(declared_at: Integer) {
+    var index = declared_at + 1
+    while index < statements.count {
+        var read = statements[index]
+        stays = stays or read.starts_work_with(leaning)
+        read.writes.each(follow_a_write)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-local-goes-after-its-last-read-when-its-block-still-does-much
+func follow_a_write(write: NameWrite) {
+    fallback not leaning.contains(write.name) and write.read.reads_any(leaning)
+    if write.is_a_new_name {
+        fallback write.may_borrow or write.may_be_an_address
+        stays = stays or held.is_linked_to(write.written_type.name)
+        leaning[write.name] = true
+        has_grown = true
+        return
+    }
+    if write.may_be_an_address {
+        stays = true
+    }
+    fallback write.attribute and held.holds_no_count(write.attribute)
+    stays = true
+}
