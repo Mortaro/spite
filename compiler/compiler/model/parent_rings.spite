@@ -1,0 +1,137 @@
+var is_learned = false
+var classes = List<ClassModel>()
+var is_known = Dictionary<String, Boolean>()
+var links = List<AttributeModel>()
+var counted = Dictionary<String, Boolean>()
+var holders = Dictionary<String, List<String>>()
+
+# ../../documentation/proofs.md#a-parent-that-can-hold-itself-is-counted-by-every-link
+func counts(program: ProgramModel, link: AttributeModel): Boolean {
+    learn(program)
+    return counted.contains(link.key)
+}
+
+func learn(program: ProgramModel) {
+    fallback not is_learned
+    is_learned = true
+    program.order.each(note_a_class)
+    var index = 0
+    while index < classes.count {
+        var model = classes[index]
+        note_the_holds_of(program, model)
+        index = index + 1
+    }
+    var found_one = true
+    while found_one {
+        found_one = counts_one_more(program)
+    }
+}
+
+func note_a_class(model: ClassModel) {
+    fallback not model.is_singleton and not is_known.contains(model.key)
+    fallback model.key != "String" and model.key != "Buffer" and not model.function_named("_held_back")
+    is_known[model.key] = true
+    classes.append(model)
+}
+
+func note_the_holds_of(program: ProgramModel, model: ClassModel) {
+    var bound = model.bound_types.values()
+    var index = 0
+    while index < bound.count {
+        var held = bound[index]
+        note_a_hold(program, model.key, held)
+        index = index + 1
+    }
+    index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        note_an_attribute(program, attribute)
+        index = index + 1
+    }
+}
+
+func note_an_attribute(program: ProgramModel, attribute: AttributeModel) {
+    fallback not program.function_held_back(attribute) and not program.stores_its_own_held_back(attribute)
+    if not program.back_references.points_back(program, attribute) {
+        note_a_hold(program, attribute.owner, attribute.attribute_type)
+        return
+    }
+    fallback attribute.attribute_type.is_nullable
+    var parents = classes_named_by(program, attribute.attribute_type)
+    fallback not parents.contains(attribute.owner)
+    links.append(attribute)
+}
+
+func note_a_hold(program: ProgramModel, holder: String, held: Type) {
+    var names = classes_named_by(program, held)
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var model = program.class_named(name)
+        if model {
+            note_a_class(model)
+            add_a_holder(name, holder)
+        }
+        index = index + 1
+    }
+}
+
+func classes_named_by(program: ProgramModel, held: Type): List<String> {
+    if held.kind == 'object' {
+        return [held.name]
+    }
+    return program.back_references.classes_held_by_type(program, held)
+}
+
+func add_a_holder(name: String, holder: String) {
+    var known = holders[name]
+    if known {
+        known.append(holder)
+        return
+    }
+    holders[name] = [holder]
+}
+
+# ../../documentation/proofs.md#a-parent-that-can-hold-itself-is-counted-by-every-link
+func counts_one_more(program: ProgramModel): Boolean {
+    var cycles = CallCycles(holders)
+    var found_one = false
+    var index = 0
+    while index < links.count {
+        var link = links[index]
+        if not counted.contains(link.key) and names_a_ring(program, cycles, link) {
+            counted[link.key] = true
+            note_a_hold(program, link.owner, link.attribute_type)
+            found_one = true
+        }
+        index = index + 1
+    }
+    return found_one
+}
+
+func names_a_ring(program: ProgramModel, cycles: CallCycles, link: AttributeModel): Boolean {
+    var parents = classes_named_by(program, link.attribute_type)
+    var index = 0
+    while index < parents.count {
+        var parent = parents[index]
+        if can_hold_itself(cycles, parent) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func can_hold_itself(cycles: CallCycles, parent: String): Boolean {
+    var known = holders[parent]
+    fallback known
+    var index = 0
+    while index < known.count {
+        var holder = known[index]
+        if cycles.are_in_one_cycle(holder, parent) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
