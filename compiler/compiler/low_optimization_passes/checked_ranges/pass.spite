@@ -13,7 +13,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or not function.register_ranges {
+    if function.is_resumable or function.register_ranges == null {
         return function
     }
     ranges = function.register_ranges
@@ -167,10 +167,8 @@ func is_a_check_that_fits(block: LowIntermediaryRepresentation.LowBlock, index: 
     fallback checks.is_a_check(instruction)
     var checked = block.instructions[index - 1]
     crash checked
-    if checked.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        return not checked.wraps and (ranges.settled.contains(checked.target) or fits_its_width(checked))
-    }
-    return false
+    fallback checked.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    return not checked.wraps and (ranges.settled.contains(checked.target) or fits_its_width(checked))
 }
 
 # ../../../documentation/optimizations.md#a-test-its-operands-bounds-decide-is-answered-while-compiling
@@ -223,7 +221,7 @@ func take_the_decided_branch(block: LowIntermediaryRepresentation.LowBlock) {
     var found = position_of(held, last.condition)
     fallback found >= 0
     var value = values[found]
-    crash value.class == Long
+    crash value != null
     var taken = last.when_true
     if value == 0 {
         taken = last.when_false
@@ -237,12 +235,11 @@ func follow_a_constant(instruction: Compiler.Instruction, held: List<Integer>, v
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
         known_value = instruction.number
         is_known_value = true
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
         var source_at = position_of(held, instruction.source)
         if source_at >= 0 {
             var copied = values[source_at]
-            crash copied.class == Long
+            crash copied != null
             known_value = copied
             is_known_value = true
         }

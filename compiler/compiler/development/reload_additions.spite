@@ -278,7 +278,7 @@ func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): Li
     while index < stage.program.lowered_functions.count {
         var function = stage.program.lowered_functions[index]
         var running = host.lowered_digests[function.key]
-        if running.class == String and fill_keys.contains(function.key) {
+        if running != null and fill_keys.contains(function.key) {
             brackets.bracket_a_function(function)
             digests.note_a_digest(function)
             if stage.program.lowered_digests[function.key] != running {
@@ -315,9 +315,9 @@ func add_the_changed_settings(stage: LowIntermediaryRepresentation.Lowering, fou
     while index < reading.found_keys.count {
         var key = reading.found_keys[index]
         var written = now[key]
-        crash written.class == String
+        crash written != null
         var running = host.defaults[key]
-        var is_changed = running.class == String and running != written
+        var is_changed = running != null and running != written
         if written.starts_with(reading.made_prefix) and is_changed and not found.contains(key) {
             found.append(key)
         }
@@ -351,7 +351,7 @@ func lower_a_reload_fill(
     var owner = stage.high.model.class_named(function.function.owner)
     fallback owner
     var running = host.layouts[owner.key]
-    fallback running.class == String
+    fallback running != null
     var now = stage.layout.described(owner)
     fallback running != now or reads_one_again(owner, again)
     var places = stage.layout.running_places(owner)
@@ -364,10 +364,10 @@ func lower_a_reload_fill(
         var attribute = owner.declared_attributes[index]
         var shown = stage.layout.shown_attribute(attribute)
         var was = places[attribute.name]
-        var is_kept = was.class == String and was.starts_with("{shown}@")
+        var is_kept = was != null and was.starts_with("{shown}@")
         var is_read_again = again.contains("{owner.key}.{attribute.name}")
         var span = spans[index]
-        crash span.class == List<Compiler.Statement>
+        crash span != null
         if not is_kept or is_read_again {
             span.each(body.statements.append)
         }
@@ -444,11 +444,11 @@ func lower_a_text_settle(
     while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         var span = spans[index]
-        crash span.class == List<Compiler.Statement>
+        crash span != null
         var key = "{owner.key}.{attribute.name}"
         var running = host.defaults[key]
         var written = now[key]
-        if running.class == String and written.class == String and running != written {
+        if running != null and written != null and running != written {
             settle_a_text(owner, attribute, running, span, equals, body)
         }
         index = index + 1
@@ -477,7 +477,7 @@ func has_a_changed_text(owner: Model.ClassModel, host: Model.ReloadHost, now: Di
         var key = "{owner.key}.{attribute.name}"
         var running = host.defaults[key]
         var written = now[key]
-        if running.class == String and written.class == String and running != written {
+        if running != null and written != null and running != written {
             return true
         }
         index = index + 1
@@ -498,7 +498,7 @@ func settle_a_text(
     var prefix_length = prefix.length
     var length = running.length
     var raw = running.slice(prefix_length, length)
-    fallback raw.class == String
+    fallback raw != null
     var no_hole: Compiler.Expression? = null
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(raw, no_hole)
     var old_text = piece.value

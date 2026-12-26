@@ -100,7 +100,7 @@ func expect_a_walked_value(argument: Compiler.Value) {
     fallback argument.class == HighIntermediaryRepresentation.Values.Function.Value
     var key = argument.function.key
     var expected = walked_values[key]
-    if expected.class == Integer {
+    if expected != null {
         walked_values[key] = expected + 1
     } else {
         walked_values[key] = 1
@@ -112,7 +112,7 @@ func note_a_function_value(taken: HighIntermediaryRepresentation.Values.Function
     var key = function.key
     var expected = walked_values[key]
     var is_walked = false
-    if expected.class == Integer and expected > 0 {
+    if expected != null and expected > 0 {
         walked_values[key] = expected - 1
         is_walked = true
     }
@@ -171,15 +171,13 @@ func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
 }
 
 func note_a_read_from_outside(name: String) {
-    if not read_from_outside.contains(name) {
-        read_from_outside.append(name)
-    }
+    fallback not read_from_outside.contains(name)
+    read_from_outside.append(name)
 }
 
 func note_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
-    if call.arguments.any(is_an_own_object) {
-        is_handed_to_c = true
-    }
+    fallback call.arguments.any(is_an_own_object)
+    is_handed_to_c = true
 }
 
 func is_an_own_object(value: Compiler.Value): Boolean {
@@ -194,7 +192,7 @@ func is_this(value: Compiler.Value?): Boolean {
 func note(places: Dictionary<String, List<String>>, name: String) {
     var walked_key = walked_function.key
     var known = places[name]
-    if known.class == List<String> {
+    if known != null {
         known.append(walked_key)
     } else {
         places[name] = [walked_key]

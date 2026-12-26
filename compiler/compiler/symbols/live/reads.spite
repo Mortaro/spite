@@ -27,7 +27,7 @@ func Reads(
 func read_a_function(called: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback not walked.contains(called.name)
     walked.append(called.name)
-    if not called.body {
+    if called.body == null {
         give_up()
         return
     }
@@ -48,7 +48,7 @@ func get_reads_as_text(): String {
     while index < roots.count {
         var root = roots[index]
         var member = members[index]
-        crash member.class == String
+        crash member != null
         parts.append("{root}.{member}")
         index = index + 1
     }
@@ -60,7 +60,7 @@ func leave_out_the_private() {
     var index = roots.count - 1
     while index >= 0 {
         var member = members[index]
-        crash member.class == String
+        crash member != null
         if roots[index] == "" and member.starts_with("_") {
             roots.remove_at(index)
             members.remove_at(index)
@@ -261,9 +261,8 @@ func read_an_own_member(name: String) {
 # ../../../../documentation/markup.md#a-list-a-brace-reads
 func read_the_items(name: String, path: String) {
     var written = watches.attribute_type(tree, name)
-    if watches.is_a_container(written) {
-        add(path, "[]")
-    }
+    fallback watches.is_a_container(written)
+    add(path, "[]")
 }
 
 # ../../../../documentation/markup.md#what-another-objects-function-reads
@@ -287,7 +286,7 @@ func read_through(target: Compiler.Expression?, name: String) {
     type_of(target)
     fallback not watches.values.contains(typed)
     fallback not typed.is_empty or not is_plain(target)
-    if typed.is_empty or not typed_in {
+    if typed.is_empty or typed_in == null {
         give_up()
         return
     }
@@ -314,9 +313,8 @@ func read_through(target: Compiler.Expression?, name: String) {
 func read_the_items_through(outer: String, where: AbstractSyntaxTree.Shapes.SourceFile, path: String, name: String) {
     fallback not watches.is_a_node(outer, where)
     watches.type_a_member(outer, where, name)
-    if watches.is_a_container(watches.found_type) {
-        add(path, "[]")
-    }
+    fallback watches.is_a_container(watches.found_type)
+    add(path, "[]")
 }
 
 func read_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
@@ -544,11 +542,11 @@ func path_of_a_name(name: String): String {
     var holds = Holds(watches)
     if holds.is_a_parameter(current, name) {
         var handed = handed_items["{current.name}:{name}"]
-        fallback handed.class == String
+        fallback handed != null
         return handed
     }
     var declared = holds.declaration_in(current.body, name)
-    if not declared {
+    if declared == null {
         return name
     }
     fallback not given.is_given_again(current.body, declared)

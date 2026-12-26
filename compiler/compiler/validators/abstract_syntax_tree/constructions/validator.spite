@@ -10,7 +10,7 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: Stri
     gathered = Validators.Answer()
     path = file.path
     var segments = starting_class_name.split(".")
-    crash segments.last.class == String
+    crash segments.last != null
     class_name = segments.last
     own_name = own_name_of(file)
     sources = List<String>()
@@ -30,23 +30,21 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
             function.line,
             "'{class_name}' answers a value and is named after its class, so it is a cast constructor: it takes one parameter named 'from', the value it converts, as in 'func {class_name}(from: String): {class_name}?'",
         )
-    }
-    if function.name == class_name and not function.result {
+    } else if function.name == class_name and function.result == null {
         check_an_unanswered_conversion(function)
     }
     if function.is_a_conversion {
         check_conversion(function)
     }
-    if function.is_a_preset_of(class_name) {
-        check_preset(function)
-    }
+    fallback function.is_a_preset_of(class_name)
+    check_preset(function)
 }
 
 # ../../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var made = result_name(function)
     var unqualified = made.split(".").last
-    crash unqualified.class == String
+    crash unqualified != null
     var answered = answered_by(function)
     var names_its_copy = answered != function.name and unqualified == "{answered}?"
     var names_itself = made == "{answered}?" or names_its_copy
@@ -94,12 +92,11 @@ func check_an_unanswered_conversion(function: AbstractSyntaxTree.Shapes.Declarat
 
 func check_preset(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var made = result_name(function)
-    if made != class_name {
-        refuse(
-            function.line,
-            "the preset constructor '{function.name}' answers '{made}', but a preset constructor answers exactly its class, '{class_name}', never null: name a special value of the class it is in",
-        )
-    }
+    fallback made != class_name
+    refuse(
+        function.line,
+        "the preset constructor '{function.name}' answers '{made}', but a preset constructor answers exactly its class, '{class_name}', never null: name a special value of the class it is in",
+    )
 }
 
 # ../../../../../documentation/metaprogramming.md#generics-and-codegen-values-
@@ -139,13 +136,13 @@ func check_a_conversion_parameter(
 ): Validators.Answer {
     var language_names = Model.LanguageNames()
     var segments = starting_class_name.split(".")
-    fallback segments.last.class == String and function.name == segments.last and function.result and function.body
+    fallback segments.last != null and function.name == segments.last and function.result and function.body
     fallback function.parameters.count == 1 and not function.is_a_conversion
     var only = function.parameters[0]
-    fallback not walk.function_named(language_names.from_name) and not walk.function_named(only.name)
+    fallback walk.function_named(language_names.from_name) == null and walk.function_named(only.name) == null
     var attribute = walk.attribute_declarations.find_by_name(language_names.from_name)
     var same_named = walk.attribute_declarations.find_by_name(only.name)
-    fallback not attribute and not same_named
+    fallback attribute == null and same_named == null
     var names = Validators.AbstractSyntaxTree.LocalNames.Validator()
     fallback not names.is_mentioned_in(function, "from")
     var fixable = Validators.Answer()
@@ -163,7 +160,7 @@ func check_a_conversion_answer(
     var only = function.parameters[0]
     fallback only.name == "from"
     var segments = starting_class_name.split(".")
-    crash segments.last.class == String
+    crash segments.last != null
     class_name = segments.last
     own_name = own_name_of(file)
     if function.result {

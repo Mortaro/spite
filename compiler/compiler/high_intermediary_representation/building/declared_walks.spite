@@ -20,10 +20,8 @@ func unrolled(
     var argument = call.arguments[0]
     var listed = callee.target
     fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return unrolled_by(listed, argument.name)
-    }
-    return null
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return unrolled_by(listed, argument.name)
 }
 
 func unrolled_by(listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, walker_name: String): Compiler.Value? {
@@ -41,7 +39,7 @@ func unrolled_by(listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     var kind = kind_listed_by(listed.name)
     fallback not kind.is_empty and taken.name == kind
     var class_key = questions.constant_class_of(listed.target)
-    fallback class_key.class == String
+    fallback class_key != null
     var model = context.program.class_named(class_key)
     fallback model
     var names = declared_names(model, listed.name)
@@ -64,13 +62,14 @@ func unrolled_by(listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 func kind_listed_by(listing: String): String {
     if listing == "enums" {
         return "Spite.Enum"
-    } else if listing == "unions" {
-        return "Spite.Union"
-    } else if listing == "types" {
-        return "Spite.Type"
-    } else {
-        return ""
     }
+    if listing == "unions" {
+        return "Spite.Union"
+    }
+    if listing == "types" {
+        return "Spite.Type"
+    }
+    return ""
 }
 
 func declared_names(model: Model.ClassModel, listing: String): List<String> {
@@ -132,10 +131,8 @@ func walked_members(
 
 # ../../../../documentation/reflection.md#what-a-class-declares
 func union_named_by(written: Compiler.Expression?): Model.UnionModel? {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return union_at(written)
-    }
-    return null
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return union_at(written)
 }
 
 func union_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.UnionModel? {
@@ -144,9 +141,9 @@ func union_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Mod
     fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback listing.name == "unions"
     var key = values.key_name_of(index.index)
-    fallback key.class == String
+    fallback key != null
     var class_key = questions.constant_class_of(listing.target)
-    fallback class_key.class == String
+    fallback class_key != null
     var model = context.program.class_named(class_key)
     fallback model
     return model.union_named(key)

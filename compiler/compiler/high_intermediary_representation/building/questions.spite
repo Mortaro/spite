@@ -34,10 +34,8 @@ func member_class_has_function(
     var binding = function.binding_or_empty()
     fallback target.name == "class" and binding.member_type
     var described = target.target
-    if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and described.name == function.bound_parameter {
-        return has_function_answer(binding.member_type, call)
-    }
-    return null
+    fallback described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and described.name == function.bound_parameter
+    return has_function_answer(binding.member_type, call)
 }
 
 func bound_has_function(
@@ -82,13 +80,13 @@ func folded_text_question(receiver: Compiler.Value, name: String, written: List<
     var asks = name == library_members.string_starts_with or name == library_members.string_ends_with
     fallback asks and written.count == 1
     var known = known_text_of(receiver)
-    fallback known.class == String
+    fallback known != null
     var argument = written[0]
     var piece: String? = null
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         piece = values.plain_text_of(argument)
     }
-    fallback piece.class == String
+    fallback piece != null
     var holds = known.ends_with(piece)
     if name == library_members.string_starts_with {
         holds = known.starts_with(piece)
@@ -101,7 +99,7 @@ func folded_casing(receiver: Compiler.Value, name: String, written: List<Compile
     var casing = name == "snake_case" or name == "camel_case" or name == "pascal_case"
     fallback casing and written.is_empty
     var known = known_text_of(receiver)
-    fallback known.class == String
+    fallback known != null
     var cased = known.pascal_case
     if name == "snake_case" {
         cased = known.snake_case
@@ -202,7 +200,7 @@ func pattern_argument_count(
         return values.unbuilt()
     }
     var walked_class = context.program.class_named(bound_pattern.class_key)
-    if not walked_class {
+    if walked_class == null {
         return values.unbuilt()
     }
     var bound = walked_class.function_named(bound_pattern.function)
@@ -220,7 +218,7 @@ func reflection_question(
     var lists = question == "has_function" or question == "argument_count" or question == "function_waits"
     fallback lists or question == "function_writes_parameter"
     var described = constant_class_of(callee.target)
-    fallback described.class == String
+    fallback described != null
     var model = context.program.class_named(described)
     fallback model
     var printer = Printers.Spite.ExpressionPrinter(callee.target)
@@ -229,7 +227,7 @@ func reflection_question(
     var rule = Validators.HighIntermediaryRepresentation.FunctionQuestion.Validator()
     var rule_answer = rule.check_a_written_pattern(context, pattern, asked, question)
     context.tell(rule_answer)
-    if pattern.class != String {
+    if pattern == null {
         return values.unbuilt()
     }
     var bound_pattern = pattern_of_the_walk(pattern)
@@ -238,7 +236,8 @@ func reflection_question(
     var has_one = not matching.is_empty
     if question == "has_function" {
         return values.boolean_constant(has_one)
-    } else if question == "argument_count" {
+    }
+    if question == "argument_count" {
         return counted_arguments(matching, asked, pattern)
     }
     var late = LateAnswers(context, values)
@@ -283,10 +282,8 @@ func folded_function_count(target: Compiler.Expression?): Compiler.Value? {
 
 func folded_filtered_count(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return folded_name_filter(call, callee)
-    }
-    return null
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return folded_name_filter(call, callee)
 }
 
 func folded_name_filter(
@@ -302,12 +299,10 @@ func folded_name_filter(
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         text = values.plain_text_of(argument)
     }
-    fallback text.class == String
+    fallback text != null
     var listing = callee.target
-    if listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return folded_listing_by_a_name(listing, text, is_a_suffix)
-    }
-    return null
+    fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return folded_listing_by_a_name(listing, text, is_a_suffix)
 }
 
 func folded_listing_by_a_name(
@@ -328,7 +323,7 @@ func folded_listed_count(
 ): Compiler.Value? {
     fallback member.name == "functions"
     var key = constant_class_of(member.target)
-    fallback key.class == String
+    fallback key != null
     var model = context.program.class_named(key)
     fallback model
     var reflection = Reflection(context, values)
@@ -360,7 +355,7 @@ func constant_class_of(target: Compiler.Expression?): String? {
 
 func constant_class_named(name: String, arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>): String? {
     var language_names = Model.LanguageNames()
-    fallback context.scope.internal_name_of(name).class != String
+    fallback context.scope.internal_name_of(name) == null
     var function = context.current_function
     var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
@@ -372,7 +367,7 @@ func constant_class_named(name: String, arguments: List<AbstractSyntaxTree.Shape
         return bound_class_named(name)
     }
     if name == "class" {
-        fallback not context.current_class.attribute_named(language_names.class_member)
+        fallback context.current_class.attribute_named(language_names.class_member) == null
         return context.current_class.key
     }
     var path = List<String>()
@@ -431,7 +426,7 @@ func satisfaction_question(
     var rule = Validators.HighIntermediaryRepresentation.SatisfiedType.Validator()
     var rule_answer = rule.check_a_written_type(context, wanted, callee, written)
     context.tell(rule_answer)
-    if not wanted {
+    if wanted == null {
         return values.unbuilt()
     }
     var holds = satisfied_by(found, wanted)
@@ -492,7 +487,7 @@ func union_named_in_code(target: Compiler.Expression?): Model.UnionModel? {
     }
     if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var owner_key = constant_class_of(target.target)
-        fallback owner_key.class == String
+        fallback owner_key != null
         var owner = context.program.class_named(owner_key)
         fallback owner
         return owner.union_named(target.name)
@@ -521,8 +516,8 @@ func codegen_type_of(target: Compiler.Expression?): Model.Type? {
 
 func union_named_by_a_name(name: String): Model.UnionModel? {
     fallback not name.starts_with("$")
-    fallback context.scope.internal_name_of(name).class != String
-    fallback not context.current_class.attribute_named(name)
+    fallback context.scope.internal_name_of(name) == null
+    fallback context.current_class.attribute_named(name) == null
     return context.current_class.union_named(name)
 }
 
@@ -543,7 +538,7 @@ func satisfaction_of_a_value(
     var rule = Validators.HighIntermediaryRepresentation.SatisfiedType.Validator()
     var rule_answer = rule.check_a_written_type(context, wanted, callee, written)
     context.tell(rule_answer)
-    if not wanted {
+    if wanted == null {
         return values.unbuilt()
     }
     var type_tests = TypeTests(context, values)
@@ -556,7 +551,7 @@ func constant_class_type_of(target: Compiler.Expression?): Model.Type? {
         return walked
     }
     var key = constant_class_of(target)
-    fallback key.class == String
+    fallback key != null
     if values.scalars.is_a_scalar(key) {
         return Model.Type('scalar', key)
     }
@@ -595,7 +590,7 @@ func counted_arguments(matching: List<Model.FunctionModel>, asked: String, patte
     var found = matching.first
     var rule_answer = rule.check_a_counted_function(context, found, asked, pattern)
     context.tell(rule_answer)
-    if not found {
+    if found == null {
         return values.unbuilt()
     }
     var counted = found.parameters.count
@@ -705,9 +700,9 @@ func asked_fact(
 
 func base_name_of(shown: String): String {
     var opening = shown.index_of("<")
-    if opening.class == Integer and opening > 0 {
+    if opening != null and opening > 0 {
         var sliced = shown.slice(0, opening)
-        crash sliced.class == String
+        crash sliced != null
         return sliced
     }
     return shown

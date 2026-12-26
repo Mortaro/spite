@@ -49,9 +49,8 @@ func count_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
     var after_the_first = standing
     standing = before
     count_a_block(statement.else_branch)
-    if after_the_first > standing {
-        standing = after_the_first
-    }
+    fallback after_the_first > standing
+    standing = after_the_first
 }
 
 func count_the_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
@@ -73,9 +72,8 @@ func count_the_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchState
 func count_a_loop(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {
     var before = standing
     count_a_block(statement.body)
-    if standing > before {
-        count_a_block(statement.body)
-    }
+    fallback standing > before
+    count_a_block(statement.body)
 }
 
 func count_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
@@ -95,7 +93,6 @@ func count_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
 func count_a_value(value: Compiler.Expression?, line: Integer) {
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and value.name == "children"
     standing = standing + 1
-    if standing == 2 and second_line == 0 {
-        second_line = line
-    }
+    fallback standing == 2 and second_line == 0
+    second_line = line
 }

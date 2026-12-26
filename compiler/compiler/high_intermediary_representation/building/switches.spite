@@ -84,7 +84,7 @@ func build_the_decided_case(
     var index = 0
     while index < statement.cases.count {
         var switch_case = statement.cases[index]
-        if is_the_decided_case(switch_case, subject) and not chosen {
+        if is_the_decided_case(switch_case, subject) and chosen == null {
             chosen = switch_case
         }
         index = index + 1
@@ -122,7 +122,7 @@ func switch_chain(
     var last: Compiler.Statement? = null
     var filled_before = state.context.scope.fills_so_far()
     var filled_in_each = List<Dictionary<String, Boolean>>()
-    while not last and conditions.count < statement.cases.count {
+    while last == null and conditions.count < statement.cases.count {
         var before_this_case = filled_before.copy()
         state.context.scope.take_the_fills(before_this_case)
         var case_count = bodies.count
@@ -207,7 +207,7 @@ func join_the_ways_of_the_cases(
     filled_in_each: List<Dictionary<String, Boolean>>,
     last: Compiler.Statement?,
 ) {
-    if not last {
+    if last == null {
         filled_in_each.append(filled_before)
     }
     if filled_in_each.is_empty {
@@ -325,7 +325,7 @@ func rest_of_the_union(
         if not covered.contains(held.name) {
             left.append(held)
             var name = names[member_index]
-            crash name.class == String
+            crash name != null
             var simple = name.replace(".", "_")
             left_names.append(simple)
         }
@@ -345,7 +345,7 @@ func rest_union(united: Model.UnionModel, left: List<Model.Type>, left_names: Li
     var joined = left_names.join("_or_")
     var simple = "{united.name}_of_{joined}"
     var known = owner.union_named(simple)
-    if not known {
+    if known == null {
         var made = Model.UnionModel("{owner_key}.{simple}", simple, left)
         owner.unions.append(made)
     }
@@ -473,13 +473,12 @@ func outer_segments_of(name: String): List<String> {
         var code = name.byte_at(index)
         if code == 60 {
             depth = depth + 1
-        }
-        if code == 62 {
+        } else if code == 62 {
             depth = depth - 1
         }
         if code == 46 and depth == 0 {
             var segment = name.slice(segment_start, index)
-            crash segment.class == String
+            crash segment != null
             segments.append(segment)
             segment_start = index + 1
         }
@@ -487,7 +486,7 @@ func outer_segments_of(name: String): List<String> {
     }
     var length = name.length
     var last = name.slice(segment_start, length)
-    crash last.class == String
+    crash last != null
     segments.append(last)
     return segments
 }
@@ -539,7 +538,7 @@ func member_key_of(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase)
         var printer = Printers.Spite.ExpressionPrinter(switch_case.value)
         var text = printer.text()
         var segments = text.split(".")
-        crash segments.last.class == String
+        crash segments.last != null
         return segments.last
     }
     var type_arguments = state.values.type_arguments_of(switch_case.value)
@@ -596,7 +595,7 @@ func check_the_nullable_cover(
     } else {
         var present_segments = present.name.split(".")
         var present_name = present_segments.last
-        crash present_name.class == String
+        crash present_name != null
         every.append(present_name)
         every_shown.append(present_name)
     }
@@ -630,7 +629,7 @@ func written_cases_of(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStat
         var printer = Printers.Spite.ExpressionPrinter(switch_case.value)
         var text = printer.text()
         var segments = text.split(".")
-        crash segments.last.class == String
+        crash segments.last != null
         written.append(segments.last)
         index = index + 1
     }
@@ -735,7 +734,7 @@ func check_a_case_kind(written: Compiler.Expression?, subject_type: Model.Type, 
 func first_value_of(subject_type: Model.Type): String {
     var enumeration = state.values.enum_model_of(subject_type)
     var first = enumeration.values[0]
-    crash first.class == String
+    crash first != null
     return first
 }
 
@@ -745,7 +744,7 @@ func first_member_of(subject_type: Model.Type): String {
     var member = united.members[0]
     crash member
     var member_segments = member.name.split(".")
-    crash member_segments.last.class == String
+    crash member_segments.last != null
     return member_segments.last
 }
 

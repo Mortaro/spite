@@ -31,9 +31,8 @@ func Keeping(high: HighIntermediaryRepresentation.HighProgram) {
 
 func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
     var key = function.function.key
-    if not bodies.contains(key) {
-        bodies[key] = function
-    }
+    fallback not bodies.contains(key)
+    bodies[key] = function
 }
 
 # ../../../documentation/proofs.md#a-drop-keeps-nothing-of-its-object
@@ -62,7 +61,7 @@ func settle() {
             var function = asked_functions[index]
             var position = asked_positions[index]
             var key = asked_keys[index]
-            crash function and position.class == Integer
+            crash function and position != null
             walk(function, position)
             if grew(key) {
                 changed = true
@@ -74,7 +73,7 @@ func settle() {
 
 func grew(key: String): Boolean {
     var known = levels[key]
-    crash known.class == Integer
+    crash known != null
     var changed = false
     if level > known {
         levels[key] = level
@@ -95,12 +94,12 @@ func entry_key(function: Model.FunctionModel, position: Integer): String {
 func level_of(function: Model.FunctionModel, position: Integer): Integer {
     var key = function.key
     var body = bodies[key]
-    if not body {
+    if body == null {
         return level_of_an_intrinsic(function, position)
     }
     var entry = entry_key(function, position)
     var known = levels[entry]
-    if known.class == Integer {
+    if known != null {
         return known
     }
     levels[entry] = _nothing
@@ -195,9 +194,8 @@ func walk_a_naming(name: String, value: Compiler.Value?, at: Integer) {
 }
 
 func add_once(names: List<String>, name: String) {
-    if not names.contains(name) {
-        names.append(name)
-    }
+    fallback not names.contains(name)
+    names.append(name)
 }
 
 func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
@@ -232,7 +230,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         look_at(current.condition)
         walk_the_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_the_block(current.else_branch)
         }
     }
@@ -247,9 +245,8 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
 func walk_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
     line = returned.line
     look_at(returned.value)
-    if reaches(returned.value) {
-        answers_it = true
-    }
+    fallback reaches(returned.value)
+    answers_it = true
 }
 
 func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
@@ -281,9 +278,8 @@ func note(kept: Integer, how: String) {
         found_line = line
         found_how = how
     }
-    if kept > level {
-        level = kept
-    }
+    fallback kept > level
+    level = kept
 }
 
 func reaches(value: Compiler.Value?): Boolean {
@@ -315,10 +311,8 @@ func reaches(value: Compiler.Value?): Boolean {
 }
 
 func is_a_holder(value: Compiler.Value?): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return holders.contains(value.name)
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return holders.contains(value.name)
 }
 
 func a_call_answers_it(call: HighIntermediaryRepresentation.Values.Call): Boolean {

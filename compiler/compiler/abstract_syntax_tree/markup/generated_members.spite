@@ -1,4 +1,4 @@
-var made_functions = Diagnostics.MadeFunctions()
+uses made_functions = Diagnostics.MadeFunctions()
 
 var made_code = AbstractSyntaxTree.MadeCode()
 var next_line = 0
@@ -280,10 +280,10 @@ func made_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): S
     var printer = Printers.Spite.ExpressionPrinter(call.callee)
     var printed = printer.text()
     var first = printed.slice(0, 1)
-    fallback first.class == String and first != first.lower_case
+    fallback first != null and first != first.lower_case
     var last = last_name_of(call.callee)
     var last_first = last.slice(0, 1)
-    fallback last_first.class == String and last_first != last_first.lower_case
+    fallback last_first != null and last_first != last_first.lower_case
     if printed.contains("<") or call.generic_arguments.is_empty {
         return printed
     }
@@ -411,9 +411,9 @@ func take_the_attribute_types(made: List<Compiler.Declaration>) {
 func take_the_attribute_type(setter: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var parameter = setter.parameters.first
     fallback parameter and setter.parameters.count == 1
-    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType and parameter.declared_type.path.count == 1
+    fallback parameter.declared_type and parameter.declared_type.path.count == 1
     var name = parameter.declared_type.path.first
-    crash name.class == String
+    crash name != null
     fallback setter.name == setter_of(name) and is_an_untyped_attribute(name)
     parameter.declared_type.names_an_attributes_type = true
 }
@@ -423,7 +423,7 @@ func is_an_untyped_attribute(name: String): Boolean {
     while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
-            return not declaration.declared_type
+            return declaration.declared_type == null
         }
         index = index + 1
     }

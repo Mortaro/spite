@@ -24,10 +24,8 @@ func is_a_number_list(argument: Compiler.Value): Boolean {
     var model = lowering.state.layout.program.class_named(argument_type.name)
     crash model
     var buffer_attribute = model.attribute_named(library_members.buffer)
-    if buffer_attribute {
-        return true
-    }
-    return false
+    fallback buffer_attribute
+    return true
 }
 
 func shape_of(argument: Compiler.Value): Model.ShapeModel {
@@ -243,7 +241,7 @@ func write_the_fields(holder: Compiler.Value, room: Integer, base: Integer) {
         var member = shape.members[index]
         if member.is_an_attribute {
             var offset = offsets[place]
-            crash offset.class == Integer
+            crash offset != null
             write_a_field(holder, shape, member, room, base + offset)
             place = place + 1
         }
@@ -322,7 +320,7 @@ func written_back() {
     while index < passed.count {
         var argument = passed[index]
         var room = rooms[index]
-        crash room.class == Integer
+        crash room != null
         write_back(argument, room)
         index = index + 1
     }
@@ -330,7 +328,7 @@ func written_back() {
     while maybe_index < maybe_passed.count {
         var maybe_argument = maybe_passed[maybe_index]
         var address = maybe_rooms[maybe_index]
-        crash address.class == Integer
+        crash address != null
         written_back_unless_null(maybe_argument, address)
         maybe_index = maybe_index + 1
     }
@@ -363,10 +361,9 @@ func write_back(argument: Compiler.Value, room: Integer) {
     var object = lowering.lower_value(argument)
     read_the_fields(argument, object.value, room, 0)
     lowering_counting.release_later(object, argument.value_type)
-    if lowering.state.resumable_mode {
-        var freed = LowIntermediaryRepresentation.Instructions.Free(room)
-        lowering.emit(freed)
-    }
+    fallback lowering.state.resumable_mode
+    var freed = LowIntermediaryRepresentation.Instructions.Free(room)
+    lowering.emit(freed)
 }
 
 func read_the_fields(holder: Compiler.Value, object: Integer, room: Integer, base: Integer) {
@@ -380,7 +377,7 @@ func read_the_fields(holder: Compiler.Value, object: Integer, room: Integer, bas
         crash member.answer
         if member.is_an_attribute {
             var offset = offsets[place]
-            crash offset.class == Integer
+            crash offset != null
             if member.answer.kind == 'scalar' {
                 read_a_field(shape, member, object, room, base + offset)
             } else if is_inline(member.answer) {

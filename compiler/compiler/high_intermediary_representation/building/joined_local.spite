@@ -1,6 +1,6 @@
 # ../../../../standard_library/documentation/files.md
 
-var writer = Fixes()
+uses writer = Fixes()
 
 var language = AbstractSyntaxTree.Lexer("", 0)
 var is_an_argument = false
@@ -24,9 +24,8 @@ func JoinedLocal(
 func note_where_it_stands(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var call = found.expression
     fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    if call.arguments.any(is_the_written) {
-        is_an_argument = true
-    }
+    fallback call.arguments.any(is_the_written)
+    is_an_argument = true
 }
 
 func is_the_written(argument: Compiler.Expression): Boolean {
@@ -35,10 +34,8 @@ func is_the_written(argument: Compiler.Expression): Boolean {
 
 # ../../../../standard_library/documentation/files.md
 func get_may_stand_before(): Boolean {
-    if statement_to_stand_before {
-        return true
-    }
-    return false
+    fallback statement_to_stand_before
+    return true
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -66,7 +63,7 @@ func get_place_of_the_statement(): Integer {
 
 func may_wait_for_a_line(statement: Compiler.WrittenStatement): Boolean {
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
-        return not statement.markup
+        return statement.markup == null
     }
     var reads = Compared.Reads(context, "")
     fallback reads.value_asked_first(statement)
@@ -101,7 +98,7 @@ func name_for(rest: Compiler.Expression): String {
     while not is_free(name) {
         var first = _first_names[number]
         number = number + 1
-        if first.class == String {
+        if first != null {
             name = "{first}{plain}"
         } else {
             name = "{plain}_{number}"
@@ -130,7 +127,7 @@ func word_of(rest: Compiler.Expression): String {
     fallback rest.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and rest.pieces.count == 1
     var only = rest.pieces[0]
     var folders = only.text.split("/")
-    fallback folders.last.class == String
+    fallback folders.last != null
     var words = folders.last.split(".")
     var index = 0
     while index < words.count {
@@ -154,7 +151,7 @@ func is_free(name: String): Boolean {
     fallback not language.keywords.contains(name) and not declares_a_local(name)
     fallback not writer.declares_later(walk.file.path, name)
     fallback context.current_function.declaration
-    fallback not context.current_function.declaration.parameters.find_by_name(name)
+    fallback context.current_function.declaration.parameters.find_by_name(name) == null
     var owner = context.current_class
     var is_a_member = owner.attribute_named(name) or owner.function_named(name) or owner.function_named("get_{name}")
     return not is_a_member

@@ -86,25 +86,23 @@ func emit_the_routines(starting_stop_routine: Integer) {
     counts = program.counts_in_states
     keeps_large_blocks = keeping.keeps_large_blocks and not counts
     program.lowered_functions.each(note_a_function)
-    if allocates {
-        lay_out_the_state()
-        emit_the_sweeping_routine()
-        if threaded {
-            emit_the_making_routine()
-        }
-        emit_the_allocating_routine()
-        if keeping.counts_each_allocation {
-            emit_the_freeing_routine()
-            emit_the_tracking_routines()
-        } else {
-            emit_the_freeing_routine()
-            emit_the_resizing_routine()
-        }
-        if threaded {
-            emit_the_releasing_routine()
-            emit_the_returning_routine()
-        }
+    fallback allocates
+    lay_out_the_state()
+    emit_the_sweeping_routine()
+    if threaded {
+        emit_the_making_routine()
     }
+    emit_the_allocating_routine()
+    if keeping.counts_each_allocation {
+        emit_the_freeing_routine()
+        emit_the_tracking_routines()
+    } else {
+        emit_the_freeing_routine()
+        emit_the_resizing_routine()
+    }
+    fallback threaded
+    emit_the_releasing_routine()
+    emit_the_returning_routine()
 }
 
 func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
@@ -193,9 +191,8 @@ func call_resize() {
 }
 
 func call_release() {
-    if releasing_routine >= 0 {
-        call_routine(releasing_routine)
-    }
+    fallback releasing_routine >= 0
+    call_routine(releasing_routine)
 }
 
 func call_return() {
@@ -219,12 +216,11 @@ func lay_out_the_state() {
     state_label = keeping.state_label
     table_label = keeping.table_label
     count_label = keeping.count_label
-    if threaded {
-        pool_label = routine_code.zeroed_label(program, 8)
-        program.name_state(pool_label, "blocks.pool")
-        lock_label = routine_code.zeroed_label(program, 8)
-        program.name_state(lock_label, "blocks.lock")
-    }
+    fallback threaded
+    pool_label = routine_code.zeroed_label(program, 8)
+    program.name_state(pool_label, "blocks.pool")
+    lock_label = routine_code.zeroed_label(program, 8)
+    program.name_state(lock_label, "blocks.lock")
 }
 
 func code(text: String) {
@@ -1195,7 +1191,7 @@ func inlines_size(size: Long): Boolean {
 # ../../../documentation/optimizations.md#small-blocks-come-from-the-compilers-own-free-lists
 func allocate_inline(size: Long) {
     var small_size: Integer? = size
-    crash small_size.class == Integer
+    crash small_size != null
     var size_class = (small_size + 15) / 8
     if size_class < 2 {
         size_class = 2

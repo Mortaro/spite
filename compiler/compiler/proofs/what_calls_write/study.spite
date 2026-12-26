@@ -66,16 +66,15 @@ func note_a_region_read(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Load
     var region = instruction.region
     fallback not region.is_empty and not regions.contains(region) and not is_no_region.contains(region)
-    if not is_followed(region) {
-        is_no_region[region] = true
-    }
+    fallback not is_followed(region)
+    is_no_region[region] = true
 }
 
 func is_followed(region: String): Boolean {
     fallback not region.ends_with("?") and not studied.lent_attributes.contains(region)
     var parts = region.split(".")
     var name = parts.remove_last()
-    crash name.class == String
+    crash name != null
     var owner = parts.join(".")
     fallback name != "[]" and studied.followed_classes[owner] == true
     var number = regions.count
@@ -85,7 +84,7 @@ func is_followed(region: String): Boolean {
         regions_named[name] = none_yet
     }
     var named = regions_named[name]
-    crash named.class == List<Integer>
+    crash named != null
     named.append(number)
     return true
 }
@@ -106,7 +105,7 @@ func note_what_is_written() {
     while index < attributes.count {
         var attribute = attributes[index]
         var writing = studied.writers[attribute]
-        crash writing.class == List<Integer>
+        crash writing != null
         if attribute == _everything {
             writing.each(write_everything_in)
         } else {
@@ -144,7 +143,7 @@ func write_everything_in(place: Integer) {
 func regions_written_as(attribute: String): List<Integer> {
     if attribute.starts_with("?.") {
         var named = regions_named[attribute.replace("?.", "")]
-        if named.class == List<Integer> {
+        if named != null {
             return named
         }
         return List<Integer>()
@@ -154,7 +153,7 @@ func regions_written_as(attribute: String): List<Integer> {
     }
     var numbers = List<Integer>()
     var number = regions[attribute]
-    if number.class == Integer {
+    if number != null {
         numbers.append(number)
     }
     return numbers
@@ -167,7 +166,7 @@ func regions_of_every_buffer(): List<Integer> {
     while index < keys.count {
         var region = keys[index]
         var number = regions[region]
-        if region.starts_with("Buffer.") and number.class == Integer {
+        if region.starts_with("Buffer.") and number != null {
             numbers.append(number)
         }
         index = index + 1
@@ -186,11 +185,11 @@ func note_the_calls(called: List<String>, caller: Integer) {
 
 func note_a_call(caller: Integer, callee: String) {
     var place = written.place_of(callee)
-    fallback place.class == Integer
+    fallback place != null
     fallback last_caller[place] != caller
     last_caller[place] = caller
     var called = callees[caller]
-    crash called.class == List<Integer>
+    crash called != null
     called.append(place)
 }
 
@@ -199,7 +198,7 @@ func note_what_runs_beside() {
     written.is_alone = studied.runs_beside.is_empty
     fallback not written.is_alone
     var beside = places[_beside]
-    crash beside.class == Integer
+    crash beside != null
     var index = 0
     while index < studied.runs_beside.count {
         note_a_call(beside, studied.runs_beside[index])
@@ -207,7 +206,7 @@ func note_what_runs_beside() {
     }
     var reached = places_reached_from(beside)
     var unknown = places[_unknown]
-    fallback unknown.class == Integer and reached[unknown] == false
+    fallback unknown != null and reached[unknown] == false
     written.note_what_runs_beside(reached)
 }
 
@@ -219,11 +218,11 @@ func places_reached_from(start: Integer): List<Boolean> {
     var following = [start]
     while not following.is_empty {
         var place = following.remove_last()
-        crash place.class == Integer
+        crash place != null
         if reached[place] != true {
             reached[place] = true
             var called = callees[place]
-            crash called.class == List<Integer>
+            crash called != null
             called.each(following.append)
         }
     }
@@ -233,7 +232,7 @@ func places_reached_from(start: Integer): List<Boolean> {
 # ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 func note_what_it_does(function: LowIntermediaryRepresentation.LowFunction) {
     var place = written.place_of(function.key)
-    crash place.class == Integer
+    crash place != null
     var is_only_here = is_made_by_lowering[function.key] == true
     var names = LowIntermediaryRepresentation.NamedFunctions(function)
     note_the_addresses(place, names.pointed_at)
@@ -250,7 +249,7 @@ func note_what_it_does(function: LowIntermediaryRepresentation.LowFunction) {
 # ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 func note_the_addresses(place: Integer, keys: List<String>) {
     var pointed_at = places[_pointed_at]
-    crash pointed_at.class == Integer
+    crash pointed_at != null
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -262,7 +261,7 @@ func note_the_addresses(place: Integer, keys: List<String>) {
 
 func note_what_an_address_may_be() {
     var pointed_at = places[_pointed_at]
-    crash pointed_at.class == Integer
+    crash pointed_at != null
     var named = low.keys_the_runtime_names()
     var called_by_address = named.filter(is_not_the_entry)
     note_the_addresses(pointed_at, called_by_address)
@@ -311,9 +310,9 @@ func calls_anything(instruction: Compiler.Instruction): Boolean {
 # ../../../documentation/optimizations.md#copies-per-type-that-are-the-same-are-joined-first
 func note_a_folded_one(folded_key: String) {
     var kept = low.folded_into[folded_key]
-    crash kept.class == String
+    crash kept != null
     var place = written.place_of(kept)
-    fallback place.class == Integer
+    fallback place != null
     note_a_call(place, folded_key)
 }
 
@@ -336,7 +335,7 @@ func tell_the_callers() {
 
 func takes_what_it_calls(place: Integer): Boolean {
     var called = callees[place]
-    crash called.class == List<Integer>
+    crash called != null
     var has_grown = false
     var index = 0
     while index < called.count {
@@ -370,9 +369,9 @@ func follow_the_calls_of(start: Integer, visited: List<Boolean>) {
         var top = open_places.count - 1
         var place = open_places[top]
         var next = next_calls[top]
-        crash place.class == Integer and next.class == Integer
+        crash place != null and next != null
         var called = callees[place]
-        crash called.class == List<Integer>
+        crash called != null
         if next < called.count {
             next_calls[top] = next + 1
             var callee = called[next]
@@ -383,8 +382,8 @@ func follow_the_calls_of(start: Integer, visited: List<Boolean>) {
             }
         } else {
             calls_first.append(place)
-            crash open_places.remove_last().class == Integer
-            crash next_calls.remove_last().class == Integer
+            crash open_places.remove_last() != null
+            crash next_calls.remove_last() != null
         }
     }
 }

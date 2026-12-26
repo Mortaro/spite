@@ -29,10 +29,8 @@ func may_be_called_by(callee: String, index: Integer): Boolean {
 func takers_of(key: String): List<String> {
     var followed = followed_reach()
     var takers = followed.taken_in[key]
-    if takers.class == List<String> {
-        return takers
-    }
-    return List<String>()
+    fallback takers != null
+    return takers
 }
 
 func followed_reach(): HighIntermediaryRepresentation.FunctionValueReach {
@@ -48,11 +46,11 @@ func followed_reach(): HighIntermediaryRepresentation.FunctionValueReach {
 }
 
 func note_what_it_was_taken_from(noted_as: String, slots: List<String>): Boolean {
-    if taken_from[noted_as].class != List<String> {
+    if taken_from[noted_as] == null {
         taken_from[noted_as] = List<String>()
     }
     var known = taken_from[noted_as]
-    crash known.class == List<String>
+    crash known != null
     var is_new = false
     var index = 0
     while index < slots.count {
@@ -68,8 +66,6 @@ func note_what_it_was_taken_from(noted_as: String, slots: List<String>): Boolean
 
 func attributes_it_was_taken_from(noted_as: String): List<String> {
     var known = taken_from[noted_as]
-    if known.class == List<String> {
-        return known
-    }
-    return List<String>()
+    fallback known != null
+    return known
 }

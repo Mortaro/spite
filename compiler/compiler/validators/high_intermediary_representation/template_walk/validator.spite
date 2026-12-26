@@ -27,7 +27,7 @@ func check(
     var path = context.path
     fallback not library.holds(path)
     var generated_text = context.resolver.state.symbols.generated_texts[path]
-    fallback generated_text.class != String
+    fallback generated_text == null
     fallback context.block_index > 0
     var before = counter_before(context, statement.condition)
     fallback before
@@ -116,7 +116,7 @@ func check_a_mapping_pair(
 
 func appended_by_the_pair(named: Compiler.WrittenStatement, appending: Compiler.WrittenStatement): String {
     var library_members = Symbols.LibraryMembers()
-    fallback named.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not named.declared_type
+    fallback named.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and named.declared_type == null
     fallback named.value and named.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback not named.value.is_written_by_the_compiler
     fallback appending.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
@@ -240,7 +240,7 @@ func range_start_of(
     context: HighIntermediaryRepresentation.Building.Context,
     declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ): String {
-    fallback not declared.declared_type
+    fallback declared.declared_type == null
     fallback declared.value
     var is_counted = counts_in_integers(context, declared.name)
     fallback is_counted
@@ -260,7 +260,7 @@ func range_end_of(context: HighIntermediaryRepresentation.Building.Context, cond
     var right = condition.right
     if right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         var number: Integer? = right.text
-        fallback number.class == Integer
+        fallback number != null
         var folded = number - 1
         var folded_text: String = folded
         var numbers = Validators.AbstractSyntaxTree.EsotericNumbers.Validator()
@@ -280,7 +280,7 @@ func bound_text_of(context: HighIntermediaryRepresentation.Building.Context, val
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback value.name != counter
     var internal_name = context.scope.internal_name_of(value.name)
-    fallback internal_name.class == String
+    fallback internal_name != null
     var is_counted = counts_in_integers(context, value.name)
     fallback is_counted
     return value.name
@@ -293,14 +293,11 @@ func counts_in_integers(context: HighIntermediaryRepresentation.Building.Context
 }
 
 func element_name(opening: Compiler.WrittenStatement): String {
-    if opening.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        var value = printed(opening.value)
-        var is_the_element = value == "{listed}[{counter}]" and not opening.declared_type
-        if is_the_element {
-            return opening.name
-        }
-    }
-    return ""
+    fallback opening.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    var value = printed(opening.value)
+    var is_the_element = value == "{listed}[{counter}]" and opening.declared_type == null
+    fallback is_the_element
+    return opening.name
 }
 
 func read_after_the_loop(context: HighIntermediaryRepresentation.Building.Context): Boolean {
@@ -318,11 +315,9 @@ func read_after_the_loop(context: HighIntermediaryRepresentation.Building.Contex
 
 func statement_after(context: HighIntermediaryRepresentation.Building.Context): String {
     var index = context.block_index + 1
-    if index < context.block_statements.count {
-        var later = context.block_statements[index]
-        return printed_statement(later)
-    }
-    return ""
+    fallback index < context.block_statements.count
+    var later = context.block_statements[index]
+    return printed_statement(later)
 }
 
 # ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
@@ -347,16 +342,14 @@ func counter_before(
 # ../../../../documentation/fixes.md#a-loop-that-adds-up-a-list
 func may_be_rewritten(context: HighIntermediaryRepresentation.Building.Context): Boolean {
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
-    return sites.tree_as_written(context).class == AbstractSyntaxTree.Shapes.SourceFile
+    return sites.tree_as_written(context) != null
 }
 
 func started_counter(declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement): String {
     var text = printed(declared.value)
-    var is_a_start = text == "0" and not declared.declared_type
-    if is_a_start {
-        return declared.name
-    }
-    return ""
+    var is_a_start = text == "0" and declared.declared_type == null
+    fallback is_a_start
+    return declared.name
 }
 
 func walked_name(condition: Compiler.Expression?): String {
@@ -368,31 +361,25 @@ func walked_name(condition: Compiler.Expression?): String {
     var start = opening.length
     var end = text.length - closing.length
     var name = text.slice(start, end)
-    crash name.class == String
+    crash name != null
     var is_plain = not name.contains(".") and not name.contains("(") and not name.contains("[")
-    if is_plain {
-        return name
-    }
-    return ""
+    fallback is_plain
+    return name
 }
 
 func steps_the_counter(step: Compiler.WrittenStatement): Boolean {
-    if step.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        var target = printed(step.target)
-        var value = printed(step.value)
-        return target == counter and value == "{counter} + 1"
-    }
-    return false
+    fallback step.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = printed(step.target)
+    var value = printed(step.value)
+    return target == counter and value == "{counter} + 1"
 }
 
 func check_the_core(context: HighIntermediaryRepresentation.Building.Context, core: Compiler.WrittenStatement) {
     if core.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
         check_the_call(context, core.value)
-    }
-    if core.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+    } else if core.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
         check_a_sum(context, core)
-    }
-    if core.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+    } else if core.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         check_a_test(context, core)
     }
     fallback core.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement
@@ -437,9 +424,8 @@ func check_a_call(
         check_a_function_call(context, callee.name)
     }
     var is_with_its_index = gives_each_element_and_its_index(context, call) and not callee.is_a_class_name
-    if is_with_its_index {
-        check_a_function_call_with_its_index(context, callee.name)
-    }
+    fallback is_with_its_index
+    check_a_function_call_with_its_index(context, callee.name)
 }
 
 func gives_each_element_and_its_index(
@@ -538,7 +524,7 @@ func takes_the_elements(context: HighIntermediaryRepresentation.Building.Context
 # ../../../../../documentation/collections.md#passing-a-function-for-each-element
 func takes_an_element(context: HighIntermediaryRepresentation.Building.Context, taken: Model.Type): Boolean {
     var collection = collection_of(context)
-    if not collection {
+    if collection == null {
         return true
     }
     var given = collection.bound_types["$element_type"]
@@ -560,7 +546,7 @@ func check_a_member_call(context: HighIntermediaryRepresentation.Building.Contex
 func check_a_function_call(context: HighIntermediaryRepresentation.Building.Context, name: String) {
     fallback is_a_list(context)
     var function = context.current_class.function_named(name)
-    if not function {
+    if function == null {
         check_a_held_function(context, name)
         return
     }
@@ -663,7 +649,7 @@ func function_called_on(text: String, closing: String): String {
     fallback text.ends_with(closing)
     var end = text.length - closing.length
     var name = text.slice(0, end)
-    crash name.class == String
+    crash name != null
     var is_plain = not name.contains(".") and not name.contains("(") and not name.contains(" ") and not name.is_empty
     fallback is_plain
     return name
@@ -697,7 +683,7 @@ func check_a_sum(
     var length = value.length
     var start = opening.length
     var added = value.slice(start, length)
-    crash added.class == String
+    crash added != null
     if added == element {
         check_a_sum_of_the_items(context, total, total_type)
         return
@@ -738,7 +724,7 @@ func type_of_a_started_sum(context: HighIntermediaryRepresentation.Building.Cont
     fallback declared
     var value = printed(declared.value)
     fallback value == "0" or value == "0.0"
-    var is_the_plain_start = value == "0" and not declared.declared_type
+    var is_the_plain_start = value == "0" and declared.declared_type == null
     fallback is_the_plain_start or may_be_rewritten(context)
     var total_type = type_of_a_name(context, total)
     fallback total_type
@@ -750,7 +736,7 @@ func check_a_test(
     context: HighIntermediaryRepresentation.Building.Context,
     test: AbstractSyntaxTree.Shapes.Statements.IfStatement,
 ) {
-    fallback not test.else_branch
+    fallback test.else_branch == null
     crash test.then_branch
     var inside = test.then_branch.statements
     fallback inside.count == 1
@@ -780,7 +766,7 @@ func check_a_test(
 func check_a_negated_test(context: HighIntermediaryRepresentation.Building.Context, condition: String, action: String) {
     var length = condition.length
     var tested = condition.slice(4, length)
-    crash tested.class == String
+    crash tested != null
     fallback action == "return false" and after_text == "return true"
     var member = tested_member(context, tested)
     if not member.is_empty {
@@ -804,7 +790,7 @@ func check_a_comparison(
     var length = condition.length
     var start = opening.length
     var wanted = condition.slice(start, length)
-    crash wanted.class == String
+    crash wanted != null
     fallback not mentions(wanted, counter) and not mentions(wanted, element)
     refuse(context, "find the first whose '{member}' is '{wanted}'", "return {listed}.find_by_{member}({wanted})")
 }
@@ -861,23 +847,19 @@ func kept_list_of(context: HighIntermediaryRepresentation.Building.Context, acti
     fallback action.ends_with(closing)
     var length = action.length - closing.length
     var result = action.slice(0, length)
-    crash result.class == String
-    if is_a_kept_list(context, result) {
-        return result
-    }
-    return ""
+    crash result != null
+    fallback is_a_kept_list(context, result)
+    return result
 }
 
 func mapped_list_of(context: HighIntermediaryRepresentation.Building.Context, action: String): String {
     var middle = ".append({element}."
     var found = action.index_of(middle)
-    fallback found.class == Integer
+    fallback found != null
     var result = action.slice(0, found)
-    crash result.class == String
-    if is_a_kept_list(context, result) and action.ends_with(")") {
-        return result
-    }
-    return ""
+    crash result != null
+    fallback is_a_kept_list(context, result) and action.ends_with(")")
+    return result
 }
 
 func mapped_member(context: HighIntermediaryRepresentation.Building.Context, result: String, action: String): String {
@@ -885,21 +867,19 @@ func mapped_member(context: HighIntermediaryRepresentation.Building.Context, res
     var start = opening.length
     var end = action.length - 1
     var appended = action.slice(start, end)
-    crash appended.class == String
+    crash appended != null
     return member_read(context, appended)
 }
 
 func counted_total(context: HighIntermediaryRepresentation.Building.Context, action: String): String {
     var opening = " = "
     var found = action.index_of(opening)
-    fallback found.class == Integer
+    fallback found != null
     var total = action.slice(0, found)
-    crash total.class == String
+    crash total != null
     var counted = action == "{total} = {total} + 1"
-    if counted and is_a_started_total(context, total) {
-        return total
-    }
-    return ""
+    fallback counted and is_a_started_total(context, total)
+    return total
 }
 
 func compared_member(context: HighIntermediaryRepresentation.Building.Context, condition: String): String {
@@ -908,11 +888,11 @@ func compared_member(context: HighIntermediaryRepresentation.Building.Context, c
     var length = condition.length
     var start = opening.length
     var rest = condition.slice(start, length)
-    crash rest.class == String
+    crash rest != null
     var found = rest.index_of(" == ")
-    fallback found.class == Integer
+    fallback found != null
     var member = rest.slice(0, found)
-    crash member.class == String
+    crash member != null
     return member_read(context, "{element}.{member}")
 }
 
@@ -921,10 +901,8 @@ func tested_member(context: HighIntermediaryRepresentation.Building.Context, con
     fallback not member.is_empty
     var member_type = member_type_of(context, member)
     crash member_type
-    if context.is_boolean(member_type) {
-        return member
-    }
-    return ""
+    fallback context.is_boolean(member_type)
+    return member
 }
 
 func tested_function(context: HighIntermediaryRepresentation.Building.Context, condition: String): String {
@@ -933,10 +911,8 @@ func tested_function(context: HighIntermediaryRepresentation.Building.Context, c
     var model = context.current_class.function_named(function)
     crash model
     fallback model.answer
-    if context.is_boolean(model.answer) {
-        return function
-    }
-    return ""
+    fallback context.is_boolean(model.answer)
+    return function
 }
 
 func member_read(context: HighIntermediaryRepresentation.Building.Context, text: String): String {
@@ -945,21 +921,19 @@ func member_read(context: HighIntermediaryRepresentation.Building.Context, text:
     var length = text.length
     var start = opening.length
     var written = text.slice(start, length)
-    crash written.class == String
+    crash written != null
     var member = written
     if written.ends_with("()") {
         var end = written.length - 2
         var sliced_member = written.slice(0, end)
-        crash sliced_member.class == String
+        crash sliced_member != null
         member = sliced_member
     }
     var is_plain = not member.contains(".") and not member.contains("(") and not member.contains(" ") and not member.contains("[")
     fallback is_plain and not member.starts_with("_")
     var member_type = member_type_of(context, member)
-    if member_type {
-        return member
-    }
-    return ""
+    fallback member_type
+    return member
 }
 
 func member_type_of(context: HighIntermediaryRepresentation.Building.Context, member: String): Model.Type? {
@@ -980,15 +954,13 @@ func function_given_the_element(context: HighIntermediaryRepresentation.Building
     fallback text.ends_with(closing)
     var end = text.length - closing.length
     var name = text.slice(0, end)
-    crash name.class == String
+    crash name != null
     var is_plain = not name.contains(".") and not name.contains("(") and not name.contains(" ") and not name.is_empty
     fallback is_plain
     var function = context.current_class.function_named(name)
     fallback function
-    if function.parameters.count == 1 {
-        return name
-    }
-    return ""
+    fallback function.parameters.count == 1
+    return name
 }
 
 func is_a_kept_list(context: HighIntermediaryRepresentation.Building.Context, result: String): Boolean {
@@ -1002,7 +974,7 @@ func is_a_started_total(context: HighIntermediaryRepresentation.Building.Context
     var declared = declared_before(context, total)
     fallback declared
     var value = printed(declared.value)
-    return value == "0" and not declared.declared_type
+    return value == "0" and declared.declared_type == null
 }
 
 func declared_before(
@@ -1056,7 +1028,7 @@ func type_of_the_listed(context: HighIntermediaryRepresentation.Building.Context
 
 func type_of_a_name(context: HighIntermediaryRepresentation.Building.Context, name: String): Model.Type? {
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name.class == String {
+    if internal_name != null {
         return context.scope.type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)
@@ -1097,7 +1069,7 @@ func check_a_rewrite(
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     var tree = sites.tree_as_written(context)
     fallback tree
-    fallback sites.block_as_written(context, tree, walked_line).class == List<Compiler.WrittenStatement>
+    fallback sites.block_as_written(context, tree, walked_line) != null
     fallback not sites.is_fixed_already(context, walked_line)
     var fixable = Validators.Answer()
     fixable.fix = "write '{rewrite}' in place of the loop"
@@ -1117,7 +1089,7 @@ func mentions(text: String, word: String): Boolean {
     while index + word_length <= length {
         var end = index + word_length
         var piece = text.slice(index, end)
-        crash piece.class == String
+        crash piece != null
         if piece == word and is_a_word_edge(text, index - 1) and is_a_word_edge(text, end) {
             return true
         }

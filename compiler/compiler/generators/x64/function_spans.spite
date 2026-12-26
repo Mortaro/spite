@@ -28,9 +28,9 @@ func FunctionSpans(starting_emitter: Emitter, starting_code: Buffer) {
         var start = starts[index]
         var end = ends[index]
         var found = references[index]
-        crash start.class == Integer
-        crash end.class == Integer
-        crash found.class == List<Reference>
+        crash start != null
+        crash end != null
+        crash found != null
         digests[key] = digest_of(start, end, found)
         index = index + 1
     }
@@ -40,8 +40,8 @@ func FunctionSpans(starting_emitter: Emitter, starting_code: Buffer) {
 func add_a_span(function: LowIntermediaryRepresentation.LowFunction) {
     var start = emitter.state.function_offsets[function.key]
     var end = emitter.state.function_ends[function.key]
-    crash start.class == Integer
-    crash end.class == Integer
+    crash start != null
+    crash end != null
     positions[function.key] = keys.count
     keys.append(function.key)
     starts.append(start)
@@ -109,7 +109,7 @@ func place(reference: Reference) {
     fallback reference.at < emitter.state.functions_end
     var found = span_holding(reference.at)
     var held = references[found]
-    crash held.class == List<Reference>
+    crash held != null
     held.append(reference)
 }
 
@@ -119,7 +119,7 @@ func span_holding(at: Integer): Integer {
     while low < high {
         var middle = (low + high + 1) / 2
         var middle_start = starts[middle]
-        crash middle_start.class == Integer
+        crash middle_start != null
         if middle_start <= at {
             low = middle
         } else {
@@ -127,14 +127,14 @@ func span_holding(at: Integer): Integer {
         }
     }
     var end = ends[low]
-    crash end.class == Integer
+    crash end != null
     crash at < end
     return low
 }
 
 func digest_of(start: Integer, end: Integer, found: List<Reference>): String {
     var copy = code.read_buffer_at(start, end - start)
-    crash copy.class == Buffer
+    crash copy != null
     var index = 0
     while index < found.count {
         var reference = found[index]
@@ -168,11 +168,11 @@ func symbol_of(reference: Reference): String {
 
 func data_symbol(label: Integer): String {
     var name = emitter.state.program.state_names[label]
-    if name.class == String {
+    if name != null {
         return "state {name}"
     }
     var bytes = emitter.state.program.data[label]
-    crash bytes.class == Buffer
+    crash bytes != null
     var digest = Model.Digest()
     var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
@@ -182,7 +182,7 @@ func data_symbol(label: Integer): String {
 
 func foreign_symbol(reference: Reference): String {
     var name = emitter.state.foreign_names[reference.index]
-    crash name.class == String
+    crash name != null
     return "foreign {name} {reference.target}"
 }
 
@@ -214,6 +214,6 @@ func owner_of(key: String): String {
     }
     fallback last >= 0
     var sliced = key.slice(0, last)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }

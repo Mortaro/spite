@@ -1,4 +1,4 @@
-var scalars = Model.ScalarAnswers()
+uses scalars = Model.ScalarAnswers()
 
 var no_program = Model.ProgramModel()
 var high = HighProgram(no_program)
@@ -43,9 +43,8 @@ func read_too(rebuilt: List<HighFunction>) {
 }
 
 func note_if_atomic(class_key: String) {
-    if is_atomic(class_key) {
-        atomic.append(class_key)
-    }
+    fallback is_atomic(class_key)
+    atomic.append(class_key)
 }
 
 func note_the_writes_of(function: HighFunction) {
@@ -104,7 +103,7 @@ func note_writes_in_an_if(branch: Statements.If) {
         note_calls_in(current.condition)
         note_writes_in_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             note_writes_in_a_block(current.else_branch)
         }
     }
@@ -120,8 +119,7 @@ func note_an_attribute_write(written: Statements.Assign.Attribute) {
     var is_its_own = written.object.class == Values.ThisRead and walked_owner == class_key
     if not is_its_own {
         add_once(written_from_outside, class_key)
-    }
-    if is_its_own and not walked_is_constructor {
+    } else if not walked_is_constructor {
         add_once(written_after_making, class_key)
     }
     if not is_its_own or not walked_is_constructor {
@@ -144,9 +142,8 @@ func note_a_shape_write(written: Statements.Assign.ThroughShape) {
 }
 
 func add_once(names: List<String>, name: String) {
-    if not names.contains(name) {
-        names.append(name)
-    }
+    fallback not names.contains(name)
+    names.append(name)
 }
 
 func note_calls_in_a_present(value: Compiler.Value) {
@@ -332,7 +329,7 @@ func walk_an_if(branch: Statements.If) {
         walk_a_value(current.condition)
         walk_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_a_block(current.else_branch)
         }
     }
@@ -366,15 +363,13 @@ func walk_an_attribute_write(written: Statements.Assign.Attribute) {
 }
 
 func rule_out_unless(allowed: Boolean) {
-    if not allowed {
-        refused = true
-    }
+    fallback not allowed
+    refused = true
 }
 
 func note_a_touch() {
-    if loop_depth > 0 {
-        touched_in_a_loop = true
-    }
+    fallback loop_depth > 0
+    touched_in_a_loop = true
 }
 
 func walk_both(first: Compiler.Value?, second: Compiler.Value?) {
@@ -473,10 +468,8 @@ func walk_a_function_value_call(call: Values.Function.ValueCall) {
 
 func updated_amount(written: Statements.Assign.Attribute): Compiler.Value? {
     var value = written.value
-    if value.class == Values.MachineOperation {
-        return amount_of_an_update(value, written.attribute)
-    }
-    return null
+    fallback value.class == Values.MachineOperation
+    return amount_of_an_update(value, written.attribute)
 }
 
 func amount_of_an_update(operation: Values.MachineOperation, attribute: Model.AttributeModel): Compiler.Value? {
@@ -491,11 +484,9 @@ func amount_of_an_update(operation: Values.MachineOperation, attribute: Model.At
 }
 
 func reads_its_own(value: Compiler.Value?, attribute: Model.AttributeModel): Boolean {
-    if value.class == Values.AttributeRead {
-        var on_itself = value.object.class == Values.ThisRead
-        return on_itself and value.attribute.name == attribute.name and value.attribute.owner == attribute.owner
-    }
-    return false
+    fallback value.class == Values.AttributeRead
+    var on_itself = value.object.class == Values.ThisRead
+    return on_itself and value.attribute.name == attribute.name and value.attribute.owner == attribute.owner
 }
 
 func is_a_plain_slot(of_type: Model.Type): Boolean {

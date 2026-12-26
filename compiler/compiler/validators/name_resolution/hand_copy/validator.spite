@@ -40,11 +40,9 @@ func takes_only(taken: List<String>, simple_name: String): Boolean {
 }
 
 func written_name_of(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): String {
-    if parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        crash parameter.declared_type.path.last.class == String
-        return parameter.declared_type.path.last
-    }
-    return ""
+    fallback parameter.declared_type
+    crash parameter.declared_type.path.last != null
+    return parameter.declared_type.path.last
 }
 
 func assigns_an_attribute(
@@ -102,13 +100,10 @@ func operator_in(
     operators: List<String>,
     taken: List<String>,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
-    if declared.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        var is_an_operator = operators.contains(declared.name) and library.holds(declared.path)
-        if is_an_operator and takes_the_same(declared, taken) {
-            return declared
-        }
-    }
-    return null
+    fallback declared.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    var is_an_operator = operators.contains(declared.name) and library.holds(declared.path)
+    fallback is_an_operator and takes_the_same(declared, taken)
+    return declared
 }
 
 func takes_the_same(
@@ -129,15 +124,17 @@ func symbol_of(name: String): String {
     var language_names = Model.LanguageNames()
     if name == language_names.sum_name {
         return "+"
-    } else if name == "multiply" {
-        return "*"
-    } else if name == "divide" {
-        return "/"
-    } else if name == language_names.remainder_name {
-        return "%"
-    } else {
-        return "-"
     }
+    if name == "multiply" {
+        return "*"
+    }
+    if name == "divide" {
+        return "/"
+    }
+    if name == language_names.remainder_name {
+        return "%"
+    }
+    return "-"
 }
 
 func mistake(
@@ -154,8 +151,7 @@ func mistake(
         var only = declaration.parameters[0]
         crash only
         written = "target = target {symbol} {only.name}"
-    }
-    if count == 2 {
+    } else if count == 2 {
         counted = "two {simple_name} values"
         var left = declaration.parameters[0]
         var right = declaration.parameters[1]

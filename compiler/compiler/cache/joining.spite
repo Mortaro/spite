@@ -1,6 +1,6 @@
 # ../../documentation/cache.md#small-packs-are-joined
 
-var clock = Clock()
+uses clock = Clock()
 
 var packs: Packs
 
@@ -70,17 +70,19 @@ func size_of(pack: Pack): Integer {
 
 # ../../documentation/cache.md#small-packs-are-joined
 func join_alone(members: List<Pack>) {
-    var claim: Path? = "{packs.tree}/joining"
+    var claim = packs.tree.joined("joining")
     var mine: Path? = "{packs.tree}/temporary/{packs.session}-joining"
-    crash claim and mine
+    crash mine
     var claimed = Directory(claim)
     if claimed.exists() {
-        fallback is_left_behind("{claim}/since") and claimed.move_to(mine) and claimed.remove_all()
+        var other_since_path = claim.joined("since")
+        fallback is_left_behind(other_since_path) and claimed.move_to(mine) and claimed.remove_all()
     }
     var made = Directory(mine)
     fallback made.exists() or made.create()
     var folders = Folders()
-    folders.touch("{mine}/since")
+    var since_path = mine.joined("since")
+    folders.touch(since_path)
     if not made.move_to(claim) {
         fallback made.remove_all()
         return
@@ -89,12 +91,10 @@ func join_alone(members: List<Pack>) {
     fallback made.remove_all()
 }
 
-func is_left_behind(marker: String): Boolean {
-    var path: Path? = marker
-    fallback path
-    var file = File(path)
+func is_left_behind(marker: Path): Boolean {
+    var file = File(marker)
     var since = file.last_written()
-    if not since {
+    if since == null {
         return true
     }
     var most = Duration(_most_minutes, 'minutes')
@@ -121,12 +121,12 @@ func take_the_entries(pack: Pack, writing: PackWriting) {
     var at = 0
     while at < pack.entry_count() {
         var entry_name = pack.name_at(at)
-        if entry_name.class == String and not writing.holds(entry_name) {
+        if entry_name != null and not writing.holds(entry_name) {
             var sealed = pack.sealed_entry_at(at)
-            if sealed.class == Buffer {
+            if sealed != null {
                 var checked = sealed.read_buffer_at(0, sealed.filled_bytes)
-                crash checked.class == Buffer
-                if _seal.opened(checked, entry_name).class == Buffer {
+                crash checked != null
+                if _seal.opened(checked, entry_name) != null {
                     writing.add(entry_name, sealed)
                 }
             }

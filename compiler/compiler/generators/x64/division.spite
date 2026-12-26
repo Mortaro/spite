@@ -75,10 +75,8 @@ func emitted_as_a_pair(arithmetic: LowIntermediaryRepresentation.Instructions.Ar
     var following_at = checks.end_of(state.current_instructions, state.instruction_position - 1)
     fallback following_at < state.current_instructions.count
     var following = state.current_instructions[following_at]
-    if following.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        return emitted_with(arithmetic, following, following_at)
-    }
-    return false
+    fallback following.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    return emitted_with(arithmetic, following, following_at)
 }
 
 func emitted_with(
@@ -276,9 +274,8 @@ func emit_division_by(arithmetic: LowIntermediaryRepresentation.Instructions.Ari
         encoder.clear_rdx()
         encoder.divide_unsigned_by_rcx()
     }
-    if arithmetic.operator == 'remainder' {
-        encoder.move_register(encoder.rax, encoder.rdx)
-    }
+    fallback arithmetic.operator == 'remainder'
+    encoder.move_register(encoder.rax, encoder.rdx)
 }
 
 func divide_by_a_negative(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, divisor: Long) {
@@ -290,10 +287,9 @@ func divide_by_a_negative(arithmetic: LowIntermediaryRepresentation.Instructions
     } else {
         divide_by_multiplying(arithmetic, size)
     }
-    if arithmetic.operator == 'divide' {
-        var negated = [72, opcodes.unary_group_opcode, opcodes.negate_rax_operand]
-        negated.each(fixups.emit_a_byte)
-    }
+    fallback arithmetic.operator == 'divide'
+    var negated = [72, opcodes.unary_group_opcode, opcodes.negate_rax_operand]
+    negated.each(fixups.emit_a_byte)
 }
 
 func divide_unsigned_by_multiplying(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, divisor: Long) {

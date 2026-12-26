@@ -21,7 +21,7 @@ func answer_of(
         return known
     }
     var there = presence_of(binary, tested)
-    if not there {
+    if there == null {
         judge_a_value_never_null(binary, tested)
         return null
     }
@@ -50,7 +50,7 @@ func decided_by(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression):
     fallback asked
     var lookups = Folded.WalkedLookups(context, values)
     var there = lookups.decided_presence(asked)
-    if not there {
+    if there == null {
         var picked_arguments = PickedArguments(context, values)
         there = picked_arguments.decided_presence(asked)
     }
@@ -100,7 +100,7 @@ func note_the_form(
 ) {
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.target
-    fallback not binary.is_a_maybe_comparison and not answer_for_a_null_local(binary, tested)
+    fallback not binary.is_a_maybe_comparison and answer_for_a_null_local(binary, tested) == null
     var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
     var answer = rule.check(context, binary, tested, member)
     fallback answer.is_fixable
@@ -150,15 +150,13 @@ func is_narrowed(asked: Compiler.Expression, tested: Compiler.Value): Boolean {
     if asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         path = "this.{asked.name}"
         var internal_name = context.scope.internal_name_of(asked.name)
-        if internal_name.class == String {
+        if internal_name != null {
             path = internal_name
             if context.proven_locals.contains(internal_name) {
                 return true
             }
         }
     }
-    if context.scope.narrowed_type_of(path) {
-        return true
-    }
-    return false
+    fallback context.scope.narrowed_type_of(path)
+    return true
 }

@@ -1,12 +1,12 @@
 # ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
 
 var lines = List<String>()
-var folder: String
-var path: String
+var path: Path
 
-func ShownLines(program_folder: String) {
-    folder = "{program_folder}/.spite"
-    path = "{folder}/shown_lines.txt"
+func ShownLines(program_folder: Path) {
+    var written: Path? = "{program_folder}/.spite/shown_lines.txt"
+    crash written
+    path = written
 }
 
 func is_a_later_process(): Boolean {
@@ -26,7 +26,7 @@ func start() {
 func read_the_file() {
     var file = the_file()
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     var read = text.split("\n")
     var index = 0
     while index < read.count {
@@ -62,8 +62,7 @@ func key_of(line: String): String {
 func note(line: String) {
     var key = key_of(line)
     lines.append(key)
-    var folder_path: Path? = folder
-    crash folder_path
+    var folder_path = path.parent()
     var holder = Directory(folder_path)
     fallback holder.exists() or holder.create()
     var file = the_file()
@@ -77,7 +76,5 @@ func forget() {
 }
 
 func the_file(): File {
-    var file_path: Path? = path
-    crash file_path
-    return File(file_path)
+    return File(path)
 }

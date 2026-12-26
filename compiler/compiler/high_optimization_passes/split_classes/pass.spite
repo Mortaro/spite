@@ -62,7 +62,7 @@ func is_trusted(key: String): Boolean {
     var language_names = Model.LanguageNames()
     fallback called_keys.contains(key) and not untrusted_keys.contains(key)
     var parts = key.split(".")
-    crash parts.last.class == String
+    crash parts.last != null
     var spoken_by_the_compiler = parts.last == language_names.drop_name or parts.last == language_names.value_text or parts.last == language_names.deep_copy_name
     return not spoken_by_the_compiler and not shape_members.contains(parts.last)
 }
@@ -130,7 +130,7 @@ func note_writes_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) 
         var current = link
         note_writes_in_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             note_writes_in_a_block(current.else_branch)
         }
     }
@@ -166,7 +166,7 @@ func note_the_steady_attributes(model: Model.ClassModel) {
         var name = "{model.key}.{attribute.name}"
         if is_steady(name, attribute) {
             var place = leading_writes[name]
-            crash place.class == Integer
+            crash place != null
             names.append(attribute.name)
             places.append(place)
         }
@@ -218,7 +218,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         walk(current.condition)
         walk_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_a_block(current.else_branch)
         }
     }
@@ -259,7 +259,7 @@ func note_a_fact(name: String, known: String) {
         return
     }
     var held = facts[name]
-    crash held.class == String
+    crash held != null
     fallback held != known and held != unknown
     facts[name] = unknown
     changed = true
@@ -379,7 +379,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Integer, known: String) {
     fallback known != bottom and known != unknown
-    if not call.known_arguments {
+    if call.known_arguments == null {
         call.known_arguments = HighIntermediaryRepresentation.KnownArguments()
     }
     crash call.known_arguments
@@ -389,19 +389,18 @@ func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Intege
         var pair = pairs[index]
         var sides = pair.split("=")
         var region = sides.first
-        crash region.class == String
-        crash sides.last.class == String
+        crash region != null
+        crash sides.last != null
         var number: Long? = sides.last
-        crash number.class == Long
+        crash number != null
         call.known_arguments.note(position, region, number)
         index = index + 1
     }
 }
 
 func add_once(names: List<String>, name: String) {
-    if not names.contains(name) {
-        names.append(name)
-    }
+    fallback not names.contains(name)
+    names.append(name)
 }
 
 func known_of(value: Compiler.Value): String {
@@ -455,14 +454,14 @@ func known_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
     var class_key = made.value_type.name
     var names = steady_names[class_key]
     var places = steady_parameters[class_key]
-    fallback names.class == List<String>
-    fallback places.class == List<Integer>
+    fallback names != null
+    fallback places != null
     var pairs = List<String>()
     var index = 0
     while index < names.count {
         var name = names[index]
         var place = places[index]
-        crash place.class == Integer
+        crash place != null
         var argument = made.arguments[place]
         if argument and argument.class == HighIntermediaryRepresentation.Values.WholeNumber {
             pairs.append("{class_key}.{name}={argument.number}")
@@ -476,14 +475,14 @@ func known_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
 func is_steady(name: String, attribute: Model.AttributeModel): Boolean {
     fallback leading_writes.contains(name) and writes.contains(name)
     var count = writes[name]
-    crash count.class == Integer
+    crash count != null
     return count == 1 and holds_a_number(attribute)
 }
 
 func fact_of(name: String): String {
     if facts.contains(name) {
         var held = facts[name]
-        crash held.class == String
+        crash held != null
         return held
     }
     return bottom
@@ -496,10 +495,10 @@ func keys_holding_a_known_value(): List<String> {
     while index < names.count {
         var name = names[index]
         var known = facts[name]
-        crash known.class == String
+        crash known != null
         if known != unknown and known != bottom {
             var parts = name.split("|")
-            crash parts.first.class == String
+            crash parts.first != null
             add_once(holding, parts.first)
         }
         index = index + 1

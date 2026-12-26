@@ -35,14 +35,13 @@ func find() {
 func enter(block_index: Integer) {
     fallback follows
     var held = entering[block_index]
-    crash held.class == Dictionary<Integer, Boolean>
+    crash held != null
     held_now = held.copy()
 }
 
 func pass(instruction: Compiler.Instruction) {
-    if follows and may_change_a_holder(instruction) {
-        follow(instruction, held_now)
-    }
+    fallback follows and may_change_a_holder(instruction)
+    follow(instruction, held_now)
 }
 
 func holds_now(register: Integer): Boolean {
@@ -80,11 +79,10 @@ func note_who_may_hold(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and (instruction.source >= 0 and instruction.target >= 0) {
         copies.append(instruction)
     }
-    if is_the_shared_room(instruction) {
-        follows = true
-        operands.read(instruction)
-        operands.defines.each(note_a_possible_holder)
-    }
+    fallback is_the_shared_room(instruction)
+    follows = true
+    operands.read(instruction)
+    operands.defines.each(note_a_possible_holder)
 }
 
 func is_the_shared_room(instruction: Compiler.Instruction): Boolean {
@@ -166,7 +164,7 @@ func find_where_it_is_held() {
 func pass_on_what_leaves(block_index: Integer) {
     leaving[block_index] = held_leaving(block_index)
     var successors = flow.successors[block_index]
-    crash successors.class == List<Integer>
+    crash successors != null
     successors.each(ask_again)
 }
 
@@ -187,7 +185,7 @@ func meet(block_index: Integer, visited: List<Boolean>): Boolean {
         var predecessor = predecessors[predecessor_index]
         if visited[predecessor] == true {
             var arriving = leaving[predecessor]
-            crash arriving.class == Dictionary<Integer, Boolean>
+            crash arriving != null
             if seen_any {
                 held = held_by_both(held, arriving)
             } else {
@@ -201,7 +199,7 @@ func meet(block_index: Integer, visited: List<Boolean>): Boolean {
     var changed = visited[block_index] != true
     visited[block_index] = true
     var before = entering[block_index]
-    crash before.class == Dictionary<Integer, Boolean>
+    crash before != null
     if not same_holders(before, held) {
         changed = true
     }
@@ -211,10 +209,10 @@ func meet(block_index: Integer, visited: List<Boolean>): Boolean {
 
 func held_leaving(block_index: Integer): Dictionary<Integer, Boolean> {
     var before = entering[block_index]
-    crash before.class == Dictionary<Integer, Boolean>
+    crash before != null
     var held = before.copy()
     var changing = steps[block_index]
-    crash changing.class == List<Compiler.Instruction>
+    crash changing != null
     var index = 0
     while index < changing.count {
         var instruction = changing[index]

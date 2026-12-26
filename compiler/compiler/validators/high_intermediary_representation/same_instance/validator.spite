@@ -1,4 +1,4 @@
-var replacements = Printers.Spite.Replacements()
+uses replacements = Printers.Spite.Replacements()
 
 var generic_constraint = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
 
@@ -47,7 +47,7 @@ func check_the_name(
 ): Validators.Answer {
     var path = context.path
     var generated_text = context.resolver.state.symbols.generated_texts[path]
-    fallback generated_text.class != String
+    fallback generated_text == null
     fallback call.arguments.count == 1
     crash callee.target
     var receiver_printer = Printers.Spite.ExpressionPrinter(callee.target)
@@ -84,7 +84,7 @@ func check_the_operands(
     if right_value {
         return refuse_a_value(context, symbol, right_value)
     }
-    fallback not context.current_function.typed_copy
+    fallback context.current_function.typed_copy == null
     fallback not may_be_the_same(left_held, right_held, fitting_pairs)
     var left_present = left_type.present()
     var left_name = plain_name(context, left_present)
@@ -179,7 +179,7 @@ func check_a_rewrite(
     fallback refused.is_a_mistake and call.arguments.count == 1
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of_a_value(context, call)
-    fallback not replacements.replacement_of(call)
+    fallback replacements.replacement_of(call) == null
     var fixable = Validators.Answer()
     fixable.fix = "write '==='"
     return fixable

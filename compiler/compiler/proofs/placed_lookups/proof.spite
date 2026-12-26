@@ -57,9 +57,9 @@ func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whol
         var holder = lookup_holders[index]
         var reader = lookup_readers[index]
         var reading_function = lookup_functions[index]
-        crash holder.class == String
-        crash reader.class == String
-        crash reading_function.class == String
+        crash holder != null
+        crash reader != null
+        crash reading_function != null
         crash lookup.function.answer
         var wanted = lookup.function.answer.name
         var is_read_while_placing = is_reached_while_placing(holder, wanted, reading_function)
@@ -142,13 +142,13 @@ func note_the_steps(
 # ../../../documentation/optimizations.md#a-lookup-at-one-distance-reads-its-parents
 func steps_of(placed: String, wanted: String, known: Dictionary<String, List<Integer>>): List<Integer> {
     var remembered = known[placed]
-    if remembered.class == List<Integer> {
+    if remembered != null {
         return remembered
     }
     var steps = List<Integer>()
     known[placed] = steps
     var sites = placements[placed]
-    crash sites.class == List<Placement>
+    crash sites != null
     var index = 0
     while index < sites.count {
         var site = sites[index]
@@ -204,7 +204,7 @@ func tell_a_missing_site(site: Placement, shown_wanted: String, reader: String, 
     told.append(key)
     var holder_sites = placements[site.holder]
     var holder_placements = 0
-    if holder_sites.class == List<Placement> {
+    if holder_sites != null {
         holder_placements = holder_sites.count
     }
     var rule = Validators.HighIntermediaryRepresentation.PlacedLookup.Validator()
@@ -227,7 +227,7 @@ func tell_a_missing_site(site: Placement, shown_wanted: String, reader: String, 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func verdict_of(placed: String, wanted: String, visiting: List<String>, missing: List<Placement>): Verdict {
     var sites = placements[placed]
-    if sites.class != List<Placement> or visiting.contains(placed) or made_by_code.contains(placed) {
+    if sites == null or visiting.contains(placed) or made_by_code.contains(placed) {
         return 'unknown'
     }
     if any_placed_by_hand or placed_by_hand.contains(placed) or sites.is_empty {
@@ -259,7 +259,7 @@ func verdict_of_a_site(site: Placement, wanted: String, visiting: List<String>, 
         return 'present'
     }
     var sites = placements[site.holder]
-    var is_a_root = sites.class != List<Placement> or sites.is_empty
+    var is_a_root = sites == null or sites.is_empty
     var is_placed_by_hand = any_placed_by_hand or placed_by_hand.contains(site.holder)
     var is_taken_out = any_may_leave or taken_out.contains(site.holder)
     if is_placed_by_hand or is_taken_out {
@@ -297,14 +297,14 @@ func site_placing_the_holder(site: Placement): Placement? {
     }
     fallback not holder_local.is_empty
     var sites = placements[site.holder]
-    fallback sites.class == List<Placement>
+    fallback sites != null
     var found: Placement? = null
     var index = 0
     while index < sites.count {
         var other = sites[index]
         var is_the_same_tag = other.function_key == holder_function_key and other.placed_local == holder_local
         if is_the_same_tag {
-            fallback not found
+            fallback found == null
             found = other
         }
         index = index + 1
@@ -416,7 +416,7 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         read_both(current.condition, current.decided_condition)
         read_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_a_block(current.else_branch)
         }
     }
@@ -622,9 +622,8 @@ func note_a_loose(owner: String) {
         any_loose = true
         return
     }
-    if not loose.contains(owner) {
-        loose.append(owner)
-    }
+    fallback not loose.contains(owner)
+    loose.append(owner)
 }
 
 # ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
@@ -636,9 +635,8 @@ func get_only_follows_a_change(): Boolean {
 func read_a_member_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     read_a_shape_call(call.receiver, call.arguments)
     add_once(reaches, reading_key, "name:{call.member.name}")
-    if call.member.name == "children" or call.member.name == "get_children" {
-        any_loose = true
-    }
+    fallback call.member.name == "children" or call.member.name == "get_children"
+    any_loose = true
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
@@ -658,14 +656,13 @@ func read_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
 }
 
 func add_once(listed: Dictionary<String, List<String>>, key: String, item: String) {
-    if listed[key].class != List<String> {
+    if listed[key] == null {
         listed[key] = List<String>()
     }
     var items = listed[key]
-    crash items.class == List<String>
-    if not items.contains(item) {
-        items.append(item)
-    }
+    crash items != null
+    fallback not items.contains(item)
+    items.append(item)
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
@@ -690,7 +687,7 @@ func classes_made_before_placed(holder: String, wanted: String): List<String> {
     while index < found.count {
         var placed = found[index]
         var sites = placements[placed]
-        if sites.class == List<Placement> {
+        if sites != null {
             note_the_holders_below(found, sites, wanted)
         }
         index = index + 1
@@ -713,20 +710,20 @@ func note_the_holders_below(found: List<String>, sites: List<Placement>, wanted:
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func reached_while_making(made: String): List<String> {
     var remembered = reached_while_made[made]
-    if remembered.class == List<String> {
+    if remembered != null {
         return remembered
     }
     var reached = List<String>()
     var expanded = List<String>()
     var starts = starts_of[made]
-    if starts.class == List<String> {
+    if starts != null {
         add_the_new(reached, starts)
     }
     var index = 0
     while index < reached.count {
         var key = reached[index]
         var targets = reaches[key]
-        if targets.class == List<String> {
+        if targets != null {
             reach_the_targets(reached, expanded, targets)
         }
         index = index + 1
@@ -762,17 +759,15 @@ func functions_a_target_names(target: String): List<String> {
     } else {
         found = [target]
     }
-    if found.class == List<String> {
-        return found
-    }
-    return List<String>()
+    fallback found != null
+    return found
 }
 
 func after_the_mark(target: String, mark: String): String {
     var start = mark.length
     var end = target.length
     var rest = target.slice(start, end)
-    crash rest.class == String
+    crash rest != null
     return rest
 }
 
@@ -780,15 +775,14 @@ func after_the_mark(target: String, mark: String): String {
 func note_an_own_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback call.function.owner == reading_class
-    if own_calls[reading_key].class != List<String> {
+    if own_calls[reading_key] == null {
         own_calls[reading_key] = List<String>()
     }
     var called = own_calls[reading_key]
-    crash called.class == List<String>
+    crash called != null
     var called_key = call.function.key
-    if not called.contains(called_key) {
-        called.append(called_key)
-    }
+    fallback not called.contains(called_key)
+    called.append(called_key)
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
@@ -798,7 +792,7 @@ func functions_run_while_made(): List<String> {
     while index < reached.count {
         var key = reached[index]
         var called = own_calls[key]
-        if called.class == List<String> {
+        if called != null {
             add_the_new(reached, called)
         }
         index = index + 1
@@ -846,11 +840,11 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
     if comes_and_goes and not may_leave.contains(placed) {
         may_leave.append(placed)
     }
-    if placements[placed].class != List<Placement> {
+    if placements[placed] == null {
         placements[placed] = List<Placement>()
     }
     var sites = placements[placed]
-    crash sites.class == List<Placement>
+    crash sites != null
     var site = Placement(placed, holder, path, line)
     site.comes_and_goes = comes_and_goes
     site.function_key = reading_key
@@ -891,10 +885,8 @@ func note_a_hand_placement(placed: String) {
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func reads_a_node(receiver: Compiler.Value?): Boolean {
     var holding = object_of_a_place(receiver)
-    if holding {
-        return true
-    }
-    return false
+    fallback holding
+    return true
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
@@ -964,7 +956,7 @@ func is_the_place_class(key: String): Boolean {
 
 func shown_name(key: String): String {
     var model = program.class_named(key)
-    if not model {
+    if model == null {
         return key
     }
     var described_names = HighIntermediaryRepresentation.Building.DescribedNames()
@@ -1011,16 +1003,16 @@ func tag_taking_a_list(receiver: Compiler.Value?): String {
     fallback name.ends_with(_list_mark)
     var end = name.length - _list_mark.length
     var tag = name.slice(0, end)
-    crash tag.class == String
+    crash tag != null
     return tag
 }
 
 func note_a_site(listed: Dictionary<String, List<Placement>>, key: String, site: Placement) {
-    if listed[key].class != List<Placement> {
+    if listed[key] == null {
         listed[key] = List<Placement>()
     }
     var sites = listed[key]
-    crash sites.class == List<Placement>
+    crash sites != null
     sites.append(site)
 }
 
@@ -1054,7 +1046,7 @@ func place_through_a_class(site: Placement, handed: Placement, visiting: List<St
     inner.append(receiver)
     var stands_somewhere = false
     var sites = braces[receiver]
-    if sites.class == List<Placement> {
+    if sites != null {
         stands_somewhere = true
         var index = 0
         while index < sites.count {
@@ -1065,7 +1057,7 @@ func place_through_a_class(site: Placement, handed: Placement, visiting: List<St
         }
     }
     var forwarding = forwarders[receiver]
-    if forwarding.class == List<Placement> {
+    if forwarding != null {
         stands_somewhere = true
         var index = 0
         while index < forwarding.count {
@@ -1075,9 +1067,8 @@ func place_through_a_class(site: Placement, handed: Placement, visiting: List<St
             index = index + 1
         }
     }
-    if not stands_somewhere {
-        note_a_hand_placement(site.placed)
-    }
+    fallback not stands_somewhere
+    note_a_hand_placement(site.placed)
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed

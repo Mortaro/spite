@@ -29,20 +29,19 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
         }
         index = index + 1
     }
-    if function.parameters.last and function.parameters.last.is_variadic and not is_a_list(function.parameters.last.declared_type) {
-        var text = "'...{function.parameters.last.name}' receives the arguments as a list: write '...{function.parameters.last.name}: List<Type>' with the type of each argument"
-        var problem = Diagnostics.Problem(path, function.line, text)
-        problem.class_name = class_name
-        problem.function_name = function.name
-        gathered.mistakes.append(problem)
-    }
+    fallback function.parameters.last and function.parameters.last.is_variadic and not is_a_list(function.parameters.last.declared_type)
+    var text = "'...{function.parameters.last.name}' receives the arguments as a list: write '...{function.parameters.last.name}: List<Type>' with the type of each argument"
+    var problem = Diagnostics.Problem(path, function.line, text)
+    problem.class_name = class_name
+    problem.function_name = function.name
+    gathered.mistakes.append(problem)
 }
 
 func is_a_list(declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
-    if not declared_type {
+    if declared_type == null {
         return true
     }
     fallback declared_type.path.count == 1
-    crash declared_type.path.first.class == String
+    crash declared_type.path.first != null
     return declared_type.path.first == "List"
 }

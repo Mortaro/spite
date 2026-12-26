@@ -31,7 +31,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     }
     while not waiting.is_empty {
         var key = waiting.remove_first()
-        crash key.class == String
+        crash key != null
         is_waiting[key] = false
         drop_when_unreached(key)
     }
@@ -72,7 +72,7 @@ func note_the_references() {
 
 func count_a_reference(key: String) {
     var count = counts[key]
-    if count.class == Integer {
+    if count != null {
         counts[key] = count + 1
     } else {
         counts[key] = 1
@@ -88,13 +88,13 @@ func wait_for(function: Model.FunctionModel) {
 
 func drop_when_unreached(key: String) {
     var position = positions[key]
-    fallback position.class == Integer and dropped[position] != true
+    fallback position != null and dropped[position] != true
     var function = program.built_functions[position]
     crash function
     fallback is_droppable(function.function) and not is_reached(key, position)
     dropped[position] = true
     var keys = reached[position]
-    crash keys.class == List<String>
+    crash keys != null
     keys.each(forget_a_reference)
     var index = 0
     while index < keys.count {
@@ -106,9 +106,9 @@ func drop_when_unreached(key: String) {
 
 func is_reached(key: String, position: Integer): Boolean {
     var count = counts[key]
-    fallback count.class == Integer
+    fallback count != null
     var own = reached[position]
-    crash own.class == List<String>
+    crash own != null
     if own.contains(key) {
         return count > 1
     }
@@ -117,22 +117,21 @@ func is_reached(key: String, position: Integer): Boolean {
 
 func forget_a_reference(key: String) {
     var count = counts[key]
-    crash count.class == Integer
+    crash count != null
     counts[key] = count - 1
 }
 
 func wait_for_a_callee(key: String, caller: Model.FunctionModel) {
     var position = positions[key]
-    fallback position.class == Integer
+    fallback position != null
     var function = program.built_functions[position]
     crash function
     var callee = function.function
     var binding = callee.binding_or_empty()
     var is_a_template_copy = not binding.member.is_empty
     var is_the_same_step = callee.is_synthetic and callee.name == caller.name
-    if is_a_template_copy or is_the_same_step or callee.owner == caller.owner {
-        wait_for(callee)
-    }
+    fallback is_a_template_copy or is_the_same_step or callee.owner == caller.owner
+    wait_for(callee)
 }
 
 func is_droppable(function: Model.FunctionModel): Boolean {
@@ -141,15 +140,13 @@ func is_droppable(function: Model.FunctionModel): Boolean {
     fallback function.name != language_names.value_text
     var shape_key = "shape {function.name}"
     var shape_calls = counts[shape_key]
-    var is_dispatched_to = shape_calls.class == Integer and shape_calls > 0
+    var is_dispatched_to = shape_calls != null and shape_calls > 0
     fallback not is_dispatched_to or program.never_made_classes.contains(function.owner)
     return not is_an_entry(function)
 }
 
 func is_an_entry(function: Model.FunctionModel): Boolean {
     var key = function.key
-    if program.entry and program.entry.key == key {
-        return true
-    }
-    return false
+    fallback program.entry and program.entry.key == key
+    return true
 }

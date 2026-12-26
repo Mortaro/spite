@@ -1,4 +1,4 @@
-var replacements = Printers.Spite.Replacements()
+uses replacements = Printers.Spite.Replacements()
 
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
@@ -90,7 +90,7 @@ func may_be_joined(
     if held.is_an_argument {
         var found = held.statement_to_stand_before
         fallback found
-        fallback found.statement and not replacements.replacement_of(written) and sites.tree_of(context)
+        fallback found.statement and replacements.replacement_of(written) == null and sites.tree_of(context)
         return not sites.changes_the_line(context, found.statement.line)
     }
     if not declares_what_is_there(context, written) {
@@ -103,11 +103,9 @@ func may_be_joined(
 
 # ../../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
 func may_be_replaced(context: HighIntermediaryRepresentation.Building.Context, written: Compiler.Expression): Boolean {
-    fallback not replacements.replacement_of(written)
-    if sites.tree_of_a_value(context, written) {
-        return true
-    }
-    return false
+    fallback replacements.replacement_of(written) == null
+    fallback sites.tree_of_a_value(context, written)
+    return true
 }
 
 # ../../../../../standard_library/documentation/files.md
@@ -182,7 +180,7 @@ func rest_of(
     crash opening
     var length = opening.text.length
     var text = opening.text.slice(1, length)
-    crash text.class == String
+    crash text != null
     if not text.is_empty {
         var first = AbstractSyntaxTree.Shapes.Expressions.TextPiece(text, null)
         pieces.append(first)
@@ -201,7 +199,7 @@ func rest_of(
 func is_a_plain_rest(rest: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
     var only = rest.pieces.first
     fallback rest.pieces.count == 1 and only
-    fallback not only.hole and not only.text.is_empty
+    fallback only.hole == null and not only.text.is_empty
     var path: Path? = only.text
     fallback path
     return not path.is_rooted

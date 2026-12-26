@@ -145,10 +145,10 @@ func runs_to_write(): List<IfRun> {
 func becomes_a_chain(run: IfRun): Boolean {
     fallback run.sites.count > 1 and not run.belongs_to_a_switch and run.sites.first
     var outer = outer_choice_of(run.sites.first)
-    if not outer {
+    if outer == null {
         return true
     }
-    fallback not outer.else_branch
+    fallback outer.else_branch == null
     return not gets_an_else(run.sites.first, outer)
 }
 
@@ -277,7 +277,7 @@ func every_link_is_apart(
 
 func can_be_a_part(links_held: List<AbstractSyntaxTree.Shapes.Statements.IfStatement>): Boolean {
     crash links_held.last
-    fallback not links_held.last.else_branch
+    fallback links_held.last.else_branch == null
     var index = 0
     while index < links_held.count {
         var link = links_held[index]
@@ -373,7 +373,7 @@ func note_an_assigned_name(found: AbstractSyntaxTree.Walk.Found.Statement) {
 
 func is_the_opposite_of_one(run: IfRun, site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
     crash site.statement
-    fallback not site.statement.else_branch
+    fallback site.statement.else_branch == null
     return is_the_opposite_of_a_link(run, site.written)
 }
 

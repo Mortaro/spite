@@ -161,10 +161,8 @@ func take_the_parameters(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func decimal_size_of_parameter(function: LowIntermediaryRepresentation.LowFunction, index: Integer): Integer {
-    if index < function.parameter_decimal_sizes.count {
-        return function.parameter_decimal_sizes[index]
-    }
-    return 0
+    fallback index < function.parameter_decimal_sizes.count
+    return function.parameter_decimal_sizes[index]
 }
 
 func prepare_the_address(address: Integer, offset: Integer) {
@@ -177,11 +175,10 @@ func prepare_the_address(address: Integer, offset: Integer) {
     state.addressed_base = register_of(base, encoder.rax)
     state.addressed_displacement = offset + state.allocation.answers.displacement_of(address)
     var index = state.allocation.answers.index_of(address)
-    if index >= 0 {
-        var index_register = register_of(index, encoder.r11)
-        var scale = state.allocation.answers.scale_of(address)
-        encoder.index_by(index_register, scale)
-    }
+    fallback index >= 0
+    var index_register = register_of(index, encoder.r11)
+    var scale = state.allocation.answers.scale_of(address)
+    encoder.index_by(index_register, scale)
 }
 
 # ../../../documentation/architecture.md#the-targets
@@ -221,11 +218,11 @@ func pass_by_position(call: LowIntermediaryRepresentation.Instructions.CallAt): 
         var size = call.decimal_sizes[index]
         if size > 0 {
             var own_register = state.parameter_registers[index]
-            crash own_register.class == Integer
+            crash own_register != null
             var register: Integer = own_register
             if not state.convention.decimals_ride_in_whole_registers {
                 var argument = call.arguments[index]
-                crash argument.class == Integer
+                crash argument != null
                 register = encoder.rax
                 read_into(register, argument)
             }
@@ -278,16 +275,14 @@ func pass_by_kind(call: LowIntermediaryRepresentation.Instructions.CallAt): Inte
 }
 
 func decimal_size_at(sizes: List<Integer>, index: Integer): Integer {
-    if index < sizes.count {
-        return sizes[index]
-    }
-    return 0
+    fallback index < sizes.count
+    return sizes[index]
 }
 
 # ../../../documentation/architecture.md#the-targets
 func resumable_prologue(frame_offset: Integer, outgoing: Integer) {
     var frame = state.convention.argument_registers[0]
-    crash frame.class == Integer
+    crash frame != null
     encoder.byte(85)
     encoder.rex(true, encoder.rbp, frame)
     encoder.byte(opcodes.load_address_opcode)

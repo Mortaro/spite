@@ -1,13 +1,13 @@
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 
-var gathering = Diagnostics.Gathering()
-var environment = Environment()
-var fixes = Fixes()
-var clock = Clock()
+uses gathering = Diagnostics.Gathering()
+uses environment = Environment()
+uses fixes = Fixes()
+uses clock = Clock()
+uses error_lines = Diagnostics.ErrorLines()
+uses awaited = Diagnostics.Awaited()
+uses cache = Cache()
 var program = Program()
-var error_lines = Diagnostics.ErrorLines()
-var awaited = Diagnostics.Awaited()
-var cache = Cache()
 
 var command_line = CommandLine()
 var holds_the_program = false
@@ -112,8 +112,7 @@ func wait_until_the_program_watches(launch: Launch) {
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func is_the_code_waiting(): Boolean {
-    var pending: Path? = command_line.beside_the_executable("reload_pending")
-    crash pending
+    var pending = command_line.beside_the_executable("reload_pending")
     var manifest = File(pending)
     return manifest.exists()
 }
@@ -213,7 +212,8 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryRepresentation.HighProgram? {
-    gathering.start(command_line.program_folder)
+    var program_path = command_line.program_path()
+    gathering.start(program_path)
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     var constants = command_line.build_constants()
@@ -263,7 +263,7 @@ func answers(connection: Tcp.Connection, outputs: Outputs, quick: QuickReload): 
         connection.close()
         return false
     }
-    if asked.class != String or comes_from_a_browser(asked) {
+    if asked == null or comes_from_a_browser(asked) {
         connection.close()
         return true
     }
@@ -283,7 +283,7 @@ func answers(connection: Tcp.Connection, outputs: Outputs, quick: QuickReload): 
         return answered_a_first_call(connection, quick, words)
     }
     var address = words[1]
-    crash address.class == String
+    crash address != null
     var marker = command_line.beside_the_executable("compile_server_answering")
     if asking == "program" and ended_answering(marker, address) {
         launch.remove_a_file(marker)
@@ -334,13 +334,11 @@ func answered_a_first_call(connection: Tcp.Connection, quick: QuickReload, words
 }
 
 # ../../../documentation/hot_reload.md#a-question-that-ends-the-server-is-answered-in-full
-func ended_answering(marker: String, address: String): Boolean {
-    var marker_path: Path? = marker
-    crash marker_path
-    var file = File(marker_path)
+func ended_answering(marker: Path, address: String): Boolean {
+    var file = File(marker)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text.trimmed == address
 }
 
@@ -418,7 +416,7 @@ func answered_the_question(
             launch.append_a_line(log_path, "first change {quick.first_lowered_change}")
         }
         launch.append_a_line(log_path, "spent {quick.spent}")
-        if quick.studied_again.class == String and not quick.studied_again.is_empty {
+        if quick.studied_again != null and not quick.studied_again.is_empty {
             launch.append_a_line(log_path, "studied the program again for {quick.studied_again}")
         }
     }
@@ -470,14 +468,13 @@ func answered_in_full(connection: Tcp.Connection, quick: QuickReload, address: S
     launch.forget_the_port(id)
     var started = clock.now()
     var compiler = program.executable_path()
-    crash compiler.class == String
+    crash compiler != null
     var words = launch.argument_words()
     var executable = command_line.executable_path().replace("\\", "/")
     words.append("--executable-path={executable}")
     words.append("--reload-at={address}")
     var compiling = Process(compiler, words)
-    var folder: Path? = command_line.program_folder
-    crash folder
+    var folder = command_line.program_path()
     compiling.working_directory = folder
     compiling.with_errors = true
     var restarts = Fixes.Restarts()
@@ -487,13 +484,13 @@ func answered_in_full(connection: Tcp.Connection, quick: QuickReload, address: S
     var printed = compiling.read_output_as_string()
     var told = List<String>()
     var status = -1
-    if code.class == Integer {
+    if code != null {
         status = code
     }
     if status != 0 {
         told.append("stopped {status}")
     }
-    if printed.class == String {
+    if printed != null {
         var printed_lines = printed.split("\n")
         var answer_lines = told_errors.answer_lines(printed_lines, changed_now)
         answer_lines.each(told.append)
@@ -574,7 +571,7 @@ func write_every_line(connection: Tcp.Connection, lines: List<String>) {
 }
 
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
-func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path: String) {
+func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path: Path) {
     var started = clock.now()
     quick.line_reach.put_beside(quick.high)
     var refusals = quick.checks.checked_after_the_swap(quick.high)
@@ -632,7 +629,7 @@ func shown_paths(paths: List<String>): List<String> {
         var forward = path.replace("\\", "/")
         if forward.starts_with("{folder}/") {
             var inside = forward.slice(folder.length + 1, forward.length)
-            crash inside.class == String
+            crash inside != null
             forward = inside
         }
         shown.append(forward)

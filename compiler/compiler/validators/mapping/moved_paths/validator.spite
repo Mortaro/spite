@@ -25,14 +25,14 @@ func check_a_link(text: String, path: String): Validators.Answer {
     fallback not text.contains(" ") and not text.contains("://")
     var parts = text.split("#")
     var linked = parts[0]
-    crash linked.class == String
+    crash linked != null
     fallback linked.ends_with(".md")
     var followed = followed_from(linked, path)
     fallback not followed.is_empty
     var start = linked.length
     var end = text.length
     var anchor = text.slice(start, end)
-    crash anchor.class == String
+    crash anchor != null
     var fixable = Validators.Answer()
     fixable.fix = "{followed}{anchor}"
     return fixable
@@ -74,7 +74,7 @@ func move_behind(written: String, path: String): Fixes.Move {
     var target = place_of(written, path)
     var own_place = absolute_of(path)
     var move = first_move_of(target)
-    if not move {
+    if move == null {
         move = first_move_of(own_place)
     }
     crash move
@@ -150,7 +150,7 @@ func after_a_move(place: String, move: Fixes.Move): String {
     var start = from.length
     var end = place.length
     var rest = place.slice(start, end)
-    crash rest.class == String
+    crash rest != null
     return "{to}{rest}"
 }
 
@@ -211,7 +211,7 @@ func keeps_its_page(before: String, after: String): Boolean {
     while index < lines_before.count {
         var line_before = lines_before[index]
         var line_after = lines_after[index]
-        crash line_after.class == String
+        crash line_after != null
         fallback line_before == line_after or line_before.contains("](") or line_before.contains("]: ")
         index = index + 1
     }

@@ -1,4 +1,4 @@
-var generated_lines = Diagnostics.GeneratedLines()
+uses generated_lines = Diagnostics.GeneratedLines()
 
 var state: StatementsState
 
@@ -172,7 +172,7 @@ func held_name(
             note_a_shown_part(identifier.name, identifier)
         }
         var local = state.context.scope.internal_name_of(identifier.name)
-        if local.class != String {
+        if local == null {
             state.reads_before = true
         }
     }
@@ -334,7 +334,7 @@ func held_binary(
 func is_a_held_link(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     fallback binary.operator != 'and' and binary.operator != 'or'
     var asked = tested_of_an_asked_class(binary)
-    return not asked
+    return asked == null
 }
 
 func held_left_link_of(
@@ -480,14 +480,12 @@ func note_a_shown_part(text: String, value: Compiler.Expression) {
 
 func is_a_value_name(name: String): Boolean {
     var local = state.context.scope.internal_name_of(name)
-    if local.class == String {
+    if local != null {
         return true
     }
     var attribute = state.context.current_class.attribute_named(name)
-    if attribute {
-        return true
-    }
-    return false
+    fallback attribute
+    return true
 }
 
 func is_a_value_path(expression: Compiler.Expression?): Boolean {
@@ -524,10 +522,8 @@ func is_a_read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
 }
 
 func is_a_read_callee(callee: Compiler.Expression): Boolean {
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return is_a_read_of(callee)
-    }
-    return false
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return is_a_read_of(callee)
 }
 
 func is_a_read_of(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Boolean {
@@ -657,21 +653,14 @@ func show_a_value(text: String, written: Compiler.Expression, value: Compiler.Va
         state.shown_count = state.shown_count + 1
         append_a_value(text, value)
     }
-    if is_nullable and value.value_type.kind != 'handle' {
-        state.shown_count = state.shown_count + 1
-        statements.flush_the_pending()
-        var then_branch = shown_when_present(text, written, present, shows)
-        var else_branch = block_of_the_missing(written, text)
-        var tested = HighIntermediaryRepresentation.Values.PresenceTest(value)
-        var made = HighIntermediaryRepresentation.Statements.If(
-            tested,
-            then_branch,
-            else_branch,
-            state.context.line,
-            "",
-        )
-        statements.add(made)
-    }
+    fallback is_nullable and value.value_type.kind != 'handle'
+    state.shown_count = state.shown_count + 1
+    statements.flush_the_pending()
+    var then_branch = shown_when_present(text, written, present, shows)
+    var else_branch = block_of_the_missing(written, text)
+    var tested = HighIntermediaryRepresentation.Values.PresenceTest(value)
+    var made = HighIntermediaryRepresentation.Statements.If(tested, then_branch, else_branch, state.context.line, "")
+    statements.add(made)
 }
 
 func shown_when_present(
@@ -737,10 +726,8 @@ func can_be_shown(present: Model.Type, objects_too: Boolean): Boolean {
     var model = state.context.class_of(present)
     var names = Model.LanguageNames()
     var shown = model.function_named(names.value_text)
-    if shown {
-        return shown.parameters.is_empty
-    }
-    return false
+    fallback shown
+    return shown.parameters.is_empty
 }
 
 func text_of_a_shown(value: Compiler.Value): Compiler.Value {
@@ -834,7 +821,7 @@ func holds_null_items(target: Compiler.Value): Boolean {
     fallback state.context.has_a_class(target.value_type)
     var model = state.context.class_of(target.value_type)
     var element = model.bound_types["$element_type"]
-    if not element {
+    if element == null {
         element = model.bound_types["$value_type"]
     }
     fallback element
@@ -1033,7 +1020,7 @@ func asks_its_own_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var written_type = type_asked_about(binary, left.target)
-    fallback written_type.class == Model.Type and written_type.is_nullable
+    fallback written_type and written_type.is_nullable
     var path = state.values.class_test_path_of(binary)
     fallback not path.is_empty
     var member = state.values.class_test_type_of(binary)
@@ -1066,8 +1053,7 @@ func gather_the_links(written: Compiler.Expression) {
     } else if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         crash written.target
         gather_the_links(written.target)
-    }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+    } else if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         crash written.target
         gather_the_links(written.target)
     }
@@ -1163,9 +1149,8 @@ func show_the_values_in_scope(mentioned: List<String>) {
     var library = Mapping.LibraryFile()
     var is_generated = forward.contains("/.spite/build/spite/") and not library.is_typed_lines(path)
     var is_machinery = machinery.names.contains(state.context.current_class.key)
-    if not is_generated and not is_machinery {
-        show_the_scope(mentioned)
-    }
+    fallback not is_generated and not is_machinery
+    show_the_scope(mentioned)
 }
 
 func show_the_scope(mentioned: List<String>) {
@@ -1182,9 +1167,8 @@ func show_the_scope(mentioned: List<String>) {
         index = index + 1
     }
     var own = literals.this_value()
-    if own.value_type.kind == 'object' {
-        show_the_attributes(mentioned, names)
-    }
+    fallback own.value_type.kind == 'object'
+    show_the_attributes(mentioned, names)
 }
 
 func show_the_attributes(mentioned: List<String>, names: List<String>) {
@@ -1217,7 +1201,7 @@ func is_made_for_a_tag(attribute: Model.AttributeModel): Boolean {
 func show_a_named_value(name: String) {
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
     var internal_name = state.context.scope.internal_name_of(name)
-    if internal_name.class == String {
+    if internal_name != null {
         var local_type = state.context.scope.type_of(internal_name)
         crash local_type
         var present = local_type.present()
@@ -1235,7 +1219,7 @@ func named_value_of(identifier: AbstractSyntaxTree.Shapes.Expressions.Identifier
     var is_its_own = accessors.is_its_own_accessor(state.context.current_function, identifier.name)
     var own = literals.this_value()
     var is_an_object = own.value_type.kind == 'object'
-    if attribute and is_its_own and is_an_object and state.context.scope.internal_name_of(identifier.name).class != String {
+    if attribute and is_its_own and is_an_object and state.context.scope.internal_name_of(identifier.name) == null {
         return HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
     }
     return state.values.value_of(identifier, null)
@@ -1288,7 +1272,7 @@ func shown_name_left_link_of(
 
 func note_a_shown_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression, names: List<String>) {
     var is_known = state.context.scope.internal_name_of(identifier.name)
-    fallback is_known.class == String and not names.contains(identifier.name)
+    fallback is_known != null and not names.contains(identifier.name)
     names.append(identifier.name)
     var place = place_of(identifier)
     state.name_places.append(place)

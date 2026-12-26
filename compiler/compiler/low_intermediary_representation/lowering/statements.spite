@@ -43,11 +43,10 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var last = state.scopes.count - 1
     state.scopes.remove_at(last)
     state.lowers_the_defaults = lowered_the_defaults
-    if state.high_function and state.high_function.is_its_defaults(block) {
-        note_the_fresh_attributes_again()
-        fallback not block.statements.is_empty
-        end_the_defaults(first_block)
-    }
+    fallback state.high_function and state.high_function.is_its_defaults(block)
+    note_the_fresh_attributes_again()
+    fallback not block.statements.is_empty
+    end_the_defaults(first_block)
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
@@ -137,8 +136,7 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     var borrowed = is_a_borrowed_local(declare, value)
     if not borrowed {
         counting.keep_in_a_local(register, value, declare.declared_type)
-    }
-    if borrowed and declare.value {
+    } else if declare.value {
         state.borrowed_sources.append(declare.value)
     }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(register, value.value)
@@ -161,9 +159,8 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
         counting.note_the_count(register, declare.declared_type)
         note_a_closing_slot(declare.name, declare.declared_type, register)
     }
-    if declare.hides != "" {
-        let_go_of_the_hidden(declare.hides)
-    }
+    fallback declare.hides != ""
+    let_go_of_the_hidden(declare.hides)
 }
 
 # ../../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
@@ -181,7 +178,7 @@ func clear_the_closing_slot(register: Integer) {
     fallback slot
     var name = state.closing_names[register]
     var held_type = state.held_types[register]
-    crash name.class == String
+    crash name != null
     crash held_type
     var object = HighIntermediaryRepresentation.Values.LocalRead(held_type, name)
     var nothing = HighIntermediaryRepresentation.Values.NullConstant(slot.attribute_type)
@@ -192,10 +189,10 @@ func clear_the_closing_slot(register: Integer) {
 func let_go_of_the_hidden(hidden: String) {
     var counting = Counting(state)
     var register = state.locals[hidden]
-    fallback register.class == Integer
-    crash state.scopes.last.class == List<Integer>
+    fallback register != null
+    crash state.scopes.last != null
     var at = state.scopes.last.index_of(register)
-    fallback at.class == Integer
+    fallback at != null
     state.scopes.last.remove_at(at)
     counting.release_held_because(register, "a new declaration of its name hides it")
 }
@@ -261,10 +258,8 @@ func is_a_borrowed_item(
     fallback state.borrows_parameters and not state.resumable_mode and lowering.may_point(declare.declared_type)
     fallback conversion.kind == 'proven' and not state.reassigned_names.contains(declare.name)
     var read = conversion.converted
-    if read.class == HighIntermediaryRepresentation.Values.Call {
-        return is_a_borrowed_read(read, declare.name)
-    }
-    return false
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    return is_a_borrowed_read(read, declare.name)
 }
 
 func is_a_borrowed_read(read: HighIntermediaryRepresentation.Values.Call, name: String): Boolean {
@@ -374,7 +369,7 @@ func find_a_write_back_in_an_if(
         var next: HighIntermediaryRepresentation.Statements.If? = null
         if state.nested_back_index < 0 {
             next = link.else_if
-            if not next {
+            if next == null {
                 find_a_write_back_in(link.else_branch, read, name)
             }
         }
@@ -418,10 +413,8 @@ func is_a_write_back(
     read: HighIntermediaryRepresentation.Values.Call,
     name: String,
 ): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
-        return is_a_written_back_value(statement.value, read, name)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    return is_a_written_back_value(statement.value, read, name)
 }
 
 func is_a_written_back_value(
@@ -429,10 +422,8 @@ func is_a_written_back_value(
     read: HighIntermediaryRepresentation.Values.Call,
     name: String,
 ): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        return writes_back(value, read, name)
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return writes_back(value, read, name)
 }
 
 func writes_back(
@@ -468,20 +459,16 @@ func is_the_same_path(first: Compiler.Value?, second: Compiler.Value?): Boolean 
 }
 
 func is_the_same_number(value: Compiler.Value, number: Long): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return value.number == number
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return value.number == number
 }
 
 func is_the_same_attribute_path(
     first: HighIntermediaryRepresentation.Values.AttributeRead,
     second: Compiler.Value,
 ): Boolean {
-    if second.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return are_the_same_attributes(first, second)
-    }
-    return false
+    fallback second.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return are_the_same_attributes(first, second)
 }
 
 func are_the_same_attributes(
@@ -493,10 +480,8 @@ func are_the_same_attributes(
 }
 
 func index_moves_before(index_value: Compiler.Value, after: Integer, back: Integer): Boolean {
-    if index_value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return is_assigned_between(index_value.name, after, back)
-    }
-    return false
+    fallback index_value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return is_assigned_between(index_value.name, after, back)
 }
 
 func is_assigned_between(name: String, after: Integer, back: Integer): Boolean {
@@ -608,7 +593,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     state.line = assign.line
     var two_words = TwoWordValues(state)
     var register = state.locals[assign.name]
-    crash register.class == Integer
+    crash register != null
     crash assign.value
     var assigned_type = assign.value.value_type
     var lowered_value = counting.lower_a_kept_value(assign.value)
@@ -623,7 +608,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     var old = lowering.new_register()
     var saved = LowIntermediaryRepresentation.Instructions.Copy(old, register)
     lowering.emit(saved)
-    if value.holds_a_class and presence.class == Integer {
+    if value.holds_a_class and presence != null {
         var old_class = lowering.new_register()
         var saved_class = LowIntermediaryRepresentation.Instructions.Copy(old_class, presence)
         lowering.emit(saved_class)
@@ -636,7 +621,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
         counting.follow_the_new_node(old, value.value, assigned_type)
         counting.release_overwritten(old, assigned_type, "`{assign.name}`")
     }
-    fallback presence.class == Integer
+    fallback presence != null
     crash value.presence >= 0
     var copied_presence = LowIntermediaryRepresentation.Instructions.Copy(presence, value.presence)
     lowering.emit(copied_presence)
@@ -651,9 +636,8 @@ func lower_assign_attribute(assign: HighIntermediaryRepresentation.Statements.As
         singletons.lock_a_singleton(owner_key)
     }
     lower_an_attribute_store(assign)
-    if takes_the_lock {
-        singletons.unlock_a_singleton(owner_key)
-    }
+    fallback takes_the_lock
+    singletons.unlock_a_singleton(owner_key)
 }
 
 func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
@@ -844,7 +828,7 @@ func is_a_fresh_slot(assign: HighIntermediaryRepresentation.Statements.Assign.At
         return false
     }
     var at = state.fresh_attributes.index_of(assign.attribute.name)
-    fallback at.class == Integer
+    fallback at != null
     state.fresh_attributes.remove_at(at)
     return lowering.may_point(assign.attribute.attribute_type) and not lowering.is_a_nullable_scalar(assign.attribute.attribute_type)
 }
@@ -1395,7 +1379,7 @@ func lower_return(returned: HighIntermediaryRepresentation.Statements.Return) {
         var starting = StartedCalls(state)
         starting.leave_every_frame_loop()
     }
-    if not returned.value {
+    if returned.value == null {
         counting.release_every_scope()
         var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
         lowering.emit(nothing)
@@ -1425,7 +1409,7 @@ func lower_returned_value(value: Compiler.Value?): Lowered {
 
 func lower_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
     var lowering = FunctionLowering(state)
-    var plain = stop.pieces.is_empty and not stop.then
+    var plain = stop.pieces.is_empty and stop.then == null
     if plain and stop.message.is_empty {
         state.program.rescue.rescue_a_crash(lowering)
         var failure = lowering.constant(1)
@@ -1452,10 +1436,10 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
     }
     var last_index = pieces.count - 1
     var last = pieces[last_index]
-    crash last.class == String
+    crash last != null
     pieces[last_index] = "{last}\n"
     var first_text = pieces[0]
-    crash first_text.class == String
+    crash first_text != null
     var opening = lowering.text_label(first_text)
     var continues = false
     if stop.then {
@@ -1481,7 +1465,7 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
         stopped.signed_numbers.append(sign)
         value_index = value_index + 1
     }
-    if not stop.then {
+    if stop.then == null {
         lowering.emit(stopped)
         return
     }

@@ -8,7 +8,7 @@ func check(
     fallback owner.file.path != context.current_class.file.path
     var length = name.length
     var public_name = name.slice(1, length)
-    crash public_name.class == String
+    crash public_name != null
     var reader = ""
     var is_read_outside = owner.getter_of(public_name) or owner.function_named(public_name)
     if is_read_outside and owner.attribute_named(name) {
@@ -25,7 +25,7 @@ func check_a_type_member(
     fallback name.starts_with("_")
     fallback is_a_written_file(context)
     var segments = shape_type.name.split(".")
-    crash segments.last.class == String
+    crash segments.last != null
     return mistake(context, name, segments.last, "")
 }
 
@@ -35,7 +35,7 @@ func is_a_written_file(context: HighIntermediaryRepresentation.Building.Context)
     fallback not library.holds(path)
     fallback not is_written_by_the_compiler(context.current_function)
     var generated_text = context.resolver.state.symbols.generated_texts[path]
-    return generated_text.class != String
+    return generated_text == null
 }
 
 # ../../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again

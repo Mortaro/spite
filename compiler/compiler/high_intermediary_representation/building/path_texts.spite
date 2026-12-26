@@ -29,7 +29,7 @@ func note_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, val
     fallback value.receiver.value_type.kind == 'object' and value.receiver.value_type.name == "String"
     var name = call.callee.name
     var first = plain_text_at(call, 0)
-    fallback first.class == String
+    fallback first != null
     if name == "split" and call.arguments.count == 1 and (first == "/" or first == ".") {
         value.asks_for_a_part = true
         note('split', call, value)
@@ -42,7 +42,7 @@ func note_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, val
     }
     fallback name == "replace" and first == "\\\\"
     var second = plain_text_at(call, 1)
-    fallback second.class == String and second == "/"
+    fallback second != null and second == "/"
     note('replaced', call, value)
 }
 
@@ -79,6 +79,6 @@ func plain_text_at(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, i
     fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
     var only = argument.pieces.first
     fallback argument.pieces.count == 1 and only
-    fallback not only.hole
+    fallback only.hole == null
     return only.text
 }

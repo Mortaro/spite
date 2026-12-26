@@ -24,7 +24,7 @@ func gives_what_is_there(function: Model.FunctionModel): Boolean {
     if is_plain(function.answer) {
         return true
     }
-    return needed_by_a_function(function).class == List<String>
+    return needed_by_a_function(function) != null
 }
 
 # ../../../documentation/proofs.md#whether-an-answer-is-already-there
@@ -45,7 +45,7 @@ func is_plain(of_type: Model.Type): Boolean {
 func needed_by_a_function(function: Model.FunctionModel): List<String>? {
     var key = function.key
     var known = needed_by[key]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     fallback not makes_new.contains(key) and not reading_functions.contains(key)
@@ -56,8 +56,8 @@ func needed_by_a_function(function: Model.FunctionModel): List<String>? {
     fallback high
     reading_functions.append(key)
     var needed = needed_by_a_body(high)
-    crash reading_functions.remove_last().class == String
-    if needed.class == List<String> {
+    crash reading_functions.remove_last() != null
+    if needed != null {
         needed_by[key] = needed
     } else {
         makes_new[key] = true
@@ -83,7 +83,7 @@ func needed_by_all(asked: List<Compiler.Value>, values: AnsweredValues, function
     while index < asked.count {
         var value = asked[index]
         var needed = needed_by_a_value(value, values, function)
-        fallback needed.class == List<String>
+        fallback needed != null
         add_each_once(every, needed)
         index = index + 1
     }
@@ -151,8 +151,8 @@ func needed_by_a_local(name: String, values: AnsweredValues, function: Model.Fun
     fallback is_a_parameter or not given.is_empty
     values.reading_locals.append(name)
     var needed_by_given = needed_by_all(given, values, function)
-    crash values.reading_locals.remove_last().class == String
-    fallback needed_by_given.class == List<String>
+    crash values.reading_locals.remove_last() != null
+    fallback needed_by_given != null
     add_each_once(needed, needed_by_given)
     return needed
 }
@@ -163,14 +163,14 @@ func needed_by_a_call(
     function: Model.FunctionModel,
 ): List<String>? {
     var asked = needed_by_a_function(call.function)
-    fallback asked.class == List<String>
+    fallback asked != null
     var every = List<String>()
     var index = 0
     while index < asked.count {
         var name = asked[index]
         var handed = handed_as(call, name)
         var needed = needed_by_a_value(handed, values, function)
-        fallback needed.class == List<String>
+        fallback needed != null
         add_each_once(every, needed)
         index = index + 1
     }

@@ -18,7 +18,7 @@ func own_getter_of(model: Model.ClassModel, name: String): Model.FunctionModel? 
     var getter = templates.getter_answering(model, name)
     fallback getter and getter.parameters.is_empty and getter.answer
     var attribute = model.attribute_named(name)
-    if not attribute {
+    if attribute == null {
         return getter
     }
     var accessors = Accessors()
@@ -28,7 +28,7 @@ func own_getter_of(model: Model.ClassModel, name: String): Model.FunctionModel? 
 
 func type_read_from(model: Model.ClassModel, attribute: Model.AttributeModel): Model.Type {
     var getter = own_getter_of(model, attribute.name)
-    if not getter {
+    if getter == null {
         return attribute.attribute_type
     }
     crash getter.answer
@@ -41,7 +41,7 @@ func answering(shape: Model.ShapeModel, member: Model.FunctionModel): Model.Func
     if known {
         return known
     }
-    if not member.is_an_attribute or not member.answer {
+    if not member.is_an_attribute or member.answer == null {
         return member
     }
     var is_an_attribute = true
@@ -111,9 +111,9 @@ func answer_name(shape: Model.ShapeModel, name: String): String {
 
 func answers_from_its_storage(filler: Model.Type, name: String, wanted: Model.Type): Boolean {
     var model = context.class_of(filler)
-    fallback not own_getter_of(model, name)
+    fallback own_getter_of(model, name) == null
     var attribute = model.attribute_named(name)
-    if not attribute {
+    if attribute == null {
         return true
     }
     return is_held_alike(attribute.attribute_type, wanted)
@@ -147,7 +147,7 @@ func has_the_same_numbers(found: Model.Type, wanted: Model.Type): Boolean {
 
 func number_of(enumeration: Model.EnumModel, value: String): Long? {
     var place = enumeration.values.index_of(value)
-    fallback place.class == Integer
+    fallback place != null
     return enumeration.numbers[place]
 }
 
@@ -160,7 +160,7 @@ func make_the_answer(shape: Model.ShapeModel, name: String, reading: Model.Funct
 
 func make_an_answer(name: String, is_a_value: Boolean, reading: Model.FunctionModel, filler: Model.Type) {
     var model = context.class_of(filler)
-    fallback not model.function_named(reading.name)
+    fallback model.function_named(reading.name) == null
     var made = started_answer(model, reading)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var own = HighIntermediaryRepresentation.Values.ThisRead(filler)
@@ -218,7 +218,7 @@ func value_read_from(
         return HighIntermediaryRepresentation.Values.Call(getter, own, no_arguments, "", "")
     }
     var attribute = model.attribute_named(name)
-    if not attribute {
+    if attribute == null {
         return values.unbuilt()
     }
     if own.value_type.kind == 'scalar' {
@@ -338,7 +338,7 @@ func renumbered_values(held: Compiler.Value, wanted: Model.Type, name: String): 
     while index < given_enumeration.values.count {
         var value = given_enumeration.values[index]
         var number = given_enumeration.numbers[index]
-        crash number.class == Long
+        crash number != null
         if number_of(wanted_enumeration, value) != number {
             var compared = HighIntermediaryRepresentation.Values.WholeNumber(held.value_type, number, false)
             var is_it = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', held, compared, null)
@@ -443,7 +443,7 @@ func type_answered_by(model: Model.ClassModel, name: String, read_name: String):
         return type_read_from(model, attribute)
     }
     var function = model.function_named(name)
-    if not function {
+    if function == null {
         function = own_getter_of(model, read_name)
     }
     fallback function

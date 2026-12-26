@@ -18,10 +18,8 @@ func range_of_a_template(template: Model.FunctionModel): String {
 
 func indexes_by(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, name: String): Boolean {
     var written = indexed.index
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return written.name == name
-    }
-    return false
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return written.name == name
 }
 
 func template_owner_of(template: Model.FunctionModel, model: Model.ClassModel): Model.Type? {
@@ -41,8 +39,7 @@ func template_owner_of(template: Model.FunctionModel, model: Model.ClassModel): 
     var found: Model.Type? = null
     if range == "Spite.AttributeDeclaration" {
         found = attribute_owner(template, declaration, parameter.name, walk)
-    }
-    if range == "Spite.FunctionDeclaration" {
+    } else if range == "Spite.FunctionDeclaration" {
         var used = function_owner(declaration, parameter.name, walk)
         found = owner_named_by_the_template(used, declaration.name, parameter.name)
     }
@@ -156,15 +153,13 @@ func attribute_owner_passed_on(name: String, walk: AbstractSyntaxTree.Walk): Mod
 
 func attribute_owner_in_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Model.Type? {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var helper = state.context.function_named(callee.name)
-        fallback helper and helper.declaration
-        var place = place_of_the_name(call, name)
-        var passing = "{state.context.key}.{helper.name} {place}"
-        fallback place >= 0 and not state.has_passed(passing)
-        return attribute_owner_in_a_helper(helper, place, passing)
-    }
-    return null
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var helper = state.context.function_named(callee.name)
+    fallback helper and helper.declaration
+    var place = place_of_the_name(call, name)
+    var passing = "{state.context.key}.{helper.name} {place}"
+    fallback place >= 0 and not state.has_passed(passing)
+    return attribute_owner_in_a_helper(helper, place, passing)
 }
 
 # ../../documentation/architecture.md#a-walk-stops-where-it-passed-before
@@ -237,14 +232,11 @@ func reads_a_parameter(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
 ): Boolean {
     var listed = indexed.target
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        var target = listed.target
-        if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-            var names = declaration.parameters.map_names()
-            return names.contains(target.name)
-        }
-    }
-    return false
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = listed.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var names = declaration.parameters.map_names()
+    return names.contains(target.name)
 }
 
 func note_an_attribute_use(
@@ -260,8 +252,7 @@ func note_an_attribute_use(
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         fallback listed.name == "attributes"
         used = Model.Type('object', state.context.key)
-    }
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         fallback listed.name == "attributes"
         used = class_of_a_use(listed.target, declaration, name, walk)
     }
@@ -432,7 +423,7 @@ func class_of_a_called_name(
         return read
     }
     var first = callee.name.slice(0, 1)
-    crash first.class == String
+    crash first != null
     fallback first != first.lower_case
     var path = List<String>()
     path.append(callee.name)
@@ -440,10 +431,8 @@ func class_of_a_called_name(
 }
 
 func answer_of_a_function(function: Model.FunctionModel): Model.Type? {
-    if function.answer {
-        return function.answer.present()
-    }
-    return null
+    fallback function.answer
+    return function.answer.present()
 }
 
 func class_of_an_element(
@@ -461,10 +450,8 @@ func class_of_an_element(
         return element.present()
     }
     var held = model.bound_types["$value_type"]
-    if held {
-        return held.present()
-    }
-    return null
+    fallback held
+    return held.present()
 }
 
 func common_attributes(
@@ -542,7 +529,7 @@ func function_owner(
 ): Model.Type? {
     var owner: Model.Type? = null
     var index = 0
-    while not owner and index < walk.expressions.count {
+    while owner == null and index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -569,7 +556,7 @@ func owner_named_by_the_template(used: Model.Type?, template_name: String, name:
     fallback used
     var parts = used.name.split("|")
     var class_key = parts[0]
-    crash class_key.class == String
+    crash class_key != null
     var pattern = pattern_named_by(template_name, name)
     return Model.Type('parameters', "{class_key}|{pattern}")
 }
@@ -607,16 +594,14 @@ func owner_of_a_pattern_use(
 
 func owner_of_a_written_pattern(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Model.Type? {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        var pattern = written_pattern_of(call, name)
-        fallback not pattern.is_empty
-        var path = class_path_named(callee.target)
-        fallback not path.is_empty
-        var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-        var walked = types.type_of_a_path(path, no_arguments)
-        return Model.Type('parameters', "{walked.name}|{pattern}")
-    }
-    return null
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var pattern = written_pattern_of(call, name)
+    fallback not pattern.is_empty
+    var path = class_path_named(callee.target)
+    fallback not path.is_empty
+    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var walked = types.type_of_a_path(path, no_arguments)
+    return Model.Type('parameters', "{walked.name}|{pattern}")
 }
 
 func written_pattern_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): String {
@@ -644,7 +629,7 @@ func class_path_named(target: Compiler.Expression?): List<String> {
     var path = List<String>()
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var initial = target.name.slice(0, 1)
-        crash initial.class == String
+        crash initial != null
         if target.name.starts_with("$") or initial != initial.lower_case {
             path.append(target.name)
         }
@@ -654,15 +639,13 @@ func class_path_named(target: Compiler.Expression?): List<String> {
 
 func owner_passed_on(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Model.Type? {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var helper = state.context.function_named(callee.name)
-        fallback helper and helper.declaration
-        var place = place_of_the_name(call, name)
-        var passing = "{state.context.key}.{helper.name} {place}"
-        fallback place >= 0 and not state.has_passed(passing)
-        return owner_in_a_helper(helper, place, passing)
-    }
-    return null
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var helper = state.context.function_named(callee.name)
+    fallback helper and helper.declaration
+    var place = place_of_the_name(call, name)
+    var passing = "{state.context.key}.{helper.name} {place}"
+    fallback place >= 0 and not state.has_passed(passing)
+    return owner_in_a_helper(helper, place, passing)
 }
 
 # ../../documentation/architecture.md#a-walk-stops-where-it-passed-before
@@ -699,23 +682,20 @@ func owner_of_a_pattern_call(
     walk: AbstractSyntaxTree.Walk,
 ): Model.Type? {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        var words = callee.name.split("_")
-        if words.contains(name) {
-            var walked = class_of_a_use(callee.target, declaration, name, walk)
-            fallback walked
-            return Model.Type('parameters', "{walked.name}|{callee.name}")
-        }
-    }
-    return null
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var words = callee.name.split("_")
+    fallback words.contains(name)
+    var walked = class_of_a_use(callee.target, declaration, name, walk)
+    fallback walked
+    return Model.Type('parameters', "{walked.name}|{callee.name}")
 }
 
 func function_of_parameters(owner: Model.Type): Model.FunctionModel? {
     var parts = owner.name.split("|")
     var class_key = parts[0]
     var function_name = parts[1]
-    crash class_key.class == String
-    crash function_name.class == String
+    crash class_key != null
+    crash function_name != null
     var walked_class = state.program.class_named(class_key)
     fallback walked_class
     return walked_class.function_named(function_name)

@@ -71,7 +71,7 @@ func weight_of_a_filler(filler: Model.Type, name: String): Integer {
 
 func weight_of_function(key: String): Integer {
     var known = weights[key]
-    if known.class == Integer {
+    if known != null {
         if rough_functions.contains(key) {
             is_rough = true
         }
@@ -91,7 +91,7 @@ func weight_of_function(key: String): Integer {
     may_skip = false
     studying.append(key)
     var weight = weight_of_block(built.body)
-    crash studying.remove_last().class == String
+    crash studying.remove_last() != null
     weights[key] = weight
     if is_rough {
         rough_functions.append(key)
@@ -155,11 +155,9 @@ func may_return(statement: Compiler.Statement): Boolean {
         if asked.class == HighIntermediaryRepresentation.Statements.If {
             add_the_statements(asked.then_branch, waiting)
             add_the_statements(asked.else_branch, waiting)
-        }
-        if asked.class == HighIntermediaryRepresentation.Statements.While {
+        } else if asked.class == HighIntermediaryRepresentation.Statements.While {
             add_the_statements(asked.body, waiting)
-        }
-        if asked.class == HighIntermediaryRepresentation.Statements.Block {
+        } else if asked.class == HighIntermediaryRepresentation.Statements.Block {
             add_the_statements(asked, waiting)
         }
     }
@@ -202,7 +200,7 @@ func weight_of_a_loop(loop: HighIntermediaryRepresentation.Statements.While): In
         return heaviest
     }
     var fitted: Integer? = passes
-    crash fitted.class == Integer
+    crash fitted != null
     return fitted
 }
 
@@ -258,7 +256,7 @@ func literal_bound(written: Long): Integer {
         return largest_bound
     }
     var fitted: Integer? = written
-    crash fitted.class == Integer
+    crash fitted != null
     return fitted
 }
 
@@ -297,9 +295,8 @@ func weight_of_an_if(branch: HighIntermediaryRepresentation.Statements.If): Inte
 func note_a_choice(first: Integer, second: Integer) {
     var is_first_heavy = first >= lightest_banded
     var is_second_heavy = second >= lightest_banded
-    if is_first_heavy != is_second_heavy {
-        note_what_may_be_skipped()
-    }
+    fallback is_first_heavy != is_second_heavy
+    note_what_may_be_skipped()
 }
 
 # ../../documentation/optimizations.md#a-pass-that-may-skip-its-heavy-part-is-measured

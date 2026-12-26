@@ -351,9 +351,8 @@ func note_a_derived(
     fallback target >= parameter_count and target < defined.count and defined[target] == 1
     var left_joined = in_the_group(instruction.left, root)
     var right_joined = in_the_group(instruction.right, root)
-    if left_joined != right_joined and not is_derived(instruction.left) and not is_derived(instruction.right) {
-        derived[target] = true
-    }
+    fallback left_joined != right_joined and not is_derived(instruction.left) and not is_derived(instruction.right)
+    derived[target] = true
 }
 
 func is_derived(register: Integer): Boolean {
@@ -409,27 +408,25 @@ func join_the_copies(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func join_a_copy(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.source >= 0 and instruction.target >= 0 {
-        var first = root_of(instruction.target)
-        var second = root_of(instruction.source)
-        if first != second {
-            parents[second] = first
-        }
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.source >= 0 and instruction.target >= 0
+    var first = root_of(instruction.target)
+    var second = root_of(instruction.source)
+    fallback first != second
+    parents[second] = first
 }
 
 # ../../../documentation/optimizations.md#joined-registers-stay-one-step-from-their-root
 func root_of(register: Integer): Integer {
     var current = register
     var parent = parents[current]
-    crash parent.class == Integer
+    crash parent != null
     while parent != current {
         var further = parents[parent]
-        crash further.class == Integer
+        crash further != null
         parents[current] = further
         current = further
         var next = parents[current]
-        crash next.class == Integer
+        crash next != null
         parent = next
     }
     return current

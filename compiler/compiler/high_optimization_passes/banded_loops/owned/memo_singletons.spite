@@ -28,7 +28,7 @@ func MemoSingletons(
 func is_a_memo(function: Model.FunctionModel): Boolean {
     var key = function.key
     var known = high.memo_functions[key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var proven = proves_a_memo(function)
@@ -77,7 +77,7 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
 func is_a_cache(attribute: Model.AttributeModel): Boolean {
     var key = attribute.key
     var known = high.memo_caches[key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var proven = proves_a_cache(attribute)
@@ -145,15 +145,14 @@ func count_a_fill(statement: Compiler.Statement, function: Model.FunctionModel) 
 
 func count_a_keyed_use(call: HighIntermediaryRepresentation.Values.Call, function: Model.FunctionModel) {
     fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    if function.owner == call.receiver.attribute.owner and is_a_parameter(call.arguments, function) {
-        count_a_read(high.keyed_attribute_reads, call.receiver)
-    }
+    fallback function.owner == call.receiver.attribute.owner and is_a_parameter(call.arguments, function)
+    count_a_read(high.keyed_attribute_reads, call.receiver)
 }
 
 func count_a_read(counts: Dictionary<String, Integer>, read: HighIntermediaryRepresentation.Values.AttributeRead) {
     var key = read.attribute.key
     var known = counts[key]
-    if known.class == Integer {
+    if known != null {
         counts[key] = known + 1
     } else {
         counts[key] = 1

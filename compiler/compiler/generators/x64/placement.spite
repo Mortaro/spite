@@ -25,10 +25,10 @@ func scan_the_intervals() {
     var register = state.register_total - 1
     while register >= 0 {
         var start = state.work.starts[register]
-        crash start.class == Integer
+        crash start != null
         if start >= 0 {
             var head = heads[start]
-            crash head.class == Integer
+            crash head != null
             chained[register] = head
             heads[start] = register
         }
@@ -48,7 +48,7 @@ func scan_the_intervals() {
     var position = 0
     while position <= state.position_total {
         var next = heads[position]
-        crash next.class == Integer
+        crash next != null
         var current = next
         if current >= 0 {
             occupancy.expire_the_assigned(position)
@@ -56,7 +56,7 @@ func scan_the_intervals() {
         while current >= 0 {
             place(current)
             var following = chained[current]
-            crash following.class == Integer
+            crash following != null
             current = following
         }
         position = position + 1
@@ -65,7 +65,7 @@ func scan_the_intervals() {
 
 func place(register: Integer) {
     var decimal_size = state.decimal_sizes[register]
-    crash decimal_size.class == Integer
+    crash decimal_size != null
     fallback not joins_its_left(register)
     fallback decimal_size <= 0 or not placed_in_a_decimal(register)
     fallback decimal_size <= 0 or not took_a_constants_decimal(register)
@@ -90,19 +90,19 @@ func joins_its_left(register: Integer): Boolean {
     var left = state.work.joined_lefts[register]
     var position = state.work.joined_positions[register]
     var block_index = state.work.joined_blocks[register]
-    crash left.class == Integer
-    crash position.class == Integer
-    crash block_index.class == Integer
+    crash left != null
+    crash position != null
+    crash block_index != null
     fallback left >= 0 and not answers.constant_of(left) and not answers.is_fused(left) and not answers.is_fused(register) and state.is_split[left] != true
     var physical = state.homes[left]
-    crash physical.class == Integer
+    crash physical != null
     var end = state.work.ends[left]
-    crash end.class == Integer
+    crash end != null
     fallback physical >= 0 and end == position and not state.work.leaving_registers.holds(left, block_index)
     var decimal_size = state.decimal_sizes[register]
     var left_size = state.decimal_sizes[left]
-    crash decimal_size.class == Integer
-    crash left_size.class == Integer
+    crash decimal_size != null
+    crash left_size != null
     fallback decimal_size == left_size
     if physical >= 16 {
         var usable = physical >= 16 + state.first_kept_decimal or not occupancy.clobbered_in_a_segment(register)
@@ -117,7 +117,7 @@ func joins_its_left(register: Integer): Boolean {
 
 func is_free_beside(physical: Integer, register: Integer, left: Integer, position: Integer): Boolean {
     var holding = state.work.assigned[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var index = 0
     while index < holding.count {
         var other = holding[index]
@@ -136,20 +136,20 @@ func overlaps_beyond(left: Integer, register: Integer, position: Integer): Boole
     var first_ends = state.work.segment_ends[left]
     var second_starts = state.work.segment_starts[register]
     var second_ends = state.work.segment_ends[register]
-    crash first_starts.class == List<Integer>
-    crash first_ends.class == List<Integer>
-    crash second_starts.class == List<Integer>
-    crash second_ends.class == List<Integer>
+    crash first_starts != null
+    crash first_ends != null
+    crash second_starts != null
+    crash second_ends != null
     var first_index = 0
     while first_index < first_starts.count {
         var first_start = first_starts[first_index]
         var first_end = first_ends[first_index]
-        crash first_end.class == Integer
+        crash first_end != null
         var second_index = 0
         while second_index < second_starts.count {
             var second_start = second_starts[second_index]
             var second_end = second_ends[second_index]
-            crash second_end.class == Integer
+            crash second_end != null
             var meets = first_end == position and second_start == position
             if first_start <= second_end and second_start <= first_end and not meets {
                 return true

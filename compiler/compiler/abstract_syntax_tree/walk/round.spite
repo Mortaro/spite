@@ -17,23 +17,17 @@ func step(statement: Compiler.WrittenStatement) {
     fallback not leaves
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
         leaves = true
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
         leaves = truth_of(statement.condition) == "false"
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         write(statement.name, statement.value)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
         assign(statement.target, statement.value)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
         run(statement)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
         forget_what_it_writes(statement)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         step_into_an_if(statement)
     }
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
@@ -119,10 +113,8 @@ func join(other: Round) {
 }
 
 func value_named(name: String): String {
-    if known[name] {
-        return known[name]
-    }
-    return ""
+    fallback known[name]
+    return known[name]
 }
 
 func is_named(expression: Compiler.Expression?, name: String): Boolean {
@@ -141,7 +133,7 @@ func value_of(expression: Compiler.Expression?): String {
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     var left = number_of(expression.left)
     var right = number_of(expression.right)
-    fallback left.class == Integer and right.class == Integer
+    fallback left != null and right != null
     if expression.operator == 'plus' {
         return whole(left + right)
     }
@@ -156,7 +148,7 @@ func literal_value(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
     }
     fallback literal.kind == 'integer_literal'
     var number: Integer? = literal.text
-    fallback number.class == Integer
+    fallback number != null
     return whole(number)
 }
 
@@ -226,7 +218,7 @@ func truth_of_either(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 func compared(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
     var left = number_of(condition.left)
     var right = number_of(condition.right)
-    fallback left.class == Integer and right.class == Integer
+    fallback left != null and right != null
     var operator = condition.operator
     if operator == 'equal_equal' {
         return left == right

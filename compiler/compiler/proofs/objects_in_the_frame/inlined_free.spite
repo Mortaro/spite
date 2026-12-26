@@ -86,7 +86,7 @@ func count_the_definitions(instruction: Compiler.Instruction): Boolean {
         var register = operands.defines[index]
         fallback register != 0
         var count = definitions[register]
-        crash count.class == Integer
+        crash count != null
         definitions[register] = count + 1
         index = index + 1
     }
@@ -154,25 +154,23 @@ func note_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
         offsets.append(loaded.offset)
         return
     }
-    if loaded.offset == 8 and is_a_child(loaded.address) {
-        counts[loaded.target] = loaded.address
-    }
+    fallback loaded.offset == 8 and is_a_child(loaded.address)
+    counts[loaded.target] = loaded.address
 }
 
 func note_a_subtraction(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     fallback defined_once(arithmetic.target) and arithmetic.operator == 'subtract'
     fallback arithmetic.left >= 0 and arithmetic.right >= 0
     var counted = counts[arithmetic.left]
-    crash counted.class == Integer
-    if counted >= 0 and is_one(arithmetic.right) {
-        lowered[arithmetic.target] = counted
-    }
+    crash counted != null
+    fallback counted >= 0 and is_one(arithmetic.right)
+    lowered[arithmetic.target] = counted
 }
 
 func is_one(register: Integer): Boolean {
     fallback constants[register] == true
     var value = constant_values[register]
-    crash value.class == Long
+    crash value != null
     return value == 1
 }
 

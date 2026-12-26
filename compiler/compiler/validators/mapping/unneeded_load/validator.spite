@@ -53,7 +53,7 @@ func add_what_it_loads(folder: Mapping.MappedFolder, brought_in: List<Mapping.Ma
     while index < table.load_folders.count {
         var loaded = table.load_folders[index]
         var origin = table.load_origins[index]
-        crash origin.class == String
+        crash origin != null
         var loaded_root = table.map.root_at(loaded)
         if loaded_root and table.map.inside(origin, folder.path) {
             add_once(loaded_root, brought_in)
@@ -64,9 +64,8 @@ func add_what_it_loads(folder: Mapping.MappedFolder, brought_in: List<Mapping.Ma
 
 func add_once(folder: Mapping.MappedFolder, brought_in: List<Mapping.MappedFolder>) {
     var known = brought_in.find_by_path(folder.path)
-    if not known {
-        brought_in.append(folder)
-    }
+    fallback known == null
+    brought_in.append(folder)
 }
 
 func stays_whatever_is_named(folder: Mapping.MappedFolder): Boolean {
@@ -98,7 +97,7 @@ func is_inside_the_program(folder: Mapping.MappedFolder): Boolean {
 
 func holds_no_attribute(class_file: Mapping.ClassFile): Boolean {
     var tree = table.files[class_file.path]
-    if not tree {
+    if tree == null {
         var was_scanned = table.scanned_for_mentions.contains(class_file.path)
         return was_scanned and not table.unread_with_attributes.contains(class_file.path)
     }
@@ -114,7 +113,7 @@ func holds_no_attribute(class_file: Mapping.ClassFile): Boolean {
 func may_go(class_file: Mapping.ClassFile, brought_in: List<Mapping.MappedFolder>): Boolean {
     fallback not read_without_a_name.contains(class_file.simple_name)
     var namespaces = table.mentioned_from[class_file.path]
-    if namespaces.class != List<String> {
+    if namespaces == null {
         return true
     }
     var index = 0
@@ -141,6 +140,6 @@ func is_from_inside(namespace: String, brought_in: List<Mapping.MappedFolder>): 
 func written_folder(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement): String {
     var reader = Mapping.LoadReader()
     var written = reader.text_of(loaded)
-    fallback written.class == String
+    fallback written != null
     return written
 }

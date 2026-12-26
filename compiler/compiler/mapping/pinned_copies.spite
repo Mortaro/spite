@@ -4,7 +4,7 @@ var opened = Dictionary<String, PinnedCopy>()
 var origins = Dictionary<String, String>()
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
-func copy_of(pins: Validators.Mapping.GitLoad.Validator, pinned: GitPath, loading_folder: String): PinnedCopy {
+func copy_of(pins: Validators.Mapping.GitLoad.Validator, pinned: GitPath, loading_folder: Path): PinnedCopy {
     var asked = question_of(pinned, loading_folder)
     var known = opened[asked]
     if known {
@@ -29,16 +29,14 @@ func origin_of(package: String): String? {
 }
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
-func bring(pins: Validators.Mapping.GitLoad.Validator, place: String, loaded_from: String): Boolean {
-    var written: Path? = place
-    fallback written
+func bring(pins: Validators.Mapping.GitLoad.Validator, written: Path, loaded_from: String): Boolean {
     var copies = opened.values()
     var index = 0
     while index < copies.count {
         var copy = copies[index]
-        if copy.inner_of(loaded_from).class == String {
+        if copy.inner_of(loaded_from) != null {
             var inner = copy.inner_of("{written}/")
-            fallback inner.class == String
+            fallback inner != null
             copy.ask_with(pins)
             copy.bring(inner)
             return true
@@ -69,12 +67,12 @@ func bring_everything(copy: PinnedCopy) {
     copy.bring("")
 }
 
-func question_of(pinned: GitPath, loading_folder: String): String {
+func question_of(pinned: GitPath, loading_folder: Path): String {
     if not pinned.is_local {
         return "{pinned.repository}@{pinned.commit}"
     }
-    var written: Path? = "{loading_folder}/{pinned.repository}"
-    crash written
-    var place: String = written
+    var named: Path? = pinned.repository
+    crash named
+    var place = loading_folder.joined(named)
     return "{place}@{pinned.commit}"
 }

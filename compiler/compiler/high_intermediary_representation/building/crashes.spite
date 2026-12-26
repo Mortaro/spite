@@ -1,5 +1,5 @@
-var generated_lines = Diagnostics.GeneratedLines()
-var made_functions = Diagnostics.MadeFunctions()
+uses generated_lines = Diagnostics.GeneratedLines()
+uses made_functions = Diagnostics.MadeFunctions()
 
 var state: StatementsState
 
@@ -83,7 +83,7 @@ func operands_of(condition: Compiler.Expression?): String {
         var read = state.values.value_of(identifier, null)
         var shown = state.context.shown(read.value_type)
         var place = state.name_places[index]
-        crash place.class == String
+        crash place != null
         described.append("{name}:{shown}{place}")
         index = index + 1
     }
@@ -166,7 +166,7 @@ func identity_of_a_site(condition: Compiler.Expression?, counted_as: String): St
     var place_key = "{owner}.{counted_name}{counted_as}"
     var ordinal = 0
     var known = state.context.site_ordinals[place_key]
-    if known.class == Integer {
+    if known != null {
         ordinal = known
     }
     state.context.site_ordinals[place_key] = ordinal + 1
@@ -181,7 +181,7 @@ func last_part_of(owner: String): String {
     var parts = owner.split(".")
     var last_index = parts.count - 1
     var last = parts[last_index]
-    crash last.class == String
+    crash last != null
     return last
 }
 
@@ -210,7 +210,7 @@ func four_hexadecimal_digits(number: Integer): String {
     while place < 4 {
         var digit = rest % 16
         var character = digits.slice(digit, digit + 1)
-        crash character.class == String
+        crash character != null
         shown = "{character}{shown}"
         rest = rest / 16
         place = place + 1
@@ -225,7 +225,7 @@ func is_a_collection(answer: Model.Type, shown: String): Boolean {
 
 # ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
 func shown_line_of(line: Integer): Integer {
-    if not state.context.current_function.declaration or not generated_lines.is_written_after_the_file(state.context.current_function.declaration) {
+    if state.context.current_function.declaration == null or not generated_lines.is_written_after_the_file(state.context.current_function.declaration) {
         return line
     }
     var path = state.context.current_class.file.path
@@ -408,7 +408,7 @@ func always_stops(condition: Compiler.Expression?): Boolean {
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         return condition.kind == 'keyword_false'
     }
-    return not condition
+    return condition == null
 }
 
 # ../../../../documentation/reflection.md#a-test-the-compiler-cannot-decide
@@ -432,8 +432,7 @@ func build_a_failure_branch(
             var called = state.values.value_of(written.value, null)
             var noting = HighIntermediaryRepresentation.Statements.Evaluate(called, written.line)
             failed.statements.append(noting)
-        }
-        if written.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        } else if written.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
             var answered: Compiler.Value? = null
             if state.context.current_function.answer {
                 answered = fitting.fitted_value_of(written.value, state.context.current_function.answer)

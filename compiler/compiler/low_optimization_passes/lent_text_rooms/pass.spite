@@ -117,9 +117,8 @@ func lend_in(caller: LowIntermediaryRepresentation.LowFunction) {
         }
         block_index = block_index + 1
     }
-    if rooms > 0 {
-        caller.register_count = next_register + rooms
-    }
+    fallback rooms > 0
+    caller.register_count = next_register + rooms
 }
 
 func calls_a_maker(caller: LowIntermediaryRepresentation.LowFunction): Boolean {
@@ -167,13 +166,13 @@ func call_with_a_room(
 
 func copy_of(key: String): String {
     var known = copies[key]
-    if known.class == String {
+    if known != null {
         return known
     }
     var function = keeping.function_named(key)
     var is_the_text = makers[key]
     crash function
-    crash is_the_text.class == List<Boolean>
+    crash is_the_text != null
     var copy_key = "{key}$lent"
     var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
     var copy = evaluation.cloned_function(function, copy_key)

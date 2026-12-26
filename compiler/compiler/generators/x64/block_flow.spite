@@ -98,7 +98,7 @@ func is_left_for_later(block_index: Integer, starts_apart: Boolean): Boolean {
 func next_deferred(placed: List<Boolean>): Integer {
     while not state.work.deferred_blocks.is_empty {
         var block = state.work.deferred_blocks.remove_last()
-        crash block.class == Integer
+        crash block != null
         if placed[block] != true {
             return block
         }
@@ -113,7 +113,7 @@ func preferred_next(block: Integer, placed: List<Boolean>): Integer {
     if following >= state.function.blocks.count {
         following = -1
     }
-    if not found.instructions.last {
+    if found.instructions.last == null {
         return following
     }
     if found.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
@@ -183,7 +183,7 @@ func find_the_vector_loops() {
         var block = state.function.blocks[block_index]
         crash block
         var head = state.work.block_heads[block_index]
-        crash head.class == Integer
+        crash head != null
         var position = head
         var index = 0
         while index < block.instructions.count {
@@ -218,7 +218,7 @@ func find_the_edges() {
     while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
         var leaving = state.work.successors[block_index]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         var falls_through = true
         var index = 0
         while index < block.instructions.count {
@@ -254,9 +254,9 @@ func find_the_reachable() {
     state.reachable[0] = true
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken.class == Integer
+        crash taken != null
         var leaving = state.work.successors[taken]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         var index = 0
         while index < leaving.count {
             var next = leaving[index]
@@ -271,12 +271,12 @@ func find_the_reachable() {
 
 func add_the_arrivals(block_index: Integer) {
     var leaving = state.work.successors[block_index]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     var leaving_index = 0
     while leaving_index < leaving.count {
         var successor = leaving[leaving_index]
         var arriving = state.predecessors[successor]
-        crash arriving.class == List<Integer>
+        crash arriving != null
         arriving.append(block_index)
         leaving_index = leaving_index + 1
     }
@@ -300,14 +300,14 @@ func find_the_depths() {
     var block_index = 0
     while block_index < block_count {
         var leaving = state.work.successors[block_index]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         var from_position = state.work.layout_positions[block_index]
-        crash from_position.class == Integer
+        crash from_position != null
         var leaving_index = 0
         while leaving_index < leaving.count {
             var successor = leaving[leaving_index]
             var to_position = state.work.layout_positions[successor]
-            crash to_position.class == Integer
+            crash to_position != null
             if to_position <= from_position {
                 change_the_rise(rises, to_position, 1)
                 change_the_rise(rises, from_position + 1, -1)
@@ -321,7 +321,7 @@ func find_the_depths() {
     while position < state.work.layout.count {
         var block = state.work.layout[position]
         var rise = rises[position]
-        crash rise.class == Integer
+        crash rise != null
         depth = depth + rise
         state.work.depths[block] = depth
         position = position + 1
@@ -330,6 +330,6 @@ func find_the_depths() {
 
 func change_the_rise(rises: List<Integer>, position: Integer, by: Integer) {
     var rise = rises[position]
-    crash rise.class == Integer
+    crash rise != null
     rises[position] = rise + by
 }

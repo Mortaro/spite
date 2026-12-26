@@ -22,15 +22,14 @@ func note_a_lowered_count(name: String, lowered: AbstractSyntaxTree.Shapes.Expre
     var right = lowered.right
     var takes_a_literal = right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     fallback lowered.operator == 'minus' and takes_a_literal
-    if Written.Reads().is_a_read(lowered.left) {
-        crash lowered.left
-        note_a_count_call(name, lowered.left)
-    }
+    fallback Written.Reads().is_a_read(lowered.left)
+    crash lowered.left
+    note_a_count_call(name, lowered.left)
 }
 
 func note_a_literal_list(name: String, literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral) {
     var internal_name = context.scope.internal_name_of(name)
-    crash internal_name.class == String
+    crash internal_name != null
     var listed_type = context.scope.type_of(internal_name)
     crash listed_type
     var collections = Collections(context, values)

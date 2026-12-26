@@ -34,17 +34,16 @@ func check_declaration(declaration: Compiler.Declaration) {
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    if not function.body {
+    if function.body == null {
         refuse_a_missing_body(function)
     }
     fallback function.body
     var is_constructor = function.is_a_constructor_of(class_name)
-    if is_constructor and function.body.statements.is_empty {
-        var text = "'{class_name}' has an empty constructor: delete it, since a class without one is made from its defaults"
-        var problem = Diagnostics.Problem(path, function.line, text)
-        problem.class_name = class_name
-        gathered.mistakes.append(problem)
-    }
+    fallback is_constructor and function.body.statements.is_empty
+    var text = "'{class_name}' has an empty constructor: delete it, since a class without one is made from its defaults"
+    var problem = Diagnostics.Problem(path, function.line, text)
+    problem.class_name = class_name
+    gathered.mistakes.append(problem)
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

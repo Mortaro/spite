@@ -1,26 +1,26 @@
 singleton
 
+uses hashing = Cryptography.Sha256()
+uses secure_random = Cryptography.SecureRandom()
 var program = Program()
 var build = Build()
-var hashing = Cryptography.Sha256()
-var secure_random = Cryptography.SecureRandom()
 
 var hexadecimal = Cache.Hexadecimal()
 var key: Buffer? = null
-var folder: String? = null
+var folder: Path? = null
 
 var _key_bytes = 32
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
-func user_folder(): String? {
-    if folder.class == String {
+func user_folder(): Path? {
+    if folder {
         return folder
     }
     var found = folder_named_by("LOCALAPPDATA")
-    if found.class != String {
+    if found == null {
         found = folder_named_by("XDG_CACHE_HOME")
     }
-    if found.class != String {
+    if found == null {
         var home = folder_named_by("HOME")
         fallback home
         found = "{home}/.cache"
@@ -31,7 +31,7 @@ func user_folder(): String? {
 
 func folder_named_by(variable: String): String? {
     var named = program.environment(variable)
-    fallback named.class == String and not named.is_empty
+    fallback named != null and not named.is_empty
     var forward = named.replace("\\", "/")
     var named_path: Path? = forward
     fallback named_path and named_path.is_rooted
@@ -49,27 +49,25 @@ func seal_of(name: String, text: String): String? {
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
 func machine_key(): Buffer? {
-    if key.class == Buffer {
+    if key != null {
         return key
     }
     var place = user_folder()
     fallback place
     fallback made_the_folders(place)
-    var key_path: Path? = "{place}/seal.key"
-    fallback key_path
+    var key_path = place.joined("seal.key")
     var file = File(key_path)
     var kept = key_in(file)
-    if kept.class == Buffer {
+    if kept != null {
         key = kept
         return kept
     }
-    var lock_path: Path? = "{place}/seal.lock"
-    fallback lock_path
+    var lock_path = place.joined("seal.lock")
     var locking = File(lock_path)
     var held = locking.lock()
     fallback held
     var made = key_in(file)
-    if made.class != Buffer {
+    if made == null {
         made = new_key(place, file)
     }
     held.unlock()
@@ -80,17 +78,17 @@ func machine_key(): Buffer? {
 
 func key_in(file: File): Buffer? {
     var kept = file.read_as_buffer()
-    fallback kept.class == Buffer and kept.filled_bytes == _key_bytes
+    fallback kept != null and kept.filled_bytes == _key_bytes
     return kept
 }
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
-func new_key(place: String, file: File): Buffer? {
+func new_key(place: Path, file: File): Buffer? {
     var made = secure_random.random_buffer(_key_bytes)
     fallback made
     var name = hexadecimal.of(made)
     var short = name.slice(0, 16)
-    crash short.class == String
+    crash short != null
     var written_path: Path? = "{place}/seal.key.{short}"
     fallback written_path
     var written = File(written_path)
@@ -118,17 +116,13 @@ func made_private(path: String): Boolean {
     return code.class == Integer and code == 0
 }
 
-func made_the_folders(path: String): Boolean {
-    var made_path: Path? = path
-    fallback made_path
-    var directory = Directory(made_path)
+func made_the_folders(path: Path): Boolean {
+    var directory = Directory(path)
     if directory.exists() {
         return true
     }
-    var last = path.last_index_of("/")
-    if last.class == Integer and last > 0 {
-        var parent = path.slice(0, last)
-        crash parent.class == String
+    var parent = path.parent()
+    if parent != path {
         fallback made_the_folders(parent)
     }
     return directory.create()

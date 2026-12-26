@@ -96,7 +96,7 @@ func drops_in_an_if(
             return true
         }
         link = current.else_if
-        if not link {
+        if link == null {
             return drops_in_block(owner, current.else_branch, member, passed)
         }
     }
@@ -124,10 +124,8 @@ func drops_when_passed(
     member: String,
     passed: List<String>,
 ): Boolean {
-    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return drops_when_passed_to(owner, call.callee.name, call.arguments, member, passed)
-    }
-    return false
+    fallback call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return drops_when_passed_to(owner, call.callee.name, call.arguments, member, passed)
 }
 
 func drops_when_passed_to(
@@ -168,10 +166,8 @@ func drops_in_the_template(
 }
 
 func reads_the_member(indexed: Compiler.Expression?, member: String): Boolean {
-    if indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return lists_the_attributes(indexed.target) and names(indexed.index, member)
-    }
-    return false
+    fallback indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return lists_the_attributes(indexed.target) and names(indexed.index, member)
 }
 
 func lists_the_attributes(listed: Compiler.Expression?): Boolean {
@@ -185,8 +181,6 @@ func lists_the_attributes(listed: Compiler.Expression?): Boolean {
 }
 
 func names(expression: Compiler.Expression?, member: String): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return expression.name == member
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == member
 }

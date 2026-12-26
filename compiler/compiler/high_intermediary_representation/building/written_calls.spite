@@ -21,7 +21,7 @@ func WrittenCalls(
 # ../../../documentation/proofs.md#who-calls-whom
 func slot_of(key: String): String {
     var known = slots[key]
-    if known.class == String {
+    if known != null {
         return known
     }
     var slot = written_slot_of(key)
@@ -50,7 +50,7 @@ func copies_of(key: String): List<String> {
     var found = List<String>()
     found.append(key)
     var high = bodies[key]
-    if not high {
+    if high == null {
         return found
     }
     if not copies_are_listed {
@@ -58,7 +58,7 @@ func copies_of(key: String): List<String> {
         copies_are_listed = true
     }
     var listed = copies["{high.function.owner}|{high.function.name}"]
-    if listed.class != List<String> {
+    if listed == null {
         return found
     }
     var index = 0
@@ -87,7 +87,7 @@ func list_the_copies() {
 
 func add_to(lists: Dictionary<String, List<String>>, name: String, value: String) {
     var listed = lists[name]
-    if listed.class == List<String> {
+    if listed != null {
         listed.append(value)
         return
     }
@@ -112,10 +112,8 @@ func callers_of(slot: String, studied_callees: Dictionary<String, List<String>>)
         callers_listed_among = studied_callees.count
     }
     var found = callers[slot]
-    if found.class == List<String> {
-        return found
-    }
-    return List<String>()
+    fallback found != null
+    return found
 }
 
 func list_the_callers(studied_callees: Dictionary<String, List<String>>) {
@@ -126,7 +124,7 @@ func list_the_callers(studied_callees: Dictionary<String, List<String>>) {
         var key = keys[index]
         var called = studied_callees[key]
         var caller = slot_of(key)
-        if called.class == List<String> and not caller.is_empty {
+        if called != null and not caller.is_empty {
             var called_slots = List<String>()
             add_the_written(called_slots, called)
             add_a_caller(caller, called_slots)
@@ -140,7 +138,7 @@ func add_a_caller(caller: String, called_slots: List<String>) {
     while index < called_slots.count {
         var slot = called_slots[index]
         var listed = callers[slot]
-        var is_new = listed.class != List<String> or not listed.contains(caller)
+        var is_new = listed == null or not listed.contains(caller)
         if is_new {
             add_to(callers, slot, caller)
         }

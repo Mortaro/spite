@@ -1,4 +1,4 @@
-var error_lines = Diagnostics.ErrorLines()
+uses error_lines = Diagnostics.ErrorLines()
 
 var path = ""
 var lines = List<String>()
@@ -57,13 +57,13 @@ func follow_a_comment(comment: AbstractSyntaxTree.Shapes.Comment) {
     fallback answer.is_fixable
     var place = comment.line - 1
     var line = lines[place]
-    fallback line.class == String
+    fallback line != null
     var start = line.last_index_of(comment.text)
-    fallback start.class == Integer
+    fallback start != null
     lines[place] = replaced_at(line, start, comment.text, answer.fix)
     var parts = comment.text.split("#")
     var linked = parts[0]
-    crash linked.class == String
+    crash linked != null
     var move = rule.move_behind(linked, path)
     move.links = move.links + 1
 }
@@ -73,10 +73,10 @@ func follow_a_load(token: AbstractSyntaxTree.Tokens.Token) {
     fallback answer.is_fixable
     var place = token.line - 1
     var line = lines[place]
-    fallback line.class == String
+    fallback line != null
     var written = "\"{token.text}\""
     var start = line.index_of(written)
-    fallback start.class == Integer
+    fallback start != null
     lines[place] = replaced_at(line, start, written, "\"{answer.fix}\"")
     var move = rule.move_behind(token.text, path)
     move.loads = move.loads + 1
@@ -84,11 +84,11 @@ func follow_a_load(token: AbstractSyntaxTree.Tokens.Token) {
 
 func replaced_at(line: String, start: Integer, old: String, new: String): String {
     var before = line.slice(0, start)
-    crash before.class == String
+    crash before != null
     var rest_start = start + old.length
     var end = line.length
     var rest = line.slice(rest_start, end)
-    crash rest.class == String
+    crash rest != null
     return "{before}{new}{rest}"
 }
 
@@ -142,7 +142,7 @@ func linked_in(part: String): String {
         var end = ends[index]
         var pieces = linked.split(end)
         var first = pieces[0]
-        crash first.class == String
+        crash first != null
         linked = first
         index = index + 1
     }

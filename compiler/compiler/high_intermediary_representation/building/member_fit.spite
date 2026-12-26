@@ -130,7 +130,7 @@ func is_a_known_key(key: Compiler.Expression?): Boolean {
     if key.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return true
     }
-    if context.scope.internal_name_of(key.name).class == String {
+    if context.scope.internal_name_of(key.name) != null {
         return true
     }
     if context.current_class.attribute_named(key.name) {
@@ -150,7 +150,7 @@ func is_made_by_the_fields(
     var model = context.class_of(member)
     fallback model.key != "String" and model.key != "Buffer" and not model.is_singleton
     var constructor = values.constructor_of(model)
-    fallback not constructor or constructor.parameters.is_empty
+    fallback constructor == null or constructor.parameters.is_empty
     var index = 0
     while index < literal.pairs.count {
         var pair = literal.pairs[index]
@@ -183,10 +183,8 @@ func each_field_fits(
 }
 
 func field_name_of(key: Compiler.Expression?): String {
-    if key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return key.name
-    }
-    return ""
+    fallback key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return key.name
 }
 
 # ../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
@@ -216,7 +214,7 @@ func takes_a_whole_number(written: String, is_negative: Boolean, wanted: Model.T
     var place = wanted.present()
     var number: Long? = written
     if place.kind == 'enumeration' {
-        fallback number.class == Long and not is_negative
+        fallback number != null and not is_negative
         var enumeration = values.enum_model_of(place)
         return enumeration.numbers.contains(number)
     }
@@ -230,7 +228,7 @@ func takes_a_whole_number(written: String, is_negative: Boolean, wanted: Model.T
     var scalar = values.scalars.of(place.name)
     fallback scalar
     fallback scalar.is_signed or not is_negative
-    if number.class != Long {
+    if number == null {
         return place.name == "UnsignedLong"
     }
     var range = Validators.HighIntermediaryRepresentation.LiteralRange.Validator()
@@ -254,14 +252,14 @@ func takes_a_decimal(wanted: Model.Type): Boolean {
 func takes_a_text(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, wanted: Model.Type): Boolean {
     var place = wanted.present()
     var written = values.plain_text_of(literal)
-    if written.class == String and place.kind == 'enumeration' {
+    if written != null and place.kind == 'enumeration' {
         return lists_the_name(written, place)
     }
-    if written.class == String and context.is_a_number(place) and not wanted.is_nullable {
+    if written != null and context.is_a_number(place) and not wanted.is_nullable {
         var decimal: Double? = written
-        fallback decimal.class == Double
+        fallback decimal != null
         var whole: Long? = written
-        return values.is_a_decimal_type(place) or whole.class == Long
+        return values.is_a_decimal_type(place) or whole != null
     }
     var text = context.text()
     return holds(text, wanted)
@@ -338,7 +336,7 @@ func own_type_of(expression: Compiler.Expression): Model.Type {
 
 func whole_type_of(written: String): Model.Type {
     var number: Integer? = written
-    if number.class == Integer {
+    if number != null {
         return context.scalar_type("Integer")
     }
     return context.scalar_type("Long")

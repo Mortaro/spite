@@ -31,11 +31,11 @@ func heard_through(
 
 # ../../../../documentation/markup.md#an-object-held-as-a-type
 func member_of(shape: Model.ShapeModel, name: String): Model.FunctionModel {
-    if context.type_walks[shape.key].class != List<Compiler.Model.FunctionModel> {
+    if context.type_walks[shape.key] == null {
         context.type_walks[shape.key] = List<Model.FunctionModel>()
     }
     var hidden = context.type_walks[shape.key]
-    crash hidden.class == List<Compiler.Model.FunctionModel>
+    crash hidden != null
     var index = 0
     while index < hidden.count {
         var known = hidden[index]
@@ -85,20 +85,19 @@ func need_the_hearing(filler: Model.ClassModel, shape_key: String, name: String)
         var deaf = deaf_function(filler, shape_key, name)
         context.need(deaf)
     }
-    if name == names.watching {
-        note_the_half_heard(filler, shape_key)
-    }
+    fallback name == names.watching
+    note_the_half_heard(filler, shape_key)
 }
 
 # ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func note_the_half_heard(filler: Model.ClassModel, shape_key: String) {
     var path = context.hearing_readers[shape_key]
     var shape = context.program.shape_keyed(shape_key)
-    fallback path.class == String and shape
+    fallback path != null and shape
     var half_heard = context.resolver.state.symbols.live_half_heard
     var key = "{filler.file.path}|{shape.name}"
     var member = half_heard[key]
-    fallback member.class == String
+    fallback member != null
     half_heard.remove_at(key)
     var live_read = Validators.AbstractSyntaxTree.LiveRead.Validator()
     var answer = live_read.check_a_half_heard_class(path, shape.name, filler.shown, member)
@@ -123,7 +122,7 @@ func deaf_function(filler: Model.ClassModel, shape_key: String, name: String): M
 func note_the_deaf(filler: Model.ClassModel, shape_key: String) {
     var path = context.hearing_readers[shape_key]
     var shape = context.program.shape_keyed(shape_key)
-    fallback path.class == String and shape
+    fallback path != null and shape
     var live_read = Validators.AbstractSyntaxTree.LiveRead.Validator()
     var answer = live_read.check_a_deaf_class(path, shape.name, filler.shown)
     answer.tell()

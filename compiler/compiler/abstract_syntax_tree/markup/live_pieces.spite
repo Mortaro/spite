@@ -107,9 +107,8 @@ func learn_a_declaration(declaration: Compiler.Declaration) {
     var written = generated.setter_type_of(declaration)
     watched.append(declaration.name)
     watched_types.append(written)
-    if declaration.holds_a_singleton {
-        never_written.append(declaration.name)
-    }
+    fallback declaration.holds_a_singleton
+    never_written.append(declaration.name)
 }
 
 # ../../../../documentation/markup.md#a-local-given-again
@@ -134,9 +133,9 @@ func learn_a_site(name: String, tag: String, line: Integer) {
 
 func site_type_of(name: String): String {
     var place = sites.index_of(name)
-    crash place.class == Integer
+    crash place != null
     var tag = site_types[place]
-    crash tag.class == String
+    crash tag != null
     return tag
 }
 
@@ -166,7 +165,7 @@ func learn_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignm
         definer_names.append(name)
         return
     }
-    if not opening {
+    if opening == null {
         unfollowed_locals.append(name)
         return
     }
@@ -340,7 +339,7 @@ func note_the_writes(printed: String, line: Integer) {
 
 func note_unfollowed(printed: String, line: Integer) {
     var first = unfollowed_texts[0]
-    crash first.class == String
+    crash first != null
     file.live_unfollowed.append("{printed}|{first}")
     file.live_unfollowed_lines.append(line)
 }
@@ -408,7 +407,7 @@ func getter_of(name: String): String {
     }
     var name_length = name.length
     var bare = name.slice(1, name_length)
-    crash bare.class == String
+    crash bare != null
     return "_get_{bare}"
 }
 
@@ -449,7 +448,7 @@ func read_the_others_given(definer: Compiler.WrittenStatement, name: String) {
     while index < definers.count {
         var other = definers[index]
         var defined = definer_names[index]
-        crash defined.class == String
+        crash defined != null
         if other === definer and defined != name {
             read_a_local(defined)
         }
@@ -458,9 +457,8 @@ func read_the_others_given(definer: Compiler.WrittenStatement, name: String) {
 }
 
 func unfollow(text: String) {
-    if not unfollowed_texts.contains(text) {
-        unfollowed_texts.append(text)
-    }
+    fallback not unfollowed_texts.contains(text)
+    unfollowed_texts.append(text)
 }
 
 # ../../../../documentation/markup.md#another-objects-attribute
@@ -506,7 +504,7 @@ func read_a_member_of_a_name(
 ) {
     fallback not target.is_a_class_name and not held.names_a_class(target.name)
     var region_value = region_locals[target.name]
-    if in_the_region and region_value.class == String {
+    if in_the_region and region_value != null {
         watch("@{target.name}={region_value}", member.name)
         return
     }
@@ -578,9 +576,8 @@ func judge_a_write(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentSta
     fallback root == "this" or attribute_names.contains(root)
     var printer = Printers.Spite.StatementPrinter(statement)
     var printed = printer.text()
-    if not written_texts.contains(printed) {
-        written_texts.append(printed)
-    }
+    fallback not written_texts.contains(printed)
+    written_texts.append(printed)
 }
 
 # ../../../../documentation/markup.md#a-live-piece-only-reads
@@ -592,9 +589,8 @@ func judge_a_changing_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     fallback root == "this" or attribute_names.contains(root)
     var printer = Printers.Spite.ExpressionPrinter(call)
     var printed = printer.text()
-    if not written_texts.contains(printed) {
-        written_texts.append(printed)
-    }
+    fallback not written_texts.contains(printed)
+    written_texts.append(printed)
 }
 
 func root_name_of(value: Compiler.Expression?): String {
@@ -643,9 +639,8 @@ func read_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
 
 func watch(root: String, member: String) {
     var entry = "{root}|{member}"
-    if not watches.contains(entry) {
-        watches.append(entry)
-    }
+    fallback not watches.contains(entry)
+    watches.append(entry)
 }
 
 # ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
@@ -675,7 +670,7 @@ func held_root_of_a_name(name: String): String {
     fallback not in_the_region or not region_locals.contains(name)
     fallback is_a_local(name) and not unfollowed_locals.contains(name)
     var inside = given_inside[name]
-    fallback not inside or inside === reading_region
+    fallback inside == null or inside === reading_region
     fallback not is_made_here(name)
     var head = types.head_of_name(name)
     fallback head.is_empty or is_an_object_class(head)
@@ -880,7 +875,7 @@ func item_of_a_list(value: Compiler.Expression?): String {
     fallback written.starts_with(opening) and written.ends_with(">")
     var start = opening.length
     var item = written.slice(start, written.length - 1)
-    crash item.class == String
+    crash item != null
     return item
 }
 
@@ -914,7 +909,7 @@ func holds_numbers(value: Compiler.Expression?): Boolean {
 func asked_type_of(value: Compiler.Expression?): String {
     var question = types.question_about(value)
     var asked = brace_types[question]
-    fallback asked.class == String
+    fallback asked != null
     return asked
 }
 
@@ -929,7 +924,7 @@ func starts_a_block(statement: Compiler.WrittenStatement): Boolean {
     reading_region = null
     var printer = Printers.Spite.StatementPrinter(statement)
     var printed = printer.lines_at("")
-    crash printed.first.class == String
+    crash printed.first != null
     var opened = printed.first.replace(" \{", "")
     return accepts_a_region(opened, statement.line)
 }
@@ -1048,7 +1043,7 @@ func learn_a_region(index: Integer, owner: String, lowered: List<Compiler.Writte
 
 func add_the_region_body(lines: List<String>, index: Integer, gathering: String) {
     var definitions = region_definitions[index]
-    if definitions.class == String and not definitions.is_empty {
+    if definitions != null and not definitions.is_empty {
         lines.append(definitions)
     }
     var holds_the_children = children_regions.contains(index)
@@ -1061,9 +1056,8 @@ func add_the_region_body(lines: List<String>, index: Integer, gathering: String)
     lines.append("    _live_run_{index} = _taking.start(_live_run_{index})")
     lines.append("    _live_body()")
     lines.append("    _taking.finish()")
-    if holds_the_children {
-        let_the_children_go(lines, index)
-    }
+    fallback holds_the_children
+    let_the_children_go(lines, index)
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
@@ -1118,8 +1112,8 @@ func add_the_rotations(lines: List<String>, index: Integer) {
         var site = region_sites[place]
         var tag = region_site_tags[place]
         var owner = region_site_pieces[place]
-        crash tag.class == String
-        crash owner.class == Integer
+        crash tag != null
+        crash owner != null
         if owner == index {
             lines.append("    _live_last_{site} = _live_held_{site}")
             lines.append("    _live_last_{site}.reverse()")
@@ -1141,7 +1135,7 @@ func add_the_region_members(lines: List<String>) {
         }
         lines.append("var _live_run_{index} = 0")
         var followed = followed_regions.index_of(index)
-        if followed.class == Integer {
+        if followed != null {
             lines.append("var _live_moved_{index}: {library.list_change}<{followed_items[followed]}>? = null")
         }
         if written_calls.is_told(index) {
@@ -1153,7 +1147,7 @@ func add_the_region_members(lines: List<String>) {
     while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
-        crash tag.class == String
+        crash tag != null
         lines.append("var _live_last_{site} = {library.list}<{tag}>()")
         lines.append("var _live_held_{site} = {library.list}<{tag}>()")
         place = place + 1
@@ -1166,7 +1160,7 @@ func add_the_takes(lines: List<String>) {
     while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
-        crash tag.class == String
+        crash tag != null
         lines.append("")
         lines.append(
             "func _live_take_{site}(place: {library.integer}, {tree_names.above}: {tree_names.place_class}?): {tag} \{",
@@ -1190,10 +1184,10 @@ func add_the_takes(lines: List<String>) {
 func place_a_piece(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body
     var line = piece_lines[declaration.name]
-    fallback line.class == Integer
+    fallback line != null
     var lines = SourceLines()
     var copied = piece_definers[declaration.name]
-    if copied.class == List<Compiler.WrittenStatement> {
+    if copied != null {
         var start = 1
         if declaration.name.starts_with("_live_in_") {
             start = 0
@@ -1278,7 +1272,7 @@ func splice_a_region(declaration: Compiler.Declaration) {
     while place < region_indexes.count {
         var index = region_indexes[place]
         var lowered = region_bodies[place]
-        crash lowered.class == List<Compiler.WrittenStatement>
+        crash lowered != null
         if declaration.name == "_live_in_{index}" {
             made_code.mark_the_numbers(declaration.body)
             splice_the_body(declaration.body, lowered)
@@ -1381,9 +1375,9 @@ func add_the_members() {
     while index < handled.count {
         var name = handled[index]
         var place = sites.index_of(name)
-        crash place.class == Integer
+        crash place != null
         var tag = site_types[place]
-        crash tag.class == String
+        crash tag != null
         lines.append("var _live_site_{name}: {tag}? = null")
         index = index + 1
     }
@@ -1450,7 +1444,7 @@ func add_the_setters(lines: List<String>) {
     while index < watched.count {
         var name = watched[index]
         var written = watched_types[index]
-        crash written.class == String
+        crash written != null
         var setter = generated.setter_of(name)
         var calls = written_calls.setter_calls(name)
         var stays = settings.keeps_every_setter and not name.starts_with("_")
@@ -1496,7 +1490,7 @@ func call_from_a_written_setter(setter: String, name: String) {
 
 func append_the_calls(declaration: Compiler.Declaration, setter: String, calls: List<String>) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    fallback declaration.name == setter and declaration.body and not declaration.result
+    fallback declaration.name == setter and declaration.body and declaration.result == null
     var place = 0
     while place < calls.count {
         var call = calls[place]

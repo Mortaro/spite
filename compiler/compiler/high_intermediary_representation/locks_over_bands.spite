@@ -51,7 +51,7 @@ func note_the_callers(waits: Waits) {
     while index < keys.count {
         var key = keys[index]
         var called = waits.callees[key]
-        crash called.class == List<String>
+        crash called != null
         var called_index = 0
         while called_index < called.count {
             var callee = called[called_index]
@@ -64,7 +64,7 @@ func note_the_callers(waits: Waits) {
 
 func note_a_caller(callee: String, caller: String) {
     var known = callers[callee]
-    if known.class == List<String> {
+    if known != null {
         if not known.contains(caller) {
             known.append(caller)
         }
@@ -77,7 +77,7 @@ func note_a_caller(callee: String, caller: String) {
 
 func stem_of(root: String): String {
     var parts = root.split("$")
-    crash parts.remove_last().class == String
+    crash parts.remove_last() != null
     return parts.join("$")
 }
 
@@ -98,7 +98,7 @@ func starters_of(root: String): List<String> {
     waiting.append(root)
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key.class == String
+        crash key != null
         if not seen.contains(key) {
             seen[key] = true
             if is_a_piece(key, stem) {
@@ -122,7 +122,7 @@ func run_under_the_starters_lock(waits: Waits, root: String) {
     waiting.append(root)
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key.class == String
+        crash key != null
         if not seen.contains(key) and is_a_piece(key, stem) {
             seen[key] = true
             if waits.owner_of(key) == owner_key {
@@ -142,9 +142,8 @@ func run_under_the_starters_lock(waits: Waits, root: String) {
         index = index + 1
     }
     var covers_a_call = cover_what_they_call(waits, owner_key, stem, pieces)
-    if covers_a_call or not locked_pieces.is_empty {
-        under_a_held_lock.append(root)
-    }
+    fallback covers_a_call or not locked_pieces.is_empty
+    under_a_held_lock.append(root)
 }
 
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
@@ -153,7 +152,7 @@ func cover_what_they_call(waits: Waits, owner_key: String, stem: String, pieces:
     var waiting = pieces.copy()
     while not waiting.is_empty {
         var caller = waiting.remove_last()
-        crash caller.class == String
+        crash caller != null
         if not holding.contains(caller) {
             holding[caller] = true
             var called = List<String>()
@@ -176,7 +175,7 @@ func cover_what_they_call(waits: Waits, owner_key: String, stem: String, pieces:
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func can_be_covered(waits: Waits, owner_key: String, key: String): Boolean {
     var known = covered[key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var proven = is_a_getter(key) and takes_its_own_lock(waits, owner_key, key) and only_reads(waits, owner_key, key)
@@ -187,7 +186,7 @@ func can_be_covered(waits: Waits, owner_key: String, key: String): Boolean {
 func is_a_getter(key: String): Boolean {
     var accessor_names = Model.AccessorNames()
     var name = key.split(".").last
-    fallback name.class == String
+    fallback name != null
     return not accessor_names.read_by(name).is_empty
 }
 
@@ -197,7 +196,7 @@ func takes_its_own_lock(waits: Waits, owner_key: String, key: String): Boolean {
     waiting.append(key)
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next.class == String
+        crash next != null
         if not seen.contains(next) and waits.owner_of(next) == owner_key {
             seen[next] = true
             if waits.is_locked(next) {
@@ -238,7 +237,7 @@ func note_the_holders(owner_key: String, root: String) {
         held_over_bands[owner_key] = made
     }
     var holders = held_over_bands[owner_key]
-    crash holders.class == List<String>
+    crash holders != null
     var starters = starters_of(root)
     var index = 0
     while index < starters.count {
@@ -252,10 +251,8 @@ func note_the_holders(owner_key: String, root: String) {
 
 func holders_of(class_key: String): List<String> {
     var holders = held_over_bands[class_key]
-    if holders.class == List<String> {
-        return holders
-    }
-    return List<String>()
+    fallback holders != null
+    return holders
 }
 
 func every_starter_holds(waits: Waits, root: String, owner_key: String): Boolean {
@@ -274,8 +271,8 @@ func holds_its_lock(waits: Waits, key: String): Boolean {
     fallback not unguarded.contains(key) and waits.is_locked(key) and not waits.is_reading_first(key)
     var parts = key.split(".")
     var name = parts.remove_last()
-    crash name.class == String
-    crash parts.last.class == String
+    crash name != null
+    crash parts.last != null
     return name != parts.last
 }
 
@@ -288,10 +285,10 @@ func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
     waiting.append(first)
     while not waiting.is_empty or not waiting_covered.is_empty {
         var number = waiting.remove_last()
-        if number.class != Integer {
+        if number == null {
             number = waiting_covered.remove_last()
         }
-        crash number.class == Integer
+        crash number != null
         var step = steps[number]
         crash step
         if step.walked_by != walk_count {
@@ -315,7 +312,7 @@ func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
 func number_of_a_step(key: String, is_covered: Boolean): Integer {
     var name = "{key} {is_covered}"
     var known = step_numbers[name]
-    if known.class == Integer {
+    if known != null {
         return known
     }
     var number = steps.count
@@ -370,7 +367,7 @@ func held_lock_taken_by(waits: Waits, step: LockStep, root: String): String {
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func can_be_held_over(waits: Waits, class_key: String, root: String): Boolean {
     var reached = reached_while_held[class_key]
-    if reached.class == Dictionary<String, Boolean> {
+    if reached != null {
         return reached.contains(root)
     }
     var found = reached_from_the_lock(waits, class_key)
@@ -396,7 +393,7 @@ func reached_from_the_lock(waits: Waits, class_key: String): Dictionary<String, 
     var callbacks_added = false
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next.class == String
+        crash next != null
         if not reached.contains(next) {
             reached[next] = true
             waits.add_the_callees(next, waiting)
@@ -411,6 +408,6 @@ func reached_from_the_lock(waits: Waits, class_key: String): Dictionary<String, 
 
 func add_the_callers(key: String, waiting: List<String>) {
     var calling = callers[key]
-    fallback calling.class == List<String>
+    fallback calling != null
     calling.each(waiting.append)
 }

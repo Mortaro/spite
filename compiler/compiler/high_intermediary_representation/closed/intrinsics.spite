@@ -98,11 +98,11 @@ func worked(
         given = arguments.first.number
     }
     var right = meanings.right_number(call.function.name, given)
-    if right.class != Long {
+    if right == null {
         return nothing()
     }
     var result = numbers.unchecked(operation, receiver.number, right)
-    if result.class != Long {
+    if result == null {
         return nothing()
     }
     var worked_out = number_of(result)
@@ -117,7 +117,7 @@ func position_of(arguments: List<Value>): Integer? {
 
 func storage_of(receiver: Value): Bytes? {
     fallback receiver.object
-    if not receiver.object.storage {
+    if receiver.object.storage == null {
         receiver.object.storage = Bytes()
     }
     return receiver.object.storage
@@ -132,12 +132,12 @@ func read_at(
     places.note_a_read("$storage")
     var storage = storage_of(receiver)
     var at = position_of(arguments)
-    if not storage or at.class != Integer {
+    if storage == null or at == null {
         return nothing()
     }
     var size = numbers.size_of_width(loaded.width)
     var little = storage.little_bytes(at, size)
-    if little.class != Long {
+    if little == null {
         return nothing()
     }
     var read = numbers.loaded(loaded.width, loaded.is_signed, loaded.is_swapped, little)
@@ -158,7 +158,7 @@ func written_at(
     var storage = storage_of(receiver)
     var at = position_of(arguments)
     var value = arguments[1]
-    fallback storage and at.class == Integer and value and is_writable(receiver)
+    fallback storage and at != null and value and is_writable(receiver)
     var size = numbers.size_of_width(stored.width)
     var held = Value('unknown')
     if value.kind == 'number' {
@@ -174,7 +174,7 @@ func written_at(
 func resized(receiver: Value, arguments: List<Value>): Value? {
     var storage = storage_of(receiver)
     var room = position_of(arguments)
-    fallback storage and room.class == Integer and is_writable(receiver)
+    fallback storage and room != null and is_writable(receiver)
     crash receiver.object
     places.resize(receiver.object, storage, room)
     return nothing()
@@ -197,14 +197,14 @@ func item_read(element: Model.Type, receiver: Value, arguments: List<Value>): Va
     places.note_a_read("$storage")
     var buffer = items_of(receiver)
     var index = position_of(arguments)
-    if not buffer or index.class != Integer {
+    if buffer == null or index == null {
         return nothing()
     }
     var storage = storage_of(buffer)
     fallback storage
     var size = meanings.item_size_in(element, model)
     var cell = storage.cell_at(index * size, size)
-    if not cell {
+    if cell == null {
         return nothing()
     }
     return cell.value
@@ -214,7 +214,7 @@ func item_written(element: Model.Type, receiver: Value, arguments: List<Value>):
     var buffer = items_of(receiver)
     var index = position_of(arguments)
     var value = arguments[1]
-    fallback buffer and index.class == Integer and value and is_writable(receiver) and is_writable(buffer)
+    fallback buffer and index != null and value and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
     var size = meanings.item_size_in(element, model)
@@ -234,7 +234,7 @@ func item_forgotten(element: Model.Type, receiver: Value, arguments: List<Value>
     }
     var buffer = items_of(receiver)
     var index = position_of(arguments)
-    fallback buffer and index.class == Integer and is_writable(receiver) and is_writable(buffer)
+    fallback buffer and index != null and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
     var size = meanings.item_size_in(element, model)

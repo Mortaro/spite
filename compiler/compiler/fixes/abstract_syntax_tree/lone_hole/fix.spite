@@ -1,4 +1,4 @@
-var replacements = Printers.Spite.Replacements()
+uses replacements = Printers.Spite.Replacements()
 
 var rule = Validators.AbstractSyntaxTree.LoneHole.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
@@ -67,7 +67,7 @@ func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignmen
 
 func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var answer = rule.check_a_declared_hole(statement)
-    var has_no_type = not statement.declared_type
+    var has_no_type = statement.declared_type == null
     if answer.is_fixable {
         crash statement.value
         declare_as_text(statement)
@@ -85,7 +85,7 @@ func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableS
 
 func declare_as_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var untyped = rule.check_a_text_declaration(walked, function_name, statement)
-    fallback not untyped.is_fixable and not statement.declared_type
+    fallback not untyped.is_fixable and statement.declared_type == null
     var inference = NameResolution.Inference()
     var text_type = inference.library_type("String")
     if questions {

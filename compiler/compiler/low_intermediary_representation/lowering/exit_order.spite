@@ -11,7 +11,7 @@ func ExitOrder(starting_model: Model.ProgramModel, starting_waits: HighIntermedi
 # ../../../../documentation/classes_and_files.md#singletons
 func reads_of(class_key: String): List<String> {
     var known = reads_by_class[class_key]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var named = named_reads_of(class_key)
@@ -32,7 +32,7 @@ func reads_of(class_key: String): List<String> {
 # ../../../documentation/architecture.md#the-list-let-go-at-exit
 func named_reads_of(class_key: String): List<String> {
     var known = named_reads_by_class[class_key]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var reads = reads_through(class_key, false)
@@ -109,10 +109,8 @@ func runs_a_drop(class_key: String): Boolean {
     var language_names = Model.LanguageNames()
     var model_class = model.class_named(class_key)
     fallback model_class
-    if model_class.function_named(language_names.drop_name) {
-        return true
-    }
-    return false
+    fallback model_class.function_named(language_names.drop_name)
+    return true
 }
 
 func read_the_drop_of(class_key: String, found: List<String>, function_values: Boolean) {
@@ -163,7 +161,7 @@ func reaches_by_name(start: String, goal: String): Boolean {
     var waiting = [start]
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next.class == String
+        crash next != null
         if not reached.contains(next) {
             reached.append(next)
             var named = named_reads_of(next)

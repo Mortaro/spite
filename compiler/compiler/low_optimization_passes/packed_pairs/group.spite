@@ -48,11 +48,11 @@ func gather_the_root() {
 func pair_of(first: Integer, second: Integer): Integer {
     var key = "{first} {second}"
     var held = known[key]
-    if held.class == Integer {
+    if held != null {
         return held
     }
     var found = made_pair(first, second)
-    if not found or pairs.count >= _most_pairs {
+    if found == null or pairs.count >= _most_pairs {
         return -1
     }
     pairs.append(found)
@@ -62,7 +62,7 @@ func pair_of(first: Integer, second: Integer): Integer {
 }
 
 func made_pair(first: Integer, second: Integer): Pair? {
-    if registers.constant_of(first).class == Long and registers.constant_of(second).class == Long {
+    if registers.constant_of(first) != null and registers.constant_of(second) != null {
         return Pair('constant', first, second)
     }
     if first == second {
@@ -78,8 +78,7 @@ func made_pair(first: Integer, second: Integer): Pair? {
     var found: Pair? = null
     if first_made.class == LowIntermediaryRepresentation.Instructions.Load and second_made.class == LowIntermediaryRepresentation.Instructions.Load {
         found = read_pair(first_made, second_made, first_place)
-    }
-    if first_made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and second_made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+    } else if first_made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and second_made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
         found = calculated_pair(first_made, second_made)
     }
     fallback found
@@ -194,7 +193,7 @@ func costs_an_instruction(pair: Pair): Boolean {
 
 func take_a_use(register: Integer) {
     var place = members[register]
-    fallback place.class == Integer
+    fallback place != null
     var left = uses_left_of(register) - 1
     uses_left[register] = left
     fallback left == 0
@@ -212,7 +211,7 @@ func take_the_uses() {
     while index < taken.count {
         var register = taken[index]
         var left = uses_left[register]
-        crash left.class == Integer
+        crash left != null
         registers.uses[register] = left
         index = index + 1
     }
@@ -220,7 +219,7 @@ func take_the_uses() {
 
 func uses_left_of(register: Integer): Integer {
     var left = uses_left[register]
-    if left.class == Integer {
+    if left != null {
         return left
     }
     return registers.uses_of(register)
@@ -229,7 +228,7 @@ func uses_left_of(register: Integer): Integer {
 func constant_number(pair: Pair): Long {
     var first = registers.constant_of(pair.first)
     var second = registers.constant_of(pair.second)
-    crash first.class == Long and second.class == Long
+    crash first != null and second != null
     var first_half = first.bits_and(_low_half)
     var second_half = second.bits_and(_low_half)
     var high = second_half.shifted_left(32)

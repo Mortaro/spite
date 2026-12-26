@@ -38,16 +38,16 @@ func function_value_member(
         return returned_class_of(function_type)
     }
     var known = known_function_of(member.target, target)
-    if not known and member.name == "instance" {
+    if known == null and member.name == "instance" {
         return instance_of_an_unknown_function_value(target)
     }
-    if not known and member.name == "declaration" {
+    if known == null and member.name == "declaration" {
         return declaration_of_an_unknown_function_value(member, target)
     }
     var unnamed_function_value = Validators.HighIntermediaryRepresentation.UnnamedFunctionValue.Validator()
     var unnamed_function_value_answer = unnamed_function_value.check(context, known, member.name)
     context.tell(unnamed_function_value_answer)
-    if not known {
+    if known == null {
         return values.unbuilt()
     }
     if member.name == "instance" {
@@ -75,7 +75,7 @@ func instance_of_a_function_value(given: Compiler.Value, known: Model.FunctionMo
     var unnamed_function_value_answer = unnamed_function_value.check_an_instance(context, known)
     context.tell(unnamed_function_value_answer)
     var owner = context.program.class_named(known.owner)
-    if not owner {
+    if owner == null {
         return values.unbuilt()
     }
     var owner_type = owner.type_of_an_instance()
@@ -148,6 +148,6 @@ func known_function_of(written: Compiler.Expression?, given: Compiler.Value): Mo
 
 func known_local_function(name: String): Model.FunctionModel? {
     var internal_name = context.scope.internal_name_of(name)
-    fallback internal_name.class == String
+    fallback internal_name != null
     return context.function_locals[internal_name]
 }

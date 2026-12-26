@@ -36,12 +36,11 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
     step.format = format
     step.left = lanes.lane_in(compare.left, format, false)
     step.right = lanes.lane_in(compare.right, format, false)
-    if not state.failed {
-        var lane = lanes.new_lane(format)
-        step.target = lane
-        state.looping.body.append(step)
-        lanes.set_lane(target, lane)
-    }
+    fallback not state.failed
+    var lane = lanes.new_lane(format)
+    step.target = lane
+    state.looping.body.append(step)
+    lanes.set_lane(target, lane)
 }
 
 # ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
@@ -73,8 +72,7 @@ func make_a_guard(
     var limit = -1
     if compare.comparison == 'less' and left_kind == 6 and (right_kind == 8 or right_kind == 7) {
         limit = compare.right
-    }
-    if compare.comparison == 'greater' and right_kind == 6 and (left_kind == 8 or left_kind == 7) {
+    } else if compare.comparison == 'greater' and right_kind == 6 and (left_kind == 8 or left_kind == 7) {
         limit = compare.left
     }
     if limit < 0 {
@@ -115,9 +113,8 @@ func negate_a_guard(
         return
     }
     translating.copy_the_guard(compare.target, guard)
-    if compare.comparison == 'equal' {
-        state.guard_positive[compare.target] = state.guard_positive[guard] != true
-    }
+    fallback compare.comparison == 'equal'
+    state.guard_positive[compare.target] = state.guard_positive[guard] != true
 }
 
 func translate_a_guard(branch: LowIntermediaryRepresentation.Instructions.Branch) {
@@ -137,7 +134,6 @@ func translate_a_guard(branch: LowIntermediaryRepresentation.Instructions.Branch
         state.failed = true
         return
     }
-    if not state.looping.limits.contains(limit) {
-        state.looping.limits.append(limit)
-    }
+    fallback not state.looping.limits.contains(limit)
+    state.looping.limits.append(limit)
 }

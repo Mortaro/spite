@@ -77,13 +77,13 @@ func places_a_tag(link: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boole
 func holds_a_tag(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     var statement = found.statement
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
-        return statement.markup.class == AbstractSyntaxTree.Shapes.Markup.Element
+        return statement.markup != null
     }
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
-        return statement.markup.class == AbstractSyntaxTree.Shapes.Markup.Element
+        return statement.markup != null
     }
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    return statement.markup.class == AbstractSyntaxTree.Shapes.Markup.Element
+    return statement.markup != null
 }
 
 # ../../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback
@@ -98,7 +98,7 @@ func becomes_a_refused_guard(
     if only.value {
         fallback not is_refused and defaults.is_the_default(function, only.value)
     } else {
-        fallback not function.result
+        fallback function.result == null
     }
     return is_refused or guards.holds_a_comment(link.line, link.then_branch.end_line)
 }

@@ -26,7 +26,7 @@ func run_time_arguments_of(
 
 func fitted_arguments(function: Model.FunctionModel, written: List<Compiler.Expression>): List<Compiler.Value> {
     var spread = spread_arguments(function, written)
-    if spread.class == List<Compiler.Value> {
+    if spread != null {
         return spread
     }
     var shown = function.key
@@ -37,10 +37,8 @@ func fitted_arguments(function: Model.FunctionModel, written: List<Compiler.Expr
 func spread_arguments(function: Model.FunctionModel, written: List<Compiler.Expression>): List<Compiler.Value>? {
     fallback written.count == 1
     var only = written[0]
-    if only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        return spread_of(function, only)
-    }
-    return null
+    fallback only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return spread_of(function, only)
 }
 
 func spread_of(
@@ -48,16 +46,14 @@ func spread_of(
     spreading: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): List<Compiler.Value>? {
     var callee = spreading.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return spread_by(function, callee.name, spreading.arguments)
-    }
-    return null
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return spread_by(function, callee.name, spreading.arguments)
 }
 
 func spread_by(function: Model.FunctionModel, name: String, written: List<Compiler.Expression>): List<Compiler.Value>? {
     var templates = Templates(context, values)
     var owner = context.current_class
-    fallback not owner.function_named(name)
+    fallback owner.function_named(name) == null
     var index = 0
     while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
@@ -84,7 +80,7 @@ func spread_over(
     values.spread_into = function
     var plural_name = "{template.name}s"
     var member_owner = values.owner_of_a_template(template, owner, plural_name)
-    if not member_owner or member_owner.kind != 'parameters' {
+    if member_owner == null or member_owner.kind != 'parameters' {
         values.spread_into = outer_spread
         return null
     }
@@ -112,10 +108,8 @@ func is_copied_for_its_answer(given: Model.Type, parameter: Model.ParameterModel
     fallback typed_names.contains(parameter.name)
     var typed = TypedCopies(context, values)
     var copied = typed.copied_function_type(given, parameter.parameter_type)
-    if copied {
-        return true
-    }
-    return false
+    fallback copied
+    return true
 }
 
 # ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
@@ -129,7 +123,7 @@ func fitted_plainly(
     }
     var casts = HighIntermediaryRepresentation.Desugaring.ArgumentCasts()
     var plain = casts.plain_argument(argument, given, parameter.parameter_type, context, values)
-    if not plain {
+    if plain == null {
         var kept = fitted_or_kept(given, parameter)
         var converted = casts.converted_argument(argument, given, kept)
         if argument and converted {

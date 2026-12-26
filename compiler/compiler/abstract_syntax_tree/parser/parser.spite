@@ -68,9 +68,8 @@ func name_the_constructor(file: AbstractSyntaxTree.Shapes.SourceFile, written: C
     fallback written.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     fallback names.has_two_capitals_in_a_row(written.name)
     var class_name = file.class_name
-    if names.with_capitals_as_words(written.name) == class_name {
-        written.name = class_name
-    }
+    fallback names.with_capitals_as_words(written.name) == class_name
+    written.name = class_name
 }
 
 # ../../../../documentation/style.md#comments-are-links
@@ -402,11 +401,9 @@ func generic_text_of_a_member(): String {
         written = "{written}{token.text}"
         if token.kind == 'comma' {
             written = "{written} "
-        }
-        if token.kind == 'less' {
+        } else if token.kind == 'less' {
             depth = depth + 1
-        }
-        if token.kind == 'greater' {
+        } else if token.kind == 'greater' {
             depth = depth - 1
         }
         keep_going = depth > 0
@@ -497,7 +494,7 @@ func attribute_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDe
         declared = type_reference()
     }
     var value: Compiler.Expression? = null
-    if not declared or check('equals') {
+    if declared == null or check('equals') {
         value = attribute_value()
     }
     var written = AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration(name, declared, value)
@@ -509,7 +506,7 @@ func attribute_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDe
 # ../../../../documentation/classes_and_files.md#singletons
 func use_or_nothing(): Compiler.Declaration {
     var next = tokens[position + 1]
-    if not next or not use_line.is_opened_by(current, next) {
+    if next == null or not use_line.is_opened_by(current, next) {
         return not_a_declaration()
     }
     var written = attribute_declaration()
@@ -921,9 +918,8 @@ func crash_statement(line: Integer): Compiler.WrittenStatement {
 func crash_condition(): Compiler.Expression {
     if at_end_of_statement {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
-    } else {
-        return expression()
     }
+    return expression()
 }
 
 func load_statement(): Compiler.WrittenStatement {
@@ -1498,12 +1494,10 @@ func quiet_generic_argument(): AbstractSyntaxTree.Shapes.Types.GenericArgument? 
         return AbstractSyntaxTree.Shapes.Types.GenericArgument(false, token.text)
     }
     var quiet = quiet_type()
-    if quiet {
-        var argument = AbstractSyntaxTree.Shapes.Types.GenericArgument(false, "")
-        argument.of_type(quiet)
-        return argument
-    }
-    return null
+    fallback quiet
+    var argument = AbstractSyntaxTree.Shapes.Types.GenericArgument(false, "")
+    argument.of_type(quiet)
+    return argument
 }
 
 func quiet_generic_arguments_into(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
@@ -1713,10 +1707,8 @@ func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): AbstractSyntaxTree.S
 func quiet_type(): AbstractSyntaxTree.Shapes.Types.NamedType? {
     var token = current
     var kind = token.kind
-    if kind == 'class_name' or kind == 'generic_name' or kind == 'name' {
-        return named_type_after()
-    }
-    return null
+    fallback kind == 'class_name' or kind == 'generic_name' or kind == 'name'
+    return named_type_after()
 }
 
 func named_type_after(): AbstractSyntaxTree.Shapes.Types.NamedType {
@@ -1784,7 +1776,7 @@ func read_a_generic_key(path: List<String>) {
         return
     }
     step()
-    crash path.remove_last().class == String
+    crash path.remove_last() != null
     path.append("generics[\"{key.text}\"]")
 }
 
@@ -1830,7 +1822,7 @@ func read_text_piece() {
 
 func read_escape_piece() {
     var pair = raw.slice(cursor, cursor + 2)
-    crash pair.class == String
+    crash pair != null
     literal = "{literal}{pair}"
     cursor = cursor + 2
 }
@@ -1838,7 +1830,7 @@ func read_escape_piece() {
 func read_hole_piece() {
     var end = end_of_hole
     var inner = raw.slice(cursor + 1, end)
-    crash inner.class == String
+    crash inner != null
     var hole = hole_between(inner)
     flush_literal()
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", hole)
@@ -1855,11 +1847,10 @@ func read_plain_piece() {
 }
 
 func flush_literal() {
-    if not literal.is_empty {
-        var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(literal, null)
-        pieces.append(piece)
-        literal = ""
-    }
+    fallback not literal.is_empty
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(literal, null)
+    pieces.append(piece)
+    literal = ""
 }
 
 func get_end_of_hole(): Integer {
@@ -1983,9 +1974,8 @@ func advance(): AbstractSyntaxTree.Tokens.Token {
 }
 
 func step() {
-    if not at_end {
-        position = position + 1
-    }
+    fallback not at_end
+    position = position + 1
 }
 
 func check(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {

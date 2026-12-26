@@ -37,17 +37,16 @@ func count_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = state.definitions[register]
-    crash count.class == Integer
+    crash count != null
     state.definitions[register] = count + 1
 }
 
 func note_a_constant(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
     var target = instruction.target
-    if state.definitions[target] == 1 and target >= state.function.parameter_count {
-        state.known[target] = true
-        state.values[target] = instruction.number
-    }
+    fallback state.definitions[target] == 1 and target >= state.function.parameter_count
+    state.known[target] = true
+    state.values[target] = instruction.number
 }
 
 func is_constant(register: Integer): Boolean {
@@ -57,7 +56,7 @@ func is_constant(register: Integer): Boolean {
 
 func constant_value(register: Integer): Long {
     var value = state.values[register]
-    crash value.class == Long
+    crash value != null
     return value
 }
 
@@ -85,20 +84,19 @@ func note_the_edges(from_block: Integer, last: Compiler.Instruction) {
     }
     fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
     note_an_edge(from_block, last.when_true)
-    if last.when_false != last.when_true {
-        note_an_edge(from_block, last.when_false)
-    }
+    fallback last.when_false != last.when_true
+    note_an_edge(from_block, last.when_false)
 }
 
 func note_an_edge(from_block: Integer, to_block: Integer) {
     var coming = state.predecessors[to_block]
-    crash coming.class == List<Integer>
+    crash coming != null
     coming.append(from_block)
 }
 
 func predecessors_of(block_index: Integer): List<Integer> {
     var coming = state.predecessors[block_index]
-    crash coming.class == List<Integer>
+    crash coming != null
     return coming
 }
 
@@ -108,14 +106,12 @@ func try_the_loop_at(block_index: Integer) {
     var last = block.instructions.last
     var first = block.instructions.first
     var paired = block.instructions.count == 2 and first and last
-    if paired and first.class == LowIntermediaryRepresentation.Instructions.Compare and last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var signed_below = first.comparison == 'less' and first.is_signed and first.left >= 0 and first.right >= 0
-        if signed_below and last.condition == first.target and state.definitions[first.target] == 1 {
-            state.header = block_index
-            state.counter = first.left
-            try_the_loop(first.right, last.when_true)
-        }
-    }
+    fallback paired and first.class == LowIntermediaryRepresentation.Instructions.Compare and last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var signed_below = first.comparison == 'less' and first.is_signed and first.left >= 0 and first.right >= 0
+    fallback signed_below and last.condition == first.target and state.definitions[first.target] == 1
+    state.header = block_index
+    state.counter = first.left
+    try_the_loop(first.right, last.when_true)
 }
 
 func try_the_loop(bound: Integer, start: Integer) {
@@ -131,9 +127,8 @@ func try_the_loop(bound: Integer, start: Integer) {
     } else {
         state.failed = true
     }
-    if not state.failed {
-        loop_placing.finish_the_loop()
-    }
+    fallback not state.failed
+    loop_placing.finish_the_loop()
 }
 
 func find_the_path(start: Integer) {
@@ -165,15 +160,14 @@ func find_the_path(start: Integer) {
             return
         }
         var block = state.function.blocks[current]
-        if not block.instructions.last {
+        if block.instructions.last == null {
             state.failed = true
             return
         }
         current = next_on_the_path(block.instructions.last)
     }
-    if state.path.is_empty {
-        state.failed = true
-    }
+    fallback state.path.is_empty
+    state.failed = true
 }
 
 func next_on_the_path(last: Compiler.Instruction): Integer {
@@ -198,10 +192,8 @@ func is_a_stop_block(block_index: Integer): Boolean {
     var block = state.function.blocks[block_index]
     crash block
     var coming = predecessors_of(block_index)
-    if block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not block.instructions.last.continues and coming.count == 1
-    }
-    return false
+    fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop
+    return not block.instructions.last.continues and coming.count == 1
 }
 
 func start_the_loop(bound: Integer) {

@@ -42,10 +42,8 @@ func waits_for(attribute: Model.AttributeModel): Boolean {
 }
 
 func is_a_null(value: Compiler.Expression): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return value.kind == 'keyword_null'
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.kind == 'keyword_null'
 }
 
 # ../../../documentation/repl.md#a-line-waits-for-what-it-reads
@@ -57,7 +55,7 @@ func read_from(key: String): List<String> {
     reach(key)
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next.class == String
+        crash next != null
         read_a_function(next)
     }
     return found
@@ -120,7 +118,7 @@ func read_an_if(branch: Statements.If) {
         look(current.condition)
         read_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_a_block(current.else_branch)
         }
     }

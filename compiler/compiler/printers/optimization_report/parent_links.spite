@@ -94,10 +94,9 @@ func note_a_parent(link: ParentLink) {
         parents_of[link.holder.key] = none_yet
     }
     var known = parents_of[link.holder.key]
-    crash known.class == List<String>
-    if not known.contains(link.parent.key) {
-        known.append(link.parent.key)
-    }
+    crash known != null
+    fallback not known.contains(link.parent.key)
+    known.append(link.parent.key)
 }
 
 func described(link: ParentLink): String {
@@ -165,7 +164,7 @@ func form_of(link: ParentLink): String {
 func longest_chain_from(key: String, chain: List<String>): List<String> {
     var longest = chain
     var above = parents_of[key]
-    if above.class == List<String> {
+    if above != null {
         var index = 0
         while index < above.count {
             var parent_key = above[index]

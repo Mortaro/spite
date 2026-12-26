@@ -158,7 +158,7 @@ func read_an_unconfined(function: Model.FunctionModel) {
     fallback not read_unconfined.contains(key) and not is_the_librarys_own(function)
     read_unconfined.append(key)
     var built = built_by_key[key]
-    if not built {
+    if built == null {
         read_a_supplied(function)
         return
     }
@@ -199,9 +199,8 @@ func read_a_supplied(function: Model.FunctionModel) {
         may_reach_anything = true
         return
     }
-    if not function.name.starts_with("_read") {
-        changed_places.append("{function.owner}.$items")
-    }
+    fallback not function.name.starts_with("_read")
+    changed_places.append("{function.owner}.$items")
 }
 
 func follow_an_unconfined_call(call: HighIntermediaryRepresentation.Values.Call) {
@@ -226,9 +225,8 @@ func read_an_unconfined_making(made: HighIntermediaryRepresentation.Values.MakeO
 
 # ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
 func judge_what_it_hands(arguments: List<Compiler.Value>) {
-    if not arguments.all(is_plain) {
-        may_reach_anything = true
-    }
+    fallback not arguments.all(is_plain)
+    may_reach_anything = true
 }
 
 func is_plain(handed: Compiler.Value): Boolean {
@@ -247,9 +245,8 @@ func is_plain(handed: Compiler.Value): Boolean {
 }
 
 func judge_what_it_hands_on(arguments: List<Compiler.Value>) {
-    if arguments.any(is_an_unnamed_function) {
-        may_reach_anything = true
-    }
+    fallback arguments.any(is_an_unnamed_function)
+    may_reach_anything = true
 }
 
 func is_an_unnamed_function(handed: Compiler.Value): Boolean {
@@ -298,7 +295,7 @@ func changes_from(function: Model.FunctionModel, asked: List<String>): Boolean {
     fallback function.owner == list_key and not asked.contains(key)
     asked.append(key)
     var built = built_by_key[key]
-    if not built {
+    if built == null {
         return not function.name.starts_with("_read")
     }
     var statements = walk.statements_in(built.body)

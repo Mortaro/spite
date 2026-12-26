@@ -1,6 +1,6 @@
 # ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
 
-var clock = Clock()
+uses clock = Clock()
 
 var no_model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_model)
@@ -20,9 +20,9 @@ func reflects_none_of(owner: Model.ClassModel): Boolean {
     while index < reflected.count {
         var known = reflected[index]
         var colon = known.index_of(":")
-        if colon.class == Integer {
+        if colon != null {
             var described = known.slice(colon + 1, known.length)
-            fallback described.class == String
+            fallback described != null
             fallback described != owner.key and not described.starts_with("{owner.key}.") and not described.starts_with("{owner.key}?")
         }
         index = index + 1
@@ -122,15 +122,15 @@ func keeps_the_counted_links(): Boolean {
 
 func is_answered_alike(key: String): Boolean {
     var dot = key.last_index_of(".")
-    fallback dot.class == Integer
+    fallback dot != null
     var owner_key = key.slice(0, dot)
     var name = key.slice(dot + 1, key.length)
-    fallback owner_key.class == String and name.class == String
+    fallback owner_key != null and name != null
     var owner = high.model.class_named(owner_key)
     fallback owner
     var attribute = owner.attribute_named(name)
     fallback attribute
     var running = running_answers[key]
-    fallback running.class == Boolean
+    fallback running != null
     return high.model.holds_no_count(attribute) == running
 }

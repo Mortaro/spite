@@ -105,10 +105,9 @@ func note_a_part(given: Compiler.Value?) {
     var value = flow.plain(given)
     var slot = flow.slot_read(value)
     fallback slot
-    if slot.is_no_longer_shown_by(value) {
-        slot.becomes_a_path = true
-        has_learned = true
-    }
+    fallback slot.is_no_longer_shown_by(value)
+    slot.becomes_a_path = true
+    has_learned = true
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -130,9 +129,8 @@ func judge_who_reaches_it(slot: TextSlot) {
     }
     fallback slot.kind == 'parameter'
     var origin = function.copy_origin
-    if flow.valued_functions.contains(origin) or member_names.contains(function.name) or not is_declared_as_a_text(slot) {
-        slot.is_unknown = true
-    }
+    fallback flow.valued_functions.contains(origin) or member_names.contains(function.name) or not is_declared_as_a_text(slot)
+    slot.is_unknown = true
 }
 
 # ../../../../documentation/classes_and_files.md
@@ -150,7 +148,7 @@ func is_the_librarys(function: Model.FunctionModel): Boolean {
 
 func is_declared_as_a_text(slot: TextSlot): Boolean {
     var declared = flow.declared_type_of(slot)
-    if not declared {
+    if declared == null {
         return slot.kind != 'parameter'
     }
     return flow.is_the_plain_text(declared)
@@ -278,7 +276,7 @@ func may_be_shown(slot: TextSlot): Boolean {
 }
 
 func is_shown_by_its_default(value: Compiler.Expression?): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and value.pieces.first
@@ -378,7 +376,7 @@ func check_a_site(site: HighIntermediaryRepresentation.Building.PathTextSite) {
         var folder = rule.first_value_of(site.value)
         fallback flow.is_a_folder_of_paths(folder) or is_a_text_to_declare(folder)
         var name = rule.name_joined(site)
-        fallback not name or flow.is_a_text_by_itself(name)
+        fallback name == null or flow.is_a_text_by_itself(name)
         var fixing = Fixes.AfterBuilding.PathText.Fix()
         var held = fixing.joined_local_of(context, site.written)
         var joined_answer = rule.check_a_join(context, flow, site, held)

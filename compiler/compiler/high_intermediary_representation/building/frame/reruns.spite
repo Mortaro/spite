@@ -58,7 +58,7 @@ func reason_for(
     var routes = Routes(program, reach, order, work, steps, high)
     var found = routes.to_a_block(block, first)
     var decided = decided_along(found, key, no_numbers)
-    if decided.class == String and not decided.is_empty {
+    if decided != null and not decided.is_empty {
         return shown_reason(decided)
     }
     return reason_of_the_loop(found, kept)
@@ -128,10 +128,10 @@ func decided_by_a_way(ways: List<Way>, found: List<Route>, holder: String): Stri
     while index < ways.count {
         var way = ways[index]
         var outside = decided_along(found, holder, way.settled)
-        if outside.class == String and not outside.is_empty {
+        if outside != null and not outside.is_empty {
             return outside
         }
-        if outside.class == String and not way.decided.is_empty {
+        if outside != null and not way.decided.is_empty {
             return way.decided
         }
         index = index + 1
@@ -143,7 +143,7 @@ func decided_by_a_way(ways: List<Way>, found: List<Route>, holder: String): Stri
 func ways_into(key: String, entered: List<String>): List<Way> {
     var ways = List<Way>()
     var high = bodies[key]
-    if not high or entered.contains(key) or not work.has_waiting_lines(key) {
+    if high == null or entered.contains(key) or not work.has_waiting_lines(key) {
         var direct = Way()
         ways.append(direct)
         return ways
@@ -175,12 +175,11 @@ func add_the_ways_through(route: Route, key: String, entered: List<String>, ways
         }
         index = index + 1
     }
-    if is_direct {
-        var way = Way()
-        way.decided = here
-        way.settled = route.settled
-        ways.append(way)
-    }
+    fallback is_direct
+    var way = Way()
+    way.decided = here
+    way.settled = route.settled
+    ways.append(way)
 }
 
 func add_the_deeper(deeper: List<Way>, route: Route, here: String, ways: List<Way>) {
@@ -214,7 +213,7 @@ func add_the_later_numbers(route: Route, below: Dictionary<String, Long>, known:
     while index < names.count {
         var name = names[index]
         var number = below[name]
-        crash number.class == Long
+        crash number != null
         known[name] = number
         index = index + 1
     }
@@ -227,7 +226,7 @@ func decided_along(routes: List<Route>, key: String, below: Dictionary<String, L
     while index < routes.count {
         var route = routes[index]
         var decided = decided_on(route, key, below)
-        if decided.class == String {
+        if decided != null {
             is_open = true
             if not decided.is_empty {
                 return decided
@@ -235,10 +234,8 @@ func decided_along(routes: List<Route>, key: String, below: Dictionary<String, L
         }
         index = index + 1
     }
-    if is_open {
-        return ""
-    }
-    return null
+    fallback is_open
+    return ""
 }
 
 func decided_on(route: Route, key: String, below: Dictionary<String, Long>): String? {
@@ -248,7 +245,7 @@ func decided_on(route: Route, key: String, below: Dictionary<String, Long>): Str
     if not route.is_in_the_loop {
         further = decided_above(key, known)
     }
-    fallback further.class == String
+    fallback further != null
     var here = changed_and_asked(route)
     if here.is_empty {
         return further
@@ -270,7 +267,7 @@ func decided_above(key: String, below: Dictionary<String, Long>): String? {
         var caller = callers[index]
         var found = routes_between(caller, key)
         var decided = decided_along(found, caller, below)
-        if decided.class == String {
+        if decided != null {
             opened_above[mark] = true
             if not decided.is_empty {
                 return decided
@@ -278,16 +275,14 @@ func decided_above(key: String, below: Dictionary<String, Long>): String? {
         }
         index = index + 1
     }
-    if opened_above[mark] == true {
-        return ""
-    }
-    return null
+    fallback opened_above[mark] == true
+    return ""
 }
 
 func routes_between(caller: String, callee: String): List<Route> {
     var edge = "{caller} {callee}"
     var known = routes_to_calls[edge]
-    if known.class == List<Route> {
+    if known != null {
         return known
     }
     var found = List<Route>()
@@ -343,7 +338,7 @@ func shown_change(name: String, asked: Accesses): String {
 func holds_an_object_of(name: String, wanted: String): Boolean {
     var parts = name.split(".")
     var attribute_name = parts.remove_last()
-    crash attribute_name.class == String
+    crash attribute_name != null
     var owner_key = parts.join(".")
     var owner = program.class_named(owner_key)
     fallback owner

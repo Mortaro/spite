@@ -146,7 +146,7 @@ func check_a_direct_call(
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var shown = shown_types[index]
-        crash shown.class == String
+        crash shown != null
         var plain = plain_name(shown)
         var name = argument_name_of(argument, plain, index)
         declared_arguments.append("DynamicLibrary.Argument(\"{name}\", {plain})")
@@ -175,7 +175,7 @@ func check_a_declaration_handed(
     named: AbstractSyntaxTree.Shapes.Expressions.IndexExpression?,
     handed: Compiler.Expression,
 ): Validators.Answer {
-    fallback not named
+    fallback named == null
     var printer = Printers.Spite.ExpressionPrinter(handed)
     var written = printer.text()
     return mistake(
@@ -280,7 +280,7 @@ func check_a_callback(
     while index < signature.parameters.count {
         var parameter = signature.parameters[index]
         var name = names[index]
-        crash name.class == String
+        crash name != null
         if not is_a_c_number(parameter) {
             var shown = context.shown(parameter)
             return a_callback_parameter(context, written, name, shown)
@@ -332,7 +332,7 @@ func check_a_written_place(
     context: HighIntermediaryRepresentation.Building.Context,
     place: String?,
 ): Validators.Answer {
-    if place.class != String {
+    if place == null {
         return an_unnamed_callback(context)
     }
     var is_known = place == "no_context" or place == "context_first" or place == "context_last"

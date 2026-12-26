@@ -41,7 +41,7 @@ func judge(built: HighIntermediaryRepresentation.HighFunction) {
     fallback nothing
     found = true
     var answer = answer_of(built.body)
-    built.shows_no_place = not answer or answer.class != HighIntermediaryRepresentation.Values.MakeObject
+    built.shows_no_place = answer == null or answer.class != HighIntermediaryRepresentation.Values.MakeObject
 }
 
 func does_nothing(function: Model.FunctionModel): Boolean {
@@ -53,14 +53,14 @@ func does_nothing(function: Model.FunctionModel): Boolean {
     var built = bodies[key]
     fallback built and built.is_from_the_source and can_be_left_out(function)
     fallback is_an_empty_block(built.body)
-    fallback not function.answer or answer_of(built.body)
+    fallback function.answer == null or answer_of(built.body)
     judged[key] = true
     return true
 }
 
 func can_be_left_out(function: Model.FunctionModel): Boolean {
     fallback not function.is_a_constructor and not kept_names.contains(function.name)
-    fallback not program.entry or program.entry.key != function.key
+    fallback program.entry == null or program.entry.key != function.key
     return function.has_a_body
 }
 
@@ -73,9 +73,9 @@ func is_an_empty_statement(statement: Compiler.Statement): Boolean {
         return is_an_empty_block(statement)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Return {
-        return not statement.value or is_a_plain_answer(statement.value)
+        return statement.value == null or is_a_plain_answer(statement.value)
     }
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
     var call = emptied_call(statement.value)
     fallback call
     return is_free(call.receiver) and call.arguments.all(is_free)
@@ -125,7 +125,7 @@ func is_a_constant(value: Compiler.Value): Boolean {
 }
 
 func is_free(value: Compiler.Value?): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
@@ -145,7 +145,7 @@ func is_free(value: Compiler.Value?): Boolean {
 
 func emptied_call(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    fallback not value.is_a_join and not value.literal_answer and does_nothing(value.function)
+    fallback not value.is_a_join and value.literal_answer == null and does_nothing(value.function)
     return value
 }
 
@@ -181,7 +181,7 @@ func leave_out_an_evaluation(
     kept: List<Compiler.Statement>,
 ) {
     var call = emptied_call(evaluated.value)
-    if evaluated.waited or not call {
+    if evaluated.waited or call == null {
         kept.append(evaluated)
         return
     }
@@ -210,7 +210,7 @@ func leave_out_in_an_if(branch: HighIntermediaryRepresentation.Statements.If, ke
         var current = link
         leave_out_in(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             leave_out_in(current.else_branch)
         }
     }
@@ -229,7 +229,7 @@ func leave_out_in_a_block(block: HighIntermediaryRepresentation.Statements.Block
 
 func answered(value: Compiler.Value?, line: Integer, kept: List<Compiler.Statement>): Compiler.Value? {
     var call = emptied_call(value)
-    if not call {
+    if call == null {
         return value
     }
     keep_the_work_of(call, line, kept)
@@ -271,11 +271,11 @@ func offer(function: Model.FunctionModel) {
 
 func rewritten(value: Compiler.Value): Compiler.Value {
     var call = emptied_call(value)
-    if not call or not is_free(call.receiver) or not call.arguments.all(is_free) {
+    if call == null or not is_free(call.receiver) or not call.arguments.all(is_free) {
         return value
     }
     var answer = answer_in_place_of(call)
-    if not answer or not is_a_number(answer) {
+    if answer == null or not is_a_number(answer) {
         return value
     }
     offer(call.function)

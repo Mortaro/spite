@@ -1,5 +1,5 @@
+uses environment = Environment()
 var library = Volume("standard_library")
-var environment = Environment()
 
 var systems = ["windows", "linux", "mac"]
 var written = ""
@@ -10,7 +10,7 @@ var missing = ""
 var system = "windows"
 
 # ../../../documentation/compiler.md#where-the-standard-library-comes-from
-func find(program_folder: String) {
+func find(program_folder: Path) {
     var target = environment.target_operating_system
     if systems.contains(target) {
         system = target
@@ -19,34 +19,32 @@ func find(program_folder: String) {
     if not given.is_empty {
         is_given = true
         written = given
-        folder = resolved(given, program_folder)
+        var given_path: Path? = given
+        fallback given_path
+        folder = resolved(given_path, program_folder)
     } else {
         folder = "{library.name}:/"
     }
     fallback not folder.is_empty
-    exists = holds_a_folder("{folder}/")
+    var folder_path: Path? = folder
+    var system_folder: Path? = system
+    crash folder_path and system_folder
+    exists = holds_a_folder(folder_path)
     fallback exists
-    if not holds_a_folder("{folder}/common") {
+    var common_path = folder_path.joined("common")
+    var system_path = folder_path.joined(system_folder)
+    if not holds_a_folder(common_path) {
         missing = "common"
-    } else if not holds_a_folder("{folder}/{system}") {
+    } else if not holds_a_folder(system_path) {
         missing = system
     }
 }
 
-func resolved(given: String, program_folder: String): String {
-    var written_path: Path? = given
-    fallback written_path
-    if written_path.is_rooted {
-        return written_path
-    }
-    var joined: Path? = "{program_folder}/{given}"
-    crash joined
-    return joined
+func resolved(given: Path, program_folder: Path): Path {
+    return program_folder.joined(given)
 }
 
-func holds_a_folder(path: String): Boolean {
-    var folder_path: Path? = path
-    fallback folder_path
-    var directory = Directory(folder_path)
+func holds_a_folder(path: Path): Boolean {
+    var directory = Directory(path)
     return directory.exists()
 }

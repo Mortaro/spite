@@ -126,11 +126,11 @@ type LowProof {
     proved: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
 }
 
+uses fixes = Fixes()
+uses gathering = Diagnostics.Gathering()
+uses cache = Cache()
+uses awaited = Diagnostics.Awaited()
 var build = Build()
-var fixes = Fixes()
-var gathering = Diagnostics.Gathering()
-var cache = Cache()
-var awaited = Diagnostics.Awaited()
 
 var progress = Diagnostics.Progress()
 
@@ -182,7 +182,8 @@ func Compiler() {
     starting.ask_for_the_checks()
     if is_the_first {
         var handed = CommandLine.CompileServer.Launch(command_line)
-        handed.started_id = restarts.run_the_compiles(command_line.program_folder, 0)
+        var program_path = command_line.program_path()
+        handed.started_id = restarts.run_the_compiles(program_path, 0)
         var compiled = Outputs(command_line)
         compiled.run_the_started_program(handed)
         return
@@ -201,7 +202,7 @@ func Compiler() {
     }
     var outputs = Outputs(command_line)
     var high = optimized(command_line, outputs)
-    if not high {
+    if high == null {
         outputs.let_go_of_the_sources()
         fixes.start_over()
         return
@@ -246,7 +247,8 @@ func reached(step: String) {
 
 # ../documentation/architecture.md#the-order
 func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRepresentation.HighProgram? {
-    gathering.start(command_line.program_folder)
+    var program_path = command_line.program_path()
+    gathering.start(program_path)
     reached("reading the program")
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()

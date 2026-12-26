@@ -18,15 +18,15 @@ func reads_a_getter(context: Context, written: Compiler.Expression?): Boolean {
 }
 
 func names_an_own_getter(context: Context, name: String): Boolean {
-    fallback context.scope.internal_name_of(name).class != String
+    fallback context.scope.internal_name_of(name) == null
     var owner = context.current_class
     var getter = owner.getter_of(name)
-    if not getter and answers_by_a_template(context, owner, name) {
+    if getter == null and answers_by_a_template(context, owner, name) {
         return true
     }
     fallback getter
     var attribute = owner.attribute_named(name)
-    if not attribute {
+    if attribute == null {
         return true
     }
     var accessors = Accessors()
@@ -43,13 +43,13 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
     fallback context.has_a_class(target_type)
     var owner = context.class_of(target_type)
     var getter = owner.getter_of(member.name)
-    if not getter and answers_by_a_template(context, owner, member.name) {
+    if getter == null and answers_by_a_template(context, owner, member.name) {
         return true
     }
     fallback getter
     var is_outside = owner.key != context.current_class.key
     var attribute = owner.attribute_named(member.name)
-    if is_outside or not attribute {
+    if is_outside or attribute == null {
         return true
     }
     var accessors = Accessors()
@@ -140,7 +140,7 @@ func attribute_type_of(context: Context, member: AbstractSyntaxTree.Shapes.Expre
 
 func named_type_of(context: Context, name: String): Model.Type? {
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name.class == String {
+    if internal_name != null {
         return context.scope.type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)

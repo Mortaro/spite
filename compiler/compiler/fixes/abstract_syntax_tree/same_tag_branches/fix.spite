@@ -74,8 +74,7 @@ func fix_among_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element?) 
         var child = element.children[index]
         if child.kind == 'element' {
             fix_among_the_children(child.element)
-        }
-        if child.kind == 'statement' and child.statement {
+        } else if child.kind == 'statement' and child.statement {
             var made = one_tag_for(child.statement)
             if made {
                 var placed = AbstractSyntaxTree.Shapes.Markup.Child('element')
@@ -117,7 +116,7 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
         var prop = rule.differing[index]
         var name = rule.names[index]
         var type_text = rule.type_texts[index]
-        crash name.class == String and type_text.class == String
+        crash name != null and type_text != null
         add_the_getter(prop, name, type_text, statement.line)
         var written = kept.markup.written_attributes.find_by_name(prop)
         crash written
@@ -211,7 +210,7 @@ func add_the_cases_beside_the_rest(
     while index < names.count {
         var name = names[index]
         var value = values[index]
-        crash value.class == String
+        crash value != null
         if value != rest {
             kept_names.append(name)
             kept_values.append(value)
@@ -221,7 +220,7 @@ func add_the_cases_beside_the_rest(
     if kept_names.count == 1 {
         var only_name = kept_names[0]
         var only_value = kept_values[0]
-        crash only_value.class == String
+        crash only_value != null
         var compared = compared_text(shown_subject, only_name)
         lines.append("    if {compared} \{")
         lines.append("        return {only_value}")
@@ -241,12 +240,12 @@ func add_the_exception(
 ) {
     var name = names[exception]
     var value = values[exception]
-    crash name.class == String and value.class == String
+    crash name != null and value != null
     var shared = values[0]
     if exception == 0 {
         shared = values[1]
     }
-    crash shared.class == String
+    crash shared != null
     var compared = compared_text(shown_subject, name)
     lines.append("    if {compared} \{")
     lines.append("        return {value}")
@@ -260,7 +259,7 @@ func add_a_switch(lines: List<String>, shown_subject: String, names: List<String
     while index < names.count {
         var name = names[index]
         var value = values[index]
-        crash value.class == String
+        crash value != null
         lines.append("        {name}: return {value}")
         index = index + 1
     }
@@ -308,7 +307,7 @@ func times_of(values: List<String>, value: String): Integer {
 
 func compared_text(shown_subject: String, name: String): String {
     var first = name.slice(0, 1)
-    if first.class == String and first != first.lower_case {
+    if first != null and first != first.lower_case {
         return "{shown_subject}.class == {name}"
     }
     return "{shown_subject} == {name}"
@@ -341,7 +340,7 @@ func expression_text(expression: Compiler.Expression): String {
 
 func value_text(element: AbstractSyntaxTree.Shapes.Markup.Element, prop: String): String {
     var written = rule.value_of(element, prop)
-    if not written {
+    if written == null {
         return "true"
     }
     return expression_text(written)

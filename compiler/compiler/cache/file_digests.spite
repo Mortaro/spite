@@ -1,7 +1,7 @@
 # ../../documentation/cache.md#where-it-lives
 
-var hashing = Cryptography.Sha256()
-var machine = Mapping.MachineSeal()
+uses hashing = Cryptography.Sha256()
+uses machine = Mapping.MachineSeal()
 
 var kept = Dictionary<String, String>()
 var seen = Dictionary<String, String>()
@@ -14,24 +14,24 @@ var _digits = "0123456789abcdef"
 var _seal_mark = "sealed\t"
 
 # ../../documentation/cache.md#where-it-lives
-func read_from(program_folder: String) {
+func read_from(program_folder: Path) {
     kept = Dictionary<String, String>()
     var file_path: Path? = "{program_folder}/.spite/{_file_name}"
     fallback file_path
     var file = File(file_path)
     fallback file.exists()
     var whole = file.read_as_string()
-    fallback whole.class == String
+    fallback whole != null
     var at = whole.last_index_of(_seal_mark)
-    fallback at.class == Integer
+    fallback at != null
     var text = whole.slice(0, at)
-    crash text.class == String
+    crash text != null
     var length_of_whole = whole.length
     var start_of_seal = at + _seal_mark.length
     var given = whole.slice(start_of_seal, length_of_whole)
-    crash given.class == String
+    crash given != null
     var wanted = machine.seal_of(_file_name, text)
-    fallback wanted.class == String and given.trimmed == wanted
+    fallback wanted != null and given.trimmed == wanted
     var lines = text.split("\n")
     var read = Dictionary<String, String>()
     var index = 0
@@ -47,7 +47,7 @@ func read_from(program_folder: String) {
             fallback is_a_digest(digest)
             var length: Integer? = length_text
             var fast: Long? = fast_text
-            fallback length.class == Integer and fast.class == Long
+            fallback length != null and fast != null
             read[path] = "{length}\t{fast}\t{digest}"
         }
         index = index + 1
@@ -60,7 +60,7 @@ func is_a_digest(text: String): Boolean {
     var index = 0
     while index < text.length {
         var digit = text.slice(index, index + 1)
-        fallback digit.class == String and _digits.contains(digit)
+        fallback digit != null and _digits.contains(digit)
         index = index + 1
     }
     return true
@@ -72,15 +72,15 @@ func digest_of(path: String, text: String): String {
     var fast = fast_hash_of(text)
     var mark = "{length}\t{fast}\t"
     var known = seen[path]
-    if known.class != String {
+    if known == null {
         known = kept[path]
     }
-    if known.class == String and known.starts_with(mark) {
+    if known != null and known.starts_with(mark) {
         seen[path] = known
         var start = mark.length
         var end = known.length
         var stored = known.slice(start, end)
-        crash stored.class == String
+        crash stored != null
         return stored
     }
     var bytes: Buffer = text
@@ -106,7 +106,7 @@ func fast_hash_of(text: String): Long {
 }
 
 # ../../documentation/cache.md#where-it-lives
-func write_into(program_folder: String) {
+func write_into(program_folder: Path) {
     fallback not seen.is_empty
     var lines = List<String>()
     var paths = seen.keys()
@@ -114,12 +114,12 @@ func write_into(program_folder: String) {
     while index < paths.count {
         var path = paths[index]
         var marked = seen[path]
-        crash marked.class == String
+        crash marked != null
         var parts = marked.split("\t")
         var length = parts[0]
         var fast = parts[1]
         var digest = parts[2]
-        crash length.class == String and fast.class == String and digest.class == String
+        crash length != null and fast != null and digest != null
         lines.append("{digest}\t{length}\t{fast}\t{path}\n")
         index = index + 1
     }
@@ -127,9 +127,10 @@ func write_into(program_folder: String) {
     var seal = machine.seal_of(_file_name, text)
     fallback seal
     var folders = Folders()
-    fallback folders.holds("{program_folder}/.spite")
     var written_path: Path? = "{program_folder}/.spite/{_file_name}"
     fallback written_path
+    var holder = written_path.parent()
+    fallback folders.holds(holder)
     var written = Mapping.WrittenFile(written_path)
     var bytes: Buffer = "{text}{_seal_mark}{seal}\n"
     fallback written.write(bytes)

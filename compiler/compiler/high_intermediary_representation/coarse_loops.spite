@@ -53,37 +53,29 @@ func singleton_held_while_alone(loop: Statements.While): String {
 
 func is_counted(loop: Statements.While): Boolean {
     var condition = loop.condition
-    if condition.class == Values.MachineOperation {
-        return counts_up(condition, loop.body)
-    }
-    return false
+    fallback condition.class == Values.MachineOperation
+    return counts_up(condition, loop.body)
 }
 
 func counts_up(condition: Values.MachineOperation, body: Statements.Block): Boolean {
     fallback condition.operator == 'less' or condition.operator == 'less_or_equal'
     var left = condition.left
-    if left.class == Values.LocalRead {
-        counter = left.name
-        return steps_last(body)
-    }
-    return false
+    fallback left.class == Values.LocalRead
+    counter = left.name
+    return steps_last(body)
 }
 
 func steps_last(body: Statements.Block): Boolean {
     var last = body.statements.last
-    if last.class == Statements.Assign {
-        return is_a_step(last)
-    }
-    return false
+    fallback last.class == Statements.Assign
+    return is_a_step(last)
 }
 
 func is_a_step(assign: Statements.Assign): Boolean {
     var value = assign.value
     fallback assign.name == counter
-    if value.class == Values.MachineOperation {
-        return adds_to_the_counter(value)
-    }
-    return false
+    fallback value.class == Values.MachineOperation
+    return adds_to_the_counter(value)
 }
 
 func adds_to_the_counter(operation: Values.MachineOperation): Boolean {
@@ -94,10 +86,8 @@ func adds_to_the_counter(operation: Values.MachineOperation): Boolean {
     if left.class == Values.LocalRead {
         reads_the_counter = left.name == counter
     }
-    if right.class == Values.WholeNumber {
-        return reads_the_counter and right.number > 0
-    }
-    return false
+    fallback right.class == Values.WholeNumber
+    return reads_the_counter and right.number > 0
 }
 
 func rule_out() {
@@ -158,7 +148,7 @@ func read_an_if(branch: Statements.If) {
         read_a_value(current.condition)
         read_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_a_block(current.else_branch)
         }
     }
@@ -183,7 +173,7 @@ func is_a_plain_object(of_type: Model.Type): Boolean {
     fallback class_model
     fallback not class_model.is_singleton
     var dropping = class_model.function_named(language_names.drop_name)
-    fallback not dropping
+    fallback dropping == null
     var index = 0
     while index < class_model.declared_attributes.count {
         var attribute = class_model.declared_attributes[index]
@@ -274,13 +264,12 @@ func read_a_conversion(conversion: Values.Conversion) {
 func read_a_making(made: Values.MakeObject) {
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
-    if not made_model {
+    if made_model == null {
         rule_out()
         return
     }
-    if not made_model.is_singleton or not made.arguments.is_empty {
-        rule_out()
-    }
+    fallback not made_model.is_singleton or not made.arguments.is_empty
+    rule_out()
 }
 
 func is_a_plain_helper(call: Values.Call, owner_model: Model.ClassModel, answers_plainly: Boolean): Boolean {
@@ -296,7 +285,7 @@ func read_a_call(call: Values.Call) {
     var key = call.function.key
     var owner_key = call.function.owner
     var owner_model = model.class_named(owner_key)
-    if not owner_model {
+    if owner_model == null {
         rule_out()
         return
     }
@@ -381,7 +370,6 @@ func gather_the_state(class_key: String, class_keys: List<String>, names: List<S
 }
 
 func gather_a_type(of_type: Model.Type, class_keys: List<String>, names: List<String>) {
-    if of_type.kind == 'object' {
-        gather_the_state(of_type.name, class_keys, names)
-    }
+    fallback of_type.kind == 'object'
+    gather_the_state(of_type.name, class_keys, names)
 }

@@ -22,7 +22,7 @@ func proven(): String {
     find_the_restored()
     var no_one = List<String>()
     var pass_key = group.keys[0]
-    crash pass_key.class == String
+    crash pass_key != null
     entries[pass_key] = no_one
     group.called_from_outside.each(enter_with_nothing)
     is_settled = false
@@ -40,7 +40,7 @@ func proven(): String {
         var name = candidates[index]
         if group.touched_outside.contains(name) {
             var outside = group.touched_from[name]
-            crash outside.class == String
+            crash outside != null
             return "`{name}` is written by a pass and read outside the passes, in `{outside}`"
         }
         if not restored.contains(name) {
@@ -115,8 +115,7 @@ func blocks_in(
         if statement.class == HighIntermediaryRepresentation.Statements.If {
             found.append(statement.then_branch)
             add_a_present_block(found, statement.else_branch)
-        }
-        if statement.class == HighIntermediaryRepresentation.Statements.While {
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             found.append(statement.body)
         }
         index = index + 1
@@ -233,7 +232,7 @@ func ends_here(statement: Compiler.Statement): Boolean {
 
 func walk_a_function(key: String) {
     var entered = entries[key]
-    fallback entered.class == List<String>
+    fallback entered != null
     current_key = key
     var built = group.bodies[key]
     crash built
@@ -244,7 +243,7 @@ func walk_a_function(key: String) {
 func check_a_function(key: String) {
     fallback reason.is_empty
     var entered = entries[key]
-    fallback entered.class == List<String>
+    fallback entered != null
     current_key = key
     var built = group.bodies[key]
     crash built
@@ -282,9 +281,8 @@ func walk_a_statement(statement: Compiler.Statement, defined: List<String>, is_c
     }
     ended = ends_here(statement)
     var name = written_own_attribute(statement)
-    if candidates.contains(name) and not defined.contains(name) {
-        defined.append(name)
-    }
+    fallback candidates.contains(name) and not defined.contains(name)
+    defined.append(name)
 }
 
 func walk_branches(branch: HighIntermediaryRepresentation.Statements.If, defined: List<String>, is_checked: Boolean) {
@@ -387,7 +385,7 @@ func enter_a_callee(value: Compiler.Value, defined: List<String>) {
     var key = group.own_function_reached(value)
     fallback not key.is_empty
     var entered = entries[key]
-    if entered.class != List<String> {
+    if entered == null {
         var first = defined.copy()
         entries[key] = first
         is_settled = false

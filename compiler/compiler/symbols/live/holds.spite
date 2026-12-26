@@ -59,9 +59,8 @@ func hold(
     add_the_stop(reader, generated, piece, lines)
     add_the_hearing(piece, lines)
     start_and_stop(reader, generated, piece)
-    if falls_back {
-        run_on_every_write(reader, generated, piece, lines)
-    }
+    fallback falls_back
+    run_on_every_write(reader, generated, piece, lines)
 }
 
 # ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
@@ -81,7 +80,7 @@ func run_on_every_write(
     while index < reader.live_attributes.count {
         var name = reader.live_attributes[index]
         var written = reader.live_attribute_types[index]
-        crash written.class == String
+        crash written != null
         var setter = generated.setter_of(name)
         if not watches.call_at_the_end(reader, generated, setter, call) {
             lines.append("")
@@ -99,7 +98,7 @@ func local_of(root: String): String {
     fallback root.starts_with("%")
     var length = root.length
     var text = root.slice(1, length)
-    crash text.class == String
+    crash text != null
     return first_step_of(text)
 }
 
@@ -117,12 +116,12 @@ func hold_a_local(
         return hold_a_given(reader, generated, piece, local, roots, members, lines)
     }
     var colon = local.index_of(":")
-    crash colon.class == Integer
+    crash colon != null
     var length = local.length
     var function_name = local.slice(0, colon)
     var name = local.slice(colon + 1, length)
-    crash function_name.class == String
-    crash name.class == String
+    crash function_name != null
+    crash name != null
     if name.starts_with("(") {
         return hold_an_item(reader, generated, piece, function_name, name, roots, members, lines)
     }
@@ -173,7 +172,7 @@ func hold_an_item(
 ): Boolean {
     var length = name.length
     var text = name.slice(1, length - 1)
-    crash text.class == String
+    crash text != null
     var class_name = reader.class_name
     var places = [function_name]
     if function_name.is_empty {
@@ -269,8 +268,8 @@ func hold_a_given(
         var place = given_places[index]
         var written = given_types[index]
         var where = given_files[index]
-        crash place.class == String
-        crash written.class == String
+        crash place != null
+        crash written != null
         crash where
         if local == "={index}" {
             var holder = hold_a_path(reader, piece, "%{local}", shown, written, where, roots, members, lines)
@@ -326,10 +325,8 @@ func function_named(
 }
 
 func is_a_parameter(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
-    if function.parameters.find_by_name(name) {
-        return true
-    }
-    return false
+    fallback function.parameters.find_by_name(name)
+    return true
 }
 
 # ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
@@ -351,7 +348,7 @@ func hold_a_path(
         var below = members_below(root, roots)
         fallback not asked.is_empty or not below.is_empty
     }
-    if written.is_empty or not where {
+    if written.is_empty or where == null {
         tell(reader, shown, "")
         return ""
     }
@@ -367,7 +364,7 @@ func hold_a_path(
     }
     var is_a_type = types.is_a_type(written, where)
     var tree = watches.class_tree_of(written, where)
-    if not is_a_type and not tree {
+    if not is_a_type and tree == null {
         tell(reader, shown, written)
         return ""
     }
@@ -425,9 +422,8 @@ func open_a_holder(piece: String, number: Integer, qualified: String, held_test:
 # ../../../../documentation/markup.md#one-change-runs-a-piece-once
 func note_the_overlap(written: String, where: AbstractSyntaxTree.Shapes.SourceFile) {
     var paths = watches.paths_of(written, where)
-    if paths.any(chain_paths.contains) {
-        renews_every_one = true
-    }
+    fallback paths.any(chain_paths.contains)
+    renews_every_one = true
 }
 
 func next_holder(): Integer {
@@ -439,9 +435,8 @@ func next_holder(): Integer {
 # ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func tell(reader: AbstractSyntaxTree.Shapes.SourceFile, shown: String, written: String) {
     watches.tell(reader, shown, written)
-    if followed_functions.is_empty {
-        falls_back = true
-    }
+    fallback followed_functions.is_empty
+    falls_back = true
 }
 
 # ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
@@ -618,7 +613,7 @@ func add_what_it_reads(read: Reads, root: String, roots: List<String>, members: 
     while index < read.roots.count {
         var below = read.roots[index]
         var member = read.members[index]
-        crash member.class == String
+        crash member != null
         var whole = root
         if not below.is_empty {
             whole = "{root}.{below}"
@@ -888,9 +883,8 @@ func add_each(read: List<String>, root: String, roots: List<String>, members: Li
 }
 
 func add_heard(name: String) {
-    if not heard_here.contains(name) {
-        heard_here.append(name)
-    }
+    fallback not heard_here.contains(name)
+    heard_here.append(name)
 }
 
 # ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
@@ -899,7 +893,7 @@ func next_member(root: String, other: String): String {
     var start = root.length + 1
     var length = other.length
     var rest = other.slice(start, length)
-    crash rest.class == String
+    crash rest != null
     return first_step_of(rest)
 }
 
@@ -1068,9 +1062,8 @@ func type_a_name(
     }
     found_type = watches.attribute_type(reader, name)
     found_in = reader
-    if found_type.is_empty {
-        type_a_getter(reader, name)
-    }
+    fallback found_type.is_empty
+    type_a_getter(reader, name)
 }
 
 func type_a_getter(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
@@ -1199,16 +1192,15 @@ func type_a_member(name: String) {
         return
     }
     var tree = watches.class_tree_of(outer, where)
-    if not tree {
+    if tree == null {
         found_type = Operations(watches).answer_of(outer, where, name)
         found_in = where
         return
     }
     found_type = watches.attribute_type(tree, name)
     found_in = tree
-    if found_type.is_empty {
-        type_a_getter(tree, name)
-    }
+    fallback found_type.is_empty
+    type_a_getter(tree, name)
 }
 
 func type_an_entry() {
@@ -1222,7 +1214,7 @@ func type_an_entry() {
     var pair = watches.item_of(outer, "Dictionary<")
     fallback not pair.is_empty
     var parts = pair.split(", ")
-    crash parts.last.class == String
+    crash parts.last != null
     found_type = watches.maybe(parts.last)
 }
 
@@ -1348,11 +1340,9 @@ func hold_inside(
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         hold_after(generated, statement.then_branch, name, call)
         hold_after(generated, statement.else_branch, name, call)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
         hold_after(generated, statement.body, name, call)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
         hold_after(generated, statement, name, call)
     }
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
@@ -1432,7 +1422,7 @@ func count_around(
     var index = starting.count - 1
     while index >= 0 {
         var text = starting[index]
-        crash text.class == String
+        crash text != null
         var started = statement_of(generated, text, function.line)
         body.statements.insert(place, started)
         index = index - 1

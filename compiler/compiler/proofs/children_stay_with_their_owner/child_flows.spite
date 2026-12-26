@@ -93,7 +93,7 @@ func note_the_back_place(found: HighIntermediaryRepresentation.HighFunction) {
     var rest = found.rest_after_the_defaults()
     collect_the_back_stores(rest)
     var name = back_stores.first
-    fallback name.class == String and not name.is_empty
+    fallback name != null and not name.is_empty
     var index = 0
     while index < back_stores.count {
         fallback back_stores[index] == name
@@ -132,7 +132,7 @@ func collect_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         collect_the_back_stores(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             collect_the_back_stores(current.else_branch)
         }
     }
@@ -239,7 +239,7 @@ func note_the_writes_in_branches(branch: HighIntermediaryRepresentation.Statemen
         var current = link
         note_the_writes_in(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             note_the_writes_in(current.else_branch)
         }
     }
@@ -248,7 +248,7 @@ func note_the_writes_in_branches(branch: HighIntermediaryRepresentation.Statemen
 func note_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
     var known = declared[declaration.name]
     var count = 1
-    if known.class == Integer {
+    if known != null {
         count = known + 1
     }
     declared[declaration.name] = count
@@ -323,7 +323,7 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         read(current.decided_condition)
         read_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_block(current.else_branch)
         } else if not holds {
             link = null
@@ -369,18 +369,16 @@ func judge_a_back_store(object: Compiler.Value, value: Compiler.Value) {
     if not is_on_itself {
         refuse()
     }
-    if not is_a_default and not is_set_by_its_constructor {
-        refuse()
-    }
+    fallback not is_a_default and not is_set_by_its_constructor
+    refuse()
 }
 
 func read_an_own_list_store(object: Compiler.Value, value: Compiler.Value) {
     var is_on_itself = object.class == HighIntermediaryRepresentation.Values.ThisRead
     var is_fresh = value.class == HighIntermediaryRepresentation.Values.MakeObject and value.arguments.is_empty
     var is_kept = is_on_itself and is_fresh and function.owner == owner_key and not is_a_drop
-    if not is_kept {
-        refuse()
-    }
+    fallback not is_kept
+    refuse()
 }
 
 func read_a_holder(object: Compiler.Value) {
@@ -469,9 +467,8 @@ func read_both_left_alone(left: Compiler.Value?, right: Compiler.Value?) {
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func read_this() {
-    if is_a_drop {
-        refuse()
-    }
+    fallback is_a_drop
+    refuse()
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
@@ -607,7 +604,7 @@ func read_a_list_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     var is_an_answer = item_answers.contains(name) or plain_list_calls.contains(name)
     var is_known = is_an_answer or searches.contains(name) or walks.contains(name)
-    if not is_known or not call.receiver {
+    if not is_known or call.receiver == null {
         refuse()
         return
     }
@@ -626,9 +623,8 @@ func read_a_list_call(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 func judge_a_walking_function(argument: Compiler.Value) {
-    if not is_a_walking_function(argument) {
-        refuse()
-    }
+    fallback not is_a_walking_function(argument)
+    refuse()
 }
 
 func is_a_walking_function(argument: Compiler.Value): Boolean {
@@ -642,7 +638,7 @@ func is_a_walking_function(argument: Compiler.Value): Boolean {
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func read_an_append(call: HighIntermediaryRepresentation.Values.Call) {
     var item = call.arguments.first
-    if not call.receiver or not item or call.arguments.count != 1 {
+    if call.receiver == null or item == null or call.arguments.count != 1 {
         refuse()
         return
     }
@@ -683,24 +679,23 @@ func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 
 func judge_a_made_child(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var is_made_by_its_owner = function.owner == owner_key and not is_a_drop
-    if not made.constructor or not is_made_by_its_owner {
+    if made.constructor == null or not is_made_by_its_owner {
         refuse()
         return
     }
     var key = made.constructor.key
     var place = constructor_places[key]
-    if place.class != Integer {
+    if place == null {
         refuse()
         return
     }
     var handed = made.arguments[place]
-    if not handed {
+    if handed == null {
         refuse()
         return
     }
-    if handed.class != HighIntermediaryRepresentation.Values.ThisRead {
-        refuse()
-    }
+    fallback handed.class != HighIntermediaryRepresentation.Values.ThisRead
+    refuse()
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count

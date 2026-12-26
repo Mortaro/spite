@@ -34,11 +34,9 @@ func answer_of(call: HighIntermediaryRepresentation.Values.Call): Lowered? {
 }
 
 func inner_list_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        fallback lowering.state.layout.holds_items_inside(value.attribute)
-        return value
-    }
-    return null
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback lowering.state.layout.holds_items_inside(value.attribute)
+    return value
 }
 
 func count_of(list: HighIntermediaryRepresentation.Values.AttributeRead): Integer {
@@ -46,10 +44,8 @@ func count_of(list: HighIntermediaryRepresentation.Values.AttributeRead): Intege
 }
 
 func is_a_known_item(list: HighIntermediaryRepresentation.Values.AttributeRead, position: Compiler.Value?): Boolean {
-    if position.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return position.number >= 0 and position.number < count_of(list)
-    }
-    return false
+    fallback position.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return position.number >= 0 and position.number < count_of(list)
 }
 
 func known_answer(list: HighIntermediaryRepresentation.Values.AttributeRead, answer: Integer): Lowered {
@@ -64,13 +60,11 @@ func known_answer(list: HighIntermediaryRepresentation.Values.AttributeRead, ans
 # ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
 func proven_item(conversion: HighIntermediaryRepresentation.Values.Conversion): Lowered? {
     var call = conversion.converted
-    if call.class == HighIntermediaryRepresentation.Values.Call {
-        fallback call.function.name == language_names.get_at_name
-        var list = inner_list_of(call.receiver)
-        fallback list
-        return read_the_item(list, call, conversion.shown)
-    }
-    return null
+    fallback call.class == HighIntermediaryRepresentation.Values.Call
+    fallback call.function.name == language_names.get_at_name
+    var list = inner_list_of(call.receiver)
+    fallback list
+    return read_the_item(list, call, conversion.shown)
 }
 
 func read_the_item(
@@ -96,13 +90,11 @@ func read_the_item(
 
 # ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
 func presence_of(tested: Compiler.Value?): Lowered? {
-    if tested.class == HighIntermediaryRepresentation.Values.Call {
-        fallback tested.function.name == language_names.get_at_name
-        var list = inner_list_of(tested.receiver)
-        fallback list
-        return presence_of_an_item(list, tested)
-    }
-    return null
+    fallback tested.class == HighIntermediaryRepresentation.Values.Call
+    fallback tested.function.name == language_names.get_at_name
+    var list = inner_list_of(tested.receiver)
+    fallback list
+    return presence_of_an_item(list, tested)
 }
 
 func presence_of_an_item(
@@ -197,7 +189,7 @@ func place_of(list: HighIntermediaryRepresentation.Values.AttributeRead, positio
     var start = lowering.state.layout.offset_of(list.attribute)
     if position.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var index: Integer? = position.number
-        crash index.class == Integer
+        crash index != null
         var element = element_of(list)
         return start + index * meanings.item_size_of(element)
     }

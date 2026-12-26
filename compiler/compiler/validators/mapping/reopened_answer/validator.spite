@@ -1,4 +1,4 @@
-var standard_library = Mapping.StandardLibrary()
+uses standard_library = Mapping.StandardLibrary()
 
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -31,8 +31,8 @@ func answers_alike(
     replaced: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     replacing: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
 ): Boolean {
-    if not replaced.result or not replacing.result {
-        return not replaced.result and not replacing.result
+    if replaced.result == null or replacing.result == null {
+        return replaced.result == null and replacing.result == null
     }
     var first_printer = Printers.Spite.TypePrinter(replaced.result)
     var second_printer = Printers.Spite.TypePrinter(replacing.result)
@@ -49,13 +49,13 @@ func answers_alike(
 }
 
 func answer_shown(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
-    if not function.result {
+    if function.result == null {
         return "nothing"
     }
     var printer = Printers.Spite.TypePrinter(function.result)
     var shown = printer.text()
     var first = shown.slice(0, 1)
-    crash first.class == String
+    crash first != null
     var vowels = ["A", "E", "I", "O", "U"]
     if vowels.contains(first) {
         return "an {shown}"

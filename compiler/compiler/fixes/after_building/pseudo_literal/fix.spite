@@ -1,5 +1,5 @@
-var writer = Fixes()
-var replacements = Printers.Spite.Replacements()
+uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
 
 var code = Printers.Spite.WrittenCode()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
@@ -11,7 +11,7 @@ func fixed_a_local(
     context: HighIntermediaryRepresentation.Building.Context,
     statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ) {
-    fallback not statement.declared_type
+    fallback statement.declared_type == null
     var literal = literal_made_by(context.resolver.state, context.current_class, statement.line, statement.value)
     fallback literal
     var tree = sites.tree_of(context)
@@ -33,7 +33,7 @@ func fixed_an_attribute(
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
     place: NameResolution.Place,
 ) {
-    fallback not declaration.declared_type
+    fallback declaration.declared_type == null
     var literal = literal_made_by(state, state.context, declaration.line, declaration.value)
     fallback literal
     var path = place.path
@@ -60,7 +60,7 @@ func fixed_a_value(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral,
 ) {
-    fallback not replacements.replacement_of(call)
+    fallback replacements.replacement_of(call) == null
     var tree = sites.tree_of_a_value(context, call)
     crash tree
     sites.reach_the_value(context, call)
@@ -123,7 +123,7 @@ func literal_made_by(
     fallback value.generic_arguments.is_empty
     var inference = NameResolution.Inference()
     var class_path = inference.class_path_of(value.callee)
-    fallback class_path.last.class == String and rule.pseudo_literals.names.contains(class_path.last)
+    fallback class_path.last != null and rule.pseudo_literals.names.contains(class_path.last)
     var types = NameResolution.Types(state)
     var made = types.class_type_in(class_path, value.generic_arguments, model, line)
     return rule.literal_of(value, made, state.program)

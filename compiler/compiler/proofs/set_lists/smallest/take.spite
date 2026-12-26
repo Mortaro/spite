@@ -192,12 +192,12 @@ func is_a_crash_on(statement: Compiler.Statement, names: List<String>): Boolean 
 func crashed_name(asked: String): String {
     if asked.ends_with(" != null") {
         var tested = asked.slice(0, asked.length - 8)
-        crash tested.class == String
+        crash tested != null
         return tested
     }
     var parts = asked.split(".class == ")
     var name = parts[0]
-    if parts.count == 2 and name.class == String {
+    if parts.count == 2 and name != null {
         return name
     }
     return asked
@@ -206,7 +206,7 @@ func crashed_name(asked: String): String {
 # ../../../../documentation/proofs.md#a-list-used-only-as-a-priority-queue
 func is_a_compare(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
-    fallback statement.crashes_unless.is_empty and not statement.else_branch
+    fallback statement.crashes_unless.is_empty and statement.else_branch == null
     fallback chooses_the_scanned(statement.then_branch)
     fallback statement.condition and statement.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     var operator = statement.condition.operator
@@ -445,7 +445,7 @@ func reads_what_the_scan_kept(statement: Compiler.Statement): Boolean {
 
 func is_a_take_step(statement: Compiler.Statement, taken_names: List<String>): Boolean {
     var library_members = Symbols.LibraryMembers()
-    fallback not removing
+    fallback removing == null
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
         fallback reads_an_item(statement.value, chosen)
         taken_names.append(statement.name)
@@ -488,8 +488,7 @@ func values_read_the_name(statement: Compiler.Statement, name: String): Boolean 
         if statement.then {
             values.append(statement.then)
         }
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited {
         values.append(statement.waited)
     }
     var index = 0

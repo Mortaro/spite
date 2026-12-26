@@ -25,7 +25,7 @@ func check(high_program: HighIntermediaryRepresentation.HighProgram) {
     while index < context.fills.count {
         var fill = context.fills[index]
         var known = context.filled[index]
-        crash known.class == String
+        crash known != null
         note_what_it_gave(fill, known)
         index = index + 1
     }
@@ -33,9 +33,8 @@ func check(high_program: HighIntermediaryRepresentation.HighProgram) {
 
 func note_a_kind(fill: HighIntermediaryRepresentation.HighFunction) {
     var kind = fill.function.owner
-    if not kinds.contains(kind) {
-        kinds.append(kind)
-    }
+    fallback not kinds.contains(kind)
+    kinds.append(kind)
 }
 
 func note_a_shape(shape: Model.ShapeModel) {
@@ -87,7 +86,7 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         note_a_block(current.then_branch, false)
         link = current.else_if
-        if not link {
+        if link == null {
             note_a_block(current.else_branch, false)
         }
     }
@@ -178,7 +177,7 @@ func given_to(attribute: Model.AttributeModel, made: HighIntermediaryRepresentat
     var key = attribute.key
     fallback not changed.contains(key) and not shape_members.contains(attribute.name)
     var parameter_name = given_from[key]
-    fallback parameter_name.class == String
+    fallback parameter_name != null
     fallback not reassigned.contains("{attribute.owner}:{parameter_name}")
     var parameters = made.function.parameters
     fallback parameters.count == made.arguments.count

@@ -46,14 +46,13 @@ func link_a_declaration(
     var supplied_by = supplier_of(declaration)
     fallback not supplied_by.is_empty
     var link = links[supplied_by]
-    crash link.class == String
+    crash link != null
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         link_a_function(declaration, link, kept_comments, kept_names)
         return
     }
-    if not printed.heading.contains(link) {
-        printed.heading.append(link)
-    }
+    fallback not printed.heading.contains(link)
+    printed.heading.append(link)
 }
 
 func link_a_function(
@@ -74,9 +73,8 @@ func link_a_function(
         index = index + 1
     }
     kept_names.append(names)
-    if not is_written_as_it_is(function) {
-        mark_the_unread(function)
-    }
+    fallback not is_written_as_it_is(function)
+    mark_the_unread(function)
 }
 
 # ../../../../documentation/compiler.md#inspect-merged-classes
@@ -117,7 +115,7 @@ func restore(kept_comments: List<List<String>>, kept_names: List<List<String>>) 
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not supplied_by.is_empty {
             var comments = kept_comments[place]
             var names = kept_names[place]
-            crash comments.class == List<String> and names.class == List<String>
+            crash comments != null and names != null
             declaration.comments = comments
             restore_the_names(declaration, names)
             place = place + 1
@@ -131,7 +129,7 @@ func restore_the_names(function: AbstractSyntaxTree.Shapes.Declarations.Function
     while index < function.parameters.count {
         var parameter = function.parameters[index]
         var name = names[index]
-        crash name.class == String
+        crash name != null
         parameter.name = name
         index = index + 1
     }
@@ -145,7 +143,7 @@ func loads_moved_by_link(written: String): String {
     while index < supplied.count {
         var supplier = supplied[index]
         var link = links[supplier]
-        crash link.class == String
+        crash link != null
         suppliers["# {link}"] = supplier
         index = index + 1
     }
@@ -156,9 +154,9 @@ func loads_moved_by_link(written: String): String {
     while index < printed_lines.count {
         var line = printed_lines[index]
         var named = suppliers[line]
-        if named.class == String {
+        if named != null {
             var segments = named.replace("\\", "/").split("/")
-            crash segments.remove_last().class == String
+            crash segments.remove_last() != null
             supplier_folder = segments.join("/")
         }
         var kept = line
@@ -184,15 +182,15 @@ func load_moved(line: String, supplier_folder: String): String {
     var length = trimmed.length
     var keyword_length = keyword.length
     var loaded = trimmed.slice(keyword_length + 2, length - 1)
-    crash loaded.class == String
+    crash loaded != null
     var is_relative = not loaded.contains(":") and not loaded.contains("\{") and not loaded.starts_with("/")
     if not is_relative {
         return line
     }
     var indent_length = line.index_of(keyword)
-    crash indent_length.class == Integer
+    crash indent_length != null
     var indent = line.slice(0, indent_length)
-    crash indent.class == String
+    crash indent != null
     var target = "{supplier_folder}/{loaded}"
     var linked = paths.link(place, target)
     return "{indent}{keyword} \"{linked}\""

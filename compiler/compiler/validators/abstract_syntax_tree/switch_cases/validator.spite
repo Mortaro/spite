@@ -114,7 +114,7 @@ func read_case(
         return
     }
     var earlier = case_names.index_of(name)
-    if earlier.class == Integer {
+    if earlier != null {
         var shown = quoted(name)
         var earlier_body = case_bodies[earlier]
         if earlier_body == body {
@@ -166,7 +166,7 @@ func check_repeated_bodies(statement: AbstractSyntaxTree.Shapes.Statements.Switc
     while index < case_bodies.count {
         var body = case_bodies[index]
         var name = case_names[index]
-        crash name.class == String
+        crash name != null
         if rest_seen and body == rest_body {
             refuse(
                 statement.line,
@@ -181,7 +181,7 @@ func check_a_single_case(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
     fallback rest_seen and case_names.count == 1
     var name = case_names[0]
     var body = case_bodies[0]
-    crash body.class == String
+    crash body != null
     var compared = comparison_with(name)
     var asks_true = body == "return true" and rest_body == "return false"
     if asks_true {
@@ -201,7 +201,7 @@ func comparison_with(name: String): String {
         return "{subject} == null"
     }
     var first = name.slice(0, 1)
-    if first.class == String and first != first.lower_case {
+    if first != null and first != first.lower_case {
         return "{subject}.class == {name}"
     }
     return "{subject} == {name}"
@@ -303,7 +303,7 @@ func check_an_early_if(
     read_the_cases(statement, file_path)
     fallback reads_plainly and rest_seen and case_names.count == 1
     var body = case_bodies[0]
-    crash body.class == String
+    crash body != null
     fallback body.starts_with("return") and rest_body.starts_with("return")
     fallback body != "return true" or rest_body != "return false"
     var fixable = Validators.Answer()
@@ -333,7 +333,7 @@ func exception_text(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatem
     var exception = case_names[exception_index]
     var exception_body = case_bodies[exception_index]
     var shared = case_bodies[shared_at]
-    crash exception.class == String and exception_body.class == String and shared.class == String
+    crash exception != null and exception_body != null and shared != null
     var compared = comparison_with(exception)
     var shown = quoted(exception)
     return "every case of this switch but {shown} does the same thing, and the cases name every value: write 'if {compared} \{ {exception_body} } else \{ {shared} }'"
@@ -424,7 +424,7 @@ func repeated_case_index(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
         var name = printed_expression(switch_case.value)
         var body = printed_body(switch_case)
         var earlier = names.index_of(name)
-        if earlier.class == Integer {
+        if earlier != null {
             var earlier_body = bodies[earlier]
             if earlier_body == body {
                 return index

@@ -1,4 +1,4 @@
-var environment = Environment()
+uses environment = Environment()
 var build = Build()
 
 var operating_systems = ["windows", "linux", "mac"]
@@ -29,7 +29,7 @@ func check(
     while name_index < names.count {
         var name = names[name_index]
         var value = program_values[name]
-        crash value.class == String
+        crash value != null
         var is_the_compilers_answer = name == "program" or name == "operating_system"
         var written_name = name.replace("_", "-")
         var is_supplied = is_the_compilers_answer and not written_flags.contains(written_name)
@@ -186,7 +186,7 @@ func check_the_reload(): Validators.Answer {
     var plan = BuildPlan()
     fallback plan.continues_a_session
     var read_address: Long? = environment.reload_at
-    fallback read_address.class != Long or not plan.is_set(environment.executable_path)
+    fallback read_address == null or not plan.is_set(environment.executable_path)
     return mistake(
         "'--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both",
     )
@@ -232,7 +232,7 @@ func check_one(
     if build {
         attribute = build.attribute_named(name)
     }
-    if not attribute {
+    if attribute == null {
         return unknown_mistake(name, flag, build)
     }
     if bare_flags.contains(name) {
@@ -242,7 +242,7 @@ func check_one(
 }
 
 func unknown_mistake(name: String, flag: String, build: Model.ClassModel?): Validators.Answer {
-    if not build {
+    if build == null {
         return mistake_without_a_library(name, flag)
     }
     var options = List<String>()

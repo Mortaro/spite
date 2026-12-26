@@ -103,7 +103,7 @@ func run_a_local_assignment(assigned: HighIntermediaryRepresentation.Statements.
 func run_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var holder = evaluated(written.object)
     var object = numbers.object_in(holder)
-    if not object or object.is_seen_from_outside {
+    if object == null or object.is_seen_from_outside {
         failed = true
         return
     }
@@ -136,7 +136,7 @@ func run_an_if(made: HighIntermediaryRepresentation.Statements.If) {
         }
         fallback current.else_branch
         link = current.else_if
-        if not link {
+        if link == null {
             run_block(current.else_branch)
             return
         }
@@ -168,7 +168,7 @@ func run_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
 }
 
 func evaluated(value: Compiler.Value?): Held {
-    if not value or not counts_a_step() {
+    if value == null or not counts_a_step() {
         return given_up()
     }
     switch value {
@@ -238,7 +238,7 @@ func local_read(read: HighIntermediaryRepresentation.Values.LocalRead): Held {
 func attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead): Held {
     var holder = evaluated(read.object)
     var object = numbers.object_in(holder)
-    if not object or object.is_seen_from_outside {
+    if object == null or object.is_seen_from_outside {
         return given_up()
     }
     var held = object.held_attributes[read.attribute.name]
@@ -250,7 +250,7 @@ func attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead): 
 
 func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> {
     var known = default_chunks[class_key]
-    if known.class == Dictionary<String, List<Compiler.Statement>> {
+    if known != null {
         return known
     }
     var chunks = Dictionary<String, List<Compiler.Statement>>()
@@ -274,7 +274,7 @@ func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> 
 func attribute_default(object: HeldObject, name: String): Held {
     var chunks = chunks_of(object.class_key)
     var chunk = chunks[name]
-    if chunk.class != List<Compiler.Statement> {
+    if chunk == null {
         return given_up()
     }
     var caller = frame
@@ -344,7 +344,7 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
     if function.name == language_names.equals_name and unguarded {
         found = unguarded
     }
-    if not found {
+    if found == null {
         var owner = program.class_named(function.owner)
         var answer = intrinsics.answer_of(function, owner, receiver, arguments)
         if answer {
@@ -383,7 +383,7 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
 func made_object(made: HighIntermediaryRepresentation.Values.MakeObject): Held {
     var key = made.value_type.name
     var model = program.class_named(key)
-    if not model or not made.foreign_place.is_empty or made.skips_the_defaults {
+    if model == null or not made.foreign_place.is_empty or made.skips_the_defaults {
         return given_up()
     }
     if model.is_singleton {
@@ -421,7 +421,7 @@ func does_work_when_dropped(model: Model.ClassModel): Boolean {
     }
     var drop = model.function_named(language_names.drop_name)
     var does_work = true
-    if not drop {
+    if drop == null {
         does_work = false
     }
     drops_with_work[model.key] = does_work
@@ -530,7 +530,7 @@ func decimal_read(type_name: String, arguments: List<Held>): Held {
     }
     var text = arguments[0]
     var text_object = numbers.object_in(text)
-    if not text_object {
+    if text_object == null {
         return given_up()
     }
     var written = intrinsics.text_of(text_object)
@@ -547,7 +547,7 @@ func membership(asked: HighIntermediaryRepresentation.Values.Class.Membership): 
         return numbers.truth_held(false)
     }
     var object = numbers.object_in(tested)
-    if not object or asked.member.kind != 'object' {
+    if object == null or asked.member.kind != 'object' {
         return given_up()
     }
     var is_the_class = object.class_key == asked.member.name
@@ -579,7 +579,7 @@ func converted(conversion: HighIntermediaryRepresentation.Values.Conversion): He
         return held
     }
     var turns_a_number = kind == 'widen' or kind == 'narrow' or kind == 'to_decimal' or kind == 'to_whole' or kind == 'narrow_decimal'
-    if not turns_a_number or not conversion.converted {
+    if not turns_a_number or conversion.converted == null {
         return given_up()
     }
     var given_type = conversion.converted.value_type
@@ -597,7 +597,7 @@ func number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Held {
     var made = evaluated(room.made)
     var number = evaluated(room.number)
     var object = numbers.object_in(made)
-    if failed or not object or room.width > object.bytes.count {
+    if failed or object == null or room.width > object.bytes.count {
         return given_up()
     }
     var is_a_number = number.kind == 'whole' or number.kind == 'decimal'
@@ -620,12 +620,12 @@ func shape_called(called: HighIntermediaryRepresentation.Values.ShapeCall): Held
     var receiver = evaluated(called.receiver)
     var arguments = evaluated_list(called.arguments)
     var object = numbers.object_in(receiver)
-    if failed or not object {
+    if failed or object == null {
         return given_up()
     }
     var key = "{object.class_key}.{called.member.name}"
     var found = built_functions[key]
-    if not found {
+    if found == null {
         return given_up()
     }
     return function_called(found.function, receiver, arguments)

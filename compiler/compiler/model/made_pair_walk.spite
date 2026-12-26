@@ -85,7 +85,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         read(current.condition, false)
         read_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_block(current.else_branch)
         }
     }
@@ -113,11 +113,9 @@ func read_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignme
     fallback not is_the_link(target, statement.value)
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         read_a_written_name(target.name)
-    }
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         read_a_written_member(target)
-    }
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+    } else if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         read(target.target, false)
         read(target.index, true)
     }
@@ -253,9 +251,8 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
         return
     }
     read_the_getters(member.name, is_used)
-    if reflecting.contains(member.name) or is_used and not is_an_attribute_of_the_pair(member.name) {
-        leaves = true
-    }
+    fallback reflecting.contains(member.name) or is_used and not is_an_attribute_of_the_pair(member.name)
+    leaves = true
 }
 
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, is_used: Boolean) {
@@ -289,9 +286,8 @@ func read_a_call_on_the_pair(name: String, is_used: Boolean) {
         }
         index = index + 1
     }
-    if not is_found {
-        leaves = true
-    }
+    fallback not is_found
+    leaves = true
 }
 
 func read_a_function(function: FunctionModel, is_used: Boolean) {

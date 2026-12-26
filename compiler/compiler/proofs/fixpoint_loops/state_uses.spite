@@ -100,7 +100,7 @@ func study(written: List<String>) {
     keys.changing.append(shape.flag)
     once_functions = group.keys.copy()
     var pass_key = group.keys[0]
-    crash pass_key.class == String
+    crash pass_key != null
     once_functions.remove_where(is_never_once)
     var is_settled = false
     round = 0
@@ -141,10 +141,9 @@ func study(written: List<String>) {
     if is_cut_short {
         reason_one = "the proof of the keys passes read under stopped after {_closures_at_most} steps, in round {stopped_in_round}"
     }
-    if reason_one.is_empty and not separated.is_empty {
-        var reader = separated[0]
-        reason_one = "`{reader}` reads entries of other items told apart from its own by their separator alone, and no proof shows a key never holds it"
-    }
+    fallback reason_one.is_empty and not separated.is_empty
+    var reader = separated[0]
+    reason_one = "`{reader}` reads entries of other items told apart from its own by their separator alone, and no proof shows a key never holds it"
 }
 
 func enter_with_nothing(key: String) {
@@ -171,10 +170,10 @@ func same_summaries(): Boolean {
 }
 
 func same_classes(before: Dictionary<String, List<String>>?, after: Dictionary<String, List<String>>?): Boolean {
-    if before.class != Dictionary<String, List<String>> {
-        return after.class != Dictionary<String, List<String>>
+    if before == null {
+        return after == null
     }
-    fallback after.class == Dictionary<String, List<String>>
+    fallback after != null
     var named = before.keys()
     fallback named.count == after.keys().count
     var index = 0
@@ -187,10 +186,10 @@ func same_classes(before: Dictionary<String, List<String>>?, after: Dictionary<S
 }
 
 func same_facts(before: List<String>?, after: List<String>?): Boolean {
-    if before.class != List<String> {
-        return after.class != List<String>
+    if before == null {
+        return after == null
     }
-    fallback after.class == List<String>
+    fallback after != null
     return before.join(",") == after.join(",")
 }
 
@@ -205,7 +204,7 @@ func is_not_once(key: String): Boolean {
 
 func find_the_item() {
     var pass_key = group.keys[0]
-    crash pass_key.class == String
+    crash pass_key != null
     var built = group.bodies[pass_key]
     crash built
     fallback not built.function.parameters.is_empty
@@ -268,7 +267,7 @@ func walk_a_function(key: String) {
     listed = List<String>()
     exits = List<List<String>>()
     var entered = pre[key]
-    if entered.class == List<String> {
+    if entered != null {
         listed = entered.copy()
     }
     walk_a_block(built.body)
@@ -311,7 +310,7 @@ func sum_the_exits(built: HighIntermediaryRepresentation.HighFunction) {
     while index < named.count {
         var name = named[index]
         var summary = class_summary(target, name)
-        if summary.class == List<String> {
+        if summary != null {
             by_class[name] = summary
         }
         index = index + 1
@@ -365,7 +364,7 @@ func tested_class(fact: String, tested: String, target: String): String {
     if fact.starts_with(tested) {
         var start = tested.length
         var name = fact.slice(start, end)
-        crash name.class == String
+        crash name != null
         return name
     }
     fallback fact.starts_with("IF|")
@@ -423,7 +422,7 @@ func facts_for_a_class(exit: List<String>, target: String, name: String): List<S
             var start = prefix.length
             var end = fact.length
             var inner = fact.slice(start, end)
-            crash inner.class == String
+            crash inner != null
             found.append(inner)
         }
         index = index + 1
@@ -434,7 +433,7 @@ func facts_for_a_class(exit: List<String>, target: String, name: String): List<S
 # ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
 func known_condition_parts(fact: String): List<String> {
     var known = parts_by_fact[fact]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var parts = condition_parts(fact)
@@ -447,23 +446,23 @@ func condition_parts(fact: String): List<String> {
     fallback fact.starts_with("IF|")
     var end = fact.length
     var body = fact.slice(3, end)
-    crash body.class == String
+    crash body != null
     var first_cut = body.index_of("|")
-    fallback first_cut.class == Integer
+    fallback first_cut != null
     var name = body.slice(0, first_cut)
-    crash name.class == String
+    crash name != null
     var after = first_cut + 1
     var body_end = body.length
     var tail = body.slice(after, body_end)
-    crash tail.class == String
+    crash tail != null
     var second_cut = tail.index_of("|")
-    fallback second_cut.class == Integer
+    fallback second_cut != null
     var target = tail.slice(0, second_cut)
-    crash target.class == String
+    crash target != null
     var inner_start = second_cut + 1
     var inner_end = tail.length
     var inner = tail.slice(inner_start, inner_end)
-    crash inner.class == String
+    crash inner != null
     found.append(name)
     found.append(target)
     found.append(inner)
@@ -526,21 +525,17 @@ func walk_a_statement(statement: Compiler.Statement) {
     count_the_mentions(own)
     if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
         read_an_attribute_write(statement)
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.If {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
         walk_branches(statement)
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.While {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
         var changed_inside = walk.statements_in(statement.body)
         changed_inside.each(forget_a_local)
         var before = listed.copy()
         walk_a_block(statement.body)
         listed = before
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
         walk_a_block(statement)
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.Return {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
         note_an_exit()
     }
     own.each(take_a_callee_result)
@@ -551,8 +546,7 @@ func forget_a_local(statement: Compiler.Statement) {
     var name = ""
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
         name = statement.name
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
         name = statement.name
     }
     fallback not name.is_empty
@@ -636,18 +630,16 @@ func note_a_membership(test: HighIntermediaryRepresentation.Values.Class.Members
     if is_then {
         fact = "CLASS:{target}|{member.name}"
     }
-    if not listed.contains(fact) {
-        listed.append(fact)
-    }
+    fallback not listed.contains(fact)
+    listed.append(fact)
 }
 
 func note_a_missing_value(tested: Compiler.Value?) {
     var target = keys.symbol_of(tested)
     fallback not target.is_empty
     var fact = "NULL:{target}"
-    if not listed.contains(fact) {
-        listed.append(fact)
-    }
+    fallback not listed.contains(fact)
+    listed.append(fact)
 }
 
 func keep_the_facts_of_an_arm(condition: Compiler.Value?, after_then: List<String>, after_else: List<String>) {
@@ -687,9 +679,8 @@ func is_of_another_arm(fact: String, target: String, prefix: String): Boolean {
 }
 
 func add_a_fact(fact: String) {
-    if not listed.contains(fact) {
-        listed.append(fact)
-    }
+    fallback not listed.contains(fact)
+    listed.append(fact)
 }
 
 func is_not_in_the_else(fact: String): Boolean {
@@ -719,9 +710,8 @@ func note_a_listing(call: HighIntermediaryRepresentation.Values.Call, argument: 
         relations.append(root)
     }
     var fact = "{root}|{symbol}"
-    if not listed.contains(fact) {
-        listed.append(fact)
-    }
+    fallback not listed.contains(fact)
+    listed.append(fact)
 }
 
 func note_a_binding(statement: Compiler.Statement) {
@@ -758,7 +748,7 @@ func state_of(receiver: Compiler.Value?): String {
     }
     if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held = entry_locals[receiver.name]
-        fallback held.class == String
+        fallback held != null
         return held
     }
     return whole_state_of(receiver)
@@ -782,9 +772,8 @@ func add_a_condition(part: Compiler.Value) {
     fallback part.negated.class == HighIntermediaryRepresentation.Values.PresenceTest
     crash part.negated.tested
     var place = own_entries.entry_text(part.negated.tested)
-    if not place.is_empty {
-        absent_entries.append(place)
-    }
+    fallback not place.is_empty
+    absent_entries.append(place)
 }
 
 func conjuncts_of(condition: Compiler.Value?): List<Compiler.Value> {
@@ -877,7 +866,7 @@ func leaves_with_nothing(statement: Compiler.Statement): Boolean {
     fallback statement.then_branch.statements.last
     var left = statement.then_branch.statements.last
     fallback left.class == HighIntermediaryRepresentation.Statements.Return
-    return not left.value
+    return left.value == null
 }
 
 func note_what_is_absent_after(proven: List<Compiler.Value>): Boolean {
@@ -941,10 +930,8 @@ func is_the_item(value: Compiler.Value): Boolean {
         return item_attributes.contains(key.attribute.name)
     }
     var pass_key = group.keys[0]
-    if key.class == HighIntermediaryRepresentation.Values.LocalRead and current_key == pass_key {
-        return key.name == item_parameter
-    }
-    return false
+    fallback key.class == HighIntermediaryRepresentation.Values.LocalRead and current_key == pass_key
+    return key.name == item_parameter
 }
 
 func leftmost(value: Compiler.Value): Compiler.Value {
@@ -972,16 +959,13 @@ func read_a_value(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         read_an_each(value)
         read_a_call(value)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
         note_a_reach(value)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+    } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
         read_a_presence(value)
     }
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_this(value.object) and value.attribute.name == shape.flag {
-        refuse_four("`{current_key}` reads `{shape.flag}`")
-    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_this(value.object) and value.attribute.name == shape.flag
+    refuse_four("`{current_key}` reads `{shape.flag}`")
 }
 
 func read_a_presence(presence: HighIntermediaryRepresentation.Values.PresenceTest) {
@@ -1017,7 +1001,7 @@ func note_a_call_site(value: Compiler.Value, key: String) {
     }
     var entering = keys.into_the_callee(listed, built.function, passed)
     var known = next_pre[key]
-    if known.class != List<String> {
+    if known == null {
         next_pre[key] = entering
         return
     }
@@ -1062,7 +1046,7 @@ func whole_symbols(symbols: List<String>): List<String> {
 
 func take_the_facts(key: String, built: HighIntermediaryRepresentation.HighFunction, passed: List<String>) {
     var leaving = post[key]
-    fallback leaving.class == List<String>
+    fallback leaving != null
     var taken = keys.out_of_the_callee(leaving, built.function, passed)
     taken.each(add_a_fact)
 }
@@ -1081,7 +1065,7 @@ func take_an_each_result(call: HighIntermediaryRepresentation.Values.Call, key: 
 # ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
 func check_the_requirements(value: Compiler.Value, key: String) {
     var needed = requires[key]
-    fallback needed.class == List<String>
+    fallback needed != null
     var built = group.bodies[key]
     crash built
     if value.class == HighIntermediaryRepresentation.Values.Function.Value {
@@ -1138,7 +1122,7 @@ func read_an_each(call: HighIntermediaryRepresentation.Values.Call) {
     var key = each_taken_function(call)
     fallback not key.is_empty
     var needed = requires[key]
-    fallback needed.class == List<String>
+    fallback needed != null
     var built = group.bodies[key]
     crash built
     var receiver = keys.symbol_of(call.receiver)
@@ -1168,7 +1152,7 @@ func closure(base: List<String>): ShownFacts {
         return found
     }
     var own = requires[current_key]
-    if own.class == List<String> and assumes_requirements {
+    if own != null and assumes_requirements {
         own.each(found.add)
     }
     var index = 0
@@ -1188,15 +1172,15 @@ func closure(base: List<String>): ShownFacts {
 func expand_a_walk(found: ShownFacts, fact: String) {
     var end = fact.length
     var rest = fact.slice(5, end)
-    crash rest.class == String
+    crash rest != null
     var cut = rest.index_of("|")
-    fallback cut.class == Integer
+    fallback cut != null
     var walker = rest.slice(0, cut)
-    crash walker.class == String
+    crash walker != null
     var after = cut + 1
     var rest_end = rest.length
     var target = rest.slice(after, rest_end)
-    crash target.class == String
+    crash target != null
     var name = class_of(target, found)
     fallback not name.is_empty
     var moved = walk_facts(walker, name, target)
@@ -1207,15 +1191,15 @@ func expand_a_walk(found: ShownFacts, fact: String) {
 func walk_facts(walker: String, name: String, target: String): List<String> {
     var asked = "{walker}|{name}|{target}"
     var known = moved_summaries[asked]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var moved = List<String>()
     moved_summaries[asked] = moved
     var by_class = classes[walker]
-    fallback by_class.class == Dictionary<String, List<String>>
+    fallback by_class != null
     var summary = by_class[name]
-    fallback summary.class == List<String>
+    fallback summary != null
     var built = group.bodies[walker]
     crash built
     var passed = [target]
@@ -1274,12 +1258,12 @@ func is_shown(need: String, base: List<String>): Boolean {
 
 func keep_the_own_requirements() {
     var own = requires[current_key]
-    fallback own.class == List<String>
-    if next_requires[current_key].class != List<String> {
+    fallback own != null
+    if next_requires[current_key] == null {
         next_requires[current_key] = List<String>()
     }
     var kept = next_requires[current_key]
-    crash kept.class == List<String>
+    crash kept != null
     var index = 0
     while index < own.count {
         var need = own[index]
@@ -1298,7 +1282,7 @@ func holds(need: String, base: List<String>): Boolean {
     if need.starts_with("LISTED|") {
         var end = need.length
         var symbol = need.slice(7, end)
-        crash symbol.class == String
+        crash symbol != null
         return listed_in(facts, symbol)
     }
     return facts.shown.contains(need)
@@ -1320,7 +1304,7 @@ func holds_under_its_conditions(need: String, base: List<String>): Boolean {
     }
     var end = need.length
     var inner = need.slice(start, end)
-    crash inner.class == String
+    crash inner != null
     return holds(inner, assumed)
 }
 
@@ -1353,11 +1337,11 @@ func require(need: String): Boolean {
             chosen = narrowed(widened)
         }
     }
-    if next_requires[current_key].class != List<String> {
+    if next_requires[current_key] == null {
         next_requires[current_key] = List<String>()
     }
     var own = next_requires[current_key]
-    crash own.class == List<String>
+    crash own != null
     if own.contains(chosen) {
         return true
     }
@@ -1370,7 +1354,7 @@ func is_nested(need: String): Boolean {
     fallback need.starts_with("IF|")
     var end = need.length
     var rest = need.slice(3, end)
-    crash rest.class == String
+    crash rest != null
     return rest.contains("IF|")
 }
 
@@ -1392,16 +1376,16 @@ func narrowed(need: String): String {
 func condition_of_a_test(fact: String, need: String): String {
     var end = fact.length
     var rest = fact.slice(6, end)
-    crash rest.class == String
+    crash rest != null
     var cut = rest.index_of("|")
-    fallback cut.class == Integer
+    fallback cut != null
     var target = rest.slice(0, cut)
-    crash target.class == String
+    crash target != null
     fallback target.contains("$p:") and need.contains(target)
     var after = cut + 1
     var rest_end = rest.length
     var name = rest.slice(after, rest_end)
-    crash name.class == String
+    crash name != null
     return "IF|{name}|{target}|"
 }
 
@@ -1434,13 +1418,13 @@ func walk_that_shows(need: String): String {
 
 func is_a_tree_walk(walker: String): Boolean {
     var by_class = classes[walker]
-    fallback by_class.class == Dictionary<String, List<String>>
+    fallback by_class != null
     var named = by_class.keys()
     var index = 0
     while index < named.count {
         var name = named[index]
         var summary = by_class[name]
-        crash summary.class == List<String>
+        crash summary != null
         if summary.any(is_a_walk) {
             return true
         }
@@ -1517,9 +1501,8 @@ func note_a_keyed_read(call: HighIntermediaryRepresentation.Values.Call, root: S
     fallback symbol.is_empty or not require(need)
     fallback is_judged
     var shown = printer.value_text(leftmost_key)
-    if reason_one.is_empty {
-        reason_one = "`{current_key}` reads `{root}` under `{shown}`, which is not proven to be a key the pass listed"
-    }
+    fallback reason_one.is_empty
+    reason_one = "`{current_key}` reads `{root}` under `{shown}`, which is not proven to be a key the pass listed"
 }
 
 func note_a_separator(call: HighIntermediaryRepresentation.Values.Call) {
@@ -1622,9 +1605,8 @@ func read_an_attribute_write(statement: HighIntermediaryRepresentation.Statement
     if name == shape.flag and not (own_entries.sets_the_own_flag(statement) and is_once) {
         refuse_four("`{current_key}` sets `{shape.flag}` outside a block that adds the pass's own entry")
     }
-    if state.contains(name) {
-        refuse_four("`{current_key}` replaces `{name}`")
-    }
+    fallback state.contains(name)
+    refuse_four("`{current_key}` replaces `{name}`")
 }
 
 func count_the_mentions(values: List<Compiler.Value>) {
@@ -1649,7 +1631,7 @@ func count_the_mentions(values: List<Compiler.Value>) {
 func state_named(value: Compiler.Value): String {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held = entry_locals[value.name]
-        fallback held.class == String
+        fallback held != null
         return held
     }
     return own_state_attribute(value)
@@ -1677,10 +1659,8 @@ func stored_mentions(call: HighIntermediaryRepresentation.Values.Call): Integer 
     var language_names = Model.LanguageNames()
     fallback call.function.name == language_names.set_at_name and call.arguments.count == 2
     var stored = call.arguments[1]
-    if mentions_state(stored) {
-        return 1
-    }
-    return 0
+    fallback mentions_state(stored)
+    return 1
 }
 
 func mentions_state_at(value: Compiler.Value?): Boolean {
@@ -1693,7 +1673,7 @@ func judge_the_changes() {
     while index < unflagged_names.count {
         var name = unflagged_names[index]
         var place = unflagged_places[index]
-        crash place.class == String
+        crash place != null
         if keyed.contains(name) {
             refuse_four(
                 "`{place}` changes `{name}`, which passes read, outside a block that adds the pass's own entry and sets `{shape.flag}`",

@@ -6,7 +6,7 @@ func check_a_function(
     shown: String,
     name: String,
 ): Validators.Answer {
-    fallback not function
+    fallback function == null
     var names = Model.LanguageNames()
     if name == names.value_text {
         var article = every_rule.article_of(shown)
@@ -29,7 +29,7 @@ func check_a_union_member(
     name: String,
     holders: List<String>,
 ): Validators.Answer {
-    fallback not function
+    fallback function == null
     var names = Model.LanguageNames()
     if name == names.value_text or holders.is_empty {
         return check_a_function(context, function, shown, name)
@@ -70,7 +70,7 @@ func check_a_member(
     name: String,
     receiver: Compiler.Expression?,
 ): Validators.Answer {
-    fallback not function
+    fallback function == null
     var shown = context.shown(receiver_type)
     var names = Model.LanguageNames()
     if name == names.value_text {
@@ -82,10 +82,10 @@ func check_a_member(
         return mistake(context, "{article} {shown} has no function '{name}': {hole_advice}")
     }
     var reopening = a_class_named_like_it(context, receiver_type)
-    if reopening and not function {
+    if reopening and function == null {
         var article = every_rule.article_of(shown)
         var parts = reopening.path.replace("\\", "/").split("/")
-        crash parts.last.class == String
+        crash parts.last != null
         return mistake(
             context,
             "{article} {shown} has no attribute or function '{name}': '{parts.last}' is the program's own class '{reopening.namespace}', since a file named like a class of the standard library makes a class of its own; to add '{name}' to {shown}, move that file to '../spite/{parts.last}', beside the program's folder, and load that folder with 'load \"../spite\"'",
@@ -124,7 +124,7 @@ func advice_for_a_private_function(
     receiver_type: Model.Type,
     name: String,
 ): String {
-    fallback not function and receiver_type.kind == 'object'
+    fallback function == null and receiver_type.kind == 'object'
     var model = context.program.class_named(receiver_type.name)
     fallback model
     fallback model.function_named("_{name}")
@@ -191,7 +191,7 @@ func check_an_attribute(
     name: String,
     receiver: Compiler.Expression?,
 ): Validators.Answer {
-    fallback not attribute
+    fallback attribute == null
     var shown = context.shown(value_type)
     var making_advice = advice_for_a_held_class(context, receiver, shown, name)
     if not making_advice.is_empty {
@@ -218,9 +218,9 @@ func check_a_walked_read(
     receiver_type: Model.Type,
     name: String,
 ): Validators.Answer {
-    fallback not declared.attribute_named(name)
-    fallback not declared.getter_of(name)
-    fallback not declared.function_named(name)
+    fallback declared.attribute_named(name) == null
+    fallback declared.getter_of(name) == null
+    fallback declared.function_named(name) == null
     return check_an_attribute(context, null, receiver_type, name, null)
 }
 
@@ -230,7 +230,7 @@ func check_a_spelling(
     owner: Model.ClassModel,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Validators.Answer {
-    fallback not owner.function_named(callee.name)
+    fallback owner.function_named(callee.name) == null
     var spelled = spelled_member(owner.shown, callee.name)
     fallback not spelled.is_empty
     fallback owner.function_named(spelled) or owner.getter_of(spelled)
@@ -297,10 +297,8 @@ func read_through(shown: String, name: String): String {
         return "declaration"
     }
     var is_an_attribute = shown.starts_with("Spite.Attribute<") or shown == "Spite.AttributeDeclaration"
-    if is_an_attribute and name == "is_singleton" {
-        return "class"
-    }
-    return ""
+    fallback is_an_attribute and name == "is_singleton"
+    return "class"
 }
 
 func advice_for_member(shown: String, name: String): String {
@@ -426,7 +424,7 @@ func maths_spelling(name: String): String {
     while index < others.count {
         if others[index] == name {
             var spelling = spellings[index]
-            crash spelling.class == String
+            crash spelling != null
             return spelling
         }
         index = index + 1
@@ -451,11 +449,11 @@ func template_the_other_way(shown: String, name: String): String {
 func list_advice(name: String): String {
     if name == "add" {
         return "List has no method 'add', which does not say where: write 'append' to add at the end, or 'prepend' at the start"
-    } else if name == "pop" {
-        return "List has no method 'pop': write 'remove_last()', or 'remove_first()' to take from the start"
-    } else {
-        return ""
     }
+    if name == "pop" {
+        return "List has no method 'pop': write 'remove_last()', or 'remove_first()' to take from the start"
+    }
+    return ""
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {

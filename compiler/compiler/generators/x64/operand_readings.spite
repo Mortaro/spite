@@ -36,13 +36,13 @@ func count_the_operands() {
 
 func count_a_reading(register: Integer) {
     var count = state.work.readings[register]
-    crash count.class == Integer
+    crash count != null
     state.work.readings[register] = count + 1
 }
 
 func count_a_definition(register: Integer) {
     var count = state.work.definitions[register]
-    crash count.class == Integer
+    crash count != null
     state.work.definitions[register] = count + 1
 }
 
@@ -50,11 +50,10 @@ func note_a_constant(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
     var target = instruction.target
     var count = state.work.definitions[target]
-    crash count.class == Integer
-    if count == 1 and target >= state.function.parameter_count {
-        state.is_constant[target] = true
-        state.constants[target] = instruction.number
-    }
+    crash count != null
+    fallback count == 1 and target >= state.function.parameter_count
+    state.is_constant[target] = true
+    state.constants[target] = instruction.number
 }
 
 func find_the_decimals() {
@@ -161,9 +160,8 @@ func spread_between(target: Integer, source: Integer) {
     if target_size > 0 and source_size == 0 {
         spread_a_size(source, target_size)
     }
-    if source_size > 0 and target_size == 0 {
-        spread_a_size(target, source_size)
-    }
+    fallback source_size > 0 and target_size == 0
+    spread_a_size(target, source_size)
 }
 
 func spread_a_size(register: Integer, size: Integer) {
@@ -215,7 +213,7 @@ func note_a_decimal_size(register: Integer, size: Integer) {
     fallback register >= 0 and register < state.register_total
     state.work.decimal_touched[register] = true
     var known = state.decimal_sizes[register]
-    crash known.class == Integer
+    crash known != null
     if known == 0 {
         state.decimal_sizes[register] = size
     } else if known != size {
@@ -224,9 +222,8 @@ func note_a_decimal_size(register: Integer, size: Integer) {
 }
 
 func rule_out_a_decimal(register: Integer) {
-    if register >= 0 and register < state.register_total {
-        state.work.decimal_refused[register] = true
-    }
+    fallback register >= 0 and register < state.register_total
+    state.work.decimal_refused[register] = true
 }
 
 func rule_out_every_operand(instruction: Compiler.Instruction) {

@@ -2,7 +2,7 @@
 
 singleton
 
-var generated_lines = GeneratedLines()
+uses generated_lines = GeneratedLines()
 
 var accessors = Model.AccessorNames()
 var language_names = Model.LanguageNames()
@@ -131,7 +131,7 @@ func reported(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.Sou
 func stands_beside_what_is_written(function: Model.FunctionModel, reported_name: String): Boolean {
     var written = function.written_name
     fallback reported_name != written and not written.contains(band_mark)
-    if not function.declaration {
+    if function.declaration == null {
         return true
     }
     return function.declaration.source != "written"
@@ -161,11 +161,11 @@ func stands_for_a_call(name: String, file: AbstractSyntaxTree.Shapes.SourceFile)
 func before_its_mark(function: Model.FunctionModel): String {
     var name = function.written_name
     var mark = name.index_of("$")
-    if mark.class != Integer or mark == 0 {
+    if mark == null or mark == 0 {
         return name
     }
     var written = name.slice(0, mark)
-    crash written.class == String
+    crash written != null
     return written
 }
 
@@ -202,9 +202,9 @@ func is_cut_from_a_loop(name: String): Boolean {
 
 func begins_with_a_digit(part: String): Boolean {
     var first = part.slice(0, 1)
-    fallback first.class == String
+    fallback first != null
     var number: Integer? = first
-    return number.class == Integer
+    return number != null
 }
 
 # ../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
@@ -225,7 +225,7 @@ func markup_of(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.So
         line = generated_lines.written_line_or(file.path, line, 0)
     }
     var parts = file.path.replace("\\", "/").split("/")
-    crash parts.last.class == String
+    crash parts.last != null
     if line < 1 {
         return "the markup in {parts.last}"
     }
@@ -279,7 +279,7 @@ func is_of_the_form(name: String, form: String): Boolean {
     var length = name.length
     var start = form.length
     var numbered = name.slice(start, length)
-    fallback numbered.class == String
+    fallback numbered != null
     var number: Integer? = numbered
-    return number.class == Integer
+    return number != null
 }

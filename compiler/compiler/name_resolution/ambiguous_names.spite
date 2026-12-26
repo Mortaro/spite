@@ -1,4 +1,4 @@
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 var tree_path = ""
 var namespace = ""
@@ -84,9 +84,9 @@ func read_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?) {
     written.arguments.each(read_an_argument)
     fallback written.path.count == 1
     var name = written.path[0]
-    fallback not name.starts_with("$") and not scalars.of(name)
+    fallback not name.starts_with("$") and scalars.of(name) == null
     var carried_types = Symbols.CarriedTypes(symbols)
-    fallback not symbols.find(name, namespace) and carried_types.owner_of(written.path, namespace).is_empty
+    fallback symbols.find(name, namespace) == null and carried_types.owner_of(written.path, namespace).is_empty
     var owners = types.classes_declaring(name)
     fallback owners.count > 1
     var namings = List<String>()

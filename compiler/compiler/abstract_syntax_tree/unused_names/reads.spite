@@ -1,4 +1,4 @@
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 var function_name = ""
 var reads = List<String>()
@@ -43,8 +43,7 @@ func read_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
         var read = first_of_a_path(expression.name)
         note_a_read(read, found)
         read_type_arguments(expression.generic_arguments, found)
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         read_type_arguments(expression.generic_arguments, found)
     }
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
@@ -58,7 +57,7 @@ func first_of_a_path(written: String): String {
         var byte = written.byte_at(index)
         if byte == _dot or byte == _opening_bracket {
             var first = written.slice(0, index)
-            crash first.class == String
+            crash first != null
             return first
         }
         index = index + 1
@@ -118,7 +117,7 @@ func forget_one_read(name: String, line: Integer) {
     while index < reads.count {
         var read = reads[index]
         var read_line = read_lines[index]
-        crash read_line.class == Integer
+        crash read_line != null
         if read == name and read_line == line {
             reads.remove_at(index)
             read_lines.remove_at(index)
@@ -128,7 +127,7 @@ func forget_one_read(name: String, line: Integer) {
         index = index + 1
     }
     var place = reads.index_of(name)
-    fallback place.class == Integer
+    fallback place != null
     reads.remove_at(place)
     read_lines.remove_at(place)
     read_places.remove_at(place)
@@ -141,9 +140,9 @@ func is_read_while_declared(local: AbstractSyntaxTree.Shapes.Statements.Variable
     while index < reads.count {
         var read = reads[index]
         var read_line = read_lines[index]
-        crash read_line.class == Integer
+        crash read_line != null
         var read_place = read_places[index]
-        crash read_place.class == Integer
+        crash read_place != null
         var is_in_reach = read_place >= end and read_line <= until
         if read == local.name and is_in_reach {
             return true
@@ -160,7 +159,7 @@ func end_of(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Inte
         var other = declared[index]
         if other.line == local.line and other.name == local.name {
             var end = declared_ends[index]
-            crash end.class == Integer
+            crash end != null
             return end
         }
         index = index + 1
@@ -202,7 +201,7 @@ func does_nothing(value: Compiler.Expression?, written: AbstractSyntaxTree.Shape
 func may_convert(value: Compiler.Expression, written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     fallback written
     var name = written.path.last
-    crash name.class == String
+    crash name != null
     if table {
         var path = written.path.join(".")
         fallback table.may_convert_into(path, namespace)
@@ -232,7 +231,7 @@ func holds_no_hole(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boo
     var index = 0
     while index < text.pieces.count {
         var piece = text.pieces[index]
-        fallback not piece.hole
+        fallback piece.hole == null
         index = index + 1
     }
     return true

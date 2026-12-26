@@ -49,7 +49,7 @@ func note_a_skip(tested: HighIntermediaryRepresentation.HighFunction, owner: Mod
     fallback ways.skipped_at > 0
     var path = owner.file.path.replace("\\", "/")
     var parts = path.split("/")
-    crash parts.last.class == String
+    crash parts.last != null
     skipped.append("{owner.shown}.{tested.function.name}\tskip {parts.last}:{ways.skipped_at}")
 }
 
@@ -77,13 +77,13 @@ func fill_the_skipped(statement: Compiler.Statement) {
 # ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
 func always_reaches_a_crash(function: Model.FunctionModel): Boolean {
     var known = reaching[function.key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     reaching[function.key] = true
     var called = built[function.key]
     var owner = context.program.class_named(function.owner)
-    if not called or not owner or not calls.is_the_programs(function, owner) {
+    if called == null or owner == null or not calls.is_the_programs(function, owner) {
         reaching[function.key] = false
         return false
     }

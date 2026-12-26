@@ -1,6 +1,6 @@
 singleton
 
-var name = ".env"
+var name: Path = ".env"
 var values = Dictionary<String, String>()
 var lines_of_values = Dictionary<String, Integer>()
 var declared = List<String>()
@@ -25,16 +25,14 @@ func value_of_a_setting(name: String): String? {
 # ../../../documentation/compiler.md#a-place-the-programs-files-name
 func line_of_a_setting(name: String): Integer {
     var line = lines_of_values[name.upper_case]
-    crash line.class == Integer
+    crash line != null
     return line
 }
 
 func read_the_values() {
-    var environment_path: Path? = name
-    crash environment_path
-    var file = File(environment_path)
+    var file = File(name)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     var lines = text.lines()
     var index = 0
     while index < lines.count {
@@ -48,12 +46,12 @@ func read_a_value(line: String, number: Integer) {
     var trimmed = line.trimmed
     fallback not trimmed.is_empty and not trimmed.starts_with("#")
     var equals = trimmed.index_of("=")
-    fallback equals.class == Integer
+    fallback equals != null
     var end = trimmed.length
     var named = trimmed.slice(0, equals)
     var valued = trimmed.slice(equals + 1, end)
-    crash named.class == String
-    crash valued.class == String
+    crash named != null
+    crash valued != null
     var key = named.trimmed
     var value = valued.trimmed
     values[key] = value
@@ -61,10 +59,10 @@ func read_a_value(line: String, number: Integer) {
 }
 
 func read_the_declared() {
-    var declared_path: Path? = "../spite/build.spite"
+    var declared_path: Path = "../spite/build.spite"
     var file = File(declared_path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     var lines = text.lines()
     lines.each(read_a_declared)
 }
@@ -73,16 +71,16 @@ func read_a_declared(line: String) {
     fallback line.starts_with("var ")
     var end = line.length
     var rest = line.slice(4, end)
-    crash rest.class == String
+    crash rest != null
     var name = rest
     var stops = [" ", ":", "="]
     var index = 0
     while index < stops.count {
         var stop = stops[index]
         var at = name.index_of(stop)
-        if at.class == Integer {
+        if at != null {
             var cut = name.slice(0, at)
-            crash cut.class == String
+            crash cut != null
             name = cut
         }
         index = index + 1

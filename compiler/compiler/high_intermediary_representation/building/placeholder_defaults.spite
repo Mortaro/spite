@@ -28,7 +28,7 @@ func never_exists(index: Integer): Boolean {
     var outside = context.taken_outside_defaults[index]
     fallback outside != true
     var slots = context.taken_default_slots[index]
-    fallback slots.class == List<String> and not slots.is_empty
+    fallback slots != null and not slots.is_empty
     return slots.all(is_judged_replaced)
 }
 
@@ -110,7 +110,7 @@ func slots_to_judge(): List<String> {
     while index < context.taken_functions.count {
         var outside = context.taken_outside_defaults[index]
         var taken_slots = context.taken_default_slots[index]
-        crash taken_slots.class == List<String>
+        crash taken_slots != null
         if outside != true {
             add_the_new(slots, taken_slots)
         }
@@ -140,14 +140,14 @@ func note_a_wanted_class(slot: String) {
 func class_of_slot(slot: String): String {
     var parts = slot.split("$")
     var class_key = parts[0]
-    crash class_key.class == String
+    crash class_key != null
     return class_key
 }
 
 func attribute_of_slot(slot: String): String {
     var parts = slot.split("$")
     var attribute = parts[1]
-    crash attribute.class == String
+    crash attribute != null
     return attribute
 }
 
@@ -182,9 +182,8 @@ func note_the_functions() {
 func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var key = function.function.key
     built_by_key[key] = function
-    if function.runs_only_its_defaults {
-        defaults[function.function.owner] = function
-    }
+    fallback function.runs_only_its_defaults
+    defaults[function.function.owner] = function
 }
 
 # ../../../documentation/proofs.md#a-function-taken-only-as-a-replaced-default-is-never-compared
@@ -196,7 +195,7 @@ func note_the_classes_made_elsewhere() {
         var known = context.reflected[index]
         var parts = known.split(":")
         var kind = parts[0]
-        crash kind.class == String
+        crash kind != null
         made_elsewhere.append(kind)
         index = index + 1
     }
@@ -273,9 +272,8 @@ func placed_by_a_write(written: HighIntermediaryRepresentation.Statements.Assign
         return 0
     }
     look_at(written.value)
-    if is_the_slot {
-        reads_the_slot = true
-    }
+    fallback is_the_slot
+    reads_the_slot = true
     return 0
 }
 
@@ -361,7 +359,7 @@ func look_at_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         look_at(current.condition)
         look_at_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             look_at_a_block(current.else_branch)
         }
     }
@@ -429,9 +427,8 @@ func look_at_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
         return
     }
     reads_this = true
-    if read.attribute.name == slot_name {
-        reads_the_slot = true
-    }
+    fallback read.attribute.name == slot_name
+    reads_the_slot = true
 }
 
 func look_at_a_call(receiver: Compiler.Value?, arguments: List<Compiler.Value>) {

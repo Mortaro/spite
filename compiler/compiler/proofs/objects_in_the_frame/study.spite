@@ -121,7 +121,7 @@ func read_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definition_counts[register]
-    crash count.class == Integer
+    crash count != null
     definition_counts[register] = count + 1
 }
 
@@ -199,9 +199,8 @@ func note_a_decimal_shape(arithmetic: LowIntermediaryRepresentation.Instructions
 func join(first: Integer, second: Integer) {
     var first_root = facts.shortened_root_of(first)
     var second_root = facts.shortened_root_of(second)
-    if first_root != second_root {
-        facts.parents[second_root] = first_root
-    }
+    fallback first_root != second_root
+    facts.parents[second_root] = first_root
 }
 
 func join_the_copies() {
@@ -263,10 +262,9 @@ func fill_the_roots() {
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func mark_holding_the_room(register: Integer) {
-    if register >= 0 and register < facts.register_total {
-        var root = facts.root_of(register)
-        holds_the_room[root] = true
-    }
+    fallback register >= 0 and register < facts.register_total
+    var root = facts.root_of(register)
+    holds_the_room[root] = true
 }
 
 # ../../../documentation/optimizations.md#a-class-word-nothing-reads-is-left-out
@@ -288,7 +286,7 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
     var root = facts.root_of(instruction.target)
     made[root] = true
     var earlier = facts.allocation_classes[root]
-    crash earlier.class == Integer
+    crash earlier != null
     if earlier == 0 {
         facts.allocation_classes[root] = instruction.class_id
     } else if earlier != instruction.class_id {
@@ -300,7 +298,7 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
     }
     wordless_roots[root] = true
     var known = class_ids[root]
-    crash known.class == Long
+    crash known != null
     var class_number: Long = instruction.class_id
     if worded_roots[root] == true or known != -1 and known != class_number {
         class_ids[root] = -2
@@ -320,7 +318,7 @@ func note_the_text_class(register: Integer) {
     allocated[root] = true
     texts[root] = true
     var known = class_ids[root]
-    crash known.class == Long
+    crash known != null
     var class_number: Long = program.text_class_id
     if known != -1 and known != class_number {
         class_ids[root] = -2
@@ -330,10 +328,9 @@ func note_the_text_class(register: Integer) {
 }
 
 func mark_escaped(register: Integer) {
-    if register >= 0 and register < facts.register_total {
-        var root = facts.root_of(register)
-        escaped[root] = true
-    }
+    fallback register >= 0 and register < facts.register_total
+    var root = facts.root_of(register)
+    escaped[root] = true
 }
 
 func study_the_uses() {
@@ -402,10 +399,9 @@ func study_a_return(returning: LowIntermediaryRepresentation.Instructions.Return
         mark_escaped(returning.source)
         return
     }
-    if returning.source >= 0 {
-        var root = facts.root_of(returning.source)
-        returned[root] = true
-    }
+    fallback returning.source >= 0
+    var root = facts.root_of(returning.source)
+    returned[root] = true
 }
 
 # ../../../documentation/optimizations.md#an-object-compared-for-sameness-lives-in-the-frame
@@ -419,10 +415,9 @@ func study_a_compare(comparing: LowIntermediaryRepresentation.Instructions.Compa
 }
 
 func mark_compared(register: Integer) {
-    if register >= 0 and register < facts.register_total {
-        var root = facts.root_of(register)
-        compared[root] = true
-    }
+    fallback register >= 0 and register < facts.register_total
+    var root = facts.root_of(register)
+    compared[root] = true
 }
 
 func study_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
@@ -437,11 +432,11 @@ func study_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         return
     }
     var value = facts.constant_values[allocate.size]
-    crash value.class == Long
+    crash value != null
     var size: Integer? = value
-    crash size.class == Integer
+    crash size != null
     var earlier = facts.allocation_sizes[root]
-    crash earlier.class == Integer
+    crash earlier != null
     if earlier >= 0 and earlier != size {
         escaped[root] = true
     }
@@ -463,9 +458,8 @@ func study_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
         sign = 1
     }
     note_a_field(root, loaded.offset, bytes, sign)
-    if loaded.offset == 8 {
-        facts.count_read[root] = true
-    }
+    fallback loaded.offset == 8
+    facts.count_read[root] = true
 }
 
 func study_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
@@ -477,9 +471,8 @@ func study_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var root = facts.root_of(stored.address)
     var bytes = widths.size_of_width(stored.width)
     note_a_field(root, stored.offset, bytes, 0)
-    if stored.offset == 0 {
-        note_the_class(root, stored)
-    }
+    fallback stored.offset == 0
+    note_the_class(root, stored)
 }
 
 func note_the_class(root: Integer, stored: LowIntermediaryRepresentation.Instructions.Store) {
@@ -490,13 +483,13 @@ func note_the_class(root: Integer, stored: LowIntermediaryRepresentation.Instruc
         return
     }
     var known = class_ids[root]
-    crash known.class == Long
+    crash known != null
     if stored.width != program.class_word_width or facts.constant_known[stored.source] != true {
         class_ids[root] = -2
         return
     }
     var value = facts.constant_values[stored.source]
-    crash value.class == Long
+    crash value != null
     if known == -1 or known == value {
         class_ids[root] = value
         return
@@ -542,8 +535,8 @@ func note_a_field(root: Integer, offset: Integer, bytes: Integer, sign: Integer)
         var field = fields[index]
         var start = facts.field_offsets[field]
         var width = facts.field_widths[field]
-        crash start.class == Integer
-        crash width.class == Integer
+        crash start != null
+        crash width != null
         if start == offset and width == bytes {
             widen_the_sign(field, sign)
             return
@@ -558,7 +551,7 @@ func note_a_field(root: Integer, offset: Integer, bytes: Integer, sign: Integer)
 
 func widen_the_sign(index: Integer, sign: Integer) {
     var known = facts.field_signs[index]
-    crash known.class == Integer
+    crash known != null
     fallback sign != 0 and known != sign
     if known == 0 {
         facts.field_signs[index] = sign
@@ -585,12 +578,12 @@ func choose_a_mode(root: Integer) {
     }
     fallback fields_fit(root)
     var class_id = class_ids[root]
-    crash class_id.class == Long
+    crash class_id != null
     fallback class_id >= 0
     var class_number: Integer? = class_id
-    crash class_number.class == Integer
+    crash class_number != null
     var free_key = program.free_keys[class_number]
-    fallback free_key.class == String
+    fallback free_key != null
     if free_key == "_free_Buffer" {
         choose_a_room_for_bytes(root)
         return
@@ -614,7 +607,7 @@ func choose_a_mode(root: Integer) {
         return
     }
     var size = facts.allocation_sizes[root]
-    crash size.class == Integer
+    crash size != null
     fallback size <= largest_room and not is_returned
     var is_in_one_room = one_at_a_time or not flow.allocates_in_a_loop(function, members)
     if is_plain and is_in_one_room {
@@ -629,31 +622,29 @@ func choose_a_mode(root: Integer) {
         return
     }
     facts.modes[root] = 3
-    if not is_plain {
-        facts.modes[root] = facts.counted_in_the_frame
-    }
+    fallback not is_plain
+    facts.modes[root] = facts.counted_in_the_frame
 }
 
 # ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
 func choose_a_room_for_bytes(root: Integer) {
     fallback program.buffer_inside_flag >= 0 and returned[root] != true
     var size = facts.allocation_sizes[root]
-    crash size.class == Integer
+    crash size != null
     fallback size <= largest_room and not flagged_by_its_function(root)
     var members = members_of(root)
-    if flow.holds_one_at_a_time(function, members) or not flow.allocates_in_a_loop(function, members) {
-        facts.inside_flag = program.buffer_inside_flag
-        facts.roomless_flag = program.buffer_roomless_flag
-        facts.roomless_size = program.roomless_buffer_size
-        facts.room_inside = program.room_inside_a_buffer
-        facts.modes[root] = 4
-    }
+    fallback flow.holds_one_at_a_time(function, members) or not flow.allocates_in_a_loop(function, members)
+    facts.inside_flag = program.buffer_inside_flag
+    facts.roomless_flag = program.buffer_roomless_flag
+    facts.roomless_size = program.roomless_buffer_size
+    facts.room_inside = program.room_inside_a_buffer
+    facts.modes[root] = 4
 }
 
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
 func choose_a_room_for_a_text(root: Integer) {
     var class_id = class_ids[root]
-    crash class_id.class == Long
+    crash class_id != null
     var text_class: Long = program.text_class_id
     fallback class_id == text_class
     fallback marks_its_place_bytewise(root) and keeping.keeps_no_text_buffer
@@ -665,11 +656,10 @@ func choose_a_room_for_a_text(root: Integer) {
         }
         return
     }
-    if is_one_at_a_time or not flow.allocates_in_a_loop(function, members) {
-        facts.text_flag = program.text_flag
-        facts.short_text_block = program.short_text_block
-        facts.modes[root] = facts.a_text_in_the_frame
-    }
+    fallback is_one_at_a_time or not flow.allocates_in_a_loop(function, members)
+    facts.text_flag = program.text_flag
+    facts.short_text_block = program.short_text_block
+    facts.modes[root] = facts.a_text_in_the_frame
 }
 
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
@@ -748,14 +738,14 @@ func owner_of(register: Integer): Integer {
         return root
     }
     var known = derived_from[root]
-    crash known.class == Integer
+    crash known != null
     return known
 }
 
 # ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
 func is_a_buffer(root: Integer): Boolean {
     var class_number = facts.allocation_classes[root]
-    fallback class_number.class == Integer and class_number > 0
+    fallback class_number != null and class_number > 0
     return program.free_keys[class_number] == "_free_Buffer"
 }
 
@@ -763,7 +753,7 @@ func derived_owner_of(register: Integer): Integer {
     fallback register >= 0 and register < facts.register_total
     var root = facts.root_of(register)
     var known = derived_from[root]
-    crash known.class == Integer
+    crash known != null
     return known
 }
 
@@ -772,7 +762,7 @@ func settle_the_freeing_calls() {
     while index < freeing_calls.count {
         var call = freeing_calls[index]
         var argument = call.arguments[0]
-        crash argument.class == Integer
+        crash argument != null
         var root = facts.root_of(argument)
         if texts[root] != true {
             study_the_arguments(call)
@@ -872,8 +862,8 @@ func marks_its_place_bytewise(root: Integer): Boolean {
         var field = fields[index]
         var start = facts.field_offsets[field]
         var width = facts.field_widths[field]
-        crash start.class == Integer
-        crash width.class == Integer
+        crash start != null
+        crash width != null
         var covers = start <= flag and flag < start + width
         fallback not covers or start == flag and width == 1
         index = index + 1
@@ -889,8 +879,8 @@ func flagged_by_its_function(root: Integer): Boolean {
         var field = fields[index]
         var start = facts.field_offsets[field]
         var width = facts.field_widths[field]
-        crash start.class == Integer
-        crash width.class == Integer
+        crash start != null
+        crash width != null
         if start <= flag + 1 and flag < start + width {
             return true
         }
@@ -950,15 +940,15 @@ func members_of(root: Integer): List<Boolean> {
 
 func fields_fit(root: Integer): Boolean {
     var size = facts.allocation_sizes[root]
-    crash size.class == Integer
+    crash size != null
     var fields = facts.fields_of(root)
     var index = 0
     while index < fields.count {
         var field = fields[index]
         var start = facts.field_offsets[field]
         var width = facts.field_widths[field]
-        crash start.class == Integer
-        crash width.class == Integer
+        crash start != null
+        crash width != null
         fallback start >= 0 and start + width <= size
         index = index + 1
     }
@@ -1043,7 +1033,7 @@ func inlined_children(freeing: LowIntermediaryRepresentation.LowFunction, childr
 func children_left_pending(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
     var length = freeing.key.length
     var class_key = freeing.key.slice(6, length)
-    crash class_key.class == String
+    crash class_key != null
     var onto = keeping.function_named("_free_onto_{class_key}")
     fallback onto
     return inlined_children(onto, children)
@@ -1066,17 +1056,13 @@ func released_offset(loaded: Compiler.Instruction, called: Compiler.Instruction)
 }
 
 func frees_the_object(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Free {
-        return instruction.pointer == 0
-    }
-    return false
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Free
+    return instruction.pointer == 0
 }
 
 func returns_nothing(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Return {
-        return instruction.source < 0 and instruction.presence < 0
-    }
-    return false
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Return
+    return instruction.source < 0 and instruction.presence < 0
 }
 
 func get_any_mode(): Boolean {

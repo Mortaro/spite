@@ -40,8 +40,8 @@ func check_a_found_crash(
 ) {
     var line = found_lines[index]
     var text = found_texts[index]
-    crash line.class == Integer
-    crash text.class == String
+    crash line != null
+    crash text != null
     var owner = context.program.class_named(function.function.owner)
     crash owner
     context.current_class = owner
@@ -142,7 +142,7 @@ func checked_up_to_the_next_link(
     branch: HighIntermediaryRepresentation.Statements.If,
     function: HighIntermediaryRepresentation.HighFunction,
 ): HighIntermediaryRepresentation.Statements.If? {
-    if not branch.else_if {
+    if branch.else_if == null {
         check_a_block(branch.else_branch, function)
         return null
     }
@@ -229,10 +229,8 @@ func decided_fact(fact: HighIntermediaryRepresentation.Values.Function.Fact): In
     if not fact.found_place.is_empty and not reasons.contains(fact.found_place) {
         reasons.append(fact.found_place)
     }
-    if fact.answer {
-        return 1
-    }
-    return 0
+    fallback fact.answer
+    return 1
 }
 
 func decided_negation(negation: HighIntermediaryRepresentation.Values.Negation): Integer {

@@ -145,11 +145,11 @@ func reads(order: ExitOrder, reader: String, read: String): Boolean {
 
 func class_of(slot_key: String): String {
     var cut = slot_key.index_of("(")
-    if cut.class != Integer {
+    if cut == null {
         return slot_key
     }
     var class_key = slot_key.slice(0, cut)
-    crash class_key.class == String
+    crash class_key != null
     return class_key
 }
 
@@ -167,7 +167,7 @@ func let_go_first_of(record: Integer) {
     while index < turned.count {
         var slot_key = turned[index]
         var label = lowering.state.singleton_slots[slot_key]
-        crash label.class == Integer
+        crash label != null
         var slot = here.data_at(label)
         var same = here.compared('equal', record, slot)
         var after = here.opened_when(same)
@@ -189,7 +189,7 @@ func write_the_turns() {
 
 func write_a_turn(slot_key: String) {
     var first = going_first[slot_key]
-    crash first.class == List<String>
+    crash first != null
     var key = turn_key_of(slot_key)
     write_a_walk(key, first)
 }
@@ -223,7 +223,7 @@ func write_a_walk(key: String, going: List<String>) {
 # ../../../documentation/architecture.md#the-list-let-go-at-exit
 func let_go_when_walked(slot_key: String, head: Integer, walked: Integer, next: Integer) {
     var label = lowering.state.singleton_slots[slot_key]
-    crash label.class == Integer
+    crash label != null
     var slot = machine.data_at(label)
     var is_here = machine.compared('equal', walked, slot)
     var after = machine.opened_when(is_here)
@@ -244,7 +244,7 @@ func turn_key_of(slot_key: String): String {
 
 func let_go_early(slot_key: String) {
     var label = lowering.state.singleton_slots[slot_key]
-    crash label.class == Integer
+    crash label != null
     var slot = machine.data_at(label)
     var turn = machine.loaded(slot, 16)
     var is_made = machine.compared_to('equal', turn, 2)

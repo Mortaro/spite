@@ -172,7 +172,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         close_to(opened)
         open_what_failed(branch, current)
         link = current.else_if
-        if not link {
+        if link == null {
             settled = before.copy()
             walk_block(current.else_branch)
             every_way_waited = every_way_waited and has_waited
@@ -181,9 +181,8 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     has_waited = had_waited or every_way_waited
     settled = before
     close_to(opened)
-    if leaves(branch) {
-        note_what_left(branch)
-    }
+    fallback leaves(branch)
+    note_what_left(branch)
 }
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -202,7 +201,7 @@ func open_what_failed(
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func note_what_left(branch: HighIntermediaryRepresentation.Statements.If) {
-    var is_alone = not branch.else_branch and leaves(branch.then_branch)
+    var is_alone = branch.else_branch == null and leaves(branch.then_branch)
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
@@ -296,9 +295,8 @@ func note_a_counter(condition: Compiler.Value?, route: Route) {
     fallback condition.operator == 'equal'
     fallback condition.right.class == HighIntermediaryRepresentation.Values.WholeNumber
     var name = counter_named_by(condition.left)
-    if not name.is_empty and steps.only_rises(name) {
-        route.counters.append(name)
-    }
+    fallback not name.is_empty and steps.only_rises(name)
+    route.counters.append(name)
 }
 
 func counter_named_by(value: Compiler.Value?): String {

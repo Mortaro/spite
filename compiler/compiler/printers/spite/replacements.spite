@@ -78,7 +78,7 @@ func replacement_of(expression: Compiler.Expression): Compiler.Expression? {
         var old = written[index]
         if old === asked {
             var number = numbers[index]
-            crash number.class == Integer
+            crash number != null
             met.append(number)
             return replacing[index]
         }
@@ -92,7 +92,7 @@ func reach_a_file(path: String) {
     met = List<Integer>()
     met_earlier = List<Integer>()
     var looked_at = met_while_looking[path]
-    fallback looked_at.class == List<Integer>
+    fallback looked_at != null
     met_earlier = looked_at.copy()
 }
 
@@ -144,13 +144,13 @@ func met_in_the_file(path: String, before: AbstractSyntaxTree.Words): List<Diagn
     var counted = List<Integer>()
     while not waiting.is_empty {
         var place = waiting.remove_last()
-        crash place.class == Integer
+        crash place != null
         if not counted.contains(place) {
             counted.append(place)
             var written_text = written_texts[place]
             var replacing_text = replacing_texts[place]
             var inside = met_inside[place]
-            crash written_text.class == String and replacing_text.class == String and inside.class == List<Integer>
+            crash written_text != null and replacing_text != null and inside != null
             var rewriting = Diagnostics.Rewriting(path, written_text, replacing_text)
             rewritings.append(rewriting)
             inside.each(waiting.append)
@@ -163,7 +163,7 @@ func met_in_the_file(path: String, before: AbstractSyntaxTree.Words): List<Diagn
 func stands_in(place: Integer, before: AbstractSyntaxTree.Words): Boolean {
     var written_text = written_texts[place]
     var inside = met_inside[place]
-    crash written_text.class == String and inside.class == List<Integer>
+    crash written_text != null and inside != null
     var words = AbstractSyntaxTree.Words()
     words.read_a_piece_of_code(written_text)
     var missing = words.beyond(before)

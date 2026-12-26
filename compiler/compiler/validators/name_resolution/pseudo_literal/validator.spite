@@ -27,7 +27,7 @@ func color_written_by(
     var index = 0
     while index < call.arguments.count {
         var channel = channel_of(call.arguments[index])
-        fallback channel.class == Float
+        fallback channel != null
         channels.append(channel)
         index = index + 1
     }
@@ -43,7 +43,7 @@ func color_written_by(
 func is_the_librarys(made: Model.Type, program: Model.ProgramModel): Boolean {
     var model = program.class_named(made.name)
     fallback model and library.holds(model.file.path)
-    if not model.first_constructor {
+    if model.first_constructor == null {
         return true
     }
     return model.first_constructor.declaration and library.holds(model.first_constructor.declaration.path)
@@ -52,7 +52,7 @@ func is_the_librarys(made: Model.Type, program: Model.ProgramModel): Boolean {
 func is_plain(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
     fallback literal.pieces.count == 1
     var only = literal.pieces[0]
-    return not only.hole
+    return only.hole == null
 }
 
 func channel_of(argument: Compiler.Expression?): Float? {

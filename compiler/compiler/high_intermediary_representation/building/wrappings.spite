@@ -25,12 +25,12 @@ func added_by(
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "wrappers"
     crash listed.target
     var wrapped = wrapped_named_by(listed.target)
-    if not wrapped {
+    if wrapped == null {
         fallback is_a_function_declaration(listed.target)
     }
     var rule_answer = rule.check_the_wrapped(context, wrapped, listed.target)
     context.tell(rule_answer)
-    if not wrapped {
+    if wrapped == null {
         return values.unbuilt()
     }
     rule_answer = rule.check_the_place(context, call)
@@ -44,7 +44,7 @@ func added_by(
     var wrapper = wrapper_named_by(written_wrapper)
     rule_answer = rule.check_the_wrapper(context, wrapper, holder, written_wrapper)
     context.tell(rule_answer)
-    if not wrapper {
+    if wrapper == null {
         return values.unbuilt()
     }
     rule_answer = rule.check_the_signature(context, wrapper)
@@ -88,7 +88,7 @@ func wrapped_named_by(written: Compiler.Expression?): Model.FunctionModel? {
 func wrapped_named(name: String): Model.FunctionModel? {
     var walk_copy = context.current_function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[name]
-    if described.class == String {
+    if described != null {
         var parts = described.split("|")
         fallback parts.count == 2
         fallback not walks_function_values(name)
@@ -111,7 +111,7 @@ func walks_function_values(name: String): Boolean {
 
 func wrapper_named_by(written: Compiler.Expression?): Model.FunctionModel? {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(written.name).class != String
+    fallback context.scope.internal_name_of(written.name) == null
     return context.current_class.function_named(written.name)
 }
 
@@ -120,7 +120,7 @@ func add(wrapped: Model.FunctionModel, holder: Model.ClassModel, wrapper: Model.
     var entry = "{holder.key}|{wrapper.name}"
     var listed = List<String>()
     var known = context.wrappers_of[key]
-    if known.class == List<String> {
+    if known != null {
         listed = known
     }
     fallback not listed.contains(entry)
@@ -162,10 +162,10 @@ func wrap_again_if_built(wrapped: Model.FunctionModel) {
 }
 
 func wraps(function: Model.FunctionModel): Boolean {
-    fallback not function.wrapping
+    fallback function.wrapping == null
     var key = function.key
     var listed = context.wrappers_of[key]
-    fallback listed.class == List<String>
+    fallback listed != null
     return not listed.is_empty
 }
 
@@ -175,18 +175,18 @@ func outer_body(wrapped: Model.FunctionModel): HighIntermediaryRepresentation.St
     crash owner
     var key = wrapped.key
     var listed = context.wrappers_of[key]
-    crash listed.class == List<String>
+    crash listed != null
     var next = unwrapped_body_of(wrapped)
     var next_holder = ""
     var index = listed.count - 1
     while index >= 0 {
         var entry = listed[index]
-        crash entry.class == String
+        crash entry != null
         var parts = entry.split("|")
         var holder_key = parts[0]
         var wrapper_name = parts[1]
-        crash holder_key.class == String
-        crash wrapper_name.class == String
+        crash holder_key != null
+        crash wrapper_name != null
         var holder = context.program.class_named(holder_key)
         crash holder
         var wrapper = holder.function_named(wrapper_name)
@@ -348,7 +348,7 @@ func seed_the_call(function: Model.FunctionModel) {
     fallback function.wrapping
     var call_name = function.wrapping.call_name
     var target = context.scope.internal_name_of(function.wrapping.target_name)
-    crash target.class == String
+    crash target != null
     context.known_calls[call_name] = function.wrapping.next
     context.known_call_instances[call_name] = target
     context.known_call_types[call_name] = function.wrapping.target_type
@@ -356,9 +356,9 @@ func seed_the_call(function: Model.FunctionModel) {
     while index < function.wrapping.wrapped.parameters.count {
         var parameter = function.wrapping.wrapped.parameters[index]
         var hidden = function.wrapping.argument_names[index]
-        crash hidden.class == String
+        crash hidden != null
         var internal_name = context.scope.internal_name_of(hidden)
-        crash internal_name.class == String
+        crash internal_name != null
         context.known_call_arguments["{call_name}.{parameter.name}"] = internal_name
         context.scope.note_a_fill("{call_name}.{parameter.name}")
         index = index + 1
@@ -383,7 +383,7 @@ func ran_through(call_name: String, holder_key: String): Compiler.Value {
     crash declared
     var signature = signature_of(declared)
     var target = context.known_call_instances[call_name]
-    crash target.class == String
+    crash target != null
     var target_type = context.known_call_types[call_name]
     crash target_type
     var arguments = List<Compiler.Value>()
@@ -395,7 +395,7 @@ func ran_through(call_name: String, holder_key: String): Compiler.Value {
         var parameter = signature.parameters[index]
         var key = "{call_name}.{parameter.name}"
         var filled = context.known_call_arguments[key]
-        crash filled.class == String
+        crash filled != null
         var passed = known.filled_value(key, parameter.parameter_type, filled)
         arguments.append(passed)
         index = index + 1
@@ -417,13 +417,13 @@ func argument_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
     var declared = context.known_calls[call_name]
     fallback declared and context.known_call_replaces.contains(call_name)
     var argument_name = values.known_key_name_of(index.index)
-    fallback argument_name.class == String
+    fallback argument_name != null
     var signature = signature_of(declared)
     var parameter = signature.parameters.find_by_name(argument_name)
     fallback parameter
     var key = "{call_name}.{argument_name}"
     var filled = context.known_call_arguments[key]
-    fallback filled.class == String
+    fallback filled != null
     var known = KnownCalls(context, values)
     return known.filled_value(key, parameter.parameter_type, filled)
 }
@@ -437,7 +437,7 @@ func replaced_argument(
     fallback context.known_call_replaces.contains(call_name)
     var key = "{call_name}.{parameter.name}"
     var filled = context.known_call_arguments[key]
-    crash filled.class == String
+    crash filled != null
     var fitting = Fitting(values.context, values)
     var value = fitting.fitted_value_of(statement.value, parameter.parameter_type)
     return HighIntermediaryRepresentation.Statements.Assign(filled, value, statement.line)
@@ -447,7 +447,7 @@ func replaced_argument(
 func wrapped_function_read(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Value? {
     var wrapping = context.current_function.wrapping
     fallback wrapping and identifier.name == wrapping.wrapped_name
-    fallback context.scope.internal_name_of(identifier.name).class != String
+    fallback context.scope.internal_name_of(identifier.name) == null
     var target = target_read(wrapping)
     var reads = Reads(context, values)
     return reads.bound_function_value(wrapping.wrapped, target)
@@ -455,7 +455,7 @@ func wrapped_function_read(identifier: AbstractSyntaxTree.Shapes.Expressions.Ide
 
 func target_read(wrapping: Model.Wrapping): Compiler.Value {
     var target = context.scope.internal_name_of(wrapping.target_name)
-    crash target.class == String
+    crash target != null
     return HighIntermediaryRepresentation.Values.LocalRead(wrapping.target_type, target)
 }
 
@@ -463,7 +463,7 @@ func target_read(wrapping: Model.Wrapping): Compiler.Value {
 func wrapped_called(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value? {
     var wrapping = context.current_function.wrapping
     fallback wrapping and name == wrapping.wrapped_name
-    fallback context.scope.internal_name_of(name).class != String
+    fallback context.scope.internal_name_of(name) == null
     var wrapped = wrapping.wrapped
     var parameter_types = wrapped.parameters.map_parameter_types()
     var signature = Model.Signature(parameter_types, wrapped.answer, false)
@@ -476,7 +476,7 @@ func wrapped_called(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, 
     }
     var passing = Arguments(context, values)
     var spread = passing.spread_arguments(wrapped, call.arguments)
-    if spread.class == List<Compiler.Value> {
+    if spread != null {
         spread.each(arguments.append)
     } else {
         var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
@@ -514,7 +514,7 @@ func handed_a_call(
 ): Compiler.Value? {
     fallback written.count == function.parameters.count
     var place = place_of_a_known_call(written)
-    fallback place.class == Integer
+    fallback place != null
     var at: Integer = place
     var call_written = written[at]
     var parameter = function.parameters[at]
@@ -541,7 +541,7 @@ func handed_a_call(
         index = index + 1
     }
     var target = context.known_call_instances[call_name]
-    crash target.class == String
+    crash target != null
     var target_value = HighIntermediaryRepresentation.Values.LocalRead(made.wrapping.target_type, target)
     arguments.append(target_value)
     var known = KnownCalls(context, values)
@@ -551,7 +551,7 @@ func handed_a_call(
         var passed = signature.parameters[argument_index]
         var key = "{call_name}.{passed.name}"
         var filled = context.known_call_arguments[key]
-        crash filled.class == String
+        crash filled != null
         var value = known.filled_value(key, passed.parameter_type, filled)
         arguments.append(value)
         argument_index = argument_index + 1
@@ -574,9 +574,9 @@ func place_of_a_known_call(written: List<Compiler.Expression>): Integer? {
 
 func names_a_known_call(written: Compiler.Expression?): Boolean {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(written.name).class != String
+    fallback context.scope.internal_name_of(written.name) == null
     fallback context.known_calls[written.name]
-    return context.known_foreign_symbols[written.name].class != String
+    return context.known_foreign_symbols[written.name] == null
 }
 
 # ../../../../documentation/metaprogramming.md#handing-the-call-on
@@ -588,7 +588,7 @@ func copy_handed(function: Model.FunctionModel, parameter_name: String, call_nam
     fallback every_argument_is_filled(signature, call_name)
     var next_holder = ""
     var holder = context.known_call_holders[call_name]
-    if holder.class == String {
+    if holder != null {
         next_holder = holder
     }
     var owner = context.program.class_named(function.owner)

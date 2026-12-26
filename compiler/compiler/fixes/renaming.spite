@@ -49,10 +49,9 @@ func run() {
 func rename_a_declared(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    if statement.name == old_name and is_reached(statement.line) {
-        statement.name = new_name
-        note(old_name, new_name)
-    }
+    fallback statement.name == old_name and is_reached(statement.line)
+    statement.name = new_name
+    note(old_name, new_name)
 }
 
 func rename_an_identifier(found: AbstractSyntaxTree.Walk.Found.Expression) {
@@ -76,7 +75,7 @@ func renamed(name: String): String {
         var start = old_name.length
         var end = name.length
         var rest = name.slice(start, end)
-        crash rest.class == String
+        crash rest != null
         return "{new_name}{rest}"
     }
     return name
@@ -85,9 +84,8 @@ func renamed(name: String): String {
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func followed(earlier: Renaming) {
     crash function and earlier.function
-    if function.path == earlier.function.path and function.line == earlier.function.line {
-        new_name = earlier.renamed(new_name)
-    }
+    fallback function.path == earlier.function.path and function.line == earlier.function.line
+    new_name = earlier.renamed(new_name)
 }
 
 func note(written: String, rewritten: String) {

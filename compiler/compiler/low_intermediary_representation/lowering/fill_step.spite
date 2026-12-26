@@ -50,7 +50,7 @@ func add_a_declared(
     var is_plain = declare.hides.is_empty and declare.frame_items == 0
     is_plain = is_plain and not declare.holds_only_frames and not declare.shares_the_original
     is_plain = is_plain and declare.declared_type.kind == 'object' and not declare.declared_type.is_nullable
-    if not is_plain or not declare.value {
+    if not is_plain or declare.value == null {
         fits = false
         return
     }
@@ -65,7 +65,7 @@ func add_an_evaluated(
     evaluate: HighIntermediaryRepresentation.Statements.Evaluate,
     body: HighIntermediaryRepresentation.Statements.Block,
 ) {
-    if evaluate.waited or not evaluate.value {
+    if evaluate.waited or evaluate.value == null {
         fits = false
         return
     }
@@ -127,7 +127,7 @@ func call_with_parameters(call: HighIntermediaryRepresentation.Values.Call): Com
 }
 
 func conversion_with_parameters(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value {
-    if not conversion.converted {
+    if conversion.converted == null {
         fits = false
         return conversion
     }

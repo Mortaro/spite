@@ -1,17 +1,17 @@
 # ../../documentation/cache.md#many-sessions-at-once
 
-var clock = Clock()
+uses clock = Clock()
 
 var packs: Packs
-var root: String
-var tree: String
+var root: Path
+var tree: Path
 
 var _unused_hours: Long = 720
 var _swept_hours: Long = 24
 var _minutes_in_an_hour: Long = 60
 var _largest_bytes: Long = 2147483648
 
-func Sweep(starting_root: String, starting_tree: String, starting_packs: Packs) {
+func Sweep(starting_root: Path, starting_tree: Path, starting_packs: Packs) {
     root = starting_root
     tree = starting_tree
     packs = starting_packs
@@ -19,7 +19,7 @@ func Sweep(starting_root: String, starting_tree: String, starting_packs: Packs) 
 
 # ../../documentation/cache.md#only-what-is-new-is-written
 func tell_the_use() {
-    var marker = "{tree}/last_used"
+    var marker = tree.joined("last_used")
     fallback is_a_day_old(marker)
     var folders = Folders()
     folders.touch(marker)
@@ -27,27 +27,29 @@ func tell_the_use() {
 
 # ../../documentation/cache.md#many-sessions-at-once
 func run_when_due() {
-    var marker = "{root}/swept"
+    var marker = root.joined("swept")
     fallback is_a_day_old(marker)
     var folders = Folders()
     folders.touch(marker)
     sweep_the_trees()
-    sweep_the_folder("{tree}/temporary")
+    var temporary_path = tree.joined("temporary")
+    var day = Duration(_swept_hours, 'hours')
+    sweep_the_folder(temporary_path, day)
     sweep_the_packs()
-    sweep_the_folder("{tree}/used")
+    var used_path = tree.joined("used")
+    var unused = Duration(_unused_hours, 'hours')
+    sweep_the_folder(used_path, unused)
 }
 
-func is_a_day_old(marker: String): Boolean {
+func is_a_day_old(marker: Path): Boolean {
     var day = Duration(_swept_hours, 'hours')
     return is_older_than(marker, day)
 }
 
-func is_older_than(path: String, limit: Duration): Boolean {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
+func is_older_than(path: Path, limit: Duration): Boolean {
+    var file = File(path)
     var written = file.last_written()
-    if not written {
+    if written == null {
         return true
     }
     var now = clock.now()
@@ -57,16 +59,14 @@ func is_older_than(path: String, limit: Duration): Boolean {
 
 # ../../documentation/cache.md#many-sessions-at-once
 func sweep_the_trees() {
-    var root_path: Path? = root
-    fallback root_path
-    var holder = Directory(root_path)
+    var holder = Directory(root)
     var found = holder.entries()
-    fallback found.class == List<Directory.Entry>
+    fallback found != null
     var unused = Duration(_unused_hours, 'hours')
     var index = 0
     while index < found.count {
         var entry = found[index]
-        if entry.class == Directory and entry.path != tree and is_a_tree(entry) and is_older_than("{entry.path}/last_used", unused) {
+        if entry.class == Directory and entry.path != tree and is_an_unused_tree(entry, unused) {
             remove_away(entry)
         }
         index = index + 1
@@ -74,11 +74,11 @@ func sweep_the_trees() {
 }
 
 # ../../documentation/cache.md#where-it-lives
-func is_a_tree(folder: Directory): Boolean {
+func is_an_unused_tree(folder: Directory, unused: Duration): Boolean {
     var marker: Path? = "{folder.path}/last_used"
     fallback marker
     var file = File(marker)
-    return file.exists()
+    return file.exists() and is_older_than(marker, unused)
 }
 
 func remove_away(folder: Directory) {
@@ -89,23 +89,15 @@ func remove_away(folder: Directory) {
 }
 
 # ../../documentation/cache.md#many-sessions-at-once
-func sweep_the_folder(path: String) {
-    var folder_path: Path? = path
-    fallback folder_path
-    var holder = Directory(folder_path)
+func sweep_the_folder(path: Path, limit: Duration) {
+    var holder = Directory(path)
     var found = holder.entries()
-    fallback found.class == List<Directory.Entry>
-    var day = Duration(_swept_hours, 'hours')
-    var unused = Duration(_unused_hours, 'hours')
-    var limit = unused
-    if path.ends_with("/temporary") {
-        limit = day
-    }
+    fallback found != null
     var index = 0
     while index < found.count {
         var entry = found[index]
-        if entry.class == File and is_older_than(entry.path, limit) {
-            remove_a_file(entry)
+        if entry.class == File {
+            remove_an_old_file(entry, limit)
         }
         index = index + 1
     }
@@ -134,7 +126,10 @@ func stored_pack(pack: Pack): StoredPack {
     return StoredPack(pack, minutes)
 }
 
-func remove_a_file(file: File) {
+func remove_an_old_file(file: File, limit: Duration) {
+    var path: Path? = file.path
+    crash path
+    fallback is_older_than(path, limit)
     fallback file.remove()
 }
 

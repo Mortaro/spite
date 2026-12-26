@@ -1,4 +1,4 @@
-var standard_library = Mapping.StandardLibrary()
+uses standard_library = Mapping.StandardLibrary()
 
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
@@ -75,7 +75,7 @@ func is_a_literal(argument: Compiler.Expression): Boolean {
 }
 
 func has_no_hole(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
-    fallback not piece.hole
+    fallback piece.hole == null
     return true
 }
 
@@ -229,7 +229,7 @@ func refuse_inline(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, m
 
 func bound_name(made_name: String): String {
     var segments = made_name.split(".")
-    crash segments.last.class == String
+    crash segments.last != null
     return names.snake_case_of(segments.last)
 }
 
@@ -243,14 +243,12 @@ func is_a_singleton(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
 
 func is_a_plain_type(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument): Boolean {
     fallback argument.is_type
-    if argument.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        return is_a_plain_path(argument.type_reference.path)
-    }
-    return false
+    fallback argument.type_reference
+    return is_a_plain_path(argument.type_reference.path)
 }
 
 func is_a_plain_path(path: List<String>): Boolean {
-    fallback path.first.class == String
+    fallback path.first != null
     var first = path.first.byte_at(0)
     return first >= 65 and first <= 90
 }
@@ -289,7 +287,7 @@ func check_a_local_binding(
     fallback may_bind(walk.file.namespace, walk.file.path)
     var made = local.value
     fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and is_a_singleton(made)
-    fallback not local.declared_type
+    fallback local.declared_type == null
     fallback made.arguments.all(is_a_literal)
     var printer = Printers.Spite.ExpressionPrinter(made)
     var written = printer.text()
@@ -331,7 +329,7 @@ func binding_name_of(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression)
 }
 
 func binds_alone(name: String, written: String): Boolean {
-    fallback not walk.function_named(name)
+    fallback walk.function_named(name) == null
     fallback not walk.assigns(name)
     var index = 0
     while index < walk.attribute_declarations.count {
@@ -343,7 +341,7 @@ func binds_alone(name: String, written: String): Boolean {
     while index < walk.function_declarations.count {
         var function = walk.function_declarations[index]
         var parameter = function.parameters.find_by_name(name)
-        fallback not parameter
+        fallback parameter == null
         index = index + 1
     }
     index = 0

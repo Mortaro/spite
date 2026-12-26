@@ -79,11 +79,10 @@ func emit_the_detection() {
 }
 
 func call_the_detection() {
-    if detection >= 0 {
-        var at = encoder.call_relative()
-        encoder.patch_dword(at, detection - (at + 4))
-        call_shape.note_a_routine_call(at, detection, routine_fixups)
-    }
+    fallback detection >= 0
+    var at = encoder.call_relative()
+    encoder.patch_dword(at, detection - (at + 4))
+    call_shape.note_a_routine_call(at, detection, routine_fixups)
 }
 
 func code(text: String) {
@@ -261,7 +260,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
             var slot = free_slot(slot_ends)
             slots[target] = slot
             var end = last_uses[target]
-            crash end.class == Integer
+            crash end != null
             if end < index {
                 end = index
             }
@@ -315,7 +314,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
         lane = 0
         while lane < lane_total {
             var slot = slots[lane]
-            crash slot.class == Integer
+            crash slot != null
             if slot >= 0 {
                 physicals[lane * 4 + copy_index] = take(free, base_of_slots + slot)
             }
@@ -341,15 +340,14 @@ func is_set_up(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, l
 
 func take(free: List<Integer>, at: Integer): Integer {
     var physical = free[at]
-    crash physical.class == Integer
+    crash physical != null
     used[physical] = true
     return physical
 }
 
 func note_a_use(last_uses: List<Integer>, lane: Integer, index: Integer) {
-    if lane >= 0 {
-        last_uses[lane] = index
-    }
+    fallback lane >= 0
+    last_uses[lane] = index
 }
 
 func free_the_slots(slot_ends: List<Integer>, index: Integer) {
@@ -406,15 +404,15 @@ func plan_the_bases(looping: LowIntermediaryRepresentation.Instructions.VectorLo
 
 func base_home_of(register: Integer): Integer {
     var at = base_registers.index_of(register)
-    crash at.class == Integer
+    crash at != null
     var home = base_homes[at]
-    crash home.class == Integer
+    crash home != null
     return home
 }
 
 func physical_of(lane: Integer, copy: Integer): Integer {
     var physical = physicals[lane * 4 + copy]
-    crash physical.class == Integer
+    crash physical != null
     return physical
 }
 
@@ -474,9 +472,8 @@ func land(at: Integer) {
 
 func emit(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, starting_allocation: Allocation) {
     allocation = starting_allocation
-    if flag_label >= 0 and plan(looping) {
-        emit_the_kernel(looping)
-    }
+    fallback flag_label >= 0 and plan(looping)
+    emit_the_kernel(looping)
 }
 
 func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorLoop) {
@@ -489,7 +486,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         skips.append(below_zero)
     }
     var first_limit = looping.limits[0]
-    crash first_limit.class == Integer
+    crash first_limit != null
     read_into(encoder.rcx, first_limit)
     var limit_index = 1
     while limit_index < looping.limits.count {
@@ -528,7 +525,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     while base_index < base_registers.count {
         var base = base_registers[base_index]
         var home = base_homes[base_index]
-        crash home.class == Integer
+        crash home != null
         if home == encoder.rdx or home == encoder.r11 {
             read_into(home, base)
         }
@@ -557,7 +554,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         var lane = accumulator_lane(looping, index)
         reduce_the_lanes(lane, format)
         var check = looping.check_lanes[index]
-        crash check.class == Integer
+        crash check != null
         if check >= 0 {
             reduce_the_lanes(check, 'whole_64')
         }
@@ -568,7 +565,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     index = 0
     while index < looping.accumulators.count {
         var check_lane = looping.check_lanes[index]
-        crash check_lane.class == Integer
+        crash check_lane != null
         if check_lane >= 0 {
             check_the_sum(looping, index, check_lane, rollbacks)
         }
@@ -586,7 +583,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
 
 func accumulator_lane(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, index: Integer): Integer {
     var accumulator = looping.accumulators[index]
-    crash accumulator.class == Integer
+    crash accumulator != null
     var step_index = 0
     while step_index < looping.setup.count {
         var step = looping.setup[step_index]
@@ -608,11 +605,11 @@ func check_a_pair(
     var first_offset = looping.disjoint_offsets[2 * pair]
     var second_offset = looping.disjoint_offsets[2 * pair + 1]
     var size = looping.disjoint_sizes[pair]
-    crash first.class == Integer
-    crash second.class == Integer
-    crash first_offset.class == Integer
-    crash second_offset.class == Integer
-    crash size.class == Integer
+    crash first != null
+    crash second != null
+    crash first_offset != null
+    crash second_offset != null
+    crash size != null
     read_into(encoder.rdx, first)
     read_into(encoder.r11, second)
     code("4C 29 DA 48 81 C2")
@@ -626,15 +623,14 @@ func check_a_pair(
 }
 
 func shift_of(size: Integer): Integer {
-    if size == 1 {
-        return 0
-    } else if size == 2 {
+    fallback size != 1
+    if size == 2 {
         return 1
-    } else if size == 4 {
-        return 2
-    } else {
-        return 3
     }
+    if size == 4 {
+        return 2
+    }
+    return 3
 }
 
 func emit_a_setup_step(step: LowIntermediaryRepresentation.Vector.Step) {
@@ -743,10 +739,8 @@ func emit_a_store(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
 }
 
 func decimal_prefix(format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
-    if format == 'double' {
-        return 1
-    }
-    return 0
+    fallback format == 'double'
+    return 1
 }
 
 func emit_a_decimal(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
@@ -948,9 +942,8 @@ func emit_a_copy(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
     var target = physical_of(step.target, copy)
     var source = physical_of(step.left, copy)
     var long = is_long(step.target)
-    if target != source {
-        encoder.vector_registers(1, 0, false, long, 40, target, 0, source)
-    }
+    fallback target != source
+    encoder.vector_registers(1, 0, false, long, 40, target, 0, source)
 }
 
 func add_lanes(
@@ -1025,8 +1018,8 @@ func check_the_sum(
 ) {
     var accumulator = looping.accumulators[index]
     var most = looping.check_limits[index]
-    crash accumulator.class == Integer
-    crash most.class == Long
+    crash accumulator != null
+    crash most != null
     var checked = physical_of(check_lane, 0)
     encoder.vector_registers(1, 1, true, false, _move_out_of_vector_opcode, checked, 0, encoder.rdx)
     read_into(encoder.r11, accumulator)
@@ -1040,7 +1033,7 @@ func check_the_sum(
 func write_the_sum(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, index: Integer) {
     var accumulator = looping.accumulators[index]
     var format = looping.accumulator_formats[index]
-    crash accumulator.class == Integer
+    crash accumulator != null
     crash format
     var lane = accumulator_lane(looping, index)
     var total = physical_of(lane, 0)

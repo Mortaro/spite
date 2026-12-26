@@ -11,7 +11,7 @@ func bound(
     line: Integer,
 ): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
     var bound_before = file.uses.find_by_name(name)
-    fallback not bound_before
+    fallback bound_before == null
     var place = file.declarations.count
     var position = file.declarations.count - 1
     while position >= 0 {
@@ -19,8 +19,7 @@ func bound(
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             fallback declaration.name != name
             place = position
-        }
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             place = position
         }
         position = position - 1
@@ -33,8 +32,7 @@ func bound(
     var neighbour = file.declarations[place]
     if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
         binding.line = neighbour.line
-    }
-    if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    } else if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         binding.line = neighbour.line
     }
     file.declarations.insert(place, binding)

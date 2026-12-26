@@ -151,7 +151,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         any_waited = any_waited or has_waited
         has_waited = had_waited
         link = current.else_if
-        if not link {
+        if link == null {
             walk_block(current.else_branch)
         }
     }
@@ -167,9 +167,8 @@ func walk_a_condition(statement: Compiler.Statement) {
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     walk_a_condition(loop)
     walk_block(loop.body)
-    if has_waited {
-        lines.gather_statement(loop)
-    }
+    fallback has_waited
+    lines.gather_statement(loop)
 }
 
 func own_values_of(statement: Compiler.Statement, key: String): Accesses {

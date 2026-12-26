@@ -169,7 +169,7 @@ func write_the_maker(
 func used_after_its_turn(class_key: String): String {
     var said = "spite: a drop() at exit used the singleton {class_key} after it was destroyed"
     var kept = "{said}: keep {class_key} in an attribute of the singleton whose drop() uses it\n"
-    if not state.waits {
+    if state.waits == null {
         return kept
     }
     var order = ExitOrder(state.layout.program, state.waits)
@@ -239,7 +239,7 @@ func read_first(this_register: Integer) {
 func attribute_named(name: String): Model.AttributeModel {
     var parts = name.split(".")
     var attribute_name = parts.remove_last()
-    crash attribute_name.class == String
+    crash attribute_name != null
     var owner_key = parts.join(".")
     var owner = state.layout.program.class_named(owner_key)
     crash owner
@@ -260,14 +260,13 @@ func lock_the_singleton() {
 
 func lock_a_singleton(class_key: String) {
     take_a_singleton(class_key)
-    if state.waits and state.waits.shares_the_lock(class_key) {
-        var label = lock_label_of(class_key)
-        var lowering = FunctionLowering(state)
-        var slot = lowering.new_register()
-        var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
-        lowering.emit(addressed)
-        wait_for_the_readers(slot)
-    }
+    fallback state.waits and state.waits.shares_the_lock(class_key)
+    var label = lock_label_of(class_key)
+    var lowering = FunctionLowering(state)
+    var slot = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+    lowering.emit(addressed)
+    wait_for_the_readers(slot)
 }
 
 # ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
@@ -707,7 +706,7 @@ func made_where_it_is_reached(
     var lowering = FunctionLowering(state)
     var values = Values(state)
     var in_a_circle = state.layout.program.binding_circles.binds_in_a_circle(class_key)
-    if not in_a_circle and not made.constructor {
+    if not in_a_circle and made.constructor == null {
         return values.make_object(class_key)
     }
     var fresh = values.make_object_with(class_key, "")
@@ -715,7 +714,7 @@ func made_where_it_is_reached(
         var shown_while_made = LowIntermediaryRepresentation.Instructions.Store(slot, 64, fresh, 'bits_64', "", false)
         lowering.emit(shown_while_made)
     }
-    if in_a_circle and not made.constructor {
+    if in_a_circle and made.constructor == null {
         var arguments = List<Integer>()
         arguments.append(fresh)
         var defaults = LowIntermediaryRepresentation.Instructions.Call(
@@ -842,7 +841,7 @@ func slot_label_of(class_key: String): Integer {
 func record_label_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
     var known = state.known_singleton(class_key)
-    if known.class == Integer {
+    if known != null {
         return known
     }
     var empty = Buffer()

@@ -70,10 +70,10 @@ func is_the_ring(key: String): Boolean {
 func write_a_logged_call(name: String, parameter_count: Integer) {
     var key = name.replace("$unguarded", "")
     var place = lowering.state.program.deferred_keys.index_of(key)
-    crash place.class == Integer
+    crash place != null
     machine.begin("{name}$logged", parameter_count)
     var objects = lowering.state.program.deferred_objects[place]
-    crash objects.class == List<Boolean>
+    crash objects != null
     keep_what_the_log_holds(objects)
     var slot = thread_slot()
     var log = current_log(slot)
@@ -121,7 +121,7 @@ func let_go_of_what_the_log_held(objects: List<Boolean>, passed: List<Integer>) 
     while index < objects.count {
         if objects[index] {
             var argument = passed[index + 1]
-            crash argument.class == Integer
+            crash argument != null
             var passing = opened_when_counted(argument)
             var released = machine.one_listed(argument)
             machine.called_for_nothing("_release", released)
@@ -400,18 +400,17 @@ func replay_an_entry(entry: Integer, suffix: String) {
     }
     machine.step_by(round, 1)
     machine.loop_back(top, done)
-    if other >= 0 {
-        machine.closed(other)
-    }
+    fallback other >= 0
+    machine.closed(other)
 }
 
 func replay_a_call(place: Integer, words: List<Integer>, suffix: String) {
     var key = lowering.state.program.deferred_keys[place]
     var arguments = lowering.state.program.deferred_argument_counts[place]
     var objects = lowering.state.program.deferred_objects[place]
-    crash key.class == String
-    crash arguments.class == Integer
-    crash objects.class == List<Boolean>
+    crash key != null
+    crash arguments != null
+    crash objects != null
     var passed = words.copy()
     passed.truncate(arguments + 1)
     machine.called_for_nothing("{key}{suffix}", passed)
@@ -432,9 +431,9 @@ func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>
     var place = lowering.state.program.deferred_keys.index_of(lowering.state.program.deferred_ring_key)
     var receiver = words[0]
     var site = words[1]
-    crash place.class == Integer
-    crash receiver.class == Integer
-    crash site.class == Integer
+    crash place != null
+    crash receiver != null
+    crash site != null
     var is_ringing = machine.compared_to('equal', number, place + 1)
     var ringing = machine.opened_when(is_ringing)
     var is_left_out = machine.is_zero(site)

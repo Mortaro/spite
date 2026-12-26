@@ -17,8 +17,8 @@ func paths(): List<String> {
     crash map.roots.first
     linked_pages.note_a_root(map.roots.first.path)
     read_a_folder(map.roots.first.path)
-    var around = map.programs_repository()
-    if not around.is_empty {
+    var around: Path? = map.programs_repository()
+    if around {
         read_a_repository(around)
     }
     return found.filter(is_the_programs)
@@ -35,7 +35,7 @@ func read_a_folder(folder: String) {
     crash folder_path
     var directory = Directory(folder_path)
     var entries = directory.entries()
-    fallback entries.class == List<Directory.Entry>
+    fallback entries != null
     var file_names = entries.filter_files().map_file_names()
     var index = 0
     while index < file_names.count {
@@ -57,18 +57,17 @@ func read_a_folder(folder: String) {
 }
 
 # ../../documentation/fixes.md#what-a-moved-file-names-follows-it
-func read_a_repository(around: String) {
+func read_a_repository(around: Path) {
     repository = around
-    read_what_is_ignored()
+    read_what_is_ignored(around)
     read_a_folder(repository)
 }
 
-func read_what_is_ignored() {
-    var list_path: Path? = "{repository}/.gitignore"
-    crash list_path
+func read_what_is_ignored(around: Path) {
+    var list_path = around.joined(".gitignore")
     var list = File(list_path)
     var written = list.read_as_string()
-    fallback written.class == String
+    fallback written != null
     written.lines().each(note_an_ignored_name)
 }
 
@@ -80,7 +79,7 @@ func note_an_ignored_name(line: String) {
     }
     if name.ends_with("/") {
         var shorter = name.slice(0, name.length - 1)
-        crash shorter.class == String
+        crash shorter != null
         name = shorter
     }
     var plain = name
@@ -97,7 +96,7 @@ func note_an_ignored_name(line: String) {
 
 func after_the_first(text: String): String {
     var rest = text.slice(1, text.length)
-    crash rest.class == String
+    crash rest != null
     return rest
 }
 

@@ -28,17 +28,15 @@ func of(name: String): Scalar? {
     }
     fallback not not_numbers.contains(name)
     var files = map.classes_by_namespace[name]
-    fallback files.class == List<Compiler.Mapping.ClassFile>
+    fallback files != null
     read_the_class(name, files)
     return known[name]
 }
 
 func is_a_scalar(name: String): Boolean {
     var found = of(name)
-    if found {
-        return true
-    }
-    return false
+    fallback found
+    return true
 }
 
 func read_the_class(name: String, files: List<Mapping.ClassFile>) {
@@ -50,9 +48,8 @@ func read_the_class(name: String, files: List<Mapping.ClassFile>) {
         }
         index = index + 1
     }
-    if not known.contains(name) {
-        not_numbers.append(name)
-    }
+    fallback not known.contains(name)
+    not_numbers.append(name)
 }
 
 func read_a_file(name: String, class_file: Mapping.ClassFile) {
@@ -60,7 +57,7 @@ func read_a_file(name: String, class_file: Mapping.ClassFile) {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text.class == String and text.contains("func set_this(")
+    fallback text != null and text.contains("func set_this(")
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var tree = file_reading.tree_of(parsing)
     declared_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
@@ -91,9 +88,8 @@ func read_a_function(name: String, function: AbstractSyntaxTree.Shapes.Declarati
     if function.name == language_names.sum_name {
         has_arithmetic = true
     }
-    if function.name == "set_this" {
-        read_the_range(name, function)
-    }
+    fallback function.name == "set_this"
+    read_the_range(name, function)
 }
 
 func read_the_range(name: String, function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -129,17 +125,14 @@ func read_a_condition(condition: Compiler.Expression?) {
     var bound = bound_of(condition.right)
     if condition.operator == 'greater_or_equal' {
         smallest = bound
-    }
-    if condition.operator == 'less_or_equal' {
+    } else if condition.operator == 'less_or_equal' {
         largest = bound
     }
 }
 
 func names_the_parameter(expression: Compiler.Expression?): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return expression.name == parameter_name
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == parameter_name
 }
 
 func bound_of(expression: Compiler.Expression?): String {
@@ -206,7 +199,7 @@ func size_of(is_signed: Boolean): Integer {
 func whole_part(text: String): String {
     var parts = text.split(".")
     var whole = parts[0]
-    crash whole.class == String
+    crash whole != null
     return whole
 }
 

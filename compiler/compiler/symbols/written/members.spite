@@ -33,10 +33,9 @@ func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
         var shallow = copy_of(tree, written, "copy", "_copy_of_this", first_line)
         tree.declarations.append(shallow)
     }
-    if not declares_by_name(written, "deep_copy") {
-        var deep = copy_of(tree, written, "deep_copy", "_deep_copy_of_this", first_line)
-        tree.declarations.append(deep)
-    }
+    fallback not declares_by_name(written, "deep_copy")
+    var deep = copy_of(tree, written, "deep_copy", "_deep_copy_of_this", first_line)
+    tree.declarations.append(deep)
 }
 
 func remove_the_written(tree: AbstractSyntaxTree.Shapes.SourceFile) {
@@ -69,10 +68,9 @@ func write_the_accessors(
         var getter = getter_of(tree, attribute, getter_name)
         tree.declarations.append(getter)
     }
-    if not declares(written, setter_name) {
-        var setter = setter_of(tree, attribute, setter_name)
-        tree.declarations.append(setter)
-    }
+    fallback not declares(written, setter_name)
+    var setter = setter_of(tree, attribute, setter_name)
+    tree.declarations.append(setter)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals

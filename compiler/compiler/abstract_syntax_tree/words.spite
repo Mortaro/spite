@@ -51,9 +51,8 @@ func take_a_token(token: Tokens.Token) {
     var says_nothing = is_the_answer_of_nothing(token)
     sign_before_that = sign_before
     sign_before = token.lexeme
-    if not says_nothing {
-        take_what_it_says(token)
-    }
+    fallback not says_nothing
+    take_what_it_says(token)
 }
 
 # ../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
@@ -118,7 +117,7 @@ func take_a_text(token: Tokens.Token) {
             take_a_text_piece(content, start, index, token.line)
             var end = lexer.past_inner_hole(content, index)
             var hole = content.slice(index + 1, end - 1)
-            crash hole.class == String
+            crash hole != null
             holes.append(hole)
             index = end
             start = end
@@ -133,7 +132,7 @@ func take_a_text(token: Tokens.Token) {
 func take_a_text_piece(content: String, start: Integer, end: Integer, line: Integer) {
     fallback start < end
     var piece = content.slice(start, end)
-    crash piece.class == String
+    crash piece != null
     take("\"{piece}\"", line)
 }
 
@@ -166,13 +165,13 @@ func add_all(other: Words) {
 
 func count_of(word: String): Integer {
     var held = counts[word]
-    fallback held.class == Integer
+    fallback held != null
     return held
 }
 
 func line_of(word: String): Integer {
     var line = lines[word]
-    fallback line.class == Integer
+    fallback line != null
     return line
 }
 

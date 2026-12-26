@@ -63,9 +63,8 @@ func count_the_definitions(instruction: Compiler.Instruction) {
         }
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target < constants.count {
-        constants[instruction.target] = instruction.number
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target < constants.count
+    constants[instruction.target] = instruction.number
 }
 
 func is_constant(register: Integer): Boolean {
@@ -149,9 +148,8 @@ func pair_beside(
     crash following
     fallback following.class == LowIntermediaryRepresentation.Instructions.Arithmetic
     var beside = move_beside(block, at, found, following)
-    if beside {
-        multiply_back_the_rest(block, at, arithmetic, following)
-    }
+    fallback beside
+    multiply_back_the_rest(block, at, arithmetic, following)
 }
 
 func checks_allow_the_pair(
@@ -208,7 +206,7 @@ func move_beside(
 func halts_never(divisor: Integer): Boolean {
     fallback is_constant(divisor)
     var value = constants[divisor]
-    crash value.class == Long
+    crash value != null
     return value != 0 and value != -1
 }
 

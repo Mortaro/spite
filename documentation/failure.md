@@ -812,7 +812,7 @@ true
 
 Several such `if`s in a row stay as they are, since each asks its own question:
 
-```gdscript
+```gdscript piece
 func word_for(count: Integer): String {
     if count == 1 {
         return "one"
@@ -923,7 +923,7 @@ A walk that drops what it gets is an error too. Use `speeds.map_described()` and
 
 ```text
 spite: the program stopped at crash_report/crash_report.spite:15 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
-spite.fallback	31e75702	crash_report/crash_report.spite:24	CrashReport	price_of	returned=0	repeated=2
+spite.fallback	79e17209	crash_report/crash_report.spite:24	CrashReport	price_of	returned=0	repeated=2
 spite.frame	crash_report/crash_report.spite:15	CrashReport	check
 spite.frame	crash_report/crash_report.spite:9	CrashReport	CrashReport
 ```

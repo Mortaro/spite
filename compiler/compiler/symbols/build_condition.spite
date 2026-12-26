@@ -1,5 +1,5 @@
+uses settings_file = CommandLine.SettingsFile()
 var program = Program()
-var settings_file = CommandLine.SettingsFile()
 
 var flags: Dictionary<String, String>
 var defaults: Dictionary<String, String>
@@ -64,18 +64,14 @@ func compared_setting(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares
     var left = binary.left
-    if left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return setting_of(left)
-    }
-    return ""
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return setting_of(left)
 }
 
 func setting_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String {
     var target = member.target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == "build" {
-        return member.name
-    }
-    return ""
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == "build"
+    return member.name
 }
 
 func holds(condition: Compiler.Expression?): Boolean {
@@ -116,23 +112,21 @@ func compares_true(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
 
 func value_of(name: String): String {
     var given = flags[name]
-    if given.class == String {
+    if given != null {
         return given
     }
     var variable = name.upper_case
     var from_the_environment = program.environment(variable)
-    if from_the_environment.class == String {
+    if from_the_environment != null {
         return from_the_environment
     }
     var from_the_file = settings_file.value_of(name)
-    if from_the_file.class == String {
+    if from_the_file != null {
         return from_the_file
     }
     var declared = defaults[name]
-    if declared.class == String {
-        return declared
-    }
-    return ""
+    fallback declared != null
+    return declared
 }
 
 func literal_text(expression: Compiler.Expression?): String {

@@ -47,14 +47,14 @@ func may_go(
     path: String,
 ): Boolean {
     written_type = declaration.declared_type
-    var makes_nothing = not declaration.value or reading.does_nothing(declaration.value, written_type)
+    var makes_nothing = declaration.value == null or reading.does_nothing(declaration.value, written_type)
     fallback table.may_write_a_later_fix(path) and makes_nothing
     var tree = table.files[path]
     fallback tree and not is_generic(tree)
     fallback every_write_does_nothing(table, declaration.name, tree.namespace, path)
     fallback not table.holds_markup(path) or write_lines.is_empty
     var place = place_of(tree, declaration)
-    fallback place.class == Integer
+    fallback place != null
     return true
 }
 
@@ -89,8 +89,7 @@ func what_it_runs(
     var names_it = false
     if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         names_it = statement.target.name == declaration.name
-    }
-    if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         names_it = statement.target.name == declaration.name
     }
     fallback names_it

@@ -90,9 +90,8 @@ func leave_out_the_places(built: HighIntermediaryRepresentation.HighFunction) {
     if built.defaults {
         built.defaults.statements = statements_left(built.defaults, true)
     }
-    if not built.runs_only_its_defaults {
-        built.body.statements = statements_left(built.body, false)
-    }
+    fallback not built.runs_only_its_defaults
+    built.body.statements = statements_left(built.body, false)
 }
 
 # ../../../documentation/optimizations.md#a-tree-nobody-asks-about-is-not-kept
@@ -105,7 +104,7 @@ func statements_left(
     while index < block.statements.count {
         var statement = block.statements[index]
         var placed = place_given_in(statement)
-        if not placed {
+        if placed == null {
             kept.append(statement)
         } else if are_the_defaults {
             var written = no_place(placed, statement.line)

@@ -35,8 +35,7 @@ func find_the_calls(lowered: LowIntermediaryRepresentation.LowFunction) {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
                 note_a_call(instruction.function, lowered, walked_block)
-            }
-            if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
+            } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
                 note_an_address(instruction.function)
             }
             index = index + 1
@@ -48,7 +47,7 @@ func find_the_calls(lowered: LowIntermediaryRepresentation.LowFunction) {
 func note_a_call(key: String, lowered: LowIntermediaryRepresentation.LowFunction, walked_block: Integer) {
     fallback call_counts.contains(key)
     var count = call_counts[key]
-    crash count.class == Integer
+    crash count != null
     call_counts[key] = count + 1
     call_callers[key] = lowered
     call_blocks[key] = walked_block
@@ -131,7 +130,7 @@ func hand_over_the_receiver(clone: LowIntermediaryRepresentation.LowFunction, pa
     var caller = call_callers[clone.key]
     var block_index = call_blocks[clone.key]
     crash caller
-    crash block_index.class == Integer
+    crash block_index != null
     var block = caller.blocks[block_index]
     crash block
     var call_place = place_of_the_call(block, clone.key)
@@ -140,7 +139,7 @@ func hand_over_the_receiver(clone: LowIntermediaryRepresentation.LowFunction, pa
     crash called
     fallback called.class == LowIntermediaryRepresentation.Instructions.Call
     var closure = called.arguments[parameter]
-    crash closure.class == Integer
+    crash closure != null
     var receiver = caller.register_count
     caller.register_count = receiver + 1
     var reading = receiver_read_of(receiver, closure)

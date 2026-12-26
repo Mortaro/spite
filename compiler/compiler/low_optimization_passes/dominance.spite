@@ -25,9 +25,9 @@ func read_the_blocks(edges: BlockEdges, count: Integer) {
     while index < order.count {
         var block = order[index]
         var above = immediate[block]
-        crash above.class == Integer
+        crash above != null
         var below = children[above]
-        crash below.class == List<Integer>
+        crash below != null
         below.append(block)
         index = index + 1
     }
@@ -60,7 +60,7 @@ func dominates(dominator: Integer, block: Integer): Boolean {
     var current = block
     while current != 0 {
         var above = immediate[current]
-        crash above.class == Integer
+        crash above != null
         if above == dominator {
             return true
         }
@@ -86,10 +86,10 @@ func number_in_order(successors: List<List<Integer>>) {
         var top = waiting.count - 1
         var block = waiting[top]
         var child = next_child[top]
-        crash block.class == Integer
-        crash child.class == Integer
+        crash block != null
+        crash child != null
         var leaving = successors[block]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         if child < leaving.count {
             next_child[top] = child + 1
             var successor = leaving[child]
@@ -100,14 +100,14 @@ func number_in_order(successors: List<List<Integer>>) {
             }
         } else {
             finished.append(block)
-            crash waiting.remove_last().class == Integer
-            crash next_child.remove_last().class == Integer
+            crash waiting.remove_last() != null
+            crash next_child.remove_last() != null
         }
     }
     index = finished.count - 1
     while index >= 0 {
         var block = finished[index]
-        crash block.class == Integer
+        crash block != null
         order_of[block] = order.count
         order.append(block)
         index = index - 1
@@ -136,14 +136,14 @@ func find_the_dominators(predecessors: List<List<Integer>>) {
 func meet_of_the_predecessors(predecessors: List<List<Integer>>, block: Integer): Integer {
     var found = -1
     var coming = predecessors[block]
-    crash coming.class == List<Integer>
+    crash coming != null
     var index = 0
     while index < coming.count {
         var predecessor = coming[index]
         var known = immediate[predecessor]
-        crash known.class == Integer
+        crash known != null
         var ordered = order_of[predecessor]
-        crash ordered.class == Integer
+        crash ordered != null
         if known >= 0 and ordered >= 0 {
             if found < 0 {
                 found = predecessor
@@ -162,15 +162,15 @@ func intersected(first: Integer, second: Integer): Integer {
     while left != right {
         var left_order = order_of[left]
         var right_order = order_of[right]
-        crash left_order.class == Integer
-        crash right_order.class == Integer
+        crash left_order != null
+        crash right_order != null
         if left_order > right_order {
             var up = immediate[left]
-            crash up.class == Integer
+            crash up != null
             left = up
         } else {
             var up = immediate[right]
-            crash up.class == Integer
+            crash up != null
             right = up
         }
     }
@@ -182,15 +182,15 @@ func find_the_frontiers(edges: BlockEdges) {
     while position < order.count {
         var block = order[position]
         var coming = edges.predecessors[block]
-        crash coming.class == List<Integer>
+        crash coming != null
         if coming.count >= 2 {
             var above = immediate[block]
-            crash above.class == Integer
+            crash above != null
             var index = 0
             while index < coming.count {
                 var runner = coming[index]
                 var ordered = order_of[runner]
-                crash ordered.class == Integer
+                crash ordered != null
                 if ordered >= 0 {
                     add_to_the_frontiers(runner, above, block)
                 }
@@ -205,19 +205,19 @@ func add_to_the_frontiers(start: Integer, above: Integer, block: Integer) {
     var runner = start
     while runner != above {
         var frontier = frontiers[runner]
-        crash frontier.class == List<Integer>
+        crash frontier != null
         if not frontier.contains(block) {
             frontier.append(block)
         }
         fallback runner != 0
         var up = immediate[runner]
-        crash up.class == Integer
+        crash up != null
         runner = up
     }
 }
 
 func is_reached(block: Integer): Boolean {
     var ordered = order_of[block]
-    crash ordered.class == Integer
+    crash ordered != null
     return ordered >= 0
 }

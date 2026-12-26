@@ -1,5 +1,5 @@
-var writer = Fixes()
-var replacements = Printers.Spite.Replacements()
+uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func tree_of(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
@@ -99,7 +99,7 @@ func tree_of_a_value(context: Context, expression: Compiler.Expression): Abstrac
 
 # ../../../documentation/fixes.md#a-fix-of-one-value-reaches-a-tag
 func reach_the_value(context: Context, expression: Compiler.Expression) {
-    fallback not tree_of(context)
+    fallback tree_of(context) == null
     var built = tree_holding_markup(context)
     fallback built
     var twin = writer.twin_of(built, expression)
@@ -183,8 +183,8 @@ func returns_a_plain_local(block: List<Compiler.WrittenStatement>, line: Integer
     fallback index > 0
     var before = block[index - 1]
     var returned = block[index]
-    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not before.markup and before.value
-    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not returned.markup
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.markup == null and before.value
+    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and returned.markup == null
     fallback returned.value
     return true
 }
@@ -226,7 +226,7 @@ func statement_as_written(context: Context, statement: Compiler.WrittenStatement
         return statement
     }
     var built = tree_holding_markup(context)
-    if not built {
+    if built == null {
         return statement
     }
     var written = writer.written_statement_at(built, statement.line)
@@ -243,8 +243,8 @@ func returns_a_held_tag(block: List<Compiler.WrittenStatement>, line: Integer): 
     var before = block[index - 1]
     var returned = block[index]
     fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.markup
-    fallback not before.declared_type
-    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not returned.markup
+    fallback before.declared_type == null
+    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and returned.markup == null
     var value = returned.value
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     return value.name == before.name
@@ -260,7 +260,7 @@ func tag_held_before(
     var tree = tree_as_written(context)
     fallback tree
     var block = block_as_written(context, tree, line)
-    fallback block.class == List<Compiler.WrittenStatement> and returns_a_held_tag(block, line)
+    fallback block != null and returns_a_held_tag(block, line)
     var index = position_as_written(block, line)
     var before = block[index - 1]
     fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.name == name
@@ -354,7 +354,7 @@ func last_line_of(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement): 
         next = next_link_of(link)
     }
     crash link.then_branch
-    if not link.else_branch {
+    if link.else_branch == null {
         return link.then_branch.end_line
     }
     return link.else_branch.end_line

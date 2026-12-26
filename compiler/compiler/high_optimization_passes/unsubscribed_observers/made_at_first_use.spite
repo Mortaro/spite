@@ -96,15 +96,14 @@ func is_a_left_out_default(statement: Compiler.Statement): Boolean {
 # ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func note_an_empty_slot(attribute: Model.AttributeModel) {
     var names = program.empty_slots[attribute.owner]
-    if names.class != List<String> {
+    if names == null {
         var first = List<String>()
         first.append(attribute.name)
         program.empty_slots[attribute.owner] = first
         return
     }
-    if not names.contains(attribute.name) {
-        names.append(attribute.name)
-    }
+    fallback not names.contains(attribute.name)
+    names.append(attribute.name)
 }
 
 # ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
@@ -137,7 +136,7 @@ func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 # ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func told_only_when_made(statement: Compiler.Statement): Compiler.Statement? {
     var library_members = Symbols.LibraryMembers()
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var name = statement.value.function.name
     fallback name == library_members.observer_notify or name == library_members.observer_unsubscribe
@@ -322,13 +321,13 @@ func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         var known = made_here.count
         var tested = made_by_the_test(current)
-        if tested.class == String {
+        if tested != null {
             made_here.append(tested)
         }
         guard_a_block(current.then_branch)
         made_here.truncate(known)
         link = current.else_if
-        if not link {
+        if link == null {
             guard_a_block(current.else_branch)
         }
     }
@@ -347,7 +346,7 @@ func made_by_the_test(branch: HighIntermediaryRepresentation.Statements.If): Str
 func note_what_is_made(statement: Compiler.Statement) {
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
     var tested = made_by_the_test(statement)
-    fallback tested.class == String
+    fallback tested != null
     fallback statement.else_branch and statement.else_branch.statements.count == 1
     var filling = statement.else_branch.statements[0]
     fallback filling.class == HighIntermediaryRepresentation.Statements.Assign.Attribute

@@ -1,4 +1,4 @@
-var made_functions = Diagnostics.MadeFunctions()
+uses made_functions = Diagnostics.MadeFunctions()
 
 var state = FunctionLoweringState()
 
@@ -342,9 +342,9 @@ func sleep_milliseconds(call: HighIntermediaryRepresentation.Values.Call): Integ
     var unit_model = duration_model.enum_named("Unit")
     crash unit_model
     var place = unit_model.values.index_of("milliseconds")
-    crash place.class == Integer
+    crash place != null
     var unit_number = unit_model.numbers[place]
-    crash unit_number.class == Long
+    crash unit_number != null
     var unit_type = unit_parameter.parameter_type.present()
     var unit_value = HighIntermediaryRepresentation.Values.WholeNumber(unit_type, unit_number, false)
     var unit_arguments = List<Compiler.Value>()
@@ -421,7 +421,7 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
 
 # ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func unguarded_under_a_held_lock(key: String): String {
-    if not state.waits {
+    if state.waits == null {
         return key
     }
     var caller = state.lowering_key
@@ -434,7 +434,7 @@ func unguarded_under_a_held_lock(key: String): String {
 }
 
 func unguarded_in_a_coarse_loop(key: String): String {
-    if state.coarse_class.is_empty or not state.waits {
+    if state.coarse_class.is_empty or state.waits == null {
         return key
     }
     if state.waits.owner_of(key) != state.coarse_class or not state.waits.is_locked(key) {
@@ -521,9 +521,8 @@ func point_back_at_the_owner(object: Integer, receiver: Lowered, owner_type: Mod
     arguments.append(slot_register)
     var pointed = LowIntermediaryRepresentation.Instructions.Call(-1, "_point_back", arguments, -1, false)
     lowering.emit(pointed)
-    if receiver.owned {
-        counting.release(receiver.value)
-    }
+    fallback receiver.owned
+    counting.release(receiver.value)
 }
 
 func lower_function_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall): Lowered {
@@ -1040,8 +1039,6 @@ func holds_items(holder_model: Model.ClassModel): Boolean {
     }
     fallback holder_model.bound_types.contains("$value_type")
     var values = holder_model.attribute_named(library_members.dictionary_held_values)
-    if values {
-        return true
-    }
-    return false
+    fallback values
+    return true
 }

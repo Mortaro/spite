@@ -77,7 +77,7 @@ func attributes_of_a_type(member: AbstractSyntaxTree.Shapes.Expressions.MemberEx
 func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Value {
     var literals = Literals(context, values)
     var internal_name = context.scope.internal_name_of(identifier.name)
-    if internal_name.class == String {
+    if internal_name != null {
         var loop_tests = LoopTests(context)
         var is_rechecked = internal_name == context.rechecked_path or context.rechecked_paths.contains(internal_name)
         if is_rechecked and loop_tests.is_asked_again(internal_name, identifier.name) {
@@ -154,7 +154,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     }
     if identifier.name.starts_with("$") {
         var bound = context.current_class.bound_types[identifier.name]
-        if not bound {
+        if bound == null {
             var unknown_bound_type = Validators.HighIntermediaryRepresentation.UnknownBoundType.Validator()
             var unknown_bound_type_answer = unknown_bound_type.check(context, bound, identifier.name)
             context.tell(unknown_bound_type_answer)
@@ -312,7 +312,7 @@ func class_declaring_a_shape_member(shape: Model.ShapeModel, member: Model.Funct
     var name_length = shape.name.length
     fallback shape.key.ends_with(".{shape.name}")
     var class_key = shape.key.slice(0, key_length - name_length - 1)
-    crash class_key.class == String
+    crash class_key != null
     return context.program.class_named(class_key)
 }
 
@@ -532,9 +532,9 @@ func note_a_copy_read(internal_name: String) {
     note_a_copied_getter_read(internal_name)
     ShapeReads(context, values).note_a_copy_read(internal_name)
     var attributes = context.scope.copied_attributes[internal_name]
-    fallback attributes.class == List<Compiler.Model.AttributeModel>
+    fallback attributes != null
     var start = context.scope.copied_stamps[internal_name]
-    crash start.class == Integer
+    crash start != null
     var end = context.logged_calls.count
     fallback start < end or not context.loop_bases.is_empty
     var index = 0
@@ -549,7 +549,7 @@ func note_a_copy_read(internal_name: String) {
 # ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
 func note_a_copied_getter_read(internal_name: String) {
     var getter = context.scope.copied_getters[internal_name]
-    fallback getter.class == String and not getter.is_empty
+    fallback getter != null and not getter.is_empty
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
     var read = KeptReads(context).copy_read_of(internal_name, no_attribute)
@@ -558,7 +558,7 @@ func note_a_copied_getter_read(internal_name: String) {
 }
 
 func note_a_loop_read(path: String) {
-    fallback context.loop_bases.last.class == Integer
+    fallback context.loop_bases.last != null
     fallback context.scope.frame_of(path) < context.loop_bases.last
     fallback not context.loop_reads.contains(path)
     context.loop_reads.append(path)
@@ -739,7 +739,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var constant_on_value_answer = constant_on_value.check(context, preset, owner.shown, member.name)
     Rewriting(context).rewrite_a_preset_read(member, owner.shown, member.name, constant_on_value_answer)
     var is_outside = owner.key != context.current_class.key
-    var reads_through_a_getter = is_outside or not attribute
+    var reads_through_a_getter = is_outside or attribute == null
     if getter and attribute {
         var accessors = Accessors()
         if not reads_through_a_getter or not getter.is_synthetic {
@@ -752,7 +752,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         context.note_a_getter_site(getter, member)
         return getter_read(getter, target, path)
     }
-    var lists_its_attributes = not attribute and member.name == "attributes"
+    var lists_its_attributes = attribute == null and member.name == "attributes"
     var is_stored_inline = target.value_type.kind == 'scalar' or target.value_type.name == "String"
     var is_inline = is_stored_inline and not target.value_type.is_nullable
     var is_listed = is_inline or target.value_type.kind == 'object'
@@ -760,7 +760,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         var walked_lists = WalkedLists(context, values)
         return walked_lists.listing_told_by_its_rule(member, written_target.value_type, walker_written)
     }
-    var lists_its_functions = not attribute and member.name == "functions"
+    var lists_its_functions = attribute == null and member.name == "functions"
     if lists_its_functions and target.value_type.kind == 'object' {
         var listing = Reflection(context, values)
         var listed = listing.member_lists.function_list_of(owner)
@@ -768,14 +768,14 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return HighIntermediaryRepresentation.Values.Call(listed, target, no_values, "", "")
     }
     var can_be_bound = target.value_type.kind == 'object' or target.value_type.kind == 'scalar'
-    if not attribute and can_be_bound and not target.value_type.is_nullable {
+    if attribute == null and can_be_bound and not target.value_type.is_nullable {
         var named_function = owner.function_named(member.name)
         if named_function {
             return bound_function_value(named_function, target)
         }
     }
     var receiver_type = context.receiver_type_of(member.target, target.value_type)
-    if not attribute {
+    if attribute == null {
         var rewriting = Rewriting(context)
         var read_through = rewriting.read_through(member, receiver_type)
         if read_through {
@@ -791,7 +791,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         member.target,
     )
     context.tell(unknown_member_answer)
-    if not attribute {
+    if attribute == null {
         return values.unbuilt()
     }
     if target.value_type.kind == 'scalar' {
@@ -838,14 +838,12 @@ func described_through_the_declaration(
     var walk_copy = function.walk_copy_or_empty()
     fallback declared.name == "declaration" and walk_copy.walked_object and not bound_pattern.binds_a_function_declaration
     var target = declared.target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback asked != "value" and asked != "instance"
-        if asked == "source_file" and target.name == function.bound_parameter {
-            return read_through_the_declaration(function, asked)
-        }
-        return described_by_the_parameter(target, asked, function)
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback asked != "value" and asked != "instance"
+    if asked == "source_file" and target.name == function.bound_parameter {
+        return read_through_the_declaration(function, asked)
     }
-    return null
+    return described_by_the_parameter(target, asked, function)
 }
 
 func described_by_the_parameter(
@@ -864,21 +862,26 @@ func described_by_the_parameter(
     var integer = context.scalar_type("Integer")
     if asked == library_members.written(library_members.declaration_get_name) {
         return values.described_text(binding.member)
-    } else if asked == library_members.written(library_members.declaration_get_index) {
-        return HighIntermediaryRepresentation.Values.WholeNumber(integer, binding.member_index, false)
-    } else if asked == "class" {
-        return bound_class_object(function)
-    } else if asked == "value" {
-        return walked_value(function)
-    } else if asked == "instance" and walk_copy.walked_object {
-        return walked_object_read(function)
-    } else if asked == "declaration" and walk_copy.walked_object {
-        return walked_declaration(function)
-    } else if asked == "source_file" and not walk_copy.walked_object {
-        return read_through_the_declaration(function, asked)
-    } else {
-        return null
     }
+    if asked == library_members.written(library_members.declaration_get_index) {
+        return HighIntermediaryRepresentation.Values.WholeNumber(integer, binding.member_index, false)
+    }
+    if asked == "class" {
+        return bound_class_object(function)
+    }
+    if asked == "value" {
+        return walked_value(function)
+    }
+    if asked == "instance" and walk_copy.walked_object {
+        return walked_object_read(function)
+    }
+    if asked == "declaration" and walk_copy.walked_object {
+        return walked_declaration(function)
+    }
+    if asked == "source_file" and walk_copy.walked_object == null {
+        return read_through_the_declaration(function, asked)
+    }
+    return null
 }
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
@@ -931,18 +934,21 @@ func described_function_declaration(asked: String, function: Model.FunctionModel
     var integer = context.scalar_type("Integer")
     if asked == library_members.written(library_members.declaration_get_name) {
         return values.described_text(bound_pattern.function)
-    } else if asked == "hole" {
+    }
+    if asked == "hole" {
         return walked_member_text(function)
-    } else if asked == library_members.written(library_members.declaration_get_index) {
+    }
+    if asked == library_members.written(library_members.declaration_get_index) {
         return HighIntermediaryRepresentation.Values.WholeNumber(integer, binding.member_index, false)
-    } else if asked == "fingerprint" {
+    }
+    if asked == "fingerprint" {
         var reflection = Reflection(context, values)
         return reflection.fingerprints.of_a_walked_function(function)
-    } else if is_read_through_a_declaration(asked) {
-        return function_read_through_its_declaration(function, asked)
-    } else {
-        return null
     }
+    if is_read_through_a_declaration(asked) {
+        return function_read_through_its_declaration(function, asked)
+    }
+    return null
 }
 
 # ../../../../documentation/reflection.md#spitefunctiondeclaration
@@ -966,7 +972,7 @@ func walked_value(function: Model.FunctionModel): Compiler.Value? {
     var literals = Literals(context, values)
     var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
-    if binding.member_type and not walk_copy.walked_object and binding.member_type.kind == 'enumeration' {
+    if binding.member_type and walk_copy.walked_object == null and binding.member_type.kind == 'enumeration' {
         return literals.enum_value(binding.member, binding.member_type)
     }
     var declaration_value = Validators.HighIntermediaryRepresentation.DeclarationValue.Validator()
@@ -1010,7 +1016,7 @@ func walked_object_read(function: Model.FunctionModel): Compiler.Value {
     var walk_copy = function.walk_copy_or_empty()
     crash walk_copy.walked_object
     var internal_name = context.scope.internal_name_of("walked object")
-    crash internal_name.class == String
+    crash internal_name != null
     return HighIntermediaryRepresentation.Values.LocalRead(walk_copy.walked_object, internal_name)
 }
 
@@ -1026,7 +1032,7 @@ func bound_singleton_question(member: AbstractSyntaxTree.Shapes.Expressions.Memb
     fallback names_the_class
     var bound: Model.Type = binding.member_type
     var model = context.program.class_named(bound.name)
-    if not model or bound.is_nullable {
+    if model == null or bound.is_nullable {
         return values.boolean_constant(false)
     }
     return values.boolean_constant(model.is_singleton)
@@ -1069,8 +1075,7 @@ func folded_class_flag(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     var holds = model.is_singleton
     if member.name == "is_made_plainly" {
         holds = model.is_made_plainly
-    }
-    if member.name == "is_stateful" {
+    } else if member.name == "is_stateful" {
         var reflection = Reflection(context, values)
         var stateful = reflection.fills.stateful_flag(model)
         var late = LateAnswers(context, values)
@@ -1224,7 +1229,7 @@ func judge_a_function_of_a_named_class(
     target: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ) {
     fallback target.is_a_class_name
-    fallback context.scope.internal_name_of(target.name).class != String
+    fallback context.scope.internal_name_of(target.name) == null
     var found = context.resolver.state.symbols.find(target.name, context.current_class.file.namespace)
     fallback found
     var class_path = List<String>()
@@ -1261,7 +1266,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
     var length = written.length
     if written.ends_with("ies") {
         var stem = written.slice(0, length - 3)
-        crash stem.class == String
+        crash stem != null
         var found = values.member_named(element_class, "{stem}y")
         if not found.is_empty {
             return found
@@ -1269,7 +1274,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
     }
     if written.ends_with("s") {
         var without_s = written.slice(0, length - 1)
-        crash without_s.class == String
+        crash without_s != null
         var found_without_s = values.member_named(element_class, without_s)
         if not found_without_s.is_empty {
             return found_without_s
@@ -1277,7 +1282,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
     }
     if written.ends_with("es") {
         var without_es = written.slice(0, length - 2)
-        crash without_es.class == String
+        crash without_es != null
         var found_without_es = values.member_named(element_class, without_es)
         if not found_without_es.is_empty {
             return found_without_es
@@ -1343,9 +1348,9 @@ func kept_value_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpress
     var kept = member.target
     fallback kept.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var internal_name = context.scope.internal_name_of(kept.name)
-    fallback internal_name.class == String
+    fallback internal_name != null
     var hidden = context.kept_attribute_values[internal_name]
-    fallback hidden.class == String
+    fallback hidden != null
     var kept_type = context.scope.type_of(internal_name)
     var narrowed_kept = context.scope.narrowed_type_of(kept.name)
     if narrowed_kept {
@@ -1363,19 +1368,15 @@ func kept_value_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpress
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
 func bound_value_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var indexed = member.target
-    if is_a_bound_value(member) and indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return bound_member_read(indexed)
-    }
-    return null
+    fallback is_a_bound_value(member) and indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return bound_member_read(indexed)
 }
 
 func is_a_bound_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Boolean {
     fallback member.name == "value"
     var indexed = member.target
-    if indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return indexes_the_bound_member(indexed)
-    }
-    return false
+    fallback indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return indexes_the_bound_member(indexed)
 }
 
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
@@ -1403,11 +1404,11 @@ func bound_attribute_object(index: AbstractSyntaxTree.Shapes.Expressions.IndexEx
     var rule = Validators.HighIntermediaryRepresentation.DeclarationIndex.Validator()
     var rule_answer = rule.check_a_bound_member(context, model, instance, declaration, binding.member)
     context.tell(rule_answer)
-    if not model {
+    if model == null {
         return values.unbuilt()
     }
     var attribute = model.attribute_named(binding.member)
-    if not attribute {
+    if attribute == null {
         return values.unbuilt()
     }
     var templates = Templates(context, values)
@@ -1442,7 +1443,7 @@ func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compi
     if not binding.chained_function.is_empty {
         read = calls.chained_call(read, function)
     }
-    if not binding.compared {
+    if binding.compared == null {
         return read
     }
     var value = HighIntermediaryRepresentation.Values.WholeNumber(
@@ -1463,7 +1464,7 @@ func bound_member_value(given: Compiler.Value, function: Model.FunctionModel): C
     }
     if given.value_type.kind == 'shape' {
         var held = held_as_the_bound_class(given, binding)
-        if not held {
+        if held == null {
             var no_written = List<Compiler.Expression>()
             return calls.shape_call(given, binding.member, no_written)
         }
@@ -1525,7 +1526,7 @@ func handle_member(handle: Compiler.Value, name: String): Compiler.Value {
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, getter, shown, name)
     context.tell(unknown_member_answer)
-    if not getter {
+    if getter == null {
         return values.unbuilt()
     }
     return calls.called(getter, result, no_written)
@@ -1541,7 +1542,7 @@ func shape_function_value(target: Compiler.Value, name: String): Compiler.Value?
     var key = target.value_type.name.replace(".", "_")
     var synthetic_name = "_{name}_through_{key}"
     var made = owner.function_named(synthetic_name)
-    if not made {
+    if made == null {
         made = through_the_shape(owner, synthetic_name, target.value_type, member)
     }
     crash made
@@ -1603,23 +1604,21 @@ func through_the_shape(
 }
 
 func is_assigned_again(name: String): Boolean {
-    if not context.current_function.declaration {
+    if context.current_function.declaration == null {
         return true
     }
     return context.assigned_names.is_assigned_in(context.current_function.declaration, name)
 }
 
 func is_the_name(written: Compiler.Expression?, name: String): Boolean {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return written.name == name
-    }
-    return false
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return written.name == name
 }
 
 func union_member_name_of(union_type: Model.Type, name: String): String {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
-    if not united.members.first {
+    if united.members.first == null {
         return name
     }
     if not context.has_a_class(united.members.first) {
@@ -1633,7 +1632,7 @@ func union_member_name_of(union_type: Model.Type, name: String): String {
             return name
         }
         var model = context.class_of(held)
-        if model.attribute_named(name) or model.function_named(name) or not model.getter_of(name) {
+        if model.attribute_named(name) or model.function_named(name) or model.getter_of(name) == null {
             return name
         }
         index = index + 1

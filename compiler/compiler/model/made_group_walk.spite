@@ -111,7 +111,7 @@ func value_of_a_type(held: Type): String {
     if held.kind == 'object' {
         model = classes[held.name]
     }
-    if not model {
+    if model == null {
         return "*"
     }
     fallback not model.is_singleton
@@ -131,7 +131,7 @@ func class_of(value: String): String {
     }
     var length = value.length
     var sliced = value.slice(1, length)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }
 
@@ -168,7 +168,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         read(current.condition)
         read_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_block(current.else_branch)
         }
     }
@@ -191,9 +191,8 @@ func read_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement
 
 func read_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var value = value_of(statement.value)
-    if is_in_the_group(value) {
-        leaves = true
-    }
+    fallback is_in_the_group(value)
+    leaves = true
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
@@ -244,14 +243,13 @@ func read_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignme
 }
 
 func let_go_of(value: String) {
-    if is_in_the_group(value) {
-        leaves = true
-    }
+    fallback is_in_the_group(value)
+    leaves = true
 }
 
 func write_a_name(name: String, value: String) {
     var known = group[name]
-    if known.class == String {
+    if known != null {
         write_a_name_in_the_group(name, known, value)
         return
     }
@@ -287,9 +285,8 @@ func write_a_member(target: AbstractSyntaxTree.Shapes.Expressions.MemberExpressi
         return
     }
     let_go_of(value)
-    if target.name == back_name {
-        leaves = true
-    }
+    fallback target.name == back_name
+    leaves = true
 }
 
 func write_an_item(target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, value: String) {
@@ -307,7 +304,7 @@ func store_into(class_key: String, name: String, value: String) {
     if model {
         attribute = model.attribute_named(name)
     }
-    if not attribute {
+    if attribute == null {
         leaves = true
         return
     }
@@ -316,17 +313,15 @@ func store_into(class_key: String, name: String, value: String) {
         return
     }
     var is_kept = is_in_the_group(value) or value == "?"
-    if may_hold(attribute.attribute_type) and not is_kept {
-        leaves = true
-    }
+    fallback may_hold(attribute.attribute_type) and not is_kept
+    leaves = true
 }
 
 func store_into_the_back(class_key: String, value: String) {
     fallback value != "?"
     var is_the_link = class_key == back_class and value.starts_with("=") and not is_implicit
-    if not is_the_link {
-        leaves = true
-    }
+    fallback not is_the_link
+    leaves = true
 }
 
 func value_of(expression: Compiler.Expression?): String {
@@ -353,7 +348,7 @@ func value_found(expression: Compiler.Expression?): String {
 
 func value_of_a_name(name: String): String {
     var known = group[name]
-    if known.class == String {
+    if known != null {
         return known
     }
     fallback not locals.contains(name)
@@ -387,7 +382,7 @@ func value_of_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     if model {
         attribute = model.attribute_named(member.name)
     }
-    if not attribute {
+    if attribute == null {
         leaves = true
         return ""
     }
@@ -482,7 +477,7 @@ func call_a_name(
         return ""
     }
     var made = constructors[name]
-    if made.class == String {
+    if made != null {
         return make(made, values)
     }
     var owner = classes[owner_class]
@@ -490,7 +485,7 @@ func call_a_name(
     if owner {
         function = owner.function_named(name)
     }
-    if not function {
+    if function == null {
         let_go_of_any(values)
         return ""
     }
@@ -513,12 +508,12 @@ func call_a_member(
     }
     fallback has_one_in_the_group(values)
     var owner = classes[owner_class]
-    if not is_this(callee.target) or not owner {
+    if not is_this(callee.target) or owner == null {
         leaves = true
         return
     }
     var function = owner.function_named(callee.name)
-    if not function {
+    if function == null {
         leaves = true
         return
     }
@@ -542,7 +537,7 @@ func call_on_the_group(
     if model {
         function = model.function_named(name)
     }
-    if not function {
+    if function == null {
         leaves = true
         return
     }
@@ -577,7 +572,7 @@ func walk_a_call(
 
 func note_a_site(key: String, site: String) {
     var known = sites[key]
-    if known.class != List<String> {
+    if known == null {
         var made = List<String>()
         sites[key] = made
         known = made
@@ -587,7 +582,7 @@ func note_a_site(key: String, site: String) {
 }
 
 func walk_a_function(function: FunctionModel, receiver_class: String, values: List<String>, implicit: Boolean) {
-    if not function.declaration {
+    if function.declaration == null {
         leaves = true
         return
     }
@@ -657,7 +652,7 @@ func let_go_of_any_from(values: List<String>, first: Integer) {
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func make(class_key: String, values: List<String>): String {
     var model = classes[class_key]
-    if not model {
+    if model == null {
         let_go_of_any(values)
         return ""
     }

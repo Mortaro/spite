@@ -45,7 +45,7 @@ func start_at_the_entry() {
     fallback program.entry
     var entry_key = program.entry.key
     var defaults = "{program.entry.owner}._attribute_defaults"
-    if positions[defaults].class == Integer {
+    if positions[defaults] != null {
         enter(defaults)
         fallback comes_back_from(defaults)
     }
@@ -59,7 +59,7 @@ func runs(function: HighIntermediaryRepresentation.HighFunction): Boolean {
 
 func function_at(key: String): HighIntermediaryRepresentation.HighFunction? {
     var position = positions[key]
-    fallback position.class == Integer
+    fallback position != null
     return program.built_functions[position]
 }
 
@@ -130,9 +130,8 @@ func follow_a_value(value: Compiler.Value?) {
         var named = function_named_by(outermost.called)
         enter(named)
     }
-    if not value_comes_back(value) {
-        is_over = true
-    }
+    fallback not value_comes_back(value)
+    is_over = true
 }
 
 func what_it_is_given_comes_back(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -194,7 +193,7 @@ func may_leave_at(statement: Compiler.Statement): Boolean {
 # ../../../documentation/proofs.md#a-crash-only-a-name-reaches
 func comes_back_from(key: String): Boolean {
     var known = coming_back[key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     coming_back[key] = false
@@ -206,7 +205,7 @@ func comes_back_from(key: String): Boolean {
 }
 
 func block_comes_back(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
-    if not block {
+    if block == null {
         return true
     }
     return block.statements.all(statement_comes_back)
@@ -235,7 +234,7 @@ func an_if_comes_back(branch: HighIntermediaryRepresentation.Statements.If): Boo
 
 # ../../../documentation/proofs.md#a-crash-only-a-name-reaches
 func value_comes_back(value: Compiler.Value?): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     var outer = all_come_back
@@ -288,8 +287,8 @@ func a_making_comes_back(making: HighIntermediaryRepresentation.Values.MakeObjec
         return true
     }
     var defaults = "{making.value_type.name}._attribute_defaults"
-    fallback not function_at(defaults) or comes_back_from(defaults)
-    if not making.constructor {
+    fallback function_at(defaults) == null or comes_back_from(defaults)
+    if making.constructor == null {
         return true
     }
     var key = making.constructor.key
@@ -312,7 +311,7 @@ func is_a_finite_class(owner_key: String): Boolean {
     fallback owner
     var parts = owner.shown.split("<")
     var head = parts[0]
-    crash head.class == String
+    crash head != null
     return _finite_classes.contains(head)
 }
 
@@ -321,7 +320,7 @@ func function_named_by(value: Compiler.Value?): String {
     var found = without_conversions(value)
     if found.class == HighIntermediaryRepresentation.Values.LocalRead {
         var known = looked_up[found.name]
-        fallback known.class == String
+        fallback known != null
         return known
     }
     fallback found.class == HighIntermediaryRepresentation.Values.Call and found.arguments.count == 1

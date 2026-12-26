@@ -75,7 +75,7 @@ func type_the_given_values(reader: AbstractSyntaxTree.Shapes.SourceFile) {
 # ../../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
 func type_a_given_value(reader: AbstractSyntaxTree.Shapes.SourceFile, statements: List<Compiler.WrittenStatement>) {
     var given = statements.find(is_a_given_value)
-    fallback given and given.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not given.declared_type
+    fallback given and given.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and given.declared_type == null
     fallback statements.last and statements.last.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
     fallback statements.last.target and statements.last.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback statements.last.target.target and statements.last.target.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
@@ -131,7 +131,7 @@ func compare_the_keys(reader: AbstractSyntaxTree.Shapes.SourceFile) {
     while index < reader.live_keys.count {
         var compared = reader.live_keys[index]
         var tag = reader.live_key_tags[index]
-        crash tag.class == String
+        crash tag != null
         if keys_an_object(reader, tag) {
             compared.operator = 'equal_equal_equal'
         }
@@ -167,7 +167,7 @@ func watch_for(reader: AbstractSyntaxTree.Shapes.SourceFile) {
         var entry = reader.live_watches[index]
         var parts = entry.split("|")
         var piece = parts[0]
-        crash piece.class == String
+        crash piece != null
         if not pieces.contains(piece) {
             pieces.append(piece)
         }
@@ -201,9 +201,9 @@ func watch_a_piece(
         var owner = parts[0]
         var root = parts[1]
         var member = parts[2]
-        crash owner.class == String
-        crash root.class == String
-        crash member.class == String
+        crash owner != null
+        crash root != null
+        crash member != null
         if owner == piece {
             var heard_member = Texts(this).member_heard(reader, generated, root, member)
             if not heard_member.is_empty {
@@ -344,9 +344,9 @@ func lines_giving(
         var where = holds.given_files[index]
         var given_place = holds.given_places[index]
         var holder = holds.given_calls[shown]
-        crash written.class == String
+        crash written != null
         crash where
-        if given_place == "" and holder.class == String {
+        if given_place == "" and holder != null {
             var value = generated.parsed_expression(shown, generated.next_line)
             var path = ChainPath(this, reader, index)
             path.follow(value, shown)
@@ -395,7 +395,7 @@ func names_answered(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
         } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.parameters.is_empty and is_from_the_file(declaration) {
             var length = declaration.name.length
             var short = declaration.name.slice(4, length)
-            if declaration.name.starts_with("get_") and short.class == String {
+            if declaration.name.starts_with("get_") and short != null {
                 names.append(short)
             } else {
                 names.append(declaration.name)
@@ -418,7 +418,7 @@ func give_the_functions(
     while index < roots.count {
         var root = roots[index]
         var member = members[index]
-        crash member.class == String
+        crash member != null
         if not root.starts_with("%") and not root.starts_with("@") {
             var given = given_for(reader, generated, holds, root, member)
             if given.is_empty {
@@ -541,7 +541,7 @@ func has_the_attribute(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String)
 func follows_the_function(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
     var key = "{tree.path}|{name}"
     var known = followed[key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var called = function_answering(tree, name)
@@ -588,7 +588,7 @@ func members_of(root: String, roots: List<String>, members: List<String>): List<
     var index = 0
     while index < roots.count {
         var member = members[index]
-        if roots[index] == root and member.class == String {
+        if roots[index] == root and member != null {
             add_once(found, member)
         }
         index = index + 1
@@ -625,7 +625,7 @@ func watch_a_root(
     path.follow(value, root)
     var written = bare(found_type)
     var where = found_in
-    if written.is_empty or not where {
+    if written.is_empty or where == null {
         tell(reader, root, "")
         return
     }
@@ -725,7 +725,7 @@ func names_heard(
         return names
     }
     var watched = class_tree_of(written, where)
-    if not watched {
+    if watched == null {
         tell(reader, shown, written)
         return names
     }
@@ -757,12 +757,12 @@ func follow_a_local(
     holds: Holds,
 ) {
     var equals = root.index_of("=")
-    crash equals.class == Integer
+    crash equals != null
     var root_length = root.length
     var name = root.slice(1, equals)
     var written_value = root.slice(equals + 1, root_length)
-    crash name.class == String
-    crash written_value.class == String
+    crash name != null
+    crash written_value != null
     var value = generated.parsed_expression(written_value, generated.next_line)
     var reads = AbstractSyntaxTree.Markup.HeldReads()
     fallback not reads.is_made_here(value)
@@ -773,7 +773,7 @@ func follow_a_local(
     holds.type_a_value(reader, function, value)
     var written = bare(holds.found_type)
     var read = members_of(root, roots, members)
-    if written.is_empty or not holds.found_in {
+    if written.is_empty or holds.found_in == null {
         if not Texts(this).asks_only_a_text(read) {
             tell(reader, name, "")
         }
@@ -800,7 +800,7 @@ func give_what_is_read(given: String, read: List<String>, roots: List<String>, m
 func is_a_node(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var parts = written.split("<")
     var bare_class = parts[0]
-    crash bare_class.class == String
+    crash bare_class != null
     var class_file = class_file_of(bare_class, where)
     fallback class_file
     var path = class_file.path.replace("\\", "/")
@@ -812,7 +812,7 @@ func is_a_node(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Bo
 func node_tree(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile? {
     var parts = written.split("<")
     var bare_class = parts[0]
-    crash bare_class.class == String
+    crash bare_class != null
     var class_file = class_file_of(bare_class, where)
     fallback class_file
     return symbols.tree_read_or_asked(class_file)
@@ -917,7 +917,7 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
     var pair = item_of(outer, "Dictionary<")
     fallback not pair.is_empty
     var parts = pair.split(", ")
-    crash parts.last.class == String
+    crash parts.last != null
     found_type = maybe(parts.last)
 }
 
@@ -964,15 +964,15 @@ func type_a_list_member(outer: String, where: AbstractSyntaxTree.Shapes.SourceFi
     }
     var pair = item_of(outer, "Dictionary<")
     var comma = pair.index_of(", ")
-    if comma.class != Integer {
+    if comma == null {
         found_type = Operations(this).answer_of(outer, where, name)
         return
     }
     var pair_length = pair.length
     var key = pair.slice(0, comma)
     var value = pair.slice(comma + 2, pair_length)
-    crash key.class == String
-    crash value.class == String
+    crash key != null
+    crash value != null
     if name == "keys" {
         found_type = "List<{key}>"
     } else if name == "values" {
@@ -996,10 +996,8 @@ func attribute_type(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): S
         }
         index = index + 1
     }
-    if name == tree_names.variable {
-        return "{tree_names.node_class}<{tree_names.placed}>"
-    }
-    return ""
+    fallback name == tree_names.variable
+    return "{tree_names.node_class}<{tree_names.placed}>"
 }
 
 func bare(written: String): String {
@@ -1008,7 +1006,7 @@ func bare(written: String): String {
     }
     var written_length = written.length
     var sliced = written.slice(0, written_length - 1)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }
 
@@ -1017,13 +1015,13 @@ func item_of(written: String, opening: String): String {
     var written_length = written.length
     var start = opening.length
     var item = written.slice(start, written_length - 1)
-    crash item.class == String
+    crash item != null
     return item
 }
 
 func class_file_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Mapping.ClassFile? {
     fallback not written.contains("<") and not values.contains(written)
-    fallback not written_names.declared(written, where)
+    fallback written_names.declared(written, where) == null
     return symbols.find(written, where.namespace)
 }
 
@@ -1136,9 +1134,8 @@ func tells_from_its_setter(
 }
 
 func add_once(names: List<String>, name: String) {
-    if not names.contains(name) {
-        names.append(name)
-    }
+    fallback not names.contains(name)
+    names.append(name)
 }
 
 func learn_the_attributes(
@@ -1153,7 +1150,7 @@ func learn_the_attributes(
     while index < every_name.count {
         var name = every_name[index]
         var written = every_type[index]
-        crash written.class == String
+        crash written != null
         if is_public(name) {
             attributes.append(name)
             typed.append(written)
@@ -1289,9 +1286,9 @@ func tell_from_the_setter(
     var told_name = "_jsx_tell(\"{told}\")"
     fallback not call_at_the_end(watched, generated, setter, told_name)
     var place = attributes.index_of(name)
-    fallback place.class == Integer
+    fallback place != null
     var written = typed[place]
-    crash written.class == String
+    crash written != null
     lines.append("")
     lines.append("func {setter}(value: {written}) \{")
     lines.append("    attributes[\"{name}\"].value = value")

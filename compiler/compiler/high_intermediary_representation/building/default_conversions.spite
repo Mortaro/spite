@@ -83,10 +83,8 @@ func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel
     var taken = function.parameters[0]
     fallback typed_copies.is_open(taken.parameter_type)
     var copied = typed_copies.copied_type(given, taken.parameter_type)
-    if copied {
-        return true
-    }
-    return false
+    fallback copied
+    return true
 }
 
 # ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
@@ -298,7 +296,7 @@ func conversion_model(owner: Model.ClassModel, answered: Model.Type, given: Mode
     var declared = Model.DeclaredFunction(false, is_a_conversion, false, -1, -1)
     var parts = owner.key.split(".")
     var class_name = parts.last
-    crash class_name.class == String
+    crash class_name != null
     var source_name = given.name.replace(".", "_")
     var name = "{class_name}_from_{source_name}"
     var made = Model.FunctionModel(name, owner.key, answered, null, declared, null, null, true, true, false, false)

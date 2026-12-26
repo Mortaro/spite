@@ -55,7 +55,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 func studied_functions(
     high: HighIntermediaryRepresentation.HighProgram,
 ): List<HighIntermediaryRepresentation.HighFunction> {
-    if rebuilt.class == List<Compiler.HighIntermediaryRepresentation.HighFunction> {
+    if rebuilt != null {
         return rebuilt
     }
     high.read_attributes.clear()
@@ -72,7 +72,7 @@ func left_unread(): List<String> {
         var key = keys[index]
         var constructor = constructors[key]
         var names = skipped_attributes[key]
-        crash names.class == List<String>
+        crash names != null
         if constructor {
             var owner = constructor.function.owner
             var each_name = 0
@@ -108,7 +108,7 @@ func trim_after_the_makings() {
     while index < found.makings.count {
         var made = found.makings[index]
         var written = found.written_after[index]
-        crash written.class == List<String>
+        crash written != null
         trim_for_a_making(made, written)
         index = index + 1
     }
@@ -130,7 +130,7 @@ func trim_the_unread_receivers() {
     while index < found.makings.count {
         var made = found.makings[index]
         var written = found.written_after[index]
-        crash written.class == List<String>
+        crash written != null
         trim_for_a_making(made, written)
         index = index + 1
     }
@@ -221,10 +221,9 @@ func note_a_default(function: HighIntermediaryRepresentation.HighFunction) {
         note_a_constructor_that_reads_too_soon(function)
         start_from_the_whole_defaults(function)
     }
-    if function.runs_only_its_defaults {
-        defaults[function.function.owner] = function
-        note_defaults_that_read_too_soon(function)
-    }
+    fallback function.runs_only_its_defaults
+    defaults[function.function.owner] = function
+    note_defaults_that_read_too_soon(function)
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
@@ -234,7 +233,7 @@ func note_the_fresh_slots() {
     while index < keys.count {
         var key = keys[index]
         var skipped = skipped_attributes[key]
-        if skipped.class == List<String> and is_made_fresh(key) {
+        if skipped != null and is_made_fresh(key) {
             fresh_by_constructor[key] = skipped
         }
         index = index + 1
@@ -424,7 +423,7 @@ func leaves_what_stays_alone(
     skipped: List<String>,
 ): Boolean {
     var touched = touched_before[written.attribute.name]
-    fallback touched.class == List<String>
+    fallback touched != null
     return holds_every_one(skipped, touched)
 }
 
@@ -462,7 +461,7 @@ func is_a_present_value_only_kept(value: Compiler.Value): Boolean {
 
 func a_making_only_keeps(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
     fallback made.arguments.all(is_a_present_value_only_kept)
-    if not made.constructor {
+    if made.constructor == null {
         return true
     }
     var key = made.constructor.key
@@ -532,24 +531,21 @@ func take_back_a_write(skipped: List<String>, statement: Compiler.Statement) {
 
 func take_back(skipped: List<String>, name: String) {
     var at = skipped.index_of(name)
-    crash at.class == Integer
+    crash at != null
     skipped.remove_at(at)
     took_one_back = true
 }
 
 func is_a_write_left_out(statement: Compiler.Statement, skipped: List<String>): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        return skipped.contains(statement.attribute.name)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return skipped.contains(statement.attribute.name)
 }
 
 func note_a_candidate(skipped: List<String>, statement: Compiler.Statement) {
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_a_skipped_write(statement) {
-        crash quiet
-        quiet.earlier_writes.append(statement)
-        skipped.append(statement.attribute.name)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_a_skipped_write(statement)
+    crash quiet
+    quiet.earlier_writes.append(statement)
+    skipped.append(statement.attribute.name)
 }
 
 func is_a_skipped_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
@@ -557,7 +553,7 @@ func is_a_skipped_write(written: HighIntermediaryRepresentation.Statements.Assig
     fallback not reads_a_local(written.value)
     crash quiet
     var uses = quiet.first_uses_of_a_write(written)
-    fallback uses.class == List<Compiler.HighIntermediaryRepresentation.Values.MakeObject>
+    fallback uses != null
     first_uses[written.attribute.name] = uses
     return true
 }
@@ -600,7 +596,7 @@ func keep_the_first_uses(
     written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
 ) {
     var uses = first_uses[written.attribute.name]
-    crash uses.class == List<Compiler.HighIntermediaryRepresentation.Values.MakeObject>
+    crash uses != null
     var index = 0
     while index < uses.count {
         var made = uses[index]
@@ -644,10 +640,9 @@ func note_a_constructor_write(written: HighIntermediaryRepresentation.Statements
     observe(written.value)
     plain_so_far = plain_so_far and is_only_kept(written.value)
     var name = written.attribute.name
-    if not escaped and not observed.contains(name) and not replaced.contains(name) {
-        note_what_was_touched_first(name)
-        replaced.append(name)
-    }
+    fallback not escaped and not observed.contains(name) and not replaced.contains(name)
+    note_what_was_touched_first(name)
+    replaced.append(name)
 }
 
 func note_what_was_touched_first(name: String) {
@@ -690,7 +685,7 @@ func observe_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         observe(current.condition)
         observe_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             observe_a_block(current.else_branch)
         }
     }
@@ -784,9 +779,8 @@ func observe_left_link_of(
 # ../../../documentation/optimizations.md#a-reflection-field-nothing-reads-has-no-slot
 func observe_a_function_value(value: HighIntermediaryRepresentation.Values.Function.Value) {
     var library_members = Symbols.LibraryMembers()
-    if value.function.name != library_members.function_not_made {
-        observe(value.receiver)
-    }
+    fallback value.function.name != library_members.function_not_made
+    observe(value.receiver)
 }
 
 func note_an_escape() {

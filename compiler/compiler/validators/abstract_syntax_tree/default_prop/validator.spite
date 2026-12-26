@@ -30,7 +30,7 @@ func check(
 
 # ../../../../../documentation/markup.md#a-prop-says-what-differs-from-the-default
 func constant_text(value: Compiler.Expression?): String {
-    if not value {
+    if value == null {
         return "true"
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and value.operator == 'minus' {
@@ -48,7 +48,7 @@ func constant_text(value: Compiler.Expression?): String {
 }
 
 func holds_no_hole(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
-    return not piece.hole
+    return piece.hole == null
 }
 
 func printed(value: Compiler.Expression): String {
@@ -58,10 +58,10 @@ func printed(value: Compiler.Expression): String {
 
 func read_a_class_file(class_file: Mapping.ClassFile) {
     var tree = symbols.files[class_file.path]
-    if not tree {
+    if tree == null {
         tree = symbols.tree_to_ask_about(class_file)
     }
-    if not tree {
+    if tree == null {
         changes_it = true
         return
     }
@@ -79,9 +79,8 @@ func read_a_declaration(declaration: Compiler.Declaration) {
             changes_it = true
         }
     }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == "set_{name}" and declaration.parameters.count == 1 {
-        changes_it = true
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == "set_{name}" and declaration.parameters.count == 1
+    changes_it = true
 }
 
 func read_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
@@ -90,8 +89,7 @@ func read_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     fallback found.statement.target
     if found.statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and found.statement.target.name == name {
         changes_it = true
-    }
-    if found.statement.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and found.statement.target.name == name {
+    } else if found.statement.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and found.statement.target.name == name {
         changes_it = true
     }
 }

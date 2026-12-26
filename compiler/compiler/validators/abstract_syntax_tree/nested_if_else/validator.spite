@@ -22,7 +22,7 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
 func check_an_if_of_one_if(outer: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     var library = Mapping.LibraryFile()
     var is_generated = library.is_written_by_the_compiler(path)
-    fallback not outer.else_branch and not is_generated
+    fallback outer.else_branch == null and not is_generated
     crash outer.then_branch
     fallback outer.then_branch.statements.count == 1
     var only = outer.then_branch.statements[0]
@@ -37,7 +37,7 @@ func refuse_an_if_of_one_if(
     outer: AbstractSyntaxTree.Shapes.Statements.IfStatement,
     inner: AbstractSyntaxTree.Shapes.Statements.IfStatement,
 ) {
-    fallback not inner.else_branch
+    fallback inner.else_branch == null
     crash outer.condition
     crash inner.condition
     var joined = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(outer.condition, 'and', inner.condition)
@@ -54,11 +54,11 @@ func refuse_an_if_of_one_if(
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_a_join(outer: AbstractSyntaxTree.Shapes.Statements.IfStatement, file_path: String): Validators.Answer {
     var library = Mapping.LibraryFile()
-    fallback not outer.else_branch and not library.is_written_by_the_compiler(file_path)
+    fallback outer.else_branch == null and not library.is_written_by_the_compiler(file_path)
     fallback outer.then_branch and outer.then_branch.statements.count == 1
     var only = outer.then_branch.statements[0]
     fallback only and only.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
-    fallback not only.else_branch and only.then_branch
+    fallback only.else_branch == null and only.then_branch
     var fixable = Validators.Answer()
     fixable.fix = "join the two conditions with 'and'"
     return fixable
@@ -67,9 +67,8 @@ func check_a_join(outer: AbstractSyntaxTree.Shapes.Statements.IfStatement, file_
 func check_chain(chain: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     fallback chain.else_branch
     check_branch(chain.then_branch)
-    if not chain.else_branch.is_an_else_if {
-        check_branch(chain.else_branch)
-    }
+    fallback not chain.else_branch.is_an_else_if
+    check_branch(chain.else_branch)
 }
 
 func check_branch(branch: AbstractSyntaxTree.Shapes.Statements.Block?) {

@@ -10,24 +10,23 @@ func finish_the_loop() {
     decimal_translating.settle_the_sum()
     var undoes_writes = state.has_checked_sums and state.stream_stores.contains(true)
     var does_nothing = not state.stream_stores.contains(true) and state.looping.accumulators.is_empty
-    if not state.failed and not undoes_writes and not does_nothing and pairs_are_checked() {
-        var wide = false
-        var index = 0
-        while index < state.lane_formats.count {
-            var format = state.lane_formats[index]
-            crash format
-            if lanes.is_wide(format) {
-                wide = true
-            }
-            index = index + 1
+    fallback not state.failed and not undoes_writes and not does_nothing and pairs_are_checked()
+    var wide = false
+    var index = 0
+    while index < state.lane_formats.count {
+        var format = state.lane_formats[index]
+        crash format
+        if lanes.is_wide(format) {
+            wide = true
         }
-        if wide {
-            state.looping.lanes = 4
-        } else {
-            state.looping.lanes = 8
-        }
-        place_the_loop()
+        index = index + 1
     }
+    if wide {
+        state.looping.lanes = 4
+    } else {
+        state.looping.lanes = 8
+    }
+    place_the_loop()
 }
 
 func pairs_are_checked(): Boolean {
@@ -98,31 +97,30 @@ func place_the_loop() {
         }
         index = index + 1
     }
-    if not outside.is_empty {
-        index = 0
-        while index < outside.count {
-            var from_block = outside[index]
-            redirect(from_block, made_index)
-            index = index + 1
-        }
-        state.function.blocks.append(made)
-        state.in_path.append(false)
-        var made_coming = List<Integer>()
-        outside.each(made_coming.append)
-        state.predecessors.append(made_coming)
-        var kept = List<Integer>()
-        index = 0
-        while index < coming.count {
-            var from_block = coming[index]
-            if state.in_path[from_block] == true {
-                kept.append(from_block)
-            }
-            index = index + 1
-        }
-        kept.append(made_index)
-        state.predecessors[state.header] = kept
-        state.made_count = state.made_count + 1
+    fallback not outside.is_empty
+    index = 0
+    while index < outside.count {
+        var from_block = outside[index]
+        redirect(from_block, made_index)
+        index = index + 1
     }
+    state.function.blocks.append(made)
+    state.in_path.append(false)
+    var made_coming = List<Integer>()
+    outside.each(made_coming.append)
+    state.predecessors.append(made_coming)
+    var kept = List<Integer>()
+    index = 0
+    while index < coming.count {
+        var from_block = coming[index]
+        if state.in_path[from_block] == true {
+            kept.append(from_block)
+        }
+        index = index + 1
+    }
+    kept.append(made_index)
+    state.predecessors[state.header] = kept
+    state.made_count = state.made_count + 1
 }
 
 func redirect(from_block: Integer, to_block: Integer) {
@@ -136,7 +134,6 @@ func redirect(from_block: Integer, to_block: Integer) {
     if block.instructions.last.when_true == state.header {
         block.instructions.last.when_true = to_block
     }
-    if block.instructions.last.when_false == state.header {
-        block.instructions.last.when_false = to_block
-    }
+    fallback block.instructions.last.when_false == state.header
+    block.instructions.last.when_false = to_block
 }

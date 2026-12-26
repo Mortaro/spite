@@ -19,14 +19,14 @@ func are_unseen(asked: List<Compiler.Statement>): Boolean {
 
 func is_a_plain_statement(statement: Compiler.Statement): Boolean {
     if statement.class == HighIntermediaryRepresentation.Statements.If {
-        var goes_on = not statement.else_branch or statement.else_branch.statements.all(is_a_plain_statement)
+        var goes_on = statement.else_branch == null or statement.else_branch.statements.all(is_a_plain_statement)
         return goes_on and statement.then_branch.statements.all(is_a_plain_statement)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Block {
         return statement.statements.all(is_a_plain_statement)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
-        return not statement.waited
+        return statement.waited == null
     }
     var is_a_declaration = statement.class == HighIntermediaryRepresentation.Statements.Declare
     return is_a_declaration or statement.class == HighIntermediaryRepresentation.Statements.Assign
@@ -81,7 +81,7 @@ func may_wait(mapped: Model.FunctionModel): Boolean {
 }
 
 func study(): HighIntermediaryRepresentation.Building.Purity {
-    if not purity {
+    if purity == null {
         crash high.context
         var no_exclusions = List<String>()
         var facts = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, no_exclusions)

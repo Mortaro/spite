@@ -139,7 +139,7 @@ func key_of(written: String, namespace: String): String {
     fallback not written.is_empty and not written.starts_with("$")
     var question = "{namespace}|{written}"
     var known = known_keys[question]
-    if known.class == String {
+    if known != null {
         return known
     }
     var key = ""
@@ -268,8 +268,7 @@ func look_for_a_group(group: Group, found: AbstractSyntaxTree.Walk.Found.Express
     fallback not found.is_called and not group.makes_a_class
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and expression.name == group.name and group.is_declared_in(tree.namespace) {
         group.is_reached_through_a_value = true
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == group.name {
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == group.name {
         group.is_reached_through_a_value = true
     }
 }
@@ -391,17 +390,14 @@ func key_of_a_value(value: Compiler.Expression, function_name: String): String {
 
 func judge_the_calls(group: Group) {
     var may_call_another = group.shares_its_name and group.sites.any(calls_a_member)
-    if group.is_reached_through_a_value or may_call_another {
-        group.is_fixable = false
-    }
+    fallback group.is_reached_through_a_value or may_call_another
+    group.is_fixable = false
 }
 
 func calls_a_member(site: Site): Boolean {
     var callee = site.call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return not callee.is_a_class_name
-    }
-    return false
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return not callee.is_a_class_name
 }
 
 func names_are_tried_again() {
@@ -448,7 +444,7 @@ func is_named(taker: Taker): Boolean {
         var place = taker.places[index]
         var named = taker.written_types[index]
         var key = taker.classes[index]
-        crash place.class == Integer and named and key.class == String
+        crash place.class == Integer and named and key != null
         var parameter = taker.function.parameters[place]
         crash parameter
         var binding = binding_for(taker, written, named, key, parameter.name)
@@ -470,7 +466,7 @@ func binding_for(
     if not bound.is_empty {
         return bound
     }
-    crash named.path.last.class == String
+    crash named.path.last != null
     var usual = names.snake_case_of(named.path.last)
     if is_free(taker, written, usual, key) {
         return usual
@@ -491,7 +487,7 @@ func bound_already(
     while index < written.attribute_declarations.count {
         var attribute = written.attribute_declarations[index]
         var value = attribute.value
-        if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and not attribute.declared_type {
+        if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and attribute.declared_type == null {
             var shown = Printers.Spite.ExpressionPrinter(value).text()
             var made = held.class_made_by(value.callee)
             var is_made_plainly = named.arguments.is_empty and shown == "{made}()"
@@ -519,13 +515,13 @@ func is_a_local(own: AbstractSyntaxTree.Walk, name: String): Boolean {
 }
 
 func is_free(taker: Taker, written: AbstractSyntaxTree.Walk, name: String, key: String): Boolean {
-    fallback not written.function_named(name) and not written.attribute_declarations.find_by_name(name)
+    fallback written.function_named(name) == null and written.attribute_declarations.find_by_name(name) == null
     fallback not is_a_local(written, name) and not is_promised(taker.tree, name, key)
     var index = 0
     while index < written.function_declarations.count {
         var function = written.function_declarations[index]
         var parameter = function.parameters.find_by_name(name)
-        fallback not parameter or gives_up_the_name(taker.tree.namespace, function, name, key)
+        fallback parameter == null or gives_up_the_name(taker.tree.namespace, function, name, key)
         index = index + 1
     }
     return true

@@ -65,7 +65,7 @@ func find_the_sites() {
     while index < loop_bodies.count {
         var body = loop_bodies[index]
         var holder = loop_holders[index]
-        crash holder.class == String
+        crash holder != null
         walk_a_frame_loop(holder, body)
         index = index + 1
     }
@@ -74,16 +74,16 @@ func find_the_sites() {
     note_the_value_targets(root_arities, pending)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not is_reached.contains(key) and bodies.contains(key) {
             is_reached[key] = true
             reached.append(key)
             walk_a_function(key)
             var called = edges[key]
-            crash called.class == List<String>
+            crash called != null
             called.each(pending.append)
             var counts = arities[key]
-            crash counts.class == List<Integer>
+            crash counts != null
             note_the_value_targets(counts, pending)
         }
     }
@@ -165,9 +165,8 @@ func walk_a_function(key: String) {
     if current_waits {
         waits_here[key] = true
     }
-    if current_sleeps {
-        sleeps_here[key] = true
-    }
+    fallback current_sleeps
+    sleeps_here[key] = true
 }
 
 func start_walking(high: HighIntermediaryRepresentation.HighFunction) {
@@ -237,9 +236,8 @@ func note_the_found(found: Accesses) {
     if found.waits {
         note_a_wait()
     }
-    if found.sleeps {
-        current_sleeps = true
-    }
+    fallback found.sleeps
+    current_sleeps = true
 }
 
 func note_an_edge(key: String, site: Integer) {
@@ -250,7 +248,7 @@ func note_an_edge(key: String, site: Integer) {
         var loop = open_loops[index]
         var into = loop_edges[loop]
         var into_sites = loop_edge_sites[loop]
-        crash into.class == List<String> and into_sites.class == List<Integer>
+        crash into != null and into_sites != null
         into.append(key)
         into_sites.append(site)
         index = index + 1
@@ -263,7 +261,7 @@ func note_an_arity(count: Integer) {
     while index < open_loops.count {
         var loop = open_loops[index]
         var into = loop_arities[loop]
-        crash into.class == List<Integer>
+        crash into != null
         into.append(count)
         index = index + 1
     }
@@ -287,7 +285,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         note_a_value(current.condition)
         walk_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_block(current.else_branch)
         }
     }
@@ -321,7 +319,7 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     note_a_value(loop.condition)
     walk_block(loop.body)
     var closed = open_loops.remove_last()
-    crash closed.class == Integer
+    crash closed != null
 }
 
 func condition_of_the_loop(body: HighIntermediaryRepresentation.Statements.Block): Compiler.Value? {
@@ -382,7 +380,7 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
 
 # ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
 func is_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): Boolean {
-    fallback not evaluated.waited
+    fallback evaluated.waited == null
     var value = evaluated.value
     if value.class == HighIntermediaryRepresentation.Values.Call {
         return is_a_site_call(value)
@@ -457,7 +455,7 @@ func add_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     while loop_index < open_loops.count {
         var loop = open_loops[loop_index]
         var into = loop_sites[loop]
-        crash into.class == List<Integer>
+        crash into != null
         into.append(number)
         loop_index = loop_index + 1
     }
@@ -519,7 +517,7 @@ func own_callers(): Dictionary<String, List<String>> {
     while index < reached.count {
         var key = reached[index]
         var called = edges[key]
-        crash called.class == List<String>
+        crash called != null
         var edge = 0
         while edge < called.count {
             var callee = called[edge]
@@ -557,9 +555,9 @@ func spread(pending: List<String>, callers: Dictionary<String, List<String>>, in
     }
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         var calling = callers[key]
-        if calling.class == List<String> {
+        if calling != null {
             var index = 0
             while index < calling.count {
                 var caller = calling[index]
@@ -580,19 +578,19 @@ func callers_through(cuts_the_sites: Boolean): Dictionary<String, List<String>> 
         var key = reached[index]
         var called = edges[key]
         var called_sites = edge_sites[key]
-        crash called.class == List<String> and called_sites.class == List<Integer>
+        crash called != null and called_sites != null
         var edge = 0
         while edge < called.count {
             var callee = called[edge]
             var site = called_sites[edge]
-            crash site.class == Integer
+            crash site != null
             if not cuts_the_sites or not is_cut(site) {
                 add_a_caller(callers, callee, key)
             }
             edge = edge + 1
         }
         var counts = arities[key]
-        crash counts.class == List<Integer>
+        crash counts != null
         var targets = List<String>()
         note_the_value_targets(counts, targets)
         var target_index = 0
@@ -611,7 +609,7 @@ func add_a_caller(callers: Dictionary<String, List<String>>, callee: String, cal
         callers[callee] = List<String>()
     }
     var calling = callers[callee]
-    crash calling.class == List<String>
+    crash calling != null
     calling.append(caller)
 }
 
@@ -682,14 +680,14 @@ func holds_for_a_loop(loop: Integer): Boolean {
     var called_sites = loop_edge_sites[loop]
     var counts = loop_arities[loop]
     var lexical = loop_sites[loop]
-    crash called.class == List<String> and called_sites.class == List<Integer> and counts.class == List<Integer> and lexical.class == List<Integer>
+    crash called != null and called_sites != null and counts != null and lexical != null
     var synchronous = List<String>()
     var started_here = List<Integer>()
     var edge = 0
     while edge < called.count {
         var callee = called[edge]
         var site = called_sites[edge]
-        crash site.class == Integer
+        crash site != null
         if site >= 0 and is_a_started_site(site) {
             if not started_here.contains(site) {
                 started_here.append(site)
@@ -743,7 +741,7 @@ func started_sites_reached_from(roots: List<String>): List<Integer> {
     var pending = roots.copy()
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not seen.contains(key) and is_reached.contains(key) {
             seen[key] = true
             follow_the_synchronous(key, pending, found)
@@ -756,12 +754,12 @@ func follow_the_synchronous(key: String, pending: List<String>, found: List<Inte
     var called = edges[key]
     var called_sites = edge_sites[key]
     var counts = arities[key]
-    crash called.class == List<String> and called_sites.class == List<Integer> and counts.class == List<Integer>
+    crash called != null and called_sites != null and counts != null
     var edge = 0
     while edge < called.count {
         var callee = called[edge]
         var site = called_sites[edge]
-        crash site.class == Integer
+        crash site != null
         if site >= 0 and is_a_started_site(site) {
             if not found.contains(site) {
                 found.append(site)
@@ -795,14 +793,14 @@ func keys_outside_a_held_call(): List<String> {
     note_the_value_targets(root_arities, pending)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not seen.contains(key) and is_reached.contains(key) {
             seen[key] = true
             kept.append(key)
             var called = edges[key]
             var called_sites = edge_sites[key]
             var counts = arities[key]
-            crash called.class == List<String> and called_sites.class == List<Integer> and counts.class == List<Integer>
+            crash called != null and called_sites != null and counts != null
             add_the_uncut(called, called_sites, pending)
             note_the_value_targets(counts, pending)
         }
@@ -815,7 +813,7 @@ func add_the_uncut(called: List<String>, called_sites: List<Integer>, pending: L
     while edge < called.count {
         var callee = called[edge]
         var site = called_sites[edge]
-        crash site.class == Integer
+        crash site != null
         if site < 0 or stays_open(site) {
             pending.append(callee)
         }

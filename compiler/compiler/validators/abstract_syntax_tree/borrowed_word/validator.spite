@@ -71,7 +71,7 @@ func check(
     crash token
     var word = token.lexeme
     var message = messages[word]
-    fallback message.class == String and not declared_words.contains(word)
+    fallback message != null and not declared_words.contains(word)
     var previous: AbstractSyntaxTree.Tokens.Token? = null
     if index > 0 {
         previous = tokens[index - 1]
@@ -107,9 +107,8 @@ func note_the_declared_words(tokens: List<AbstractSyntaxTree.Tokens.Token>) {
 }
 
 func note_a_word(word: String) {
-    if messages.contains(word) {
-        declared_words.append(word)
-    }
+    fallback messages.contains(word)
+    declared_words.append(word)
 }
 
 func code_after(
@@ -249,8 +248,7 @@ func is_in_a_function(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Inte
                 opened_by_a_function = declared == 'keyword_function'
             }
             depth = depth + 1
-        }
-        if token.kind == 'close_brace' {
+        } else if token.kind == 'close_brace' {
             depth = depth - 1
         }
         position = position + 1
@@ -275,7 +273,7 @@ func check_a_word(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer)
     crash next
     var written = written_for[token.lexeme]
     fallback token.kind == 'name'
-    fallback written.class == String
+    fallback written != null
     var previous: AbstractSyntaxTree.Tokens.Token? = null
     if index > 0 {
         previous = tokens[index - 1]

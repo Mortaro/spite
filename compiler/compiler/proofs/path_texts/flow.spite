@@ -110,7 +110,7 @@ func read_an_if(made: HighIntermediaryRepresentation.Statements.If) {
         }
         if current.else_branch {
             link = current.else_if
-            if not link {
+            if link == null {
                 read_block(current.else_branch)
             }
         }
@@ -177,7 +177,7 @@ func read_what_is_tested(tested: Compiler.Value?) {
         read(tested.object)
         return
     }
-    fallback not slot_read(tested)
+    fallback slot_read(tested) == null
     read(tested)
 }
 
@@ -230,10 +230,8 @@ func is_only_shown(conversion: HighIntermediaryRepresentation.Values.Conversion)
     var shape = context.program.shape_keyed(conversion.value_type.name)
     fallback shape and shape.members.count == 1
     var names = Model.LanguageNames()
-    if shape.member_named(names.value_text) {
-        return true
-    }
-    return false
+    fallback shape.member_named(names.value_text)
+    return true
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -249,10 +247,8 @@ func takes_a_path_as_its_text(slot: TextSlot): Boolean {
 }
 
 func is_written(attribute: Model.AttributeModel): Boolean {
-    if attribute.declaration {
-        return true
-    }
-    return false
+    fallback attribute.declaration
+    return true
 }
 
 func is_the_plain_text(declared: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
@@ -357,7 +353,7 @@ func is_a_text_by_itself(given: Compiler.Value): Boolean {
     if value.class != HighIntermediaryRepresentation.Values.Call or is_a_whole_path(value) {
         return true
     }
-    fallback not value.function.declared or not value.function.declared.is_a_conversion
+    fallback value.function.declared == null or not value.function.declared.is_a_conversion
     var names = Model.LanguageNames()
     return value.function.name != names.value_text
 }
@@ -379,7 +375,7 @@ func is_never_rooted(given: Compiler.Value?): Boolean {
     var value = plain(given)
     var slot = slot_read(value)
     fallback slot
-    fallback slot.is_kept and not slot.attribute and not slot.given.is_empty
+    fallback slot.is_kept and slot.attribute == null and not slot.given.is_empty
     return slot.given.all(is_unrooted)
 }
 
@@ -486,7 +482,7 @@ func read_the_defaults() {
 
 func read_a_default(slot: TextSlot) {
     fallback slot.attribute
-    if not slot.attribute.declaration {
+    if slot.attribute.declaration == null {
         slot.is_unknown = true
         return
     }
@@ -501,7 +497,7 @@ func read_a_default(slot: TextSlot) {
 func is_an_empty_text(value: Compiler.Expression): Boolean {
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and value.pieces.count == 1
     fallback value.pieces.first
-    return not value.pieces.first.hole and value.pieces.first.text.is_empty
+    return value.pieces.first.hole == null and value.pieces.first.text.is_empty
 }
 
 func is_a_plain_default(value: Compiler.Expression): Boolean {
@@ -510,7 +506,7 @@ func is_a_plain_default(value: Compiler.Expression): Boolean {
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and value.pieces.count == 1
     fallback value.pieces.first
-    return not value.pieces.first.hole and not value.pieces.first.text.is_empty
+    return value.pieces.first.hole == null and not value.pieces.first.text.is_empty
 }
 
 # ../../../../standard_library/documentation/files.md

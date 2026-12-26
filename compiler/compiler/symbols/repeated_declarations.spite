@@ -252,9 +252,8 @@ func place_the_entry(repeat: Repetition) {
     var depth = shared.count
     repeat.folder_namespace = namespace_of(repeat, depth)
     repeat.entry_namespace = repeat.folder_namespace
-    if depth == 0 {
-        repeat.entry_namespace = table.map.root_keys.key_of(repeat.entry_name)
-    }
+    fallback depth == 0
+    repeat.entry_namespace = table.map.root_keys.key_of(repeat.entry_name)
 }
 
 func shared_folders(repeat: Repetition): List<String> {
@@ -277,9 +276,9 @@ func folders_below_the_root(path: String, root_path: String): List<String> {
     var start = root_forward.length + 1
     var length = forward.length
     var rest = forward.slice(start, length)
-    crash rest.class == String
+    crash rest != null
     var segments = rest.split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     return segments
 }
 
@@ -330,9 +329,8 @@ func decide_if_it_fits(repeat: Repetition) {
     fallback repeat.stays == 'moves'
     var whole = names.joined(repeat.folder_namespace, repeat.name)
     var names_a_class = not repeat.folder_namespace.is_empty and table.map.has(whole)
-    if names_a_class or repeat.name == repeat.entry_name {
-        repeat.stays = 'taken_name'
-    }
+    fallback names_a_class or repeat.name == repeat.entry_name
+    repeat.stays = 'taken_name'
 }
 
 func read_entry(repeat: Repetition): AbstractSyntaxTree.Shapes.SourceFile? {
@@ -364,9 +362,8 @@ func decide_with_the_entry(repeat: Repetition, entry: AbstractSyntaxTree.Shapes.
 }
 
 func decide_the_plain_name(repeat: Repetition) {
-    if table.find(repeat.name, repeat.entry_namespace) {
-        repeat.stays = 'taken_name'
-    }
+    fallback table.find(repeat.name, repeat.entry_namespace)
+    repeat.stays = 'taken_name'
 }
 
 func decide_without_an_entry(repeat: Repetition) {

@@ -8,7 +8,7 @@ func Operations(starting_watches: Watches) {
 
 func tree_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile? {
     var name = written.split("<").first
-    crash name.class == String
+    crash name != null
     var written_name = watches.whole.library_types.written(name)
     var files = watches.symbols.class_files_of(written_name, where.namespace)
     var index = 0
@@ -82,7 +82,7 @@ func templates_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile):
 # ../../../../documentation/markup.md#what-a-list-is-asked
 func changes_it(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
     var tree = tree_of(written, where)
-    if not tree {
+    if tree == null {
         return true
     }
     fallback not watches.has_the_attribute(tree, name)
@@ -108,8 +108,8 @@ func stands_for(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     var pattern = templates.patterns[0]
     var pieces = pattern.replace("+", "*").split("*")
     var opening = pieces.first
-    crash opening.class == String
-    crash pieces.last.class == String
+    crash opening != null
+    crash pieces.last != null
     return name.starts_with(opening) and name.ends_with(pieces.last) and name.length > opening.length + pieces.last.length
 }
 
@@ -120,7 +120,7 @@ func tells(
 ): Boolean {
     var key = "{tree.path}|{called.name}"
     var answered = watches.changing_operations[key]
-    if answered.class == Boolean {
+    if answered != null {
         return answered
     }
     fallback called.body
@@ -157,7 +157,7 @@ func answer_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, nam
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
             var type_given = given[place]
-            if type_given.class == String {
+            if type_given != null {
                 answered = answered.replace("${declaration.name}", type_given)
             }
             place = place + 1
@@ -175,11 +175,11 @@ func given_types(written: String): List<String> {
         return [item]
     }
     var comma = pair.index_of(", ")
-    fallback comma.class == Integer
+    fallback comma != null
     var pair_length = pair.length
     var key = pair.slice(0, comma)
     var value = pair.slice(comma + 2, pair_length)
-    crash key.class == String
-    crash value.class == String
+    crash key != null
+    crash value != null
     return [key, value]
 }

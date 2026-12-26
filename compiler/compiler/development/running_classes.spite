@@ -16,8 +16,8 @@ func give_back(held: String) {
     var parts = held.split("\t")
     var type_key = parts[0]
     var class_key = parts[1]
-    crash type_key.class == String
-    crash class_key.class == String
+    crash type_key != null
+    crash class_key != null
     fallback context.program.shape_keyed(type_key)
     var model = context.resolver.monomorphiser.class_model_named(class_key)
     fallback model
@@ -25,7 +25,6 @@ func give_back(held: String) {
     var fitting = HighIntermediaryRepresentation.Building.Fitting(context, values)
     var given = Model.Type('object', model.key)
     var wanted = Model.Type('shape', type_key)
-    if fitting.has_the_shape_members(given, wanted) {
-        fitting.filled_shape(given, wanted)
-    }
+    fallback fitting.has_the_shape_members(given, wanted)
+    fitting.filled_shape(given, wanted)
 }

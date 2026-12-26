@@ -1,6 +1,6 @@
 # ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
 
-var scalars = Model.ScalarAnswers()
+uses scalars = Model.ScalarAnswers()
 
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -40,7 +40,7 @@ func note_the_tables_of(model: Model.ClassModel) {
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
-        crash span.class == List<Compiler.Statement>
+        crash span != null
         if may_hold_a_table(attribute) and is_a_written_table(span) {
             var key = attribute.key
             tables[key] = span
@@ -63,7 +63,7 @@ func is_a_written_table(span: List<Compiler.Statement>): Boolean {
     fallback making.class == HighIntermediaryRepresentation.Statements.Declare
     var made = making.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback made.arguments.is_empty and not made.constructor
+    fallback made.arguments.is_empty and made.constructor == null
     fallback is_a_collection(made.value_type.name)
     var last = span.count - 1
     var index = 1
@@ -82,7 +82,7 @@ func is_a_collection(class_key: String): Boolean {
 }
 
 func is_filled_with_constants(name: String, statement: Compiler.Statement): Boolean {
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
     var call = statement.value
     fallback call.class == HighIntermediaryRepresentation.Values.Call
     fallback filling_names.contains(call.function.name) and is_the_name(call.receiver, name)
@@ -92,10 +92,8 @@ func is_filled_with_constants(name: String, statement: Compiler.Statement): Bool
 }
 
 func is_the_name(value: Compiler.Value?, name: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return value.name == name
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name
 }
 
 func is_a_constant(value: Compiler.Value): Boolean {
@@ -201,7 +199,7 @@ func take_out_the_tables_of(model: Model.ClassModel) {
         var attribute = model.declared_attributes[index]
         var key = attribute.key
         var span = tables[key]
-        if span.class == List<Compiler.Statement> and leaves_the_defaults(model, attribute, span) {
+        if span != null and leaves_the_defaults(model, attribute, span) {
             span.each(taken.append)
         }
         index = index + 1

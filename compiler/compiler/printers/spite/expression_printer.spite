@@ -1,4 +1,4 @@
-var replacements = Replacements()
+uses replacements = Replacements()
 
 var written_parts = List<String>()
 var not_rank = 3
@@ -56,7 +56,7 @@ func expression_text(expression: Compiler.Expression?, outer: Integer): String {
 
 func identifier_text(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): String {
     var shown = shown_names[identifier.name]
-    if shown.class == String {
+    if shown != null {
         return shown
     }
     var types = generic_text(identifier.generic_arguments)
@@ -175,7 +175,7 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
         var link = links[index]
         var link_outer = outers[index]
         crash link
-        crash link_outer.class == Integer
+        crash link_outer != null
         var own = rank_of(link.operator)
         var right = right_text(link, own + 1)
         var operator = operator_text(link.operator)
@@ -213,7 +213,7 @@ func left_link_of(
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback not left.is_a_type_test
-    fallback not replacements.replacement_of(left) and not replacements.saved_form_of(left)
+    fallback replacements.replacement_of(left) == null and replacements.saved_form_of(left) == null
     return left
 }
 

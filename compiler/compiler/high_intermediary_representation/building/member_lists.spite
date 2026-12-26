@@ -1,4 +1,4 @@
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 var state = ReflectionState()
 var writing = Writing(state)
@@ -235,8 +235,8 @@ func declaration_of_a_field(
 ): Compiler.Value {
     var reads = Reads(state.values.context, state.values)
     var element = model.bound_types["$element_type"]
-    var lists_declarations = not declarations.holds_its_values_itself(model) and not element and model.key != "String"
-    if lists_declarations and not scalars.of(model.key) {
+    var lists_declarations = not declarations.holds_its_values_itself(model) and element == null and model.key != "String"
+    if lists_declarations and scalars.of(model.key) == null {
         var listed = reads.member_declaration(model.key, "attributes", attribute.name)
         return writing.kept_in_scope(listed, declaration_type)
     }

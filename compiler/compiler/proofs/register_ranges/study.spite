@@ -79,9 +79,8 @@ func learn_in_rounds() {
         learn_the_shared_definitions()
         round = round + 1
     }
-    if learned {
-        learn_where_something_was_learned()
-    }
+    fallback learned
+    learn_where_something_was_learned()
 }
 
 # ../../../documentation/proofs.md#a-round-looks-only-where-something-was-learned
@@ -119,9 +118,9 @@ func note_what_a_site_reads(index: Integer) {
     var register = site_registers[index]
     var block_index = site_blocks[index]
     var at = site_indexes[index]
-    crash register.class == Integer
-    crash block_index.class == Integer
-    crash at.class == Integer
+    crash register != null
+    crash block_index != null
+    crash at != null
     var place = index
     if definitions[register] != 1 {
         place = site_registers.count + register
@@ -142,13 +141,13 @@ func note_a_read(block_index: Integer, register: Integer, place: Integer) {
     readers.add(register, place)
     var first = first_pending[block_index]
     var count = pending_counts[block_index]
-    crash first.class == Integer
-    crash count.class == Integer
+    crash first != null
+    crash count != null
     var index = first
     while index < first + count {
         if pending_registers[index] == register {
             var other = pending_others[index]
-            crash other.class == Integer
+            crash other != null
             readers.add(other, place)
         }
         index = index + 1
@@ -173,8 +172,8 @@ func find_the_never_negative() {
             var defined = site_registers[index]
             var block_index = site_blocks[index]
             var at = site_indexes[index]
-            crash block_index.class == Integer
-            crash at.class == Integer
+            crash block_index != null
+            crash at != null
             var is_open = not ranges.is_known(defined)
             if is_open and never_negative[defined] == true and not keeps_the_sign(block_index, at, never_negative) {
                 never_negative[defined] = false
@@ -276,7 +275,7 @@ func order_the_sites() {
     while register < register_total {
         site_starts.append(total)
         var count = definitions[register]
-        crash count.class == Integer
+        crash count != null
         total = total + count
         register = register + 1
     }
@@ -297,8 +296,8 @@ func order_the_sites() {
         var defined = site_registers[index]
         var start = site_starts[defined]
         var placed = filled[defined]
-        crash start.class == Integer
-        crash placed.class == Integer
+        crash start != null
+        crash placed != null
         ordered_sites[start + placed] = index
         filled[defined] = placed + 1
         index = index + 1
@@ -311,7 +310,7 @@ func read_a_definition(instruction: Compiler.Instruction) {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definitions[register]
-        crash count.class == Integer
+        crash count != null
         definitions[register] = count + 1
         defined_in[register] = current_block
         defined_at[register] = reading_at
@@ -373,7 +372,7 @@ func add_the_facts_of_the_branch(
 ) {
     fallback is_made_in(condition, predecessor)
     var at = defined_at[condition]
-    crash at.class == Integer
+    crash at != null
     var earlier = function.blocks[predecessor]
     crash earlier
     var tested = earlier.instructions[at]
@@ -398,7 +397,7 @@ func add_the_facts_of_a_test(
     var is_equality = tested.comparison == 'equal' or tested.comparison == 'not_equal'
     if is_equality and is_a_zero(tested.right) and is_made_in(tested.left, predecessor) {
         var inner_at = defined_at[tested.left]
-        crash inner_at.class == Integer
+        crash inner_at != null
         var earlier = function.blocks[predecessor]
         crash earlier
         var inner = earlier.instructions[inner_at]
@@ -419,16 +418,14 @@ func is_a_zero(register: Integer): Boolean {
     fallback is_steady(register) and register >= function.parameter_count
     var made_in = defined_in[register]
     var made_at = defined_at[register]
-    crash made_in.class == Integer
-    crash made_at.class == Integer
+    crash made_in != null
+    crash made_at != null
     var block = function.blocks[made_in]
     crash block
     var made = block.instructions[made_at]
     crash made
-    if made.class == LowIntermediaryRepresentation.Instructions.Constant {
-        return made.number == 0
-    }
-    return false
+    fallback made.class == LowIntermediaryRepresentation.Instructions.Constant
+    return made.number == 0
 }
 
 func add_the_facts_of_a_compare(
@@ -511,7 +508,7 @@ func add_a_pending(block_index: Integer, register: Integer, other: Integer, kind
     pending_kinds.append(kind)
     pending_deltas.append(delta)
     var count = pending_counts[block_index]
-    crash count.class == Integer
+    crash count != null
     pending_counts[block_index] = count + 1
 }
 
@@ -523,8 +520,8 @@ func is_held_from(register: Integer, predecessor: Integer, at: Integer, chain: L
     }
     var made_in = defined_in[register]
     var made_at = defined_at[register]
-    crash made_in.class == Integer
-    crash made_at.class == Integer
+    crash made_in != null
+    crash made_at != null
     fallback not chain.contains(made_in)
     return made_in != predecessor or made_at < at
 }
@@ -546,8 +543,8 @@ func pending_low(block_index: Integer, register: Integer): Long {
     var low = ranges.low_of(register)
     var first = first_pending[block_index]
     var count = pending_counts[block_index]
-    crash first.class == Integer
-    crash count.class == Integer
+    crash first != null
+    crash count != null
     var index = first
     while index < first + count {
         if pending_registers[index] == register {
@@ -565,8 +562,8 @@ func pending_high(block_index: Integer, register: Integer): Long {
     var high = ranges.high_of(register)
     var first = first_pending[block_index]
     var count = pending_counts[block_index]
-    crash first.class == Integer
-    crash count.class == Integer
+    crash first != null
+    crash count != null
     var index = first
     while index < first + count {
         if pending_registers[index] == register {
@@ -584,9 +581,9 @@ func bound_of(index: Integer, is_low: Boolean): Long {
     var other = pending_others[index]
     var kind = pending_kinds[index]
     var delta = pending_deltas[index]
-    crash other.class == Integer
-    crash kind.class == Integer
-    crash delta.class == Long
+    crash other != null
+    crash kind != null
+    crash delta != null
     var smallest = ranges.low_of(-1)
     var largest = ranges.high_of(-1)
     var floor = ranges.low_of(other)
@@ -624,13 +621,13 @@ func record_the_facts_of(block_index: Integer) {
     ranges.start_the_facts_of(block_index)
     var first = first_pending[block_index]
     var count = pending_counts[block_index]
-    crash first.class == Integer
-    crash count.class == Integer
+    crash first != null
+    crash count != null
     var seen = List<Integer>()
     var index = first
     while index < first + count {
         var register = pending_registers[index]
-        crash register.class == Integer
+        crash register != null
         if not seen.contains(register) {
             seen.append(register)
             record_a_fact(block_index, register)
@@ -643,9 +640,8 @@ func record_a_fact(block_index: Integer, register: Integer) {
     var low = pending_low(block_index, register)
     var high = pending_high(block_index, register)
     var is_tighter = low > ranges.low_of(register) or high < ranges.high_of(register)
-    if is_tighter and low <= high {
-        ranges.add_a_fact(block_index, register, low, high)
-    }
+    fallback is_tighter and low <= high
+    ranges.add_a_fact(block_index, register, low, high)
 }
 
 func range_at(block_index: Integer, register: Integer): Boolean {
@@ -665,12 +661,12 @@ func learn_the_single_definitions() {
 
 func learn_a_single(index: Integer) {
     var register = site_registers[index]
-    crash register.class == Integer
+    crash register != null
     fallback is_learnable(register) and definitions[register] == 1
     var block_index = site_blocks[index]
     var at = site_indexes[index]
-    crash block_index.class == Integer
-    crash at.class == Integer
+    crash block_index != null
+    crash at != null
     fallback site_range(block_index, at)
     learn(register, computed_low, computed_high)
 }
@@ -685,7 +681,7 @@ func learn_the_shared_definitions() {
 
 func learn_if_shared(register: Integer) {
     var count = definitions[register]
-    crash count.class == Integer
+    crash count != null
     fallback count > 1 and is_learnable(register)
     learn_a_shared(register)
 }
@@ -696,24 +692,23 @@ func learn_a_shared(register: Integer) {
     var high = ranges.low_of(-1)
     var start = site_starts[register]
     var end = site_starts[register + 1]
-    crash start.class == Integer
-    crash end.class == Integer
+    crash start != null
+    crash end != null
     var at_site = start
     while at_site < end {
         var index = ordered_sites[at_site]
-        crash index.class == Integer
+        crash index != null
         var block_index = site_blocks[index]
         var at = site_indexes[index]
-        crash block_index.class == Integer
-        crash at.class == Integer
+        crash block_index != null
+        crash at != null
         fallback site_range(block_index, at)
         low = smaller(low, computed_low)
         high = larger(high, computed_high)
         at_site = at_site + 1
     }
-    if low <= high {
-        learn(register, low, high)
-    }
+    fallback low <= high
+    learn(register, low, high)
 }
 
 func learn(register: Integer, low: Long, high: Long) {

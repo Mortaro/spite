@@ -234,7 +234,7 @@ func fits_a_loop(function: LowIntermediaryRepresentation.LowFunction, count: Int
         return true
     }
     var calls = call_counts[function.key]
-    fallback calls.class == Integer
+    fallback calls != null
     return calls == 1 and count <= largest_lone_callee
 }
 
@@ -288,7 +288,7 @@ func count_a_call(instruction: Compiler.Instruction) {
 
 func calls_of(name: String): Integer {
     var known = call_counts[name]
-    fallback known.class == Integer
+    fallback known != null
     return known
 }
 
@@ -300,16 +300,13 @@ func note_the_copy(
     var left = calls_of(callee.key) - 1
     call_counts[callee.key] = left
     adds_its_calls = left > 0
-    if wanting_to_be_the_only_call[callee.key] == true or holding_an_only_call[callee.key] == true {
-        holding_an_only_call[function.key] = true
-    }
+    fallback wanting_to_be_the_only_call[callee.key] == true or holding_an_only_call[callee.key] == true
+    holding_an_only_call[function.key] = true
 }
 
 func only_halts(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    if block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not block.instructions.last.continues
-    }
-    return false
+    fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop
+    return not block.instructions.last.continues
 }
 
 func does_nothing(function: LowIntermediaryRepresentation.LowFunction): Boolean {
@@ -317,10 +314,8 @@ func does_nothing(function: LowIntermediaryRepresentation.LowFunction): Boolean 
     crash function.blocks.first
     fallback function.blocks.first.instructions.count == 1
     var only = function.blocks.first.instructions[0]
-    if only.class == LowIntermediaryRepresentation.Instructions.Return {
-        return only.source < 0 and only.presence < 0 and not only.is_a_suspension
-    }
-    return false
+    fallback only.class == LowIntermediaryRepresentation.Instructions.Return
+    return only.source < 0 and only.presence < 0 and not only.is_a_suspension
 }
 
 func is_copyable(instruction: Compiler.Instruction): Boolean {
@@ -427,9 +422,8 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     takes_the_rest = true
     inlined = inlined_calls(function, inlined)
     function.leaves_a_call_out = ran_out_of_room and not is_late
-    if inlined > 0 {
-        changed_keys.append(function.key)
-    }
+    fallback inlined > 0
+    changed_keys.append(function.key)
 }
 
 func inlined_calls(function: LowIntermediaryRepresentation.LowFunction, inlined_before: Integer): Integer {
@@ -512,10 +506,8 @@ func guarded_in_place(
     index: Integer,
     instruction: Compiler.Instruction,
 ): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return guarded_call(function, block_index, index, instruction)
-    }
-    return false
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return guarded_call(function, block_index, index, instruction)
 }
 
 func guarded_call(
@@ -539,10 +531,10 @@ func guarded_call(
 }
 
 func returning_side(callee: LowIntermediaryRepresentation.LowFunction): Integer {
-    if not callee.blocks.first {
+    if callee.blocks.first == null {
         return -1
     }
-    if not callee.blocks.first.instructions.last {
+    if callee.blocks.first.instructions.last == null {
         return -1
     }
     if callee.blocks.first.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
@@ -700,7 +692,7 @@ func guard_the_call(
     var parameter = 0
     while parameter < callee.parameter_count {
         var argument = call.arguments[parameter]
-        crash argument.class == Integer
+        crash argument != null
         passed_arguments.append(argument)
         parameter = parameter + 1
     }
@@ -735,9 +727,8 @@ func guard_the_call(
     calling.instructions.append(onward)
     function.blocks.append(calling)
     function.blocks.append(after)
-    if leaving_index > after_index {
-        function.blocks.append(leaving)
-    }
+    fallback leaving_index > after_index
+    function.blocks.append(leaving)
 }
 
 # ../../../documentation/optimizations.md#a-loop-makes-the-first-test-of-a-call-itself
@@ -796,7 +787,7 @@ func is_in_a_loop(function: LowIntermediaryRepresentation.LowFunction, start: In
     var steps = 0
     while not waiting.is_empty and steps < _most_successor_steps {
         var taken = waiting.remove_last()
-        crash taken.class == Integer
+        crash taken != null
         if taken == start {
             return true
         }
@@ -828,9 +819,8 @@ func add_the_successors(
         }
         fallback not ends_with_an_exit(block.instructions.last)
     }
-    if block_index + 1 < function.blocks.count {
-        waiting.append(block_index + 1)
-    }
+    fallback block_index + 1 < function.blocks.count
+    waiting.append(block_index + 1)
 }
 
 func ends_with_an_exit(last: Compiler.Instruction): Boolean {
@@ -876,10 +866,8 @@ func ends_with_an_exit(last: Compiler.Instruction): Boolean {
 }
 
 func calls_nothing(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return instruction.target < 0 and instruction.presence < 0 and doing_nothing.contains(instruction.function)
-    }
-    return false
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return instruction.target < 0 and instruction.presence < 0 and doing_nothing.contains(instruction.function)
 }
 
 func callee_of(
@@ -887,16 +875,12 @@ func callee_of(
     caller: LowIntermediaryRepresentation.LowFunction,
     block_index: Integer,
 ): LowIntermediaryRepresentation.LowFunction? {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        var found = inlinable[instruction.function]
-        if found and found.key != caller.key {
-            var fits = instruction.arguments.count == found.parameter_count
-            if fits and is_worth_it(found, instruction, caller, block_index) and has_room_for(found, caller, block_index) {
-                return found
-            }
-        }
-    }
-    return null
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    var found = inlinable[instruction.function]
+    fallback found and found.key != caller.key
+    var fits = instruction.arguments.count == found.parameter_count
+    fallback fits and is_worth_it(found, instruction, caller, block_index) and has_room_for(found, caller, block_index)
+    return found
 }
 
 func is_worth_it(
@@ -932,7 +916,7 @@ func has_room_for(
         return true
     }
     var weight = weights[callee.key]
-    crash weight.class == Integer
+    crash weight != null
     var grown = weight - _size_of_a_call
     if grown <= 0 {
         return true
@@ -984,13 +968,11 @@ func find_the_made_registers(caller: LowIntermediaryRepresentation.LowFunction) 
 func note_a_made_register(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
         made_registers[instruction.target] = true
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.FrameRoom and instruction.holds_a_list {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.FrameRoom and instruction.holds_a_list {
         made_registers[instruction.target] = true
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and made_registers[instruction.source] == true {
-        made_registers[instruction.target] = true
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy and made_registers[instruction.source] == true
+    made_registers[instruction.target] = true
 }
 
 func inline_the_call(
@@ -1048,7 +1030,7 @@ func inline_the_call(
     var parameter = 0
     while parameter < callee.parameter_count {
         var argument = call.arguments[parameter]
-        crash argument.class == Integer
+        crash argument != null
         if writes_the_parameter(callee, parameter) {
             passed_arguments.append(-1)
             var passed = LowIntermediaryRepresentation.Instructions.Copy(register_base + parameter, argument)
@@ -1323,9 +1305,8 @@ func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermedia
         copied.frames = call_frames.joined(call.frames, inlined_frames)
     }
     made.instructions.append(copied)
-    if adds_its_calls {
-        count_a_call(copied)
-    }
+    fallback adds_its_calls
+    count_a_call(copied)
 }
 
 func copy_call_at(
@@ -1402,7 +1383,7 @@ func made_for_the_caller(
     target: Integer,
     making: LowIntermediaryRepresentation.MadeSite?,
 ): LowIntermediaryRepresentation.MadeSite? {
-    if not outer_making or not returned.contains(target) {
+    if outer_making == null or not returned.contains(target) {
         return making
     }
     if making {

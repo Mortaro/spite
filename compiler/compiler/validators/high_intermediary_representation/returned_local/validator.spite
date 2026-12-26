@@ -85,7 +85,7 @@ func check_a_rewrite(
     var returned = context.block_statements[context.block_index]
     crash returned
     var block = sites.block_as_written(context, tree, returned.line)
-    fallback block.class == List<Compiler.WrittenStatement>
+    fallback block != null
     var is_plain = sites.returns_a_plain_local(block, returned.line)
     fallback sites.fixes_the_built_tree(context) or is_plain or sites.returns_a_held_tag(block, returned.line)
     var fixable = Validators.Answer()
@@ -97,10 +97,8 @@ func makes_a_default(declared: AbstractSyntaxTree.Shapes.Statements.VariableStat
     fallback declared.declared_type
     fallback not declared.declared_type.is_nullable
     var value = declared.value
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return value.kind == 'keyword_null'
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.kind == 'keyword_null'
 }
 
 # ../../../../../documentation/values_and_types.md#a-number-that-may-not-fit-is-narrowed

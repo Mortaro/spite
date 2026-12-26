@@ -1,8 +1,8 @@
 # ../../../documentation/repl.md#typing-spite-into-a-running-program
 
-var root_keys = Mapping.RootKeys()
+uses root_keys = Mapping.RootKeys()
+uses typed_lines = Diagnostics.TypedLines()
 var settings = Environment()
-var typed_lines = Diagnostics.TypedLines()
 
 var reads_the_console: Boolean
 var port: Integer
@@ -87,9 +87,13 @@ func add_the_session(builder: HighIntermediaryRepresentation.Builder, entry: Mod
     builder.program.quick_calls = writer.quick_calls
     make_the_folders(folder)
     var session_path = "{folder}/.spite/build/spite/session.spite"
-    write_a_session_file(session_path, session_text)
+    var session_place: Path? = session_path
+    crash session_place
+    write_a_session_file(session_place, session_text)
     var typed_path = "{folder}/.spite/build/spite/typed_lines.spite"
-    write_a_session_file(typed_path, typed_text)
+    var typed_place: Path? = typed_path
+    crash typed_place
+    write_a_session_file(typed_place, typed_text)
     var symbols = context.resolver.state.symbols
     symbols.add_a_generated_class("Spite.Session", session_path, session_text)
     symbols.add_a_typed_class("Spite.Session", typed_path, typed_text)
@@ -101,17 +105,15 @@ func add_the_session(builder: HighIntermediaryRepresentation.Builder, entry: Mod
 func make_what_a_shown_null_needs(context: HighIntermediaryRepresentation.Building.Context) {
     var names = Model.LanguageNames()
     var null_class = context.program.null_class
-    if not null_class {
+    if null_class == null {
         null_class = context.resolver.monomorphiser.class_model_named(names.null_class)
     }
     crash null_class
     context.need_defaults(null_class.key)
 }
 
-func write_a_session_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var session_file = File(file_path)
+func write_a_session_file(path: Path, text: String) {
+    var session_file = File(path)
     var written = session_file.write_string(text)
     crash written
 }
@@ -124,14 +126,14 @@ func typed_session(): String {
     if executable.ends_with(".exe") {
         var length = executable.length
         var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem.class == String
+        crash sliced_stem != null
         stem = sliced_stem
     }
     var session_path: Path? = "{stem}.reload_session"
     crash session_path
     var file = File(session_path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     if answers_in_the_server {
         var kept = without_the_line(text)
         return without_new_functions(kept, stem)
@@ -142,7 +144,7 @@ func typed_session(): String {
 # ../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func without_new_functions(text: String, stem: String): String {
     var running = running_typed_lines(stem)
-    if running.class != String {
+    if running == null {
         return text
     }
     var kept = List<String>()
@@ -155,9 +157,9 @@ func without_new_functions(text: String, stem: String): String {
         if line.starts_with("func\t") {
             var length = line.length
             var counted = line.slice(5, length)
-            crash counted.class == String
+            crash counted != null
             var count: Integer? = counted
-            crash count.class == Integer
+            crash count != null
             var end = index + count
             while index < end and index < written.count {
                 var held = written[index]
@@ -178,9 +180,9 @@ func without_new_functions(text: String, stem: String): String {
 func running_typed_lines(stem: String): String? {
     var forward = stem.replace("\\", "/")
     var cut = forward.index_of("/.spite/build/")
-    fallback cut.class == Integer
+    fallback cut != null
     var folder = forward.slice(0, cut)
-    crash folder.class == String
+    crash folder != null
     var running_path: Path? = "{folder}/.spite/build/spite/typed_lines.spite"
     crash running_path
     var running_file = File(running_path)
@@ -200,9 +202,9 @@ func without_the_line(text: String): String {
         } else if line.starts_with("line\t") {
             var length = line.length
             var counted = line.slice(5, length)
-            crash counted.class == String
+            crash counted != null
             var count: Integer? = counted
-            crash count.class == Integer
+            crash count != null
             skipped = count
         } else {
             kept.append(line)

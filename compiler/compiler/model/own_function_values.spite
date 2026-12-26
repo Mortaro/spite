@@ -70,7 +70,7 @@ func learn(program: ProgramModel) {
 # ../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back
 func learned_stored(program: ProgramModel): List<String> {
     var known = stored_held
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var held = List<String>()
@@ -170,7 +170,7 @@ func add_a_stored_candidate(
     attribute: AttributeModel,
     stored: List<AttributeModel>,
 ) {
-    fallback not own_function_named_by_the_default(model, attribute)
+    fallback own_function_named_by_the_default(model, attribute) == null
     var held = attribute.attribute_type
     fallback held.kind == 'function' or is_a_list_of_functions(program, held)
     stored.append(attribute)
@@ -236,8 +236,7 @@ func own_function_named_by_the_default(model: ClassModel, attribute: AttributeMo
     var name = ""
     if attribute.declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         name = attribute.declaration.value.name
-    }
-    if attribute.declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if attribute.declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         fallback is_this(attribute.declaration.value.target)
         name = attribute.declaration.value.name
     }
@@ -349,10 +348,8 @@ func handed_count(name: String): Integer {
         count_the_handed_names()
     }
     var count = handed_counts[name]
-    if count.class == Integer {
-        return count
-    }
-    return 0
+    fallback count != null
+    return count
 }
 
 func count_the_handed_names() {
@@ -360,7 +357,7 @@ func count_the_handed_names() {
     while index < handed_names.count {
         var name = handed_names[index]
         var count = handed_counts[name]
-        if count.class == Integer {
+        if count != null {
             handed_counts[name] = count + 1
         } else {
             handed_counts[name] = 1
@@ -538,7 +535,7 @@ func clears_the_name(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentS
 func expressions_naming(walk: AbstractSyntaxTree.Walk, name: String): List<Integer> {
     index_the_walk(walk)
     var places = named_expressions[name]
-    if places.class == List<Integer> {
+    if places != null {
         return places
     }
     return no_places
@@ -547,7 +544,7 @@ func expressions_naming(walk: AbstractSyntaxTree.Walk, name: String): List<Integ
 func expressions_targeting(walk: AbstractSyntaxTree.Walk, name: String): List<Integer> {
     index_the_walk(walk)
     var places = targeted_expressions[name]
-    if places.class == List<Integer> {
+    if places != null {
         return places
     }
     return no_places
@@ -556,7 +553,7 @@ func expressions_targeting(walk: AbstractSyntaxTree.Walk, name: String): List<In
 func statements_naming(walk: AbstractSyntaxTree.Walk, name: String): List<Integer> {
     index_the_walk(walk)
     var places = named_statements[name]
-    if places.class == List<Integer> {
+    if places != null {
         return places
     }
     return no_places
@@ -597,7 +594,7 @@ func note_a_place(places: Dictionary<String, List<Integer>>, name: String, index
         places[name] = none_yet
     }
     var known = places[name]
-    crash known.class == List<Integer>
+    crash known != null
     known.append(index)
 }
 

@@ -151,7 +151,7 @@ func constant_text(text: String): Lowered {
 
 func constant_text_label(text: String): Integer {
     var known = lowering.state.known_text(text)
-    if known.class == Integer {
+    if known != null {
         return known
     }
     var bytes = Buffer()
@@ -219,7 +219,7 @@ func first_fill_of(declare: HighIntermediaryRepresentation.Statements.Declare): 
     var layout = lowering.state.layout
     fallback layout.plain_text_room >= 0 and layout.holds_texts_whole
     fallback declare.value and declare.value.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback declare.value.value_type.name == "String" and not declare.value.constructor and declare.value.arguments.is_empty
+    fallback declare.value.value_type.name == "String" and declare.value.constructor == null and declare.value.arguments.is_empty
     fallback not declare.value.skips_the_defaults and declare.value.trimmed_defaults_key.is_empty
     var statements = lowering.state.block_statements
     var next = lowering.state.statement_index + 1
@@ -360,7 +360,7 @@ func added_length(): Integer {
     while index < kinds.count {
         var kind = kinds[index]
         var length = lengths[index]
-        crash length.class == Integer
+        crash length != null
         if kind != written_kind {
             var more = unchecked('add', summed, length)
             summed = more
@@ -498,10 +498,10 @@ func write_a_piece(index: Integer, position: Integer) {
     var value = values[index]
     var length = lengths[index]
     var label = labels[index]
-    crash kind.class == Integer
-    crash value.class == Integer
-    crash length.class == Integer
-    crash label.class == Integer
+    crash kind != null
+    crash value != null
+    crash length != null
+    crash label != null
     if kind == number_kind {
         var numbers = NumberTexts(lowering)
         numbers.write_the_digits(value, position, length)

@@ -72,7 +72,7 @@ func look_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         look_in_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             look_in_a_block(current.else_branch)
         }
     }
@@ -141,7 +141,7 @@ func is_shareable(class_key: String): Boolean {
     fallback not unshareable.contains(class_key) and not asking.contains(class_key)
     asking.append(class_key)
     var answer = class_is_shareable(class_key)
-    crash asking.remove_last().class == String
+    crash asking.remove_last() != null
     if answer {
         shareable.append(class_key)
     } else {
@@ -155,7 +155,7 @@ func class_is_shareable(class_key: String): Boolean {
     var model = program.class_named(class_key)
     fallback model and not model.is_singleton and not compared.contains(class_key)
     fallback not checked.another_thread_counts(class_key)
-    fallback not model.function_named(language_names.drop_name)
+    fallback model.function_named(language_names.drop_name) == null
     var path = model.file.path.replace("\\", "/")
     var is_a_collection = path.ends_with("/common/spite/list.spite") or path.ends_with("/common/spite/dictionary.spite")
     var is_text = path.ends_with("/common/spite/string.spite") or path.ends_with("/common/spite/buffer.spite")
@@ -178,7 +178,7 @@ func bound_types_are_shareable(model: Model.ClassModel): Boolean {
     while index < names.count {
         var name = names[index]
         var bound = model.bound_types[name]
-        fallback not bound or type_is_shareable(bound)
+        fallback bound == null or type_is_shareable(bound)
         index = index + 1
     }
     return true
@@ -248,7 +248,7 @@ func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         follow_a_value(current.condition)
         follow_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             follow_a_block(current.else_branch)
         }
     }
@@ -391,9 +391,8 @@ func note_a_compared(held: Model.Type) {
         }
         return
     }
-    if held.kind == 'union' or held.kind == 'shape' {
-        compares_unknown = true
-    }
+    fallback held.kind == 'union' or held.kind == 'shape'
+    compares_unknown = true
 }
 
 func ask_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -444,7 +443,7 @@ func ask_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         ask_in_a_value(current.condition)
         ask_in_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             ask_in_a_block(current.else_branch)
         }
     }
@@ -535,10 +534,9 @@ func note_the_compared_sides(operation: HighIntermediaryRepresentation.Values.Ma
     var is_null_test = left.class == HighIntermediaryRepresentation.Values.NullConstant
     is_null_test = is_null_test or right.class == HighIntermediaryRepresentation.Values.NullConstant
     var is_identity = operation.operator == 'equal' or operation.operator == 'not_equal'
-    if is_identity and not is_null_test {
-        note_a_compared(left.value_type)
-        note_a_compared(right.value_type)
-    }
+    fallback is_identity and not is_null_test
+    note_a_compared(left.value_type)
+    note_a_compared(right.value_type)
 }
 
 func ask_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {

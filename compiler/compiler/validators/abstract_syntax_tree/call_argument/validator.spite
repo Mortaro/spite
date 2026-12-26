@@ -43,23 +43,19 @@ func check_arguments(
 func is_a_spread(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     fallback call.arguments.count == 1
     var only = call.arguments[0]
-    if only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        return walks_a_template(only)
-    }
-    return false
+    fallback only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return walks_a_template(only)
 }
 
 func walks_a_template(spreading: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var callee = spreading.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var name = callee.name
-        fallback not function_names.contains(name) and name.ends_with("s")
-        var length = name.length
-        var singular = name.slice(0, length - 1)
-        crash singular.class == String
-        return function_names.contains(singular)
-    }
-    return false
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var name = callee.name
+    fallback not function_names.contains(name) and name.ends_with("s")
+    var length = name.length
+    var singular = name.slice(0, length - 1)
+    crash singular != null
+    return function_names.contains(singular)
 }
 
 func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
@@ -111,7 +107,7 @@ func first_call_in_binary(
     }
     var found = first_call_in(lowest.left)
     var index = links.count - 1
-    while not found and index >= 0 {
+    while found == null and index >= 0 {
         var link = links[index]
         crash link
         found = first_call_in(link.right)
@@ -183,10 +179,8 @@ func is_a_parameter(name: String, function_name: String): Boolean {
     var function = walked.function_named(function_name)
     fallback function
     var parameter = function.parameters.find_by_name(name)
-    if parameter {
-        return true
-    }
-    return false
+    fallback parameter
+    return true
 }
 
 func constructed_class(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
@@ -201,17 +195,13 @@ func constructed_class(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
 }
 
 func class_name_of_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): String {
-    if identifier.is_a_class_name {
-        return identifier.name
-    }
-    return ""
+    fallback identifier.is_a_class_name
+    return identifier.name
 }
 
 func class_name_of_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String {
-    if member.is_a_class_name {
-        return member.name
-    }
-    return ""
+    fallback member.is_a_class_name
+    return member.name
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -235,13 +225,13 @@ func check_a_hoist(
     fallback not may_be_a_text or not questions.may_be_a_conversion(made_written, walk.file.namespace)
     fallback not questions.is_a_singleton(made_written, walk.file.namespace)
     var named = name_for(made_class)
-    fallback not taken.contains(named) and not walk.function_named(named)
+    fallback not taken.contains(named) and walk.function_named(named) == null
     var attribute = walk.attribute_declarations.find_by_name(named)
-    fallback not attribute
+    fallback attribute == null
     var function = walk.function_named(function_name)
     fallback function
     var parameter = function.parameters.find_by_name(named)
-    fallback not parameter
+    fallback parameter == null
     fallback not declares_in(walk, function_name, named)
     var fixable = Validators.Answer()
     fixable.fix = "make it first on a line of its own, as '{named}'"
@@ -252,10 +242,8 @@ func check_a_hoist(
 func is_a_color_as_a_text(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, made_class: String): Boolean {
     fallback made_class == "Color"
     var literals = Validators.NameResolution.PseudoLiteral.Validator()
-    if literals.color_written_by(made) {
-        return true
-    }
-    return false
+    fallback literals.color_written_by(made)
+    return true
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -294,7 +282,7 @@ func may_be_a_conversion(symbols: Symbols.SymbolTable, written: String, namespac
     while index < found.count {
         var class_file = found[index]
         var tree = symbols.files[class_file.path]
-        if not tree {
+        if tree == null {
             tree = symbols.tree_to_ask_about(class_file)
         }
         if tree and tree.declarations.any(declares_a_conversion) {
@@ -306,8 +294,6 @@ func may_be_a_conversion(symbols: Symbols.SymbolTable, written: String, namespac
 }
 
 func declares_a_conversion(declaration: Compiler.Declaration): Boolean {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        return declaration.is_a_conversion
-    }
-    return false
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return declaration.is_a_conversion
 }

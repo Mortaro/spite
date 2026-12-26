@@ -28,7 +28,7 @@ func fix_the_load(
     folder: AbstractSyntaxTree.Tokens.Token,
 ) {
     var message = rule.messages[token.lexeme]
-    crash message.class == String
+    crash message != null
     var problem = Diagnostics.Problem(path, token.line, "{message}; wrote 'load \"{folder.lexeme}\"'")
     problem.class_name = class_name
     problem.is_fix = true
@@ -43,7 +43,7 @@ func fix_the_word(path: String, class_name: String, tokens: List<AbstractSyntaxT
     var token = tokens[index]
     crash token
     var written = rule.written_for[token.lexeme]
-    crash written.class == String
+    crash written != null
     var problem = Diagnostics.Problem(path, token.line, "Spite has no '{token.lexeme}'; wrote '{written}'")
     problem.class_name = class_name
     problem.is_fix = true
@@ -51,7 +51,7 @@ func fix_the_word(path: String, class_name: String, tokens: List<AbstractSyntaxT
     problem.rewrites(token.lexeme, written)
     var words = written.split(" ")
     var first = words[0]
-    crash first.class == String
+    crash first != null
     var lexer = AbstractSyntaxTree.Lexer("", 1)
     var kind = lexer.keywords[first]
     crash kind
@@ -59,7 +59,7 @@ func fix_the_word(path: String, class_name: String, tokens: List<AbstractSyntaxT
     token.lexeme = first
     token.text = first
     var second = words[1]
-    fallback second.class == String
+    fallback second != null
     var second_kind = lexer.keywords[second]
     crash second_kind
     var added = AbstractSyntaxTree.Tokens.Token(second_kind, second, second, token.line, -1)

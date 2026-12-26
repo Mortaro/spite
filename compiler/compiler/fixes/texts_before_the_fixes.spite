@@ -1,7 +1,7 @@
 # ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
 
-var gathering = Diagnostics.Gathering()
-var error_lines = Diagnostics.ErrorLines()
+uses gathering = Diagnostics.Gathering()
+uses error_lines = Diagnostics.ErrorLines()
 
 var restarts = Restarts()
 
@@ -54,7 +54,7 @@ func note_a_later_text(path: String, text: String) {
     fallback restarts.so_far() > 0
     var index = 0
     var kept_path = part_of(index, "path")
-    while kept_path.class == String {
+    while kept_path != null {
         if kept_path == path {
             write_a_part(index, "after", text)
         }
@@ -70,11 +70,11 @@ func take_back(refused: List<Diagnostics.Problem>) {
     var rule = Validators.CommandLine.FixThatBreaksTheProgram.Validator()
     var index = 0
     var path = part_of(index, "path")
-    while path.class == String {
+    while path != null {
         var before = part_of(index, "before")
         var after = part_of(index, "after")
         var told = part_of(index, "fixes")
-        crash before.class == String and after.class == String and told.class == String
+        crash before != null and after != null and told != null
         var file_path: Path? = path
         crash file_path
         var file = File(file_path)
@@ -98,7 +98,7 @@ func take_back(refused: List<Diagnostics.Problem>) {
 func is_refused(refused: List<Diagnostics.Problem>): Boolean {
     var index = 0
     var path = part_of(index, "path")
-    while path.class == String {
+    while path != null {
         if names_the_file(refused, path) {
             return true
         }

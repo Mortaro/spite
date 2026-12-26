@@ -23,13 +23,13 @@ func default_type_of(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribu
     }
     var place = "{state.context.key}|{declaration.name}"
     var first_read = reading_now.index_of(place)
-    if first_read.class == Integer {
+    if first_read != null {
         note_the_circle(first_read, declaration.name)
         return null
     }
     reading_now.append(place)
     var found = value_type_of(declaration.value)
-    crash reading_now.remove_last().class == String
+    crash reading_now.remove_last() != null
     return found
 }
 
@@ -39,7 +39,7 @@ func note_the_circle(first_read: Integer, name: String) {
     while index < reading_now.count {
         var place = reading_now[index]
         var parts = place.split("|")
-        crash parts.last.class == String
+        crash parts.last != null
         circle.append(parts.last)
         index = index + 1
     }
@@ -191,13 +191,13 @@ func answer_called(owner: Model.ClassModel, name: String): Model.Type? {
 func preset_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Type {
     var owner_type = types.type_of_a_preset(written)
     var name = written.path.last
-    crash name.class == String
+    crash name != null
     var owner = class_answering(owner_type)
-    if not owner {
+    if owner == null {
         return owner_type
     }
     var answer = answer_in(owner, name)
-    if not answer {
+    if answer == null {
         return owner_type
     }
     return answer

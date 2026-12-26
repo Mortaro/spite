@@ -59,7 +59,7 @@ func asked_helper(callee: Compiler.Expression?): Model.FunctionModel? {
     asked_object = null
     asked_class = context.current_class
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback context.scope.internal_name_of(callee.name).class != String
+        fallback context.scope.internal_name_of(callee.name) == null
         return asked_class.function_named(callee.name)
     }
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -75,7 +75,7 @@ func asked_helper(callee: Compiler.Expression?): Model.FunctionModel? {
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
 func class_held_by(object: Compiler.Expression?): Model.ClassModel? {
     fallback object.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(object.name).class != String
+    fallback context.scope.internal_name_of(object.name) == null
     var attribute = context.current_class.attribute_named(object.name)
     fallback attribute
     var held = attribute.attribute_type
@@ -86,7 +86,7 @@ func class_held_by(object: Compiler.Expression?): Model.ClassModel? {
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
 func undecided_inside(written: Compiler.Expression?): String {
     fallback written
-    fallback not constants.known_test(written)
+    fallback constants.known_test(written) == null
     switch written {
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return undecided_on_a_side(written)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return undecided_inside(written.operand)
@@ -136,7 +136,7 @@ func name_of_a_callee(callee: Compiler.Expression?): String {
 
 func first_undecided_part(written: Compiler.Expression?, helper: String): String {
     fallback written
-    fallback not constants.known_test(written)
+    fallback constants.known_test(written) == null
     if written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         var operator = written.operator
         if operator == 'and' or operator == 'or' {
@@ -146,8 +146,7 @@ func first_undecided_part(written: Compiler.Expression?, helper: String): String
             }
             return first_undecided_part(written.right, helper)
         }
-    }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and written.operator == 'not' {
+    } else if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and written.operator == 'not' {
         return first_undecided_part(written.operand, helper)
     }
     var printer = Printers.Spite.ExpressionPrinter(written)
@@ -160,7 +159,7 @@ func answered_expression(
 ): Compiler.Expression? {
     fallback declaration.body and declaration.body.statements.count == 1
     var only = declaration.body.statements[0]
-    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not only.markup
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and only.markup == null
     return only.value
 }
 
@@ -193,7 +192,7 @@ func answered_by_a_return(
     statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement,
     passed: Dictionary<String, Compiler.Expression>,
 ): Compiler.Expression? {
-    fallback not statement.markup
+    fallback statement.markup == null
     return with_the_arguments(statement.value, passed)
 }
 
@@ -204,7 +203,7 @@ func answered_past_a_local(
     passed: Dictionary<String, Compiler.Expression>,
     answers_a_truth: Boolean,
 ): Compiler.Expression? {
-    fallback not statement.markup and not passed.contains(statement.name)
+    fallback statement.markup == null and not passed.contains(statement.name)
     var held = with_the_arguments(statement.value, passed)
     fallback held
     var with_the_local = passed.copy()
@@ -236,10 +235,10 @@ func answered_past_an_if(
     passed: Dictionary<String, Compiler.Expression>,
     answers_a_truth: Boolean,
 ): Compiler.Expression? {
-    fallback answers_a_truth and not statement.else_branch
+    fallback answers_a_truth and statement.else_branch == null
     fallback statement.then_branch and statement.then_branch.statements.count == 1
     var only = statement.then_branch.statements[0]
-    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not only.markup
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and only.markup == null
     var answered = only.value
     fallback answered.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     var answers_true = answered.kind == 'keyword_true'
@@ -308,18 +307,18 @@ func with_a_name(
     if argument {
         return argument
     }
-    fallback context.scope.internal_name_of(written.name).class != String
+    fallback context.scope.internal_name_of(written.name) == null
     var function = context.current_function
     fallback written.name != function.bound_parameter
     var walk_copy = function.walk_copy_or_empty()
     fallback not walk_copy.known_reflections.contains(written.name)
-    if walk_copy.known_arguments.class == Dictionary<String, Compiler.Model.KnownValue> {
+    if walk_copy.known_arguments != null {
         fallback not walk_copy.known_arguments.contains(written.name)
     }
     if asked_object and asked_class.attribute_named(written.name) {
         return beside_the_helper(written, asked_object)
     }
-    fallback not asked_object or names_the_same_class(written)
+    fallback asked_object == null or names_the_same_class(written)
     return written
 }
 
@@ -356,7 +355,7 @@ func with_a_call(
     crash written.callee
     var made_callee: Compiler.Expression? = written.callee
     if written.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback not passed.contains(written.callee.name) and context.scope.internal_name_of(written.callee.name).class != String
+        fallback not passed.contains(written.callee.name) and context.scope.internal_name_of(written.callee.name) == null
         made_callee = written.callee
         if asked_object {
             made_callee = beside_the_helper(written.callee, asked_object)

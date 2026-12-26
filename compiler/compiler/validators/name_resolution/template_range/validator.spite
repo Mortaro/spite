@@ -12,8 +12,7 @@ func check_a_range(
     var advice = "write '{parameter}: Spite.AttributeDeclaration' and read it as 'value.attributes[{parameter}].value' on a value of '{owner}'"
     if written_type == "Spite.FunctionDeclaration" {
         advice = "write '{parameter}: Spite.FunctionDeclaration' and call the function on a value of '{owner}', as in 'value.{parameter}_each(...)'"
-    }
-    if written_type == "Spite.Argument" {
+    } else if written_type == "Spite.Argument" {
         advice = "write '{parameter}: Spite.Argument' and spread its plural into a call of the function whose arguments it walks"
     }
     var text = "'{parameter}: {written_type}<{owner}>' names its class, but a template's class comes from its body: {advice}"
@@ -31,7 +30,7 @@ func check_an_attribute_owner(
     value: String,
     indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression?,
 ): Validators.Answer {
-    fallback not owner and passing_depth == 0
+    fallback owner == null and passing_depth == 0
     var because = "'{function_name}' is a template over the attributes of a class, because '{parameter}' is a word of its name"
     var text = "{because}, but its body reads '{parameter}' on no value, so nothing says which class: read it as '{value}.attributes[{parameter}].value' on a value of the class it walks"
     if indexed {
@@ -54,7 +53,7 @@ func check_a_function_owner(
     function_name: String,
     parameter: String,
 ): Validators.Answer {
-    fallback not owner and passing_depth == 0
+    fallback owner == null and passing_depth == 0
     var text = "'{function_name}' is a template over functions, because '{parameter}' is a word of its name, but its body calls no function with '{parameter}' in its name, so nothing says which: call one as 'value.{parameter}_each(...)', where '{parameter}' stands for the part of the name that varies"
     return mistake(path, line, class_shown, function_name, text)
 }
@@ -68,7 +67,7 @@ func check_a_known_value(
     function_name: String,
     parameter: String,
 ): Validators.Answer {
-    fallback not known
+    fallback known == null
     crash target
     var printer = Printers.Spite.ExpressionPrinter(target)
     var value = printer.text()
@@ -103,7 +102,7 @@ func check_an_argument_owner(
     function_name: String,
     called: String,
 ): Validators.Answer {
-    fallback not owner
+    fallback owner == null
     var text = "'{called}' walks the arguments of a function, but nothing here says which: spread it into a call, as in 'value.update_each({called}())', or call it inside a template over 'Spite.FunctionDeclaration', where it walks the arguments of that function"
     return mistake(path, line, class_shown, function_name, text)
 }
@@ -123,7 +122,7 @@ func check_a_matched_hole(
     walked: String,
     missing: String,
 ): Validators.Answer {
-    fallback place.class != Integer
+    fallback place == null
     var matched = "it has no function that fits '{function_part}'"
     if not fitting.is_empty {
         var listed = fitting.join(", ")
@@ -136,9 +135,9 @@ func check_a_matched_hole(
 func mistake(path: String, line: Integer, class_shown: String, function_name: String, text: String): Validators.Answer {
     var opening = class_shown.index_of("<")
     var class_name = class_shown
-    if opening.class == Integer {
+    if opening != null {
         var sliced_class_name = class_shown.slice(0, opening)
-        crash sliced_class_name.class == String
+        crash sliced_class_name != null
         class_name = sliced_class_name
     }
     var problem = Diagnostics.Problem(path, line, text)

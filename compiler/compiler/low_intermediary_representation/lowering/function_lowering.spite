@@ -1,8 +1,8 @@
-var scalars = Model.Scalars()
-var shown_paths = Mapping.ShownPaths()
-var root_keys = Mapping.RootKeys()
-var generated_lines = Diagnostics.GeneratedLines()
-var made_functions = Diagnostics.MadeFunctions()
+uses scalars = Model.Scalars()
+uses shown_paths = Mapping.ShownPaths()
+uses root_keys = Mapping.RootKeys()
+uses generated_lines = Diagnostics.GeneratedLines()
+uses made_functions = Diagnostics.MadeFunctions()
 
 var library = Mapping.LibraryFile()
 var state = FunctionLoweringState()
@@ -169,7 +169,7 @@ func note_the_lines_written_after_the_file(
 # ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
 func shown_line(line: Integer): Integer {
     fallback state.function.place != state.call_frames.no_place
-    if not state.generated_declaration {
+    if state.generated_declaration == null {
         return line
     }
     return generated_lines.line_in(state.generated_declaration, state.generated_path, line, state.stand_in_line)
@@ -355,13 +355,11 @@ func take_parameter(parameter: Model.ParameterModel) {
     state.locals[parameter.name] = value
     state.register_names[value] = parameter.name
     note_an_integer_parameter(value, parameter.parameter_type)
-    if travels_as_two_words(parameter.parameter_type) {
-        var presence = new_register()
-        state.local_presences[parameter.name] = presence
-        if carries_its_class(parameter.parameter_type) {
-            state.class_words[value] = presence
-        }
-    }
+    fallback travels_as_two_words(parameter.parameter_type)
+    var presence = new_register()
+    state.local_presences[parameter.name] = presence
+    fallback carries_its_class(parameter.parameter_type)
+    state.class_words[value] = presence
 }
 
 func note_an_integer_parameter(register: Integer, of_type: Model.Type) {
@@ -420,7 +418,7 @@ func hands_the_argument(callee: String, index: Integer): Boolean {
 func hold_a_taken_parameter(parameter: Model.ParameterModel) {
     var counting = Counting(state)
     var register = state.locals[parameter.name]
-    crash register.class == Integer
+    crash register != null
     counting.hold(register)
 }
 
@@ -428,7 +426,7 @@ func note_the_fresh_attributes(model: Model.FunctionModel) {
     state.fresh_attributes = List<String>()
     fallback not state.resumable_mode and model.is_a_constructor
     var found = state.fresh_by_constructor[model.key]
-    fallback found.class == List<String>
+    fallback found != null
     var index = 0
     while index < found.count {
         var name = found[index]
@@ -442,7 +440,7 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     fallback may_point(parameter.parameter_type)
     fallback not state.borrows_parameters or state.reassigned_names.contains(parameter.name)
     var register = state.locals[parameter.name]
-    crash register.class == Integer
+    crash register != null
     if not counts_in_a_place(parameter.parameter_type) {
         state.uncounted_registers.append(register)
         return
@@ -519,8 +517,7 @@ func switch_to(block: Integer) {
 func note_the_line(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         note_a_call_line(instruction)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
         note_a_call_at_line(instruction)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Check
@@ -577,16 +574,14 @@ func log_through_the_copies(instruction: Compiler.Instruction) {
         }
         return
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress and state.logged_names.contains(instruction.function) {
-        instruction.function = "{instruction.function}$logged"
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress and state.logged_names.contains(instruction.function)
+    instruction.function = "{instruction.function}$logged"
 }
 
 func jump_to(block: Integer) {
-    if not state.terminated {
-        var jump = LowIntermediaryRepresentation.Instructions.Jump(block)
-        emit(jump)
-    }
+    fallback not state.terminated
+    var jump = LowIntermediaryRepresentation.Instructions.Jump(block)
+    emit(jump)
 }
 
 func constant(number: Long): Integer {
@@ -728,10 +723,8 @@ func storage_of(buffer: Integer): Integer {
 
 # ../../../documentation/optimizations.md#an-attribute-a-loop-only-reads-is-read-before-it
 func items_region_of(owner_key: String, element: Model.Type): String {
-    if element.kind == 'scalar' or element.kind == 'enumeration' {
-        return "{owner_key}.[]"
-    }
-    return ""
+    fallback element.kind == 'scalar' or element.kind == 'enumeration'
+    return "{owner_key}.[]"
 }
 
 func is_a_nullable_scalar(of_type: Model.Type): Boolean {

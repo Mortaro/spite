@@ -58,7 +58,7 @@ func written_attributes(group: PassGroup, facts: HighIntermediaryRepresentation.
     while index < group.keys.count {
         var key = group.keys[index]
         var slots = facts.attribute_writes[key]
-        if slots.class == List<String> {
+        if slots != null {
             add_the_attributes(found, slots, facts.attribute_slots)
         }
         index = index + 1
@@ -98,9 +98,8 @@ func find_the_drain(group: PassGroup, facts: HighIntermediaryRepresentation.Buil
     fallback not drained.is_empty
     drain_reason = ""
     var other = changes_the_list_elsewhere(facts)
-    if not other.is_empty {
-        drain_reason = "`{other}` changes `{shape.list_name}` outside the loop that runs the pass for each item it adds"
-    }
+    fallback not other.is_empty
+    drain_reason = "`{other}` changes `{shape.list_name}` outside the loop that runs the pass for each item it adds"
 }
 
 func drained_by(loop: HighIntermediaryRepresentation.Statements.While): String {

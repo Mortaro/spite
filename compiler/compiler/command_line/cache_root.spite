@@ -1,7 +1,7 @@
 # ../../documentation/cache.md#where-it-lives
 
-var environment = Environment()
-var settings_file = SettingsFile()
+uses environment = Environment()
+uses settings_file = SettingsFile()
 
 var is_keyed = false
 var checks_the_links = false
@@ -22,7 +22,7 @@ func folder(program_folder: String): String {
     var paths = Outputs.RelativePaths(program_folder)
     var link = paths.link(program_folder, named)
     var link_path: Path? = link
-    var is_outside = link.starts_with("..") or link_path.class == Path and link_path.is_rooted
+    var is_outside = link.starts_with("..") or link_path and link_path.is_rooted
     var in_the_file = settings_file.value_of_a_setting(setting_name)
     is_keyed = not is_outside or in_the_file == given
     return named
@@ -58,8 +58,6 @@ func get_written(): String {
         return given
     }
     var in_the_file = settings_file.value_of_a_setting(setting_name)
-    if in_the_file.class == String {
-        return in_the_file
-    }
-    return ""
+    fallback in_the_file != null
+    return in_the_file
 }

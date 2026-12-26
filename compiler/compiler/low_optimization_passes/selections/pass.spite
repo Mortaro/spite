@@ -63,8 +63,7 @@ func count_the_operands() {
             operands.uses.each(count_a_reading)
             if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
                 compared[instruction.target] = true
-            }
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
+            } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
                 compared[instruction.target] = true
             }
             index = index + 1
@@ -75,13 +74,13 @@ func count_the_operands() {
 
 func count_a_definition(register: Integer) {
     var count = definitions[register]
-    crash count.class == Integer
+    crash count != null
     definitions[register] = count + 1
 }
 
 func count_a_reading(register: Integer) {
     var count = readings[register]
-    crash count.class == Integer
+    crash count != null
     readings[register] = count + 1
 }
 
@@ -112,7 +111,7 @@ func count_the_targets(last: Compiler.Instruction) {
 
 func note_a_predecessor(block: Integer) {
     var count = predecessors[block]
-    crash count.class == Integer
+    crash count != null
     predecessors[block] = count + 1
 }
 
@@ -127,9 +126,8 @@ func convert_after(block: LowIntermediaryRepresentation.LowBlock) {
         replace_the_branch(block, last.when_true)
         return
     }
-    if converts(block, last.when_false, last.when_true, condition, false) {
-        replace_the_branch(block, last.when_false)
-    }
+    fallback converts(block, last.when_false, last.when_true, condition, false)
+    replace_the_branch(block, last.when_false)
 }
 
 func replace_the_branch(block: LowIntermediaryRepresentation.LowBlock, side: Integer) {
@@ -159,10 +157,8 @@ func converts(
 }
 
 func jumps_to(last: Compiler.Instruction?, target: Integer): Boolean {
-    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-        return last.block == target
-    }
-    return false
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Jump
+    return last.block == target
 }
 
 func loaded_bases(block: LowIntermediaryRepresentation.LowBlock): List<Integer> {
@@ -265,23 +261,21 @@ func rule_out() {
 func check_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load, bases: List<Integer>) {
     var is_defined_inside = inside_definitions.contains(loaded.address)
     var is_safe = loaded.cannot_fault or bases.contains(loaded.address)
-    if is_defined_inside or not is_safe {
-        rule_out()
-    }
+    fallback is_defined_inside or not is_safe
+    rule_out()
 }
 
 func check_an_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     var operator = arithmetic.operator
     var faults = operator == 'divide' or operator == 'remainder' or operator == 'square_root'
-    if faults {
-        rule_out()
-    }
+    fallback faults
+    rule_out()
 }
 
 func note_inside_definition(register: Integer) {
     var before = inside_definitions[register]
     var now = 1
-    if before.class == Integer {
+    if before != null {
         now = before + 1
     }
     inside_definitions[register] = now
@@ -290,7 +284,7 @@ func note_inside_definition(register: Integer) {
 func note_inside_reading(register: Integer) {
     var before = inside_readings[register]
     var now = 1
-    if before.class == Integer {
+    if before != null {
         now = before + 1
     }
     inside_readings[register] = now
@@ -298,7 +292,7 @@ func note_inside_reading(register: Integer) {
 
 func check_a_definition(side: LowIntermediaryRepresentation.LowBlock, register: Integer) {
     var inside = inside_definitions[register]
-    crash inside.class == Integer
+    crash inside != null
     if inside != 1 {
         rule_out()
         return
@@ -340,39 +334,34 @@ func accumulates_through(
     var source_index = defining_index(side, source)
     fallback source_index >= 0 and source_index < defining
     var instruction = side.instructions[source_index]
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        var reaches = accumulates(side, instruction, held, source_index)
-        if reaches {
-            chain_copies.append(held)
-        }
-        return reaches
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    var reaches = accumulates(side, instruction, held, source_index)
+    if reaches {
+        chain_copies.append(held)
     }
-    return false
+    return reaches
 }
 
 func is_unchained_checked(side: LowIntermediaryRepresentation.LowBlock, index: Integer): Boolean {
     var instruction = side.instructions[index]
     crash instruction
     fallback checks.is_checked_at(side.instructions, index)
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        return not chain_ops.contains(instruction.target)
-    }
-    return false
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    return not chain_ops.contains(instruction.target)
 }
 
 func is_a_temporary(register: Integer): Boolean {
     var read_inside = inside_readings[register]
     var inside_count = 0
-    if read_inside.class == Integer {
+    if read_inside != null {
         inside_count = read_inside
     }
     return definitions[register] == 1 and readings[register] == inside_count
 }
 
 func check_a_temporary(side: LowIntermediaryRepresentation.LowBlock, defining: Integer) {
-    if is_unchained_checked(side, defining) {
-        rule_out()
-    }
+    fallback is_unchained_checked(side, defining)
+    rule_out()
 }
 
 func defining_index(side: LowIntermediaryRepresentation.LowBlock, register: Integer): Integer {
@@ -406,7 +395,7 @@ func accumulates(
 func keep_a_chain_op(target: Integer) {
     chain_ops.append(target)
     var on_the_left = found_sides[target]
-    crash on_the_left.class == Boolean
+    crash on_the_left != null
     runs_on_the_left[target] = on_the_left
 }
 
@@ -442,10 +431,8 @@ func is_the_run(
     var defining = defining_index(side, register)
     fallback defining >= 0 and defining < before
     var instruction = side.instructions[defining]
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        return runs_from(side, instruction, held, defining, found)
-    }
-    return false
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    return runs_from(side, instruction, held, defining, found)
 }
 
 func rewrite(side: LowIntermediaryRepresentation.LowBlock, condition: Integer, runs_when_true: Boolean) {
@@ -540,7 +527,7 @@ func mask_the_addend(
 ) {
     var masked = new_register()
     var run_side = runs_on_the_left[arithmetic.target]
-    crash run_side.class == Boolean
+    crash run_side != null
     var addend = arithmetic.left
     if run_side {
         addend = arithmetic.right

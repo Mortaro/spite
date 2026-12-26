@@ -28,13 +28,15 @@ func note_a_read(path: String) {
 
 func keep_the_settings(path: String) {
     fallback is_a_settings_file(path) and not _read.contains(path)
-    _settings[path] = digest_of(path)
+    var file_path: Path? = path
+    crash file_path
+    _settings[path] = digest_of(file_path)
 }
 
 func kept_digest_of(path: String): String? {
     fallback _symbols
     var asked = _symbols.read_digests.digests[path]
-    if asked.class == String {
+    if asked != null {
         return asked
     }
     return _settings[path]
@@ -45,7 +47,7 @@ func is_a_settings_file(path: String): Boolean {
     return path.ends_with("/build.spite") or path.ends_with("/environment.spite")
 }
 
-func digest_of(path: String): String {
+func digest_of(path: Path): String {
     var facts = Outputs.ReloadFacts()
     return facts.digest_of_file(path)
 }
@@ -93,17 +95,17 @@ func change_of(path: String): String {
         return "{path} is a new file"
     }
     var kept = kept_digest_of(path)
-    if kept.class == String {
-        if kept != digest_of(path) {
+    var file_path: Path? = path
+    crash file_path
+    if kept != null {
+        if kept != digest_of(file_path) {
             return "{path} changed"
         }
         return ""
     }
-    var text = text_of(path)
-    if _load_word.loads_in(text) {
-        return "{path} loads a folder now"
-    }
-    return ""
+    var text = text_of(file_path)
+    fallback _load_word.loads_in(text)
+    return "{path} loads a folder now"
 }
 
 # ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
@@ -115,7 +117,9 @@ func first_use_in(changed: List<String>): String {
         var class_file = files[index]
         var path = class_file.path.replace("\\", "/")
         if changed.contains(path) {
-            var used = used_by(_symbols, path, class_file.namespace)
+            var file_path: Path? = path
+            crash file_path
+            var used = used_by(_symbols, file_path, class_file.namespace)
             if not used.is_empty {
                 return "{path} uses {used}"
             }
@@ -125,7 +129,7 @@ func first_use_in(changed: List<String>): String {
     return ""
 }
 
-func used_by(symbols: Symbols.SymbolTable, path: String, namespace: String): String {
+func used_by(symbols: Symbols.SymbolTable, path: Path, namespace: String): String {
     var first_line = 1
     var text = text_of(path)
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
@@ -157,7 +161,7 @@ func reaches_an_unread(symbols: Symbols.SymbolTable, written: String, namespace:
         if not found.is_empty {
             return found.any(is_unread)
         }
-        crash segments.remove_last().class == String
+        crash segments.remove_last() != null
     }
     return false
 }
@@ -174,7 +178,7 @@ func paths_in(map: Mapping.FolderMap): Dictionary<String, Boolean> {
     while index < namespaces.count {
         var namespace = namespaces[index]
         var files = map.classes_by_namespace[namespace]
-        crash files.class == List<Compiler.Mapping.ClassFile>
+        crash files != null
         var file_index = 0
         while file_index < files.count {
             var path = files[file_index].path.replace("\\", "/")
@@ -188,11 +192,9 @@ func paths_in(map: Mapping.FolderMap): Dictionary<String, Boolean> {
     return paths
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }

@@ -90,15 +90,14 @@ func prove_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
         }
     }
     var found = answers[key]
-    if not found {
+    if found == null {
         call.is_a_present_literal = not is_the_whole_build
         return
     }
     site.does_not_convert = found.kind == 'absent'
     if site.does_not_convert and site.setting {
         call.is_a_present_literal = true
-    }
-    if not site.does_not_convert {
+    } else if not site.does_not_convert {
         call.is_a_present_literal = true
         note_a_plain_answer(site, found)
     }
@@ -156,8 +155,7 @@ func check_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
     var rule = Validators.HighIntermediaryRepresentation.LiteralConversion.Validator()
     var rule_answer = rule.check_a_site(context, site)
     context.tell(rule_answer)
-    if is_the_whole_build and not rule_answer.is_a_mistake {
-        var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
-        fixing.took_the_question_mark(context, site)
-    }
+    fallback is_the_whole_build and not rule_answer.is_a_mistake
+    var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
+    fixing.took_the_question_mark(context, site)
 }

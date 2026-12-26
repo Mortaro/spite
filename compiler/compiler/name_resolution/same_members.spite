@@ -17,7 +17,7 @@ func same_member_type(given: Model.Type): Model.Type {
     while index < state.first_types.count {
         var first = state.first_types[index]
         var first_members = state.first_type_members[index]
-        crash first_members.class == List<WrittenMember>
+        crash first_members != null
         var compared = List<String>()
         if first.kind == given.kind and has_the_same_members(members, first_members, compared) {
             var copy = first.present()
@@ -95,7 +95,7 @@ func is_the_same_type(declared: Model.Type, other: Model.Type, compared: List<St
 # ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func written_members_of(declared: Model.Type): List<WrittenMember> {
     var known = state.written_members[declared.name]
-    if known.class == List<WrittenMember> {
+    if known != null {
         return known
     }
     var members = members_as_written(declared)
@@ -107,10 +107,10 @@ func members_as_written(declared: Model.Type): List<WrittenMember> {
     var members = List<WrittenMember>()
     var parts = declared.name.split(".")
     var simple = parts.remove_last()
-    crash simple.class == String
+    crash simple != null
     var owner_key = parts.join(".")
     var owner = state.program.class_named(owner_key)
-    if not owner {
+    if owner == null {
         return members
     }
     var index = 0
@@ -173,7 +173,7 @@ func resolved_type_text(
     declared_types: List<Model.Type>,
 ): String {
     var text = written_type_text(written)
-    if not written {
+    if written == null {
         return text
     }
     var path = written.path.join(".")

@@ -38,7 +38,7 @@ func forget_the_answers() {
 }
 
 func is_quiet(value: Compiler.Value?, bound: Dictionary<String, Long>): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     fallback not for_dropped_defaults or not holds_a_singleton(value)
@@ -71,10 +71,8 @@ func is_quiet(value: Compiler.Value?, bound: Dictionary<String, Long>): Boolean 
 func holds_a_singleton(value: Compiler.Value): Boolean {
     var value_type = value.value_type
     var held = model.class_named(value_type.name)
-    if held {
-        return held.is_singleton
-    }
-    return false
+    fallback held
+    return held.is_singleton
 }
 
 func are_quiet(values: List<Compiler.Value>, bound: Dictionary<String, Long>): Boolean {
@@ -132,10 +130,10 @@ func is_a_quiet_making(made: Values.MakeObject, bound: Dictionary<String, Long>)
     fallback for_dropped_defaults
     first_uses.truncate(uses_before)
     var singletons_used = closed.runs_to_its_end(made)
-    if singletons_used.class == Null and visiting.is_empty and made.arguments.any(reads_this) {
+    if singletons_used == null and visiting.is_empty and made.arguments.any(reads_this) {
         singletons_used = closed.runs_to_its_end_after(earlier_writes, made)
     }
-    fallback singletons_used.class == List<Values.MakeObject>
+    fallback singletons_used != null
     note_first_uses(singletons_used)
     return true
 }
@@ -150,13 +148,13 @@ func is_quiet_by_its_parts(made: Values.MakeObject, bound: Dictionary<String, Lo
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
     fallback made_model
-    fallback not made_model.is_singleton and not made_model.function_named(language_names.drop_name) and class_key != "ForeignCallback"
+    fallback not made_model.is_singleton and made_model.function_named(language_names.drop_name) == null and class_key != "ForeignCallback"
     fallback are_quiet(made.arguments, bound)
     var no_arguments = List<Compiler.Value>()
     var no_bound = Dictionary<String, Long>()
     var defaults_key = closed.defaults_of_a_making(made)
     fallback defaults_key.is_empty or is_a_quiet_function(defaults_key, no_arguments, no_bound)
-    if not made.constructor {
+    if made.constructor == null {
         return true
     }
     var constructor_key = made.constructor.key
@@ -179,7 +177,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     fallback function and not functions_not_quiet.contains(key)
     if visiting.contains(key) {
         var visited_at = visiting.index_of(key)
-        crash visited_at.class == Integer
+        crash visited_at != null
         note_a_recursion_to(visited_at)
         return false
     }
@@ -191,7 +189,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
         var parameter = function.function.parameters[index]
         var argument = arguments[index]
         var known = constant_of(argument, outer)
-        if known.class == Long {
+        if known != null {
             bound[parameter.name] = known
             question = "{question} {parameter.name}={known}"
         }
@@ -202,7 +200,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
         index = index + 1
     }
     var answered = answers[question]
-    if answered.class == List<Values.MakeObject> {
+    if answered != null {
         note_first_uses(answered)
         return true
     }
@@ -238,9 +236,8 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
 
 # ../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
 func note_a_recursion_to(place: Integer) {
-    if place < earliest_recursion {
-        earliest_recursion = place
-    }
+    fallback place < earliest_recursion
+    earliest_recursion = place
 }
 
 # ../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
@@ -265,14 +262,12 @@ func note_a_first_use(made: Values.MakeObject) {
 
 func notes_a_singleton_made(value: Compiler.Value?): Boolean {
     fallback for_dropped_defaults
-    if value.class == Values.MakeObject {
-        var made_model = model.class_named(value.value_type.name)
-        fallback made_model
-        fallback made_model.is_singleton and value.arguments.is_empty
-        note_a_first_use(value)
-        return true
-    }
-    return false
+    fallback value.class == Values.MakeObject
+    var made_model = model.class_named(value.value_type.name)
+    fallback made_model
+    fallback made_model.is_singleton and value.arguments.is_empty
+    note_a_first_use(value)
+    return true
 }
 
 # ../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
@@ -282,10 +277,8 @@ func first_uses_of_a_write(written: Statements.Assign.Attribute): List<Values.Ma
     this_is_fresh = true
     var quiet = is_a_quiet_write(written, bound)
     this_is_fresh = false
-    if quiet {
-        return first_uses
-    }
-    return null
+    fallback quiet
+    return first_uses
 }
 
 # ../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
@@ -306,7 +299,7 @@ func constant_of(value: Compiler.Value?, bound: Dictionary<String, Long>): Long?
 }
 
 func is_a_quiet_block(block: Statements.Block?, bound: Dictionary<String, Long>): Boolean {
-    if not block {
+    if block == null {
         return true
     }
     var index = 0
@@ -359,7 +352,7 @@ func is_a_quiet_write_of_a_new_object(written: Statements.Assign.Attribute, boun
 }
 
 func is_a_quiet_evaluation(evaluated: Statements.Evaluate, bound: Dictionary<String, Long>): Boolean {
-    fallback not evaluated.waited
+    fallback evaluated.waited == null
     if notes_a_singleton_made(evaluated.value) {
         return true
     }
@@ -392,7 +385,7 @@ func is_a_quiet_if(branch: Statements.If, bound: Dictionary<String, Long>): Bool
     var index = uses_before.count - 1
     while index >= 0 {
         var before = uses_before[index]
-        crash before.class == Integer
+        crash before != null
         quiet = quiet and first_uses.count == before
         index = index - 1
     }
@@ -421,7 +414,7 @@ func folded_condition(condition: Compiler.Value?, bound: Dictionary<String, Long
 func folded_comparison(operation: Values.MachineOperation, bound: Dictionary<String, Long>): Integer {
     var left = constant_of(operation.left, bound)
     var right = constant_of(operation.right, bound)
-    if left.class != Long or right.class != Long {
+    if left == null or right == null {
         return -1
     }
     var holds = false
@@ -440,8 +433,6 @@ func folded_comparison(operation: Values.MachineOperation, bound: Dictionary<Str
         'and': return -1
         'or': return -1
     }
-    if holds {
-        return 1
-    }
-    return 0
+    fallback holds
+    return 1
 }

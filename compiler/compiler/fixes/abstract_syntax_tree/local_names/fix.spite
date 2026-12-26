@@ -30,9 +30,8 @@ func fix_the_parameters(function: AbstractSyntaxTree.Shapes.Declarations.Functio
 func fix_a_parameter(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String) {
     var right = spelled(function, name, function.line, "parameter")
     var answer = rule.check_a_read_parameter(walk, function, right)
-    if answer.is_fixable {
-        take_the_underscore_off(function, right, function.line)
-    }
+    fallback answer.is_fixable
+    take_the_underscore_off(function, right, function.line)
 }
 
 func fix_a_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
@@ -42,9 +41,8 @@ func fix_a_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
     crash function
     var right = spelled(function, statement.name, statement.line, "variable")
     var answer = rule.check_a_read_local(walk, function, found.function_name, statement, right)
-    if answer.is_fixable {
-        take_the_underscore_off(function, right, statement.line)
-    }
+    fallback answer.is_fixable
+    take_the_underscore_off(function, right, statement.line)
 }
 
 func spelled(
@@ -176,7 +174,7 @@ func joined_once(name: String): String {
     while shown.ends_with("_") {
         var end = shown.length - 1
         var cut = shown.slice(0, end)
-        crash cut.class == String
+        crash cut != null
         shown = cut
     }
     return shown

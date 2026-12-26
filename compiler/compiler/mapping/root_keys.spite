@@ -2,7 +2,7 @@
 
 singleton
 
-var standard_library = StandardLibrary()
+uses standard_library = StandardLibrary()
 
 var _marker = "Own_"
 var _outers = List<String>()
@@ -25,7 +25,7 @@ func key_of(simple_name: String): String {
 func key_written(written: String): String {
     fallback not _outers.is_empty
     var segments = written.split(".")
-    crash segments.first.class == String
+    crash segments.first != null
     if _outers.contains(segments.first) {
         return written
     }
@@ -76,7 +76,7 @@ func list_the_classes_of(part: String) {
     fallback path
     var directory = Directory(path)
     var entries = directory.entries()
-    fallback entries.class == List<Directory.Entry>
+    fallback entries != null
     var written = entries.filter_directories().map_folder_names()
     var file_names = entries.filter_files().map_file_names()
     file_names.each(written.append)
@@ -87,7 +87,6 @@ func note_a_library_class(entry: String) {
     var names = Names()
     var base_name = entry.replace(".spite", "")
     var class_name = names.class_name_of(base_name)
-    if not _library_classes.contains(class_name) {
-        _library_classes.append(class_name)
-    }
+    fallback not _library_classes.contains(class_name)
+    _library_classes.append(class_name)
 }

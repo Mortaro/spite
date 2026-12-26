@@ -55,14 +55,13 @@ func read_a_definition(instruction: Compiler.Instruction) {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definitions[register]
-        crash count.class == Integer
+        crash count != null
         definitions[register] = count + 1
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target >= 0 {
-        constant_known[instruction.target] = true
-        constants[instruction.target] = instruction.number
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target >= 0
+    constant_known[instruction.target] = true
+    constants[instruction.target] = instruction.number
 }
 
 func divides(instruction: Compiler.Instruction): Boolean {
@@ -117,7 +116,7 @@ func dominates(above: Integer, below: Integer): Boolean {
     var current = below
     while current != 0 {
         var up = dominance.immediate[current]
-        crash up.class == Integer
+        crash up != null
         if up == above {
             return true
         }
@@ -178,14 +177,14 @@ func may_go(
 func halts_never(divisor: Integer): Boolean {
     fallback holds_one_value(divisor) and constant_known[divisor] == true
     var value = constants[divisor]
-    crash value.class == Long
+    crash value != null
     return value != 0 and value != -1
 }
 
 func is_a_power_of_two(divisor: Integer): Boolean {
     fallback holds_one_value(divisor) and constant_known[divisor] == true
     var value = constants[divisor]
-    crash value.class == Long
+    crash value != null
     var power: Long = 1
     var largest: Long = 1073741824
     while power < value and power < largest {

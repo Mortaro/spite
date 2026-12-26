@@ -76,9 +76,8 @@ func read_an_attribute_assignment(assigned: HighIntermediaryRepresentation.State
 }
 
 func read_a_shape_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
-    if not assigned.value or assigned.value.value_type.is_nullable {
-        blocked_members.append(assigned.member)
-    }
+    fallback assigned.value == null or assigned.value.value_type.is_nullable
+    blocked_members.append(assigned.member)
 }
 
 # ../../../documentation/proofs.md#a-value-proven-present-is-a-t
@@ -92,7 +91,7 @@ func read_an_if(made: HighIntermediaryRepresentation.Statements.If) {
         read_block(current.then_branch)
         if current.else_branch {
             var outer = ignored.copy()
-            if first_outer.class != List<String> {
+            if first_outer == null {
                 first_outer = outer
             }
             var tested_key = key_tested_by(current.condition)
@@ -100,20 +99,18 @@ func read_an_if(made: HighIntermediaryRepresentation.Statements.If) {
                 ignored.append(tested_key)
             }
             link = current.else_if
-            if not link {
+            if link == null {
                 read_block(current.else_branch)
             }
         }
     }
-    fallback first_outer.class == List<String>
+    fallback first_outer != null
     ignored = first_outer
 }
 
 func key_tested_by(condition: Compiler.Value?): String {
-    if condition.class == HighIntermediaryRepresentation.Values.PresenceTest {
-        return key_of_a_read(condition.tested)
-    }
-    return ""
+    fallback condition.class == HighIntermediaryRepresentation.Values.PresenceTest
+    return key_of_a_read(condition.tested)
 }
 
 func key_of_a_read(read: Compiler.Value?): String {
@@ -127,15 +124,14 @@ func key_of_a_read(read: Compiler.Value?): String {
 }
 
 func note_a_key(key: String, kind: String) {
-    if not kinds.contains(key) {
-        kinds[key] = kind
-        keys.append(key)
-    }
+    fallback not kinds.contains(key)
+    kinds[key] = kind
+    keys.append(key)
 }
 
 func note_a_value(key: String, value: Compiler.Value?) {
     fallback not ignored.contains(key)
-    if not value {
+    if value == null {
         blocked[key] = true
         return
     }
@@ -204,7 +200,7 @@ func is_present_here(key: String, value: Compiler.Value, assigned_function: Mode
 
 func is_a_blocked_member(key: String): Boolean {
     var name = attribute_names[key]
-    fallback name.class == String
+    fallback name != null
     return blocked_members.contains(name)
 }
 
@@ -214,7 +210,7 @@ func is_proven(key: String): Boolean {
 
 func prove(key: String) {
     var kind = kinds[key]
-    crash kind.class == String
+    crash kind != null
     if kind == "local" {
         facts.present_locals[key] = true
     } else {

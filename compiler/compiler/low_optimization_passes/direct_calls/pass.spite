@@ -75,9 +75,8 @@ func call_directly_in(function: LowIntermediaryRepresentation.LowFunction) {
         }
         block_index = block_index + 1
     }
-    if replaced {
-        changed_keys.append(function.key)
-    }
+    fallback replaced
+    changed_keys.append(function.key)
 }
 
 func calls_a_value(function: LowIntermediaryRepresentation.LowFunction): Boolean {
@@ -142,7 +141,7 @@ func learn_a_copy(target: Integer, source: Integer): Boolean {
         return forget(target)
     }
     var function = known[source]
-    crash function.class == String
+    crash function != null
     fallback not function.is_empty
     return learn(target, function)
 }
@@ -150,7 +149,7 @@ func learn_a_copy(target: Integer, source: Integer): Boolean {
 func learn(target: Integer, function: String): Boolean {
     fallback unknown[target] != true
     var before = known[target]
-    crash before.class == String
+    crash before != null
     if before.is_empty {
         known[target] = function
         return true
@@ -166,10 +165,8 @@ func forget(target: Integer): Boolean {
 }
 
 func direct_call_for(instruction: Compiler.Instruction): Compiler.Instruction? {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
-        return direct_call(instruction)
-    }
-    return null
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.CallAt
+    return direct_call(instruction)
 }
 
 func direct_call(calling: LowIntermediaryRepresentation.Instructions.CallAt): Compiler.Instruction? {
@@ -177,7 +174,7 @@ func direct_call(calling: LowIntermediaryRepresentation.Instructions.CallAt): Co
     fallback address >= 0
     if unknown[address] != true {
         var key = known[address]
-        crash key.class == String
+        crash key != null
         fallback not key.is_empty
         return direct_call_to(calling, key)
     }
@@ -208,7 +205,7 @@ func entries_that_reach(calling: LowIntermediaryRepresentation.Instructions.Call
 # ../../../documentation/optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is
 func kept_entry(entry: String): String {
     var kept = program.folded_into[entry]
-    if kept.class == String {
+    if kept != null {
         return kept
     }
     return entry
@@ -230,8 +227,8 @@ func test_which_it_is(
     fallback entries.count == most_functions
     var first_entry = entries[0]
     var second_entry = entries[1]
-    crash first_entry.class == String
-    crash second_entry.class == String
+    crash first_entry != null
+    crash second_entry != null
     var first_call = direct_call_to(calling, first_entry)
     var second_call = direct_call_to(calling, second_entry)
     fallback first_call and second_call
@@ -302,10 +299,9 @@ func move_the_rest(
     if after.instructions.last {
         falls = not flow.ends_the_block(after.instructions.last)
     }
-    if falls and block_index + 1 < original_block_count {
-        var onward = LowIntermediaryRepresentation.Instructions.Jump(block_index + 1)
-        after.instructions.append(onward)
-    }
+    fallback falls and block_index + 1 < original_block_count
+    var onward = LowIntermediaryRepresentation.Instructions.Jump(block_index + 1)
+    after.instructions.append(onward)
 }
 
 func direct_call_to(

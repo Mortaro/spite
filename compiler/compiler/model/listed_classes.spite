@@ -159,7 +159,7 @@ func classes_of_a_name(name: String, function_name: String): List<String> {
     }
     if not function_name.is_empty {
         var function = model.function_named(function_name)
-        if not function {
+        if function == null {
             return unknown
         }
         var parameter = function.parameters.find_by_name(name)
@@ -226,16 +226,16 @@ func classes_of_an_item(listed_value: Compiler.Expression?, function_name: Strin
     var unknown = List<String>()
     var holders = classes_of(listed_value, function_name)
     var key = holders.first
-    fallback holders.count == 1 and key.class == String
+    fallback holders.count == 1 and key != null
     var holder = program.class_named(key)
-    if not holder {
+    if holder == null {
         return unknown
     }
     var item = holder.bound_types["$element_type"]
-    if not item {
+    if item == null {
         item = holder.bound_types["$value_type"]
     }
-    if not item {
+    if item == null {
         return unknown
     }
     return class_of_a_type(item)

@@ -1,9 +1,9 @@
-var standard_library = Mapping.StandardLibrary()
-var scalars = Model.Scalars()
-var fixes = Fixes()
-var gathering = Diagnostics.Gathering()
+uses standard_library = Mapping.StandardLibrary()
+uses scalars = Model.Scalars()
+uses fixes = Fixes()
+uses gathering = Diagnostics.Gathering()
+uses awaited = Diagnostics.Awaited()
 var program = Program()
-var awaited = Diagnostics.Awaited()
 
 var wraps_functions = false
 var namesakes = List<String>()
@@ -107,13 +107,14 @@ func read_class(class_file: Mapping.ClassFile) {
 }
 
 func read_one_class(class_file: Mapping.ClassFile) {
-    fallback not files[class_file.path]
+    fallback files[class_file.path] == null
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
     var on_disk = FilesOnDisk()
     on_disk.move_before_reading(class_file.path)
     var is_generated = class_file.is_implicit or generated_texts.contains(class_file.path)
-    fallback is_generated or typed_texts.contains(class_file.path) or on_disk.holds(class_file.path)
+    var file_path: Path? = class_file.path
+    fallback is_generated or typed_texts.contains(class_file.path) or file_path == null or on_disk.holds(file_path)
     var text = text_of_the_class(class_file.path)
     if not is_standard_library_path(class_file.path) {
         pinned_copies.read_a_source(text)
@@ -217,7 +218,7 @@ func parsed_once(
     var asked_tokens = tokens_asked_about[class_file.path]
     var is_kept_as_written = not may_rewrite(class_file.path, is_generated) and keeps_the_comments(class_file.path, is_generated)
     var is_reusable = is_kept_as_written and not is_generated and not typed_texts.contains(class_file.path)
-    if asked and asked.namespace == class_file.namespace and asked_tokens.class == List<Compiler.AbstractSyntaxTree.Tokens.Token> and is_reusable {
+    if asked and asked.namespace == class_file.namespace and asked_tokens != null and is_reusable {
         parsing.tokens = asked_tokens
         parsing.check_the_budget_of(asked)
         return asked
@@ -287,18 +288,18 @@ func is_never_rewritten(path: String): Boolean {
 
 func text_of_the_class(path: String): String {
     var generated = generated_texts[path]
-    if generated.class == String {
+    if generated != null {
         return generated
     }
     var typed = typed_texts[path]
-    if typed.class == String {
+    if typed != null {
         return typed
     }
     fallback not map.is_implicit(path)
     var bytes = source_texts.bytes_of(path)
     source_texts.let_go(path)
     var text: String? = null
-    if bytes.class == Buffer {
+    if bytes != null {
         text = bytes.read_as_string()
         if plan.swaps {
             read_digests.note_the_first(path, bytes)
@@ -306,7 +307,7 @@ func text_of_the_class(path: String): String {
     }
     var readable_answer = Validators.Mapping.ReadableFile.Validator().check(path, bytes, text)
     readable_answer.tell()
-    crash text.class == String
+    crash text != null
     if may_write_a_later_fix(path) {
         fixes.note_the_read(path, text)
     }
@@ -351,7 +352,7 @@ func check_after_building(
     while index < walks.count {
         var walk = walks[index]
         var class_name = walked_classes[index]
-        crash class_name.class == String
+        crash class_name != null
         var writing = Fixes.AfterBuilding.EveryFix()
         writing.fixed_the_lone_holes(walk, class_name, built_holes, this)
         var rules = Validators.AbstractSyntaxTree.EveryRule()
@@ -362,7 +363,7 @@ func check_after_building(
     while index < walks.count {
         var walk = walks[index]
         var class_name = walked_classes[index]
-        crash class_name.class == String
+        crash class_name != null
         var fixing = Fixes.AfterBuilding.EveryFix()
         var checked = fixing.fixed_a_walk_where_it_may(walk, class_name, replacing_functions, this)
         var rules = Validators.AbstractSyntaxTree.EveryRule()
@@ -419,7 +420,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
     var text = source_texts.text_of(class_file.path)
-    fallback text.class == String
+    fallback text != null
     note_the_asked(class_file.path)
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var is_generated = generated_texts.contains(class_file.path) or class_file.is_implicit
@@ -439,7 +440,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
 func declares_a_union(owner: String, name: String): Boolean {
     var key = "{owner}.{name}"
     var known = declared_unions[key]
-    if known.class == String {
+    if known != null {
         return known == "declared"
     }
     var answer = "missing"
@@ -458,7 +459,7 @@ func declares_a_union(owner: String, name: String): Boolean {
 
 func parsed_or_asked_declares(class_file: Mapping.ClassFile, name: String): Boolean {
     var parsed = files[class_file.path]
-    if not parsed {
+    if parsed == null {
         parsed = tree_to_ask_about(class_file)
     }
     fallback parsed
@@ -553,8 +554,7 @@ func note_the_unchosen(block: AbstractSyntaxTree.Shapes.Statements.Block?, class
         var statement = block.statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement and not statement.preloads {
             note_an_unchosen_load(statement, class_file)
-        }
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        } else if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
             note_both_unchosen(statement, class_file)
         }
         index = index + 1
@@ -568,7 +568,7 @@ func note_both_unchosen(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement
         var current = link
         note_the_unchosen(current.then_branch, class_file)
         link = current.else_if
-        if not link {
+        if link == null {
             note_the_unchosen(current.else_branch, class_file)
         }
     }
@@ -576,7 +576,7 @@ func note_both_unchosen(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement
 
 func note_an_unchosen_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, class_file: Mapping.ClassFile) {
     var written = load_reader.text_of(loaded)
-    fallback written.class == String
+    fallback written != null
     var folder = "{folder_of(class_file.path)}/{written}"
     var forward = folder.replace("\\", "/")
     unchosen_folders.append(forward)
@@ -601,7 +601,7 @@ func build_defaults(): Dictionary<String, String> {
     var index = 0
     while index < builds.count {
         var build_file = builds[index]
-        if not files[build_file.path] {
+        if files[build_file.path] == null {
             read_class(build_file)
         }
         var tree = files[build_file.path]
@@ -628,28 +628,28 @@ func read_the_defaults(tree: AbstractSyntaxTree.Shapes.SourceFile, defaults: Dic
 
 func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, class_file: Mapping.ClassFile) {
     var written = load_reader.text_of(loaded)
-    fallback written.class == String
+    fallback written != null
     var working = program.working_directory()
     var relative = Validators.Mapping.RelativeLoad.Validator()
     var relative_answer = relative.check(written, class_file.path, loaded.line, working)
     relative_answer.tell()
     var from_the_library = is_library_path(class_file.path)
     var loading_folder = folder_of(class_file.path)
-    fallback from_the_library or not loads_the_standard_library(written, loading_folder, class_file.path, loaded.line)
+    var loading_path: Path? = loading_folder
+    crash loading_path
+    fallback from_the_library or not loads_the_standard_library(written, loading_path, class_file.path, loaded.line)
     var folder = "{loading_folder}/{written}"
     if from_the_library {
         folder = beside(loading_folder, written)
     }
     var libraries = Mapping.LibraryFile()
     var pins = pins_of(loaded, written, class_file)
-    var stays_inside = pinned_copies.bring(pins, folder, class_file.path)
-    var bringing = CommandLine.Attempt(folder, stays_inside)
-    var exists = false
     var folder_path: Path? = folder
-    if folder_path {
-        var loaded_folder = Directory(folder_path)
-        exists = loaded_folder.exists()
-    }
+    crash folder_path
+    var stays_inside = pinned_copies.bring(pins, folder_path, class_file.path)
+    var bringing = CommandLine.Attempt(folder, stays_inside)
+    var loaded_folder = Directory(folder_path)
+    var exists = loaded_folder.exists()
     var finding = CommandLine.Attempt(folder, exists)
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
     pins_answer.tell()
@@ -679,7 +679,7 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
 # ../../../documentation/programs.md#preloaded-files
 func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, class_file: Mapping.ClassFile) {
     var written = load_reader.text_of(loaded)
-    fallback written.class == String
+    fallback written != null
     var working = program.working_directory()
     var relative = Validators.Mapping.RelativeLoad.Validator()
     relative.keyword = loaded.keyword
@@ -687,32 +687,32 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     relative_answer.tell()
     var loading_folder = folder_of(class_file.path)
     var written_place = "{loading_folder}/{written}"
+    var written_path: Path? = written_place
+    crash written_path
     var pins = pins_of(loaded, written, class_file)
-    var stays_inside = pinned_copies.bring(pins, written_place, class_file.path)
+    var stays_inside = pinned_copies.bring(pins, written_path, class_file.path)
     var bringing = CommandLine.Attempt(written_place, stays_inside)
-    var written_exists = is_on_the_disk(written_place)
+    var written_exists = is_on_the_disk(written_path)
     var finding = CommandLine.Attempt(written_place, written_exists)
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
     pins_answer.tell()
     pins_answer = pins.check_a_load_from_a_copy(bringing)
     pins_answer.tell()
     var disk_place = preloaded_place(written, pins, class_file)
-    var exists = is_on_the_disk(disk_place)
+    var place_path: Path? = disk_place
+    crash place_path
+    var exists = is_on_the_disk(place_path)
     var found = CommandLine.Attempt(disk_place, exists)
     var missing = Validators.Mapping.FolderExists.Validator()
     missing.kind = "file or folder"
     var missing_answer = missing.check(found, class_file.path, loaded.line)
     missing_answer.tell()
-    var normal_place: Path? = disk_place
-    crash normal_place
-    var folder = normal_place
+    var folder = place_path
     var file_name = ""
-    var place_path: Path? = disk_place
-    crash place_path
     var as_a_folder = Directory(place_path)
     if not as_a_folder.exists() {
-        folder = normal_place.parent()
-        file_name = normal_place.name
+        folder = place_path.parent()
+        file_name = place_path.name
     }
     var name = volume_name_of(written, folder)
     var volume_folder: String = folder
@@ -737,11 +737,9 @@ func pins_of(
     return pins
 }
 
-func is_on_the_disk(place: String): Boolean {
-    var place_path: Path? = place
-    fallback place_path
-    var folder = Directory(place_path)
-    var file = File(place_path)
+func is_on_the_disk(place: Path): Boolean {
+    var folder = Directory(place)
+    var file = File(place)
     return folder.exists() or file.exists()
 }
 
@@ -767,7 +765,9 @@ func preloaded_copy(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    var pinning_path: Path? = pinning_folder
+    crash pinning_path
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_path)
     copy.bring(pinned.folder)
     if pinned.folder.is_empty {
         return copy.copy_folder
@@ -781,7 +781,7 @@ func volume_name_of(written: String, folder: Path): String {
         var repository: GitPath? = written
         crash repository
         var segments = repository.repository.replace("\\", "/").split("/")
-        crash segments.last.class == String
+        crash segments.last != null
         return segments.last
     }
     var on_disk = FilesOnDisk()
@@ -797,7 +797,7 @@ func read_the_standard_library() {
 }
 
 # ../../../documentation/programs.md#the-standard-library-needs-no-load
-func loads_the_standard_library(written: String, loading_folder: String, path: String, line: Integer): Boolean {
+func loads_the_standard_library(written: String, loading_folder: Path, path: String, line: Integer): Boolean {
     fallback not written.contains("@")
     var loaded = library_load_of(written, loading_folder)
     var rule = Validators.Mapping.LibraryLoad.Validator()
@@ -806,7 +806,7 @@ func loads_the_standard_library(written: String, loading_folder: String, path: S
     return answer.is_fixable
 }
 
-func library_load_of(written: String, loading_folder: String): Mapping.LoadedLibrary {
+func library_load_of(written: String, loading_folder: Path): Mapping.LoadedLibrary {
     var joined: Path? = "{loading_folder}/{written}"
     crash joined
     var folder: String = joined
@@ -814,17 +814,21 @@ func library_load_of(written: String, loading_folder: String): Mapping.LoadedLib
     var parent = folder_of(folder)
     var segment = names.last_segment(folder)
     var is_named_like_one = library_folder_names.contains(segment)
-    if is_named_like_one and holds_a_folder("{parent}/common") and holds_a_folder("{parent}/{standard_library.system}") {
+    var parent_path: Path? = parent
+    if is_named_like_one and parent_path and holds_a_library(parent_path) {
         loaded.other_library = parent
     }
     return loaded
 }
 
-func holds_a_folder(path: String): Boolean {
-    var folder_path: Path? = path
-    fallback folder_path
-    var directory = Directory(folder_path)
-    return directory.exists()
+func holds_a_library(parent: Path): Boolean {
+    var common_path = parent.joined("common")
+    var system_name: Path? = standard_library.system
+    crash system_name
+    var system_path = parent.joined(system_name)
+    var common_folder = Directory(common_path)
+    var system_folder = Directory(system_path)
+    return common_folder.exists() and system_folder.exists()
 }
 
 # ../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
@@ -839,7 +843,7 @@ func is_a_commit_root(written: String): Boolean {
 # ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func check_the_written_path(place: Path, folder: String, named_in: String, line: Integer) {
     var renaming = map.misnamed_at(folder)
-    fallback not renaming
+    fallback renaming == null
     var named = Validators.Mapping.FolderName.Validator()
     var named_answer = named.check_the_path(place.written, named_in, line)
     named_answer.tell()
@@ -853,7 +857,9 @@ func pinned_folder(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    var pinning_path: Path? = pinning_folder
+    crash pinning_path
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_path)
     copy.bring(pinned.folder)
     if pinned.folder.is_empty {
         return copy.copy_folder
@@ -876,7 +882,7 @@ func origin_folder(
         return loading_folder
     }
     var origin = pinned_copies.origin_of(package)
-    crash origin.class == String
+    crash origin != null
     var written = pinned.repository.lower_case
     var reaches_this_machine = pinned.is_local or written.starts_with("file:")
     if not reaches_this_machine {
@@ -888,11 +894,11 @@ func origin_folder(
         return loading_folder
     }
     var at = loading_folder.index_of(package)
-    crash at.class == Integer
+    crash at != null
     var length = loading_folder.length
     var package_length = package.length
     var inner = loading_folder.slice(at + package_length, length)
-    crash inner.class == String
+    crash inner != null
     return "{origin}{inner}"
 }
 
@@ -913,7 +919,7 @@ func beside(folder: String, written: String): String {
         segments.remove_at(last_index)
         var length = rest.length
         var sliced_rest = rest.slice(3, length)
-        crash sliced_rest.class == String
+        crash sliced_rest != null
         rest = sliced_rest
     }
     var joined = segments.join("/")
@@ -928,7 +934,7 @@ func follow_the_root(folder: String) {
 }
 
 func is_unread(class_file: Mapping.ClassFile): Boolean {
-    return not files[class_file.path] and not is_unchosen(class_file.path)
+    return files[class_file.path] == null and not is_unchosen(class_file.path)
 }
 
 func follow_a_files_loads(class_file: Mapping.ClassFile) {
@@ -942,7 +948,7 @@ func follow_a_files_loads(class_file: Mapping.ClassFile) {
 func note_the_asked(path: String) {
     fallback plan.swaps and not standard_library.holds(path)
     var bytes = source_texts.bytes_of(path)
-    fallback bytes.class == Buffer
+    fallback bytes != null
     read_digests.note_the_first(path, bytes)
 }
 
@@ -951,7 +957,7 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
     var text = source_texts.text_of(class_file.path)
-    fallback text.class == String
+    fallback text != null
     return load_word.loads_in(text)
 }
 
@@ -962,14 +968,14 @@ func note_a_library(
 ) {
     fallback leading
     var written = load_reader.text_of(loaded)
-    fallback written.class == String
+    fallback written != null
     var folder = "{folder_of(class_file.path)}/{written}"
     library_folders.append(folder)
 }
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     return segments.join("/")
 }
 
@@ -1036,7 +1042,7 @@ func note_a_mention_through(written: String, from_namespace: String) {
             is_noted = true
         }
         var dropped = segments.remove_last()
-        crash dropped.class == String
+        crash dropped != null
     }
 }
 
@@ -1075,11 +1081,11 @@ func note_the_mention(found: List<Mapping.ClassFile>, from_namespace: String) {
     var index = 0
     while index < found.count {
         var class_file = found[index]
-        if mentioned_from[class_file.path].class != List<String> {
+        if mentioned_from[class_file.path] == null {
             mentioned_from[class_file.path] = List<String>()
         }
         var namespaces = mentioned_from[class_file.path]
-        crash namespaces.class == List<String>
+        crash namespaces != null
         if not namespaces.contains(from_namespace) {
             namespaces.append(from_namespace)
         }
@@ -1285,7 +1291,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
         return
     }
     var place = merged_places[name]
-    if place.class == Integer {
+    if place != null {
         var replaced = merged_declarations[place]
         crash replaced
         keep_the_later(place, replaced, declaration)
@@ -1378,17 +1384,13 @@ func name_of(declaration: Compiler.Declaration): String {
 
 func read_a_class(found: Mapping.ClassFile) {
     var already = files[found.path]
-    if already {
-        return
-    } else {
-        read_class(found)
-    }
+    fallback already == null
+    read_class(found)
 }
 
 func note_missing(written: String) {
-    if not unknown_names.contains(written) {
-        unknown_names.append(written)
-    }
+    fallback not unknown_names.contains(written)
+    unknown_names.append(written)
 }
 
 func token_count(written: String): Integer {
@@ -1460,7 +1462,7 @@ func entry_class_reached(written: String, from_namespace: String): Mapping.Class
 func folder_class_at(searched: String, written: String): Mapping.ClassFile? {
     var candidate = names.joined(searched, written)
     var found = map.classes_by_namespace[candidate]
-    fallback found.class == List<Compiler.Mapping.ClassFile> and is_a_folder_class(candidate)
+    fallback found != null and is_a_folder_class(candidate)
     return found.last
 }
 
@@ -1522,11 +1524,11 @@ func scan_the_waiting() {
 }
 
 func scan_for_mentions(class_file: Mapping.ClassFile) {
-    fallback not files[class_file.path] and not scanned_for_mentions.contains(class_file.path)
+    fallback files[class_file.path] == null and not scanned_for_mentions.contains(class_file.path)
     scanned_for_mentions.append(class_file.path)
     fallback not map.is_implicit(class_file.path)
     var text = source_texts.text_of(class_file.path)
-    fallback text.class == String
+    fallback text != null
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
@@ -1679,7 +1681,7 @@ func is_inside_the_root(path: String, root_path: String): Boolean {
     var path_length = path.length
     var root_length = root_path.length
     var rest = path.slice(root_length, path_length)
-    crash rest.class == String
+    crash rest != null
     return not rest.contains("..")
 }
 
@@ -1702,11 +1704,8 @@ func class_named(written: String, from_namespace: String): Mapping.ClassFile? {
 
 func read(class_file: Mapping.ClassFile) {
     var already = files[class_file.path]
-    if already {
-        return
-    } else {
-        read_class(class_file)
-    }
+    fallback already == null
+    read_class(class_file)
 }
 
 # ../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
@@ -1717,7 +1716,7 @@ func may_convert_into(written: String, from_namespace: String): Boolean {
 
 func converts_a_value(class_file: Mapping.ClassFile): Boolean {
     var tree = tree_read_or_asked(class_file)
-    if not tree {
+    if tree == null {
         return true
     }
     var index = 0
@@ -1751,9 +1750,8 @@ func file_for(path: String): AbstractSyntaxTree.Shapes.SourceFile? {
     var merged = merged_files[path]
     if merged {
         return merged
-    } else {
-        return files[path]
     }
+    return files[path]
 }
 
 func get_read_paths(): List<String> {

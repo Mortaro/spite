@@ -44,8 +44,8 @@ func check_a_missing_repository(finding: CommandLine.Attempt): Validators.Answer
 }
 
 # ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
-func check_a_user_folder(user: String?): Validators.Answer {
-    fallback user.class != String
+func check_a_user_folder(user: Path?): Validators.Answer {
+    fallback user == null
     return mistake(
         "'{keyword} \"{written}\"' fetches {repository} into a folder of this user's own, and none is named: set LOCALAPPDATA, XDG_CACHE_HOME or HOME",
     )
@@ -75,7 +75,7 @@ func check_a_folder_inside_a_repository(prefix: String): Validators.Answer {
     var folder = prefix
     if prefix.ends_with("/") {
         var sliced_folder = prefix.slice(0, length - 1)
-        crash sliced_folder.class == String
+        crash sliced_folder != null
         folder = sliced_folder
     }
     return mistake(
@@ -87,7 +87,7 @@ func check_an_unclonable_url(fetching: Mapping.GitRun, url: String): Validators.
     fallback fetching.code != 0
     var lines = fetching.said.split("\n")
     var told = ""
-    if lines.first.class == String {
+    if lines.first != null {
         told = lines.first.trimmed
     }
     var message = "'{keyword} \"{written}\"' fetches {url} with git, and git could not clone or fetch it"
@@ -103,7 +103,7 @@ func check_a_changed_file(name: String, listed: String, now: String?, copy: Stri
 }
 
 func check_an_added_file(name: String, listed: String?, copy: String): Validators.Answer {
-    fallback listed.class != String
+    fallback listed == null
     return changed_copy_mistake("{copy}/{name}", copy)
 }
 
@@ -114,7 +114,7 @@ func changed_copy_mistake(file: String, copy: String): Validators.Answer {
 }
 
 func check_a_missing_commit(found: String?): Validators.Answer {
-    fallback found.class != String
+    fallback found == null
     return mistake("'{keyword} \"{written}\"' pins '{commit}', and {repository} has no commit {commit}")
 }
 
@@ -143,7 +143,7 @@ func check_a_load_from_a_copy(bringing: CommandLine.Attempt): Validators.Answer 
 
 # ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
 func check_a_symbolic_link(link: String?): Validators.Answer {
-    fallback link.class == String
+    fallback link != null
     return mistake(
         "'{keyword} \"{written}\"' goes through '{link}', a symbolic link in {repository}@{commit}, and a pin follows none: name the place it leads to",
     )
@@ -160,12 +160,12 @@ func check_a_written_copy(writing: CommandLine.Attempt): Validators.Answer {
 }
 
 func check_the_lock(held: LockedFile?, copy: String): Validators.Answer {
-    fallback not held
+    fallback held == null
     return unwritten_copy_mistake(copy)
 }
 
 func check_the_folder_path(folder_path: Path?, folder: String): Validators.Answer {
-    fallback not folder_path
+    fallback folder_path == null
     return unwritten_copy_mistake(folder)
 }
 

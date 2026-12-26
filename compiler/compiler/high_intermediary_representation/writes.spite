@@ -5,7 +5,7 @@ func undoes(read: NarrowedRead, index: Integer, model: Model.ProgramModel): Bool
     if undoes_the_way_there(read, index) {
         return true
     }
-    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
+    crash read.writes != null
     var write = read.writes[index]
     fallback write
     if write.class == Statements.Assign.Attribute {
@@ -34,7 +34,7 @@ func undoes_the_way_there(read: NarrowedRead, index: Integer): Boolean {
 
 # ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 func undoes_the_list(read: NarrowedRead, index: Integer): Boolean {
-    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
+    crash read.writes != null
     var write = read.writes[index]
     fallback write
     fallback read.item_read.class == Values.Call
@@ -48,7 +48,7 @@ func is_through_another_name(read: NarrowedRead, index: Integer): Boolean {
 }
 
 func writes_the_way_of(read: NarrowedRead, index: Integer, is_met_again: Boolean): Boolean {
-    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
+    crash read.writes != null
     var write = read.writes[index]
     fallback write
     var way = way_to(read)
@@ -231,7 +231,7 @@ func attribute_a_getter_reads(
     index: Integer,
     attributes: List<Model.AttributeModel>,
 ): Model.AttributeModel? {
-    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
+    crash read.writes != null
     var write = read.writes[index]
     fallback write
     var attribute_index = 0
@@ -257,7 +257,7 @@ func writes_the_attribute(write: Compiler.Statement, attribute: Model.AttributeM
 }
 
 func written_name(read: NarrowedRead, index: Integer): String {
-    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
+    crash read.writes != null
     var write = read.writes[index]
     crash write
     if write.class == Statements.Assign.Attribute {
@@ -278,7 +278,7 @@ func written_local(internal_name: String, read: NarrowedRead): String {
         return internal_name
     }
     var words = internal_name.split("_")
-    crash words.remove_last().class == String
+    crash words.remove_last() != null
     return words.join("_")
 }
 
@@ -302,7 +302,7 @@ func keeps_the_proof(arguments: List<Compiler.Value>, read: NarrowedRead): Boole
 }
 
 func may_break(value: Compiler.Value?, read: NarrowedRead): Boolean {
-    if not read.narrowed_type {
+    if read.narrowed_type == null {
         return true
     }
     crash value

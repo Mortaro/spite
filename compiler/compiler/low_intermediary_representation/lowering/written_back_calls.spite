@@ -13,10 +13,8 @@ func WrittenBackCalls(starting_lowering: FunctionLowering) {
 # ../../../documentation/optimizations.md#a-call-that-writes-back-what-the-slot-already-holds-is-not-made
 func is_a_needless_write_back(value: Compiler.Value?): Boolean {
     fallback lowering.state.borrows_parameters and not lowering.state.resumable_mode and lowering.state.assignments
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        return is_a_needless_call(value)
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return is_a_needless_call(value)
 }
 
 func is_a_needless_call(write_back: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -38,19 +36,15 @@ func writes_back_its_own_slot(function: Model.FunctionModel): Boolean {
     fallback body
     fallback body.statements.count == 1
     var only = body.statements[0]
-    if only.class == HighIntermediaryRepresentation.Statements.Evaluate {
-        return evaluates_a_write_back(only, function.owner)
-    }
-    return false
+    fallback only.class == HighIntermediaryRepresentation.Statements.Evaluate
+    return evaluates_a_write_back(only, function.owner)
 }
 
 func evaluates_a_write_back(only: HighIntermediaryRepresentation.Statements.Evaluate, owner: String): Boolean {
-    fallback not only.waited
+    fallback only.waited == null
     var written = only.value
-    if written.class == HighIntermediaryRepresentation.Values.Call {
-        return is_a_write_back_of_this(written, owner)
-    }
-    return false
+    fallback written.class == HighIntermediaryRepresentation.Values.Call
+    return is_a_write_back_of_this(written, owner)
 }
 
 func is_a_write_back_of_this(written: HighIntermediaryRepresentation.Values.Call, owner: String): Boolean {
@@ -70,10 +64,8 @@ func is_a_write_back_of_this(written: HighIntermediaryRepresentation.Values.Call
 }
 
 func attribute_of_this(value: Compiler.Value?, owner: String): Model.AttributeModel? {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return attribute_read_on_this(value, owner)
-    }
-    return null
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return attribute_read_on_this(value, owner)
 }
 
 func attribute_read_on_this(
@@ -97,22 +89,18 @@ func is_the_call_that_left_it(
     statement: Compiler.Statement,
     write_back: HighIntermediaryRepresentation.Values.Call,
 ): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
-        return evaluates_the_call_that_left_it(statement, write_back)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    return evaluates_the_call_that_left_it(statement, write_back)
 }
 
 func evaluates_the_call_that_left_it(
     evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
     write_back: HighIntermediaryRepresentation.Values.Call,
 ): Boolean {
-    fallback not evaluated.waited
+    fallback evaluated.waited == null
     var called = evaluated.value
-    if called.class == HighIntermediaryRepresentation.Values.Call {
-        return is_a_call_that_left_it(called, write_back)
-    }
-    return false
+    fallback called.class == HighIntermediaryRepresentation.Values.Call
+    return is_a_call_that_left_it(called, write_back)
 }
 
 func is_a_call_that_left_it(
@@ -130,29 +118,23 @@ func ends_holding_the_slot(function: Model.FunctionModel): Boolean {
     fallback body
     fallback not body.statements.is_empty and not returns_anywhere(body)
     var last = body.statements.last
-    if last.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        return assigns_the_slots_item(last, function.owner)
-    }
-    return false
+    fallback last.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return assigns_the_slots_item(last, function.owner)
 }
 
 func assigns_the_slots_item(last: HighIntermediaryRepresentation.Statements.Assign.Attribute, owner: String): Boolean {
     var on_this = last.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback on_this and is_the_attribute(last.attribute, held_attribute)
     var given = last.value
-    if given.class == HighIntermediaryRepresentation.Values.Conversion {
-        return is_the_proven_slot(given, owner)
-    }
-    return false
+    fallback given.class == HighIntermediaryRepresentation.Values.Conversion
+    return is_the_proven_slot(given, owner)
 }
 
 func is_the_proven_slot(given: HighIntermediaryRepresentation.Values.Conversion, owner: String): Boolean {
     fallback given.kind == 'proven'
     var read = given.converted
-    if read.class == HighIntermediaryRepresentation.Values.Call {
-        return reads_the_slot(read, owner)
-    }
-    return false
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    return reads_the_slot(read, owner)
 }
 
 func reads_the_slot(read: HighIntermediaryRepresentation.Values.Call, owner: String): Boolean {
@@ -198,7 +180,7 @@ func returns_in_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boo
             return true
         }
         link = current.else_if
-        if not link {
+        if link == null {
             return returns_anywhere(current.else_branch)
         }
     }

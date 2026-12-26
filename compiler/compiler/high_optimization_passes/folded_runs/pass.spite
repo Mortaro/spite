@@ -65,7 +65,7 @@ func fold_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         fold_in_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             fold_in_a_block(current.else_branch)
         }
     }
@@ -100,7 +100,7 @@ func fold_a_loop(
 
 # ../../../documentation/proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it
 func setter_write_of(statement: Compiler.Statement): HighIntermediaryRepresentation.Values.Call? {
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var call = statement.value
     fallback effects.is_a_setter_with_calls(call.function)
@@ -208,7 +208,7 @@ func reads_only(statement: Compiler.Statement): Boolean {
 
 # ../../../documentation/proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it
 func reads_a_value_only(value: Compiler.Value?): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     switch value {

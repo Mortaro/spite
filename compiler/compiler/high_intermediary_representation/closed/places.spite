@@ -55,18 +55,16 @@ func write_a_cell(object: Object, storage: Bytes, at: Integer, cell: Cell) {
     }
     note_a_write("$storage")
     fallback not storage.holds_the_same(at, cell)
-    if storage.clear(at, cell.size) {
-        has_widened = true
-    }
+    fallback storage.clear(at, cell.size)
+    has_widened = true
 }
 
 func resize(object: Object, storage: Bytes, room: Integer) {
     if object.made_in != making {
         note_a_write("$storage")
     }
-    if storage.resized(room) {
-        has_widened = true
-    }
+    fallback storage.resized(room)
+    has_widened = true
 }
 
 func note_a_write(name: String) {
@@ -92,7 +90,7 @@ func has_written_what_was_read(reads_before: Integer, writes_before: Integer): B
     while index < read_names.count {
         var name = read_names[index]
         var at = _written_at[name]
-        if at.class == Integer and at > writes_before {
+        if at != null and at > writes_before {
             return true
         }
         index = index + 1

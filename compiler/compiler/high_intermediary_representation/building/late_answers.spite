@@ -57,8 +57,7 @@ func asks_in_its_condition(
     }
     if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement and statement.body {
         blocks.append(statement.body)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
         var index = 0
         while index < statement.cases.count {
             var case = statement.cases[index]
@@ -67,8 +66,7 @@ func asks_in_its_condition(
             }
             index = index + 1
         }
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
         blocks.append(statement)
     }
     return false
@@ -139,11 +137,11 @@ func asked_text(asked: HighIntermediaryRepresentation.Values.Function.Fact): Str
 
 func note_the_asked(asked: HighIntermediaryRepresentation.Values.Function.Fact) {
     var asker = context.current_function.key
-    if context.late_asked[asker].class != List<String> {
+    if context.late_asked[asker] == null {
         context.late_asked[asker] = List<String>()
     }
     var keys = context.late_asked[asker]
-    crash keys.class == List<String>
+    crash keys != null
     var index = 0
     while index < asked.asked_functions.count {
         var function = asked.asked_functions[index]
@@ -170,7 +168,7 @@ func ready_askers(): List<Model.FunctionModel> {
         var asker = context.late_askers[asker_index]
         var asker_key = asker.key
         var asked = context.late_asked[asker_key]
-        if asked.class != List<String> or not asked.any(waiting_keys.contains) {
+        if asked == null or not asked.any(waiting_keys.contains) {
             ready.append(asker)
         }
         asker_index = asker_index + 1

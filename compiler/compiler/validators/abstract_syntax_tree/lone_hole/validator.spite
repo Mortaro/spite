@@ -1,4 +1,4 @@
-var replacements = Printers.Spite.Replacements()
+uses replacements = Printers.Spite.Replacements()
 
 var path = ""
 var class_name = ""
@@ -57,7 +57,7 @@ func check_statement(statement: Compiler.WrittenStatement) {
 
 func check_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     var hole = hole_of(statement.value)
-    if hole.class == String {
+    if hole != null {
         var target = printed(statement.target)
         refuse(statement.value, false, "assign the value directly, '{target} = {hole}'")
     }
@@ -67,14 +67,14 @@ func check_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignment
 
 func check_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var hole = hole_of(statement.value)
-    if hole.class == String {
+    if hole != null {
         var declared = declared_type_of(statement)
         if declared == ": String" and holds_text(statement) {
             declared = ""
         }
         refuse(
             statement.value,
-            not statement.declared_type,
+            statement.declared_type == null,
             "declare the value directly, 'var {statement.name}{declared} = {hole}'",
         )
     }
@@ -97,19 +97,15 @@ func holds_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatemen
         return true
     }
     var hole = hole_expression_of(statement.value)
-    if hole.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return names_text(hole.name)
-    }
-    return false
+    fallback hole.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return names_text(hole.name)
 }
 
 func hole_expression_of(value: Compiler.Expression?): Compiler.Expression? {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        var only = value.pieces[0]
-        crash only
-        return only.hole
-    }
-    return null
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    var only = value.pieces[0]
+    crash only
+    return only.hole
 }
 
 func names_text(name: String): Boolean {
@@ -173,7 +169,7 @@ func is_text_declared(declared: AbstractSyntaxTree.Shapes.Types.NamedType?, valu
 
 func check_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var hole = hole_of(statement.value)
-    if hole.class == String {
+    if hole != null {
         refuse(statement.value, false, "return the value directly, 'return {hole}'")
     }
     read_expression(statement.value)
@@ -205,7 +201,7 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var hole = hole_of(argument)
-        if hole.class == String {
+        if hole != null {
             var fix = passed_directly(call, argument, hole)
             refuse_a_passed_hole(argument, fix)
         }
@@ -234,7 +230,7 @@ func passed_directly(
 
 func read_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
     var hole = hole_of(index.index)
-    if hole.class == String {
+    if hole != null {
         var target = printed(index.target)
         refuse(index.index, false, "look it up by the value directly, '{target}[{hole}]'")
     }
@@ -273,17 +269,15 @@ func binary_left_of(
 
 func check_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var right_hole = hole_of(binary.right)
-    fallback binary.operator == 'plus' and right_hole.class == String
+    fallback binary.operator == 'plus' and right_hole != null
     var left = printed(binary.left)
     var joins_a_text = is_known_text(binary.left)
     refuse(binary.right, joins_a_text, "join the value directly, '{left} + {right_hole}'")
 }
 
 func hole_of(expression: Compiler.Expression?): String? {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        return lone_hole_of(expression)
-    }
-    return null
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    return lone_hole_of(expression)
 }
 
 func lone_hole_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String? {
@@ -352,7 +346,7 @@ func refuse_a_passed_hole(literal: Compiler.Expression?, fix: String) {
 
 func refuse_always(literal: Compiler.Expression?, fix: String) {
     crash literal
-    fallback not replacements.replacement_of(literal)
+    fallback replacements.replacement_of(literal) == null
     var written = printed(literal)
     var text = "'{written}' is a text of one value and nothing else: {fix}"
     var problem = Diagnostics.Problem(path, line, text)
@@ -372,7 +366,7 @@ func check_a_lone_hole(expression: Compiler.Expression?): Validators.Answer {
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_a_declared_hole(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Validators.Answer {
     var answer = answer_for_a_hole(statement.value)
-    fallback answer.is_fixable and may_be_taken_out(statement.value, not statement.declared_type)
+    fallback answer.is_fixable and may_be_taken_out(statement.value, statement.declared_type == null)
     return answer
 }
 
@@ -388,7 +382,7 @@ func answer_for_a_hole(expression: Compiler.Expression?): Validators.Answer {
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(path)
     var hole = hole_of(expression)
-    fallback hole.class == String
+    fallback hole != null
     var fixable = Validators.Answer()
     fixable.fix = "write '{hole}' in place of the text of it alone"
     return fixable
@@ -400,7 +394,7 @@ func check_a_text_declaration(
     starting_function_name: String,
     statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ): Validators.Answer {
-    fallback not statement.declared_type
+    fallback statement.declared_type == null
     walked = walk
     path = walk.file.path
     function_name = starting_function_name

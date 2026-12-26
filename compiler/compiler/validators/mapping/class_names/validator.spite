@@ -1,4 +1,4 @@
-var standard_library = Mapping.StandardLibrary()
+uses standard_library = Mapping.StandardLibrary()
 
 var map = Mapping.FolderMap()
 var library = Mapping.LibraryFile()
@@ -167,7 +167,7 @@ func sharing_of(folder: Mapping.MappedFolder, word: String): List<Mapping.ClassF
     while index < folder.files.count {
         var file = folder.files[index]
         var first = first_word_of(file.simple_name)
-        var is_new = not sharing.find_by_simple_name(file.simple_name)
+        var is_new = sharing.find_by_simple_name(file.simple_name) == null
         if first == word and is_new and is_a_counted_name(folder, file) {
             sharing.append(file)
         }
@@ -202,7 +202,7 @@ func shown_names(sharing: List<Mapping.ClassFile>): String {
         index = index + 1
     }
     var last = quoted.remove_last()
-    crash last.class == String
+    crash last != null
     var joined = quoted.join(", ")
     var named = "{joined} and {last}"
     var more = sharing.count - 3
@@ -231,7 +231,7 @@ func rest_of(word: String, simple_name: String): String {
     var length = simple_name.length
     var start = word.length
     var rest = simple_name.slice(start, length)
-    crash rest.class == String
+    crash rest != null
     return rest
 }
 
@@ -366,7 +366,7 @@ func is_the_folders_own(folder: Mapping.MappedFolder, file: Mapping.ClassFile): 
 
 func folder_name_of(folder: Mapping.MappedFolder): String {
     var parts = folder.path.split("/")
-    crash parts.last.class == String
+    crash parts.last != null
     return parts.last
 }
 
@@ -378,7 +378,7 @@ func first_word_of(name: String): String {
         var is_an_upper = code >= 65 and code <= 90
         if is_an_upper {
             var sliced = name.slice(0, index)
-            crash sliced.class == String
+            crash sliced != null
             return sliced
         }
         index = index + 1
@@ -538,7 +538,7 @@ func reopening_path(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile): S
     var length = hidden_path.length
     var cut = length - tail.length
     var folder_part = hidden_path.slice(0, cut)
-    crash folder_part.class == String
+    crash folder_part != null
     return "{folder_part}{root_folder}/{tail}"
 }
 
@@ -547,7 +547,7 @@ func add_a_reopening_one_folder_off(class_file: Mapping.ClassFile, hidden: Mappi
     var written = map.root_keys.shown(class_file.namespace)
     var segments = written.split(".")
     var root = segments.first
-    crash root.class == String
+    crash root != null
     var root_folder = names.snake_case_of(root)
     var class_path = standard_library.shown(class_file.path)
     var reopening_shown = standard_library.shown(reopening)
@@ -566,11 +566,13 @@ func note_a_reopening(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, 
     fallback table.may_move(hidden.path) and map.is_in_the_programs_repository(hidden.path)
     fallback not reopened_from.contains(hidden.path)
     fallback not reopening_paths.contains(reopening)
-    fallback not map.has_a_file_at(reopening)
+    var reopening_place: Path? = reopening
+    crash reopening_place
+    fallback not map.has_a_file_at(reopening_place)
     var written = map.root_keys.shown(class_file.namespace)
     var segments = written.split(".")
     var root = segments.first
-    crash root.class == String
+    crash root != null
     var root_folder = names.snake_case_of(root)
     var class_path = standard_library.shown(class_file.path)
     var reopening_shown = standard_library.shown(reopening)

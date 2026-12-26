@@ -35,8 +35,8 @@ func visit(model: Model.ClassModel, through: Integer) {
     reached_through.append(through)
     var links = links_of(model)
     links.each(follow)
-    crash making.remove_last().class == String
-    crash reached_through.remove_last().class == Integer
+    crash making.remove_last() != null
+    crash reached_through.remove_last() != null
     made.append(model.key)
 }
 
@@ -90,13 +90,12 @@ func constructs(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, made
     var name = ""
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         name = callee.name
-    }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         name = callee.name
     }
     var simple = simple_name_of(made_class)
     fallback name == simple
-    return not made_class.read_conversion or call.arguments.count != 1
+    return made_class.read_conversion == null or call.arguments.count != 1
 }
 
 func simple_name_of(model: Model.ClassModel): String {
@@ -105,7 +104,7 @@ func simple_name_of(model: Model.ClassModel): String {
         namespace = model.key
     }
     var parts = namespace.split(".")
-    crash parts.last.class == String
+    crash parts.last != null
     return parts.last
 }
 
@@ -205,8 +204,7 @@ func path_of(expression: Compiler.Expression?): List<String> {
     var path = List<String>()
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         path.append(expression.name)
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var outer = path_of(expression.target)
         if not outer.is_empty {
             outer.append(expression.name)
@@ -218,9 +216,9 @@ func path_of(expression: Compiler.Expression?): List<String> {
 
 func follow(link: Integer) {
     var made_key = link_made[link]
-    crash made_key.class == String
+    crash made_key != null
     var start = making.index_of(made_key)
-    if start.class == Integer {
+    if start != null {
         add_a_circle(link, start)
     }
     var bound = program.class_named(made_key)
@@ -253,7 +251,7 @@ func add_a_circle(closing: Integer, start: Integer) {
 func link_leaving(place: Integer, closing: Integer): Integer {
     if place + 1 < making.count {
         var reached = reached_through[place + 1]
-        crash reached.class == Integer
+        crash reached != null
         return reached
     }
     return closing
@@ -296,15 +294,15 @@ func words_of(circle: List<Model.ClassModel>): String {
 func add_a_mistake(model: Model.ClassModel, opening: Integer, text: String) {
     var opening_bracket = model.shown.index_of("<")
     var class_name = model.shown
-    if opening_bracket.class == Integer {
+    if opening_bracket != null {
         var sliced_class_name = model.shown.slice(0, opening_bracket)
-        crash sliced_class_name.class == String
+        crash sliced_class_name != null
         class_name = sliced_class_name
     }
     var path = link_paths[opening]
     var line = link_lines[opening]
     var function_name = link_functions[opening]
-    crash path.class == String and line.class == Integer and function_name.class == String
+    crash path != null and line != null and function_name != null
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name

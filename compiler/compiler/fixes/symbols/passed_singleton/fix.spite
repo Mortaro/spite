@@ -1,4 +1,4 @@
-var writer = Fixes()
+uses writer = Fixes()
 
 var rule = Validators.Mapping.PassedSingleton.Validator()
 var fixable = List<Symbols.PassedSingletons.Group>()
@@ -13,9 +13,8 @@ func fixed(groups: List<Symbols.PassedSingletons.Group>) {
 
 func keep_a_fixable(group: Symbols.PassedSingletons.Group) {
     var answer = rule.check(group)
-    if answer.is_fixable {
-        fixable.append(group)
-    }
+    fallback answer.is_fixable
+    fixable.append(group)
 }
 
 func drop_the_arguments(group: Symbols.PassedSingletons.Group) {
@@ -34,7 +33,7 @@ func drop_at_a_call(group: Symbols.PassedSingletons.Group, site: Symbols.PassedS
     var index = places.count - 1
     while index >= 0 {
         var place = places[index]
-        crash place.class == Integer
+        crash place != null
         var argument = site.call.arguments[place]
         crash argument
         var shown = Printers.Spite.ExpressionPrinter(argument).text()
@@ -67,7 +66,7 @@ func drop_the_parameters_of(taker: Symbols.PassedSingletons.Taker) {
         var place = taker.places[index]
         var written = taker.written_types[index]
         var binding = taker.bindings[index]
-        crash place.class == Integer and written and binding.class == String
+        crash place != null and written and binding != null
         drop_a_parameter(taker, place, written, binding)
         index = index - 1
     }
@@ -123,7 +122,7 @@ func read_the_binding(
 
 func made_by(written: AbstractSyntaxTree.Shapes.Types.NamedType, line: Integer): Compiler.Expression {
     var first = written.path[0]
-    crash first.class == String
+    crash first != null
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
     identifier.is_a_class_name = true
     identifier.line = line

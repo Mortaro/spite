@@ -159,10 +159,8 @@ func arm_out_of_room(
 
 func reads_a_room(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Boolean {
     var made = definition_of(register, block)
-    if made.class == LowIntermediaryRepresentation.Instructions.Load {
-        return made.region.ends_with("._capacity") or made.region == "Buffer.reserved_bytes"
-    }
-    return false
+    fallback made.class == LowIntermediaryRepresentation.Instructions.Load
+    return made.region.ends_with("._capacity") or made.region == "Buffer.reserved_bytes"
 }
 
 func grows(start: Integer): Boolean {
@@ -227,18 +225,14 @@ func may_be_missing(
 }
 
 func is_a_presence(register: Integer, made: Compiler.Instruction?): Boolean {
-    if made.class == LowIntermediaryRepresentation.Instructions.Call {
-        return made.presence == register
-    }
-    return false
+    fallback made.class == LowIntermediaryRepresentation.Instructions.Call
+    return made.presence == register
 }
 
 func is_zero(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Boolean {
     var made = definition_of(register, block)
-    if made.class == LowIntermediaryRepresentation.Instructions.Constant {
-        return made.number == 0
-    }
-    return false
+    fallback made.class == LowIntermediaryRepresentation.Instructions.Constant
+    return made.number == 0
 }
 
 # ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
@@ -261,10 +255,8 @@ func is_filled_in(tested: Integer, block: LowIntermediaryRepresentation.LowBlock
 
 func region_of(register: Integer, block: LowIntermediaryRepresentation.LowBlock): String {
     var made = definition_of(register, block)
-    if made.class == LowIntermediaryRepresentation.Instructions.Load {
-        return made.region
-    }
-    return ""
+    fallback made.class == LowIntermediaryRepresentation.Instructions.Load
+    return made.region
 }
 
 func fills_the_region(block: LowIntermediaryRepresentation.LowBlock, region: String): Boolean {
@@ -302,7 +294,7 @@ func leaves_at_once(start: Integer): Boolean {
 
 func stays_in_the_arm_or_returns(held: Integer): Boolean {
     var leaving = edges.successors[held]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     return leaving.all(is_the_arm_or_a_return)
 }
 
@@ -347,7 +339,7 @@ func ends_in_a_return(block_index: Integer): Boolean {
 func follow_the_arm(start: Integer) {
     arm.clear()
     var arriving = edges.predecessors[start]
-    crash arriving.class == List<Integer>
+    crash arriving != null
     var deciding = arriving.filter(leaves_it_open)
     fallback deciding.count == 1
     arm.append(start)
@@ -369,7 +361,7 @@ func brings_nothing(from: Integer, register: Integer): Boolean {
 
 func add_what_follows(held: Integer) {
     var leaving = edges.successors[held]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     var index = 0
     while index < leaving.count {
         var next = leaving[index]
@@ -382,7 +374,7 @@ func add_what_follows(held: Integer) {
 
 func is_entered_only_from_the_arm(block_index: Integer): Boolean {
     var arriving = edges.predecessors[block_index]
-    crash arriving.class == List<Integer>
+    crash arriving != null
     return arriving.all(is_in_the_arm)
 }
 

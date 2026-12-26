@@ -128,7 +128,7 @@ func keep_names_in(from: Dictionary<String, String>, into: Dictionary<String, St
     while index < names.count {
         var name = names[index]
         var user = from[name]
-        crash user.class == String
+        crash user != null
         if is_a_library_attribute(name) == of_the_library {
             into[name] = user
         }
@@ -153,7 +153,7 @@ func touched_from(direct: Accesses): Accesses {
     queue_the_touched(direct, pending)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not seen.contains(key) and bodies.contains(key) {
             seen[key] = true
             var summary = summary_of(key)
@@ -210,7 +210,7 @@ func rest_of(site: Site): Following {
     while not pending.is_empty {
         var key = pending.remove_last()
         var only_outside = pending_outside.remove_last()
-        crash key.class == String and only_outside.class == Boolean
+        crash key != null and only_outside != null
         var visit = "{key} {only_outside}"
         if not visited.contains(visit) {
             visited[visit] = true
@@ -279,11 +279,11 @@ func reached_from_an_access(start: Accesses): Accesses {
     while not shared.is_empty or not kept.is_empty {
         if not kept.is_empty {
             var kept_key = kept.remove_last()
-            crash kept_key.class == String
+            crash kept_key != null
             visit_a_callee(kept_key, true, joined, seen, shared, kept)
         } else {
             var key = shared.remove_last()
-            crash key.class == String
+            crash key != null
             visit_a_callee(key, false, joined, seen, shared, kept)
         }
     }
@@ -319,7 +319,7 @@ func visit_a_callee(
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func shown_name_of(key: String): String {
     var asked_by = shown_as[key]
-    if asked_by.class == String and is_of_the_library(key) {
+    if asked_by != null and is_of_the_library(key) {
         return asked_by
     }
     return key
@@ -339,7 +339,7 @@ func note_who_asks(summary: Accesses) {
         var callee = summary.callees[index]
         if not shown_as.contains(callee) {
             var asker = summary.asked_by[callee]
-            if asker.class != String {
+            if asker == null {
                 asker = summary.function_key
             }
             if not asker.is_empty {
@@ -441,10 +441,8 @@ func summary_of(key: String): Accesses {
 func callers_of(key: String): List<String> {
     note_the_callers()
     var calling = callers[key]
-    if calling.class == List<String> {
-        return calling
-    }
-    return List<String>()
+    fallback calling != null
+    return calling
 }
 
 func note_the_callers() {
@@ -476,7 +474,7 @@ func note_the_called(key: String) {
             callers[callee] = List<String>()
         }
         var calling = callers[callee]
-        crash calling.class == List<String>
+        crash calling != null
         if calling.last != key {
             calling.append(key)
         }
@@ -740,7 +738,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If, after: Acc
         }
         walk_block(current.then_branch, after)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_block(current.else_branch, after)
         }
     }

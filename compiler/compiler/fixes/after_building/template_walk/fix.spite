@@ -1,4 +1,4 @@
-var writer = Fixes()
+uses writer = Fixes()
 
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
@@ -18,7 +18,7 @@ func fixed(
     var tree = sites.tree_as_written(context)
     crash tree
     var block = sites.block_as_written(context, tree, statement.line)
-    crash block.class == List<Compiler.WrittenStatement>
+    crash block != null
     var path = context.path
     var lexer = AbstractSyntaxTree.Lexer(rule.rewrite, statement.line)
     var tokens = lexer.tokens_of()
@@ -40,7 +40,6 @@ func fixed(
     if rule.result_line > 0 {
         writer.removed_with_the_last_fix(block, rule.result_line)
     }
-    if rule.next_line > 0 {
-        writer.removed_with_the_last_fix(block, rule.next_line)
-    }
+    fallback rule.next_line > 0
+    writer.removed_with_the_last_fix(block, rule.next_line)
 }

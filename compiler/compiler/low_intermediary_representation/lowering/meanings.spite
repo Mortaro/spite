@@ -11,8 +11,8 @@ enum Operand {
     'zero'
 }
 
-var scalars = Model.ScalarAnswers()
-var byte_enums = Model.ByteEnums()
+uses scalars = Model.ScalarAnswers()
+uses byte_enums = Model.ByteEnums()
 
 func width_of(of_type: Model.Type): LowIntermediaryRepresentation.Instructions.Load.Width {
     if byte_enums.holds(of_type) {
@@ -25,13 +25,14 @@ func width_of(of_type: Model.Type): LowIntermediaryRepresentation.Instructions.L
     crash scalar
     if scalar.size == 1 {
         return 'bits_8'
-    } else if scalar.size == 2 {
-        return 'bits_16'
-    } else if scalar.size == 4 {
-        return 'bits_32'
-    } else {
-        return 'bits_64'
     }
+    if scalar.size == 2 {
+        return 'bits_16'
+    }
+    if scalar.size == 4 {
+        return 'bits_32'
+    }
+    return 'bits_64'
 }
 
 func is_signed(of_type: Model.Type): Boolean {
@@ -118,21 +119,29 @@ func operator_of(name: String): LowIntermediaryRepresentation.Instructions.Arith
     var library_members = Symbols.LibraryMembers()
     if name == library_members.number_intrinsic_bits_and {
         return 'bits_and'
-    } else if name == library_members.number_intrinsic_bits_or {
+    }
+    if name == library_members.number_intrinsic_bits_or {
         return 'bits_or'
-    } else if name == library_members.number_intrinsic_bits_xor or name == library_members.number_intrinsic_bits_not {
+    }
+    if name == library_members.number_intrinsic_bits_xor or name == library_members.number_intrinsic_bits_not {
         return 'bits_xor'
-    } else if name == library_members.number_intrinsic_shifted_left {
+    }
+    if name == library_members.number_intrinsic_shifted_left {
         return 'shift_left'
-    } else if name == library_members.number_shifted_right_unchecked {
+    }
+    if name == library_members.number_shifted_right_unchecked {
         return 'shift_right'
-    } else if name == library_members.number_intrinsic_wrapping_sum {
+    }
+    if name == library_members.number_intrinsic_wrapping_sum {
         return 'add'
-    } else if name == library_members.number_intrinsic_wrapping_subtract {
+    }
+    if name == library_members.number_intrinsic_wrapping_subtract {
         return 'subtract'
-    } else if name == library_members.number_intrinsic_wrapping_multiply {
+    }
+    if name == library_members.number_intrinsic_wrapping_multiply {
         return 'multiply'
-    } else if is_read_as_the_other_sign(name) {
+    }
+    if is_read_as_the_other_sign(name) {
         return 'bits_or'
     }
     return null
@@ -254,6 +263,6 @@ func range_bounds(given: Model.Type, wanted: Model.Type): List<RangeBound> {
 
 func whole_bound_of(bound: String): Long {
     var read: Long? = bound
-    crash read.class == Long
+    crash read != null
     return read
 }

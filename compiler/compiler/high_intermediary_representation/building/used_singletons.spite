@@ -30,7 +30,7 @@ func listing_class_of(written: Compiler.Expression?): Model.ClassModel? {
     fallback written.name == language_names.used_singletons_member
     var questions = Questions(context, values)
     var key = questions.constant_class_of(written.target)
-    fallback key.class == String
+    fallback key != null
     return context.program.class_named(key)
 }
 
@@ -46,7 +46,7 @@ func uses_of(model: Model.ClassModel): List<AbstractSyntaxTree.Shapes.Declaratio
     var index = 0
     while index < model.file.uses.count {
         var use = model.file.uses[index]
-        if not uses.find_by_name(use.name) {
+        if uses.find_by_name(use.name) == null {
             uses.append(use)
         }
         index = index + 1
@@ -71,9 +71,9 @@ func entry_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Com
     var shown = class_written_in(index.target)
     var answer = rule.check_a_name(context, shown, name, uses)
     context.tell(answer)
-    fallback name.class == String
+    fallback name != null
     var use = uses.find_by_name(name)
-    if not use {
+    if use == null {
         return values.unbuilt()
     }
     return instance_of(use, model)
@@ -148,10 +148,10 @@ func called_on_the_listing(call: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     }
     if callee.name == "contains" and call.arguments.count == 1 {
         var name = values.key_name_of(call.arguments[0])
-        if name.class == String {
+        if name != null {
             var uses = uses_of(model)
             var use = uses.find_by_name(name)
-            var is_used = use.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+            var is_used = use != null
             return truth(is_used)
         }
     }
@@ -184,7 +184,7 @@ func walked(
     var walked_lists = WalkedLists(context, values)
     var fitting = Fitting(context, values)
     var walker = walked_lists.walker_written_as(call.arguments[0])
-    if not walker or walker.parameters.count != 1 or walker.template_index >= 0 {
+    if walker == null or walker.parameters.count != 1 or walker.template_index >= 0 {
         return told_alone(callee.target)
     }
     var receiver = literals.this_value()

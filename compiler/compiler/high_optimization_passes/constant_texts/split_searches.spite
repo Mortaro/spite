@@ -134,8 +134,7 @@ func rewrite_the_kept_splits(block: HighIntermediaryRepresentation.Statements.Bl
 func rewrite_the_inner_splits(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         rewrite_the_splits_in_an_if(statement)
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.While {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
         rewrite_the_kept_splits(statement.body)
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Block
@@ -149,7 +148,7 @@ func rewrite_the_splits_in_an_if(branch: HighIntermediaryRepresentation.Statemen
         var current = link
         rewrite_the_kept_splits(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             rewrite_the_kept_splits(current.else_branch)
         }
     }
@@ -219,14 +218,11 @@ func gather_the_assigned(block: HighIntermediaryRepresentation.Statements.Block?
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign {
             assigned.append(statement.name)
-        }
-        if statement.class == HighIntermediaryRepresentation.Statements.If {
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
             gather_the_assigned_in_an_if(statement, assigned)
-        }
-        if statement.class == HighIntermediaryRepresentation.Statements.While {
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             gather_the_assigned(statement.body, assigned)
-        }
-        if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
             gather_the_assigned(statement, assigned)
         }
         index = index + 1
@@ -240,7 +236,7 @@ func gather_the_assigned_in_an_if(branch: HighIntermediaryRepresentation.Stateme
         var current = link
         gather_the_assigned(current.then_branch, assigned)
         link = current.else_if
-        if not link {
+        if link == null {
             gather_the_assigned(current.else_branch, assigned)
         }
     }

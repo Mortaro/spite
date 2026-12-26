@@ -17,7 +17,7 @@ func Splits(starting_state: AllocationState) {
 # ../../../documentation/optimizations.md#a-value-leaves-a-scratch-register-only-around-a-call
 func takes_a_split_volatile(register: Integer): Boolean {
     var decimal_size = state.decimal_sizes[register]
-    crash decimal_size.class == Integer
+    crash decimal_size != null
     if decimal_size > 0 {
         return takes_a_split_decimal(register)
     }
@@ -45,16 +45,16 @@ func clobbered_blocks(register: Integer): List<Integer> {
     var blocks = state.work.value_blocks[register]
     var block_starts = state.work.value_block_starts[register]
     var block_ends = state.work.value_block_ends[register]
-    crash blocks.class == List<Integer>
-    crash block_starts.class == List<Integer>
-    crash block_ends.class == List<Integer>
+    crash blocks != null
+    crash block_starts != null
+    crash block_ends != null
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
         var start = block_starts[index]
         var end = block_ends[index]
-        crash start.class == Integer
-        crash end.class == Integer
+        crash start != null
+        crash end != null
         if occupancy.clobbered_between(start, end) and not found.contains(block_index) {
             found.append(block_index)
         }
@@ -72,16 +72,16 @@ func keep_the_stretches(
     var blocks = state.work.value_blocks[register]
     var block_starts = state.work.value_block_starts[register]
     var block_ends = state.work.value_block_ends[register]
-    crash blocks.class == List<Integer>
-    crash block_starts.class == List<Integer>
-    crash block_ends.class == List<Integer>
+    crash blocks != null
+    crash block_starts != null
+    crash block_ends != null
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
         var start = block_starts[index]
         var end = block_ends[index]
-        crash start.class == Integer
-        crash end.class == Integer
+        crash start != null
+        crash end != null
         if not slot_blocks.contains(block_index) {
             intervals.add_to_stretches(kept_starts, kept_ends, start, end)
         }
@@ -98,7 +98,7 @@ func split_gain(register: Integer, slot_blocks: List<Integer>): Long {
     var benefit: Long = 0
     var counted = Dictionary<Long, Boolean>()
     var blocks = state.work.value_blocks[register]
-    crash blocks.class == List<Integer>
+    crash blocks != null
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
@@ -144,8 +144,8 @@ func moves_around(register: Integer, slot_block: Integer, slots: Dictionary<Long
     var cost: Long = 0
     var coming = state.predecessors[slot_block]
     var leaving = state.work.successors[slot_block]
-    crash coming.class == List<Integer>
-    crash leaving.class == List<Integer>
+    crash coming != null
+    crash leaving != null
     var index = 0
     while lives.is_live_into(register, slot_block) and index < coming.count {
         var predecessor = coming[index]
@@ -172,7 +172,7 @@ func split_around(register: Integer, slot_blocks: List<Integer>, kept_starts: Li
     state.split_values.append(register)
     var in_a_slot = List<Integer>()
     var before = state.work.split_blocks[register]
-    if before.class == List<Integer> {
+    if before != null {
         in_a_slot = before
     }
     var index = 0
@@ -193,14 +193,14 @@ func gave_up_a_constant(slot: Integer, register: Integer): Boolean {
     state.homes[other] = -1
     state.is_constant[other] = true
     var holding = state.work.assigned[slot]
-    crash holding.class == List<Integer>
+    crash holding != null
     var at = holding.index_of(other)
-    crash at.class == Integer
+    crash at != null
     holding.remove_at(at)
     var ever_holding = state.work.every_holder[slot]
-    crash ever_holding.class == List<Integer>
+    crash ever_holding != null
     var ever_at = ever_holding.index_of(other)
-    crash ever_at.class == Integer
+    crash ever_at != null
     ever_holding.remove_at(ever_at)
     occupancy.hold_again(slot)
     occupancy.give(slot, register)
@@ -236,14 +236,14 @@ func spill_the_cheapest(register: Integer) {
     }
     state.homes[cheapest_other] = -1
     var holding = state.work.assigned[cheapest_physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var at = holding.index_of(cheapest_other)
-    crash at.class == Integer
+    crash at != null
     holding.remove_at(at)
     var ever_holding = state.work.every_holder[cheapest_physical]
-    crash ever_holding.class == List<Integer>
+    crash ever_holding != null
     var ever_at = ever_holding.index_of(cheapest_other)
-    crash ever_at.class == Integer
+    crash ever_at != null
     ever_holding.remove_at(ever_at)
     occupancy.hold_again(cheapest_physical)
     occupancy.give(cheapest_physical, register)
@@ -259,7 +259,7 @@ func takes_a_loop_split(register: Integer): Boolean {
     var depth = gains.by_depth.count - 1
     while depth >= 1 {
         var gain = gains.by_depth[depth]
-        crash gain.class == Long
+        crash gain != null
         if gain > 0 and takes_a_split_at(register, depth, gain) {
             return true
         }
@@ -276,7 +276,7 @@ func takes_a_split_at(register: Integer, depth: Integer, gain: Long): Boolean {
     keep_the_stretches(register, slot_blocks, kept_starts, kept_ends)
     fallback not kept_starts.is_empty
     var decimal_size = state.decimal_sizes[register]
-    crash decimal_size.class == Integer
+    crash decimal_size != null
     if decimal_size > 0 {
         return took_a_decimal_over(register, slot_blocks, kept_starts, kept_ends)
     }
@@ -338,7 +338,7 @@ func blocks_outside(register: Integer, slot_blocks: List<Integer>): Dictionary<L
     var slots = block_set(slot_blocks)
     var found = Dictionary<Long, Boolean>()
     var blocks = state.work.value_blocks[register]
-    crash blocks.class == List<Integer>
+    crash blocks != null
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
@@ -354,18 +354,18 @@ func blocks_outside(register: Integer, slot_blocks: List<Integer>): Dictionary<L
 func lone_holder_over(physical: Integer, kept_starts: List<Integer>, kept_ends: List<Integer>): Integer {
     var found = -1
     var first_kept = kept_starts[0]
-    crash first_kept.class == Integer
+    crash first_kept != null
     var holding = state.work.every_holder[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var index = 0
     while index < holding.count {
         var other = holding[index]
         var other_starts = state.work.segment_starts[other]
         var other_ends = state.work.segment_ends[other]
         var other_end = state.work.ends[other]
-        crash other_starts.class == List<Integer>
-        crash other_ends.class == List<Integer>
-        crash other_end.class == Integer
+        crash other_starts != null
+        crash other_ends != null
+        crash other_end != null
         var reaches = other_end >= first_kept
         if reaches and intervals.stretches_overlap(other_starts, other_ends, kept_starts, kept_ends) {
             if found >= 0 {
@@ -382,13 +382,13 @@ func gave_way(holder: Integer, kept_blocks: Dictionary<Long, Boolean>, gain: Lon
     fallback holder >= state.function.parameter_count and state.is_split[holder] != true
     var decimal_size = state.decimal_sizes[holder]
     var joined = state.work.joined_lefts[holder]
-    crash decimal_size.class == Integer
-    crash joined.class == Integer
+    crash decimal_size != null
+    crash joined != null
     fallback decimal_size <= 0 and joined < 0 and not occupancy.crosses_a_vector_loop(holder)
     var holder_slots = List<Integer>()
     var taken = Dictionary<Long, Boolean>()
     var blocks = state.work.value_blocks[holder]
-    crash blocks.class == List<Integer>
+    crash blocks != null
     var loss: Long = 0
     var index = 0
     while index < blocks.count {
@@ -448,12 +448,12 @@ func took_a_decimal_over(
 func shallower_blocks(register: Integer, deepest: Integer): List<Integer> {
     var found = List<Integer>()
     var blocks = state.work.value_blocks[register]
-    crash blocks.class == List<Integer>
+    crash blocks != null
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
         var depth = state.work.depths[block_index]
-        crash depth.class == Integer
+        crash depth != null
         if depth < deepest and not found.contains(block_index) {
             found.append(block_index)
         }
@@ -467,7 +467,7 @@ func stretches_clobbered(kept_starts: List<Integer>, kept_ends: List<Integer>): 
     while index < kept_starts.count {
         var start = kept_starts[index]
         var end = kept_ends[index]
-        crash end.class == Integer
+        crash end != null
         if occupancy.clobbered_between(start, end) {
             return true
         }
@@ -479,14 +479,14 @@ func stretches_clobbered(kept_starts: List<Integer>, kept_ends: List<Integer>): 
 func length_of(register: Integer): Integer {
     var made_starts = state.work.segment_starts[register]
     var made_ends = state.work.segment_ends[register]
-    crash made_starts.class == List<Integer>
-    crash made_ends.class == List<Integer>
+    crash made_starts != null
+    crash made_ends != null
     var length = 8
     var index = 0
     while index < made_starts.count {
         var start = made_starts[index]
         var end = made_ends[index]
-        crash end.class == Integer
+        crash end != null
         length = length + end - start + 1
         index = index + 1
     }
@@ -496,12 +496,12 @@ func length_of(register: Integer): Integer {
 func weight_of(register: Integer): Integer {
     if answers.is_rematerialised(register) {
         var block_index = state.work.rematerialised_blocks[register]
-        crash block_index.class == Integer
+        crash block_index != null
         var depth = state.work.depths[block_index]
-        crash depth.class == Integer
+        crash depth != null
         return lives.weight_at_depth(depth)
     }
     var weight = state.work.weights[register]
-    crash weight.class == Integer
+    crash weight != null
     return weight
 }

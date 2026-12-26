@@ -36,19 +36,18 @@ func transform() {
         }
         block_index = block_index + 1
     }
-    if function.packed_pairs > 0 {
-        function.register_count = next_register
-    }
+    fallback function.packed_pairs > 0
+    function.register_count = next_register
 }
 
 func follows_one_block(block_index: Integer): Boolean {
     fallback block_index > 0 and edges.reachable_predecessor_count(block_index) == 1
     var arriving = edges.predecessors[block_index]
-    crash arriving.class == List<Integer>
+    crash arriving != null
     var before = arriving.find(edges.is_reachable)
-    crash before.class == Integer
+    crash before != null
     var leaving = edges.successors[before]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     return leaving.count == 1
 }
 
@@ -74,8 +73,8 @@ func pair_the_line_from(first_block: Integer) {
 
 func block_after(block_index: Integer): Integer {
     var leaving = edges.successors[block_index]
-    crash leaving.class == List<Integer>
-    if leaving.first.class == Integer and leaving.first != block_index and follows_one_block(leaving.first) {
+    crash leaving != null
+    if leaving.first != null and leaving.first != block_index and follows_one_block(leaving.first) {
         return leaving.first
     }
     return -1
@@ -105,9 +104,8 @@ func pair_a_store(line: StraightLine, place: Integer, store: LowIntermediaryRepr
         group.gather_the_root()
         pays = group.root >= 0
     }
-    if pays {
-        write_the_group(line, group, place, last_place)
-    }
+    fallback pays
+    write_the_group(line, group, place, last_place)
 }
 
 func pays_off(group: Group, own_store_place: Integer): Boolean {

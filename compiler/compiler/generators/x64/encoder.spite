@@ -96,7 +96,7 @@ var _breakpoint_opcode = 204
 
 func byte(value: Integer) {
     var written: Byte? = value
-    crash written.class == Byte
+    crash written != null
     code.append(written)
 }
 
@@ -670,7 +670,7 @@ func land_at(at: Integer, target: Integer) {
     var short_distance = target - (at + 1)
     if fits_a_byte(short_distance) {
         var written: Byte? = byte_of(short_distance)
-        crash written.class == Byte
+        crash written != null
         code[at] = written
     } else {
         near_jumps.take_the_far_form(number)
@@ -876,9 +876,8 @@ func swap_double_word(register: Integer) {
 
 func swap_double_word_of_rax(is_signed: Boolean) {
     swap_double_word(0)
-    if is_signed {
-        sign_extend_eax_into_rax()
-    }
+    fallback is_signed
+    sign_extend_eax_into_rax()
 }
 
 func rotate_word_by_eight(register: Integer) {
@@ -890,12 +889,11 @@ func rotate_word_by_eight(register: Integer) {
 
 func swap_word_of_rax(is_signed: Boolean) {
     rotate_word_by_eight(0)
-    if is_signed {
-        byte(72)
-        byte(15)
-        byte(_sign_extend_word_opcode)
-        byte(_register_direct_mode)
-    }
+    fallback is_signed
+    byte(72)
+    byte(15)
+    byte(_sign_extend_word_opcode)
+    byte(_register_direct_mode)
 }
 
 func store_memory(width: LowIntermediaryRepresentation.Instructions.Load.Width, offset: Integer) {
@@ -1086,13 +1084,13 @@ func low_32_bits(value: Long): Integer {
         low = low - 4294967296
     }
     var fitted: Integer? = low
-    crash fitted.class == Integer
+    crash fitted != null
     return fitted
 }
 
 func low_byte_of(value: Long): Integer {
     var fitted: Integer? = value.bits_and(_low_8_bits_mask)
-    crash fitted.class == Integer
+    crash fitted != null
     return fitted
 }
 
@@ -1137,7 +1135,7 @@ func move_small_immediate(register: Integer, value: Long) {
         var target_bits = low_bits(register)
         byte(_register_direct_mode + target_bits)
         var small: Integer? = value
-        crash small.class == Integer
+        crash small != null
         dword(small)
         return
     }
@@ -1157,7 +1155,7 @@ func operation_immediate(extension: Integer, register: Integer, value: Long) {
     byte(_operation_immediate_32_opcode)
     byte(_register_direct_mode + extension * 8 + register_bits)
     var wide: Integer? = value
-    crash wide.class == Integer
+    crash wide != null
     dword(wide)
 }
 
@@ -1175,7 +1173,7 @@ func multiply_immediate(target: Integer, source: Integer, value: Long) {
     byte(_multiply_by_immediate_32_opcode)
     byte(_register_direct_mode + target_bits + source_bits)
     var wide: Integer? = value
-    crash wide.class == Integer
+    crash wide != null
     dword(wide)
 }
 
@@ -1262,11 +1260,9 @@ func index_by(register: Integer, scale: Integer) {
     scaling = 0
     if scale == 2 {
         scaling = 1
-    }
-    if scale == 4 {
+    } else if scale == 4 {
         scaling = 2
-    }
-    if scale == 8 {
+    } else if scale == 8 {
         scaling = 3
     }
 }
@@ -1413,9 +1409,9 @@ func store_word_immediate(base: Integer, offset: Integer, value: Long) {
     var low_part = low.bits_and(_low_8_bits_mask)
     var high_part = low.shifted_right(8)
     var written_low: Integer? = low_part
-    crash written_low.class == Integer
+    crash written_low != null
     var written_high: Integer? = high_part
-    crash written_high.class == Integer
+    crash written_high != null
     byte(written_low)
     byte(written_high)
 }
@@ -1433,7 +1429,7 @@ func store_slot_immediate(displacement: Integer, value: Long) {
     byte(_move_immediate_to_operand_opcode)
     slot_operand(0, displacement)
     var small: Integer? = value
-    crash small.class == Integer
+    crash small != null
     dword(small)
 }
 
@@ -1456,9 +1452,8 @@ func compare_with(register: Integer, value: Long) {
 }
 
 func narrow_rex(register: Integer, base: Integer) {
-    if register >= 8 or base >= 8 {
-        short_rex(register, base)
-    }
+    fallback register >= 8 or base >= 8
+    short_rex(register, base)
 }
 
 func operation_immediate_narrow(extension: Integer, register: Integer, value: Long) {
@@ -1474,7 +1469,7 @@ func operation_immediate_narrow(extension: Integer, register: Integer, value: Lo
     byte(_operation_immediate_32_opcode)
     byte(_register_direct_mode + extension * 8 + register_bits)
     var wide: Integer? = value
-    crash wide.class == Integer
+    crash wide != null
     dword(wide)
 }
 
@@ -1509,7 +1504,7 @@ func multiply_immediate_narrow(target: Integer, source: Integer, value: Long) {
     byte(_multiply_by_immediate_32_opcode)
     byte(_register_direct_mode + target_bits + source_bits)
     var wide: Integer? = value
-    crash wide.class == Integer
+    crash wide != null
     dword(wide)
 }
 

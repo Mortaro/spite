@@ -42,7 +42,7 @@ func find(first_leaves: Boolean, other_leaves: Boolean) {
 func note_a_path_of_the_first(path: String) {
     fallback scope.frame_of(path) < 0
     var way = way_through(path, other_line, no_line)
-    if not way {
+    if way == null {
         way = UnprovenWay(if_line, "false")
     }
     note(path, way)
@@ -51,7 +51,7 @@ func note_a_path_of_the_first(path: String) {
 func note_a_path_of_the_other(path: String) {
     fallback not is_proven_after_the_first(path)
     var way = way_through(path, if_line, other_line)
-    if not way {
+    if way == null {
         way = UnprovenWay(if_line, "true")
     }
     note(path, way)
@@ -71,7 +71,7 @@ func is_proven_after_the_first(path: String): Boolean {
 func way_through(path: String, start: Integer, end: Integer): UnprovenWay? {
     fallback start != no_line
     var assigned = scope.assigned_lines[path]
-    if assigned.class == Integer and scope.is_between(assigned, start, end) {
+    if assigned != null and scope.is_between(assigned, start, end) {
         return UnprovenWay(assigned, "assigned")
     }
     var earlier = scope.unproven_way_of(path)

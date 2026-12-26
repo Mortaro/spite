@@ -1,5 +1,5 @@
-var root_keys = Mapping.RootKeys()
-var awaited = Diagnostics.Awaited()
+uses root_keys = Mapping.RootKeys()
+uses awaited = Diagnostics.Awaited()
 
 var state = EmitterState()
 var encoder = Encoder()
@@ -225,16 +225,15 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     }
     var end = encoder.position
     state.unwind.add_a_function(start, end, prologue_start, allocated)
-    if function.is_resumable {
-        state.resumable_starts.append(start)
-        state.resumable_ends.append(end)
-        state.resumable_rooms.append(state.current_outgoing)
-    }
+    fallback function.is_resumable
+    state.resumable_starts.append(start)
+    state.resumable_ends.append(end)
+    state.resumable_rooms.append(state.current_outgoing)
 }
 
 # ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
 func write_the_body(function: LowIntermediaryRepresentation.LowFunction, allocated_ahead: Allocation?) {
-    if not allocated_ahead {
+    if allocated_ahead == null {
         var allocation = with_its_registers(function)
         write_the_body_once(function, allocation)
         return
@@ -366,9 +365,9 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     state.allocation.state.current_block = block_index
     if state.allocation.answers.moves_at_the_head(block_index) {
         var coming = state.allocation.state.predecessors[block_index]
-        crash coming.class == List<Integer>
+        crash coming != null
         var only = coming[0]
-        crash only.class == Integer
+        crash only != null
         edge_moves.emit_the_moves(only, block_index)
     }
     state.current_instructions = block.instructions
@@ -380,9 +379,8 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
         ends = state.allocation.answers.ends_the_block(block.instructions.last)
     }
     var following = block_index + 1
-    if not ends and following < function.blocks.count {
-        edge_moves.go_to_block(following)
-    }
+    fallback not ends and following < function.blocks.count
+    edge_moves.go_to_block(following)
 }
 
 func emit_instruction(instruction: Compiler.Instruction) {
@@ -399,16 +397,13 @@ func emit_instruction(instruction: Compiler.Instruction) {
         state.code_marks.note_an_instruction(instruction, encoder.position)
     }
     emit_an_instruction(instruction)
-    if not compares and not keeps_flags {
-        state.flags_register = -1
-    }
+    fallback not compares and not keeps_flags
+    state.flags_register = -1
 }
 
 func keeps_the_flags(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return not state.allocation.answers.constant_of(instruction.source) and instruction.target != state.flags_register
-    }
-    return false
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    return not state.allocation.answers.constant_of(instruction.source) and instruction.target != state.flags_register
 }
 
 func emit_an_instruction(instruction: Compiler.Instruction) {
@@ -492,10 +487,10 @@ func get_function_map(): String {
     while index < state.span_keys.count {
         var key = state.span_keys[index]
         var start = state.span_starts[index]
-        crash start.class == Integer
+        crash start != null
         var end = state.code_end
         var following = state.span_starts[index + 1]
-        if following.class == Integer {
+        if following != null {
             end = following
         }
         var start_text = hexadecimal_of(start)
@@ -504,7 +499,7 @@ func get_function_map(): String {
         var place = state.span_places[key]
         if key.starts_with(_called_from_c) {
             reported = "\t-"
-        } else if place.class == String {
+        } else if place != null {
             reported = reported_field(key, place)
         }
         if not reported.is_empty {
@@ -535,14 +530,14 @@ func add_the_folded(lines: List<String>) {
 
 func folded_line(function: LowIntermediaryRepresentation.LowFunction): String {
     var kept = state.program.folded_into[function.key]
-    fallback kept.class == String
+    fallback kept != null
     var at = state.span_keys.index_of(kept)
-    fallback at.class == Integer
+    fallback at != null
     var start = state.span_starts[at]
-    crash start.class == Integer
+    crash start != null
     var end = state.code_end
     var following = state.span_starts[at + 1]
-    if following.class == Integer {
+    if following != null {
         end = following
     }
     var start_text = hexadecimal_of(start)
@@ -572,7 +567,7 @@ func hexadecimal_of(value: Integer): String {
     while place < 8 {
         var digit = rest % 16
         var character = digits.slice(digit, digit + 1)
-        crash character.class == String
+        crash character != null
         shown = "{character}{shown}"
         rest = rest / 16
         place = place + 1

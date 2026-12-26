@@ -13,7 +13,7 @@ func root_of(place: String): String {
     var current = place
     while parents.contains(current) {
         var parent = parents[current]
-        crash parent.class == String
+        crash parent != null
         current = parent
     }
     if current != place {
@@ -39,9 +39,9 @@ func join(first: String, second: String) {
 
 func join_the_parts(parts: Dictionary<String, String>, first_root: String, second_root: String) {
     var second_part = parts[second_root]
-    fallback second_part.class == String
+    fallback second_part != null
     var first_part = parts[first_root]
-    if first_part.class == String {
+    if first_part != null {
         join(first_part, second_part)
         return
     }
@@ -67,7 +67,7 @@ func part_of(parts: Dictionary<String, String>, place: String): String {
     fallback not place.is_empty
     var root = root_of(place)
     var known = parts[root]
-    if known.class == String {
+    if known != null {
         return known
     }
     var made = fresh()
@@ -87,7 +87,7 @@ func settle() {
     while index < sources.count {
         var source = sources[index]
         var destination = destinations[index]
-        crash destination.class == String
+        crash destination != null
         var from = root_of(source)
         var to = root_of(destination)
         add_a_reach(reached, from, to)
@@ -103,21 +103,21 @@ func settle() {
     }
     while not waiting.is_empty {
         var root = waiting.remove_last()
-        crash root.class == String
+        crash root != null
         if not settled.contains(root) {
             settled[root] = true
             var element = elements[root]
-            if element.class == String {
+            if element != null {
                 var element_root = root_of(element)
                 waiting.append(element_root)
             }
             var key = keys[root]
-            if key.class == String {
+            if key != null {
                 var key_root = root_of(key)
                 waiting.append(key_root)
             }
             var onward = reached[root]
-            if onward.class == List<String> {
+            if onward != null {
                 onward.each(waiting.append)
             }
         }
@@ -127,7 +127,7 @@ func settle() {
 func add_a_reach(reached: Dictionary<String, List<String>>, from: String, to: String) {
     fallback from != to
     var known = reached[from]
-    if known.class == List<String> {
+    if known != null {
         known.append(to)
         return
     }

@@ -71,7 +71,7 @@ func folded_setting_named(name: String): Compiler.Value? {
     var is_a_constant = field_type.kind == 'scalar' or field_type.kind == 'enumeration' or field_type.name == "String"
     fallback is_a_constant and not field_type.is_nullable
     var given = context.build_value_given(name)
-    if given.class == String {
+    if given != null {
         return value_of_a_text(field, given)
     }
     fallback field.declaration
@@ -96,7 +96,7 @@ func present_value_of_a_text(field: Model.AttributeModel, field_type: Model.Type
         return HighIntermediaryRepresentation.Values.DecimalNumber(field_type, given.trimmed, false)
     }
     var number = setting.whole_number()
-    if number.class == Long {
+    if number != null {
         return HighIntermediaryRepresentation.Values.WholeNumber(field_type, number, false)
     }
     var literals = Literals(context, values)
@@ -112,10 +112,10 @@ func build_default_of(written: Compiler.Expression?, field_type: Model.Type): Co
     var fitting = Fitting(context, values)
     if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         fallback field_type.name == "String" and written.pieces.count <= 1
-        if not written.pieces.first {
+        if written.pieces.first == null {
             return values.described_text("")
         }
-        fallback not written.pieces.first.hole
+        fallback written.pieces.first.hole == null
         return values.described_text(written.pieces.first.text)
     }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {

@@ -41,7 +41,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 func compared_in_place(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
     var language_names = Model.LanguageNames()
     var operation = compared_by(call)
-    if operation.is_empty or not call.receiver {
+    if operation.is_empty or call.receiver == null {
         return call
     }
     if operation == "holds" {
@@ -73,7 +73,7 @@ func held(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
 
 func compared_by(call: HighIntermediaryRepresentation.Values.Call): String {
     var function = call.function
-    if function.name == "_holds_piece" and function.owner == "String" and not function.declaration {
+    if function.name == "_holds_piece" and function.owner == "String" and function.declaration == null {
         return "holds"
     }
     fallback call.arguments.count == 1
@@ -140,10 +140,8 @@ func gathered_piece(piece: Compiler.Value): Boolean {
 
 # ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
 func is_a_whole_text(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    if whole_number_of(call) {
-        return true
-    }
-    return false
+    fallback whole_number_of(call)
+    return true
 }
 
 # ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place

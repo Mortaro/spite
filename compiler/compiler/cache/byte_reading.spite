@@ -61,12 +61,12 @@ func text(): String {
     var earlier = index_below(known_count + 1)
     if earlier > 0 {
         var known = _texts[earlier - 1]
-        crash known.class == String
+        crash known != null
         return known
     }
     var length = count()
     var read = bytes.read_string_at(at, length)
-    if read.class != String {
+    if read == null {
         broke()
         return ""
     }
@@ -84,9 +84,8 @@ func broke() {
 # ../../documentation/cache.md#a-damaged-entry-counts-as-missing
 func go_deeper() {
     _depth = _depth + 1
-    if _depth > _deepest {
-        broke()
-    }
+    fallback _depth > _deepest
+    broke()
 }
 
 func come_back() {
@@ -100,7 +99,7 @@ func get_is_whole(): Boolean {
 
 func narrowed(wide: Long): Integer {
     var narrow: Integer? = wide
-    if narrow.class != Integer {
+    if narrow == null {
         broke()
         return 0
     }
@@ -156,7 +155,7 @@ func read_wide(): Long {
 # ../../documentation/cache.md#a-damaged-entry-counts-as-missing
 func next_byte(): Long {
     var read = bytes[at]
-    if read.class != Byte {
+    if read == null {
         broke()
         return 0
     }

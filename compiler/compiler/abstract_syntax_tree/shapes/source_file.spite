@@ -153,7 +153,7 @@ func get_declares_an_index(): Boolean {
 
 func get_class_name(): String {
     var segments = namespace.split(".")
-    crash segments.last.class == String
+    crash segments.last != null
     return segments.last
 }
 
@@ -188,7 +188,7 @@ func rank_of_attribute(attribute: Declarations.AttributeDeclaration): Integer {
     if attribute.is_a_use {
         return rank
     }
-    if attribute.holds_a_singleton or not attribute.value or attribute.value_is_given {
+    if attribute.holds_a_singleton or attribute.value == null or attribute.value_is_given {
         rank = rank + 1
     }
     return rank
@@ -202,7 +202,7 @@ func rank_apart_from_its_singleton(declaration: Compiler.Declaration, rank: Inte
             group = 2
         }
         var plain_rank = 5 + group * 2
-        if not declaration.value {
+        if declaration.value == null {
             plain_rank = plain_rank + 1
         }
         return plain_rank

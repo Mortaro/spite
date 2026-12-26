@@ -23,9 +23,9 @@ func check(
     var called_plural = plural_words.join("_")
     var owner_name = class_shown
     var opening = class_shown.index_of("<")
-    if opening.class == Integer {
+    if opening != null {
         var sliced_owner_name = class_shown.slice(0, opening)
-        crash sliced_owner_name.class == String
+        crash sliced_owner_name != null
         owner_name = sliced_owner_name
     }
     var text = "'{declaration.name}' answers every '{parameter.name}', so it is written in the plural: '{called_plural}'"
@@ -39,19 +39,15 @@ func check(
 }
 
 func collects(result: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Boolean {
-    if result.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        return is_a_list_of_its_class(result, name)
-    }
-    return false
+    fallback result
+    return is_a_list_of_its_class(result, name)
 }
 
 func is_a_list_of_its_class(result: AbstractSyntaxTree.Shapes.Types.NamedType, name: String): Boolean {
     var written = result.path.join(".")
     fallback written == "List" and result.arguments.count == 1
     var argument = result.arguments[0]
-    if argument.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        var held_written = argument.type_reference.path.join(".")
-        return held_written == "{name}.class"
-    }
-    return false
+    fallback argument.type_reference
+    var held_written = argument.type_reference.path.join(".")
+    return held_written == "{name}.class"
 }

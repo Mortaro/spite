@@ -1,8 +1,8 @@
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 
+uses environment = Environment()
 var program = Program()
 var build = Build()
-var environment = Environment()
 
 var command_line = CommandLine()
 var library = Mapping.LibraryFile()
@@ -38,7 +38,7 @@ func seal_of_the_kept(): String {
     fallback executable_path
     var file = File(executable_path)
     var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var pieces = ["build/{executable}"]
     var index = 0
     while index < _sealed.count {
@@ -110,7 +110,7 @@ func keep_the_library(read_digests: Dictionary<String, String>) {
         while index < paths.count {
             var path = paths[index]
             var digest = read_digests[path]
-            if digest.class == String and library.holds(path) {
+            if digest != null and library.holds(path) {
                 lines.append("{path}\t{digest}")
             }
             index = index + 1
@@ -134,10 +134,11 @@ func changed_library_file(): String {
         var line = lines[index]
         var parts = line.split("\t")
         if parts.count == 2 {
-            var path = parts[0]
+            var path: Path? = parts[0]
+            crash path
             var now = facts.digest_of_file(path)
             if now != parts[1] {
-                return path
+                return parts[0]
             }
         }
         index = index + 1
@@ -168,7 +169,7 @@ func listing_of(roots: List<String>): String {
         crash folder_path
         var directory = Directory(folder_path)
         var entries = directory.entries()
-        if entries.class == List<Directory.Entry> {
+        if entries != null {
             var folder_names = entries.filter_directories().map_folder_names()
             var folder_index = 0
             while folder_index < folder_names.count {
@@ -193,8 +194,10 @@ func listing_of(roots: List<String>): String {
     return digest.digest_text
 }
 
-func generated_path(name: String): String {
-    return "{command_line.program_folder}/.spite/build/spite/{name}.spite"
+func generated_path(name: String): Path {
+    var path: Path? = "{command_line.program_folder}/.spite/build/spite/{name}.spite"
+    crash path
+    return path
 }
 
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
@@ -266,7 +269,7 @@ func starts_the_kept_build(): Boolean {
     }
     var reader = CommandLine.ReloadHostReader()
     var host = reader.read(manifest)
-    if host.class != Model.ReloadHost {
+    if host == null {
         tell_the_start("built again: the kept build's manifest is not one this compiler wrote")
         return false
     }
@@ -305,8 +308,10 @@ func tell_the_start(reason: String) {
 
 # ../../../documentation/cache.md#keys
 func key(): String {
-    var compiler = program.executable_path()
-    crash compiler.class == String
+    var compiler_text = program.executable_path()
+    crash compiler_text != null
+    var compiler: Path? = compiler_text
+    crash compiler
     var named = Cache.CompilerDigest(compiler)
     var compiler_digest = named.of_the_compiler()
     var launch = Launch(command_line)
@@ -340,7 +345,9 @@ func changed_file(host: Model.ReloadHost): String {
         var kept = host.file_digests[path]
         var is_built = command_line.is_written_by_a_build(path) or library.is_typed_code(path)
         var is_missing = kept == "missing"
-        var now = facts.digest_of_file(path)
+        var file_path: Path? = path
+        crash file_path
+        var now = facts.digest_of_file(file_path)
         if not is_built and not is_missing and kept != now {
             return path
         }
@@ -358,7 +365,7 @@ func write_beside(extension: String, text: String) {
 
 func text_beside(extension: String): String {
     var known = _texts[extension]
-    if known.class == String {
+    if known != null {
         return known
     }
     var path = command_line.beside_the_executable(extension)
@@ -367,12 +374,10 @@ func text_beside(extension: String): String {
     return text
 }
 
-func text_at(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_at(path: Path): String {
+    var file = File(path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }

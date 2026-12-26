@@ -32,11 +32,10 @@ func store_on_the_edge(register: Integer, from_block: Integer) {
         return
     }
     var from_decimal = state.allocation.answers.decimal_home_in(register, from_block)
-    if from_decimal >= 0 {
-        var is_double = state.allocation.answers.decimal_size_of(register) == 8
-        encoder.register_from_xmm(encoder.rax, from_decimal, is_double)
-        encoder.store_frame_slot(frame_slot, encoder.rax)
-    }
+    fallback from_decimal >= 0
+    var is_double = state.allocation.answers.decimal_size_of(register) == 8
+    encoder.register_from_xmm(encoder.rax, from_decimal, is_double)
+    encoder.store_frame_slot(frame_slot, encoder.rax)
 }
 
 func load_on_the_edge(register: Integer, to_block: Integer) {
@@ -46,12 +45,11 @@ func load_on_the_edge(register: Integer, to_block: Integer) {
         return
     }
     var to_decimal = state.allocation.answers.decimal_home_in(register, to_block)
-    if to_decimal >= 0 {
-        var is_double = state.allocation.answers.decimal_size_of(register) == 8
-        var frame_slot = state.allocation.answers.frame_slot_of(register)
-        encoder.load_frame_slot(encoder.rax, frame_slot)
-        encoder.xmm_from_register(to_decimal, encoder.rax, is_double)
-    }
+    fallback to_decimal >= 0
+    var is_double = state.allocation.answers.decimal_size_of(register) == 8
+    var frame_slot = state.allocation.answers.frame_slot_of(register)
+    encoder.load_frame_slot(encoder.rax, frame_slot)
+    encoder.xmm_from_register(to_decimal, encoder.rax, is_double)
 }
 
 # ../../../documentation/optimizations.md#a-value-read-from-a-singleton-that-never-changes-is-read-again-rather-than-spilled
@@ -96,8 +94,8 @@ func emit_the_edge_stubs() {
         var at = state.stub_jumps[index]
         var from_block = state.stub_froms[index]
         var to_block = state.stub_tos[index]
-        crash from_block.class == Integer
-        crash to_block.class == Integer
+        crash from_block != null
+        crash to_block != null
         fixups.patch_here(at)
         emit_the_moves(from_block, to_block)
         jump_to_block(to_block)
@@ -110,13 +108,13 @@ func emit_the_edge_stubs() {
 
 func falls_into(block: Integer): Boolean {
     var position = state.allocation.state.written_positions[block]
-    crash position.class == Integer
+    crash position != null
     return position == state.current_block + 1
 }
 
 func is_written(block: Integer): Boolean {
     var position = state.allocation.state.written_positions[block]
-    crash position.class == Integer
+    crash position != null
     return position >= 0 and position <= state.current_block
 }
 
@@ -124,7 +122,7 @@ func jump_to_block(block: Integer) {
     fallback not falls_into(block)
     if is_written(block) {
         var target = state.block_offsets[block]
-        crash target.class == Integer
+        crash target != null
         encoder.jump_to(target)
         return
     }
@@ -136,7 +134,7 @@ func jump_to_block(block: Integer) {
 func jump_to_block_if(condition: Integer, block: Integer) {
     if is_written(block) {
         var target = state.block_offsets[block]
-        crash target.class == Integer
+        crash target != null
         encoder.jump_if_to(condition, target)
         return
     }

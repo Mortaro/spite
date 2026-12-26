@@ -149,9 +149,8 @@ func check_a_word(
     fallback not told_words.contains(token.lexeme)
     var told_before = found.count
     borrowed.check(path, tokens, index, comments, found)
-    if found.count > told_before {
-        told_words.append(token.lexeme)
-    }
+    fallback found.count > told_before
+    told_words.append(token.lexeme)
 }
 
 func check_a_pair(
@@ -163,7 +162,7 @@ func check_a_pair(
     fallback second_marks.contains(next.kind)
     fallback next.line == token.line and next.column == token.column + 1
     var second = next.lexeme.slice(0, 1)
-    crash second.class == String
+    crash second != null
     var pair = "{token.lexeme}{second}"
     fallback two_mark_forms.contains(pair)
     var text = unreadable_text(pair)
@@ -181,12 +180,12 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
     var digits = written
     var exponent = ""
     var marker = exponent_marker_of(written)
-    if marker.class == Integer {
+    if marker != null {
         var length = written.length
         var before = written.slice(0, marker)
-        crash before.class == String
+        crash before != null
         var after = written.slice(marker, length)
-        crash after.class == String
+        crash after != null
         digits = before
         exponent = after
     }
@@ -201,7 +200,7 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
 
 func exponent_marker_of(written: String): Integer? {
     var marker = written.index_of("e")
-    if marker.class == Integer {
+    if marker != null {
         return marker
     }
     return written.index_of("E")
@@ -248,37 +247,50 @@ func separators_stand_between_digits(digits: String): Boolean {
 func unreadable_text(written: String): String {
     if written == ";" {
         return "';' is not something Spite reads: a statement is one line"
-    } else if written == "&" {
-        return "Spite has no '&': bits are functions on the whole numbers, 'bits_and(mask)', and 'and' joins conditions"
-    } else if written == "|" {
-        return "Spite has no '|': bits are functions on the whole numbers, 'bits_or(mask)', and 'or' joins conditions"
-    } else if written == "^" {
-        return "Spite has no '^': bits are functions on the whole numbers, 'bits_exclusive_or(mask)'"
-    } else if written == "~" {
-        return "Spite has no '~': bits are functions on the whole numbers, 'bits_inverted'"
-    } else if written == "->" {
-        return "Spite has no '->': there are no lambdas, so pass a function by name"
-    } else if written == "**" {
-        return "Spite has no '**': write 'base.power(exponent)'"
-    } else if written == "//" {
-        return "Spite has no '//': a comment is one line starting with '#' and holding a link to a heading"
-    } else if written == "/*" {
-        return "Spite has no '/* */': a comment is one line starting with '#' and holding a link to a heading"
-    } else if written == "!" {
-        return "Spite writes 'not' as a word"
-    } else if written == "&&" {
-        return "Spite writes 'and' and 'or' as words: there is no '&&' or '||'"
-    } else if written == "||" {
-        return "Spite writes 'and' and 'or' as words: there is no '&&' or '||'"
-    } else if written == "&Type" {
-        return "Spite has no '&Type': every class, list and text is passed by reference already, so write the type alone"
-    } else if written == "++" {
-        return "Spite has no '++': write 'count = count + 1'"
-    } else if written == "--" {
-        return "Spite has no '--': write 'count = count - 1'"
-    } else {
-        return unreadable_other(written)
     }
+    if written == "&" {
+        return "Spite has no '&': bits are functions on the whole numbers, 'bits_and(mask)', and 'and' joins conditions"
+    }
+    if written == "|" {
+        return "Spite has no '|': bits are functions on the whole numbers, 'bits_or(mask)', and 'or' joins conditions"
+    }
+    if written == "^" {
+        return "Spite has no '^': bits are functions on the whole numbers, 'bits_exclusive_or(mask)'"
+    }
+    if written == "~" {
+        return "Spite has no '~': bits are functions on the whole numbers, 'bits_inverted'"
+    }
+    if written == "->" {
+        return "Spite has no '->': there are no lambdas, so pass a function by name"
+    }
+    if written == "**" {
+        return "Spite has no '**': write 'base.power(exponent)'"
+    }
+    if written == "//" {
+        return "Spite has no '//': a comment is one line starting with '#' and holding a link to a heading"
+    }
+    if written == "/*" {
+        return "Spite has no '/* */': a comment is one line starting with '#' and holding a link to a heading"
+    }
+    if written == "!" {
+        return "Spite writes 'not' as a word"
+    }
+    if written == "&&" {
+        return "Spite writes 'and' and 'or' as words: there is no '&&' or '||'"
+    }
+    if written == "||" {
+        return "Spite writes 'and' and 'or' as words: there is no '&&' or '||'"
+    }
+    if written == "&Type" {
+        return "Spite has no '&Type': every class, list and text is passed by reference already, so write the type alone"
+    }
+    if written == "++" {
+        return "Spite has no '++': write 'count = count + 1'"
+    }
+    if written == "--" {
+        return "Spite has no '--': write 'count = count - 1'"
+    }
+    return unreadable_other(written)
 }
 
 func get_unclosed_hole_text(): String {
@@ -296,7 +308,7 @@ func unreadable_other(written: String): String {
     var is_compound = written.length == 2 and written.ends_with("=")
     if is_compound {
         var operator = written.slice(0, 1)
-        crash operator.class == String
+        crash operator != null
         return "Spite has no '{written}': write 'count = count {operator} value'"
     }
     return "'{written}' is not something Spite reads: write it in words"
@@ -309,27 +321,27 @@ func exponent_text(written: String): String {
 
 func plain_digits(written: String): String {
     var marker = written.index_of("e")
-    if marker.class != Integer {
+    if marker == null {
         marker = written.index_of("E")
     }
-    crash marker.class == Integer
+    crash marker != null
     var length = written.length
     var mantissa = written.slice(0, marker)
-    crash mantissa.class == String
+    crash mantissa != null
     var exponent_written = written.slice(marker + 1, length)
-    crash exponent_written.class == String
+    crash exponent_written != null
     var unsigned_exponent = exponent_written.replace("+", "")
     var exponent_value: Integer? = unsigned_exponent
-    crash exponent_value.class == Integer
+    crash exponent_value != null
     var whole = mantissa
     var fraction = ""
     var point = mantissa.index_of(".")
-    if point.class == Integer {
+    if point != null {
         var mantissa_length = mantissa.length
         var before = mantissa.slice(0, point)
-        crash before.class == String
+        crash before != null
         var after = mantissa.slice(point + 1, mantissa_length)
-        crash after.class == String
+        crash after != null
         whole = before
         fraction = after
     }
@@ -346,9 +358,9 @@ func plain_digits(written: String): String {
     }
     var digit_count = digits.length
     var integer_part = digits.slice(0, point_at)
-    crash integer_part.class == String
+    crash integer_part != null
     var fraction_part = digits.slice(point_at, digit_count)
-    crash fraction_part.class == String
+    crash fraction_part != null
     integer_part = without_leading_zeros(integer_part)
     fraction_part = without_trailing_zeros(fraction_part)
     var grouped = grouped_digits(integer_part)
@@ -363,7 +375,7 @@ func without_leading_zeros(digits: String): String {
     while kept.length > 1 and kept.starts_with("0") {
         var kept_length = kept.length
         var shorter = kept.slice(1, kept_length)
-        crash shorter.class == String
+        crash shorter != null
         kept = shorter
     }
     return kept
@@ -374,7 +386,7 @@ func without_trailing_zeros(digits: String): String {
     while kept.ends_with("0") {
         var last = kept.length - 1
         var shorter = kept.slice(0, last)
-        crash shorter.class == String
+        crash shorter != null
         kept = shorter
     }
     return kept

@@ -42,7 +42,7 @@ func runs_to_its_end(
 ): List<HighIntermediaryRepresentation.Values.MakeObject>? {
     var question = question_of(made)
     var known = answered[question]
-    if known.class == List<Compiler.HighIntermediaryRepresentation.Values.MakeObject> {
+    if known != null {
         return known
     }
     fallback not refused.contains(question)
@@ -154,7 +154,7 @@ func shown_argument(argument: Compiler.Value): String {
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
 # ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func defaults_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    fallback not made.constructor and not made.skips_the_defaults
+    fallback made.constructor == null and not made.skips_the_defaults
     return "{made.value_type.name}._attribute_defaults"
 }
 
@@ -191,7 +191,7 @@ func object_value(object: Object): Value {
 }
 
 func value_of(value: Compiler.Value?): Value {
-    if has_failed or not value {
+    if has_failed or value == null {
         return unknown()
     }
     switch value {
@@ -266,7 +266,7 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
         return failed()
     }
     places.note_a_read(read.attribute.name)
-    if not object.object {
+    if object.object == null {
         return outside_value_of(read.attribute)
     }
     var known = object.object.held_values[read.attribute.name]
@@ -293,7 +293,7 @@ func outside_value_of(attribute: Model.AttributeModel): Value {
 
 # ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func sole_value_of(attribute: Model.AttributeModel): Value {
-    if not outside {
+    if outside == null {
         return unknown()
     }
     var key = "{attribute.owner}.{attribute.name}"
@@ -407,11 +407,11 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     var language_names = Model.LanguageNames()
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
-    if not made_model {
+    if made_model == null {
         return failed()
     }
     var drops = made_model.function_named(language_names.drop_name)
-    if made_model.is_singleton and (made.arguments.is_empty or not drops) {
+    if made_model.is_singleton and (made.arguments.is_empty or drops == null) {
         return a_singleton_used(made)
     }
     if drops or class_key == "ForeignCallback" {
@@ -459,12 +459,12 @@ func value_of_a_default(put_off: PutOffDefault): Value {
 func run_with_its_defaults(key: String, held: Value, arguments: List<Value>) {
     var function = bodies[key]
     var object = held.object
-    if not outside or not object or not function or not function.defaults {
+    if outside == null or object == null or function == null or function.defaults == null {
         run(key, held, arguments)
         return
     }
     var split = outside.split_defaults[key]
-    if not split {
+    if split == null {
         split = defaults_split(key, function)
     }
     object.put_off = split.put_off.copy()
@@ -474,7 +474,7 @@ func run_with_its_defaults(key: String, held: Value, arguments: List<Value>) {
 func defaults_split(key: String, function: HighIntermediaryRepresentation.HighFunction): SplitDefaults {
     var whole = SplitDefaults()
     whole.kept = function.body
-    if not outside or not function.defaults {
+    if outside == null or function.defaults == null {
         return whole
     }
     outside.split_defaults[key] = whole
@@ -563,7 +563,7 @@ func run_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, held
 # ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func hold_the_empty_slots(object: Object) {
     var names = empty_slots[object.class_key]
-    fallback names.class == List<String>
+    fallback names != null
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -604,7 +604,7 @@ func note_a_use(made: HighIntermediaryRepresentation.Values.MakeObject) {
 # ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func a_singleton_with_arguments(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     var arguments = values_of(made.arguments)
-    if not outside or has_failed {
+    if outside == null or has_failed {
         return failed()
     }
     var place = held_texts.shown(arguments)
@@ -647,7 +647,7 @@ func note_what_it_used(key: String) {
 
 func called(call: HighIntermediaryRepresentation.Values.Call): Value {
     var library_members = Symbols.LibraryMembers()
-    if not call.receiver {
+    if call.receiver == null {
         return failed()
     }
     var receiver = value_of(call.receiver)
@@ -672,7 +672,7 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
 
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
 func shape_called(call: HighIntermediaryRepresentation.Values.ShapeCall): Value {
-    if not call.receiver or call.shape.compares_the_held_class or call.member.is_an_attribute {
+    if call.receiver == null or call.shape.compares_the_held_class or call.member.is_an_attribute {
         return failed()
     }
     var receiver = value_of(call.receiver)
@@ -680,7 +680,7 @@ func shape_called(call: HighIntermediaryRepresentation.Values.ShapeCall): Value 
     if has_failed {
         return unknown()
     }
-    if not receiver.object {
+    if receiver.object == null {
         return failed()
     }
     var key = "{receiver.object.class_key}.{call.member.name}"
@@ -833,7 +833,7 @@ func compared(operation: HighIntermediaryRepresentation.Values.MachineOperation,
         return unknown()
     }
     var comparison = comparison_of(operation.operator)
-    if not comparison or not operation.left {
+    if comparison == null or operation.left == null {
         return failed()
     }
     var is_signed = meanings.is_signed(operation.left.value_type)
@@ -928,7 +928,7 @@ func run(key: String, receiver: Value, arguments: List<Value>) {
     run_answer = unknown()
     fallback not has_failed
     var function = bodies[key]
-    if not function {
+    if function == null {
         fail()
         return
     }
@@ -1035,7 +1035,7 @@ func assign(assigned: HighIntermediaryRepresentation.Statements.Assign) {
 func write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var object = value_of(written.object)
     var held = value_of(written.value)
-    if not object.object or object.object.is_constant {
+    if object.object == null or object.object.is_constant {
         fail()
         return
     }
@@ -1048,9 +1048,8 @@ func evaluate(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
         return
     }
     var held = value_of(evaluated.value)
-    if held.kind == 'object' {
-        fail()
-    }
+    fallback held.kind == 'object'
+    fail()
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -1067,7 +1066,7 @@ func choose(branch: HighIntermediaryRepresentation.Statements.If) {
         var next = current.else_if
         if condition.kind == 'number' and condition.number != 0 {
             run_block(current.then_branch)
-        } else if condition.kind == 'number' and not next {
+        } else if condition.kind == 'number' and next == null {
             run_block(current.else_branch)
         } else if condition.kind == 'number' {
             link = next
@@ -1078,7 +1077,7 @@ func choose(branch: HighIntermediaryRepresentation.Statements.If) {
             has_returned = false
             places.open()
             link = next
-            if not next {
+            if next == null {
                 run_block(current.else_branch)
             }
         }

@@ -70,7 +70,7 @@ func seed(proof: Writes, model: Model.ClassModel, attribute: Model.AttributeMode
 func is_private(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
     var key = "{model.key}.{attribute.name}"
     var known = high.private_attributes[key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var proven = proves_it_private(model, attribute)
@@ -101,7 +101,7 @@ func functions_touching(
     model: Model.ClassModel,
     attribute: Model.AttributeModel,
 ): List<HighIntermediaryRepresentation.HighFunction> {
-    if not high.touching_functions {
+    if high.touching_functions == null {
         high.touching_functions = HighIntermediaryRepresentation.TouchingFunctions()
     }
     var functions = high.touching_functions
@@ -172,14 +172,12 @@ func note_a_read(built: HighIntermediaryRepresentation.HighFunction, model: Mode
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         through_this = value.object and value.object.class == HighIntermediaryRepresentation.Values.ThisRead
     }
-    if built.function.owner != model.key or not through_this {
-        hands_it_out = true
-    }
+    fallback built.function.owner != model.key or not through_this
+    hands_it_out = true
 }
 
 func note_an_answer(call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.function.answer and call.function.answer.kind != 'nothing'
-    if not holds_nothing_it_writes(call.function.answer) {
-        hands_it_out = true
-    }
+    fallback not holds_nothing_it_writes(call.function.answer)
+    hands_it_out = true
 }

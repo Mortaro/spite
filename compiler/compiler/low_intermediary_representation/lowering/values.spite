@@ -26,11 +26,11 @@ func lower_decimal_number(number: HighIntermediaryRepresentation.Values.DecimalN
     var bits: Long = 0
     if number.value_type.name == "Float" {
         var parsed_float: Float? = number.written
-        crash parsed_float.class == Float
+        crash parsed_float != null
         bits = parsed_float.bits
     } else {
         var parsed: Double? = number.written
-        crash parsed.class == Double
+        crash parsed != null
         bits = parsed.bits
     }
     var register = lowering.constant(bits)
@@ -50,7 +50,7 @@ func lower_null(null_type: Model.Type): Lowered {
 func lower_this(): Lowered {
     var lowering = FunctionLowering(state)
     var this_register = state.locals["this"]
-    crash this_register.class == Integer
+    crash this_register != null
     return lowering.single(this_register)
 }
 
@@ -62,10 +62,10 @@ func lower_local(read: HighIntermediaryRepresentation.Values.LocalRead): Lowered
         return columns.handed_out_whole(read.value_type.name)
     }
     var register = state.locals[read.name]
-    crash register.class == Integer
+    crash register != null
     var presence = state.local_presences[read.name]
     var two_words = read.value_type.is_nullable or lowering.carries_its_class(read.value_type)
-    if presence.class == Integer and two_words {
+    if presence != null and two_words {
         return Lowered(register, presence)
     }
     return lowering.single(register)
@@ -142,10 +142,10 @@ func lower_the_holder(read: HighIntermediaryRepresentation.Values.AttributeRead,
 func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered? {
     fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var register = state.read_first[read.attribute.key]
-    fallback register.class == Integer
+    fallback register != null
     var lowering = FunctionLowering(state)
     var class_word = state.class_words[register]
-    if class_word.class == Integer {
+    if class_word != null {
         var two_words = TwoWordValues(state)
         var lowered = Lowered(register, class_word)
         return two_words.in_its_form(lowered, read.attribute.attribute_type)
@@ -344,7 +344,7 @@ func rebuilt_in_place(object: Integer, rebuilder: Model.FunctionModel): Lowered 
     var key = rebuilder.key
     var called = LowIntermediaryRepresentation.Instructions.Call(target, key, arguments, -1, false)
     lowering.emit(called)
-    if not rebuilder.answer or lowering.counts_an_answer(rebuilder.answer) {
+    if rebuilder.answer == null or lowering.counts_an_answer(rebuilder.answer) {
         return counting.owned(target)
     }
     return lowering.single(target)
@@ -429,7 +429,7 @@ func shared_empty_room(): Integer {
 func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
     var library_members = Symbols.LibraryMembers()
     fallback state.program.settings.shares_the_empty_room and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
-    fallback not made.constructor and made.arguments.is_empty
+    fallback made.constructor == null and made.arguments.is_empty
     fallback not state.layout.columnar.contains(class_key) and not state.layout.is_back_held(class_key)
     var owner = state.layout.program.class_named(class_key)
     fallback owner and owner.bound_types["$element_type"]
@@ -466,7 +466,7 @@ func static_object_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
     var known = state.known_static(class_key)
     var label = 0
-    if known.class == Integer {
+    if known != null {
         label = known
     } else {
         label = static_object_label(class_key)
@@ -518,7 +518,7 @@ func make_object_for(class_key: String, made: HighIntermediaryRepresentation.Val
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
 # ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func defaults_key_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    fallback not made.skips_the_defaults and not made.constructor
+    fallback not made.skips_the_defaults and made.constructor == null
     if not made.trimmed_defaults_key.is_empty {
         return "{made.trimmed_defaults_key}$defaults"
     }

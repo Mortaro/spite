@@ -50,7 +50,7 @@ func find_the_impure() {
         while index < program.lowered_functions.count {
             var lowered = program.lowered_functions[index]
             var called = callees[lowered.key]
-            crash called.class == List<String>
+            crash called != null
             if never_pure[lowered.key] != true and calls_the_impure(called) {
                 never_pure[lowered.key] = true
                 changed = true
@@ -94,9 +94,8 @@ func touches_the_world(lowered: LowIntermediaryRepresentation.LowFunction, calle
 
 func note_a_callee(key: String, called: List<String>) {
     var lets_go = key == "_release" or key.starts_with("_free_") or key.starts_with("_destroy_")
-    if not key.contains("$cold") and not lets_go {
-        called.append(key)
-    }
+    fallback not key.contains("$cold") and not lets_go
+    called.append(key)
 }
 
 func is_impure(instruction: Compiler.Instruction): Boolean {
@@ -202,7 +201,7 @@ func reevaluate(index: Integer, clone: LowIntermediaryRepresentation.LowFunction
     var snapshot = clone_states[index]
     var arguments = clone_arguments[index]
     crash snapshot
-    crash arguments.class == List<Integer>
+    crash arguments != null
     var evaluation = FunctionEvaluation(known_program, never_pure)
     evaluation.flow.start_from(snapshot, arguments)
     var evaluated = evaluation.evaluated(clone)
@@ -250,7 +249,7 @@ func specialize(index: Integer) {
 # ../../../documentation/architecture.md#a-walk-stops-where-it-passed-before
 func origin_of(key: String): String {
     var origin = clone_origins[key]
-    if origin.class == String {
+    if origin != null {
         return origin
     }
     return key
@@ -259,10 +258,8 @@ func origin_of(key: String): String {
 # ../../../documentation/architecture.md#a-walk-stops-where-it-passed-before
 func chain_of(key: String): List<String> {
     var chain = clone_chains[key]
-    if chain.class == List<String> {
-        return chain
-    }
-    return List<String>()
+    fallback chain != null
+    return chain
 }
 
 func redirect(
@@ -412,8 +409,8 @@ func known_loads_replaced(
         var position = known_arguments.positions[known]
         var region = known_arguments.regions[known]
         var value = known_arguments.values[known]
-        crash position.class == Integer
-        crash value.class == Long
+        crash position != null
+        crash value != null
         if not is_written(clone, position) {
             replaced = replaced + loads_replaced(clone, position, region, value)
         }
