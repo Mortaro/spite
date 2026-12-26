@@ -3795,7 +3795,9 @@ refuses nothing (D1781).
 - **Lives in**: `low_intermediary_representation/studied_calls.spite` (what lowering keeps of the study), the low proof
   `proofs/what_calls_write`, `low_intermediary_representation/written_by_calls.spite` (`may_write`), and the pass
   `loop_invariants` (`stays_through_the_calls`).
-- **Checked by**: tests/a_loop_reads_once_what_its_calls_cannot_write.
+- **Checked by**: tests/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/a_loop_reads_again_what_a_callback_wrote_during_its_call (a callback a foreign call runs counts as called by it),
+  tests/a_loop_reads_again_what_a_getters_wrapper_wrote.
 
 ### A value no other thread writes leaves its loop
 
@@ -3807,7 +3809,15 @@ refuses nothing (D1781).
   neither kind a loop reads an attribute it can't change once, on whichever thread it runs, as in a program with one thread. In a
   program with either, a loop outside that work reads an attribute once when none of that work, nor any `drop()`, may write
   it. The study of [what calls write](#a-loop-keeps-what-its-calls-cannot-write) answers both questions: what that work
-  reaches, and what it writes.
+  reaches, and what it writes. A frame loop's started call is started work too: a line of the frame that reads what it
+  writes reads it again.
+- **Rests on**: work the compiler starts in parallel writing nothing another loop reads. A band writes its own copies and
+  items, and the same attribute of the original is written by nobody while the bands run; overlapped work writes no
+  attribute at all. A row of what a function writes can't tell a copy from its original, so this is not asked while
+  compiling. Instead, every file that starts work in parallel (`handle_of("Parallel"...)`) is listed by
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts and links here. A new one fails that test until
+  someone proves it writes nothing shared and lists it. The same test checks that `note_what_runs_beside` still leaves
+  `started_in_parallel` out and that `Waits` notes a parallel start apart in its two places.
 - **Buys**: a program whose two long calculations run at once no longer reads its own attributes again in every pass of its
   other loops, and a program with a callback reads once what the callback does not write.
 - **Falls back**: the older rule, by class: an attribute of a class no such work touches. It decides for a loop that such
@@ -3817,7 +3827,10 @@ refuses nothing (D1781).
   (`places_reached_from`), `written_by_calls.spite` (`stays_beside_threads`), `loop_invariants` (`no_other_thread_writes`).
 - **Checked by**: tests/a_program_that_calculates_at_once_reads_its_attributes_once,
   tests/a_loop_reads_once_what_no_callback_writes,
-  tests/a_loop_reads_once_what_its_calls_cannot_write.
+  tests/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/a_poll_inside_a_frame_sees_what_a_started_call_wrote,
+  tests/a_started_call_sees_a_flag_set_after_it_started,
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts.
 
 ### A list held only in a slot of another list
 
