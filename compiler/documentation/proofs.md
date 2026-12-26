@@ -3769,6 +3769,23 @@ refuses nothing (D1781).
 - **Checked by**: tests/template_lend_drop, tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
   tests/member_templates.
 
+### A count taken across an `if` that only computes is not taken
+
+- **Status**: built.
+- **Rule**: a `retain` and its release are removed together when the way between them crosses an `if` whose one side
+  only computes and meets the other side, with no call, store, stop or exit in it (see [the
+  optimisation](optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken)). An arithmetic check
+  may stand in that side, as on the way itself: if it fails, the program halts with the same words, line and exit code
+  as with the count kept.
+- **After a crash**: removing the pair never takes away a count a holder gives, since the list still holds the item,
+  and a session that goes on after a crash (hot reload, the REPL) runs a development build, which [runs no
+  optimisation pass](hot_reload.md#a-development-build-runs-no-optimisation-pass), so it keeps the pair anyway.
+- **Falls back**: the count is taken and let go.
+- **Lives in**: `low_optimization_passes/counted_pairs/pass.spite` (`passes_quietly_to`).
+- **Checked by**: tests/a_count_where_given_a_test_that_writes_nothing_counts_no_item,
+  tests/a_check_that_fails_beside_an_uncounted_item_stops_as_before,
+  tests/a_check_that_fails_beside_a_counted_item_stops_the_same_way.
+
 ### An item written back to its own slot is the slot
 
 - **Status**: partly built.
