@@ -1,9 +1,9 @@
 var state = EmitterState()
 var edge_moves = EdgeMoves(state)
+var loop_ends = Dictionary<Integer, Integer>()
 
 var _most_repeated_instructions = 8
 var _most_hot_loop_instructions = 24
-var loop_ends = Dictionary<Integer, Integer>()
 
 func BlockAnalysis(starting_state: EmitterState) {
     state = starting_state
@@ -63,7 +63,6 @@ func find_the_hot_loop_starts(function: LowIntermediaryRepresentation.LowFunctio
     var position = 0
     while position < state.allocation.state.written.count {
         var block_index = state.allocation.state.written[position]
-        crash block_index.class == Integer
         if state.loop_heads[block_index] == true and is_a_small_hot_loop(function, block_index, position) {
             note_the_start_of(function, block_index, position)
         }
@@ -98,7 +97,6 @@ func is_a_small_hot_loop(function: LowIntermediaryRepresentation.LowFunction, he
 func note_the_start_of(function: LowIntermediaryRepresentation.LowFunction, head: Integer, position: Integer) {
     if position + 1 < state.allocation.state.written.count {
         var following = state.allocation.state.written[position + 1]
-        crash following.class == Integer
         if follows_a_rotating_head(function, position + 1, following) {
             state.hot_loop_starts[following] = true
             return
