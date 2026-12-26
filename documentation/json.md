@@ -298,7 +298,7 @@ func JsonOwn() {
 
 The compiler refuses it and names the attribute, however deep it is, together with your line that converts:
 
-```
+```text
 owner.spite:7: error: 'Owner.pet' is the union Pet, and JSON does not say which member a value is, and a conversion from Json at shop/shop.spite:7 reads it: make it private, '_pet', so it stays out, or convert a class without it
 ```
 
@@ -485,6 +485,9 @@ read by hand 300 5
 - A class that writes only one of the two keeps the compiler's form for the other, as a value on its own does. Inside another value it is still counted, both ways,
   so the two ends agree on where it ends.
 - Its attributes aren't walked for the way it writes or reads itself, so it may hold what has no form of its own.
+
+Reading a class from bytes reads all its public attributes, so none of them is unused, even when the program asks for one only. They are the format: without `total` in its class,
+the bytes above are no `Order`.
 
 ## Values that cross between programs
 

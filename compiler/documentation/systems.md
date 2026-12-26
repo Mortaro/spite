@@ -1,0 +1,213 @@
+# What shared code asks of a system
+
+The standard library is written once, in `standard_library/common`. Where it needs something that every system does in its own way, it asks for a function: the class in
+`common` declares it without a body, and the file of the same class in `windows/` and in `linux/` has the body. This page lists each of them and says what it answers.
+What the compiler asks of a system is [another list](architecture.md#what-each-system-primitive-answers).
+
+A function that is asked for this way does only what stands here:
+
+- **The same on every system.** What it can't do somewhere stands here too.
+- **It never reaches a check point.** A development build reloads code and runs typed lines at its check points, and `Program.sleep` is one
+  ([why it matters](hot_reload.md#one-reload-waits-at-a-time)). If one system's function called it and the other's didn't, a second reload would begin inside the first
+  on that system alone. This happened on Linux (mortaro/spite#1505).
+
+The test `every_system_does_only_what_shared_code_asks` reads the library's sources, for all systems at once. It names a function that only one system has, one that both have
+but `common` doesn't declare, other parameters, a way to a check point, and an entry that is missing here or left over. It follows calls by the types written in the
+source. Where no type is written, it takes every function of that name, so it may name one too many, but misses none that is written as a call. Calls that aren't written,
+such as the `drop` of an object that is let go of, it doesn't see.
+
+To add a function: declare it in `common` without a body, write it for each system, and add its line here.
+
+Three functions of `DynamicLibrary` (`_open_library`, `_open_a_system_library` and `_close_library`) have a body for Linux only: on Windows the compiler writes them.
+`DynamicLibrary.CLong` is made from an `Integer` on Windows and from a `Long` on Linux, because C's `long` differs. `TimeZone.drop` stands on Windows alone: it closes the
+calendar of the system, and Linux opens none.
+
+## The list
+
+### Clock
+
+- `Clock()`: starts the count. A Windows without a counter crashes.
+- `elapsed()`: the time since the system started, never less than before.
+- `now()`: the wall clock's time.
+
+### Console
+
+- `is_a_terminal(stream)`: whether a person reads that stream.
+- `_read_more()`: adds what the program is given on its input to `_waiting`; `false` at the end of the input or for an error.
+- `_turn_on_escape_codes(stream)`: whether the terminal shows colours. Windows switches them on first.
+- `_write(stream, text, length)`: writes the first `length` bytes. A stream that takes no more is not an error.
+
+### Cryptography.SecureRandom
+
+- `_fill(room, count)`: fills `count` bytes with random ones; `false` when the system gives none, and nothing may use the room then.
+
+### Directory
+
+- `remove()`: removes an empty folder; `false` when it can't. A link goes, and what it points to stays.
+- `name_on_disk()`: the name as the disk writes it. Linux tells capital letters apart, so it is the name that was asked with.
+- `_ends_with_a_separator()`: whether the path ends with a separator that may be cut off. `C:/` on Windows and `/` on Linux may not.
+- `_hold()`: holds the folder open, so nobody can put another one in its place; `null` when it can't be opened or is a link.
+- `_path_while_held(held)`: the path that leads to the held folder, even when it is renamed.
+- `_let_go(held)`: ends `_hold`.
+- `_exists_on_the_disk()`: whether there is a folder at the path. A file isn't one.
+- `_created_on_the_disk()`: makes the folder; `false` when it can't or there is one.
+- `_entry_names_on_the_disk(want_folders)`: the names of the folders or of the files inside, without `.` and `..`; `null` when the folder can't be read.
+- `_is_a_link()`: whether the path itself is a link.
+- `_rename_to(new_path)`: moves the folder; `false` when it can't. It never copies.
+
+### DynamicLibrary
+
+- `_is_a_system_library(path)`: whether the name must come from the system's folder. Always `false` on Linux, where a name is never looked for beside the program.
+
+### File
+
+- `get_is_executable()`: whether the owner may run it. Always `false` on Windows, which asks the name instead.
+- `set_is_executable(value)`: says that the file may be run. Nothing on Windows.
+- `_read_into(handle, room, size)`: how many bytes were read into the room, 0 at the end; `null` for an error. It reads again when a signal comes between.
+- `_is_ready_to_replace(handle, old_count, new_count)`: whether the file can take the new bytes. When it can't, the old ones are still there.
+- `_is_cut_to(handle, new_count)`: whether the file now ends after the new bytes.
+- `_exists_on_the_disk()`: whether there is something at the path that is no folder.
+- `_removed_on_the_disk()`: removes the file; `false` when it can't.
+- `_handle_to_lock()`: opens the file, or makes it, to lock it; `null` when it can't.
+- `_locks_at_once(handle)`: whether the file could be locked without waiting; `false` when somebody else holds it. It closes the handle, so the lock is gone again.
+- `_rename_to(new_path)`: moves the file, in one step on one disk; `false` when it can't. To another disk Windows copies it, and Linux answers `false`.
+- `_open_handle(mode)`: the open file for `rb`, `wb` or `ab`, never 0; 0 when it can't be opened. `wb` keeps the old bytes, `ab` writes at the end.
+- `_close_handle(handle)`: closes it, and always answers 0.
+- `_seek(handle, offset, origin)`: moves the place from the start (0), from here (1) or from the end (2); 0, or something else for an error.
+- `_tell(handle)`: the place in the file; less than 0 for an error.
+- `_write_from(room, bytes, handle)`: how many bytes were written. Fewer than asked is an error.
+- `_write_text(text, handle)`: the same for a text.
+- `_modified_nanoseconds_since_1970()`: when the file last changed; `null` when it can't be read.
+
+### FileSystemWatcher
+
+- `drop()`: ends every watch.
+- `_separates_folders_at(path, at)`: whether a separator of folders stands there: `/`, and on Windows `\\` too.
+- `_watch_named(folder, path, name)`: watches one file of a folder; `false` when it can't.
+- `_watch_folder(path)`: watches a folder and everything below; `false` when it can't.
+- `_collect()`: puts what the system has told so far into the list of changes. It never waits.
+- `_wait_for_event(waiting_at_most)`: waits until something changes, at most that long. It runs nothing of the program meanwhile.
+
+### HotReload
+
+- `_write_a_slot(slot, value)`: writes 8 bytes at an address of the program.
+- `_placed_runnable(bytes, address, size)`: puts new code at its place and makes it runnable; an empty text, or what went wrong.
+- `_address_of_an_import(library, name)`: where a system function is; 0 when there is none. Always 0 on Linux, whose programs carry what they call.
+- `_missing_import_told(library, name)`: the sentence for such a missing function.
+- `_settle_the_new_code(address, size)`: makes the processor read the new code. Nothing to do on Linux.
+- `_room_start()`: the first address to try for new code, near the program.
+- `_reserved_at(wanted, size)`: the address it reserved; anything else than `wanted` means that the place is taken.
+- `_pause(milliseconds)`: rests, and does nothing else. It is no check point ([why](hot_reload.md#one-reload-waits-at-a-time)).
+
+### IpAddress
+
+- `_ipv4_family()`: the system's number for IPv4.
+- `_ipv6_family()`: the system's number for IPv6.
+
+### LockedFile
+
+- `LockedFile(handle)`: locks the file, waiting as long as somebody else holds it; `_held` says whether it worked.
+- `_unlock_natively()`: unlocks the file and closes it.
+
+### Process
+
+- `run_attached()`: runs the program with this one's input and output, and answers its exit code; `null` when it doesn't start.
+- `start()`: starts it without waiting, with no input and no output; `false` when it doesn't start.
+- `_needs_quotes_for(character)`: whether the shell would read the character as something else.
+- `_parent_environment()`: this program's environment, one `NAME=value` each.
+- `_spelled_name(name)`: the name as the system compares it: Windows doesn't tell capital letters apart.
+- `_milliseconds_now()`: a count that never goes back.
+- `_run_child()`: runs the program, gives it the input and keeps its output; the exit code, or `null` when it doesn't start.
+- `_quoted_argument(argument)`: the argument as the shell must read it, so that nothing in it is run.
+- `_console_text(bytes)`: a program's output as text; `null` when it is none. Windows also reads the console's code page.
+
+### Program
+
+- `exit(code)`: ends the program, and never answers.
+- `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
+- `working_directory()`: the folder the program runs in; `null` when it is gone.
+- `executable_path()`: the program's own file; `null` when the system can't say.
+- `environment(name)`: the variable; `null` when there is none.
+- `command_line()`: the line that started the program.
+
+### ReadEvaluatePrintLoop
+
+- `leave_the_program_no_input()`: gives the program an empty input, since the prompt reads the real one.
+- `_start_reading()`: takes the input for the prompt.
+- `_input_waits()`: whether a line, or the end of the input, can be read now. It never waits.
+- `_read_some()`: adds what is there to `held`, or notes that the input ended.
+
+### String
+
+- `resolve_ip_addresses()`: the addresses of a name, IPv4 or IPv6; an empty list when nobody knows it.
+
+### Tcp.Connection
+
+- `_switch_blocking(enabled)`: whether reading and writing wait.
+- `_start_sockets()`: makes the system's network ready. Nothing to do on Linux.
+- `_open_handle(family, as_ipv6)`: a new socket; less than 0 when there is none.
+- `_connect_address(address, length)`: whether the other side answered.
+- `_receive_into(room, bytes)`: waits for bytes and answers how many came; 0 when the other side closed, less than 0 for an error or when the time is up.
+- `_send_from(room, bytes)`: how many bytes went out; less than 0 for an error.
+- `_receive_now(room, bytes)`: the same without waiting: less than 0 when nothing is there yet, 0 when it closed or broke.
+- `_limit_waits(milliseconds)`: how long reading and writing may wait; 0 means without end.
+- `_close_handle()`: closes the socket.
+
+### Tcp.Server
+
+- `_switch_own_blocking(enabled)`: whether accepting waits.
+- `_start_sockets()`: makes the system's network ready. Nothing to do on Linux.
+- `_open_handle(family, as_ipv6)`: a new socket; less than 0 when there is none.
+- `_bind_address(address, length)`: takes the address; `false` when another program has it.
+- `_listen_for_clients()`: whether clients may come from now on.
+- `_reads_its_address(address, length_slot)`: writes the address it got, which says the port when 0 was asked; `false` for an error.
+- `_accept_handle()`: waits for a client and answers its socket; less than 0 for an error.
+- `_accept_handle_now()`: the same without waiting; less than 0 when nobody is there.
+- `_close_handle()`: closes the socket.
+- `_first_readable(handles, patience)`: the index of the first socket that has something to read; -1 when the time is up, -2 when the wait itself failed.
+
+### TimeZones
+
+- `find(identifier)`: the time zone of a name such as `Europe/Berlin`; `null` when the system doesn't know it.
+- `system()`: the computer's own time zone; `null` when it isn't set.
+
+### Tls.Certificate
+
+- `_make_self_signed(host_name)`: makes a certificate and its key; `false` when the system can't.
+- `_take_private_key()`: reads the key that came with the certificate; `false` when it doesn't fit.
+- `_holds_a_private_key()`: whether it can serve.
+- `_let_go()`: gives everything back to the system.
+
+### Tls.Connection
+
+- `_start_client(host_name, trusted)`: makes the connection safe and checks who answers; an empty text, or why it is refused.
+- `_start_server(certificate)`: the same for the side that was called; `false` when it fails.
+- `_receive_plain()`: the next bytes, waiting for them; `null` when the other side ended or broke.
+- `_send_plain(bytes)`: whether everything went out.
+- `_end_session(notify)`: ends it, and tells the other side when `notify` says so.
+
+### Udp.Server
+
+- `_start_sockets()`: makes the system's network ready. Nothing to do on Linux.
+- `_open_handle(family, as_ipv6)`: a new socket; less than 0 when there is none.
+- `_bind(address, length)`: takes the address; `false` when another program has it.
+- `_send(address, length, room, count)`: how many bytes went out; less than 0 for an error.
+- `_receive_from(room, count, sender)`: waits for a message, writes who sent it, and answers its length; less than 0 for an error.
+- `_close_handle()`: closes the socket.
+- `_local_port()`: the port it got; `null` for an error.
+
+### Window
+
+- `Window(title, width, height)`: opens a window. When there can be none, Linux leaves `is_open` at `false` and Windows crashes.
+- `get_width()`: the width inside the frame; 0 when it is closed.
+- `get_height()`: the height inside the frame; 0 when it is closed.
+- `get_scale()`: how many pixels make one unit; 0 when it is closed.
+- `show()`: puts it on the screen.
+- `minimize()`: puts it away.
+- `resize(width, height)`: asks for another size. The system may choose one.
+- `events()`: what happened since the last time, without waiting.
+- `wait_for_events()`: the same, waiting until something happens.
+- `_retitle_natively(title)`: writes the title.
+- `_lock_the_pointer_natively()`: keeps the pointer in the window.
+- `_unlock_the_pointer_natively()`: lets it go.
+- `_close_natively()`: closes the window.

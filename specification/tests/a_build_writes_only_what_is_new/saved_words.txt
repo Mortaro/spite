@@ -1,0 +1,52 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var sentence = Sentence()
+
+var _before = Marks()
+var _most_waits = 1200
+var _most_bytes: Long = 150000
+
+func SavedWords() {
+    var words = sentence.words
+    console.print(words)
+}
+
+func wait_for_the_kept_build(): String {
+    var pause = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file_named("saved_words.build_seal").exists() and waited < _most_waits {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    return "the build is kept"
+}
+
+func save(): String {
+    _before = Marks()
+    _before.take("{build.program}/.spite/build")
+    var path: Path? = "{build.program}/sentence.spite"
+    crash path
+    var file = File(path)
+    crash file.write_string("func get_words(): String \{\n    return \"the sentence is longer now\"\n}\n")
+    return "saved"
+}
+
+func told_bytes(): String {
+    var after = Marks()
+    after.take("{build.program}/.spite/build")
+    var written = after.changed_since(_before)
+    var bytes = after.bytes_of(written)
+    if written.count > 0 and bytes <= _most_bytes {
+        return "a save: under {_most_bytes} bytes"
+    }
+    var named = written.join(", ")
+    return "a save: {bytes} bytes, more than {_most_bytes}: {named}"
+}
+
+func file_named(name: String): File {
+    var path: Path? = "{build.program}/.spite/build/{name}"
+    crash path
+    return File(path)
+}

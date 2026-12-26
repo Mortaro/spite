@@ -499,6 +499,8 @@ func split(separator: String): List<String> {
     return pieces
 }
 
+func resolve_ip_addresses(): List<IpAddress>
+
 func _as_text(): String {
     return this
 }
@@ -552,14 +554,23 @@ func index_of(text: String): Integer? {
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/text.md
 func last_index_of(text: String): Integer? {
-    var found = _found_at(text, 0)
-    fallback found >= 0
-    var last = found
-    while found >= 0 and found < _length {
-        last = found
-        found = _found_at(text, found + 1)
+    if text.is_empty {
+        return _last_place()
     }
-    return last
+    var lead = text._byte_at(0)
+    var index = _length - text._length
+    while index >= 0 {
+        if _byte_at(index) == lead and _matches_at(index, text) {
+            return index
+        }
+        index = index - 1
+    }
+    return null
+}
+
+func _last_place(): Integer {
+    fallback not is_empty
+    return _length - 1
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/text.md

@@ -7,7 +7,9 @@ var compiler: String
 
 var _pause_milliseconds = 50
 var _most_pauses = 2400
-var _pauses_until_it_asks = 10
+var _look_milliseconds = 5
+var _most_looks = 6000
+var _mark_of_the_wait = "talking.running_"
 
 # ../../../compiler/documentation/hot_reload.md#one-reload-waits-at-a-time
 func HotReloadALineWaitsForTheSaveThatAsks() {
@@ -21,15 +23,14 @@ func HotReloadALineWaitsForTheSaveThatAsks() {
     copy_a_text("talking.txt", "talking.spite")
     copy_a_text("first_piece.txt", "piece.spite")
     remove_a_file("enough")
-    remove_a_file(".spite/build/talking.repl_port")
+    remove_a_file("./.spite/build/talking.repl_port")
     var library = "--standard-library-path={here}/../standard_library"
     var by_hand = "\"{child}/.spite/build/talking\""
     start_in_the_folder("{compiler} --build --hot-reload {library} >built.txt 2>&1 && {by_hand} >out.txt 2>&1")
     wait_for_the_word("out.txt", "it says first")
-    wait_for_the_file(".spite/build/talking.repl_port")
+    wait_for_the_file("./.spite/build/talking.repl_port")
     copy_a_text("second_piece.txt", "piece.spite")
-    var until_it_asks = Duration(_pause_milliseconds * _pauses_until_it_asks, 'milliseconds')
-    program.sleep(until_it_asks)
+    wait_until_it_asks()
     start_in_the_folder("{compiler} --connect --command=piece.name >answer.txt 2>&1")
     tell_the_answer("answer.txt")
     write_a_text("enough", "enough")
@@ -62,6 +63,30 @@ func wait_for_the_file(name: String) {
         waited = waited + 1
     }
     crash is_there(name)
+}
+
+func wait_until_it_asks() {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var waited = 0
+    while not is_asking() and waited < _most_looks {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    crash is_asking()
+}
+
+func is_asking(): Boolean {
+    var build_path = path_of("./.spite/build")
+    var build_folder = Directory(build_path)
+    var entries = build_folder.entries()
+    fallback entries.class == List<Directory.Entry>
+    return entries.any(is_the_mark)
+}
+
+func is_the_mark(entry: Directory.Entry): Boolean {
+    fallback entry.class == File
+    var written: String = entry.path
+    return written.contains(_mark_of_the_wait)
 }
 
 func wait_for_the_word(name: String, words: String) {

@@ -27,7 +27,6 @@ var empty_room = -1
 var call_table = -1
 var volume_table = -1
 var preloaded_paths = List<String>()
-var preloaded_disk_paths = List<String>()
 var counts_memory = false
 var fills_fresh_memory = false
 var checks_the_singleton_counts = false
@@ -65,6 +64,8 @@ var state_names = Dictionary<Integer, String>()
 var lowered_functions = List<LowFunction>()
 var left_out_functions = List<LowFunction>()
 var folded_into = Dictionary<String, String>()
+var studied_calls: StudiedCalls? = null
+var written_by_calls: WrittenByCalls? = null
 var settled_keys = List<String>()
 var machine_keys = List<String>()
 var scheduler_state = -1
@@ -114,6 +115,9 @@ var cycle_value_holders = Dictionary<String, Boolean>()
 var cycle_record = -1
 var cycle_table = -1
 var buffer_inside_flag = -1
+var buffer_roomless_flag = -1
+var roomless_buffer_size = -1
+var room_inside_a_buffer = 0
 var text_class_id = -1
 var text_flag = -1
 var text_buffer_slot = -1
@@ -122,6 +126,7 @@ var handed_calls = Dictionary<String, Integer>()
 var selected_keys = List<String>()
 var selects_every_function = true
 var lowered_digests = Dictionary<String, String>()
+var call_forms = Dictionary<String, String>()
 var running_keys = Dictionary<String, Boolean>()
 var tags_classes = false
 var header: ObjectHeader = PlainHeader()
@@ -253,4 +258,11 @@ func name_state(label: Integer, name: String) {
     if settings.names_its_state {
         state_names[label] = name
     }
+}
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func call_form_of(key: String): String {
+    var form = call_forms[key]
+    fallback form.class == String
+    return form
 }

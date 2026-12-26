@@ -147,11 +147,61 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
+A name whose type converts its value is unused in the same way. When the conversion does more than work out its answer, the error says what it does, so that you
+don't take out something you need:
+
+```gdscript title=converted_not_read/gate.spite
+var console = Console()
+
+func Gate(from: String): Gate? {
+    console.print("opening", from)
+    return Gate()
+}
+```
+```gdscript title=converted_not_read/converted_not_read.spite entry error
+var console = Console()
+
+func ConvertedNotRead() {
+    var north: Gate? = "north"
+    console.print("ready")
+}
+```
+```diagnostic
+'north' is never read, but making it runs 'Gate(from: String)', and it calls the system: remove it, or do that in a function and call it
+```
+
 An unused singleton is an error too, though making it may do something, such as adding wrappers. Remove the line if you don't need that, or read something of
 the singleton if you do.
 
 **Attributes** follow the same rule. Something reads an attribute when it takes its value: by its name, through a walk over
-`attributes`, or because the object is turned into text or JSON. Asking only for the name or the class of an attribute doesn't read it:
+`attributes`, or because the object is turned into text, bytes or JSON. A program that makes the object from bytes reads all of them too, since they are the format of the bytes.
+
+Listing an attribute doesn't read it. When a walk asks only for names or classes, and nothing reads the value either, that is an error. The line stays in the file,
+because the program prints something else without it:
+
+```gdscript title=only_listed/monster.spite
+var health = 10
+```
+```gdscript title=only_listed/only_listed.spite entry error
+var console = Console()
+
+func OnlyListed() {
+    Monster.attributes.each(show)
+}
+
+func show(attribute: AttributeDeclaration) {
+    console.print(attribute.name)
+}
+```
+```diagnostic
+error: nothing reads the value of the attribute 'health', which 'show' in only_listed.spite only lists: read its value, or remove it
+```
+
+The same holds for `Monster.attributes.keys()`, for `Monster.attributes.count` and for a list you keep or filter. For names alone, write an `enum`. An attribute that a walk
+leaves out isn't listed by it: one whose class the walk's function doesn't take (`Attribute<Integer>`), or one that a `fallback` or an `if` on its name or class skips.
+When nothing else reads it, it is removed.
+
+A line that only binds a singleton [is in no such list](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute). It is an error when nothing reads it:
 
 ```gdscript title=unused_marker/world.spite
 singleton
@@ -287,7 +337,7 @@ These are fine:
 - The function's name says something new: `is_atomic` for `atomic_singletons.contains(key)`.
 - The attribute it passes on works something out itself: `get_shouted_name` for `name.upper_case`.
 - The call passes on something else than it got: `rack.scale(size, 2)`.
-- The language calls the function: `drop`, `equals`, `less_than`, `greater_than`, `get_is_empty`.
+- The language knows the function by its name: `drop`, `copy`, `deep_copy`, `get_is_empty` and the operators, such as `equals`, `less_than` and `sum`.
 
 ## A function body holds no empty lines
 

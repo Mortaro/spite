@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../../compiler/documentation/architecture.md#each-file-is-read-once
+func HotReloadAClassBecomesASingleton() {
+    var outside = "{build.program}/shared_class"
+    var child = "{outside}/shared"
+    make_a_folder(outside)
+    make_a_folder(child)
+    remove_a_file("{child}/.spite/build/shared.compile_server.log")
+    remove_a_file("{child}/.spite/build/shared.compile_server")
+    copy_a_text("shared.txt", "{child}/shared.spite")
+    copy_a_text("tally.txt", "{child}/tally.spite")
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("shared:")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

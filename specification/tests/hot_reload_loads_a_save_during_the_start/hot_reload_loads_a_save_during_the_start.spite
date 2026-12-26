@@ -5,6 +5,7 @@ var clock = Clock()
 var saver = Saver()
 
 var _most_seconds = 120
+var _most_tries = 600
 
 # ../../../compiler/documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
 func HotReloadLoadsASaveDuringTheStart() {
@@ -65,11 +66,18 @@ func make_a_folder(path: String) {
     crash folder.exists() or folder.create()
 }
 
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func remove_a_folder(path: String) {
     var folder_path: Path? = path
     crash folder_path
     var folder = Directory(folder_path)
-    crash not folder.exists() or folder.remove_all()
+    var pause = Duration(100, 'milliseconds')
+    var tries = 0
+    while folder.exists() and not folder.remove_all() and tries < _most_tries {
+        program.sleep(pause)
+        tries = tries + 1
+    }
+    crash not folder.exists()
 }
 
 func start_a_saver(child: String, moment: String, number: String) {

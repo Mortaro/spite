@@ -1,0 +1,25 @@
+singleton
+
+var crossings = 0
+
+func Watcher() {
+    Class.instances.each(bind)
+    var lister = Lister<Seat>()
+    var seat = Seat()
+    lister.fill(seat)
+    crash lister.inside
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "take"
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
+    call.call()
+}

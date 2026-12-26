@@ -1,0 +1,36 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+func ATestForOneSystemRunsThereAndIsSkippedOnTheOther() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, ["--test"])
+    running.working_directory = "{build.program}/programs/systems"
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var own = build.target_operating_system
+    var other = "windows"
+    if own == "windows" {
+        other = "linux"
+    }
+    var own_ran = printed.contains("pass Systems.Tests.SystemTests.test_only_on_{own}\n")
+    console.print("its own ran:", own_ran)
+    var other_was_skipped = printed.contains("skip Systems.Tests.SystemTests.test_only_on_{other} (")
+    console.print("the other was skipped:", other_was_skipped)
+    var is_counted = printed.contains("2 tests, 1 passed, 0 failed, 1 skipped")
+    console.print(is_counted, "ended with", code)
+    show_the_line_of("linux")
+    show_the_line_of("windows")
+}
+
+func show_the_line_of(system: String) {
+    var path: Path? = "{build.program}/programs/systems/tests/system_tests.spite"
+    crash path
+    var written = File(path).read_as_string()
+    crash written.class == String
+    var is_there = written.contains("fallback build.target_operating_system == \"{system}\"")
+    console.print("the line of", system, "stays:", is_there)
+}

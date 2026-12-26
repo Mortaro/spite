@@ -48,6 +48,7 @@ The first run takes the two tests named. The second takes them all, the programs
 | `--time-limit=60` | gives each test 60 seconds to compile and run instead of 300. A test that takes longer is stopped and fails |
 | `--documentation=<folder>` | runs only the programs in the pages of that folder |
 | `--linux` | builds for Linux ([below](#the-suite-on-linux)) |
+| `--network` | also runs the tests that listen on the whole network ([below](#a-test-on-the-whole-network-says-so)) |
 | `--both` | compares development and release builds ([below](#the-same-answers-in-both-builds)) |
 | `--without-hot-reload` | compares release builds with development builds that can't reload ([below](#a-development-build-without-hot-reload)) |
 
@@ -77,6 +78,7 @@ These files may stand in a test's folder:
 | `arguments.txt` | what it is started with |
 | `flags.txt` | flags for the compiler |
 | `runs_on.txt` | `windows` or `linux`, for a test of one system only |
+| `listens_on_the_network.txt` | [why it must listen on every address](#a-test-on-the-whole-network-says-so) |
 | `runs_alone.txt` | empty. [It runs after all others, one at a time](#a-test-that-compares-times-runs-alone) |
 | `expected_output_on_linux.txt` | what it prints on Linux, where that differs |
 | `same_bytes_in_another_folder.txt` | empty. It asks that a build in another folder gives the same bytes |
@@ -135,11 +137,15 @@ A test that runs the compiler asks for it by the variable the runner sets:
 It makes and removes files with `Directory` and `File`, never with a command of one system, so it runs on Windows and on
 Linux alike.
 
-### A test on Windows listens only on loopback
+### A test on the whole network says so
 
-Listen on `127.0.0.1` or `::1`. Windows asks the person at the computer for permission when a new program listens on every
-address, and every run builds a new program. A test that needs every address runs on Linux only, like
-`tests/a_linux_server_listens_on_both_ip_versions`.
+Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, and every run builds
+new programs.
+
+A test that is about `listen_everywhere` or `open_everywhere` says why in its `listens_on_the_network.txt`, like
+`tests/a_linux_server_listens_on_both_ip_versions`. A program in the documentation has the word `network` beside `entry`. Without the mark such a test
+fails. With it, the runner names the test as `NOT RUN` and counts it at the end, also when `--tests` asks for it or two builds are compared. `--network`
+runs it. On Linux nobody is asked, so it runs there every time.
 
 ### A test's port is outside 47400 to 47799
 
@@ -160,6 +166,11 @@ program, there are two tests, one for each. A `conformance/` test is left out on
 A test is built with `--release`, as a program is shipped. A test of the development build asks for it in its `flags.txt` with
 `--development`, `--hot-reload`, `--repl` or `--repl-port`. The line such a program prints about the port it listens on is
 not compared, also when it stands behind a prompt.
+
+### A test that names its executable
+
+`spite --test` calls its executable `<name>_test`. A test of it writes `--executable-path=.spite/build/<name>` into its `flags.txt`, so that
+the runner finds it. On Windows the runner adds the ending `.exe`.
 
 ### A rule is checked in every function
 
@@ -227,7 +238,9 @@ counts it.
 A test that measures how long its own work takes, or compares two such times, has an empty `runs_alone.txt` in its
 folder. The runner starts these after all other tests have ended, one at a time whatever `--jobs` says, so no other test
 takes their processor. A failure of one of them counts when nothing else runs on the machine: a compiler building beside
-the suite makes it say nothing. The file is only for tests that compare times. A test that is slow, or that only gives up
+the suite makes it say nothing. A test that takes about a gigabyte has the file too (`a_buffer_grows_past_one_gibibyte`,
+and `a_compile_that_runs_out_of_memory_says_so_once`, which builds the whole compiler: a compile looks at its memory every
+half second, and no smaller program is sure to be at its proofs just then). A test that is slow, or that only gives up
 after a time limit, runs with the others. `runner/run_on_linux.sh` runs `SPITE_JOBS` tests at once (four when it is
 not set) and these after them, one at a time; what it prints keeps the order of the tests, with a count every 50.
 
@@ -285,7 +298,7 @@ doesn't work. A block takes part when it has a title:
   blocks after it with the same program name are its other files. A block without a title is only shown.
 - A block titled `spite/<file>` belongs to the `spite` folder beside the next program on the page.
 - An `output` block right after the program's last file is what it prints. A `diagnostic` block there is what the compiler says.
-- On the `entry` block, `error` means the program must be refused, `build=key:value` gives the compiler `--key=value`,
+- On the `entry` block, `error` means the program must be refused, `network` that it [listens on every address](#a-test-on-the-whole-network-says-so), `build=key:value` gives the compiler `--key=value`,
   and `vars=key:value` sets a variable for it.
 
 Such a program is `docs/<program>` in `--tests` and in the failures. It is written to `.spite/docs/<program>/` and built

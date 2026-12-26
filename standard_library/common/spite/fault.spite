@@ -6,6 +6,9 @@ var _integer_division_by_zero: Long = 3221225620
 var _low_half: Long = 4294967295
 var _first_leading_byte = 192
 var _code_start: Long = 4096
+var _build_at: Long = 464
+var _build_size = 16
+var _build_heading_size = 8
 var _reporting_at = 8
 var _scratch_at = 16
 var _map_at = 24
@@ -55,6 +58,8 @@ func report(code: Long, address: Long, detail: Long, accessed: Long, frame: Long
     write_the_line()
     if site == 0 {
         named_frames(address, frame)
+    } else {
+        callers_of_the_foreign_call(frame)
     }
     _write_long(room + _reporting_at, 0)
 }
@@ -475,6 +480,16 @@ func named_frames(address: Long, frame: Long) {
     append_the_function(address)
     append("\n")
     write_the_line()
+    named_callers(frame)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
+func callers_of_the_foreign_call(frame: Long) {
+    fallback opened_the_map()
+    named_callers(frame)
+}
+
+func named_callers(frame: Long) {
     var at = frame
     var walking = at > 0
     var steps = 0
@@ -489,7 +504,7 @@ func named_frames(address: Long, frame: Long) {
             last = returned
             caller = function_of(returned)
         }
-        walking = caller != 0
+        walking = caller != 0 and not runs_a_line(caller)
         if walking and not is_left_out(caller) {
             var calls = calls_written(caller)
             if is_the_same_function(caller, named) {
@@ -507,6 +522,18 @@ func named_frames(address: Long, frame: Long) {
         steps = steps + 1
     }
     write_a_caller(named_at, repeated)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
+func runs_a_line(function: Long): Boolean {
+    var name = shown_name(function)
+    var wanted = "Spite.ReadEvaluatePrintLoop._run_the_line_now"
+    var count = wanted.length
+    var index = 0
+    while index < count and _read_byte(name + index) == wanted.byte_at(index) {
+        index = index + 1
+    }
+    return index == count
 }
 
 func write_a_caller(address: Long, repeated: Integer) {
@@ -583,7 +610,26 @@ func opened_the_map(): Boolean {
     var size = _read_long(size_at)
     _write_long(room + _map_at, map)
     _write_long(room + _map_end_at, map + size)
-    return size > 0
+    if not is_of_this_build(map, map + size) {
+        append("spite.map\tthe .functions file beside this program is from another build, so no function is named\n")
+        write_the_line()
+        return false
+    }
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/cache.md#an-executable-says-its-own-source
+func is_of_this_build(map: Long, end: Long): Boolean {
+    var digits = row_after(map, end) + _build_heading_size
+    fallback digits + _build_size * 2 <= end
+    var held = _image_start() + _build_at
+    var index = 0
+    while index < _build_size {
+        var digit = digits + index * 2
+        fallback hexadecimal_at(digit, digit + 2) == _read_byte(held + index)
+        index = index + 1
+    }
+    return true
 }
 
 func ends_with_exe(path: Long, length: Long): Boolean {

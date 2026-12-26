@@ -1,0 +1,96 @@
+union Mixed {
+    Integer
+    String
+}
+
+union Held {
+    Crate
+    String
+}
+
+union Things {
+    Crate
+    Shelf
+}
+
+var console = Console()
+
+func AConditionOnAUnionAsksTheMemberItHolds() {
+    var values = List<Mixed>()
+    values.append(0)
+    values.append("")
+    values.append(4)
+    values.append("ink")
+    values.each(show)
+    values.each(counted)
+    var kept = List<Mixed>()
+    kept.append(4)
+    kept.append("ink")
+    kept.each(crashed)
+    var crate = Crate()
+    var helds = List<Held>()
+    helds.append(crate)
+    helds.append("")
+    helds.each(held)
+    var shelf = Shelf()
+    var things = List<Things?>()
+    things.append(shelf)
+    things.append(crate)
+    things.append(null)
+    things.each(thing)
+    var nothing = List<Mixed?>()
+    nothing.append(null)
+    nothing.each(missing)
+    console.print("sizes", crate.size + shelf.size)
+}
+
+func show(value: Mixed?) {
+    if value {
+        console.print("if: true")
+    } else {
+        console.print("if: false")
+    }
+    if value and value.class == Integer {
+        console.print("and: a number that isn't 0")
+    }
+    if not value or value.class == String {
+        console.print("or: false or a text")
+    }
+}
+
+func counted(value: Mixed) {
+    var rounds = 0
+    var left = value
+    while left and rounds < 2 {
+        rounds = rounds + 1
+        left = 0
+    }
+    console.print("while: rounds", rounds)
+    fallback value
+    console.print("fallback: past")
+}
+
+func crashed(value: Mixed) {
+    crash value
+    console.print("crash: past")
+}
+
+func held(value: Held) {
+    if value {
+        console.print("held: true")
+    } else {
+        console.print("held: false")
+    }
+}
+
+func thing(value: Things?) {
+    if value {
+        console.print("things: true")
+    }
+}
+
+func missing(value: Mixed?) {
+    if not value {
+        console.print("missing: null counts as false")
+    }
+}

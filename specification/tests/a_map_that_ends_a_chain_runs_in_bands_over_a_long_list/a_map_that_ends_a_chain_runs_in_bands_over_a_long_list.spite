@@ -1,0 +1,179 @@
+var console = Console()
+var program = Program()
+
+var book = Dictionary<Integer, Part>()
+
+var _prime = 1009
+var _rounds = 500
+var _few_rounds = 40
+var _long = 5000
+
+# ../../../compiler/documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+func AMapThatEndsAChainRunsInBandsOverALongList() {
+    show_the_answers(3)
+    show_the_answers(_long)
+    show_how_each_is_built()
+}
+
+func show_the_answers(count: Integer) {
+    var numbers = List<Integer>()
+    var parts = List<Part>()
+    book = Dictionary<Integer, Part>()
+    var index = 0
+    while index < count {
+        var number = index % 100
+        numbers.append(number)
+        var part = Part(number)
+        parts.append(part)
+        book[index] = part
+        index = index + 1
+    }
+    console.print("numbers:", count)
+    heavy(numbers)
+    rather_light(numbers)
+    as_light_as_an_append(numbers)
+    unknown(numbers)
+    of_three_steps(parts)
+    of_a_dictionary()
+    with_an_index(numbers)
+}
+
+func show(name: String, answers: List<Integer>) {
+    var total = 0
+    var index = 0
+    while index < answers.count {
+        total = (total * 7 + answers[index]) % _prime
+        index = index + 1
+    }
+    console.print(name, answers.count, total)
+}
+
+func heavy(numbers: List<Integer>) {
+    var answers = numbers.filter(is_wanted).map(mixed)
+    show("heavy", answers)
+}
+
+func rather_light(numbers: List<Integer>) {
+    var answers = numbers.filter(is_wanted).map(mixed_a_little)
+    show("rather light", answers)
+}
+
+func as_light_as_an_append(numbers: List<Integer>) {
+    var answers = numbers.filter(is_wanted).map(tripled)
+    show("as light as an append", answers)
+}
+
+func unknown(numbers: List<Integer>) {
+    var answers = numbers.filter(is_wanted).map(mixed_as_often_as_it_says)
+    show("unknown", answers)
+}
+
+func of_three_steps(parts: List<Part>) {
+    var answers = parts.filter_is_used().map_weights().map(mixed)
+    show("of three steps", answers)
+}
+
+func of_a_dictionary() {
+    var answers = book.values().map(weighed)
+    show("of a dictionary", answers)
+}
+
+func with_an_index(numbers: List<Integer>) {
+    var answers = numbers.filter(is_wanted).map_with_index(mixed_with)
+    show("with an index", answers)
+}
+
+func is_wanted(number: Integer): Boolean {
+    return number % 10 != 7
+}
+
+func mixed(number: Integer): Integer {
+    var total = number
+    var round = 0
+    while round < _rounds {
+        total = (total * 31 + round) % _prime
+        round = round + 1
+    }
+    return total
+}
+
+func mixed_with(number: Integer, index: Integer): Integer {
+    return mixed(number) + index % 10
+}
+
+func mixed_a_little(number: Integer): Integer {
+    var total = number
+    var round = 0
+    while round < _few_rounds {
+        total = (total * 31 + round) % _prime
+        round = round + 1
+    }
+    return total
+}
+
+func mixed_as_often_as_it_says(number: Integer): Integer {
+    var total = number
+    var round = 0
+    while round < number * 50 {
+        total = (total * 31 + mixed_a_little(round)) % _prime
+        round = round + 1
+    }
+    return total
+}
+
+func tripled(number: Integer): Integer {
+    return number * 3
+}
+
+func weighed(part: Part): Integer {
+    return mixed(part.weight)
+}
+
+# ../../../compiler/documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+func show_how_each_is_built() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var names = [
+        "heavy"
+        "rather_light"
+        "as_light_as_an_append"
+        "unknown"
+        "of_three_steps"
+        "of_a_dictionary"
+        "with_an_index"
+    ]
+    var functions = text.split("\nfunction AMapThatEndsAChainRunsInBandsOverALongList.")
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var place = 0
+        while place < functions.count {
+            var function = functions[place]
+            if function.starts_with("{name}(") {
+                var form = form_of(function)
+                console.print("{name}:", form)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+}
+
+func form_of(text: String): String {
+    var function = text.split("\nfunction ").first
+    crash function.class == String
+    var is_one_loop = function.contains("._fused_")
+    var has_bands = function.contains("$band")
+    if is_one_loop and has_bands {
+        return "one loop, or in bands by length"
+    }
+    if is_one_loop {
+        return "one loop"
+    }
+    return "not merged"
+}
