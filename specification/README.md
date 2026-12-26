@@ -186,7 +186,9 @@ must correct nothing and refuse nothing new, so a fix never writes code that the
 ### Every block is a program or says what it is
 
 A Spite block of a page with a `title=` is compiled. A block without one says after its language what it is: `piece` (not
-a whole program) or `error` (it shows something wrong). Neither shows on GitHub. The blocks that still say nothing are
+a whole program) or `error` (it shows something wrong). Neither shows on GitHub. A `piece` is checked, not run: its
+statements are put in a constructor, and a `fixed:` line or any error fails it, except the few that say only that the rest
+of the program is missing (`runner/pieces.spite` lists them), so a piece does not prove that the names it uses exist. The blocks that still say nothing are
 counted, and `runner/untitled_blocks.txt` holds their number: a run that reads the pages fails when there are more, and
 when there are fewer it says to write the lower number there, so the number only goes down.
 
