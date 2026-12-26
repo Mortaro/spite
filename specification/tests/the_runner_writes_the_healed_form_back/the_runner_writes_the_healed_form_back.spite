@@ -1,0 +1,127 @@
+var console = Console()
+var program = Program()
+
+var _made = ".spite/healing_fixture"
+
+func TheRunnerWritesTheHealedFormBack() {
+    write_the_fixture()
+    build_the_runner()
+    heal()
+    show()
+    heal()
+    show()
+}
+
+func write_the_fixture() {
+    var folder = folder_at(_made)
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+    make_a_folder(".spite")
+    make_a_folder(_made)
+    make_a_folder("{_made}/specification")
+    make_a_folder("{_made}/specification/runner")
+    make_a_folder("{_made}/specification/tests")
+    make_a_folder("{_made}/specification/conformance")
+    make_a_folder("{_made}/documentation")
+    make_a_test("old_form", "OldForm", "3\n")
+    make_a_test("expects_a_fix", "ExpectsAFix", "fixed: by hand\n3\n")
+    make_a_folder("{_made}/specification/conformance/refused")
+    var refused = "func Refused() \{\n    var line = \"abc\"\n    var size = line.length()\n    missing(size)\n\}\n"
+    write("specification/conformance/refused/refused.spite", refused)
+    var errors = "conformance/refused/refused.spite:3: fixed: 'line.length()' calls what String answers as an attribute; wrote 'line.length' (in Refused.Refused)\nconformance/refused/refused.spite:4: error: this class has no function 'missing' (in Refused.Refused)\n"
+    write("specification/conformance/refused/expected_errors.txt", errors)
+    var page = "# Page\n\n- a list:   \n\n  ```gdscript title=heal_page/heal_page.spite entry\n  var console = Console()\n\n  func HealPage() \{\n      var line = \"abc\"\n      var size = line.length()\n      console.print(size)\n  \}\n  ```\n\n```output\n3\n```\n\nlast line without an end"
+    var with_returns = page.replace("\n", "\r\n")
+    write("documentation/page.md", with_returns)
+}
+
+func make_a_test(name: String, constructor: String, expected: String) {
+    make_a_folder("{_made}/specification/tests/{name}")
+    var printed = ""
+    if name == "expects_a_fix" {
+        printed = "    console.print(\"fixed: by hand\")\n"
+    }
+    var source = "var console = Console()\n\nfunc {constructor}() \{\n    var line = \"abc\"\n    var size = line.length()\n{printed}    console.print(size)\n\}\n"
+    var written = source.replace("\n", "\r\n")
+    write("specification/tests/{name}/{name}.spite", written)
+    write("specification/tests/{name}/expected_output.txt", expected)
+    write("specification/tests/{name}/expected_exit_code.txt", "0\n")
+}
+
+func make_a_folder(path: String) {
+    var folder = folder_at(path)
+    if not folder.exists() {
+        crash folder.create()
+    }
+}
+
+func write(inside: String, text: String) {
+    var file = file_at("{_made}/{inside}")
+    crash file.write_string(text)
+}
+
+func compiler(): String {
+    var given = program.environment("SPITE_COMPILER")
+    crash given
+    return given
+}
+
+func build_the_runner() {
+    var working = program.working_directory()
+    crash working
+    var built = "{working}/{_made}/runner.exe"
+    var given = compiler()
+    var building = Process(given, ["--release", "--build", "--executable-path={built}"])
+    building.working_directory = "{working}/runner"
+    var code = building.run()
+    crash code == 0
+}
+
+func heal() {
+    var working = program.working_directory()
+    crash working
+    var names = "tests/old_form,tests/expects_a_fix,conformance/refused,docs/heal_page"
+    var running = Process("{working}/{_made}/runner.exe", ["--heal=true", "--tests={names}", "--jobs=1"])
+    running.working_directory = "{working}/{_made}/specification"
+    var given = compiler()
+    running.environment_variables["SPITE_COMPILER"] = given
+    running.environment_variables["SPITE_LIBRARY"] = "{working}/../standard_library"
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    console.print("exit", code)
+    console.print(printed)
+}
+
+func show() {
+    var paths = [
+        "specification/tests/old_form/old_form.spite"
+        "specification/tests/expects_a_fix/expects_a_fix.spite"
+        "specification/conformance/refused/refused.spite"
+        "documentation/page.md"
+    ]
+    paths.each(show_one)
+}
+
+func show_one(path: String) {
+    var file = file_at("{_made}/{path}")
+    var text = file.read_as_string()
+    crash text.class == String
+    var shown = text.replace("\r", "<cr>")
+    console.print("=== {path}")
+    console.print(shown)
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}

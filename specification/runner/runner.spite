@@ -56,6 +56,12 @@ var _build_flags = ["--development", "--hot-reload", "--release"]
 
 func Runner() {
     load "../spite"
+    if not environment.spite_compiler.is_empty {
+        compiler = environment.spite_compiler
+    }
+    if not environment.spite_library.is_empty {
+        library = environment.spite_library
+    }
     var opened = kernel.load_file("kernel32.dll")
     crash opened
     kernel.declarations["current_process_identifier"] = DynamicLibrary.FunctionDeclaration(
@@ -951,7 +957,6 @@ func without_the_build(written_flags: String): String {
     return kept.join(" ")
 }
 
-# ../README.md#the-same-answers-in-both-builds
 func answer_of_a_start(folder: String, flags: String): String? {
     var directory = folder_at(folder)
     var name = directory.folder_name
@@ -1131,7 +1136,7 @@ func refusal_of_a_build(folder: String, flags: String): String? {
     var output = printed_by(compile)
     var moved = in_the_folder(output, copy, folder)
     var printed = answers.cleaned(moved)
-    var errors = without_formatting(printed)
+    var errors = answers.without_formatting(printed)
     return "exit code {compiled}, printed:\n{errors}"
 }
 
@@ -1331,7 +1336,11 @@ func compiling_in(copy: String, flags: String): String {
     var release_given = release_flag(flags)
     var cache_given = cache_flag(copy, flags)
     var checks_every_function = every_function_checked(copy, flags)
-    return "cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}{release_given}{cache_given}{checks_every_function}"
+    var placed = "{working}\\{windows_compiler}"
+    if compiler.contains(":") {
+        placed = windows_compiler
+    }
+    return "cd /d \"{working}\\{windows_copy}\" && \"{placed}\"{library_given}{release_given}{cache_given}{checks_every_function}"
 }
 
 # ../README.md#a-rule-is-checked-in-every-function
@@ -1377,7 +1386,11 @@ func release_flag(flags: String): String {
 func library_flag(working: String, flags: String): String {
     fallback not flags.contains("--standard-library-path")
     var forward = working.replace("\\", "/")
-    return " \"--standard-library-path={forward}/{library}\""
+    var placed = "{forward}/{library}"
+    if library.contains(":") {
+        placed = library
+    }
+    return " \"--standard-library-path={placed}\""
 }
 
 # ../README.md#a-program-beside-its-spite-folder
@@ -1405,6 +1418,9 @@ func entry_of(folder: String): String {
 # ../README.md#a-test-that-compiles-a-program
 func compiler_under_test(): String {
     var working = absolute_working()
+    if compiler.contains(":") {
+        return compiler
+    }
     return "{working}\\{compiler}"
 }
 
@@ -1437,7 +1453,7 @@ func run_conformance(folder: String) {
     var compile = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
     var compiled = exit_code_of(compile, folder)
     fallback compiled.class == Integer
-    var only_formats = only_formatting(wanted)
+    var only_formats = answers.only_formatting(wanted)
     if compiled == 0 and not only_formats {
         fail(folder, "it compiled, and it must fail")
         return
@@ -1447,7 +1463,7 @@ func run_conformance(folder: String) {
     var errors = answers.cleaned(moved)
     fallback compiled != 0 or tells_no_error(folder, errors)
     if not wanted.starts_with("formatted ") {
-        errors = without_formatting(errors)
+        errors = answers.without_formatting(errors)
     }
     errors = answers.left_errors(errors, wanted)
     if not answers.matches(errors, wanted) {
@@ -1486,14 +1502,14 @@ func fixed_source_checks_clean(folder: String, copy: String, flags: String, firs
     var moved = in_the_folder(output, copy, folder)
     var printed = answers.cleaned(moved)
     var no_closing = ""
-    var formatted_out = without_formatting(printed)
+    var formatted_out = answers.without_formatting(printed)
     var second = answers.left_errors(formatted_out, no_closing)
     var refused_before = mistakes_of(first)
     var lines = second.split("\n")
     var index = 0
     while index < lines.count {
         var line = lines[index]
-        var mistake = without_digits(line)
+        var mistake = answers.without_digits(line)
         var is_new = not line.is_empty and not refused_before.contains(mistake)
         if line.contains(": fixed: ") or is_new {
             fail(folder, "its fixed source, compiled again, was not taken as it is: {second}")
@@ -1512,26 +1528,13 @@ func mistakes_of(printed: String): List<String> {
     var index = 0
     while index < lines.count {
         var line = lines[index]
-        var mistake = without_digits(line)
+        var mistake = answers.without_digits(line)
         if not line.contains(": fixed: ") {
             mistakes.append(mistake)
         }
         index = index + 1
     }
     return mistakes
-}
-
-# ../README.md#a-fixed-program-is-compiled-again
-func without_digits(line: String): String {
-    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
-    var bare = line
-    var index = 0
-    while index < digits.count {
-        var digit = digits[index]
-        bare = bare.replace(digit, "")
-        index = index + 1
-    }
-    return bare
 }
 
 func built_only(folder: String): String {
@@ -1551,7 +1554,7 @@ func check_formatted_once(folder: String, copy: String, flags: String) {
     var output = printed_by(again)
     var moved = in_the_folder(output, copy, folder)
     var told = answers.cleaned(moved)
-    var printed = without_notes(told)
+    var printed = answers.without_notes(told)
     if compiled != 0 or not printed.is_empty {
         fail(folder, "compiling the formatted program again did not pass silently: {printed}")
         return
@@ -1598,45 +1601,6 @@ func exact_text(folder: String, name: String): String {
     var text = text_in(file)
     fallback text.class == String
     return text
-}
-
-func only_formatting(wanted: String): Boolean {
-    var lines = wanted.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        fallback line.starts_with("formatted ") or line.contains(": fixed: ") or line.contains(": note: ")
-        index = index + 1
-    }
-    return true
-}
-
-func without_notes(printed: String): String {
-    var lines = printed.split("\n")
-    var kept = List<String>()
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if not line.contains(": note: ") {
-            kept.append(line)
-        }
-        index = index + 1
-    }
-    return kept.join("\n")
-}
-
-func without_formatting(errors: String): String {
-    var lines = errors.split("\n")
-    var kept = List<String>()
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if not line.starts_with("formatted ") and not line.starts_with("fetched ") {
-            kept.append(line)
-        }
-        index = index + 1
-    }
-    return kept.join("\n")
 }
 
 func copy_of(folder: String): String? {
