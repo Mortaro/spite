@@ -1,68 +1,58 @@
-func at(text: String): File {
-    var path: Path? = text
-    crash path
-    return File(path)
-}
-
-func folder_at(text: String): Directory {
-    var path: Path? = text
-    crash path
-    return Directory(path)
-}
-
-func write(path: String, text: String) {
-    var file = at(path)
+func write(path: Path, text: String) {
+    var file = File(path)
     make_folder_of(path)
     crash file.write_string(text)
 }
 
-func make_folder_of(path: String) {
-    var place: Path? = path
-    crash place
-    var above = place.parent()
+func make_folder_of(path: Path) {
+    var above = path.parent()
     var folder = Directory(above)
     fallback not folder.exists()
-    var written: String = above
-    make_folder_of(written)
+    make_folder_of(above)
     crash folder.create()
 }
 
-func remove_folder(path: String) {
-    var folder = folder_at(path)
+func remove_folder(path: Path) {
+    var folder = Directory(path)
     fallback folder.exists()
     crash folder.remove_all()
 }
 
-func below(path: String): List<String> {
-    var paths = List<String>()
-    var folder = folder_at(path)
+func below(path: Path): List<Path> {
+    var paths = List<Path>()
+    var folder = Directory(path)
     fallback folder.exists()
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
         if entry.class == Directory {
-            var deeper = below("{path}/{entry.folder_name}")
+            var folder_name: Path? = entry.folder_name
+            crash folder_name
+            var inside = path.joined(folder_name)
+            var deeper = below(inside)
             deeper.each(paths.append)
-        }
-        if entry.class == File {
-            paths.append("{path}/{entry.file_name}")
+        } else if entry.class == File {
+            var file_name: Path? = entry.file_name
+            crash file_name
+            var inside = path.joined(file_name)
+            paths.append(inside)
         }
         index = index + 1
     }
     return paths
 }
 
-func remove(path: String) {
-    var file = at(path)
+func remove(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func text_of(path: String): String {
-    var file = at(path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }

@@ -1,13 +1,12 @@
 uses console = Console()
 uses program = Program()
 
-var outer = ".spite/variable_and_file"
-var folder = ".spite/variable_and_file/variable_and_file"
+var outer: Path = ".spite/variable_and_file"
+var folder: Path = ".spite/variable_and_file/variable_and_file"
 
 func BuildSettingVariableAndFileRules() {
     write_the_program()
-    var settings_path: Path? = "{folder}/.env"
-    crash settings_path
+    var settings_path = folder.joined(".env")
     var settings = File(settings_path)
     crash settings.write_string("NOT_A_FIELD=5\nVOLUME=4\n")
     var no_variables = Dictionary<String, String>()
@@ -21,36 +20,31 @@ func BuildSettingVariableAndFileRules() {
 
 func compile_and_run(variables: Dictionary<String, String>) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var release_arguments = ["--release"]
     var running = Process(compiler, release_arguments)
     running.working_directory = folder
     running.environment_variables = variables
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed_text = running.read_output_as_string()
-    crash printed_text.class == String
+    crash printed_text != null
     var printed = printed_text.trimmed
     console.print(printed)
     console.print("exit code", code)
 }
 
 func write_the_program() {
-    var outer_path: Path? = outer
-    crash outer_path
-    var made_outer = Directory(outer_path)
+    var made_outer = Directory(outer)
     if not made_outer.exists() {
         crash made_outer.create()
     }
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
+    var made = Directory(folder)
     if not made.exists() {
         crash made.create()
     }
-    var spite_folder_path: Path? = "{outer}/spite"
-    crash spite_folder_path
+    var spite_folder_path = outer.joined("spite")
     var spite_folder = Directory(spite_folder_path)
     if not spite_folder.exists() {
         crash spite_folder.create()
@@ -64,19 +58,15 @@ func write_the_program() {
     lines.append("    console.print(\"volume\", build.volume)")
     lines.append("}")
     lines.append("")
-    var entry_path: Path? = "{folder}/variable_and_file.spite"
-    crash entry_path
+    var entry_path = folder.joined("variable_and_file.spite")
     var entry = File(entry_path)
     var joined = lines.join("\n")
     crash entry.write_string(joined)
-    var settings_path_text: Path? = "{outer}/spite/build.spite"
-    crash settings_path_text
+    var settings_path_text = outer.joined("spite/build.spite")
     var settings = File(settings_path_text)
     crash settings.write_string("var volume = 1\n")
-    var stale_path: Path? = "{folder}/.env"
-    crash stale_path
+    var stale_path = folder.joined(".env")
     var stale = File(stale_path)
-    if stale.exists() {
-        crash stale.remove()
-    }
+    fallback stale.exists()
+    crash stale.remove()
 }

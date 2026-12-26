@@ -12,14 +12,15 @@ func TwoTestsShareNoFolder() {
     shared.each(show)
 }
 
-func read_every_test(kind: String) {
-    var tests = entries_of(kind)
+func read_every_test(kind: Path) {
+    var folder = Directory(kind)
+    var tests = entries_of(folder)
     tests.each(read_a_test)
 }
 
 func read_a_test(test: Directory.Entry) {
     fallback test.class == Directory
-    var files = entries_of(test.path)
+    var files = entries_of(test)
     var index = 0
     while index < files.count {
         var file = files[index]
@@ -32,17 +33,17 @@ func read_a_test(test: Directory.Entry) {
 
 func read_a_file(file: File, owner: String) {
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     var pieces = text.split("\".spite/")
     var index = 1
     while index < pieces.count {
         var piece = pieces[index]
         var quoted = piece.split("\"")
         var written = quoted[0]
-        crash written.class == String
+        crash written != null
         var parts = written.split("/")
         var place = parts[0]
-        crash place.class == String
+        crash place != null
         note(place, owner)
         index = index + 1
     }
@@ -51,7 +52,7 @@ func read_a_file(file: File, owner: String) {
 func note(place: String, owner: String) {
     fallback not place.is_empty and not place.contains("\{")
     var known = owners[place]
-    if known.class != String {
+    if known == null {
         owners[place] = owner
         return
     }
@@ -59,12 +60,9 @@ func note(place: String, owner: String) {
     shared.append("{place}: {known} and {owner}")
 }
 
-func entries_of(folder: String): List<Directory.Entry> {
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
-    var found = directory.entries()
-    crash found.class == List<Directory.Entry>
+func entries_of(folder: Directory): List<Directory.Entry> {
+    var found = folder.entries()
+    crash found != null
     return found
 }
 

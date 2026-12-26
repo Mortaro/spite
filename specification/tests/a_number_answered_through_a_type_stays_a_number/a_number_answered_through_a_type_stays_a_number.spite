@@ -19,7 +19,7 @@ func first_items(...values: List<Shown?>) {
     var index = 0
     while index < values.count {
         var value = values[index]
-        if value.class == Shown {
+        if value {
             describe(value)
         }
         index = index + 1
@@ -28,7 +28,7 @@ func first_items(...values: List<Shown?>) {
 
 func describe(value: Shown) {
     var listed = as_a(value, Listed)
-    fallback listed.class != Null
+    fallback listed
     var item_at = listed.get_at
     var index = 0
     while index <= listed.count {
@@ -43,15 +43,13 @@ func described_item(item: Shown?): String {
     if item.class == Integer {
         return "the number {item}"
     }
-    if item.class == Shown {
+    if item {
         return item.class.name
     }
     return "nothing"
 }
 
 func as_a(value: Shown, wanted: Type): Shown? {
-    if value.class.satisfies_type(wanted) {
-        return value
-    }
-    return null
+    fallback value.class.satisfies_type(wanted)
+    return value
 }

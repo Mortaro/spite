@@ -8,9 +8,12 @@ var commit = ""
 func APinStaysInItsRepository() {
     reset()
     write_the_repository()
-    commit = head("{root}/repo")
-    make_directory("{root}/outside")
-    write_file("{root}/outside/secret.spite", "var size = 9\n")
+    var repository_path = root.joined("repo")
+    commit = head(repository_path)
+    var outside_path = root.joined("outside")
+    make_directory(outside_path)
+    var secret_path = root.joined("outside/secret.spite")
+    write_file(secret_path, "var size = 9\n")
     var outside = "../../../../../../outside"
     build_with("inside", "load \"../repo@{commit}/kit\"", "Widget")
     build_with("in the middle", "load \"../repo@{commit}/kit/../../{commit}/tools\"", "Wrench")
@@ -33,7 +36,7 @@ func APinStaysInItsRepository() {
 }
 
 func write_the_repository() {
-    var repository = "{root}/repo"
+    var repository = root.joined("repo")
     make_directory(repository)
     var outside = "../../../../../../outside"
     write_class("kit", "widget", "var size = 3\n")
@@ -51,8 +54,9 @@ func write_the_repository() {
 }
 
 func add_a_link(name: String, target: String) {
-    var repository = "{root}/repo"
-    write_file("{root}/target.txt", target)
+    var repository = root.joined("repo")
+    var target_path = root.joined("target.txt")
+    write_file(target_path, target)
     var written = answer_of(repository, ["hash-object", "-w", "../target.txt"])
     git(repository, ["update-index", "--add", "--cacheinfo", "120000,{written},{name}"])
 }
@@ -67,7 +71,8 @@ func write_a_loader(folder: String, name: String, class_name: String, line: Stri
 }
 
 func build_with(what: String, line: String, class_name: String) {
-    make_directory("{root}/app")
+    var app_path = root.joined("app")
+    make_directory(app_path)
     var lines = ["uses console = Console()", "", "func App() \{", "    {line}"]
     if not class_name.is_empty {
         lines.append("    var made = {class_name}()")
@@ -76,7 +81,8 @@ func build_with(what: String, line: String, class_name: String) {
     lines.append("}")
     lines.append("")
     var text = lines.join("\n")
-    write_file("{root}/app/app.spite", text)
+    var other_app_path = root.joined("app/app.spite")
+    write_file(other_app_path, text)
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
     var process = Process(compiler, ["--build"])
@@ -140,7 +146,7 @@ func write_file(path: String, text: String) {
     crash file.write_string(text)
 }
 
-func git(folder: String, arguments: List<String>) {
+func git(folder: Path, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
@@ -148,11 +154,11 @@ func git(folder: String, arguments: List<String>) {
     crash code == 0
 }
 
-func head(folder: String): String {
+func head(folder: Path): String {
     return answer_of(folder, ["rev-parse", "--short=7", "HEAD"])
 }
 
-func answer_of(folder: String, arguments: List<String>): String {
+func answer_of(folder: Path, arguments: List<String>): String {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()

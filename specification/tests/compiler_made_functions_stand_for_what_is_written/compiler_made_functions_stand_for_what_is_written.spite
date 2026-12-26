@@ -56,7 +56,7 @@ func CompilerMadeFunctionsStandForWhatIsWritten() {
     var table_path: Path? = "{root}/diagnostics/made_functions.spite"
     crash table_path
     var text = File(table_path).read_as_string()
-    crash text.class == String
+    crash text != null
     table = text
     var top_path: Path? = root
     crash top_path
@@ -74,7 +74,7 @@ func CompilerMadeFunctionsStandForWhatIsWritten() {
 
 func read_a_folder(folder: Directory) {
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     entries.each(read_an_entry)
 }
 
@@ -88,7 +88,7 @@ func read_an_entry(entry: Directory.Entry) {
 func read_a_file(file: File) {
     fallback file.file_name.ends_with(".spite")
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.split("\n")
     var makes_functions = text.contains("Model.FunctionModel(\n")
     var function = ""
@@ -110,7 +110,7 @@ func read_a_file(file: File) {
 
 func read_a_source_text(file_name: String, line: String) {
     var start = line.index_of("\"func ")
-    fallback start.class == Integer
+    fallback start != null
     var made = after(line, start + 6)
     var name = before(made, "(")
     if name.starts_with("\{") {
@@ -126,7 +126,7 @@ func read_a_source_text(file_name: String, line: String) {
 
 func note_a_kept_name(function: String, line: String) {
     var mark = line.index_of("\"_")
-    fallback mark.class == Integer
+    fallback mark != null
     var name = fixed_part_of_a_text(line, mark + 1)
     if line.starts_with("return \"_") {
         kept_names["{function} {name}"] = name
@@ -141,12 +141,12 @@ func note_a_kept_name(function: String, line: String) {
 func judge_a_variable(variable: String) {
     var keys = kept_names.keys()
     var file_name = named_by_a_variable[variable]
-    crash file_name.class == String
+    crash file_name != null
     var index = 0
     while index < keys.count {
         var key = keys[index]
         var name = kept_names[key]
-        if key.starts_with("{variable} ") and name.class == String {
+        if key.starts_with("{variable} ") and name != null {
             judge(file_name, name)
         }
         index = index + 1
@@ -185,17 +185,17 @@ func judge(file_name: String, name: String) {
 
 func before(text: String, mark: String): String {
     var end = text.index_of(mark)
-    if end.class != Integer {
+    if end == null {
         return text
     }
     var part = text.slice(0, end)
-    crash part.class == String
+    crash part != null
     return part
 }
 
 func after(text: String, start: Integer): String {
     var length = text.length
     var part = text.slice(start, length)
-    crash part.class == String
+    crash part != null
     return part
 }

@@ -1,13 +1,12 @@
-var console = Console()
-var build = Build()
-var program = Program()
+uses console = Console()
+uses build = Build()
+uses program = Program()
 
 # ../../../compiler/documentation/architecture.md#an-executable-that-grows-too-large
 func AnExecutableThatGrowsTooLargeIsRefused() {
-    var folder = "{build.program}/an_executable_that_grows_too_large_inner"
-    var path: Path? = folder
-    crash path
-    var made = Directory(path)
+    var folder: Path? = "{build.program}/an_executable_that_grows_too_large_inner"
+    crash folder
+    var made = Directory(folder)
     if not made.exists() {
         crash made.create()
     }
@@ -22,7 +21,7 @@ func AnExecutableThatGrowsTooLargeIsRefused() {
     building.with_errors = true
     building.environment_variables["SPITE_COMPILER_CHECKS"] = "small_executables"
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     var printed = building.read_output_as_string()
     crash printed
     console.print("ended with {code}")
@@ -36,9 +35,8 @@ func show_an_error(line: String) {
     }
 }
 
-func write_the_program(folder: String) {
-    var path: Path? = "{folder}/an_executable_that_grows_too_large_inner.spite"
-    crash path
+func write_the_program(folder: Path) {
+    var path = folder.joined("an_executable_that_grows_too_large_inner.spite")
     var file = File(path)
     crash file.write_string("var console = Console()\n\nfunc AnExecutableThatGrowsTooLargeInner() \{\n    console.print(\"never built\")\n}\n")
 }

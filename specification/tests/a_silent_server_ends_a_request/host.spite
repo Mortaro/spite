@@ -17,9 +17,9 @@ func serve() {
         var peer = _server.accept()
         crash peer
         var first_line = peer.read_line()
-        crash first_line.class == String
+        crash first_line != null
         var line = peer.read_line()
-        while line.class == String and line != "" {
+        while line != null and line != "" {
             line = peer.read_line()
         }
         answer(peer, first_line)
@@ -32,15 +32,12 @@ func serve() {
 func answer(peer: Tcp.Connection, first_line: String) {
     if first_line == "GET /half_headers HTTP/1.1" {
         crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: 5\r\n")
-    }
-    if first_line == "GET /half_body HTTP/1.1" {
+    } else if first_line == "GET /half_body HTTP/1.1" {
         crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: 10\r\n\r\nhello")
-    }
-    if first_line == "GET /drops HTTP/1.1" {
+    } else if first_line == "GET /drops HTTP/1.1" {
         crash peer.write_string("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n")
         drop_by_drop(peer)
-    }
-    if first_line == "GET /whole HTTP/1.1" {
+    } else if first_line == "GET /whole HTTP/1.1" {
         crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: 5\r\nconnection: close\r\n\r\nhello")
     }
     _held.append(peer)

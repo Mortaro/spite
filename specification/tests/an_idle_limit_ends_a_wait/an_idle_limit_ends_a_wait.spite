@@ -9,7 +9,7 @@ var _large = 30000000
 var _most_letters = 100
 
 func AnIdleLimitEndsAWait() {
-    if program.environment("DRIPS").class == String {
+    if program.environment("DRIPS") != null {
         drip()
         return
     }
@@ -29,22 +29,22 @@ func a_silent_client() {
     var began = clock.elapsed()
     var line = connection.read_line()
     var is_soon = clock.elapsed() - began < Duration(5, 'seconds')
-    var is_null = line.class != String
+    var is_null = line == null
     console.print("a silent client: null {is_null}, closed {connection.closed}, soon {is_soon}")
     var bytes = connection.read_as_buffer()
-    console.print("read again:", bytes.class != Buffer)
+    console.print("read again:", bytes == null)
     client.close()
     var second = Tcp.Client()
     var second_limit = Duration(100, 'milliseconds')
     var heard = accepted(second, second_limit)
     var received = heard.read_as_buffer()
-    console.print("a silent client, read as bytes:", received.class != Buffer, heard.closed)
+    console.print("a silent client, read as bytes:", received == null, heard.closed)
     second.close()
 }
 
 func a_client_that_drips() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var child = Process(path, [])
     child.environment_variables["DRIPS"] = "true"
     crash child.start()
@@ -52,7 +52,7 @@ func a_client_that_drips() {
     crash connection
     connection.idle_limit = Duration(1, 'seconds')
     var line = connection.read_line()
-    var is_null = line.class != String
+    var is_null = line == null
     console.print("a client that sends a letter now and then: null {is_null}, closed {connection.closed}")
     connection.close()
 }
@@ -74,11 +74,11 @@ func a_client_that_answers() {
     var connection = accepted(client, client_limit)
     crash client.write_line("first")
     var first = connection.read_line()
-    crash first.class == String
+    crash first != null
     connection.idle_limit = null
     crash client.write_line("second")
     var second = connection.read_line()
-    crash second.class == String
+    crash second != null
     console.print("a client that answers: {first} {second}, closed {connection.closed}")
     client.close()
 }
@@ -101,7 +101,7 @@ func a_limit_of_nothing() {
     var client_limit = Duration(0, 'seconds')
     var connection = accepted(client, client_limit)
     var line = connection.read_line()
-    var is_null = line.class != String
+    var is_null = line == null
     console.print("a limit of nothing: null {is_null}, closed {connection.closed}")
     client.close()
 }

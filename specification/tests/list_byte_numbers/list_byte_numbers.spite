@@ -37,33 +37,33 @@ func ListByteNumbers() {
     big.append_integer_big_endian(_sample_integer)
     big.append_float_big_endian(1.5)
     var big_short = big.read_unsigned_short_big_endian_at(0)
-    crash big_short.class == UnsignedShort
+    crash big_short != null
     var big_integer = big.read_integer_big_endian_at(2)
-    crash big_integer.class == Integer
+    crash big_integer != null
     var big_float = big.read_float_big_endian_at(6)
-    crash big_float.class == Float
+    crash big_float != null
     console.print("big-endian:", big_short, big_integer, big_float)
     var wrong_order = big.read_integer_little_endian_at(2)
-    crash wrong_order.class == Integer
+    crash wrong_order != null
     console.print("big-endian bytes read little-endian:", wrong_order)
     bytes.write_integer_little_endian_at(1, _sample_integer)
     var rewritten = bytes.read_integer_little_endian_at(1)
-    crash rewritten.class == Integer
+    crash rewritten != null
     console.print("written in place:", rewritten)
     var past_end = bytes.read_long_little_endian_at(counted - 4)
     var below = bytes.read_short_little_endian_at(-1)
     var missed = 0
-    if past_end.class != Long {
+    if past_end == null {
         missed = missed + 1
     }
-    if below.class != Short {
+    if below == null {
         missed = missed + 1
     }
     console.print("a read past the end and one below 0 are null:", missed == 2)
     var copied = Buffer()
     copied.append_buffer(bytes, 3, 4)
     var copied_number = copied.read_integer_little_endian_at(0)
-    crash copied_number.class == Integer
+    crash copied_number != null
     console.print("a run copied out:", copied_number)
     var header = Buffer()
     header.append_integer_little_endian(1)
@@ -100,8 +100,8 @@ func show_numbers(bytes: Buffer) {
     var unsigned_long = bytes.read_unsigned_long_little_endian_at(25)
     var float = bytes.read_float_little_endian_at(33)
     var double = bytes.read_double_little_endian_at(37)
-    crash tiny.class == Tiny and short.class == Short and unsigned_short.class == UnsignedShort and integer.class == Integer and swapped.class == Integer
-    crash unsigned_integer.class == UnsignedInteger and long.class == Long and unsigned_long.class == UnsignedLong and float.class == Float and double.class == Double
+    crash tiny != null and short != null and unsigned_short != null and integer != null and swapped != null
+    crash unsigned_integer != null and long != null and unsigned_long != null and float != null and double != null
     console.print(tiny, short, unsigned_short, integer, swapped, unsigned_integer)
     console.print(long, unsigned_long, float, double)
 }
@@ -145,13 +145,13 @@ func walk_records(bytes: Buffer): Long {
 func read_records(message: Buffer): Integer {
     var position = 0
     var count = message.read_unsigned_short_little_endian_at(position)
-    crash count.class == UnsignedShort
+    crash count != null
     position = position + 2
     var whole: Integer = count
     var first = message.read_integer_little_endian_at(position)
-    crash first.class == Integer
+    crash first != null
     position = position + 4
     var second = message.read_integer_little_endian_at(position)
-    crash second.class == Integer
+    crash second != null
     return whole + first + second
 }

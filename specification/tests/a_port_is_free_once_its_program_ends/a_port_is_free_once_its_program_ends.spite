@@ -12,12 +12,12 @@ var _look_pause_milliseconds = 50
 # ../../../standard_library/documentation/processes.md
 func APortIsFreeOnceItsProgramEnds() {
     var listener = program.environment("ENDS_THE_LISTENER")
-    if listener.class == String {
+    if listener != null {
         end_the_listener(listener)
         return
     }
     var way = program.environment("LISTENS_AND_STARTS")
-    if way.class == String {
+    if way != null {
         listen_and_start(way)
         return
     }
@@ -52,7 +52,7 @@ func listen_and_start(way: String) {
     } else {
         ended = child.run_attached()
     }
-    crash ended.class == Integer
+    crash ended != null
 }
 
 func end_the_listener(listener: String) {
@@ -60,14 +60,13 @@ func end_the_listener(listener: String) {
     var ended = ending.run()
     crash ended == 0
     write("ended")
-    if came("looked") {
-        write("left")
-    }
+    fallback came("looked")
+    write("left")
 }
 
 func itself(): Process {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     return Process(path, [])
 }
 
@@ -84,9 +83,8 @@ func write(name: String) {
 
 func forget(name: String) {
     var file = mark(name)
-    if file.exists() {
-        crash file.remove()
-    }
+    fallback file.exists()
+    crash file.remove()
 }
 
 func came(name: String): Boolean {

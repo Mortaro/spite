@@ -13,7 +13,7 @@ var _most_seconds = 60
 
 func ALineHasAnEnd() {
     var asked = program.environment("SENDS")
-    if asked.class == String {
+    if asked != null {
         sender.send(asked)
         return
     }
@@ -30,7 +30,7 @@ func a_line_without_an_end() {
     var connection = server.accept()
     crash connection
     var line = connection.read_line()
-    var is_null = line.class != String
+    var is_null = line == null
     console.print("a line without an end: null {is_null}, closed {connection.closed}")
     show_what_the_sender_saw()
 }
@@ -41,11 +41,11 @@ func the_longest_line() {
     crash connection
     var began = clock.elapsed()
     var line = connection.read_line()
-    crash line.class == String
+    crash line != null
     var taken = clock.elapsed() - began
     var is_quick = taken < Duration(_most_seconds, 'seconds')
     var after = connection.read_line()
-    crash after.class == String
+    crash after != null
     console.print("64 MiB: whole {line.length == _longest_line}, quick {is_quick}, then {after}")
 }
 
@@ -54,7 +54,7 @@ func a_line_with_one_letter_more() {
     var connection = server.accept()
     crash connection
     var line = connection.read_line()
-    var is_null = line.class != String
+    var is_null = line == null
     console.print("one letter more: null {is_null}, closed {connection.closed}")
 }
 
@@ -70,7 +70,7 @@ func a_line_without_an_end_over_tls() {
     var connection = secret_server.accept()
     crash connection
     var line = connection.read_line()
-    var is_null = line.class != String
+    var is_null = line == null
     console.print("a line without an end over TLS: null {is_null}, closed {connection.closed}")
     show_what_the_sender_saw()
     secret_server.close()
@@ -78,7 +78,7 @@ func a_line_without_an_end_over_tls() {
 
 func start(sends: String) {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var child = Process(path, [])
     child.environment_variables["SENDS"] = sends
     crash child.start()
@@ -88,6 +88,6 @@ func show_what_the_sender_saw() {
     var connection = server.accept()
     crash connection
     var told = connection.read_line()
-    crash told.class == String
+    crash told != null
     console.print("  {told}")
 }

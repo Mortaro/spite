@@ -2,7 +2,7 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
-var root = "tests/remove_all_never_enters_a_link/.spite/links"
+var root: Path = "tests/remove_all_never_enters_a_link/.spite/links"
 
 # ../../../standard_library/documentation/files.md#directory
 func RemoveAllNeverEntersALink() {
@@ -11,31 +11,40 @@ func RemoveAllNeverEntersALink() {
         crash top.remove_all()
     }
     make("{root}/target/below")
-    write("{root}/target/kept.txt")
-    write("{root}/target/below/kept.txt")
-    link("{root}/link")
-    remove("a link", "{root}/link")
-    link("{root}/link")
-    remove("a link with a slash after it", "{root}/link/")
+    var kept_text = root.joined("target/kept.txt")
+    write(kept_text)
+    var below_kept_text = root.joined("target/below/kept.txt")
+    write(below_kept_text)
+    var link_file = root.joined("link")
+    link(link_file)
+    remove("a link", link_file)
+    link(link_file)
+    var another_link_file = root.joined("link/")
+    remove("a link with a slash after it", another_link_file)
     make("{root}/tree/one/two")
-    write("{root}/tree/one/two/note.txt")
-    link("{root}/tree/linked")
-    link("{root}/tree/one/two/linked")
-    remove("a tree with links in it", "{root}/tree")
+    var note_text = root.joined("tree/one/two/note.txt")
+    write(note_text)
+    var linked_file = root.joined("tree/linked")
+    link(linked_file)
+    var two_linked_file = root.joined("tree/one/two/linked")
+    link(two_linked_file)
+    var tree_file = root.joined("tree")
+    remove("a tree with links in it", tree_file)
     make("{root}/gone")
     link_to("{root}/link", "{root}/gone")
-    var gone = folder("{root}/gone")
+    var gone_folder = root.joined("gone")
+    var gone = folder(gone_folder)
     crash gone.remove()
-    remove("a link to nothing", "{root}/link")
-    remove("nothing", "{root}/link")
-    remove("a file", "{root}/target/kept.txt")
+    remove("a link to nothing", link_file)
+    remove("nothing", link_file)
+    remove("a file", kept_text)
     show_what_is_kept()
     crash top.remove_all()
     var is_left = top.exists()
     console.print("all of it is gone:", not is_left)
 }
 
-func remove(said: String, place: String) {
+func remove(said: String, place: Path) {
     var removing = folder(place)
     var removed = removing.remove_all()
     var is_left = removing.exists()
@@ -44,13 +53,14 @@ func remove(said: String, place: String) {
 }
 
 func show_what_is_kept() {
-    var kept = file("{root}/target/kept.txt")
-    var kept_below = file("{root}/target/below/kept.txt")
+    var kept_text = root.joined("target/kept.txt")
+    var kept = file(kept_text)
+    var below_kept_text = root.joined("target/below/kept.txt")
+    var kept_below = file(below_kept_text)
     var is_kept = kept.exists()
     var is_kept_below = kept_below.exists()
-    if not is_kept or not is_kept_below {
-        console.print("the folder it pointed to lost a file")
-    }
+    fallback not is_kept or not is_kept_below
+    console.print("the folder it pointed to lost a file")
 }
 
 func make(place: String) {
@@ -59,30 +69,28 @@ func make(place: String) {
     var index = 0
     while index < names.count {
         made = "{made}{names[index]}/"
-        var part = folder(made)
+        var part_folder: Path? = made
+        crash part_folder
+        var part = folder(part_folder)
         crash part.create()
         index = index + 1
     }
 }
 
-func write(place: String) {
+func write(place: Path) {
     var written = file(place)
     crash written.write_string("kept")
 }
 
-func folder(place: String): Directory {
-    var folder_path: Path? = place
-    crash folder_path
-    return Directory(folder_path)
+func folder(place: Path): Directory {
+    return Directory(place)
 }
 
-func file(place: String): File {
-    var file_path: Path? = place
-    crash file_path
-    return File(file_path)
+func file(place: Path): File {
+    return File(place)
 }
 
-func link(place: String) {
+func link(place: Path) {
     link_to(place, "{root}/target")
     var linked = folder(place)
     crash linked.exists()

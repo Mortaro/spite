@@ -1,78 +1,71 @@
-func at(text: String): File {
-    var path: Path? = text
-    crash path
-    return File(path)
-}
-
-func folder_at(text: String): Directory {
-    var path: Path? = text
-    crash path
-    return Directory(path)
-}
-
-func write(path: String, text: String) {
-    var file = at(path)
+func write(path: Path, text: String) {
+    var file = File(path)
     make_folder_of(path)
     crash file.write_string(text)
 }
 
-func make_folder_of(path: String) {
-    var place: Path? = path
-    crash place
-    var above = place.parent()
+func make_folder_of(path: Path) {
+    var above = path.parent()
     var folder = Directory(above)
     fallback not folder.exists()
-    var written: String = above
-    make_folder_of(written)
+    make_folder_of(above)
     crash folder.create()
 }
 
-func remove_folder(path: String) {
-    var folder = folder_at(path)
+func remove_folder(path: Path) {
+    var folder = Directory(path)
     fallback folder.exists()
     crash folder.remove_all()
 }
 
-func below(path: String): List<String> {
-    var paths = List<String>()
-    var folder = folder_at(path)
+func below(path: Path): List<Path> {
+    var paths = List<Path>()
+    var folder = Directory(path)
     fallback folder.exists()
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
         if entry.class == Directory {
-            var deeper = below("{path}/{entry.folder_name}")
+            var folder_name: Path? = entry.folder_name
+            crash folder_name
+            var inside = path.joined(folder_name)
+            var deeper = below(inside)
             deeper.each(paths.append)
         }
         if entry.class == File {
-            paths.append("{path}/{entry.file_name}")
+            var file_name: Path? = entry.file_name
+            crash file_name
+            var inside = path.joined(file_name)
+            paths.append(inside)
         }
         index = index + 1
     }
     return paths
 }
 
-func copy_folder(from: String, to: String) {
+func copy_folder(from: Path, to: Path) {
     var paths = below(from)
     var index = 0
     while index < paths.count {
-        var file = at(paths[index])
+        var file = File(paths[index])
         var bytes = file.read_as_buffer()
-        crash bytes.class == Buffer
-        var name = paths[index].replace(from, to)
-        make_folder_of(name)
-        var copy = at(name)
+        crash bytes != null
+        var written: String = paths[index]
+        var copied: Path? = written.replace("{from}", "{to}")
+        crash copied
+        make_folder_of(copied)
+        var copy = File(copied)
         crash copy.write_buffer(bytes)
         index = index + 1
     }
 }
 
-func holds(path: String, text: String): Boolean {
-    var file = at(path)
+func holds(path: Path, text: String): Boolean {
+    var file = File(path)
     var bytes = file.read_as_buffer()
-    crash bytes.class == Buffer
+    crash bytes != null
     var wanted: Buffer = text
     var place = 0
     while place <= bytes.filled_bytes - wanted.filled_bytes {

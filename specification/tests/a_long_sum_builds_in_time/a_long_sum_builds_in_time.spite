@@ -1,7 +1,7 @@
 uses console = Console()
 uses program = Program()
 
-var folder = ".spite/a_long_sum_builds_in_time"
+var folder: Path = ".spite/a_long_sum_builds_in_time"
 
 var _links = 80000
 
@@ -11,13 +11,13 @@ func ALongSumBuildsInTime() {
     console.print("the sum", sum_code)
 }
 
-func built(name: String): Integer {
+func built(name: Path): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var building = Process(compiler, ["--build"])
-    building.working_directory = "{folder}/{name}"
+    building.working_directory = folder.joined(name)
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     return code
 }
 
@@ -45,9 +45,10 @@ func repeated(link: String, count: Integer): String {
     return links.join("")
 }
 
-func write_lines(name: String, lines: List<String>) {
+func write_lines(name: Path, lines: List<String>) {
     make(folder)
-    make("{folder}/{name}")
+    var name_path = folder.joined(name)
+    make(name_path)
     var file_path: Path? = "{folder}/{name}/{name}.spite"
     crash file_path
     var file = File(file_path)
@@ -55,11 +56,8 @@ func write_lines(name: String, lines: List<String>) {
     crash file.write_string("{joined}\n")
 }
 
-func make(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }

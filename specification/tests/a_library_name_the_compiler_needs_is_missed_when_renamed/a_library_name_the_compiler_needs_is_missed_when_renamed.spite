@@ -12,7 +12,8 @@ func ALibraryNameTheCompilerNeedsIsMissedWhenRenamed() {
     var app_path = root.joined("app")
     var app = Directory(app_path)
     crash app.create()
-    write_file("{root}/app/app.spite", "uses console = Console()\n\nfunc App() \{\n    console.print(1)\n}\n")
+    var other_app_path = root.joined("app/app.spite")
+    write_file(other_app_path, "uses console = Console()\n\nfunc App() \{\n    console.print(1)\n}\n")
     var whole = compiled_errors()
     console.print("the library as it is:", whole.is_empty)
     var list_path = root.joined("library/common/spite/list.spite")
@@ -56,9 +57,7 @@ func read_file(path: Path): String {
     return text
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

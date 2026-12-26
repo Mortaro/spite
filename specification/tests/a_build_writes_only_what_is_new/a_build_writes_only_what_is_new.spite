@@ -1,9 +1,9 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var holder = ".spite/only_what_is_new"
-var cache_folder = ".spite/only_what_is_new_cache"
+var holder: Path = ".spite/only_what_is_new"
+var cache_folder: Path = ".spite/only_what_is_new_cache"
 
 var _files_at_first = 20
 var _bytes_at_first: Long = 6000000
@@ -16,8 +16,8 @@ func ABuildWritesOnlyWhatIsNew() {
     remove_the_folder(cache_folder)
     make_the_folder(holder)
     make_the_folder(cache_folder)
-    var first = "{holder}/first_words"
-    var second = "{holder}/second_words"
+    var first = holder.joined("first_words")
+    var second = holder.joined("second_words")
     write_a_program(first, "first_words", "FirstWords", "one")
     write_a_program(second, "second_words", "SecondWords", "two")
     var development = ["--build", "--hot-reload=false"]
@@ -34,7 +34,7 @@ func ABuildWritesOnlyWhatIsNew() {
 }
 
 # ../../../compiler/documentation/cache.md#the-last-program-is-moved-aside
-func tell_a_refused_build(folder: String) {
+func tell_a_refused_build(folder: Path) {
     write_a_program(folder, "second_words", "SecondWords", "\" + missing_words + \"")
     var code = answered(folder, ["--build", "--release"])
     var there = has_a_program(folder, "second_words")
@@ -45,7 +45,7 @@ func tell_a_refused_build(folder: String) {
     console.print("the next one answers {code_after} and leaves a program: {there_after}")
 }
 
-func has_a_program(folder: String, name: String): Boolean {
+func has_a_program(folder: Path, name: String): Boolean {
     var ending = ""
     if build.target_operating_system == "windows" {
         ending = ".exe"
@@ -56,7 +56,7 @@ func has_a_program(folder: String, name: String): Boolean {
     return file.exists()
 }
 
-func tell(what: String, folder: String, flags: List<String>, most_files: Integer, most_bytes: Long) {
+func tell(what: String, folder: Path, flags: List<String>, most_files: Integer, most_bytes: Long) {
     var before = Marks()
     before.take(holder)
     before.take(cache_folder)
@@ -74,38 +74,42 @@ func tell(what: String, folder: String, flags: List<String>, most_files: Integer
     console.print("{what}: {written.count} files and {bytes} bytes, more than {most_files} and {most_bytes}: {named}")
 }
 
-func built(folder: String, flags: List<String>) {
+func built(folder: Path, flags: List<String>) {
     var code = answered(folder, flags)
     crash code == 0
 }
 
-func answered(folder: String, flags: List<String>): Integer {
+func answered(folder: Path, flags: List<String>): Integer {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--cache-path={here}/{cache_folder}", "--standard-library-path={here}/../standard_library"]
     flags.each(arguments.append)
     var building = Process(compiler, arguments)
     building.working_directory = folder
     building.with_errors = true
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     return code
 }
 
 # ../../../compiler/documentation/hot_reload.md#the-manifest
 func tell_a_session() {
-    var child = "{holder}/saved_words"
+    var child = holder.joined("saved_words")
     make_the_folder(child)
-    copy_a_text("saved_words.txt", "{child}/saved_words.spite")
-    copy_a_text("sentence.txt", "{child}/sentence.spite")
-    copy_a_text("marks.spite", "{child}/marks.spite")
-    copy_a_text("typed.txt", "{holder}/typed.txt")
+    var saved_words_path = child.joined("saved_words.spite")
+    copy_a_text("saved_words.txt", saved_words_path)
+    var sentence_path = child.joined("sentence.spite")
+    copy_a_text("sentence.txt", sentence_path)
+    var marks_path = child.joined("marks.spite")
+    copy_a_text("marks.spite", marks_path)
+    var typed_path = holder.joined("typed.txt")
+    copy_a_text("typed.txt", typed_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var typed = "../typed.txt"
     if build.target_operating_system == "windows" {
         typed = "..\\typed.txt"
@@ -116,9 +120,9 @@ func tell_a_session() {
     running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.replace("spite> ", "\n").split("\n")
     lines.each(print_a_told_line)
 }
@@ -129,7 +133,7 @@ func print_a_told_line(line: String) {
     console.print(trimmed)
 }
 
-func write_a_program(folder: String, name: String, class_name: String, word: String) {
+func write_a_program(folder: Path, name: String, class_name: String, word: String) {
     make_the_folder(folder)
     var path: Path? = "{folder}/{name}.spite"
     crash path
@@ -138,36 +142,35 @@ func write_a_program(folder: String, name: String, class_name: String, word: Str
     crash file.write_string(text)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
-    var to_path: Path? = to
-    crash from_path and to_path
+    crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_the_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_the_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func remove_the_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
+    empty_the_folder(folder)
+}
+
+func empty_the_folder(folder: Directory) {
     var entries = folder.entries()
-    fallback entries.class == List<Directory.Entry>
+    fallback entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
         switch entry {
-            Directory: remove_the_folder(entry.path)
+            Directory: empty_the_folder(entry)
             File: remove_the_file(entry)
         }
         index = index + 1

@@ -1,5 +1,5 @@
-var build = Build()
-var program = Program()
+uses build = Build()
+uses program = Program()
 
 var request_name = "TAKES_THE_FOLDER"
 
@@ -7,14 +7,17 @@ var _most_looks = 6000
 
 func is_asked(): Boolean {
     var asked = program.environment(request_name)
-    return asked.class == String and not asked.is_empty
+    return asked != null and not asked.is_empty
 }
 
-func get_child_folder(): String {
-    return "{build.program}/started"
+func child_folder(): Path {
+    var folder: Path? = "{build.program}/started"
+    crash folder
+    return folder
 }
 
 func take_the_folder() {
+    var child = child_folder()
     var pause = Duration(10, 'milliseconds')
     var looks = 0
     while looks < _most_looks and not is_watched() {
@@ -22,26 +25,24 @@ func take_the_folder() {
         looks = looks + 1
     }
     fallback is_watched()
-    var made_path: Path? = "{child_folder}/.spite"
-    crash made_path
+    var made_path = child.joined(".spite")
     var made = Directory(made_path)
     while looks < _most_looks and made.exists() and not made.remove_all() {
         program.sleep(pause)
         looks = looks + 1
     }
-    var taken_path: Path? = "{child_folder}/taken.txt"
-    crash taken_path
+    var taken_path = child.joined("taken.txt")
     var taken = File(taken_path)
     crash taken.write_string("taken")
 }
 
 func is_watched(): Boolean {
-    var folder_path: Path? = "{child_folder}/.spite/build"
-    crash folder_path
+    var child = child_folder()
+    var folder_path = child.joined(".spite/build")
     var folder = Directory(folder_path)
     fallback folder.exists()
     var entries = folder.entries()
-    fallback entries.class == List<Directory.Entry>
+    fallback entries != null
     return entries.any(is_a_watch)
 }
 

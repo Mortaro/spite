@@ -1,5 +1,5 @@
-var build = Build()
-var program = Program()
+uses build = Build()
+uses program = Program()
 
 var request_name = "TAKES_THE_FOLDER"
 
@@ -7,16 +7,18 @@ var _most_looks = 6000
 
 func is_asked(): Boolean {
     var asked = program.environment(request_name)
-    return asked.class == String and not asked.is_empty
+    return asked != null and not asked.is_empty
 }
 
-func get_child_folder(): String {
-    return "{build.program}/watched"
+func child_folder(): Path {
+    var folder: Path? = "{build.program}/watched"
+    crash folder
+    return folder
 }
 
 func take_the_folder() {
-    var watching_path: Path? = "{child_folder}/.spite/build/quick.compile_server_watch_WATCHED"
-    crash watching_path
+    var child = child_folder()
+    var watching_path = child.joined(".spite/build/quick.compile_server_watch_WATCHED")
     var watching = File(watching_path)
     var pause = Duration(10, 'milliseconds')
     var looks = 0
@@ -25,8 +27,7 @@ func take_the_folder() {
         looks = looks + 1
     }
     fallback watching.exists()
-    var made_path: Path? = "{child_folder}/.spite"
-    crash made_path
+    var made_path = child.joined(".spite")
     var made = Directory(made_path)
     while looks < _most_looks and made.exists() and not made.remove_all() {
         program.sleep(pause)

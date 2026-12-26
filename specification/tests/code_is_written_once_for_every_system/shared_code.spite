@@ -10,7 +10,7 @@ var _percent_of_a_twin = 60
 var _whole = 100
 
 # ../../../compiler/documentation/architecture.md#what-a-targets-folder-holds
-func compare(root: String, left: String, right: String) {
+func compare(root: Path, left: Path, right: Path) {
     var left_files = _files_of(root, left)
     var right_files = _files_of(root, right)
     var index = 0
@@ -26,18 +26,18 @@ func compare(root: String, left: String, right: String) {
     }
 }
 
-func _files_of(root: String, folder: String): List<SourceFile> {
-    var path: Path? = "{root}/{folder}"
-    crash path
+func _files_of(root: Path, folder: Path): List<SourceFile> {
+    var path = root.joined(folder)
     var top = Directory(path)
     var files = List<SourceFile>()
-    _read_a_folder(top, folder, files)
+    var name: String = folder
+    _read_a_folder(top, name, files)
     return files
 }
 
 func _read_a_folder(folder: Directory, name: String, files: List<SourceFile>) {
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -46,7 +46,7 @@ func _read_a_folder(folder: Directory, name: String, files: List<SourceFile>) {
         }
         if entry.class == File and entry.file_name.ends_with(".spite") {
             var text = entry.read_as_string()
-            crash text.class == String
+            crash text != null
             var file = SourceFile("{name}/{entry.file_name}", text)
             files.append(file)
         }

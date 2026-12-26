@@ -1,6 +1,6 @@
-var console = Console()
+uses console = Console()
 
-var root = "../standard_library"
+var root: Path = "../standard_library"
 
 var _fewest_asked = 100
 var _shared = List<SourceFile>()
@@ -97,7 +97,7 @@ func is_needed(written: WrittenFunction, shared: SourceFile?): Boolean {
 func is_declared(written: WrittenFunction, shared: SourceFile?): Boolean {
     fallback shared
     var declared = shared.function_named(written.name)
-    return not not declared
+    return not declared == null
 }
 
 func public_on_one(one: OneSystem, other: OneSystem): List<String> {
@@ -166,10 +166,10 @@ func heading_of(stem: String): String {
 }
 
 func read_the_page() {
-    var page_path: Path? = "../compiler/documentation/systems.md"
+    var page_path: Path = "../compiler/documentation/systems.md"
     var page = File(page_path)
     var text = page.read_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.lines()
     var heading = ""
     var index = 0
@@ -201,7 +201,7 @@ func left_out(from: List<String>, inside: List<String>): List<String> {
 
 func has(system: OneSystem, stem: String, name: String): Boolean {
     var written = function_of(system, stem, name)
-    return not not written
+    return not written == null
 }
 
 func function_of(system: OneSystem, stem: String, name: String): WrittenFunction? {
@@ -225,7 +225,7 @@ func files_of(system: String): List<SourceFile> {
 
 func take_the_files_in(folder: Directory, before: String, found: List<SourceFile>) {
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -247,7 +247,7 @@ func take_a_file(file: File, before: String, found: List<SourceFile>) {
     var name = file.file_name
     fallback name.ends_with(".spite")
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     var stem = name.replace(".spite", "")
     var source = SourceFile("{before}{stem}", text)
     found.append(source)

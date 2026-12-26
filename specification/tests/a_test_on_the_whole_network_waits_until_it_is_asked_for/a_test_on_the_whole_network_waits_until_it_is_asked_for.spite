@@ -1,21 +1,28 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../README.md#a-test-on-the-whole-network-says-so
 func ATestOnTheWholeNetworkWaitsUntilItIsAskedFor() {
-    var root = "{build.program}/.spite/checkout"
-    make_a_folder("{build.program}/.spite")
+    var root: Path? = "{build.program}/.spite/checkout"
+    crash root
+    var made_folder: Path? = "{build.program}/.spite"
+    crash made_folder
+    make_a_folder(made_folder)
     make_a_folder(root)
-    make_a_folder("{root}/specification")
-    make_a_folder("{root}/specification/tests")
-    make_a_folder("{root}/specification/runner")
+    var specification_folder = root.joined("specification")
+    make_a_folder(specification_folder)
+    var tests_folder = root.joined("specification/tests")
+    make_a_folder(tests_folder)
+    var runner_folder = root.joined("specification/runner")
+    make_a_folder(runner_folder)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     link("{root}/compiler", "{here}/../compiler")
     link("{root}/standard_library", "{here}/../standard_library")
     copy_a_test(root, "is_marked", "IsMarked", "prints_text.txt")
-    write("{root}/specification/tests/is_marked/listens_on_the_network.txt", "it stands for a server\n")
+    var listens_on_the_network_text = root.joined("specification/tests/is_marked/listens_on_the_network.txt")
+    write(listens_on_the_network_text, "it stands for a server\n")
     copy_a_test(root, "hides_it", "HidesIt", "listens_everywhere.txt")
     copy_a_test(root, "prints_text", "PrintsText", "prints_text.txt")
     run_the_runner(root, here, "")
@@ -25,33 +32,38 @@ func ATestOnTheWholeNetworkWaitsUntilItIsAskedFor() {
     unlink("{root}/standard_library")
 }
 
-func run_the_runner(root: String, here: String, flag: String) {
+func run_the_runner(root: Path, here: String, flag: String) {
     var tests = "--tests=tests/is_marked,tests/hides_it,tests/prints_text"
     var arguments = [tests, "--jobs=1"]
     if not flag.is_empty {
         arguments.append(flag)
     }
     var running = Process("{here}/runner/.spite/build/runner.exe", arguments)
-    running.working_directory = "{root}/specification"
+    running.working_directory = root.joined("specification")
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var shown = printed.trimmed
     console.print("runner {flag}")
     console.print(shown)
     console.print("exit {code}")
 }
 
-func copy_a_test(root: String, name: String, class_name: String, from: String) {
-    var folder = "{root}/specification/tests/{name}"
+func copy_a_test(root: Path, name: String, class_name: String, from: String) {
+    var folder: Path? = "{root}/specification/tests/{name}"
+    crash folder
     make_a_folder(folder)
     var program_text = text_of(from)
     var named_text = program_text.replace("ProgramName", class_name)
-    write("{folder}/{name}.spite", named_text)
-    write("{folder}/expected_exit_code.txt", "0\n")
-    write("{folder}/expected_output.txt", "said\n")
+    var made_file: Path? = "{folder}/{name}.spite"
+    crash made_file
+    write(made_file, named_text)
+    var expected_exit_code_text = folder.joined("expected_exit_code.txt")
+    write(expected_exit_code_text, "0\n")
+    var expected_output_text = folder.joined("expected_output.txt")
+    write(expected_output_text, "said\n")
 }
 
 func text_of(name: String): String {
@@ -59,21 +71,17 @@ func text_of(name: String): String {
     crash path
     var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func write(to: String, text: String) {
-    var path: Path? = to
-    crash path
-    var file = File(path)
+func write(to: Path, text: String) {
+    var file = File(to)
     crash file.write_string(text)
 }
 
-func make_a_folder(to: String) {
-    var path: Path? = to
-    crash path
-    var folder = Directory(path)
+func make_a_folder(to: Path) {
+    var folder = Directory(to)
     fallback not folder.exists()
     crash folder.create()
 }

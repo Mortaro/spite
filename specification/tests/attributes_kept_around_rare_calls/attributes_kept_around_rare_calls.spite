@@ -2,7 +2,6 @@ uses console = Console()
 uses program = Program()
 
 var runs = List<Function<Integer, Nothing>>()
-
 var narrowing_shifts = 0
 
 var _later_limit = 50000
@@ -16,7 +15,7 @@ func AttributesKeptAroundRareCalls() {
     tally.trim(_later_limit)
     var rare_count = tally.rare.count
     var weight: Long? = tally.weight * 1000.0
-    crash weight.class == Long
+    crash weight != null
     console.print(tally.total, tally.largest, weight, tally.trims, rare_count)
     var away = accesses_away_from_calls()
     console.print("attribute accesses in the loop away from its calls:", away)
@@ -25,13 +24,13 @@ func AttributesKeptAroundRareCalls() {
 
 func accesses_away_from_calls(): Integer {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var written_path: Path? = low_path
     crash written_path
     var written = File(written_path).read_as_string()
-    crash written.class == String
+    crash written != null
     var lines = written.split("\n")
     var in_the_loop = false
     var was_found = false

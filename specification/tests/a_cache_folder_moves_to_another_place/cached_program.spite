@@ -1,12 +1,12 @@
-var program = Program()
+uses program = Program()
 
-var place: String
+var place: Path
 
 var _files = Files()
 
 # ../../../compiler/documentation/cache.md#where-it-lives
-func CachedProgram(working: String, folder: String) {
-    place = "{working}/{folder}"
+func CachedProgram(working: Path, folder: Path) {
+    place = working.joined(folder)
 }
 
 func clear() {
@@ -14,41 +14,46 @@ func clear() {
 }
 
 func write() {
+    var cached_file = place.joined("program/cached/cached.spite")
     _files.write(
-        "{place}/program/cached/cached.spite",
+        cached_file,
         "var console = Console()\n\nfunc Cached() \{\n    load \"../shapes\"\n    var shapes = [Shapes.Square(2), Shapes.Square(3)]\n    var area = shapes.sum_area()\n    console.print(area)\n}\n",
     )
+    var square_file = place.joined("program/shapes/square.spite")
     _files.write(
-        "{place}/program/shapes/square.spite",
+        square_file,
         "var side: Integer\n\nfunc Square(its_side: Integer) \{\n    side = its_side\n}\n\nfunc get_area(): Integer \{\n    return side * side\n}\n",
     )
 }
 
 func checked(): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var checking = Process(compiler, ["--validate-unreached", "--release"])
-    checking.working_directory = "{place}/program/cached"
+    checking.working_directory = place.joined("program/cached")
     checking.environment_variables["CACHE_PATH"] = "{place}/cache"
     checking.with_errors = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var said = checking.read_output_as_string()
-    crash said.class == String
+    crash said != null
     var plain = said.replace("{place}/", "").trimmed
     return "{code}:{plain}"
 }
 
 func take_the_cache_of(other: CachedProgram) {
-    _files.copy_folder("{other.place}/cache", "{place}/cache")
+    var from = other.place.joined("cache")
+    var to = place.joined("cache")
+    _files.copy_folder(from, to)
 }
 
 func entries(): List<String> {
     var names = List<String>()
-    var paths = _files.below("{place}/cache")
+    var cache = place.joined("cache")
+    var paths = _files.below(cache)
     var index = 0
     while index < paths.count {
-        var path = paths[index]
+        var path: String = paths[index]
         if path.contains("/packs/") {
             var name = path.replace("{place}/", "")
             names.append(name)
@@ -60,11 +65,13 @@ func entries(): List<String> {
 
 func cache_files_naming(text: String): List<String> {
     var found = List<String>()
-    var paths = _files.below("{place}/cache")
+    var cache = place.joined("cache")
+    var paths = _files.below(cache)
     var index = 0
     while index < paths.count {
         if _files.holds(paths[index], text) {
-            found.append(paths[index])
+            var path: String = paths[index]
+            found.append(path)
         }
         index = index + 1
     }

@@ -1,11 +1,14 @@
-var console = Console()
-var build = Build()
-var program = Program()
+uses console = Console()
+uses build = Build()
+uses program = Program()
 
 # ../../../compiler/documentation/architecture.md#checking-the-fills
 func AFillIsMadeAgainOnlyWhenItWouldDiffer() {
-    var folder = "{build.program}/a_fill_is_made_again_only_when_it_would_differ_inner/medals"
-    make_the_folder("{build.program}/a_fill_is_made_again_only_when_it_would_differ_inner")
+    var folder: Path? = "{build.program}/a_fill_is_made_again_only_when_it_would_differ_inner/medals"
+    crash folder
+    var a_fill_is_made_again_only_when_it_would_differ_inner_folder: Path? = "{build.program}/a_fill_is_made_again_only_when_it_would_differ_inner"
+    crash a_fill_is_made_again_only_when_it_would_differ_inner_folder
+    make_the_folder(a_fill_is_made_again_only_when_it_would_differ_inner_folder)
     make_the_folder(folder)
     copy_over(folder, "inner_medals.txt", "medals.spite")
     copy_over(folder, "inner_medal.txt", "medal.spite")
@@ -14,7 +17,7 @@ func AFillIsMadeAgainOnlyWhenItWouldDiffer() {
     show_the_fills(folder)
 }
 
-func check(folder: String, checks: String) {
+func check(folder: Path, checks: String) {
     var here = program.working_directory()
     crash here
     var compiler = program.environment("SPITE_COMPILER")
@@ -25,7 +28,7 @@ func check(folder: String, checks: String) {
     building.with_errors = true
     building.environment_variables["SPITE_COMPILER_CHECKS"] = checks
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     var printed = building.read_output_as_string()
     crash printed
     console.print("{checks}: ended with {code}")
@@ -38,17 +41,15 @@ func show_a_check_line(line: String) {
     if trimmed.starts_with("a fill says") {
         console.print(trimmed)
     }
-    if trimmed.starts_with("reflection fills: ") {
-        var parts = trimmed.split(", ")
-        var last = parts[parts.count - 1]
-        crash last
-        console.print("fills counted, {last}")
-    }
+    fallback trimmed.starts_with("reflection fills: ")
+    var parts = trimmed.split(", ")
+    var last = parts[parts.count - 1]
+    crash last
+    console.print("fills counted, {last}")
 }
 
-func show_the_fills(folder: String) {
-    var text_path: Path? = "{folder}/.spite/build/medals.high_ir.txt"
-    crash text_path
+func show_the_fills(folder: Path) {
+    var text_path = folder.joined(".spite/build/medals.high_ir.txt")
     var text = File(text_path).read_as_string()
     crash text
     var lines = text.split("\n")
@@ -57,28 +58,23 @@ func show_the_fills(folder: String) {
 
 func show_a_fill(line: String) {
     var is_the_medal = line.starts_with("filled Spite.Class:Medals.Medal:")
-    if is_the_medal or line.starts_with("filled Spite.Class:String:") {
-        console.print(line)
-    }
+    fallback is_the_medal or line.starts_with("filled Spite.Class:String:")
+    console.print(line)
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func copy_over(folder: String, kept: String, named: String) {
+func copy_over(folder: Path, kept: String, named: Path) {
     var kept_path: Path? = "{build.program}/{kept}"
     crash kept_path
     var kept_file = File(kept_path)
     var text = kept_file.read_as_string()
     crash text
-    var named_path: Path? = "{folder}/{named}"
-    crash named_path
+    var named_path = folder.joined(named)
     var named_file = File(named_path)
     crash named_file.write_string(text)
 }

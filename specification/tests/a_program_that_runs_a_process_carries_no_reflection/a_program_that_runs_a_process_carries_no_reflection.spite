@@ -1,7 +1,7 @@
 uses console = Console()
 uses program = Program()
 
-var folder = ".spite/runs_a_process"
+var folder: Path = ".spite/runs_a_process"
 
 # ../../../standard_library/documentation/processes.md#process
 func AProgramThatRunsAProcessCarriesNoReflection() {
@@ -20,45 +20,37 @@ func AProgramThatRunsAProcessCarriesNoReflection() {
         ""
     ]
     var joined = lines.join("\n")
-    write_a_file("{folder}/runs_a_process.spite", joined)
+    var runs_a_process_path = folder.joined("runs_a_process.spite")
+    write_a_file(runs_a_process_path, joined)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var building = Process(compiler, ["--build"])
     building.working_directory = folder
     building.keeps_errors_apart = true
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     console.print("builds:", code == 0)
-    var functions_path: Path? = "{folder}/.spite/build/runs_a_process.functions"
-    crash functions_path
+    var functions_path = folder.joined(".spite/build/runs_a_process.functions")
     var functions = File(functions_path)
     var text = functions.read_as_string()
-    crash text.class == String
+    crash text != null
     var filled = text.contains("_fill_")
     console.print("its functions hold no reflection filler:", not filled)
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func remove_the_folder(path: String) {
-    var removed_path: Path? = path
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

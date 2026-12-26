@@ -1,12 +1,12 @@
 uses console = Console()
 uses program = Program()
 
-var folder = ".spite/asked_outputs"
-var low_ir_path = ".spite/asked_outputs/.spite/build/asked_outputs.low_ir.txt"
-var high_ir_path = ".spite/asked_outputs/.spite/build/asked_outputs.high_ir.txt"
-var plain_path = ".spite/asked_outputs/.spite/plain/asked_outputs.spite"
-var report_path = ".spite/asked_outputs/.spite/report.md"
-var kept_path = ".spite/asked_outputs/.spite/build/asked_outputs.build_kept"
+var folder: Path = ".spite/asked_outputs"
+var low_ir_path: Path = ".spite/asked_outputs/.spite/build/asked_outputs.low_ir.txt"
+var high_ir_path: Path = ".spite/asked_outputs/.spite/build/asked_outputs.high_ir.txt"
+var plain_path: Path = ".spite/asked_outputs/.spite/plain/asked_outputs.spite"
+var report_path: Path = ".spite/asked_outputs/.spite/report.md"
+var kept_path: Path = ".spite/asked_outputs/.spite/build/asked_outputs.build_kept"
 
 # ../../../compiler/documentation/development_builds.md#how-a-start-runs
 func ARunWritesWhatItsFlagsAsk() {
@@ -22,9 +22,9 @@ func ARunWritesWhatItsFlagsAsk() {
 # ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func without_the_wait(told: String): String {
     var at = told.index_of(" (after waiting ")
-    if at.class == Integer {
+    if at != null {
         var cut = told.slice(0, at)
-        crash cut.class == String
+        crash cut != null
         return cut
     }
     return told
@@ -36,17 +36,15 @@ func run_once(step: String) {
     remove(plain_path)
     remove(report_path)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--low-ir", "--high-ir", "--final-classes=.spite/plain", "--optimization-report=.spite/report.md"]
     var running = Process(compiler, arguments)
-    var working: Path? = folder
-    crash working
-    running.working_directory = working
+    running.working_directory = folder
     running.keeps_errors_apart = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var greeted = printed.contains("asked outputs ran")
     var wrote_low_ir = exists(low_ir_path)
     var wrote_high_ir = exists(high_ir_path)
@@ -59,37 +57,28 @@ func run_once(step: String) {
     console.print("{step} wrote the optimization report: {wrote_report}")
 }
 
-func exists(path: String): Boolean {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func exists(path: Path): Boolean {
+    var file = File(path)
     return file.exists()
 }
 
-func remove(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
 func make_the_folder() {
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
 }
 
 func write_the_program() {
@@ -100,8 +89,7 @@ func write_the_program() {
     lines.append("    console.print(\"asked outputs ran\")")
     lines.append("}")
     lines.append("")
-    var file_path: Path? = "{folder}/asked_outputs.spite"
-    crash file_path
+    var file_path = folder.joined("asked_outputs.spite")
     var file = File(file_path)
     var joined = lines.join("\n")
     crash file.write_string(joined)
