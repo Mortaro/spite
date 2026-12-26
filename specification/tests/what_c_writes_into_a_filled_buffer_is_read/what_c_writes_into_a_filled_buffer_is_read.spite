@@ -30,9 +30,41 @@ func WhatCWritesIntoAFilledBufferIsRead() {
         ],
         Nothing,
     )
+    library.declarations["open"] = DynamicLibrary.FunctionDeclaration(
+        "fopen",
+        [
+            DynamicLibrary.Argument("place", DynamicLibrary.CString)
+            DynamicLibrary.Argument("mode", DynamicLibrary.CString)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    library.declarations["keep"] = DynamicLibrary.FunctionDeclaration(
+        "setvbuf",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("room", Buffer)
+            DynamicLibrary.Argument("mode", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        DynamicLibrary.CInt,
+    )
+    library.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        "fputs",
+        [
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("file", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    library.declarations["close"] = DynamicLibrary.FunctionDeclaration(
+        "fclose",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CPointer)],
+        DynamicLibrary.CInt,
+    )
     write_into_a_buffer()
     write_into_a_room()
     write_into_one_of_two()
+    write_into_a_kept_buffer()
 }
 
 func write_into_a_buffer() {
@@ -72,6 +104,38 @@ func write_into_one_of_two() {
     var changed = handed.read_long_little_endian_at(8)
     var unchanged = kept.read_long_little_endian_at(8)
     console.print("one of two:", changed, unchanged)
+}
+
+func write_into_a_kept_buffer() {
+    var place = "NUL"
+    if build.target_operating_system == "linux" {
+        place = "/dev/null"
+    }
+    var kept = sevens(80)
+    var opening = DynamicLibrary.Call(library.declarations["open"])
+    opening.arguments["place"] = place
+    opening.arguments["mode"] = "w"
+    var file: Long = opening.call()
+    crash file != 0
+    var keeping = DynamicLibrary.Call(library.declarations["keep"])
+    keeping.arguments["file"] = file
+    keeping.arguments["room"] = kept
+    keeping.arguments["mode"] = 0
+    keeping.arguments["size"] = 80
+    var refused: Integer = keeping.call()
+    crash refused == 0
+    var before = kept.read_long_little_endian_at(8)
+    var writing = DynamicLibrary.Call(library.declarations["write"])
+    writing.arguments["text"] = "aaaaaaaaaaaaaaaaaaaaaaaa"
+    writing.arguments["file"] = file
+    var written: Integer = writing.call()
+    crash written >= 0
+    var after = kept.read_long_little_endian_at(8)
+    var closing = DynamicLibrary.Call(library.declarations["close"])
+    closing.arguments["file"] = file
+    var closed: Integer = closing.call()
+    crash closed == 0
+    console.print("a buffer C keeps:", before, after)
 }
 
 func sevens(size: Integer): Buffer {
