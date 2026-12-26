@@ -141,6 +141,27 @@ Most of them had landed long ago, and between them lay forgotten repairs of two 
 - **Leave the branches of others alone**: one that an open pull request or an assigned issue names belongs to somebody.
 - A closed pull request keeps no branch: what is still wanted of it moves to a new one, or into its issue.
 
+## Pull requests
+
+Every piece of work arrives as a pull request, also when it was made on the same computer, so that the owner can follow later
+how each change came about.
+
+1. **Push early, as a draft.** Open the pull request against `master` with your first commit, and push after each finished step.
+   Work that only lies on one computer is lost with it.
+2. **At most five issues, better one.** Small pull requests land the same day, and the compiler everybody works with stays new.
+   Leave out what can't be finished and say so.
+3. **Name the issues as `Refs mortaro/spite#N`, never `Closes`.** An issue is closed after its code is on `master` and each box has its
+   proof, by whoever lands it. Don't close issues, tick boxes or file new ones yourself: put what you found into the text.
+4. **The text says**, for each issue: what was wrong, what changed, why this way and what was tried and dropped, which tests fail
+   before and pass after, and which box is left. Then what ran and where (Windows, Linux, Wine), and what nobody has checked.
+   Wine is an early warning, never a proof for Windows.
+5. **Join the newest `master` before you say that it's ready**, and repair what that breaks. Never rebase or force-push a branch somebody
+   may have read. Search for conflict markers afterwards, `|||||||` too.
+6. **`Ready: <commit>`** as the last line of the text, and the draft taken off, mean: finished, and nothing more is coming. Then stop. What comes up
+   later is a new pull request. If it isn't ready, say which test fails.
+7. **Whoever lands it reads the change**, joins it with the others that are ready, and builds and tests them as one. A change with a
+   step back, a covered symptom or a weakened test stays out, with a comment that says what is missing. The rest lands without it.
+
 ## Changing what the cache keeps
 
 A wrong cache entry gives a wrong build with no message, so ([the cache](../../documentation/cache.md)):
@@ -235,4 +256,5 @@ A change to how a development build starts is also held to a big program:
 the workbench's task [`compare_starts`](../../documentation/workbench.md#hold-a-start-to-an-older-compiler).
 
 Land many issues together with one build and one proof (D4651). If one issue breaks the proof or takes much longer, take it out
-and land the rest. Windows decides a landing; what Linux finds goes into the next one.
+and land the rest. The tests run on Windows and on Linux before the push: a fault on one system is
+a fault of the landing.
