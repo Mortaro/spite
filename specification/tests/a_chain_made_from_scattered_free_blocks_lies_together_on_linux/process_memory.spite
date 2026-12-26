@@ -1,0 +1,30 @@
+var _clear_refs = "/proc/self/clear_refs"
+var _references = "/proc/self/smaps_rollup"
+var _kilobytes_a_page = 4
+
+func put_every_page_aside() {
+    var path: Path? = _clear_refs
+    crash path
+    crash File(path).append_string("1")
+}
+
+func pages_touched(): Long {
+    var path: Path? = _references
+    crash path
+    var text = File(path).read_as_string()
+    crash text.class == String
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("Referenced:") {
+            var parts = line.split(" ")
+            var kilobytes: Long? = parts[parts.count - 2]
+            crash kilobytes
+            return kilobytes / _kilobytes_a_page
+        }
+        index = index + 1
+    }
+    crash false
+    return 0
+}
