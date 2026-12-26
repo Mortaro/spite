@@ -157,10 +157,19 @@ func note_the_writes_of(statement: Compiler.Statement) {
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {
         note_the_writes_in(statement.body)
     } else if statement.class == HighIntermediaryRepresentation.Statements.If {
-        note_the_writes_in(statement.then_branch)
-        note_the_writes_in(statement.else_branch)
-        if statement.else_if {
-            note_the_writes_of(statement.else_if)
+        note_the_writes_in_branches(statement)
+    }
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_writes_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_writes_in(current.then_branch)
+        link = current.else_if
+        if not link {
+            note_the_writes_in(current.else_branch)
         }
     }
 }
@@ -213,9 +222,21 @@ func is_or_holds_a_loop(statement: Compiler.Statement): Boolean {
         return has_a_loop(statement)
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
-    if has_a_loop(statement.then_branch) or has_a_loop(statement.else_branch) {
-        return true
+    return has_a_loop_in_branches(statement)
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func has_a_loop_in_branches(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        if has_a_loop(current.then_branch) {
+            return true
+        }
+        link = current.else_if
+        if not link and has_a_loop(current.else_branch) {
+            return true
+        }
     }
-    fallback statement.else_if
-    return is_or_holds_a_loop(statement.else_if)
+    return false
 }
