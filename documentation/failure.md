@@ -500,7 +500,7 @@ func is_short(name: String): Boolean {
 #### `fallback next` and `fallback next != null`
 
 A number, a text or a list can be there and still count as false. `fallback next` goes on only with a value that is there and isn't `0` or empty.
-`fallback next != null` goes on with every value that is there:
+`fallback next != null` goes on with every value that is there. Here the first number is `0`, so nobody is greeted, and it is served:
 
 ```gdscript title=a_first_number_of_zero/a_first_number_of_zero.spite entry
 uses console = Console()
@@ -512,9 +512,8 @@ func AFirstNumberOfZero() {
 }
 
 func greet_the_first(waiting: List<Integer>) {
-    var next = waiting.first
-    fallback next
-    console.print("greeted", next)
+    fallback waiting.first
+    console.print("greeted", waiting.first)
 }
 
 func serve_the_first(waiting: List<Integer>) {
@@ -765,8 +764,10 @@ uses console = Console()
 func IfBeforeTheEmptyAnswer() {
     var ages = Dictionary<String, Integer>()
     ages["ada"] = 36
-    console.print(described(ages, "ada"))
-    console.print(described(ages, "bo") == "")
+    var ada = described(ages, "ada")
+    var bo = described(ages, "bo")
+    console.print(ada)
+    console.print(bo == "")
 }
 
 func described(ages: Dictionary<String, Integer>, name: String): String {

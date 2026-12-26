@@ -108,21 +108,20 @@ An `if`/`else` directly inside a branch of another `if`/`else` is an error. The 
 uses console = Console()
 
 func NestedDecisionError() {
-    var label = label_for(3, true)
-    console.print(label)
+    show(3, true)
 }
 
-func label_for(count: Integer, loud: Boolean): String {
+func show(count: Integer, loud: Boolean) {
     if count == 0 {
-        return "none"
+        console.print("none")
     } else {
-        var noun = "{count} apples"
         if loud {
-            return "{noun}!"
+            console.print("{count} apples!")
         } else {
-            return noun
+            console.print("{count} apples")
         }
     }
+    console.print("counted")
 }
 ```
 ```diagnostic
@@ -135,28 +134,29 @@ Give the inner decision a name:
 uses console = Console()
 
 func NestedDecision() {
-    var label = label_for(3, true)
-    console.print(label)
+    show(3, true)
 }
 
-func label_for(count: Integer, loud: Boolean): String {
+func show(count: Integer, loud: Boolean) {
     if count == 0 {
-        return "none"
+        console.print("none")
     } else {
-        var noun = "{count} apples"
-        return said(noun, loud)
+        announce(count, loud)
     }
+    console.print("counted")
 }
 
-func said(text: String, loud: Boolean): String {
+func announce(count: Integer, loud: Boolean) {
     if loud {
-        return "{text}!"
+        console.print("{count} apples!")
+    } else {
+        console.print("{count} apples")
     }
-    return text
 }
 ```
 ```output
 3 apples!
+counted
 ```
 
 A chain of `else if` is fine, and so is an `if` without `else` inside a branch. In [markup](markup.md#a-choice-inside-a-choice), branches that
