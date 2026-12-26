@@ -3,6 +3,7 @@ var no_program = HighIntermediaryRepresentation.HighProgram(no_model)
 var assignments = HighIntermediaryRepresentation.Assignments(no_program)
 var has_read_the_program = false
 var writes = HighIntermediaryRepresentation.Writes()
+var lists = HighIntermediaryRepresentation.Building.ShrunkLists()
 var high: HighIntermediaryRepresentation.HighProgram?
 
 func KeptCopies(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -78,7 +79,8 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
         if is_shared and is_a_written_call(value) {
             return true
         }
-        if not read.is_left_behind(index) and (is_handed_what_holds_it(read, value) or changes.change_at(index)) {
+        var is_handed = is_handed_what_holds_it(read, value) and not only_asks_the_path(read, value)
+        if not read.is_left_behind(index) and (is_handed or changes.change_at(index)) {
             return true
         }
         index = index + 1
@@ -142,6 +144,17 @@ func notes_a_fallback(function: Model.FunctionModel): Boolean {
     var library_members = Symbols.LibraryMembers()
     var key = function.key
     return key == "Spite.Asserts.{library_members.asserts_failed}"
+}
+
+# ../../../documentation/proofs.md#a-place-that-is-proven-is-asked-once
+func only_asks_the_path(read: HighIntermediaryRepresentation.NarrowedRead, called: Compiler.Value): Boolean {
+    fallback read.copy_line == 0
+    if called.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback called.converted
+        return only_asks_the_path(read, called.converted)
+    }
+    fallback called.class == HighIntermediaryRepresentation.Values.Call
+    return called.function.key == read.getter or lists.hands_out_an_item(called)
 }
 
 # ../../../documentation/proofs.md#a-call-handed-what-holds-a-path-may-change-it
