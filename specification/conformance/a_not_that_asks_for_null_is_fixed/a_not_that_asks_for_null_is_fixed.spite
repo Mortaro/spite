@@ -1,0 +1,100 @@
+enum Mood {
+    'calm'
+    'angry'
+}
+
+union Guest {
+    Monster
+    Purse
+}
+
+union Reading {
+    Integer
+    String
+}
+
+uses console = Console()
+
+func ANotThatAsksForNullIsFixed() {
+    var ogre = Monster("ogre")
+    var purse = Purse(0)
+    monsters(ogre, ogre)
+    monsters(ogre, null)
+    monsters(null, ogre)
+    guests(ogre)
+    guests(null)
+    moods('calm')
+    moods(null)
+    links(ogre)
+    links(null)
+    wait_for_one()
+    counted(0, "", false)
+    counted(null, null, null)
+    kept(purse, 0)
+    kept(null, null)
+    stop(null)
+}
+
+func monsters(first: Monster?, second: Monster?) {
+    if not first or not second {
+        console.print("one is missing")
+        return
+    }
+    var is_first_gone = not first.friend
+    console.print(first.name, second.name, is_first_gone)
+}
+
+func guests(guest: Guest?) {
+    if not guest {
+        console.print("no guest")
+    } else {
+        console.print("a guest")
+    }
+}
+
+func moods(mood: Mood?) {
+    fallback not mood
+    console.print("no mood")
+}
+
+func links(monster: Monster?) {
+    if not monster.friend {
+        console.print("no friend")
+    }
+    var is_gone = not found(monster)
+    console.print("is gone", is_gone)
+}
+
+func found(monster: Monster?): Monster? {
+    return monster
+}
+
+func wait_for_one() {
+    var waited: Monster? = null
+    var rounds = 0
+    while not waited {
+        rounds = rounds + 1
+        waited = one_after(rounds)
+    }
+    console.print(waited.name, rounds)
+}
+
+func one_after(rounds: Integer): Monster? {
+    fallback rounds > 2
+    return Monster("imp")
+}
+
+func counted(count: Integer?, name: String?, flag: Boolean?) {
+    var is_all = not count and not name and not flag
+    console.print("stays", is_all)
+}
+
+func kept(purse: Purse?, reading: Reading?) {
+    var is_all = not purse and not reading
+    console.print("stays", is_all)
+}
+
+func stop(monster: Monster?) {
+    crash not monster
+    console.print("nobody")
+}
