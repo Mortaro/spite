@@ -31,7 +31,6 @@ var in_a_function = false
 var written_texts = List<String>()
 var function_locals = List<String>()
 var held = HeldReads()
-var source_lines = SourceLines()
 var attribute_names = List<String>()
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
@@ -57,6 +56,8 @@ var region_locals = Dictionary<String, String>()
 var region_indexes = List<Integer>()
 var region_owners = List<String>()
 var children_regions = List<Integer>()
+var followed_regions = List<Integer>()
+var followed_items = List<String>()
 var brace_types = Dictionary<String, String>()
 var reads_a_list = false
 var region_bodies = List<List<Compiler.WrittenStatement>>()
@@ -240,7 +241,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     lines.append("func {function_name}() \{")
     leave_without_a_tag(lines, name)
     add_the_definitions(lines)
-    piece_lines[function_name] = source_lines.line_of_an_expression(value)
+    piece_lines[function_name] = value.line
     piece_definers[function_name] = printed_definers
     piece_values[function_name] = value
     add_a_value_for_the_standing_site(lines, name, attribute, printed)
@@ -248,7 +249,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     var text = lines.join("\n")
     pieces.append(text)
     note_the_reads(index)
-    var piece_line = source_lines.line_of_an_expression(value)
+    var piece_line = value.line
     note_the_writes("\{{printed}}", piece_line)
     if not follows {
         unfollowed_pieces.append(index)
@@ -325,7 +326,7 @@ func note_the_reads(index: Integer) {
 
 # ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func report(printed: String, value: Compiler.Expression) {
-    var line = source_lines.line_of_an_expression(value)
+    var line = value.line
     note_unfollowed("\{{printed}}", line)
 }
 
@@ -942,7 +943,7 @@ func starts_a_child(expression: Compiler.Expression): Boolean {
     in_the_region = false
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var printed = printer.text()
-    var line = source_lines.line_of_an_expression(expression)
+    var line = expression.line
     return accepts_a_region("\{{printed}}", line)
 }
 
@@ -1005,7 +1006,7 @@ func add_a_region(index: Integer, spot: Integer, lowered: List<Compiler.WrittenS
     lines.append("func _live_in_{index}(live_owner_{index}: {own_type}) \{")
     var gathering = "Spite.Tree.Gathering(live_owner_{index}.{tree_names.place}, {spot})"
     add_the_region_body(lines, index, gathering)
-    lines.append("    live_put_{index}.put()")
+    lines.append("    fallback live_put_{index}.put(-1, -1)")
     lines.append("}")
     var text = lines.join("\n")
     pieces[index] = text
@@ -1087,6 +1088,29 @@ func learn_a_children_region(index: Integer) {
     children_regions.append(index)
 }
 
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func learn_a_followed_list(index: Integer, value: Compiler.Expression?): Boolean {
+    var item = item_of_a_list(value)
+    fallback not item.is_empty
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var printed = printer.text()
+    var opening = "{index}|{printed}|"
+    var is_heard = false
+    var place = 0
+    while place < file.live_watches.count {
+        var entry = file.live_watches[place]
+        if entry.starts_with(opening) {
+            file.live_watches[place] = "{entry}|followed"
+            is_heard = true
+        }
+        place = place + 1
+    }
+    fallback is_heard
+    followed_regions.append(index)
+    followed_items.append(item)
+    return true
+}
+
 func add_the_rotations(lines: List<String>, index: Integer) {
     var place = 0
     while place < region_sites.count {
@@ -1115,6 +1139,10 @@ func add_the_region_members(lines: List<String>) {
             lines.append("var _live_fixed_{index} = 0")
         }
         lines.append("var _live_run_{index} = 0")
+        var followed = followed_regions.index_of(index)
+        if followed.class == Integer {
+            lines.append("var _live_moved_{index}: {library.list_change}<{followed_items[followed]}>? = null")
+        }
         if written_calls.is_told(index) {
             lines.append("var _live_waits_{index} = false")
         }

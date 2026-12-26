@@ -87,7 +87,7 @@ Two rules keep this from losing anything:
 
 A number never silently becomes another one. When the result of `+`, `-` or `*` doesn't fit its type, the program stops and says where:
 
-```
+```text
 spite: 'amount * factor' does not fit in an Integer (2000000000 * 2), at game/game.spite:17 in Game.scaled
 ```
 
@@ -184,6 +184,8 @@ if count >= smallest and count <= largest {
     var small: Tiny = count
 }
 ```
+
+A `?` behind which a number always fits is [taken out for you](self_healing.md), together with the check it needed.
 
 A whole number becomes a decimal without a check. A very large one is rounded.
 

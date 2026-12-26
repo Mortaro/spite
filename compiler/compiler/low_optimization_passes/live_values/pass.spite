@@ -1,23 +1,26 @@
 # ../../../documentation/optimizations.md#a-value-overwritten-before-it-is-read-is-not-computed
+# ../../../documentation/optimizations.md#each-register-is-followed-on-its-own
 
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
 var edges = LowOptimizationPasses.BlockEdges()
-var numbers = List<Integer>()
-var made_in = List<Integer>()
-var crosses = List<Boolean>()
-var nowhere = -1
-var word_count = 0
-var crossing_words = 0
-var entering = List<Long>()
-var current = List<Long>()
-var read_first = List<Long>()
-var written = List<Long>()
-var waiting = List<Boolean>()
-var leaving_before = List<Long>()
-var lost_nothing = List<Boolean>()
-var largest_cells = 4000000
+var register_total = 0
+var needs = RegisterBlocks()
+var writes = RegisterBlocks()
+var needs_hold = List<Boolean>()
+var writes_leave = List<Boolean>()
+var read_at = List<Integer>()
+var written_at = List<Integer>()
+var scan = 0
+var written_on_walk = List<Integer>()
+var entered_on_walk = List<Integer>()
+var left_on_walk = List<Integer>()
+var walk = 0
+var waiting_registers = List<Integer>()
+var register_waits = List<Boolean>()
+var waiting_blocks = List<Integer>()
+var block_waits = List<Boolean>()
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
@@ -31,293 +34,251 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     if not edges.is_regular {
         return function
     }
-    number_the_registers()
-    if crossing_words * function.blocks.count > largest_cells {
-        return function
-    }
+    register_total = operands.most_register_of(function)
+    make_the_room()
     read_every_block()
-    var removed = true
-    while removed {
-        find_the_lives()
-        removed = remove_the_dead()
+    follow_every_register()
+    var block_index = 0
+    while block_index < function.blocks.count {
+        remove_the_dead_of(block_index)
+        block_index = block_index + 1
     }
+    settle()
     return function
 }
 
-# ../../../documentation/optimizations.md#a-register-that-stays-inside-one-block-is-looked-at-there-alone
-func number_the_registers() {
-    find_what_crosses()
-    var crossing = 0
+func make_the_room() {
     var register = 0
-    while register < function.register_count {
-        if crosses[register] == true {
-            numbers[register] = crossing
-            crossing = crossing + 1
-        }
-        register = register + 1
-    }
-    crossing_words = (crossing + 63) / 64
-    var number = crossing_words * 64
-    register = 0
-    while register < function.register_count {
-        if crosses[register] == false {
-            numbers[register] = number
-            number = number + 1
-        }
-        register = register + 1
-    }
-    word_count = (number + 63) / 64
-}
-
-func find_what_crosses() {
-    var register = 0
-    while register < function.register_count {
-        made_in.append(nowhere)
-        crosses.append(false)
-        numbers.append(0)
+    while register < register_total {
+        read_at.append(0)
+        written_at.append(0)
+        register_waits.append(false)
         register = register + 1
     }
     var block_index = 0
     while block_index < function.blocks.count {
-        var block = function.blocks[block_index]
-        var index = 0
-        while index < block.instructions.count {
-            var instruction = block.instructions[index]
-            operands.read(instruction)
-            note_the_uses(block_index)
-            note_the_defines(block_index)
-            index = index + 1
-        }
+        written_on_walk.append(0)
+        entered_on_walk.append(0)
+        left_on_walk.append(0)
+        block_waits.append(false)
         block_index = block_index + 1
     }
-}
-
-func note_the_uses(block_index: Integer) {
-    var index = 0
-    while index < operands.uses.count {
-        var register = operands.uses[index]
-        if made_in[register] != block_index {
-            crosses[register] = true
-        }
-        index = index + 1
-    }
-}
-
-func note_the_defines(block_index: Integer) {
-    var index = 0
-    while index < operands.defines.count {
-        var register = operands.defines[index]
-        if made_in[register] != nowhere and made_in[register] != block_index {
-            crosses[register] = true
-        }
-        made_in[register] = block_index
-        index = index + 1
-    }
+    needs.make_room_for(register_total)
+    writes.make_room_for(register_total)
 }
 
 func read_every_block() {
-    var total = crossing_words * function.blocks.count
-    current = zeros(word_count)
-    read_first = zeros(total)
-    written = zeros(total)
-    leaving_before = zeros(total)
-    lost_nothing = List<Boolean>()
     var block_index = 0
     while block_index < function.blocks.count {
-        lost_nothing.append(false)
         read_the_block(block_index)
         block_index = block_index + 1
     }
 }
 
-func zeros(count: Integer): List<Long> {
-    var made = List<Long>()
-    var index = 0
-    while index < count {
-        made.append(0)
-        index = index + 1
-    }
-    return made
-}
-
-# ../../../documentation/optimizations.md#a-value-overwritten-before-it-is-read-is-not-computed
+# ../../../documentation/optimizations.md#each-register-is-followed-on-its-own
 func read_the_block(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
-    forget_what_crosses()
+    needs.start_a_block()
+    writes.start_a_block()
+    scan = scan + 1
+    var candidates = List<Integer>()
     var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
         crash instruction
         operands.read(instruction)
-        operands.defines.each(unmark_live)
-        operands.uses.each(mark_live)
+        operands.defines.each(note_a_write)
+        note_the_reads(candidates)
         index = index - 1
     }
-    var base = block_index * crossing_words
-    keep_the_current_in(read_first, base)
-    forget_what_crosses()
-    block.instructions.each(note_the_writes)
-    keep_the_current_in(written, base)
-}
-
-func note_the_writes(instruction: Compiler.Instruction) {
-    operands.read(instruction)
-    operands.defines.each(note_a_crossing_write)
-}
-
-func note_a_crossing_write(register: Integer) {
-    fallback crosses[register] == true
-    mark_live(register)
-}
-
-func forget_what_crosses() {
-    var word = 0
-    while word < crossing_words {
-        current[word] = 0
-        word = word + 1
-    }
-}
-
-func keep_the_current_in(words: List<Long>, base: Integer) {
-    var word = 0
-    while word < crossing_words {
-        var held = current[word]
-        crash held.class == Long
-        words[base + word] = held
-        word = word + 1
-    }
-}
-
-func is_the_current_in(words: List<Long>, base: Integer): Boolean {
-    var word = 0
-    while word < crossing_words {
-        fallback words[base + word] == current[word]
-        word = word + 1
-    }
-    return true
-}
-
-func find_the_lives() {
-    entering = zeros(crossing_words * function.blocks.count)
-    waiting = List<Boolean>()
-    var index = 0
-    while index < function.blocks.count {
-        waiting.append(true)
+    index = 0
+    while index < candidates.count {
+        var register = candidates[index]
+        if read_at[register] == scan {
+            read_at[register] = 0
+            needs.add(register, block_index)
+            needs_hold.append(true)
+        }
         index = index + 1
     }
-    var changed = true
-    while changed {
-        changed = false
-        var block_index = function.blocks.count - 1
-        while block_index >= 0 {
-            if waiting[block_index] == true {
-                waiting[block_index] = false
-                gather_the_leaving(block_index)
-                if store_the_entering(block_index) {
-                    var arriving = edges.predecessors[block_index]
-                    crash arriving.class == List<Integer>
-                    arriving.each(look_again_at)
-                    changed = true
-                }
+}
+
+func note_a_write(register: Integer) {
+    read_at[register] = 0
+    fallback written_at[register] != scan
+    written_at[register] = scan
+    writes.add(register, needs.starts.count - 1)
+    writes_leave.append(false)
+}
+
+func note_the_reads(candidates: List<Integer>) {
+    var index = 0
+    while index < operands.uses.count {
+        var register = operands.uses[index]
+        if read_at[register] != scan {
+            read_at[register] = scan
+            candidates.append(register)
+        }
+        index = index + 1
+    }
+}
+
+func follow_every_register() {
+    var register = 0
+    while register < register_total {
+        follow(register)
+        register = register + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#each-register-is-followed-on-its-own
+func follow(register: Integer) {
+    fallback needs.first_of(register) >= 0 and writes.first_of(register) >= 0
+    walk = walk + 1
+    var written = writes.first_of(register)
+    while written >= 0 {
+        written_on_walk[writes.block_of(written)] = walk
+        written = writes.next_after(written)
+    }
+    var entered = List<Integer>()
+    var needed = needs.first_of(register)
+    while needed >= 0 {
+        if needs_hold[needed] == true {
+            var needing = needs.block_of(needed)
+            enter(needing, entered)
+        }
+        needed = needs.next_after(needed)
+    }
+    while not entered.is_empty {
+        var block_index = entered.remove_last()
+        crash block_index.class == Integer
+        leave_what_comes_before(block_index, entered)
+    }
+    keep_what_leaves(register)
+}
+
+func enter(block_index: Integer, entered: List<Integer>) {
+    fallback entered_on_walk[block_index] != walk
+    entered_on_walk[block_index] = walk
+    entered.append(block_index)
+}
+
+func leave_what_comes_before(block_index: Integer, entered: List<Integer>) {
+    var arriving = edges.predecessors[block_index]
+    crash arriving.class == List<Integer>
+    var index = 0
+    while index < arriving.count {
+        var earlier = arriving[index]
+        if left_on_walk[earlier] != walk {
+            left_on_walk[earlier] = walk
+            if written_on_walk[earlier] != walk {
+                enter(earlier, entered)
             }
-            block_index = block_index - 1
-        }
-    }
-}
-
-func look_again_at(block_index: Integer) {
-    waiting[block_index] = true
-}
-
-func gather_the_leaving(block_index: Integer) {
-    forget_what_crosses()
-    var leaving = edges.successors[block_index]
-    crash leaving.class == List<Integer>
-    var index = 0
-    while index < leaving.count {
-        var successor = leaving[index]
-        var base = successor * crossing_words
-        var word = 0
-        while word < crossing_words {
-            var mine = current[word]
-            var theirs = entering[base + word]
-            crash mine.class == Long
-            crash theirs.class == Long
-            current[word] = mine.bits_or(theirs)
-            word = word + 1
         }
         index = index + 1
     }
 }
 
-func removes_from(block_index: Integer): Boolean {
-    gather_the_leaving(block_index)
-    var base = block_index * crossing_words
-    fallback not (lost_nothing[block_index] == true and is_the_current_in(leaving_before, base))
-    keep_the_current_in(leaving_before, base)
+func keep_what_leaves(register: Integer) {
+    var written = writes.first_of(register)
+    while written >= 0 {
+        var block_index = writes.block_of(written)
+        var leaves = left_on_walk[block_index] == walk
+        if writes_leave[written] == true and not leaves and block_waits[block_index] != true {
+            block_waits[block_index] = true
+            waiting_blocks.append(block_index)
+        }
+        writes_leave[written] = leaves
+        written = writes.next_after(written)
+    }
+}
+
+# ../../../documentation/optimizations.md#each-register-is-followed-on-its-own
+func settle() {
+    while not waiting_registers.is_empty {
+        while not waiting_registers.is_empty {
+            var register = waiting_registers.remove_last()
+            crash register.class == Integer
+            register_waits[register] = false
+            follow(register)
+        }
+        while not waiting_blocks.is_empty {
+            var block_index = waiting_blocks.remove_last()
+            crash block_index.class == Integer
+            block_waits[block_index] = false
+            remove_the_dead_of(block_index)
+        }
+    }
+}
+
+func remove_the_dead_of(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
-    var kept = List<Compiler.Instruction>()
-    var dropped = false
+    scan = scan + 1
+    read_what_leaves(block_index)
+    var dropped = List<Integer>()
     var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
         crash instruction
         operands.read(instruction)
-        var is_checked = checks.is_checked_at(block.instructions, index)
-        if is_removable(instruction) and not is_checked and none_live(operands.defines) {
-            dropped = true
+        if is_removable(instruction) and none_live(operands.defines) and not checks.is_checked_at(block.instructions, index) {
+            dropped.append(index)
         } else {
-            kept.append(instruction)
-            operands.defines.each(unmark_live)
-            operands.uses.each(mark_live)
+            operands.defines.each(clear_live)
+            operands.uses.each(set_live)
         }
         index = index - 1
     }
-    if dropped {
-        kept.reverse()
-        block.instructions = kept
-        read_the_block(block_index)
-    }
-    lost_nothing[block_index] = not dropped
-    return dropped
+    fallback not dropped.is_empty
+    block.instructions = kept_of(block.instructions, dropped)
+    look_again_at_what_was_read(block_index)
 }
 
-func store_the_entering(block_index: Integer): Boolean {
-    var base = block_index * crossing_words
-    var changed = false
-    var word = 0
-    while word < crossing_words {
-        var leaving = current[word]
-        var overwritten = written[base + word]
-        var needed = read_first[base + word]
-        var before = entering[base + word]
-        crash leaving.class == Long
-        crash overwritten.class == Long
-        crash needed.class == Long
-        crash before.class == Long
-        var passed = leaving.bits_and(overwritten.bits_inverted)
-        var now = needed.bits_or(passed)
-        if now != before {
-            entering[base + word] = now
-            changed = true
+func read_what_leaves(block_index: Integer) {
+    var written = writes.start_of(block_index)
+    var end = writes.end_of(block_index)
+    while written < end {
+        if writes_leave[written] == true {
+            live = writes.register_of(written)
         }
-        word = word + 1
+        written = written + 1
     }
-    return changed
 }
 
-func remove_the_dead(): Boolean {
-    var removed = false
-    var block_index = 0
-    while block_index < function.blocks.count {
-        if removes_from(block_index) {
-            removed = true
+func kept_of(instructions: List<Compiler.Instruction>, dropped: List<Integer>): List<Compiler.Instruction> {
+    var kept = List<Compiler.Instruction>()
+    var next_dropped = dropped.count - 1
+    var index = 0
+    while index < instructions.count {
+        if next_dropped >= 0 and dropped[next_dropped] == index {
+            next_dropped = next_dropped - 1
+        } else {
+            kept.append(instructions[index])
         }
-        block_index = block_index + 1
+        index = index + 1
     }
-    return removed
+    return kept
+}
+
+func look_again_at_what_was_read(block_index: Integer) {
+    var needed = needs.start_of(block_index)
+    var end = needs.end_of(block_index)
+    while needed < end {
+        var register = needs.register_of(needed)
+        if needs_hold[needed] == true and not is_live(register) {
+            needs_hold[needed] = false
+            wait_for(register)
+        }
+        needed = needed + 1
+    }
+}
+
+func wait_for(register: Integer) {
+    fallback register_waits[register] != true
+    register_waits[register] = true
+    waiting_registers.append(register)
 }
 
 func is_removable(instruction: Compiler.Instruction): Boolean {
@@ -331,44 +292,20 @@ func is_removable(instruction: Compiler.Instruction): Boolean {
 func none_live(registers: List<Integer>): Boolean {
     var index = 0
     while index < registers.count {
-        var register = registers[index]
-        fallback not is_live(register)
+        fallback not is_live(registers[index])
         index = index + 1
     }
     return true
 }
 
 func is_live(register: Integer): Boolean {
-    var number = numbers[register]
-    crash number.class == Integer
-    var value = current[number / 64]
-    crash value.class == Long
-    var mask = bit_of(number)
-    return value.bits_and(mask) != 0
+    return read_at[register] == scan
 }
 
-func mark_live(register: Integer) {
-    var number = numbers[register]
-    crash number.class == Integer
-    var word = number / 64
-    var value = current[word]
-    crash value.class == Long
-    var mask = bit_of(number)
-    current[word] = value.bits_or(mask)
+func set_live(register: Integer) {
+    read_at[register] = scan
 }
 
-func unmark_live(register: Integer) {
-    var number = numbers[register]
-    crash number.class == Integer
-    var word = number / 64
-    var value = current[word]
-    crash value.class == Long
-    var mask = bit_of(number)
-    var others = mask.bits_inverted
-    current[word] = value.bits_and(others)
-}
-
-func bit_of(number: Integer): Long {
-    var mask: Long = 1
-    return mask.shifted_left(number % 64)
+func clear_live(register: Integer) {
+    read_at[register] = 0
 }

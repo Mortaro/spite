@@ -34,8 +34,9 @@ Some things are simpler in the high representation than in the language:
 
 - `a[b]` is a call of `get_at(b)`, and `a[b] = c` one of `set_at(b, c)`.
 - `crash` and a failed check are one statement, `Stop`, with the text it prints.
-- An argument is fitted to its parameter by the two types alone (widened, made nullable, put into a union). Where the value
-  came from decides only how it is counted, never what is passed.
+- An argument is fitted to its parameter by the two types alone (widened, made nullable, put into a union), a cast with a
+  plain call [as that call](#an-argument-cast-is-its-plain-call). Where the value came from decides only how it is counted,
+  never what is passed.
 
 ### A function is built the same whatever was built before it
 
@@ -43,6 +44,25 @@ The names the builder makes up (a temporary, the class of a literal) are numbere
 list of its own crash sites. So building a function gives the same result whichever functions were built before it. Building
 it twice does as well: where the builder changes a condition before it builds it (`crash found.statement` tests `found`
 first), it marks the changed tree, and a second build starts from the written one.
+
+### A setter reads its slot before it is filled
+
+A setter that runs pieces compares the attribute with the new value ([markup.md](markup.md)). A constructor may give an attribute without a default through
+that setter, and then the slot is still empty: zero for a number, no object for the rest. A text and a function value are compared through what they hold, so
+`Renewals.slot_of` reads those two as a `T?`, and an empty slot is a change. The read is marked `only_compares`, so the
+proof of where a tag stands doesn't take it for a use of a tag's `children`.
+
+### A made-up local answers for no written name
+
+`Scope.declare` gives a made-up local a free internal name and keeps its type, and nothing more, so a program's own `made_1`
+is always the program's. The builder reads the local by the internal name it got back. Two kinds also get a name to be
+looked up by, with `Scope.give_the_name`:
+
+- what the program wrote itself (`Scope.declare_written`),
+- a local the builder reads through an expression it makes, such as the answer a crash report holds (`reported 1`).
+
+A name of the second kind has a space in it, and so have the parameters the builder adds to a function's copy
+(`walked object`, `wrapped owner`), since no program can write such a name.
 
 ### A body records what it read
 
@@ -87,6 +107,9 @@ The plain form is made of the shapes of the syntax tree, but it is never put int
 can't write it into your file, and two copies of a generic function each get their own. Each node carries `is_desugared`, so
 a rule about what the program wrote does not judge it, and errors speak about the written form.
 
+Nothing of it is cached. It is made again for each copy on every build, so what it reads from the build's settings (the
+short site names of `--optimized`, the `--trace-fallbacks` flag a fallback hands `failed`) is always this build's.
+
 ### A fallback is an if that notes and returns
 
 ```gdscript
@@ -106,6 +129,34 @@ if not count > 0 {
 is returned is `null` for a `T?`, the zero of a number, `false`, an empty text, and an object made with no arguments for a
 class that can be made so. Any other answer type has no plain default, and a rule refuses the `fallback`.
 
+The builder builds the condition itself before it asks for the failure branch. Whether the failure is noted, and so which
+number its site gets, depends on whether the build decided the condition: a part a build setting decides false, or one
+decided false in a walk's copy, notes nothing. The checks that speak about the written `fallback`, such as one that always
+holds or a `not` that goes into a comparison of whole numbers, need the condition's types, so they are told there too.
+From the high representation on, the guard is an `if` like any other, and a pass that cares about a failure knows it by
+the call to `Spite.Asserts.failed`.
+
+### A fallback of several parts is an if per part
+
+```gdscript
+fallback index >= 0 and index < names.count
+```
+
+in a function that answers nothing is built as
+
+```gdscript
+if not index >= 0 {
+    Spite.Asserts().failed("...", false)
+    return
+}
+if not index < names.count {
+    Spite.Asserts().failed("...", false)
+    return
+}
+```
+
+so a site, and a trace line, names the part that failed. A fallback in the library stays one `if`.
+
 ### A variadic call hands a list
 
 `shout("a", "b")`, where `shout` takes `...words: List<String>`, is `shout(["a", "b"])`. From there on `words` is an ordinary
@@ -113,10 +164,67 @@ class that can be made so. Any other answer type has no plain default, and a rul
 
 ### An argument cast is its plain call
 
-`show(index)`, where `show` takes a `String` and `index` is an `Integer`, is `show(String(index))`, and `paint(text)`, where
-`Color` has a constructor that converts a `String`, is `paint(Color(text))`. The builder keeps the written argument beside its
-plain form. A rule that asks what a loop does with its items reads the plain form and sees that a call is made. A fix that
-prints the code prints the written one.
+An argument that its parameter casts is handed as the conversion call it means, written into the copy being built:
+
+| Written | The parameter takes | Plain form |
+| --- | --- | --- |
+| `show(index)` | `String`, `index` an `Integer` | `show(Spite.String(index))` |
+| `take_long(index)` | `Long` or `Long?`, `index` an `Integer` | `take_long(Spite.Long(index))` |
+| `take_number(shade)` | `Integer`, `shade` a `Shade` | `take_number(Spite.Integer(shade))` |
+| `paint(2)`, `paint(text)` | `Shade` of the class `Game`, `text` a `String` | `paint(Game.Shade(2))`, `paint(Game.Shade(text))` |
+| `paint(text)` | `Color`, which declares `Color(from: String)` | `paint(Game.Color(text))` |
+
+The class is named by its whole name, with `Spite.` before a class of the library, so a program's own `String` or `Long`
+never stands in for it; when that name would find another class from here, the argument stays as written. The plain call is
+built like any cast by name: the builder sees a conversion to the class its place wants and fits the argument into it, so
+the plain form answers exactly what the argument answered before. It is written only where the class surely has that
+conversion, so a refusal that follows (a number that may not fit, a conversion that may answer null) is told once, at the
+argument, in the same words.
+
+The builder keeps the written argument beside its plain form. A rule that asks what a loop does with its items reads the
+plain form and sees that a call is made: `while` over `numbers` calling `take_long(numbers[index])` is not turned into
+`numbers.each(take_long)`, which would hand `take_long` an `Integer`. A fix that prints the code prints the written one.
+
+#### What the builder still fits
+
+These argument casts have no plain call the stage can write, so the builder's fitting adds them, as it does for every other
+place a value meets a type (a `var`, a `return`, an item of a list):
+
+- **A value handed to a `type` or a union.** A `type` and a union make no object, so `Printable(x)` is no call; the value
+  is handed in as it is.
+- **A null answer.** `T` where `T?` is wanted, and `T?` where a proof says it is there, change no value, so there is no call
+  to write.
+- **An enum's text.** `String(shade)` names no conversion of `String`: the text comes from the enum's owner, so the call
+  would be read as making a `String` from nothing it takes.
+- **A value that may be null.** A `T?` handed to a number or a class needs its presence proven or its zero taken first, and
+  neither is a conversion of the class it meets.
+- **A parameter a copy is made for.** For a parameter of a union or a type parameter, the type it casts to is the copy's,
+  known only once the call has chosen the copy.
+- **A conversion through a `type` parameter.** `Color(from: Printable)` is chosen among the conversions that take an open
+  type, which can refuse two that both take it and makes a typed copy of the one it picks; asking it twice would tell that
+  refusal twice.
+- **A conversion of a generic class, or into or out of `Json` or `Buffer`.** The first needs its class's type arguments
+  written, and the builder writes the second itself when the class declares none, so no call by name reaches it.
+
+A conversion the builder still makes this way is noted beside the written argument like a plain form, so the loop rule sees
+it as well.
+
+A plain call to `Spite.String` is built as [a hole's text](#a-text-template-is-its-joins) is.
+
+### A text template is its joins
+
+`"a {x} b"` is `"a ".sum(String(x)).sum(" b")`: each written piece is a text of its own, joined to what comes before it
+by `String.sum`. The holes are built first, as written, and the type of each decides its piece. A `String` is joined as it
+is. Any other value is `String(x)`, which the builder builds as the hole's text: the `String(from:)` of its class, an
+enum's name, and for a `T?` or a value shown through `Printable` the conversion of the class it holds when the program
+runs, so a null shows `null` through `String(from: Null)`. A template that opens with a hole starts from an empty text,
+`"".sum(String(x))`, and so does a lone hole, `"{x}"`, which makes a text of its own. `desugaring/text_templates.spite`
+writes the plain form, and the text between tags of markup is a template too and goes the same way.
+
+The plain form has no line of its own, so it is built on the line of the code around it. Each written hole stands for the
+value already built from it (`Context.stand_for`), so a mistake in a hole is told about the code as written and nothing in
+it is built twice. The passes and the lowering see the same calls as for sums written by hand, and [read a join from their
+shape](architecture.md#a-join-is-read-from-its-shape).
 
 ### A form a list answers is a plain member
 
@@ -131,11 +239,12 @@ faster knows it by the shape of its loop, so the same loop written by hand is ju
 
 ### A cast to JSON or bytes is an ordinary function
 
-When a value meets a `Json` and its class declares no cast constructor for it, the builder writes one: an ordinary function on `Json`, one for each type that a program really
-converts, with one line or two for each public attribute. For a class with a `name` and a `score` it is:
+When a value meets a `Json` and its class declares no cast constructor for it, the builder asks `desugaring/` for one: an ordinary function on `Json`, one for each type
+that a program really converts, with one line or two for each public attribute. It is Spite text, signature and all, and the type it converts is called `Converted`
+in it, as a list form calls its type `Answer`. For a class with a `name` and a `score` it is:
 
 ```gdscript
-func Json(from: Player): Json {
+func Json(from: Converted): Json {
     var members = Dictionary<String, Json>()
     var name_json = json_holding(from.attributes["name"].value)
     members["name"] = name_json
@@ -147,26 +256,27 @@ func Json(from: Player): Json {
 }
 ```
 
-`building/json_writing.spite` writes these lines, and `building/made_conversions.spite` parses them and marks them as [code the compiler
-writes](architecture.md#code-the-compiler-writes-is-marked). The line for `score` is a cast like any other, so a class inside a class, a class with a cast constructor of its own,
-a union, and a class that holds itself all go through the cast constructor of their type. The function is known before its lines are written, which is what lets a class hold itself.
-What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, and each line that may be refused is followed by a `fallback`.
+`desugaring/json/writing.spite` writes these lines. `desugaring/written_conversions.spite` parses the signature, reads it with `Reading.read_as_a_typed_form`, which
+binds `Converted` to the converted type, and gives the function its body once the lines are written. So the function is known before its lines are, which is what lets
+a class hold itself, and from then on it is built like a function that the program wrote. A hand-written cast constructor of the same name is found first and replaces it
+(`DefaultConversions.declared_conversion_of`). The line for `score` is a cast like any other, so a class inside a class, a class with a cast constructor of its own, a union,
+and a class that holds itself all go through the cast constructor of their type. What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, a `Float` or a
+`Double` is written after `fallback from.is_finite`, and each line that may be refused is followed by a `fallback`.
 
-Such a function is made only when something needs it, so whether it's there depends on the rest of the program. It has a source of its own (`Written.Members.made_source`,
-`FunctionModel.is_made_when_needed`), and what describes a class leaves it out: `.functions`, the class's fingerprints, `--final-classes`, the optimisation report, and the
-comparison of a saved file with the running one.
+Such a function is marked as [code the compiler writes](architecture.md#code-the-compiler-writes-is-marked), with a source of its own: what that mark
+means is [below](#what-the-mark-of-a-made-conversion-means).
 
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
 so the cast constructors of the classes inside don't walk them again.
 
-Reading a `Json` is the same the other way round, a function on the class that is read. `building/json_reading.spite` writes it:
+Reading a `Json` is the same the other way round, a function on the class that is read. `desugaring/json/reading.spite` writes it:
 
 ```gdscript
-func Player(from: Json): Player? {
+func Player(from: Spite.Json): Converted? {
     var spite_members = from._members_or_null()
     fallback spite_members.class != Null
-    var spite_names = spite_members.keys
-    var spite_values = spite_members.values
+    var spite_names = spite_members.keys()
+    var spite_values = spite_members.values()
     var spite_made = Player()
     var score_spite_json = from._member_named(spite_names, spite_values, "score")
     if score_spite_json.class != Null {
@@ -178,19 +288,20 @@ func Player(from: Json): Player? {
 }
 ```
 
-The assignment is an ordinary one, so the class's setter runs. `read_Integer` is one more function that the compiler makes, one for each type: its body is
-`return from`, and its answer says which type the cast goes to, so no type has to be spelled out in a file that might know it under another name. The names begin with
+The assignment is an ordinary one, so the class's setter runs. `read_Integer` is one more function that the compiler writes, one for each type:
+`func read_Integer(from: Json): Converted?`, whose body is `return from`, so the cast goes to the type that `Converted` is bound to, and no type has to be spelled out in
+a file that might know it under another name. The function on the class names the library's `Spite.Json`, which no class of the program hides. The names begin with
 `spite_` or end with `_spite_...`, so they never meet a name of the class. The text of JSON is read by `Json.Parsing` and written by `Json`.
 
-Bytes are written and read by functions on `Buffer`, one for each type that is met (`building/bytes_writing.spite`, `building/bytes_reading.spite`):
+Bytes are written and read by functions on `Buffer`, one for each type that is met (`desugaring/bytes_writing.spite`, `desugaring/bytes_reading.spite`):
 
 ```gdscript
-func append_form_of_Player(from: Player) {
+func append_form_of_Player(from: Converted) {
     _append_text(from.attributes["name"].value)
     append_integer_little_endian(from.attributes["score"].value)
 }
 
-func read_Player(): Player? {
+func read_Player(): Converted? {
     var place = 0
     var made_read = make_Player()
     var made_end = fill_Player(made_read, place, 1)
@@ -200,7 +311,7 @@ func read_Player(): Player? {
     return made_read
 }
 
-func fill_Player(made: Player, at: Integer, depth: Integer): Integer? {
+func fill_Player(made: Converted, at: Integer, depth: Integer): Integer? {
     fallback depth <= 1000
     var place = at
     var name_start = _end_of_count_at(place)
@@ -220,11 +331,65 @@ func fill_Player(made: Player, at: Integer, depth: Integer): Integer? {
 ```
 
 - `Buffer(from: Player)` makes one buffer and every function appends to it. `Player(from: Buffer)` is `return from.read_Player()`, which answers only if exactly all bytes were used.
+  `String(from: Buffer)` is `return from.read_as_string()`.
 - `fill_Player` takes the new object and where its bytes begin, and answers the place after them, or `null` where they're broken. Numbers, texts and enums are read where they
   stand. An object inside gets a `fill` of its own type, so the place and the depth are plain numbers and nothing is made beside the value.
 - Each value is checked against the end of the bytes once, where it is read, and what is broken ends the reading with `null`. A count can't be larger than the bytes that
   are left, and nothing is nested deeper than 1000.
 - The body of `make_Player` is `return $answer()`: a new value of the type that the function answers. Only a function that the compiler writes may say `$answer`.
+- A class with a `Buffer(from:)` or an `X(from: Buffer)` [of its own](../../documentation/json.md#a-class-that-writes-its-own-bytes) is counted where it is held
+  (`ByteForms.has_bytes_of_its_own`). `append_own_Plank(from: Converted)` is `var own_bytes: Buffer = from` and `_append_bytes(own_bytes)`, so the cast finds the
+  class's own conversion, or the compiler's where it has none. Reading takes the count, then either gives exactly those bytes to the class's own conversion through
+  `read_own_Plank(from: Buffer): Converted?`, whose body is `return from`, or, where the class has no reader of its own, fills it in place with `fill_Plank` and
+  checks that it ended where the count says. So the depth still counts, and nothing is copied. The conversion on its own isn't counted: `Buffer(from: Plank)` is
+  the class's own.
+
+#### What the mark of a made conversion means
+
+A made conversion and each function it calls have the source `Written.Members.made_source`, which `FunctionModel.is_made_when_needed` asks. It means two things,
+and no more:
+
+- **It may read the private members** of `Json` and `Buffer` (`_members_or_null`, `_append_flag`, `_append_bytes`), as the members a class is given do. The
+  privacy rule (`validators/high_intermediary_representation/private_name/`) allows that to every source that begins with `compiler`.
+- **It isn't listed as the program's own.** It is made only when something converts, so whether it's there depends on which conversions a program happens to use,
+  and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--final-classes`
+  (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
+  (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
+
+No optimisation or later pass asks for it. `specification/tests/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and
+fails at any other. Like a getter or a made `equals`, a made conversion is also one of the members the compiler writes (`Written.Members.is_a_written_member`),
+so it isn't `FunctionModel.is_the_authors_own`: that is what tells a conversion of the class's own from a made one, whoever asks.
+
+#### What stays built by hand
+
+Two pieces can't be said in plain Spite:
+
+- **`Json(from: X)` for a union**, which `building/default_conversions.spite` builds as high representation. Its body tests which member the value is and converts it as that member, which in Spite is `if from.class == Dog { return Json(from) }`
+  for each member. The function belongs to `Json`, a file of the library, and a file of the library never reaches the classes of the program that loads it, so it can't
+  name `Dog`; a typed form binds one name, the union itself. The builder writes the test as a `Class.Membership` and the narrowing as a `Conversion`, `unbox` for a
+  member held in a box: that part alone a `.class ==` test would do by itself. Where the union may hold a decimal the answer is `Json?` and each member's answer is
+  returned as it is, so a refused member refuses the whole; otherwise a member's `Json?` is taken as there (`proven`).
+- **`$answer()` in `make_X`**, a word that only the compiler's own text may say. It makes the default object of the answer's type, also of a `type` of attributes,
+  which has no constructor that a program can call.
+
+What a written function says is chosen while writing it, from the types: which attributes are carried and how each one is written, whether the answer may be refused
+(`HeldDecimals`), and whether a class is read through its own conversion. Choosing among the conversions a class declares, and copying one that takes a `type`, is
+not a conversion at all: it stays in `DefaultConversions`.
+
+## The defaults a function runs first
+
+A class's attribute defaults are one block of statements, and the function that runs them keeps that block as
+`HighFunction.defaults`. For `_attribute_defaults` it is the whole body; every other function has none. A stage that treats
+the defaults apart from the rest asks the function, never its name:
+
+- `runs_only_its_defaults`: the whole body is the defaults.
+- `is_its_defaults(statement)`: this statement is the block.
+- `rest_after_the_defaults()`: the statements that run after it.
+- `HighProgram.defaults_blocks_of(class_key)`: every such block of a class, for a pass that changes what the defaults write.
+
+A pass that gives a function a new body keeps the block with `take_a_new_body`, and a copy of the defaults (the ones a
+constructor leaves out, the fills of a reload) is marked as well. The lowering sets `lowers_the_defaults` while it lowers
+the block.
 
 ## What the later stages record on it
 

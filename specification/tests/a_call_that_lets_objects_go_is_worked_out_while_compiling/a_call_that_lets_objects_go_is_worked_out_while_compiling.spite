@@ -1,0 +1,49 @@
+# ../../../compiler/documentation/optimizations.md#calls-on-constants-are-run-while-compiling
+
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+func ACallThatLetsObjectsGoIsWorkedOutWhileCompiling() {
+    var plural = "cactus".plural
+    var singular = "active_quests".singular
+    var regular = "hero".plural
+    var kept = "RICE".plural
+    console.print(plural, singular, regular, kept)
+    var tally = Tally()
+    var counted = tally.shared_letters("stop", 3)
+    console.print("letters counted by lists that are let go:", counted)
+    read_the_low_ir()
+    var inflecting = functions_named("String._inflected:")
+    console.print("the inflection is in the program:", inflecting)
+    var tables = functions_named("String._rebuilt_irregulars:") + functions_named("String._rebuilt_uncountables:")
+    console.print("its tables are in the program:", tables)
+    var counting = functions_named("Tally.shared_letters:")
+    console.print("the counting is in the program:", counting)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func functions_named(name: String): Integer {
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") and line.contains(name) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}

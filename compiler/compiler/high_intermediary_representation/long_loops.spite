@@ -1,0 +1,73 @@
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var shrunk_lists = Building.ShrunkLists()
+var library_members = Symbols.LibraryMembers()
+
+var _rounds_of_calls = 64
+var _rounds_of_plain_reads = 512
+
+func are_in(function: HighFunction): Boolean {
+    var statements = walk.statements_in(function.body)
+    return statements.any(may_be_long)
+}
+
+func may_be_long(statement: Compiler.Statement): Boolean {
+    fallback statement.class == Statements.While
+    var end = ends_at(statement)
+    if end {
+        return true
+    }
+    return false
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func ends_at(loop: Statements.While): Compiler.Value? {
+    fallback loop.condition.class == Values.MachineOperation
+    fallback loop.condition.operator == 'less' or loop.condition.operator == 'less_or_equal'
+    fallback loop.condition.left.class == Values.LocalRead and is_whole(loop.condition.left)
+    fallback loop.condition.right and is_whole(loop.condition.right) and is_a_plain_read(loop.condition.right)
+    var statements = walk.statements_in(loop.body)
+    fallback not statements.any(leaves_the_loop)
+    return loop.condition.right
+}
+
+func is_whole(value: Compiler.Value): Boolean {
+    return value.value_type.name == "Integer" or value.value_type.name == "Long"
+}
+
+func leaves_the_loop(statement: Compiler.Statement): Boolean {
+    return statement.class == Statements.Return
+}
+
+func is_a_plain_read(value: Compiler.Value): Boolean {
+    if value.class == Values.Call {
+        fallback value.function.name == library_members.list_count and value.arguments.is_empty
+        fallback value.receiver and shrunk_lists.holds_items(value.function.owner)
+        return is_a_plain_read(value.receiver)
+    }
+    if value.class == Values.AttributeRead {
+        fallback value.object
+        return is_a_plain_read(value.object)
+    }
+    return value.class == Values.LocalRead or value.class == Values.ThisRead or value.class == Values.WholeNumber
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func rounds_worth_a_share(loop: Statements.While): Integer {
+    var values = walk.values_in(loop.body)
+    var statements = walk.statements_in(loop.body)
+    if values.any(is_more_than_a_read) or statements.any(is_a_loop) {
+        return _rounds_of_calls
+    }
+    return _rounds_of_plain_reads
+}
+
+func is_more_than_a_read(value: Compiler.Value): Boolean {
+    fallback value.class == Values.Call
+    return not shrunk_lists.holds_items(value.function.owner)
+}
+
+func is_a_loop(statement: Compiler.Statement): Boolean {
+    return statement.class == Statements.While
+}

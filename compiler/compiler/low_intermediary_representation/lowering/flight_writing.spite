@@ -1,0 +1,519 @@
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var lowering: FunctionLowering
+var machine: MachineWriting
+var key: String
+
+var _site = 8
+var _ticket = 16
+var _receiver = 24
+var _holds_a_loop = 32
+var _has_no_family = 40
+var _entry_size = 48
+var _running_loops = 40
+var _next_ticket = 48
+var _first_of_the_pass = 56
+var _loop_holder = 64
+var _outer_running = 56
+var _asks_its_family: Long = -1
+
+func FlightWriting(starting_lowering: FunctionLowering, starting_key: String) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+    key = starting_key
+}
+
+func get_table_label(): Integer {
+    return lowering.state.program.in_flight_table
+}
+
+func write_the_flights() {
+    write_hand_in_flight()
+    fallback table_label >= 0
+    write_waits_for_a_flight()
+    write_flight_to_wait_for()
+    write_next_ticket()
+    write_first_ticket_of_the_pass()
+    write_begin_a_pass()
+}
+
+func write_hand_in_flight() {
+    machine.begin("{key}._hand_in_flight", 3)
+    if table_label >= 0 {
+        hand_in_flight()
+    }
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func hand_in_flight() {
+    var table = machine.data_at(table_label)
+    enter_the_table(table)
+    let_go_of_the_finished(table)
+    var running = machine.loaded(0, 16)
+    var goes_on = is_unfinished(running)
+    var kept_on = machine.opened_when(goes_on)
+    var count = machine.loaded(table, 16)
+    make_room(table, count)
+    machine.closed(kept_on)
+    var starter = starter_of_the_call(table)
+    var next = machine.loaded(table, _next_ticket)
+    var later = machine.plus_number(next, 1)
+    machine.stored(table, _next_ticket, later)
+    var ticket = machine.kept(next)
+    var receiver = machine.kept(2)
+    var has_a_family = machine.compared_to('not_equal', starter.family, 0)
+    var related = machine.opened_when(has_a_family)
+    var its_ticket = machine.loaded(starter.family, _ticket)
+    machine.copied(ticket, its_ticket)
+    var its_receiver = machine.loaded(starter.family, _receiver)
+    machine.copied(receiver, its_receiver)
+    machine.closed(related)
+    var has_none = machine.is_zero(has_a_family)
+    var has_no_family = machine.both(has_none, starter.is_unlisted)
+    var begins_one = machine.compared('greater', has_none, starter.is_unlisted)
+    var beginning = machine.opened_when(begins_one)
+    begin_a_family(table, ticket, receiver)
+    machine.closed(beginning)
+    var loop_holder = machine.loaded(table, _loop_holder)
+    var holds_a_loop = machine.compared('equal', loop_holder, running)
+    var held = machine.opened_when(holds_a_loop)
+    machine.stored_number(table, _loop_holder, 0)
+    machine.closed(held)
+    var listing = machine.opened_when(goes_on)
+    make_a_place(table, starter.place)
+    machine.stored(starter.place, 0, 0)
+    machine.stored(starter.place, _site, 1)
+    machine.stored(starter.place, _ticket, ticket)
+    machine.stored(starter.place, _receiver, receiver)
+    machine.stored(starter.place, _has_no_family, has_no_family)
+    machine.stored(starter.place, _holds_a_loop, holds_a_loop)
+    machine.closed(listing)
+    leave_the_table(table)
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func make_a_place(table: Integer, place: Integer) {
+    var counting = Counting(machine.writing.state)
+    counting.retain(0)
+    var count = machine.loaded(table, 16)
+    var entries = machine.loaded(table, 32)
+    var end = entry_at(entries, count)
+    var moving = machine.kept(end)
+    var top = machine.loop_top()
+    var is_after = machine.compared('greater', moving, place)
+    var moved = machine.loop_while(is_after)
+    var before = machine.plus_number(moving, -_entry_size)
+    move_an_entry(before, moving)
+    machine.copied(moving, before)
+    machine.loop_back(top, moved)
+    var more = machine.plus_number(count, 1)
+    machine.stored(table, 16, more)
+}
+
+func is_unfinished(running: Integer): Integer {
+    var goes_on = machine.variable(0)
+    var is_there = machine.compared_to('not_equal', running, 0)
+    var there = machine.opened_when(is_there)
+    var done = machine.loaded(running, 8)
+    var not_done = machine.is_zero(done)
+    machine.copied(goes_on, not_done)
+    machine.closed(there)
+    return goes_on
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func begin_a_family(table: Integer, ticket: Integer, receiver: Integer) {
+    var is_first = machine.variable(1)
+    var count = machine.loaded(table, 16)
+    var entries = machine.loaded(table, 32)
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var in_range = machine.compared('less', position, count)
+    var walked = machine.loop_while(in_range)
+    var entry = entry_at(entries, position)
+    var has_no_family = machine.loaded(entry, _has_no_family)
+    var joins = machine.opened_when(has_no_family)
+    machine.stored_number(entry, _has_no_family, 0)
+    var held = machine.loaded(entry, _ticket)
+    var names_it = machine.opened_when(is_first)
+    machine.copied(ticket, held)
+    machine.step_by(is_first, -1)
+    machine.closed(names_it)
+    replace_a_ticket(entries, count, held, ticket, receiver)
+    machine.closed(joins)
+    machine.step_by(position, 1)
+    machine.loop_back(top, walked)
+}
+
+func replace_a_ticket(entries: Integer, count: Integer, replaced: Integer, ticket: Integer, receiver: Integer) {
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var in_range = machine.compared('less', position, count)
+    var walked = machine.loop_while(in_range)
+    var entry = entry_at(entries, position)
+    var held = machine.loaded(entry, _ticket)
+    var is_replaced = machine.compared('equal', held, replaced)
+    var matched = machine.opened_when(is_replaced)
+    machine.stored(entry, _ticket, ticket)
+    machine.stored(entry, _receiver, receiver)
+    machine.closed(matched)
+    machine.step_by(position, 1)
+    machine.loop_back(top, walked)
+}
+
+func entry_of(table: Integer, wanted: Integer): Integer {
+    var found = machine.variable(0)
+    var count = machine.loaded(table, 16)
+    var entries = machine.loaded(table, 32)
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var in_range = machine.compared('less', position, count)
+    var walked = machine.loop_while(in_range)
+    var entry = entry_at(entries, position)
+    var work = machine.loaded(entry, 0)
+    var running = machine.loaded(work, 16)
+    var is_it = machine.compared('equal', running, wanted)
+    var matched = machine.opened_when(is_it)
+    machine.copied(found, entry)
+    machine.closed(matched)
+    machine.step_by(position, 1)
+    machine.loop_back(top, walked)
+    return found
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func starter_of_the_call(table: Integer): CallStarter {
+    var starter = CallStarter()
+    var count = machine.loaded(table, 16)
+    var entries = machine.loaded(table, 32)
+    var end = entry_at(entries, count)
+    starter.place = machine.kept(end)
+    starter.family = machine.variable(0)
+    starter.is_unlisted = machine.variable(0)
+    var in_a_loop = machine.variable(0)
+    var loop_holder = machine.loaded(table, _loop_holder)
+    var nothing = machine.none_listed()
+    var stepping = machine.called("_scheduler_stepping_now", nothing)
+    var walking = machine.kept(stepping)
+    var top = machine.loop_top()
+    var some_step = machine.compared_to('not_equal', walking, 0)
+    var walked = machine.loop_while(some_step)
+    var entry = entry_of(table, walking)
+    var outer = machine.loaded(walking, _outer_running)
+    var next = machine.kept(outer)
+    var holds_a_loop = machine.compared('equal', loop_holder, walking)
+    var holds = machine.kept(holds_a_loop)
+    var is_listed = machine.compared_to('not_equal', entry, 0)
+    var listed = machine.opened_when(is_listed)
+    machine.copied(starter.place, entry)
+    var its_loop = machine.loaded(entry, _holds_a_loop)
+    machine.copied(holds, its_loop)
+    var last = machine.constant_of(0)
+    machine.copied(next, last)
+    machine.closed(listed)
+    var is_apart = machine.either(in_a_loop, holds)
+    machine.copied(in_a_loop, is_apart)
+    var is_related = machine.opened_unless(is_apart)
+    machine.copied(starter.family, entry)
+    var is_not_listed = machine.is_zero(is_listed)
+    var one_is_not = machine.either(starter.is_unlisted, is_not_listed)
+    machine.copied(starter.is_unlisted, one_is_not)
+    machine.closed(is_related)
+    machine.copied(walking, next)
+    machine.loop_back(top, walked)
+    return starter
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func write_waits_for_a_flight() {
+    machine.begin("{key}._waits_for_a_flight", 6)
+    var table = machine.data_at(table_label)
+    enter_the_table(table)
+    var found = work_to_wait_for(table)
+    leave_the_table(table)
+    var waits = machine.compared_to('not_equal', found, 0)
+    machine.answered(waits)
+    machine.finish()
+}
+
+func write_flight_to_wait_for() {
+    machine.begin("{key}._flight_to_wait_for", 6)
+    var counting = Counting(machine.writing.state)
+    var working = Working(machine.writing)
+    var table = machine.data_at(table_label)
+    enter_the_table(table)
+    var found = work_to_wait_for(table)
+    var is_there = machine.compared_to('not_equal', found, 0)
+    var there = machine.opened_when(is_there)
+    counting.retain(found)
+    leave_the_table(table)
+    machine.answered(found)
+    machine.closed(there)
+    leave_the_table(table)
+    var nothing_runs = machine.constant_of(0)
+    var finished = working.handle_of(key, nothing_runs)
+    machine.answered(finished)
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func work_to_wait_for(table: Integer): Integer {
+    var asker = starter_of_the_call(table)
+    var family = ticket_of_the_family(asker)
+    var found = machine.variable(0)
+    var starting = StartedCalls(machine.writing.state)
+    var is_mine = starting.runs_on_the_programs_thread(table)
+    var elsewhere = machine.opened_when(is_mine)
+    var entries = machine.loaded(table, 32)
+    var entry = machine.kept(entries)
+    var top = machine.loop_top()
+    var stands_before = machine.compared('less', entry, asker.place)
+    var walked = machine.loop_while(stands_before)
+    var matches = is_waited_for(entry, family)
+    var matched = machine.opened_when(matches)
+    var work = machine.loaded(entry, 0)
+    var running = machine.loaded(work, 16)
+    var goes_on = is_unfinished(running)
+    var still_runs = machine.opened_when(goes_on)
+    machine.copied(found, work)
+    machine.closed(still_runs)
+    machine.closed(matched)
+    machine.step_by(entry, _entry_size)
+    machine.loop_back(top, walked)
+    machine.closed(elsewhere)
+    return found
+}
+
+func ticket_of_the_family(asker: CallStarter): Integer {
+    var ticket = machine.variable(-1)
+    var has_a_family = machine.compared_to('not_equal', asker.family, 0)
+    var related = machine.opened_when(has_a_family)
+    var its_ticket = machine.loaded(asker.family, _ticket)
+    machine.copied(ticket, its_ticket)
+    machine.closed(related)
+    return ticket
+}
+
+func is_waited_for(entry: Integer, family: Integer): Integer {
+    var site = machine.loaded(entry, _site)
+    var receiver = machine.loaded(entry, _receiver)
+    var always = machine.both(site, 1)
+    var is_always = machine.compared_to('not_equal', always, 0)
+    var on_the_same = machine.both(site, 2)
+    var may_be_the_same = machine.compared_to('not_equal', on_the_same, 0)
+    var is_the_same = machine.compared('equal', receiver, 3)
+    var is_unknown = machine.is_zero(receiver)
+    var asks_unknown = machine.is_zero(3)
+    var one_is_unknown = machine.either(is_unknown, asks_unknown)
+    var fits = machine.either(is_the_same, one_is_unknown)
+    var is_on_the_same = machine.both(may_be_the_same, fits)
+    var is_wanted = machine.either(is_always, is_on_the_same)
+    var ticket = machine.loaded(entry, _ticket)
+    var is_from_then_on = machine.compared('greater_or_equal', ticket, 4)
+    var is_before = machine.compared('less', ticket, 5)
+    var since_then = machine.both(is_from_then_on, is_before)
+    var asks_a_pass = machine.compared_to('greater_or_equal', 4, 0)
+    var is_earlier = machine.both(since_then, asks_a_pass)
+    var asks_its_family = machine.compared_to('equal', 4, _asks_its_family)
+    var is_of_the_family = machine.compared('equal', ticket, family)
+    var is_related = machine.both(asks_its_family, is_of_the_family)
+    var is_in_time = machine.either(is_earlier, is_related)
+    return machine.both(is_wanted, is_in_time)
+}
+
+func write_next_ticket() {
+    machine.begin("{key}._next_ticket", 1)
+    var table = machine.data_at(table_label)
+    enter_the_table(table)
+    var next = machine.loaded(table, _next_ticket)
+    leave_the_table(table)
+    machine.answered(next)
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func write_first_ticket_of_the_pass() {
+    machine.begin("{key}._first_ticket_of_the_pass", 1)
+    var table = machine.data_at(table_label)
+    enter_the_table(table)
+    var of_the_pass = machine.loaded(table, _first_of_the_pass)
+    var first = machine.kept(of_the_pass)
+    var starter = starter_of_the_call(table)
+    var has_a_family = machine.compared_to('not_equal', starter.family, 0)
+    var related = machine.opened_when(has_a_family)
+    var only_its_family = machine.constant_of(_asks_its_family)
+    machine.copied(first, only_its_family)
+    machine.closed(related)
+    leave_the_table(table)
+    machine.answered(first)
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func write_begin_a_pass() {
+    machine.begin("{key}._begin_a_pass", 1)
+    var table = machine.data_at(table_label)
+    var starting = StartedCalls(machine.writing.state)
+    var is_mine = starting.runs_on_the_programs_thread(table)
+    var here = machine.opened_unless(is_mine)
+    machine.answered_nothing()
+    machine.closed(here)
+    enter_the_table(table)
+    var running_loops = machine.loaded(table, _running_loops)
+    var is_the_only_one = machine.compared_to('less_or_equal', running_loops, 1)
+    var alone = machine.opened_when(is_the_only_one)
+    var next = machine.loaded(table, _next_ticket)
+    machine.stored(table, _first_of_the_pass, next)
+    machine.closed(alone)
+    var nothing = machine.none_listed()
+    var stepping = machine.called("_scheduler_stepping_now", nothing)
+    var is_a_step = machine.compared_to('not_equal', stepping, 0)
+    var stepped = machine.opened_when(is_a_step)
+    var holder = entry_of(table, stepping)
+    var is_held = machine.compared_to('not_equal', holder, 0)
+    var held = machine.opened_when(is_held)
+    machine.stored_number(holder, _holds_a_loop, 1)
+    machine.closed(held)
+    var unlisted = machine.opened_unless(is_held)
+    machine.stored(table, _loop_holder, stepping)
+    machine.closed(unlisted)
+    machine.closed(stepped)
+    leave_the_table(table)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func make_room(table: Integer, count: Integer) {
+    var room = machine.loaded(table, 24)
+    var is_full = machine.compared('greater_or_equal', count, room)
+    var has_room = machine.opened_when(is_full)
+    var two = machine.constant_of(2)
+    var doubled = machine.product_of(room, two)
+    var grown_room = machine.plus_number(doubled, 8)
+    var each = machine.constant_of(_entry_size)
+    var size = machine.product_of(grown_room, each)
+    var entries = machine.loaded(table, 32)
+    var is_new = machine.is_zero(entries)
+    var making = machine.opened_when(is_new)
+    var made = machine.writing.new_register()
+    var allocated = LowIntermediaryRepresentation.Instructions.Allocate(made, size, 0, 0)
+    machine.writing.emit(allocated)
+    machine.stored(table, 32, made)
+    machine.closed(making)
+    var growing = machine.opened_unless(is_new)
+    var grown = machine.writing.new_register()
+    var resized = LowIntermediaryRepresentation.Instructions.Resize(grown, entries, size)
+    machine.writing.emit(resized)
+    machine.stored(table, 32, grown)
+    machine.closed(growing)
+    machine.stored(table, 24, grown_room)
+    machine.closed(has_room)
+}
+
+func entry_at(entries: Integer, index: Integer): Integer {
+    var each = machine.constant_of(_entry_size)
+    var scaled = machine.product_of(index, each)
+    return machine.sum_of(entries, scaled)
+}
+
+func enter_the_table(table: Integer) {
+    var thread = machine.thread_now()
+    var owner = machine.loaded(table, 0)
+    var is_mine = machine.compared('equal', owner, thread)
+    var taking = machine.opened_unless(is_mine)
+    var free = machine.constant_of(0)
+    var top = machine.loop_top()
+    var before = machine.writing.new_register()
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        table,
+        0,
+        free,
+        thread,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(claimed)
+    var is_taken = machine.compared_to('not_equal', before, 0)
+    var won = machine.loop_while(is_taken)
+    var zero = machine.constant_of(0)
+    var yielding = machine.one_listed(zero)
+    machine.system_primitive("pause", yielding)
+    machine.loop_back(top, won)
+    machine.closed(taking)
+    var depth = machine.loaded(table, 8)
+    var deeper = machine.plus_number(depth, 1)
+    machine.stored(table, 8, deeper)
+}
+
+func leave_the_table(table: Integer) {
+    var depth = machine.loaded(table, 8)
+    var shallower = machine.plus_number(depth, -1)
+    machine.stored(table, 8, shallower)
+    var is_out = machine.is_zero(shallower)
+    var still_in = machine.opened_when(is_out)
+    machine.stored_number(table, 0, 0)
+    machine.closed(still_in)
+}
+
+func let_go_of_the_finished(table: Integer) {
+    var counting = Counting(machine.writing.state)
+    var count = machine.loaded(table, 16)
+    var entries = machine.loaded(table, 32)
+    var reading = machine.variable(0)
+    var writing_at = machine.variable(0)
+    var top = machine.loop_top()
+    var in_range = machine.compared('less', reading, count)
+    var done = machine.loop_while(in_range)
+    var entry = entry_at(entries, reading)
+    var held = machine.loaded(entry, 0)
+    var running = machine.loaded(held, 16)
+    var goes_on = is_unfinished(running)
+    var finished = machine.opened_unless(goes_on)
+    counting.release(held)
+    machine.closed(finished)
+    var still_running = machine.opened_when(goes_on)
+    var kept_entry = entry_at(entries, writing_at)
+    move_an_entry(entry, kept_entry)
+    machine.step_by(writing_at, 1)
+    machine.closed(still_running)
+    machine.step_by(reading, 1)
+    machine.loop_back(top, done)
+    machine.stored(table, 16, writing_at)
+}
+
+func move_an_entry(from: Integer, to: Integer) {
+    var offset = 0
+    while offset < _entry_size {
+        var word = machine.loaded(from, offset)
+        machine.stored(to, offset, word)
+        offset = offset + 8
+    }
+}
+
+func write_let_go_of_every_flight() {
+    machine.begin("_in_flight_let_go", 0)
+    var counting = Counting(machine.writing.state)
+    var table = machine.data_at(table_label)
+    var entries = machine.loaded(table, 32)
+    var top = machine.loop_top()
+    var count = machine.loaded(table, 16)
+    var some = machine.compared_to('greater', count, 0)
+    var done = machine.loop_while(some)
+    var last = machine.plus_number(count, -1)
+    var entry = entry_at(entries, last)
+    var held = machine.loaded(entry, 0)
+    machine.stored(table, 16, last)
+    counting.release(held)
+    machine.loop_back(top, done)
+    var has_some = machine.compared_to('not_equal', entries, 0)
+    var has_none = machine.opened_when(has_some)
+    machine.freed(entries)
+    machine.stored_number(table, 32, 0)
+    machine.stored_number(table, 24, 0)
+    machine.closed(has_none)
+    machine.answered_nothing()
+    machine.finish()
+}

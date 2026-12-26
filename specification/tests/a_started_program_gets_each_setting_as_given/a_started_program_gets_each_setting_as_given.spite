@@ -1,0 +1,72 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var compiler = ""
+var library = ""
+var child = ""
+
+# ../../../compiler/documentation/hot_reload.md#every-compile-of-a-session-gets-the-same-words
+func AStartedProgramGetsEachSettingAsGiven() {
+    var outside = "{build.program}/given_settings"
+    child = "{outside}/patterned"
+    make_a_folder(outside)
+    make_a_folder("{outside}/spite")
+    make_a_folder(child)
+    copy_a_text("setting.txt", "{outside}/spite/build.spite")
+    copy_a_text("patterned.txt", "{child}/patterned.spite")
+    var named = program.environment("SPITE_COMPILER")
+    var here = program.working_directory()
+    crash named.class == String and here.class == String
+    compiler = named
+    library = "{here}/../standard_library"
+    var patterns = ["a\\b", "ends\\", "say \"hi\" to \{name}\\"]
+    patterns.each(start_with)
+}
+
+func start_with(pattern: String) {
+    console.print("given {pattern}")
+    run("--development", pattern)
+    run("--hot-reload", pattern)
+}
+
+func run(kind: String, pattern: String) {
+    var arguments = ["--development", "--pattern={pattern}", "--standard-library-path={library}"]
+    if kind == "--development" {
+        arguments.append("--hot-reload=false")
+    } else {
+        arguments.append(kind)
+    }
+    var starting = Process(compiler, arguments)
+    var child_path: Path? = child
+    crash child_path
+    starting.working_directory = child_path
+    starting.with_errors = true
+    var code = starting.run()
+    var printed = starting.read_output_as_string()
+    crash printed.class == String
+    var last = printed.trimmed.split("\n").last
+    crash last
+    fallback last.trimmed != "got {pattern}." or code != 0
+    console.print("{kind} answered {code}: {last.trimmed}")
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

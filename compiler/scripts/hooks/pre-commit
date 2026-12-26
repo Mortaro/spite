@@ -1,36 +1,39 @@
 #!/bin/bash
-# Code is written once for every system (D5058, mortaro/spite#969): scripts/one_copy_per_system.py fails when the two
-# x64 targets or the library's windows/ and linux/ write more code twice than they keep, and lowers what they keep
-# when a change moved some of it. A lowered count goes into this commit.
+# Code is written once for every system (D5058, mortaro/spite#969): a commit that changes what one system has of its
+# own is refused when the test code_is_written_once_for_every_system finds more written twice than it keeps.
 
 top=$(git rev-parse --show-toplevel) || exit 1
-script=compiler/scripts/one_copy_per_system.py
-[ -f "$top/$script" ] || exit 0
-python=""
-for candidate in python3 python; do
-    if command -v "$candidate" > /dev/null && "$candidate" -c "" 2> /dev/null; then
-        python=$candidate
-        break
-    fi
-done
-if [ -z "$python" ]; then
-    echo "pre-commit: no python, so $script did not run" >&2
+name=code_is_written_once_for_every_system
+test=$top/specification/tests/$name
+[ -d "$test" ] || exit 0
+git diff --cached --name-only |
+    grep -qE '^(compiler/compiler/generators/(windows|linux)_x64|standard_library/(windows|linux))/' || exit 0
+
+compiler=$top/compiler/.spite/spite.exe
+[ -f "$compiler" ] || compiler=$(command -v spite)
+if [ -z "$compiler" ]; then
+    echo "pre-commit: no compiler, so $name did not run" >&2
     exit 0
 fi
 
-before=$(git -C "$top" hash-object "$script")
-"$python" "$top/$script" >&2 || {
+work=$(mktemp -d)
+trap 'rm -rf "${work:?}"' EXIT
+if ! (cd "$test" && "$compiler" --release --build "--executable-path=$work/check.exe") > "$work/build.txt" 2>&1; then
+    echo "pre-commit: $name does not build with $compiler, so it did not run" >&2
+    exit 0
+fi
+(cd "$top/specification" && "$work/check.exe") > "$work/output.txt" 2>&1
+if ! diff --strip-trailing-cr -q "$work/output.txt" "$test/expected_output.txt" > /dev/null; then
+    cat "$work/output.txt" >&2
     cat >&2 <<'ERROR'
 
-  commit rejected: code is written for two systems
+  commit rejected: code is written for two systems, or less of it than the test keeps
 
   Move what both write to compiler/compiler/generators/x64 or the
-  library's common/, and leave only the system detail behind.
+  library's common/, and leave only the system detail behind. When a
+  count got lower, lower the number in the test with it.
 
 ERROR
     exit 1
-}
-if [ "$(git -C "$top" hash-object "$script")" != "$before" ]; then
-    git -C "$top" add -- "$script"
 fi
 exit 0

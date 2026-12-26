@@ -8,6 +8,7 @@ type ClassPlacing {
 }
 
 var scalars = Model.ScalarAnswers()
+var byte_enums = Model.ByteEnums()
 var error_lines = Diagnostics.ErrorLines()
 
 var program = Model.ProgramModel()
@@ -24,6 +25,7 @@ var shared_back_held = List<String>()
 var shared_back_offset = -1
 var kept_children = List<String>()
 var kept_owners = List<String>()
+var kept_trees = List<String>()
 var header_size = 16
 var slot_size = 8
 var storage_offset = 16
@@ -40,6 +42,8 @@ var rebuilt = Dictionary<String, Model.FunctionModel>()
 var folded = Dictionary<String, Compiler.Value>()
 var embedded = Dictionary<String, String>()
 var lent = List<String>()
+var links_to_a_maker = List<String>()
+var maker_classes = List<String>()
 var wordless = Dictionary<String, Boolean>()
 var tags_classes = false
 var placing: ClassPlacing = Packed()
@@ -124,7 +128,7 @@ func described(model: Model.ClassModel): String {
     if back.class == Integer {
         parts.append("^back@{back}")
     }
-    if kept_children.contains(model.key) {
+    if kept_children.contains(model.key) or kept_trees.contains(model.key) {
         var link = link_to_the_kept_parent(model.key)
         parts.append("^keeps@{link.name}")
     }
@@ -320,7 +324,24 @@ func running_places(model: Model.ClassModel): Dictionary<String, String> {
         }
         index = index + 1
     }
+    find_the_moved_tags(model, places)
     return places
+}
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func find_the_moved_tags(model: Model.ClassModel, places: Dictionary<String, String>) {
+    var names = List<String>()
+    var types = List<String>()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var shown = shown_attribute(attribute)
+        names.append(attribute.name)
+        types.append(shown)
+        index = index + 1
+    }
+    var moved = MovedTags(places)
+    moved.find_again(names, types)
 }
 
 func note_a_running_place(places: Dictionary<String, String>, entry: String) {
@@ -600,6 +621,9 @@ func take(bytes: List<Boolean>, offset: Integer, width: Integer) {
 }
 
 func width_in_bytes(of_type: Model.Type): Integer {
+    if byte_enums.holds(of_type) {
+        return 1
+    }
     if of_type.kind != 'scalar' {
         return slot_size
     }
@@ -622,7 +646,7 @@ func share_a_member(shared: String) {
     var index = 0
     while index < attributes.count {
         var attribute = attributes[index]
-        var key = "{attribute.owner}.{attribute.name}"
+        var key = attribute.key
         if not offsets.contains(key) {
             var bytes = bytes_of(attribute.owner)
             take(bytes, offset, width)
@@ -680,7 +704,7 @@ func common_offset(attributes: List<Model.AttributeModel>, width: Integer): Inte
     var index = 0
     while index < attributes.count {
         var attribute = attributes[index]
-        var found = offsets["{attribute.owner}.{attribute.name}"]
+        var found = offsets[attribute.key]
         if found.class == Integer {
             if placed >= 0 and placed != found {
                 return -1
@@ -709,7 +733,7 @@ func is_free_in_the_others(attributes: List<Model.AttributeModel>, offset: Integ
     var index = 0
     while index < attributes.count {
         var attribute = attributes[index]
-        var key = "{attribute.owner}.{attribute.name}"
+        var key = attribute.key
         var bytes = bytes_of(attribute.owner)
         fallback offsets.contains(key) or is_free(bytes, offset, width)
         index = index + 1
@@ -731,7 +755,7 @@ func note_the_back_references(model: Model.ClassModel) {
 
 func note_a_back_reference(attribute: Model.AttributeModel) {
     fallback program.holds_no_count(attribute)
-    back_attributes.append("{attribute.owner}.{attribute.name}")
+    back_attributes.append(attribute.key)
     if holds_one_of_several(attribute) {
         var keys = program.classes_held_by(attribute)
         keys.each(note_a_shared_back_held)
@@ -744,6 +768,11 @@ func note_a_back_reference(attribute: Model.AttributeModel) {
 func keep_the_parent_of(child: String) {
     var link = link_to_the_kept_parent(child)
     var parent = link.attribute_type.name
+    if parent == child {
+        kept_trees.append(child)
+        hold_back(child)
+        return
+    }
     kept_children.append(child)
     hold_back(child)
     if not kept_owners.contains(parent) {
@@ -758,7 +787,7 @@ func link_to_the_kept_parent(child: String): Model.AttributeModel {
 }
 
 func keeps_a_parent(attribute: Model.AttributeModel): Boolean {
-    fallback kept_children.contains(attribute.owner)
+    fallback kept_children.contains(attribute.owner) or kept_trees.contains(attribute.owner)
     var link = link_to_the_kept_parent(attribute.owner)
     return link.name == attribute.name
 }
@@ -891,11 +920,7 @@ func hold_back(held: String) {
 }
 
 func is_back(attribute: Model.AttributeModel): Boolean {
-    return back_attributes.contains("{attribute.owner}.{attribute.name}")
-}
-
-func get_has_back_references(): Boolean {
-    return not back_attributes.is_empty
+    return back_attributes.contains(attribute.key)
 }
 
 func get_holds_anything_back(): Boolean {
@@ -926,7 +951,7 @@ func is_a_nullable_scalar(of_type: Model.Type): Boolean {
 }
 
 func standing_in_for(read: Values.AttributeRead): Compiler.Value? {
-    var key = "{read.attribute.owner}.{read.attribute.name}"
+    var key = read.attribute.key
     var constant = folded[key]
     if constant {
         return constant
@@ -938,7 +963,7 @@ func standing_in_for(read: Values.AttributeRead): Compiler.Value? {
 }
 
 func rebuilder_of(attribute: Model.AttributeModel): Model.FunctionModel? {
-    return rebuilt["{attribute.owner}.{attribute.name}"]
+    return rebuilt[attribute.key]
 }
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
@@ -967,11 +992,21 @@ func embed(found: Dictionary<String, String>) {
 }
 
 func is_lent(attribute: Model.AttributeModel): Boolean {
-    return lent.contains("{attribute.owner}.{attribute.name}")
+    return lent.contains(attribute.key) or links_to_its_maker(attribute)
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func links_to_its_maker(attribute: Model.AttributeModel): Boolean {
+    return links_to_a_maker.contains(attribute.key)
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func makes_a_helper(class_key: String): Boolean {
+    return maker_classes.contains(class_key)
 }
 
 func is_embedded(attribute: Model.AttributeModel): Boolean {
-    return embedded.contains("{attribute.owner}.{attribute.name}")
+    return embedded.contains(attribute.key)
 }
 
 func has_slot_named(key: String): Boolean {
@@ -979,11 +1014,11 @@ func has_slot_named(key: String): Boolean {
 }
 
 func has_a_slot(attribute: Model.AttributeModel): Boolean {
-    return not absent.contains("{attribute.owner}.{attribute.name}")
+    return not absent.contains(attribute.key)
 }
 
 func offset_of(attribute: Model.AttributeModel): Integer {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     var found = offsets[key]
     if found.class != Integer {
         say_what_has_no_place(key)
@@ -1002,7 +1037,7 @@ func carries_its_class(of_type: Model.Type): Boolean {
 
 # ../../../documentation/low_representation.md#an-attribute-of-two-words
 func class_word_offset_of(attribute: Model.AttributeModel): Integer {
-    var found = class_word_offsets["{attribute.owner}.{attribute.name}"]
+    var found = class_word_offsets[attribute.key]
     if found.class == Integer {
         return found
     }
@@ -1014,7 +1049,7 @@ func say_what_has_no_place(key: String) {
 }
 
 func presence_offset_of(attribute: Model.AttributeModel): Integer {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     var found = presence_offsets[key]
     if found.class != Integer {
         say_what_has_no_place(key)
@@ -1117,6 +1152,15 @@ func known_class_of(of_type: Model.Type): String {
     var model = program.class_named(of_type.name)
     fallback model and not model.is_singleton
     return of_type.name
+}
+
+# ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func known_class_id(class_key: String): Integer {
+    var known = class_ids[class_key]
+    if known.class == Integer {
+        return known
+    }
+    return -1
 }
 
 func class_id_of(class_key: String): Integer {

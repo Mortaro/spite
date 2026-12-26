@@ -24,7 +24,7 @@ meets what an old one wrote:
 
 No entry holds an absolute path or anything else of the machine. A cache folder can be copied to another path or another
 computer and used there, and an entry made on Windows is used on Linux
-(`compiler/scripts/cache_moves_with_its_folder.sh` checks a moved folder).
+(the test `a_cache_folder_moves_to_another_place` checks a moved folder).
 
 In a program's own folder, or one its `.env` names, a folder in here may have come as a link to somewhere else. A build asks about each
 folder right before it first writes or removes something in it (`check_once`), and refuses one that leads outside the program. A start that
@@ -84,7 +84,8 @@ Many builds may write one cache at the same moment, and there is no lock. That w
   treated as missing. Which sum depends on who could have written the folder
   ([sealed by this machine](#sealed-by-this-machine)).
 
-Two builds that need the same new entry both make it. That costs a little time once.
+Two builds that need the same new entry both make it. That costs a little time once. The test
+`two_compiles_at_once_share_one_cache` runs two compiles on one empty cache.
 
 ## Sealed by this machine
 
@@ -119,8 +120,8 @@ second for 250 MB, where a SHA-256 took more than six. Nobody has to be kept fro
 needs no cache.
 
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
-same source, so a later round would take what an earlier one worked out and prove nothing. `bootstrap.sh`,
-`selfbuild_on_linux.sh` and `release.sh` give each round a cache of its own.
+same source, so a later round would take what an earlier one worked out and prove nothing. [The
+workbench](workbench.md#each-round-has-its-own-cache) gives each round a cache of its own.
 
 ## The file entry
 
@@ -158,7 +159,8 @@ the build reads the file itself and writes the entry again.
 
 The desugar of tags asks other classes four things: whether an attribute's class is a singleton, which class the
 children of a tag's class have, which list stands in a brace, and which names of the library a file takes for itself.
-The record keeps those questions with their answers.
+The record keeps those questions with their answers. The desugar that needs types is not in it
+([the typed desugar](high_representation.md#the-typed-desugar)).
 
 The entry also holds what the desugar tells on the side: which source line each generated line came from, so an error in
 one still points at the program, and the notes about a brace whose reads the compiler cannot follow, which a hit prints

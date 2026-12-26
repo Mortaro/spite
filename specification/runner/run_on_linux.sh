@@ -42,6 +42,8 @@ function line_matches(got, wanted,   at, rest, piece, found, start) {
   }
 }
 FNR == 1 { file++ }
+{ $0 = prompted $0; prompted = "" }
+index($0, "spite> spite: repl listening on 127.0.0.1:") == 1 { prompted = "spite> "; next }
 index($0, "spite: repl listening on 127.0.0.1:") == 1 || index($0, "spite: the compile server is still reading the program") == 1 { next }
 { text[file] = text[file] $0 "\n" }
 END {
@@ -112,14 +114,19 @@ mkdir -p "$results"
 : > .spite/run_together.txt
 : > .spite/run_alone.txt
 : > .spite/run_order.txt
-for wanted_file in tests/*/expected_exit_code.txt; do
-  folder=$(dirname "$wanted_file")
+for folder in tests/*; do
   [ -n "${RUN_ON_LINUX_ASKED:-}" ] && ! grep -qxF "$folder" "$RUN_ON_LINUX_ASKED" && continue
   name=$(basename "$folder")
   project=$folder
   [ -d "$folder/$name/.spite" ] && project=$folder/$name
   executable=$project/.spite/build/$name
-  if [ ! -f "$executable" ]; then
+  # ../README.md#a-test-says-what-it-expects
+  if [ ! -f "$folder/expected_exit_code.txt" ]; then
+    if [ -f "$executable" ] && [ -n "$(find "$folder" -name .spite -prune -o -type f -name '*.spite' -print | head -1)" ]; then
+      printf '1\nFAIL %s: it has no expected_exit_code.txt\n' "$folder" > "$results/$name"
+      echo "$folder" >> .spite/run_order.txt
+    fi
+  elif [ ! -f "$executable" ]; then
     if [ -f "$folder/runs_on.txt" ] && [ "$(tr -d '\r\n' < "$folder/runs_on.txt")" = linux ]; then
       printf '1\nFAIL %s: %s was not built (run the runner for Linux on Windows first)\n' "$folder" "$executable" > "$results/$name"
       echo "$folder" >> .spite/run_order.txt

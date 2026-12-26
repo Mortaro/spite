@@ -1,0 +1,63 @@
+var console = Console()
+
+var _depth = 200_000
+
+func ALeafFarBelowKeepsItsRoot() {
+    var leaf = the_lowest_of(_depth)
+    var steps = steps_up_from(leaf)
+    console.print("a leaf", steps, "steps below its root")
+    steps = steps_down_from_the_root_of(leaf)
+    console.print("and back down again:", steps)
+    var named = the_named_one()
+    steps = steps_up_from(named)
+    console.print("a node of a dictionary", steps, "steps below its root")
+    leaf = Node(0)
+    steps = steps_up_from(leaf)
+    console.print("alone:", steps)
+    var middle = the_lowest_of(_depth / 2)
+    middle = Node(7)
+    console.print("a deep tree is let go for", middle.depth)
+}
+
+func the_lowest_of(depth: Integer): Node {
+    var root = Node(0)
+    var current = root
+    while current.depth < depth {
+        var next = Node(current.depth + 1)
+        current.carry(next)
+        current = next
+    }
+    return current
+}
+
+func the_named_one(): Node {
+    var root = Node(0)
+    var middle = Node(1)
+    var named = Node(2)
+    root.place("middle", middle)
+    middle.place("named", named)
+    return named
+}
+
+func steps_up_from(node: Node): Integer {
+    var steps = 0
+    var above = node.parent
+    while above {
+        steps = steps + 1
+        above = above.parent
+    }
+    return steps
+}
+
+func steps_down_from_the_root_of(node: Node): Integer {
+    var current = node
+    while current.parent {
+        current = current.parent
+    }
+    var steps = 0
+    while current.below {
+        current = current.below
+        steps = steps + 1
+    }
+    return steps
+}

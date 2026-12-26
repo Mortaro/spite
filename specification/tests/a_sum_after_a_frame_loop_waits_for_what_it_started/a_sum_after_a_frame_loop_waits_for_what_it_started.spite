@@ -1,0 +1,36 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+
+var console = Console()
+var program = Program()
+
+var beds = List<Bed>()
+
+func ASumAfterAFrameLoopWaitsForWhatItStarted() {
+    while beds.count < 5 {
+        var bed = Bed()
+        beds.append(bed)
+    }
+    var frames = 0
+    while frames < 10 {
+        frames = frames + 1
+        if frames == 1 {
+            lay_down()
+        }
+        rest()
+    }
+    var slept = beds.sum_slept()
+    console.print("slept:", slept)
+}
+
+func lay_down() {
+    var index = 0
+    while index < beds.count {
+        beds[index].sleep_once(100)
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

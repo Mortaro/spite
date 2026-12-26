@@ -1,0 +1,88 @@
+# ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
+
+var _word_bits = 64
+var _home_total = 32
+var _full: UnsignedLong = 18446744073709551615
+var _words = List<UnsignedLong>()
+var _words_per_home: Integer
+
+func HeldPositions(position_total: Integer) {
+    _words_per_home = position_total / _word_bits + 1
+    var index = 0
+    while index < _words_per_home * _home_total {
+        _words.append(0)
+        index = index + 1
+    }
+}
+
+func let_go(physical: Integer) {
+    var word = 0
+    while word < _words_per_home {
+        _words[physical * _words_per_home + word] = 0
+        word = word + 1
+    }
+}
+
+func hold(physical: Integer, starts: List<Integer>, ends: List<Integer>) {
+    var index = 0
+    while index < starts.count {
+        var start = starts[index]
+        var end = ends[index]
+        crash end.class == Integer
+        hold_a_stretch(physical, start, end)
+        index = index + 1
+    }
+}
+
+func hold_a_stretch(physical: Integer, start: Integer, end: Integer) {
+    var word = start / _word_bits
+    while word <= end / _word_bits {
+        var place = physical * _words_per_home + word
+        var held = _words[place]
+        crash held.class == UnsignedLong
+        var mask = mask_of(word, start, end)
+        _words[place] = held.bits_or(mask)
+        word = word + 1
+    }
+}
+
+func meets(physical: Integer, starts: List<Integer>, ends: List<Integer>): Boolean {
+    var index = 0
+    while index < starts.count {
+        var start = starts[index]
+        var end = ends[index]
+        crash end.class == Integer
+        if meets_a_stretch(physical, start, end) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func meets_a_stretch(physical: Integer, start: Integer, end: Integer): Boolean {
+    var word = start / _word_bits
+    while word <= end / _word_bits {
+        var held = _words[physical * _words_per_home + word]
+        crash held.class == UnsignedLong
+        var mask = mask_of(word, start, end)
+        var met = held.bits_and(mask)
+        if met != 0 {
+            return true
+        }
+        word = word + 1
+    }
+    return false
+}
+
+func mask_of(word: Integer, start: Integer, end: Integer): UnsignedLong {
+    var mask = _full
+    if word == start / _word_bits {
+        mask = mask.shifted_left(start % _word_bits)
+    }
+    if word == end / _word_bits {
+        var kept = _full.shifted_right(_word_bits - 1 - end % _word_bits)
+        mask = mask.bits_and(kept)
+    }
+    return mask
+}

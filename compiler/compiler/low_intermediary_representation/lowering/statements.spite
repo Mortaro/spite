@@ -7,6 +7,10 @@ func Statements(starting_state: FunctionLoweringState) {
 func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var counting = Counting(state)
     crash block
+    var lowered_the_defaults = state.lowers_the_defaults
+    if state.high_function and state.high_function.is_its_defaults(block) {
+        state.lowers_the_defaults = true
+    }
     var held = List<Integer>()
     state.scopes.append(held)
     var outer_statements = state.block_statements
@@ -33,6 +37,7 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     }
     var last = state.scopes.count - 1
     state.scopes.remove_at(last)
+    state.lowers_the_defaults = lowered_the_defaults
 }
 
 func is_a_plain_statement(statement: Compiler.Statement): Boolean {
@@ -180,6 +185,10 @@ func lower_a_declared_value(declare: HighIntermediaryRepresentation.Statements.D
         var reads = ListReads(lowering)
         return reads.held_item(given)
     }
+    if given.class == HighIntermediaryRepresentation.Values.Call and is_a_borrowed_item_or_null(declare, given) {
+        var reads_or_null = ListReads(lowering)
+        return reads_or_null.held_item_or_null(given)
+    }
     var joins = TextJoins(lowering)
     var count = joins.first_fill_of(declare)
     if count {
@@ -187,6 +196,25 @@ func lower_a_declared_value(declare: HighIntermediaryRepresentation.Statements.D
         return counting.owned(made)
     }
     return counting.lower_a_kept_value(declare.value)
+}
+
+# ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
+func is_a_borrowed_item_or_null(
+    declare: HighIntermediaryRepresentation.Statements.Declare,
+    call: HighIntermediaryRepresentation.Values.Call,
+): Boolean {
+    var lowering = FunctionLowering(state)
+    fallback state.borrows_parameters and not state.resumable_mode and state.assignments
+    fallback not state.program.settings.runs_swapped_code and state.waits
+    fallback lowering.may_point(declare.declared_type) and not lowering.travels_as_two_words(declare.declared_type)
+    fallback not state.reassigned_names.contains(declare.name)
+    var reads = ListReads(lowering)
+    fallback reads.gets.is_a_plain_get(call) and not reads.holds_its_items_inside(call)
+    var watched = List<String>()
+    fallback gather_the_sources(call, watched)
+    var reads_shared = state.exclusive_hold >= 0 or state.skips_the_lock and state.coarse_class != ""
+    fallback reads_shared or not state.waits.may_be_joined_by_a_thread(state.function.key)
+    return state.assignments.leaves_alone(state.block_statements, state.statement_index + 1, watched)
 }
 
 func is_a_borrowed_item(
@@ -436,7 +464,6 @@ func index_moves_before(index_value: Compiler.Value, after: Integer, back: Integ
 }
 
 func is_assigned_between(name: String, after: Integer, back: Integer): Boolean {
-    crash state.assignments
     var between = HighIntermediaryRepresentation.Statements.Block(0)
     var index = after
     while index < back {
@@ -445,14 +472,19 @@ func is_assigned_between(name: String, after: Integer, back: Integer): Boolean {
         between.statements.append(statement)
         index = index + 1
     }
-    var assigned = state.assignments.names_assigned_in(between)
+    var assigned_names = HighIntermediaryRepresentation.AssignedNames()
+    var assigned = assigned_names.assigned_in(between)
     return assigned.contains(name)
 }
 
 func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Declare, value: Lowered): Boolean {
     var lowering = FunctionLowering(state)
-    fallback state.borrows_parameters and not value.owned and lowering.may_point(declare.declared_type)
+    fallback not value.owned and lowering.may_point(declare.declared_type)
     fallback not state.reassigned_names.contains(declare.name)
+    if names_a_constant_table(declare.value) {
+        return true
+    }
+    fallback state.borrows_parameters
     if lowering.is_a_singleton_type(declare.declared_type) and declare.value {
         return lowering.is_a_singleton_type(declare.value.value_type)
     }
@@ -461,6 +493,14 @@ func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Decl
     fallback state.assignments
     var after = state.statement_index + 1
     return state.assignments.leaves_alone(state.block_statements, after, watched)
+}
+
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func names_a_constant_table(given: Compiler.Value?): Boolean {
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var rebuilder = state.layout.rebuilder_of(given.attribute)
+    var tables = ConstantTables(state)
+    return tables.is_shared(rebuilder)
 }
 
 func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean {
@@ -508,7 +548,7 @@ func gather_through_an_attribute(
     watched: List<String>,
 ): Boolean {
     fallback not state.layout.is_back(read.attribute)
-    watched.append("{read.attribute.owner}.{read.attribute.name}")
+    watched.append(read.attribute.key)
     return gather_the_sources(read.object, watched)
 }
 
@@ -552,6 +592,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     lowering.emit(copied)
     if lowering.may_point(assigned_type) {
         counting.settle_before_letting_go(old, assigned_type)
+        counting.follow_the_new_node(old, value.value, assigned_type)
         counting.release_overwritten(old, assigned_type, "`{assign.name}`")
     }
     fallback presence.class == Integer
@@ -586,7 +627,7 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     }
     fallback not is_atomic_here or not updates.lowered_an_update(assign)
     if assign.gives_its_default {
-        fallback state.layout.has_slot_named("{assign.attribute.owner}.{assign.attribute.name}")
+        fallback state.layout.has_slot_named(assign.attribute.key)
     }
     var columns = ColumnLists(lowering)
     fallback not columns.writes(assign)
@@ -600,8 +641,19 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         counting.discard(object, assign.object.value_type)
         return
     }
+    if state.layout.links_to_its_maker(assign.attribute) {
+        store_a_link_to_its_maker(object.value, assign, region)
+        counting.discard(object, assign.object.value_type)
+        return
+    }
     if state.layout.is_lent(assign.attribute) {
         store_a_lent_item(object.value, assign, region)
+        counting.discard(object, assign.object.value_type)
+        return
+    }
+    var is_first = is_made_inside(assign) and (fresh or is_the_first_write_of_a_default(assign))
+    if is_first and assign.value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        values.make_the_part_inside(object.value, assign.attribute, assign.value)
         counting.discard(object, assign.object.value_type)
         return
     }
@@ -625,6 +677,34 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     counting.discard(object, assign.object.value_type)
 }
 
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func is_the_first_write_of_a_default(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    fallback state.high_function and state.high_function.defaults
+    fallback state.block_statements === state.high_function.defaults.statements
+    var index = 0
+    while index < state.statement_index {
+        var earlier = state.block_statements[index]
+        fallback earlier.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+        fallback keeps_this_to_itself(earlier) and earlier.attribute.key != assign.attribute.key
+        index = index + 1
+    }
+    return keeps_this_to_itself(assign)
+}
+
+func keeps_this_to_itself(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    fallback assign.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return not state.uses.names_this(assign.value)
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func is_made_inside(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    fallback state.layout.is_embedded(assign.attribute) and not state.resumable_mode
+    var made = assign.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback not made.is_never_made
+    return made.value_type.name == assign.attribute.attribute_type.name
+}
+
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func lowered_or_shared(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Lowered {
     var counting = Counting(state)
@@ -643,8 +723,7 @@ func lowered_or_shared(assign: HighIntermediaryRepresentation.Statements.Assign.
 func is_an_empty_list_room(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     var library_members = Symbols.LibraryMembers()
     fallback state.program.settings.shares_the_empty_room and assign.attribute.name == library_members.buffer
-    var name = state.lowering_name
-    fallback name == "_attribute_defaults" or name.ends_with("$defaults")
+    fallback state.lowers_the_defaults
     var list_key = assign.attribute.owner
     fallback not state.layout.columnar.contains(list_key) and not state.layout.is_back_held(list_key)
     var owner = state.layout.program.class_named(list_key)
@@ -668,7 +747,7 @@ func store_a_lent_item(
     var offset = state.layout.offset_of(assign.attribute)
     var given = assign.value
     var stored_value = 0
-    if state.lowering_name == "_attribute_defaults" {
+    if state.lowers_the_defaults {
         stored_value = lowering.constant(0)
     } else if given.class == HighIntermediaryRepresentation.Values.Conversion {
         var reads = ListReads(lowering)
@@ -687,6 +766,26 @@ func store_a_lent_item(
         false,
     )
     lowering.emit(stored)
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func store_a_link_to_its_maker(
+    object: Integer,
+    assign: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    region: String,
+) {
+    crash assign.value
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var two_words = TwoWordValues(state)
+    var value_type = assign.value.value_type
+    var given = lowering.lower_value(assign.value)
+    var maker = two_words.class_word_for_a_place(given, assign.attribute, value_type)
+    var offset = state.layout.offset_of(assign.attribute)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, maker.value, 'bits_64', region, false)
+    lowering.emit(stored)
+    two_words.store_the_class_word(object, assign.attribute, maker, region)
+    counting.discard(given, value_type)
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
@@ -715,7 +814,7 @@ func store_in_a_fresh_slot(object: Integer, attribute: Model.AttributeModel, val
     two_words.store_the_class_word(object, attribute, value, region)
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func store_the_first(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
@@ -782,6 +881,9 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     families.after_a_place_is_stored(object, attribute, value.value)
     if lowering.may_point(attribute_type) {
         counting.settle_before_letting_go(old, attribute_type)
+        if not state.layout.kept_trees.contains(attribute.owner) {
+            counting.follow_the_new_node(old, value.value, attribute_type)
+        }
         counting.release_overwritten(old, attribute_type, "the attribute `{attribute.name}`")
     }
     fallback lowering.is_a_nullable_scalar(attribute_type)
@@ -818,7 +920,7 @@ func store_a_back_reference(object: Integer, attribute: Model.AttributeModel, va
 func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: Lowered): Integer {
     var lowering = FunctionLowering(state)
     var old = lowering.new_register()
-    var is_made_here = state.lowering_name == "_attribute_defaults" or state.lowering_name.ends_with("$defaults")
+    var is_made_here = state.lowers_the_defaults
     if state.layout.keeps_a_parent(attribute) and not is_made_here {
         var arguments = List<Integer>()
         arguments.append(object)
@@ -966,6 +1068,9 @@ func store_in_place(object: Integer, attribute: Model.AttributeModel, given: Low
     lowering.emit(stored)
     two_words.store_the_class_word(object, attribute, value, "")
     fallback lowering.may_point(value_type)
+    if not state.layout.kept_trees.contains(attribute.owner) {
+        counting.follow_the_new_node(old, value.value, value_type)
+    }
     counting.release_overwritten(old, value_type, "the attribute `{attribute.name}`")
 }
 
@@ -1014,9 +1119,18 @@ func lower_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     var coarse = HighIntermediaryRepresentation.CoarseLoops(state.layout.program, state.waits)
     coarse.owner = state.lowering_owner
     coarse.resumable = state.resumable_mode
+    coarse.read_without_a_lock = state.program.lone_atomic_attributes
     var held = coarse.singleton_held_by(loop)
+    if state.exclusive_hold >= 0 and not state.is_inside_a_loop {
+        singletons.share_before_a_long_loop(loop)
+    }
     if held.is_empty {
-        lower_a_plain_while(loop)
+        var alone = coarse.singleton_held_while_alone(loop)
+        if alone.is_empty or checks_points {
+            lower_a_plain_while(loop)
+        } else {
+            lower_a_while_held_alone(loop, alone)
+        }
         return
     }
     crash state.assignments
@@ -1039,7 +1153,32 @@ func lower_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     }
 }
 
+# ../../../documentation/optimizations.md#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs
+func lower_a_while_held_alone(loop: HighIntermediaryRepresentation.Statements.While, held: String) {
+    var lowering = FunctionLowering(state)
+    var singletons = Singletons(state)
+    state.line = loop.line
+    var alone = lowering.new_block()
+    var beside_others = lowering.new_block()
+    var after = lowering.new_block()
+    singletons.branch_while_idle(alone, beside_others)
+    lowering.switch_to(alone)
+    singletons.lock_a_singleton(held)
+    var outer = state.coarse_class
+    state.coarse_class = held
+    lower_a_plain_while(loop)
+    state.coarse_class = outer
+    singletons.unlock_a_singleton(held)
+    lowering.jump_to(after)
+    lowering.switch_to(beside_others)
+    lower_a_plain_while(loop)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
 func lower_a_plain_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    var was_inside = state.is_inside_a_loop
+    state.is_inside_a_loop = true
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     state.line = loop.line
@@ -1061,6 +1200,7 @@ func lower_a_plain_while(loop: HighIntermediaryRepresentation.Statements.While) 
     }
     lowering.jump_to(header)
     lowering.switch_to(after)
+    state.is_inside_a_loop = was_inside
 }
 
 # ../../../../documentation/repl.md#remote---repl-port
@@ -1267,7 +1407,7 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func closes_a_cycle(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
-    fallback state.program.collects_cycles and state.lowering_name != "_attribute_defaults"
+    fallback state.program.collects_cycles and not state.lowers_the_defaults
     fallback not assign.closes_no_cycle
     var lowering = FunctionLowering(state)
     fallback lowering.may_point(assign.attribute.attribute_type)

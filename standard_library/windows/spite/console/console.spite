@@ -1,5 +1,4 @@
 var kernel = Windows.Kernel32()
-var _input_ended = false
 var _room = 4096
 var _output_codes = 0
 var _error_codes = 0
@@ -10,19 +9,17 @@ var _standard_input = -10
 var _standard_output = -11
 var _standard_error = -12
 var _virtual_terminal_processing = 4
-var _character_device = 2
-var _end_of_a_text_file = 26
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md#consolestyled
 func is_a_terminal(stream: Stream): Boolean {
     var kind = _handle_kind_of(stream)
     var handle = _standard_handle(kind)
-    var file_kind = _file_type(handle)
-    return file_kind == _character_device
+    var mode = Buffer(4)
+    var asked = _console_mode(handle, mode)
+    return asked != 0
 }
 
 func _read_more(): Boolean {
-    fallback not _input_ended
     var handle = _standard_handle(_standard_input)
     var room = Buffer(_room)
     var read = Buffer(4)
@@ -32,28 +29,9 @@ func _read_more(): Boolean {
     var count: Integer = read.read_integer_little_endian_at(0)
     fallback count > 0
     room._take_written(count)
-    var file_kind = _file_type(handle)
-    if file_kind != _character_device {
-        var kept = _before_the_end_mark(room, count)
-        room.truncate(kept)
-    }
-    fallback not room.is_empty
     _waiting = room
     _waiting_at = 0
     return true
-}
-
-func _before_the_end_mark(room: Buffer, count: Integer): Integer {
-    var index = 0
-    while index < count {
-        var code: Integer = room._read_byte_at(index)
-        if code == _end_of_a_text_file {
-            _input_ended = true
-            return index
-        }
-        index = index + 1
-    }
-    return count
 }
 
 func _handle_kind_of(stream: Console.Stream): Integer {
@@ -120,10 +98,6 @@ func _console_mode(handle: Long, mode: Buffer): Integer {
 
 func _set_console_mode(handle: Long, mode: Integer): Integer {
     return kernel.set_console_mode(handle, mode)
-}
-
-func _file_type(handle: Long): Integer {
-    return kernel.file_type(handle)
 }
 
 func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, overlapped: Long): Integer {

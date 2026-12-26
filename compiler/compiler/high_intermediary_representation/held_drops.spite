@@ -20,6 +20,8 @@ var is_in_an_observer = false
 var kept_value: Compiler.Value? = null
 var carried_value: Compiler.Value? = null
 var has_looped = false
+var looped_before_the_defaults = false
+var calls_an_unwritten_function = false
 var makes_defaults = false
 var makes_its_object = false
 var written_first = List<String>()
@@ -40,6 +42,7 @@ func note(held: Model.Type) {
 # ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
 func touch(held: Model.Type) {
     fallback may_hold_an_object(held)
+    fallback not is_in_an_observer or held.kind != 'function'
     fallback not touched_names_now.contains(held.name)
     touched_names_now.append(held.name)
     touched_now.append(held)
@@ -112,7 +115,7 @@ func is_the_first_write(written: Statements.Assign.Attribute): Boolean {
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func begin_a_function(function: Model.FunctionModel) {
     hold_nothing_yet()
-    makes_defaults = function.name == "_attribute_defaults"
+    calls_an_unwritten_function = false
     makes_its_object = function.is_a_constructor
     var owning = model.class_named(function.owner)
     fallback owning
@@ -122,11 +125,33 @@ func begin_a_function(function: Model.FunctionModel) {
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func note_the_items_of(owner: String) {
-    var owning = model.class_named(owner)
+func end_a_function(function: Model.FunctionModel, writes: List<String>, calls: List<String>) {
+    fallback calls_an_unwritten_function or not writes.is_empty or calls.contains("$foreign")
+    var owning = model.class_named(function.owner)
     fallback owning
     var bound = owning.bound_types.values()
     bound.each(note)
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func begin_the_defaults() {
+    makes_defaults = true
+    looped_before_the_defaults = has_looped
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func end_the_defaults() {
+    makes_defaults = false
+    has_looped = looped_before_the_defaults
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note_an_unwritten_call(called: Model.FunctionModel) {
+    var library_members = Symbols.LibraryMembers()
+    fallback shrunk_lists.holds_items(called.owner) and called.name != library_members.list_read_value
+    if not called.declaration or not called.declaration.body {
+        calls_an_unwritten_function = true
+    }
 }
 
 func note_a_drop(drop_key: String, owner: String) {
@@ -326,12 +351,7 @@ func note_a_runner(runner: Integer, run: List<String>, drops: List<String>) {
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func drops_run_in_the_reach(
-    key: String,
-    reached: List<Boolean>,
-    keys: List<String>,
-    drops: List<String>,
-): List<String> {
+func drops_run_in_the_reach(key: String, reached: Reached, keys: List<String>, drops: List<String>): List<String> {
     find_the_drop_runners(keys, drops)
     var found = List<String>()
     var index = 0
@@ -348,11 +368,11 @@ func drops_run_in_the_reach(
     return found
 }
 
-func reaches_one_of(reached: List<Boolean>, runners: List<Integer>): Boolean {
+func reaches_one_of(reached: Reached, runners: List<Integer>): Boolean {
     var index = 0
     while index < runners.count {
         var runner = runners[index]
-        if reached[runner] == true {
+        if reached.holds(runner) {
             return true
         }
         index = index + 1

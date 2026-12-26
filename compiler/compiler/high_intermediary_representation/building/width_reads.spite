@@ -32,8 +32,16 @@ func proven(
     }
     var width = scalar.size
     var position = call.arguments[0]
+    if not callee.target {
+        return made
+    }
+    var values = Values(context)
+    var windows = Windows(context, values)
+    if windows.area_holding(callee.target, position, width) >= 0 {
+        return proven_number(made, call)
+    }
     var last = last_byte_of(position, width)
-    if last.is_empty or not callee.target {
+    if last.is_empty {
         return made
     }
     var target_printer = Printers.Spite.ExpressionPrinter(callee.target)
@@ -43,6 +51,10 @@ func proven(
     if not narrowed_type {
         return made
     }
+    return proven_number(made, call)
+}
+
+func proven_number(made: Compiler.Value, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value {
     var present = made.value_type.present()
     var call_printer = Printers.Spite.ExpressionPrinter(call)
     var shown = call_printer.text()

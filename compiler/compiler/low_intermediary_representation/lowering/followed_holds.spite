@@ -1,0 +1,182 @@
+# ../../../documentation/proofs.md#a-hold-that-moves-is-followed
+
+var trees: OneClassFamilies
+var nearby: NearbyNodes
+var family: FamilyWriting
+var machine: MachineWriting
+var tree: String
+
+var _lasting: Long = 288230376151711744
+var _marked: Long = 144115188075855872
+var _count = 8
+var _count_mask: Long = 2305843009213693951
+
+func FollowedHolds(starting_trees: OneClassFamilies, starting_nearby: NearbyNodes) {
+    trees = starting_trees
+    nearby = starting_nearby
+    family = starting_trees.family
+    machine = starting_trees.machine
+    tree = starting_trees.tree
+}
+
+func write() {
+    write_the_keeping()
+    machine.begin("_tree_follow_{tree}", 2)
+    var missing = machine.is_zero(0)
+    trees.answer_nothing_when(missing)
+    var mark = mark_on(0)
+    var is_unmarked = machine.is_zero(mark)
+    trees.answer_nothing_when(is_unmarked)
+    var is_let_go = machine.is_zero(1)
+    trees.answer_nothing_when(is_let_go)
+    var is_the_same = machine.compared('equal', 0, 1)
+    trees.answer_nothing_when(is_the_same)
+    trees.lock()
+    leave_when_it_stays()
+    mark_the_way_up()
+    leave_when_it_stays()
+    leave_when_the_root_goes()
+    unmark_the_old_way()
+    trees.unlock()
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-hold-that-moves-is-followed
+func leave_when_it_stays() {
+    var is_marked = trees.is_noted(0, _marked)
+    var held = trees.holds_on(0)
+    var own = trees.own_holds_on(0)
+    var last = machine.plus_number(own, 1)
+    var is_the_last = machine.compared('equal', held, last)
+    var is_leaving = machine.both(is_marked, is_the_last)
+    var staying = machine.opened_unless(is_leaving)
+    trees.unlock()
+    machine.answered_nothing()
+    machine.closed(staying)
+}
+
+func mark_on(node: Integer): Integer {
+    var word = machine.loaded(node, trees.back)
+    var bit = machine.constant_of(_marked)
+    return machine.both(word, bit)
+}
+
+func parent_of(node: Integer): Integer {
+    return machine.loaded(node, trees.link_offset)
+}
+
+func answer_no_when(condition: Integer) {
+    family.answer_when(condition, 0)
+}
+
+# ../../../documentation/proofs.md#a-hold-that-moves-is-followed
+func write_the_keeping() {
+    machine.begin("_tree_keep_{tree}", 2)
+    var missing = machine.is_zero(1)
+    answer_no_when(missing)
+    var above = trees.holds_on(1)
+    var is_going = machine.is_zero(above)
+    answer_no_when(is_going)
+    var is_lasting_above = machine.compared_to('greater_or_equal', above, _lasting)
+    answer_no_when(is_lasting_above)
+    var held = trees.holds_on(0)
+    var is_lasting = machine.compared_to('greater_or_equal', held, _lasting)
+    answer_no_when(is_lasting)
+    var is_marked = trees.is_noted(0, _marked)
+    answer_no_when(is_marked)
+    var places = machine.variable(0)
+    nearby.count_the_attributes(places)
+    if nearby.has_a_collection() {
+        count_the_collections(held, places)
+    }
+    var known = trees.own_holds_on(0)
+    var knows_more = machine.compared('greater', known, places)
+    var learning = machine.opened_when(knows_more)
+    machine.copied(places, known)
+    machine.closed(learning)
+    var is_free = machine.compared('less_or_equal', held, places)
+    answer_no_when(is_free)
+    nearby.keep_it(places)
+    family.answer_number(1)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-hold-that-moves-is-followed
+func count_the_collections(held: Integer, places: Integer) {
+    var is_in_none = machine.is_zero(places)
+    var in_an_attribute = machine.opened_unless(is_in_none)
+    var one_more = machine.plus_number(places, 1)
+    var may_be_listed_too = machine.compared('greater', held, one_more)
+    answer_no_when(may_be_listed_too)
+    machine.closed(in_an_attribute)
+    var listed = machine.opened_when(is_in_none)
+    var one = machine.constant_of(1)
+    machine.copied(places, one)
+    machine.closed(listed)
+}
+
+func mark_the_way_up() {
+    var node = machine.kept(1)
+    var top = machine.loop_top()
+    var parent = parent_of(node)
+    var passed = machine.two_listed(node, parent)
+    var is_kept = machine.called("_tree_keep_{tree}", passed)
+    var done = machine.loop_while(is_kept)
+    machine.copied(node, parent)
+    machine.loop_back(top, done)
+}
+
+# ../../../documentation/proofs.md#a-hold-that-moves-is-followed
+func leave_when_the_root_goes() {
+    var node = machine.kept(0)
+    var goes_on = machine.variable(1)
+    var top = machine.loop_top()
+    var done = machine.loop_while(goes_on)
+    var parent = parent_of(node)
+    var held = trees.holds_on(parent)
+    var left = machine.plus_number(held, -1)
+    var is_gone = machine.is_zero(left)
+    var leaving = machine.opened_when(is_gone)
+    trees.unlock()
+    machine.answered_nothing()
+    machine.closed(leaving)
+    follow_up(parent, left, goes_on)
+    machine.copied(node, parent)
+    machine.loop_back(top, done)
+}
+
+func unmark_the_old_way() {
+    var node = machine.kept(0)
+    var goes_on = machine.variable(1)
+    var top = machine.loop_top()
+    var done = machine.loop_while(goes_on)
+    var parent = trees.called_on("_tree_unmark", node)
+    var word = family.added_number(parent, _count, -1)
+    var mask = machine.constant_of(_count_mask)
+    var left = machine.both(word, mask)
+    free_when_gone(parent, left)
+    follow_up(parent, left, goes_on)
+    machine.copied(node, parent)
+    machine.loop_back(top, done)
+}
+
+# ../../../documentation/proofs.md#a-hold-that-moves-is-followed
+func free_when_gone(parent: Integer, left: Integer) {
+    fallback trees.shares_with_threads
+    var is_gone = machine.is_zero(left)
+    var freeing = machine.opened_when(is_gone)
+    trees.raise(parent, _count, 1)
+    trees.unlock()
+    family.let_go_of(parent)
+    machine.answered_nothing()
+    machine.closed(freeing)
+}
+
+func follow_up(parent: Integer, left: Integer, goes_on: Integer) {
+    var is_marked = trees.is_noted(parent, _marked)
+    var own = trees.own_holds_on(parent)
+    var is_let_go = machine.compared('less_or_equal', left, own)
+    var goes_up = machine.both(is_marked, is_let_go)
+    machine.copied(goes_on, goes_up)
+}

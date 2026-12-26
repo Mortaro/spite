@@ -13,7 +13,6 @@ var line_runner: Spite.Function<String?>? = null
 var reads_the_console = false
 var server: Tcp.Server? = null
 var client: Tcp.Connection? = null
-var _client_spoke = false
 var is_running_a_line = false
 var ended = false
 var held = Buffer(0)
@@ -34,6 +33,9 @@ var _declared_names = List<String>()
 var _declared_entries = List<String>()
 var _asked_remotely = false
 var _shown_now: String? = null
+var _client_spoke = false
+var _clock = Clock()
+var _accepted_at = Duration(0, 'milliseconds')
 var _line_crashed = false
 var _opening_brace = 123
 var _closing_brace = 125
@@ -45,6 +47,7 @@ var _carriage_return = 13
 var _tab = 9
 var _space = 32
 var _request_version = "HTTP/"
+var _silence_milliseconds = 10000
 var _pause_milliseconds = 10
 var _first_free_port = 41000
 var _last_free_port = 42999
@@ -66,6 +69,9 @@ func start_on_a_free_port(running_a_line: Spite.Function<String?>, console_asked
     listen_on_a_free_port()
     _open_the_console()
 }
+
+# https://github.com/mortaro/spite/blob/master/documentation/repl.md#input-and-ending
+func leave_the_program_no_input()
 
 func _open_the_console() {
     fallback reads_the_console
@@ -225,11 +231,12 @@ func serve_the_port_now() {
     if not client {
         client = server._accept_now()
         _client_spoke = false
+        _accepted_at = _clock.elapsed()
     }
     fallback client
     var taken = client._lines_taken
     var line = client._read_line_now()
-    if not _client_spoke and _opens_like_a_browser(client, taken, line) {
+    if not _client_spoke and _is_turned_away(client, taken, line) {
         client.close()
         client = null
         return
@@ -276,6 +283,16 @@ func _look_for_the_answer() {
     }
     is_running_a_line = false
     _answer_when_done()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/repl.md#remote---repl-port
+func _is_turned_away(connection: Tcp.Connection, taken: Integer, line: String?): Boolean {
+    if _opens_like_a_browser(connection, taken, line) {
+        return true
+    }
+    fallback not _client_spoke
+    var silent = _clock.elapsed() - _accepted_at
+    return silent.total('milliseconds') > _silence_milliseconds
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#remote---repl-port
@@ -701,3 +718,9 @@ func _taken(end: Integer, after: Integer): String {
     held = rest
     return line
 }
+
+func _start_reading()
+
+func _input_waits(): Boolean
+
+func _read_some()

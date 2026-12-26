@@ -22,6 +22,7 @@ var failures_file = "runner/.spite/failed.txt"
 var suite_failures_file = ".suite_failed.txt"
 var linux_suite_failures_file = ".suite_failed_for_linux.txt"
 var both_builds_file = "runner/same_in_both_builds.txt"
+var without_hot_reload_file = "runner/same_without_hot_reload.txt"
 var parent_folder = ""
 var copies_folder = ".copies"
 var started_copies_folder = ".copies_started"
@@ -43,13 +44,13 @@ var waiting = List<String>()
 var started_count = 0
 var of_one_build = 0
 var left_behind = 0
+var network_tests = NetworkTests()
 
 var _refused_mark = "refused for Linux:"
 var _left_out_mark = "left out:"
 var _ran_mark = "exit code"
 var _most_removals = 500
 var _most_levels = 12
-var _last_plain_character = 127
 var _build_flags = ["--development", "--hot-reload", "--release"]
 
 func Runner() {
@@ -76,7 +77,9 @@ func Runner() {
         named = documentation_names()
     }
     if named.is_empty and environment.both {
-        named = same_in_both_builds()
+        named = listed_in(both_builds_file)
+    } else if named.is_empty and environment.without_hot_reload {
+        named = listed_in(without_hot_reload_file)
     }
     var is_the_whole_suite = named.is_empty
     if is_the_whole_suite {
@@ -85,10 +88,11 @@ func Runner() {
     if environment.linux {
         named = only_tests(named)
     }
-    if environment.both {
+    if environment.both or environment.without_hot_reload {
         named = compared_in_both_builds(named)
     }
     write_the_documentation(named)
+    named = network_tests.without_those_not_asked_for(named)
     waiting = named
     if is_the_whole_suite {
         waiting = likely_failures_first(named)
@@ -110,6 +114,7 @@ func Runner() {
         }
         console.print("{passed} passed, {failed} failed")
     }
+    network_tests.tell_the_count()
     if left_behind > 0 {
         console.print("{left_behind} left behind in {copies_folder}, which fails the run and is no test")
     }
@@ -119,7 +124,12 @@ func Runner() {
 }
 
 func run_alone(folder: String) {
-    run_one(folder)
+    var refusal = network_tests.refusal_of(folder)
+    if refusal.is_empty {
+        run_one(folder)
+    } else {
+        fail(folder, refusal)
+    }
     if passed + failed + refused_for_linux == 0 {
         fail(folder, "its run ended and never said whether it passed")
     }
@@ -194,6 +204,8 @@ func start_one(folder: String) {
     }
     if environment.both {
         handed = " --both"
+    } else if environment.without_hot_reload {
+        handed = " --without-hot-reload"
     }
     var command = "cmd /d /s /c \"\"{executable}\" --one-test={folder}{handed} >\"{windows_output}\" 2>&1\""
     var child = Child(folder, output_path)
@@ -411,18 +423,14 @@ func compared_in_both_builds(folders: List<String>): List<String> {
 }
 
 # ../README.md#the-same-answers-in-both-builds
-func same_in_both_builds(): List<String> {
-    var lines = lines_in(both_builds_file)
-    var folders = List<String>()
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if not line.starts_with("#") {
-            folders.append(line)
-        }
-        index = index + 1
-    }
-    return folders
+func listed_in(path: String): List<String> {
+    var lines = lines_in(path)
+    lines.remove_where(is_a_remark)
+    return lines
+}
+
+func is_a_remark(line: String): Boolean {
+    return line.starts_with("#")
 }
 
 func lines_in(path: String): List<String> {
@@ -614,7 +622,7 @@ func run_one(folder: String) {
         build_for_linux(folder)
         return
     }
-    if environment.both {
+    if environment.both or environment.without_hot_reload {
         run_in_both_builds(folder)
         return
     }
@@ -782,9 +790,9 @@ func run_test(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
     fallback wanted.class == String
     var written_flags = optional_text(folder, "flags.txt")
-    if runs_elsewhere(folder) and asks_for_a_reload(written_flags) {
+    if runs_elsewhere(folder) and asks_for_a_session(written_flags) {
         refused_for_linux = refused_for_linux + 1
-        console.print("{_left_out_mark} {folder}: it reloads on another system only (runs_on.txt)")
+        console.print("{_left_out_mark} {folder}: it reloads or answers lines on another system only (runs_on.txt)")
         return
     }
     var copy = copy_of(folder)
@@ -854,7 +862,7 @@ func run_in_both_builds(folder: String) {
         return
     }
     if not folder.starts_with("tests/") {
-        fail(folder, "--both runs tests/<name> and conformance/<name>")
+        fail(folder, "two builds are compared for tests/<name> and conformance/<name>")
         return
     }
     var written_flags = optional_text(folder, "flags.txt")
@@ -867,12 +875,13 @@ func run_in_both_builds(folder: String) {
     if not answers_alike(folder, release, development) {
         fail(
             folder,
-            "a release build and a --hot-reload build answer differently\n  release:    {release}\n  hot reload: {development}",
+            "a release build and one with {development_flags} answer differently\n  release:     {release}\n  development: {development}",
         )
         return
     }
     var takes_arguments = file_at("{folder}/arguments.txt")
-    if release.starts_with(_ran_mark) and not takes_arguments.exists() {
+    var is_started = environment.both and not takes_arguments.exists()
+    if is_started and release.starts_with(_ran_mark) {
         var started = answer_of_a_start(folder, development_flags)
         fallback started.class == String
         if not answers_alike(folder, release, started) {
@@ -921,7 +930,7 @@ func flags_of_a_release(written_flags: String): String {
 # ../README.md#the-same-answers-in-both-builds
 func flags_of_a_development_build(written_flags: String): String {
     var flags = without_the_build(written_flags)
-    if flags.contains("--target-operating-system") {
+    if environment.without_hot_reload or flags.contains("--target-operating-system") {
         return "{flags} --development --hot-reload=false"
     }
     return "{flags} --hot-reload"
@@ -1000,7 +1009,8 @@ func without_the_fixes(printed: String, folder: String): String {
         }
         index = index + 1
     }
-    return kept.join("\n")
+    var rest = kept.join("\n")
+    return rest.trimmed
 }
 
 # ../README.md#the-same-answers-in-both-builds
@@ -1222,8 +1232,8 @@ func runs_elsewhere(folder: String): Boolean {
     return system != build.target_operating_system
 }
 
-func asks_for_a_reload(flags: String): Boolean {
-    return flags.contains("--hot-reload") and not flags.contains("--hot-reload=false")
+func asks_for_a_session(flags: String): Boolean {
+    return flags.contains("--repl") or flags.contains("--hot-reload") and not flags.contains("--hot-reload=false")
 }
 
 # ../README.md#a-program-for-another-system-is-built-and-not-run
@@ -1721,7 +1731,7 @@ func printed_by(process: Process): String {
     }
     var bytes = process.read_output_as_buffer()
     fallback bytes.class == Buffer
-    return shown_bytes(bytes)
+    return answers.shown_bytes(bytes)
 }
 
 # ../README.md#output-that-is-no-text
@@ -1732,24 +1742,7 @@ func text_in(file: File): String? {
     }
     var bytes = file.read_as_buffer()
     fallback bytes.class == Buffer
-    return shown_bytes(bytes)
-}
-
-func shown_bytes(bytes: Buffer): String {
-    var readable = Buffer()
-    var question_mark: Byte = 63
-    var index = 0
-    while index < bytes.filled_bytes {
-        var byte = bytes[index]
-        if _last_plain_character < byte {
-            byte = question_mark
-        }
-        readable.append(byte)
-        index = index + 1
-    }
-    var shown = readable.read_as_string()
-    crash shown.class == String
-    return "{shown}\n(some bytes are no text, shown as question marks)"
+    return answers.shown_bytes(bytes)
 }
 
 func in_the_folder(output: String, copy: String, folder: String): String {

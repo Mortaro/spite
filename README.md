@@ -99,20 +99,20 @@ steps](documentation/getting_started.md#change-it-while-it-runs).
 
 ## A compiler that heals your code
 
-You are new to Spite, or tired, or your fingers still speak another language. So you write this:
+You are new to Spite, or tired, or your fingers still speak another language. Your shop has products with a `price`, so you write this:
 
 ```gdscript
 const console = new Console();
 
 func Shop() {
-    let prices = [3, 12, 30];
+    let products = [new Product(3), new Product(12), new Product(30)];
     let total = 0;
     let idx = 0;
-    while (idx < prices.count) {
-        total += prices[idx];
+    while (idx < products.count) {
+        total += products[idx].price;
         idx++;
     }
-    if (total > 40 && !prices.is_empty) {
+    if (total > 40 && !products.is_empty) {
         console.print("total:", total);
     }
 }
@@ -124,14 +124,9 @@ It compiles, it prints `total: 45`, and your file now says:
 var console = Console()
 
 func Shop() {
-    var prices = [3, 12, 30]
-    var total = 0
-    var index = 0
-    while index < prices.count {
-        total = total + prices[index]
-        index = index + 1
-    }
-    if total > 40 and not prices.is_empty {
+    var products = [Product(3), Product(12), Product(30)]
+    var total = products.sum_price()
+    if total > 40 and not products.is_empty {
         console.print("total:", total)
     }
 }

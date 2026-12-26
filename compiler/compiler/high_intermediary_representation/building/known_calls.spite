@@ -45,6 +45,10 @@ func made_from(
 }
 
 func declaration_named_by(written: Compiler.Expression?): Model.FunctionModel? {
+    var walked = walked_declaration_named_by(written)
+    if walked {
+        return walked
+    }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return context.known_declarations[written.name]
     }
@@ -52,6 +56,25 @@ func declaration_named_by(written: Compiler.Expression?): Model.FunctionModel? {
         return declaration_listed_at(written)
     }
     return null
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func walked_declaration_named_by(written: Compiler.Expression?): Model.FunctionModel? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback written.name == "declaration"
+        return walked_declaration_named(written.target)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var wrappings = Wrappings(context, values)
+    fallback not wrappings.walks_function_values(written.name)
+    return walked_declaration_named(written)
+}
+
+func walked_declaration_named(written: Compiler.Expression?): Model.FunctionModel? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var constants = values.known_constants()
+    fallback constants.names_what_was_handed_in(written.name)
+    return constants.walked_function(written.name)
 }
 
 func declaration_listed_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.FunctionModel? {
@@ -127,7 +150,8 @@ func class_listing_functions(target: Compiler.Expression?): Model.ClassModel? {
 func is_built_after_remembering(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
     remember_a_declaration(statement)
     fallback not is_known_only(statement)
-    return true
+    var arguments = PickedArguments(context, values)
+    return not arguments.leaves_the_owner_unbuilt(statement)
 }
 
 func remember_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
@@ -318,6 +342,9 @@ func forget_a_declaration(name: String) {
     if known_attribute_name.class == String {
         context.known_attribute_names.remove_at(name)
     }
+    if context.picked_arguments[name] {
+        context.picked_arguments.remove_at(name)
+    }
     fallback context.known_declarations[name]
     context.known_declarations.remove_at(name)
 }
@@ -389,7 +416,7 @@ func fill_named(
     var fitting = Fitting(values.context, values)
     var declared = context.known_calls[call_name]
     fallback declared
-    var argument_name = values.key_name_of(index.index)
+    var argument_name = values.known_key_name_of(index.index)
     var rule_answer = rule.check_an_argument_name(context, argument_name, call_name)
     context.tell(rule_answer)
     if argument_name.class != String {
@@ -414,6 +441,8 @@ func fill_named(
     rule_answer = rule.check_a_refill(context, filled, call_name, argument_name)
     context.tell(rule_answer)
     var value = fitting.fitted_value_of(statement.value, parameter.parameter_type)
+    crash context.scope.open_blocks.last
+    context.known_call_blocks[key] = context.scope.open_blocks.last
     if passes_itself(statement, call_name) {
         context.known_call_arguments[key] = key
         context.known_call_fills[key] = value
@@ -535,6 +564,30 @@ func calls_through(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, c
     return target.name == call_name
 }
 
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func is_filled_in_a_branch(key: String): Boolean {
+    var block = context.known_call_blocks[key]
+    fallback block.class == Integer
+    return not context.scope.open_blocks.contains(block)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func carry_the_fills_out(left_block: Integer): Boolean {
+    var keys = context.known_call_blocks.keys()
+    var carried = false
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if context.known_call_blocks[key] == left_block {
+            crash context.scope.open_blocks.last
+            context.known_call_blocks[key] = context.scope.open_blocks.last
+            carried = true
+        }
+        index = index + 1
+    }
+    return carried
+}
+
 func filled_value(key: String, filled_type: Model.Type, hidden: String): Compiler.Value {
     var passed = context.known_call_fills[key]
     if passed {
@@ -588,6 +641,11 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
         rule_answer = rule.check_a_filled_argument(context, filled, call_name, parameter.name, declared.name)
         context.tell(rule_answer)
         if filled.class != String {
+            return values.unbuilt()
+        }
+        if is_filled_in_a_branch(key) {
+            rule_answer = rule.check_a_fill_in_a_branch(context, call_name, parameter.name)
+            context.tell(rule_answer)
             return values.unbuilt()
         }
         var passed = filled_value(key, parameter.parameter_type, filled)

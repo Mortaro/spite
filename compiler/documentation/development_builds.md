@@ -122,16 +122,16 @@ top bit marks an object that may be kept by a ring. A release build leaves the c
 
 ## How this is held to its promises
 
-In `compiler/scripts/`:
+Three tasks of [the workbench](workbench.md) and a test:
 
-- `development_start_timing.sh` measures a start, a start after an edit and the answer to a typed line: how long each takes
+- [`time_a_start`](workbench.md#time-a-development-start) measures a start, a start after an edit and the answer to a typed line: how long each takes
   and how much memory the compiler, the server and the program use.
-- `development_start_against.sh` holds the first start of a big program to an older compiler. It must not be slower, and it
+- [`compare_starts`](workbench.md#hold-a-start-to-an-older-compiler) holds the first start of a big program to an older compiler. It must not be slower, and it
   must print the same.
-- `release_identity.sh` builds the compiler and the specification's programs with two compilers and compares the executables
+- [`compare_builds`](workbench.md#compare-what-two-compilers-build) builds the compiler and the specification's programs with two compilers and compares the executables
   byte for byte. A change meant for development builds only must leave every one of them the same.
-- `no_mode_in_stages.sh` counts the places outside [the plan](settings_and_plan.md#no-stage-tests-the-mode) that ask which
-  kind of build this is. The count must be zero.
+- `compiler_stages_never_test_the_mode` finds the places outside [the plan](settings_and_plan.md#no-stage-tests-the-mode) that
+  ask which kind of build this is. No new one may come.
 
 ## Where to look
 

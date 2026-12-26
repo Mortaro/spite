@@ -5,9 +5,11 @@ var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var walkers = List<HighIntermediaryRepresentation.Values.Function.Value>()
 var walks = List<Model.FunctionModel>()
 var lines = List<Integer>()
+var shapes = HighIntermediaryRepresentation.WalkShapes(program)
 
 func Proof(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
+    shapes = HighIntermediaryRepresentation.WalkShapes(high)
 }
 
 func walkers_of(
@@ -54,12 +56,12 @@ func is_a_walk(statement: Compiler.Statement, list_name: String, element_type: M
     return true
 }
 
+# ../../../documentation/optimizations.md#a-walk-is-known-by-its-loop
 func is_a_list_each(function: Model.FunctionModel): Boolean {
-    var library_members = Symbols.LibraryMembers()
-    fallback function.name == library_members.list_each
     var owner = program.model.class_named(function.owner)
-    fallback owner
-    return owner.file.namespace == "List"
+    fallback owner and owner.file.namespace == "List"
+    fallback shapes.is_an_each(function)
+    return not shapes.takes_the_index
 }
 
 func takes_one_item(function: Model.FunctionModel, element_type: Model.Type): Boolean {

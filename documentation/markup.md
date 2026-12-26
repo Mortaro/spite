@@ -215,9 +215,11 @@ You can add and remove tags and change their order. What an object keeps:
 | the tags of an `if` or a `while` | are matched [as at every run](#a-tag-in-a-live-block-is-matched), by `key` or in order |
 | the object of a tag that you deleted | leaves the tree |
 
-A tag is known by its class and its place, counted in the tag around it: the first `Label` of the constructor, the second `Row` in that `Panel`. So write a new
-`Row` below the others if their state matters. Above them it takes the place of the first one, whether they have a `key` or not. A `Row` that you wrap in a new
-`Panel` is a new tag and starts afresh.
+A tag with a `key` is known by its class and that key, wherever it stands among the tags around it. So you can swap keyed rows, or write a new one above them, and each
+keeps its state. A tag without a `key` is known by its class and its place, counted in the tag around it: the first `Label` of the constructor, the second `Row` in
+that `Panel`. A new `Row` without a `key` above others takes the place of the first one.
+
+A tag that you wrap in another one, or take out of one, keeps its object too. If several could be meant, the `key` decides, and without one their order does.
 
 This works for a constructor that, from its first tag on, holds only tags, braces, blocks with tags, and `var`s with their assignments. Other work belongs
 before the first tag and runs once, when the object is made. Any other constructor can't be changed this way, and the reload says so
@@ -324,7 +326,8 @@ There is no `condition && <Tag />`. Use an [`if`](#statements-among-the-children
 
 ### A list in a brace is followed
 
-What you append to the list is placed, what you remove leaves the tree, and the others are not touched:
+What you append to the list is placed, what you remove leaves the tree, and the others are not touched. An append costs the same in a long list as in a
+short one:
 
 ```gdscript title=a_followed_list/a_followed_list.spite entry
 var console = Console()
@@ -497,7 +500,7 @@ One move runs a piece once. Moving a branch that no piece looks at costs the sam
 The compiler sees where each tag stands. Every `Bloom` above ends up inside a `Camera`, so its `tree_node.find_first_parent(Camera)` is a `Camera` and not a
 `Camera?`, and needs no check. A `Bloom` written elsewhere is an error:
 
-```
+```text
 'Bloom' is placed here with no Camera above it, and Bloom.show reads tree_node.find_first_parent(Camera)
 ```
 
@@ -589,7 +592,7 @@ goes, it lets go of it.
 The same works when `hero` is held as a `type`. The compiler knows every class of the program that is given to it, and follows the ones that are. A class of the
 standard library can't tell when it is written, so the compiler notes it:
 
-```
+```text
 shelf.spite: note: a brace reads through a 'Named', and the compiler cannot hear a write to a 'File' given to it: it does not run again when that object is written
 ```
 
@@ -635,14 +638,14 @@ when the list changes or something in it that is shown. If the object comes out 
 Some reads can't be followed, such as an attribute of what a call returns, `pick().name`. The piece then runs again whenever any attribute of the component
 is written, and the compiler tells you:
 
-```
+```text
 slot.spite:6: note: '{pick().name}' reads 'pick().name', which the compiler cannot follow while compiling, so it runs again whenever an attribute of 'Slot' is written
 ```
 
 It is the same for a function kept in an attribute. For an object held as a union, or one of a class of the standard library that is no list or dictionary, the note
 says that its writes are not heard. When a function of another object does more than read, the note names it:
 
-```
+```text
 board.spite: note: a brace of 'Board' reads 'counter.asked', and the compiler cannot follow everything its function reads: it may not run again when something only that function reads is written
 ```
 
@@ -652,8 +655,14 @@ A piece runs inside the write that it hears.
 
 ### A write has run its pieces by the next line
 
-There is no frame to wait for. After `slot.count = 2`, the next line already sees the panel's new title. Ten writes run the piece ten times, except in a
+There is no frame to wait for. After `slot.count = 2`, the next line already sees the panel's new title. Ten new values run the piece ten times, except in a
 loop where nobody could tell the difference. There it runs once, after the loop.
+
+### A write that changes nothing runs nothing
+
+Writing the value that an attribute already has runs no piece, however you reached the object: `slot.count = 2` a second time, or
+`slots[0].count = 2` through the item of a list. Numbers, texts, `Boolean`s and enums are compared by value. An object counts as the same only when it
+is the very same object, so a new object is a change even when its contents are equal: `blow.spot = Vector2(1.0, 2.0)` runs the pieces every time.
 
 ### One change runs a piece once
 
@@ -668,11 +677,22 @@ wrote them, and one write never runs a block twice with the same values.
 
 A live piece must not write to the component, since that would run it again:
 
-```
+```text
 shelf.spite:9: error: 'if shown' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in 'count = count + 1'. Write it in a function a handler calls, and let the piece read what it wrote
 ```
 
-Its own locals, such as the counter of a loop, are fine.
+Its own locals, such as the counter of a loop, are fine. A function called from markup may also write into an item of a list, and whatever reads that
+item draws again.
+
+### A block that never settles stops
+
+If a block changes what it reads itself on every run, the program stops with an error once the block has run 1000 times in a row:
+
+```text
+spite: the program stopped at overheads.spite:6 in Overheads.Overheads, site 5c0f93d1: this live block ran 1000 times in a row: a call between two of its runs below writes what it reads, and a new object is a change even when its contents are equal
+```
+
+The lines below it are the calls, the innermost first. The block stands there twice, and the write is in one of the calls between.
 
 ### A piece gives its value to the tag that stands
 
@@ -782,7 +802,7 @@ An error names the line of the prop or the child that it is about, also when a t
 
 ## What the compiler refuses
 
-```
+```text
 '<health_bar>' calls 'health_bar', and this class declares no 'health_bar': declare it, or name a class to make an object
 '<health_bar>' sets 'colour', and 'health_bar' has no parameter 'colour': it takes filled, missing
 '<health_bar>' leaves out 'missing', a parameter of 'health_bar': set it on the tag, as in 'missing={value}'

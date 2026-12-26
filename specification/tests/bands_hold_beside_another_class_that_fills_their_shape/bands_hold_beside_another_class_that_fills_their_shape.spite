@@ -1,0 +1,52 @@
+type Weighing {
+    weight: Function<Integer, Integer>
+}
+
+var console = Console()
+var build = Build()
+
+var _item_count = 20000
+
+# ../../../compiler/documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func BandsHoldBesideAnotherClassThatFillsTheirShape() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var scorer = Scorer()
+    scorer.score_all(items)
+    var total: Long = 0
+    index = 0
+    while index < items.count {
+        var item = items[index]
+        total = total + item.score
+        index = index + 1
+    }
+    console.print("total:", total)
+    var weighing: BandsHoldBesideAnotherClassThatFillsTheirShape.Weighing = Loud()
+    var weighed = weighing.weight(4)
+    console.print("loud:", weighed)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    crash report.contains("## Loops run in order (")
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("/scorer.spite:") and line.contains("a loop over the positions") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("scorer loops run in order:", in_order)
+}

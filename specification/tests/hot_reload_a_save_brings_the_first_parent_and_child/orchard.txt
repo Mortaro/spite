@@ -1,0 +1,33 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var keeper = Keeper()
+
+var _most_waits = 5000
+
+func Orchard() {
+    var first = keeper.told(1)
+    console.print("before the save:", first)
+    save()
+    var pause = Duration(10, 'milliseconds')
+    var now = first
+    var waited = 0
+    while now == first and waited < _most_waits {
+        program.sleep(pause)
+        now = keeper.told(1)
+        waited = waited + 1
+    }
+    console.print("after the save:", now)
+    var again = keeper.told(2)
+    console.print("once more:", again)
+}
+
+func save() {
+    var from: Path? = "{build.program}/keeper_changed.txt"
+    var to: Path? = "{build.program}/keeper.spite"
+    crash from and to
+    var text = File(from).read_as_string()
+    crash text
+    crash File(to).write_string(text)
+}

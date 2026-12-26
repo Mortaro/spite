@@ -161,13 +161,13 @@ answer names the file.
 
 Every plain `spite` listens on a port of your own computer. It takes the first free one from 41000 on and says which. To choose it yourself:
 
-```
+```bash
 spite --repl-port=4000
 ```
 
 Send it a line from another window, in the same folder:
 
-```
+```bash
 spite --connect --command="player_name"
 ```
 
@@ -181,7 +181,8 @@ The lines are the ones you would type at the prompt, in the same session.
 
 - **When the program ends.** With `--repl-port=N` or `--repl`, the program stays open after its last line until a line calls `Program().exit(0)`. Without
   them it ends as written, unless somebody is connected just then.
-- **One at a time.** The program talks to one client at a time.
+- **One at a time.** The program talks to one client at a time. A client that has not sent a whole first line ten seconds after the program took it is
+  dropped, so a connection left open without a word never holds the port. A `spite --connect` without a command sends an empty line as it connects.
 - **There is no password.** Whoever can reach the port can run any code in your program. It listens on `127.0.0.1` only, so that is your own computer. Never
   make it reachable from elsewhere. A web page open in a browser reaches `127.0.0.1` too, so a connection that starts like a
   browser's request (`POST / HTTP/1.1`, a WebSocket handshake, a TLS handshake) is closed before any line of it runs

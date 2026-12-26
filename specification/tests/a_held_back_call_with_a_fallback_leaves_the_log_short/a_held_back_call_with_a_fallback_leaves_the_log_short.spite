@@ -1,0 +1,38 @@
+# ../../../compiler/documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+
+var console = Console()
+var program = Program()
+var ledger = Ledger()
+
+var _count = 1000
+
+func AHeldBackCallWithAFallbackLeavesTheLogShort() {
+    var shapes = List<Shape>()
+    var parcels = List<Parcel>()
+    var index = 0
+    while index < _count {
+        var shape = Shape(index)
+        shapes.append(shape)
+        var parcel = Parcel(index)
+        parcels.append(parcel)
+        index = index + 1
+    }
+    shapes.each_settle()
+    parcels.each_weigh()
+    var settled = shapes.sum_total()
+    console.print("settled:", settled)
+    console.print("booked:", ledger.booked, "left out:", _count - ledger.lines)
+    var is_short = keeps_the_short_log()
+    console.print("the unmet fallbacks keep their short log:", is_short)
+}
+
+func keeps_the_short_log(): Boolean {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    return written.contains("_deferred_ring_record")
+}

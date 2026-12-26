@@ -24,6 +24,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         rewriting.rewrite_block(function.body)
         index = index + 1
     }
+    high.band_searches.each(ready_before_the_bands)
     building.build_the_needed()
 }
 
@@ -33,6 +34,55 @@ func rewritten(value: Compiler.Value): Compiler.Value {
         value.function = hashed
     }
     return value
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func ready_before_the_bands(search: HighIntermediaryRepresentation.BandSearch) {
+    var index = 0
+    while index < search.readied.count {
+        var readied = search.readied[index]
+        var readying = readying_statement(search, readied)
+        if readying {
+            search.driver.statements.insert(0, readying)
+        }
+        index = index + 1
+    }
+}
+
+func readying_statement(
+    search: HighIntermediaryRepresentation.BandSearch,
+    readied: Compiler.Value,
+): HighIntermediaryRepresentation.Statements.Evaluate? {
+    crash program.context
+    var list_owner = program.context.program.class_named(readied.value_type.name)
+    fallback list_owner
+    var searching = list_owner.function_named("contains")
+    fallback searching and indexing.can_index(searching)
+    var readying = indexing.readying_function_of(searching)
+    var walked = search.walked
+    fallback walked.receiver
+    var walked_list = copied_place(walked.receiver)
+    var no_arguments = List<Compiler.Value>()
+    var passes = HighIntermediaryRepresentation.Values.Call(walked.function, walked_list, no_arguments, "", "")
+    var arguments = List<Compiler.Value>()
+    arguments.append(passes)
+    var list = copied_place(readied)
+    var call = HighIntermediaryRepresentation.Values.Call(readying, list, arguments, "", "")
+    return HighIntermediaryRepresentation.Statements.Evaluate(call, 0)
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func copied_place(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return HighIntermediaryRepresentation.Values.ThisRead(value.value_type)
+    }
+    crash value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    crash value.object
+    var object = copied_place(value.object)
+    return HighIntermediaryRepresentation.Values.AttributeRead(object, value.attribute)
 }
 
 func search_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {

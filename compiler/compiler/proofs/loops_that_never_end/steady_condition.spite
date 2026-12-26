@@ -1,0 +1,48 @@
+# ../../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+
+var names = List<String>()
+var locals = List<String>()
+var watched = List<String>()
+
+func reads_only_what_can_be_followed(condition: Compiler.Value): Boolean {
+    fallback follows(condition)
+    return not names.is_empty
+}
+
+func follows(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return follows(value.left) and follows(value.right)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Negation {
+        return follows(value.negated)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber or value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        return true
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.value_type.kind == 'scalar' or value.value_type.kind == 'enumeration'
+    var name = followed_place(value)
+    fallback not name.is_empty
+    if not names.contains(name) {
+        names.append(name)
+    }
+    return true
+}
+
+func followed_place(value: Compiler.Value?): String {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        locals.append(value.name)
+        return value.name
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var attribute_key = "{value.attribute.owner}.{value.attribute.name}"
+        watched.append(attribute_key)
+        if value.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+            return value.attribute.name
+        }
+        var holder = followed_place(value.object)
+        fallback not holder.is_empty
+        return "{holder}.{value.attribute.name}"
+    }
+    return ""
+}

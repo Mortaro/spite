@@ -11,6 +11,10 @@ func OpenLibrary(starting_state: Generators.X64.EmitterState) {
 
 func emit(open: LowIntermediaryRepresentation.Instructions.OpenLibrary) {
     frames.read_into(encoder.rcx, open.name)
-    state.system.call_a_primitive("library_opened")
+    var primitive = "library_opened"
+    if open.from_the_system {
+        primitive = "system_library_opened"
+    }
+    state.system.call_a_primitive(primitive)
     frames.write_from(open.target, encoder.rax)
 }

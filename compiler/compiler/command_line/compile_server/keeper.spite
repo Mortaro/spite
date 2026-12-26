@@ -78,9 +78,11 @@ func serve_once(id: String, launch: Launch) {
 func watch(id: String) {
     var launch = Launch(command_line)
     var watching_path = launch.watching_path_of(id)
-    launch.write_a_file(watching_path, id)
+    if not launch.is_a_file(watching_path) {
+        launch.write_a_file(watching_path, id)
+    }
     var waits_for_the_start = environment.writes_the_start
-    if waits_for_the_start and not waited_for_the_start(launch) {
+    if waits_for_the_start and not waited_for_the_start(watching_path, launch) {
         stop_the_server(id, launch)
         return
     }
@@ -93,13 +95,17 @@ func watch(id: String) {
     stop_the_server(id, launch)
 }
 
-# ../../../documentation/development_builds.md#how-a-start-runs
-func waited_for_the_start(launch: Launch): Boolean {
+# ../../../documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
+func waited_for_the_start(watching_path: String, launch: Launch): Boolean {
     var ready_path = command_line.beside_the_executable("development_start")
     var ended_path = command_line.beside_the_executable("development_start_ended")
     var pause = Duration(_look_pause_milliseconds, 'milliseconds')
-    while not launch.is_a_file(ready_path) and not launch.is_a_file(ended_path) {
-        program.sleep(pause)
+    var waits = true
+    while waits {
+        waits = launch.is_a_file(watching_path) and not launch.is_a_file(ready_path) and not launch.is_a_file(ended_path)
+        if waits {
+            program.sleep(pause)
+        }
     }
     return launch.is_a_file(ready_path)
 }

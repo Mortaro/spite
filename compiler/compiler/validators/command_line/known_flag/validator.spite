@@ -7,7 +7,7 @@ var smallest_port = 1
 var largest_port = 65535
 
 func check(
-    flags: Dictionary<String, String>,
+    program_values: Dictionary<String, String>,
     written_flags: List<String>,
     bare_flags: List<String>,
     build: Model.ClassModel?,
@@ -24,13 +24,15 @@ func check(
         seen.append(written)
         index = index + 1
     }
-    var names = flags.keys()
+    var names = program_values.keys()
     var name_index = 0
     while name_index < names.count {
         var name = names[name_index]
-        var value = flags[name]
+        var value = program_values[name]
         crash value.class == String
-        var is_supplied = name == "program" and not written_flags.contains("program")
+        var is_the_compilers_answer = name == "program" or name == "operating_system"
+        var written_name = name.replace("_", "-")
+        var is_supplied = is_the_compilers_answer and not written_flags.contains(written_name)
         if not is_supplied {
             var flag_answer = check_one(name, value, bare_flags, build, model)
             if flag_answer.is_a_mistake {
@@ -39,47 +41,51 @@ func check(
         }
         name_index = name_index + 1
     }
-    return check_the_outputs(flags)
+    var port_answer = check_the_port()
+    if port_answer.is_a_mistake {
+        return port_answer
+    }
+    var system_answer = check_the_system()
+    if system_answer.is_a_mistake {
+        return system_answer
+    }
+    return check_the_outputs()
 }
 
 # ../../../../../documentation/programs.md#compile-time-settings-build
-func check_the_build_settings(flags: Dictionary<String, String>): Validators.Answer {
-    var release_answer = check_the_release(flags)
+func check_the_build_settings(): Validators.Answer {
+    var release_answer = check_the_release()
     if release_answer.is_a_mistake {
         return release_answer
     }
-    var reload_answer = check_the_reload_build(flags)
+    var reload_answer = check_the_reload_build()
     if reload_answer.is_a_mistake {
         return reload_answer
     }
-    var target_answer = check_the_target(flags)
+    var target_answer = check_the_target()
     if target_answer.is_a_mistake {
         return target_answer
     }
-    var desugar_answer = check_the_desugaring(flags)
+    var desugar_answer = check_the_desugaring()
     if desugar_answer.is_a_mistake {
         return desugar_answer
     }
-    var port = flags["repl_port"]
-    fallback port.class == String
-    return check_the_port(port)
+    return check_the_port()
 }
 
 # ../../../../../documentation/compiler.md#development-and-release-builds
-func check_the_release(flags: Dictionary<String, String>): Validators.Answer {
-    fallback flags["release"] == "true"
-    var development_flags = ["development", "hot_reload", "repl"]
-    var index = 0
-    while index < development_flags.count {
-        var name = development_flags[index]
-        if flags[name] == "true" {
-            var flag = name.replace("_", "-")
-            return mistake_of_a_release(flag)
-        }
-        index = index + 1
+func check_the_release(): Validators.Answer {
+    fallback environment.release
+    if environment.development {
+        return mistake_of_a_release("development")
     }
-    var port = flags["repl_port"]
-    fallback port.class == String and port != "0"
+    if environment.hot_reload {
+        return mistake_of_a_release("hot-reload")
+    }
+    if environment.repl {
+        return mistake_of_a_release("repl")
+    }
+    fallback environment.repl_port != 0
     return mistake_of_a_release("repl-port")
 }
 
@@ -90,35 +96,34 @@ func mistake_of_a_release(flag: String): Validators.Answer {
 }
 
 # ../../../../../documentation/repl.md#how-it-works
-func check_the_reload_build(flags: Dictionary<String, String>): Validators.Answer {
-    var plan = BuildPlan(flags)
-    fallback flags.contains("reload_at") and not plan.swaps
+func check_the_reload_build(): Validators.Answer {
+    var plan = BuildPlan()
+    fallback plan.continues_a_session and not plan.swaps
     return mistake(
         "'--reload-at' is given by a running --hot-reload program when it compiles a change, with the flags it was built with: build with --hot-reload, and the program reloads itself",
     )
 }
 
 # ../../../../../documentation/compiler.md#linux-builds
-func check_the_target(flags: Dictionary<String, String>): Validators.Answer {
-    var target = flags["target_operating_system"]
-    fallback target.class == String and target != build.target_operating_system
+func check_the_target(): Validators.Answer {
+    var target = environment.target_operating_system
+    var plan = BuildPlan()
+    fallback plan.is_set(target) and target != build.target_operating_system
     var system = "'--target-operating-system={target}' builds a program for another system than this compiler's ({build.target_operating_system})"
-    if flags["hot_reload"] == "true" {
+    if environment.hot_reload {
         return mistake("{system}, and '--hot-reload' reloads a program this compiler runs: leave out one of them")
     }
-    var plan = BuildPlan(flags)
     if plan.has_a_session {
         return mistake("{system}, and '--repl' runs a program this compiler talks to: leave out one of them")
     }
-    fallback flags["validate_unreached"] != "true" and flags["build"] != "true"
+    fallback not environment.validate_unreached and not environment.build
     return mistake("{system}, which it cannot run: give --build to build it, or --validate-unreached to check it")
 }
 
 # ../../../../../documentation/compiler.md#see-the-classes-desugared
-func check_the_desugaring(flags: Dictionary<String, String>): Validators.Answer {
-    fallback flags["desugar"] == "true"
-    var folder = flags["final_classes"]
-    fallback folder.class != String or folder.is_empty
+func check_the_desugaring(): Validators.Answer {
+    var plan = BuildPlan()
+    fallback environment.desugar and not plan.is_set(environment.final_classes)
     return mistake(
         "'--desugar' says how '--final-classes' writes the classes, and no '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar",
     )
@@ -143,26 +148,24 @@ func check_separator(written: String): Validators.Answer {
     )
 }
 
-func check_the_outputs(flags: Dictionary<String, String>): Validators.Answer {
-    var reload_answer = check_the_reload(flags)
+func check_the_outputs(): Validators.Answer {
+    var reload_answer = check_the_reload()
     if reload_answer.is_a_mistake {
         return reload_answer
     }
-    fallback flags["validate_unreached"] == "true" and flags["build"] != "true"
-    var executable_path = flags["executable_path"]
-    fallback executable_path.class == String
+    var plan = BuildPlan()
+    fallback environment.validate_unreached and not environment.build and plan.is_set(environment.executable_path)
     return mistake(
         "'--executable-path' says where the executable goes, and '--validate-unreached' alone builds none: give --build too",
     )
 }
 
 # ../../../../../documentation/repl.md#how-it-works
-func check_the_reload(flags: Dictionary<String, String>): Validators.Answer {
-    fallback flags.contains("reload_at")
-    var address = flags["reload_at"]
-    crash address.class == String
-    var read_address: Long? = address
-    fallback read_address.class != Long or not flags.contains("executable_path")
+func check_the_reload(): Validators.Answer {
+    var plan = BuildPlan()
+    fallback plan.continues_a_session
+    var read_address: Long? = environment.reload_at
+    fallback read_address.class != Long or not plan.is_set(environment.executable_path)
     return mistake(
         "'--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both",
     )
@@ -189,10 +192,9 @@ func check_one(
     model: Model.ProgramModel,
 ): Validators.Answer {
     var flag = name.replace("_", "-")
-    var is_bare = bare_flags.contains(name)
     if name == "operating_system" {
         return mistake(
-            "'--operating-system' cannot be given: Build.operating_system is the system doing the compiling (windows). To write the program for another system, give --target-operating-system=linux (or windows, or mac)",
+            "'--operating-system' cannot be given: Build.operating_system is the system doing the compiling. To write the program for another system, give --target-operating-system=linux (or windows, or mac)",
         )
     }
     if name == "program" {
@@ -205,15 +207,6 @@ func check_one(
             "'--format' is not a compiler option: every compile formats the program's own files first, and nothing turns that off: '--validate-unreached' formats and checks a program without building it",
         )
     }
-    if name == "optimization_report" and is_bare {
-        return mistake(
-            "'--optimization-report' needs the file to write: --optimization-report=<file>, such as --optimization-report=.spite/optimization.md",
-        )
-    }
-    fallback not environment.is_the_compilers_own(name)
-    if not build and environment.is_read_without_a_library(name) {
-        return check_a_boolean_option(name, flag, value)
-    }
     var attribute: Model.AttributeModel? = null
     if build {
         attribute = build.attribute_named(name)
@@ -221,26 +214,10 @@ func check_one(
     if not attribute {
         return unknown_mistake(name, flag, build)
     }
-    var value_answer = check_the_value(model, attribute, value)
-    if is_bare {
-        value_answer = check_a_bare_flag(model, attribute, flag)
+    if bare_flags.contains(name) {
+        return check_a_bare_flag(model, attribute, flag)
     }
-    if value_answer.is_a_mistake {
-        return value_answer
-    }
-    if name == "repl_port" {
-        return check_the_port(value)
-    }
-    fallback name == "target_operating_system"
-    return check_the_system(value)
-}
-
-# ../../../../../documentation/compiler.md#pass-settings-to-the-program
-func check_a_boolean_option(name: String, flag: String, value: String): Validators.Answer {
-    fallback value != "true" and value != "false"
-    return mistake(
-        "'--{flag}={value}' was given to the compiler, but 'Build.{name}' is a Boolean: --{flag}, --{flag}=true or --{flag}=false",
-    )
+    return check_the_value(model, attribute, value)
 }
 
 func unknown_mistake(name: String, flag: String, build: Model.ClassModel?): Validators.Answer {
@@ -262,7 +239,7 @@ func unknown_mistake(name: String, flag: String, build: Model.ClassModel?): Vali
 
 func mistake_without_a_library(name: String, flag: String): Validators.Answer {
     return mistake(
-        "'--{flag}' is not a compiler option this program can take: it loads no standard library, so it has no Build, and only --debug-memory and --optimized are read without one. To decide '{name}' when compiling, load the standard library and reopen Build in ../spite/build.spite, beside the program's folder, with 'var {name} = ...'",
+        "'--{flag}' is not a compiler option this program can take: it loads no standard library, so it has no Build. To decide '{name}' when compiling, load the standard library and reopen Build in ../spite/build.spite, beside the program's folder, with 'var {name} = ...'",
     )
 }
 
@@ -290,15 +267,18 @@ func mistake_of_a_value(setting: Model.SettingText, value: String): Validators.A
     )
 }
 
-func check_the_port(value: String): Validators.Answer {
-    var port: Long? = value
-    crash port.class == Long
+func check_the_port(): Validators.Answer {
+    var port = environment.repl_port
+    fallback port != 0
     fallback port < smallest_port or port > largest_port
     return mistake("--repl-port takes a port number from 1 to 65535: spite --repl-port=4000")
 }
 
 # ../../../../../documentation/compiler.md#build-options
-func check_the_system(value: String): Validators.Answer {
+func check_the_system(): Validators.Answer {
+    var value = environment.target_operating_system
+    var plan = BuildPlan()
+    fallback plan.is_set(value)
     if not operating_systems.contains(value) {
         return mistake(
             "'--target-operating-system={value}' names no operating system the library has a folder for: windows, linux or mac",

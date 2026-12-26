@@ -1,3 +1,4 @@
+var scalars = Model.Scalars()
 var shown_paths = Mapping.ShownPaths()
 var root_keys = Mapping.RootKeys()
 var generated_lines = Diagnostics.GeneratedLines()
@@ -5,6 +6,8 @@ var made_functions = Diagnostics.MadeFunctions()
 
 var library = Mapping.LibraryFile()
 var state = FunctionLoweringState()
+
+var _word = 8
 
 func FunctionLowering(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -30,9 +33,10 @@ func lowered(
         key = "{key}$logged"
     }
     state.lowering_owner = high.function.owner
-    state.lowering_name = high.function.name
+    state.lowers_the_defaults = high.runs_only_its_defaults
     state.lowering_key = high.function.key
     state.lowered_from = high.function
+    state.high_function = high
     state.counts_the_answer = true
     if high.function.answer {
         state.counts_the_answer = not is_a_singleton_type(high.function.answer)
@@ -45,8 +49,11 @@ func lowered(
         state.function.answers_an_integer = meanings.fits_an_integer(high.function.answer)
     }
     var runs_in_bands = state.copies_for_the_bands
-    state.counts_alone = high.runs_alone and not state.resumable_mode and not state.skips_the_lock and not runs_in_bands
+    var is_a_copy = state.resumable_mode or state.skips_the_lock or runs_in_bands
+    state.counts_alone = high.runs_alone and not is_a_copy
     state.function.counts_alone = state.counts_alone
+    state.counts_alone_beside_callbacks = high.runs_alone_beside_callbacks and not is_a_copy
+    state.function.counts_alone_beside_callbacks = state.counts_alone_beside_callbacks
     frame_lists.note_the_frame_lists()
     state.column_items = Dictionary<String, String>()
     state.column_storages = Dictionary<String, Integer>()
@@ -83,6 +90,7 @@ func lowered(
         switch_to(body)
     }
     hold_the_parameters(high.function)
+    hold_its_object(high.function, this_register)
     var owner_key = high.function.owner
     if state.program.singletons_in_exit_circles.contains(owner_key) and not high.function.is_a_constructor {
         singletons.halt_once_let_go(owner_key, high.function.name)
@@ -94,7 +102,7 @@ func lowered(
             singletons.read_first(this_register)
         } else {
             state.locks_its_singleton = true
-            singletons.lock_the_singleton()
+            hold_the_lock(owner_key)
         }
     }
     var columns = ColumnLists(this)
@@ -119,7 +127,8 @@ func note_the_borrowed_parameters(high: HighIntermediaryRepresentation.HighFunct
     state.reassigned_names = List<String>()
     fallback not state.resumable_mode
     fallback state.assignments
-    state.reassigned_names = state.assignments.names_assigned_in(high.body)
+    var assigned_names = HighIntermediaryRepresentation.AssignedNames()
+    state.reassigned_names = assigned_names.assigned_in(high.body)
     state.borrows_parameters = true
 }
 
@@ -156,6 +165,7 @@ func note_the_lines_written_after_the_file(
 
 # ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
 func shown_line(line: Integer): Integer {
+    fallback state.function.place != state.call_frames.no_place
     if not state.generated_declaration {
         return line
     }
@@ -164,7 +174,6 @@ func shown_line(line: Integer): Integer {
 
 # ../../../../documentation/failure.md#a-report-names-what-is-written
 func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
-    var call_frames = LowIntermediaryRepresentation.CallFrames()
     var owner_model = state.layout.program.class_named(model.owner)
     var owner_shown = model.owner
     var written_name = model.written_name
@@ -174,12 +183,12 @@ func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
         reported = made_functions.reported(model, owner_model.file)
     }
     if reported.is_empty or library.is_written_for_the_prompt(state.path) {
-        state.function.place = call_frames.no_place
+        state.function.place = state.call_frames.no_place
         return
     }
     state.function.place = "{state.path}:{declared_line}\t{owner_shown}\t{reported}"
     fallback made_functions.stands_beside_what_is_written(model, reported)
-    state.function.place = call_frames.marked_as_made(state.function.place)
+    state.function.place = state.call_frames.marked_as_made(state.function.place)
 }
 
 func dispatch_the_resumes(dispatch: Integer, body: Integer) {
@@ -256,6 +265,23 @@ func get_is_locked_here(): Boolean {
     return state.waits.is_locked(state.lowering_key)
 }
 
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func hold_the_lock(owner_key: String) {
+    var singletons = Singletons(state)
+    if shares_its_lock_here {
+        state.exclusive_hold = singletons.lock_until_a_long_loop(owner_key)
+        state.coarse_class = owner_key
+        return
+    }
+    singletons.lock_the_singleton()
+}
+
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func get_shares_its_lock_here(): Boolean {
+    fallback state.waits and not state.resumable_mode and not state.copies_for_the_bands
+    return state.waits.is_sharing(state.function.key)
+}
+
 # ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func get_runs_under_its_starters_lock(): Boolean {
     fallback state.waits
@@ -287,6 +313,7 @@ func is_a_singleton_type(of_type: Model.Type): Boolean {
 func start(key: String) {
     state.function = LowIntermediaryRepresentation.LowFunction(key, 0)
     state.counts_alone = false
+    state.counts_alone_beside_callbacks = false
     state.locals = Dictionary<String, Integer>()
     state.register_names = Dictionary<Integer, String>()
     state.drop_owner = ""
@@ -337,6 +364,25 @@ func hold_the_parameters(model: Model.FunctionModel) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-started-call-holds-the-object-it-is-called-on
+func hold_its_object(model: Model.FunctionModel, register: Integer) {
+    fallback state.resumable_mode
+    var held_type = held_type_of_its_object(model)
+    fallback held_type
+    var counting = Counting(state)
+    counting.note_the_count(register, held_type)
+    counting.hold(register)
+}
+
+# ../../../documentation/optimizations.md#a-started-call-holds-the-object-it-is-called-on
+func held_type_of_its_object(model: Model.FunctionModel): Model.Type? {
+    var language_names = Model.LanguageNames()
+    fallback not model.is_a_constructor and model.name != language_names.drop_name
+    var owner = state.layout.program.class_named(model.owner)
+    fallback owner and not owner.is_singleton and not scalars.is_a_scalar(owner.key)
+    return owner.type_of_an_instance()
 }
 
 func takes_the_argument(key: String, index: Integer): Boolean {
@@ -419,6 +465,18 @@ func new_register(): Integer {
 
 func reserve_registers(count: Integer) {
     state.function.register_count = state.function.register_count + count
+}
+
+# ../../../documentation/proofs.md#a-started-call-holds-the-frame-while-its-bands-run
+func frame_room(size: Integer, zeroed_bytes: Integer): Integer {
+    var room = new_register()
+    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, size, zeroed_bytes)
+    if state.resumable_mode {
+        reserve_registers((size + _word - 1) / _word)
+        taken.slot = state.function.register_count - 1
+    }
+    emit(taken)
+    return room
 }
 
 func new_block(): Integer {

@@ -1,0 +1,55 @@
+var console = Console()
+
+var _job_count = 600
+var _name_count = 40
+var _rounds = 400
+var _kinds = 80
+var _weights = 7
+
+func ASetOfTheLoopsOwnItemIsSearchedInBands() {
+    var jobs = List<Job>()
+    while jobs.count < _job_count {
+        var job = Job(jobs.count)
+        fill(job.names)
+        jobs.append(job)
+    }
+    var founds = search(jobs)
+    var total = 0
+    var index = 0
+    while index < founds.count {
+        total = total + founds[index] * (index % _weights + 1)
+        index = index + 1
+    }
+    console.print("found:", founds.count, "weighed:", total)
+}
+
+func fill(names: List<String>) {
+    var index = 0
+    while index < _name_count {
+        var name = "name{index}"
+        if not names.contains(name) {
+            names.append(name)
+        }
+        index = index + 1
+    }
+}
+
+func search(jobs: List<Job>): List<Integer> {
+    var founds = List<Integer>()
+    var index = 0
+    while index < jobs.count {
+        var job = jobs[index]
+        var round = 0
+        var found = 0
+        while round < _rounds {
+            var name = "name{(round + job.seed) % _kinds}"
+            if job.names.contains(name) {
+                found = found + 1
+            }
+            round = round + 1
+        }
+        founds.append(found)
+        index = index + 1
+    }
+    return founds
+}

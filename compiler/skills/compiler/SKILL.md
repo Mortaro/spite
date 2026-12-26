@@ -11,6 +11,9 @@ page adds what only the compiler's source follows. How it works is explained for
 the files and folders of the code, and the test `compiler_pages_are_true` fails when one of them is gone: a file you move or rename
 is changed there too.
 
+Every code block of a page names its language, or GitHub shows it without colours: `gdscript` for Spite (GitHub doesn't know `spite`),
+`bash` for commands, `text` for messages and folder trees, and `output` or `diagnostic` for what a tested example prints.
+
 ## Where a change goes
 
 - **One path.** Anything that is only a shorter way to write something becomes plain Spite when it is desugared, and every
@@ -23,10 +26,13 @@ is changed there too.
 - **A printer writes text.** No other stage does.
 - **A generator holds system details only.** Anything true on every system belongs in the low intermediary representation.
 - **Whatever goes wrong silently is a bug.** Give a compile error, or a crash that names its cause. Never guess.
+- **The defaults are known by their mark.** A stage that treats a class's defaults apart asks the function's
+  `defaults` block (`runs_only_its_defaults`, `is_its_defaults`, `rest_after_the_defaults`), never the name
+  `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
 - **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
   list in `build_plan/`, or hand the stage a setting or an implementation
-  ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). `scripts/no_mode_in_stages.sh`
-  must say 0.
+  ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
+  `compiler_stages_never_test_the_mode` lists the places that still do: never add one.
 
 ## How the code is laid out
 
@@ -35,13 +41,15 @@ is changed there too.
 
 | You add | Where |
 |---|---|
-| a flag | one `var` line in `compiler/spite/environment.spite`; a group there only when more must be said about it |
+| a flag | one `var` line in `compiler/spite/environment.spite`, read typed (`environment.hot_reload`); when more must be said about it, one line in `command_line/setting_kinds.spite` ([settings](../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings)) |
+| a process the compiler starts with its settings | the words of `CommandLine.SettingKinds.flag_words` over `CommandLine.build_constants()` (or `Launch.words_for`); never `--name=value` written again ([a setting as text](../../documentation/settings_and_plan.md#a-setting-as-text)) |
 | a check only compiler work needs, that reports and changes nothing | a word in `build_plan/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
 | a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |
 | a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `build_plan/proof_list.spite` |
 | a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, registered in `build_plan/high_pass_list.spite` |
 | a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, registered in `build_plan/low_pass_list.spite` |
+| something done by hand with a finished compiler (compare two, time one) | a task of the [workbench](../../documentation/workbench.md), `compiler/workbench/`; never a shell or Python script (D5550) |
 | a text the compiler prints from its data | `printers/<name>/printer.spite`, class `Printer(input)` with `text()` |
 
 - **A class too big for one file** keeps its fields in one `...State` object, and each concern is a class of its own that takes
@@ -80,6 +88,56 @@ checkout or a git worktree needs only the entries of the files that differ, if i
   cache doesn't make a large build short.
 - Never delete the cache to make a fault go away. A result that changes with the cache is a bug: keep the folder and
   file it.
+
+## Spare the disk
+
+An SSD wears out by what is written to it. On 2026-12-25 agents had written 842 GB in 30 hours to a disk that holds one
+terabyte. Little of it was Spite: 81 running programs, tests included, wrote about 1 MB a second, and one agent that
+counted files wrote 18 to 40.
+
+- **Never walk a large folder tree**: no `du`, `find`, `grep -r`, `ls -R` or `Get-ChildItem -Recurse` over a folder of
+  worktrees, tests or caches. Windows notes on the disk when each folder was last read, so looking writes too. Search
+  with `git grep` and `git ls-files`, and open files by their path.
+- To learn what fills a disk, count once, into a file others can read, and say where it lies.
+- Wait for a file you know by its name, never by listing folders again and again.
+- Don't copy a checkout. Use one worktree for a piece of work, and the next piece goes into the same one ([Branches and worktrees](#branches-and-worktrees)).
+- Give every worktree the same `--cache-path`, and never empty it. An empty cache is written again in full.
+- Keep the installed compiler, the one before it and the one you work with. Delete the rest of yours when a landing is through.
+- While you work, run the tests your change can reach. The whole suite runs once, for the landing.
+- Never save memory by putting it on the disk.
+- A change to what the compiler writes is measured like its time: count the files and bytes of a first build, of one
+  with nothing changed, and of one with one word changed, before and after.
+
+## Branches and worktrees
+
+A branch lives as long as its work. On 2026-12-26 this repository had 413 branches on one computer and 41 on GitHub.
+Most of them had landed long ago, and between them lay forgotten repairs of two faults that every build still had.
+
+- **One branch for one piece of work**, begun from the newest `master` and named after what it changes. The comment on
+  its issue names the branch, so nobody takes it for a leftover.
+- **Once its content is on `master`, the branch goes**, on your computer and on GitHub, and its worktree goes first.
+  Whoever lands the work does it in the same sitting.
+- **Ask by content, not by commit.** A landing may give commits new numbers, and then `git branch -d` refuses although
+  everything has landed. No line of `git cherry` that begins with `+` means that everything is there:
+
+  ```bash
+  git fetch origin
+  git cherry origin/master the_branch
+  git worktree remove path/of/its/worktree
+  git branch -D the_branch
+  git push origin --delete the_branch
+  ```
+
+  A line with `+` can still be work that was changed on its way in. Compare it with `master` before you decide.
+- **Commit before you stop.** Work that ends early, is replaced or has to wait is committed to its branch first, unfinished as it is,
+  with a message that says what is missing. A file that lies only in a folder is found by nobody and holds that folder forever.
+- **Never `--force` a worktree away.** When git refuses, it holds files that are saved nowhere else: commit them, or ask
+  the owner about that folder by its name.
+- **A branch is discarded by a judgement, never by its age.** Run its tests with today's compiler first. A test that
+  still fails has found a fault, so the repair is brought over instead. When the branch really isn't needed, its issue
+  gets a line with its last commit and the reason, its commits go into a `git bundle`, and then it goes.
+- **Leave the branches of others alone**: one that an open pull request or an assigned issue names belongs to somebody.
+- A closed pull request keeps no branch: what is still wanted of it moves to a new one, or into its issue.
 
 ## Changing what the cache keeps
 
@@ -132,7 +190,10 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
    a `type` or a function value. When the build kinds could differ, compare them with the runner's `--both`.
 4. Repair the cause where it lives, never the one test. Every open box needs a test or a measurement that shows it.
 5. Let the new compiler check its own source: a build of `compiler/compiler/` with `--validate-unreached --release --build` ends
-   with no error and no `fixed:` line.
+   with no error and no `fixed:` line. After a change to the library, and before every install, run `--validate-unreached` alone in
+   `standard_library/`, once as it is and once with `--target-operating-system=linux`; do it in a copy that has `documentation/` beside it, since
+   it rewrites files and checks the links in comments. A build
+   looks only at the library functions it reaches.
 6. Run the issue's tests, then those of every feature you touched, then what failed before (`--failed`). The whole suite
    runs once per landing, not once per issue.
 7. When a test fails, run it with the compiler in use too. **It passes there: your change broke it, and it is repaired before
@@ -160,12 +221,12 @@ Windows.
 1. Build in `compiler/compiler/`: `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe` is the development
    build, for trying a change. Add `--release` for the optimised one.
 2. Run the tests your change touches: in `specification/`, `runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name>`.
-3. When everything for the landing is in, build to a fixed point with `scripts/bootstrap.sh`: the installed compiler builds the
-   source, and each result builds it again until two are the same bytes.
+3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
+   `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
 4. Run the whole suite once, and `--documentation`. Run again only what failed.
 
 A change to how a development build starts is also held to a big program:
-`scripts/development_start_against.sh`.
+the workbench's task [`compare_starts`](../../documentation/workbench.md#hold-a-start-to-an-older-compiler).
 
 Land many issues together with one build and one proof (D4651). If one issue breaks the proof or takes much longer, take it out
 and land the rest. Windows decides a landing; what Linux finds goes into the next one.

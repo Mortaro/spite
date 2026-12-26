@@ -1,9 +1,47 @@
-var state = HighIntermediaryRepresentation.Building.StatementsState()
 var is_refused = false
 var notes = false
+var state: HighIntermediaryRepresentation.Building.StatementsState
 
 func Fallbacks(starting_state: HighIntermediaryRepresentation.Building.StatementsState) {
     state = starting_state
+}
+
+# ../../../documentation/high_representation.md#a-fallback-of-several-parts-is-an-if-per-part
+func guards_of(
+    statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
+): List<AbstractSyntaxTree.Shapes.Statements.FallbackStatement> {
+    var guards = List<AbstractSyntaxTree.Shapes.Statements.FallbackStatement>()
+    var parts = List<Compiler.Expression>()
+    gather_the_parts(statement.condition, parts)
+    var symbols = state.context.resolver.state.symbols
+    var path = state.context.path
+    if parts.count < 2 or symbols.is_library_path(path) {
+        guards.append(statement)
+        return guards
+    }
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(part)
+        guard.line = statement.line
+        guard.column = statement.column
+        if part.line == statement.line {
+            guard.column = part.column
+        }
+        guards.append(guard)
+        index = index + 1
+    }
+    return guards
+}
+
+func gather_the_parts(condition: Compiler.Expression?, parts: List<Compiler.Expression>) {
+    fallback condition
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and' {
+        gather_the_parts(condition.left, parts)
+        gather_the_parts(condition.right, parts)
+        return
+    }
+    parts.append(condition)
 }
 
 # ../../../documentation/high_representation.md#a-fallback-is-an-if-that-notes-and-returns
@@ -35,7 +73,7 @@ func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var ring = crashes.assert_ring()
     fallback ring
     var site = crashes.site_line(statement.condition, statement.line, "spite.fallback")
-    var answered = answered_by_a_fallback()
+    var answered = answered_by_a_fallback
     var site_text = text_literal("{site}\treturned={answered}")
     var streams = flag_literal(state.context.plan.fallback_trace_streams != 0)
     var spite = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Spite")
@@ -59,7 +97,7 @@ func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     return noting
 }
 
-func answered_by_a_fallback(): String {
+func get_answered_by_a_fallback(): String {
     var answered = "nothing"
     if state.context.current_function.answer {
         answered = answered_by(state.context.current_function.answer)
@@ -67,13 +105,32 @@ func answered_by_a_fallback(): String {
     return answered
 }
 
+# ../../../../documentation/failure.md#what-a-crash-reports
 func answered_by(answer: Model.Type): String {
+    if answer.is_nullable {
+        return "null"
+    }
     var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
     var shown = state.context.shown(answer)
-    if not answer.is_nullable and crashes.is_a_collection(answer, shown) {
+    if crashes.is_a_collection(answer, shown) {
         return "empty"
     }
-    return "null"
+    if answer.kind == 'scalar' {
+        return scalar_answered_by(answer)
+    }
+    if answer.name == "String" {
+        return "\"\""
+    }
+    var described_names = HighIntermediaryRepresentation.Building.DescribedNames()
+    var named = described_names.simple_name_of(shown)
+    return "{named}()"
+}
+
+func scalar_answered_by(answer: Model.Type): String {
+    if answer.name == "Boolean" {
+        return "false"
+    }
+    return "0"
 }
 
 # ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
@@ -143,6 +200,7 @@ func class_named_by(named: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.
     var index = 1
     while index < named.path.count {
         var part = named.path[index]
+        crash not part.is_empty
         var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(callee, part)
         member.is_a_class_name = is_a_class_name(part)
         callee = member

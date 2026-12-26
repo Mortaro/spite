@@ -1,0 +1,109 @@
+var console = Console()
+var program = Program()
+
+var reads = Reads()
+
+var _header_length = 80
+var _rounds = 6
+
+# ../../../compiler/documentation/optimizations.md#a-proven-read-tests-only-its-bounds
+func ItemsOfEveryKindAreReadBehindOneTest() {
+    var pets = List<Reads.Pet>()
+    var answers = List<Reads.Answer>()
+    var aged = List<Reads.Aged>()
+    var functions = List<Function<Integer, Integer>>()
+    var sizes = List<Reads.Size>()
+    var missing = List<Integer?>()
+    var index = 0
+    while index < _rounds {
+        var cat = Cat(index)
+        var dog = Dog(index + 10)
+        pets.append(cat)
+        pets.append(dog)
+        answers.append(cat)
+        answers.append(index)
+        aged.append(dog)
+        aged.append(cat)
+        functions.append(doubled)
+        functions.append(halved)
+        sizes.append('small')
+        sizes.append('large')
+        missing.append(index)
+        missing.append(null)
+        index = index + 1
+    }
+    var every_pets = reads.pets(pets, 1)
+    var some_pets = reads.pets(pets, 2)
+    var last_pets = reads.pets(pets, 5)
+    console.print("a union of objects:", every_pets, some_pets, last_pets)
+    var every_answers = reads.answers(answers, 1)
+    var some_answers = reads.answers(answers, 2)
+    var last_answers = reads.answers(answers, 5)
+    console.print("a union with numbers:", every_answers, some_answers, last_answers)
+    var every_aged = reads.aged(aged, 1)
+    var some_aged = reads.aged(aged, 2)
+    var last_aged = reads.aged(aged, 5)
+    console.print("a type:", every_aged, some_aged, last_aged)
+    var every_callbacks = reads.callbacks(functions, 1)
+    var some_callbacks = reads.callbacks(functions, 2)
+    var last_callbacks = reads.callbacks(functions, 5)
+    console.print("function values:", every_callbacks, some_callbacks, last_callbacks)
+    var every_sizes = reads.sizes(sizes, 1)
+    var some_sizes = reads.sizes(sizes, 2)
+    var last_sizes = reads.sizes(sizes, 5)
+    console.print("an enum:", every_sizes, some_sizes, last_sizes)
+    var every_missing = reads.missing(missing, 1)
+    var some_missing = reads.missing(missing, 2)
+    var last_missing = reads.missing(missing, 5)
+    console.print("items that may be missing:", every_missing, some_missing, last_missing)
+    var functions_written = _low_ir().split("\nfunction ")
+    var reading = functions_written.filter(_is_of_the_reads)
+    reading.each(_show_the_tests)
+}
+
+func doubled(number: Integer): Integer {
+    return number * 2
+}
+
+func halved(number: Integer): Integer {
+    return number / 2
+}
+
+func _is_of_the_reads(function: String): Boolean {
+    var header = function.slice(0, _header_length)
+    crash header.class == String
+    return header.contains("Reads.") and not header.contains("$cold")
+}
+
+func _show_the_tests(function: String) {
+    var name_end = function.index_of(":")
+    crash name_end.class == Integer
+    var name = function.slice(0, name_end)
+    crash name.class == String
+    var lines = function.split("\n")
+    var bounds = lines.count(_is_a_bound_test)
+    var presences = lines.count(_is_a_presence_test)
+    console.print("{name}: {bounds} tests of the index, {presences} of a missing item")
+}
+
+func _is_a_bound_test(line: String): Boolean {
+    return line.contains(" less ")
+}
+
+func _is_a_presence_test(line: String): Boolean {
+    return line.contains(" not_equal ")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

@@ -1,7 +1,7 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var machine = MachineWriting(lowering)
-var start_text = "spite: the program stopped: the system could not start a thread for a Parallel (CreateThread failed)\n"
+var start_text = "spite: the program stopped: the system could not start a thread for a call that runs beside its caller (started_a_thread=false)\n"
 var forever: Long = 4294967295
 
 var _pool_size = 144
@@ -32,8 +32,7 @@ func PoolWriting(starting_lowering: FunctionLowering) {
 # ../../../documentation/optimizations.md#pool-work-runs-on-a-thread-the-program-keeps
 func write_the_pool() {
     fallback not machine.is_written("_pool_submit")
-    lowering.state.program.pool_state = machine.zeroed_label(_pool_size)
-    lowering.state.program.name_state(lowering.state.program.pool_state, "pool")
+    lowering.state.program.pool_state = machine.named_state(_pool_size, "pool")
     lowering.state.program.unfinished_works = _unfinished_works
     lowering.state.program.watches_waits = true
     write_the_processor_count()
@@ -46,8 +45,7 @@ func write_the_pool() {
 # ../../../documentation/optimizations.md#the-number-of-processors-is-asked-once
 func write_the_processor_count() {
     machine.begin("_processors_counted", 0)
-    var label = machine.zeroed_label(8)
-    lowering.state.program.name_state(label, "processors")
+    var label = machine.named_state(8, "processors")
     var place = machine.data_at(label)
     var known = machine.loaded(place, 0)
     var is_unknown = machine.is_zero(known)

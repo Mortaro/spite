@@ -1,0 +1,183 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var watch_names = Model.WatchNames()
+
+# ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+func Renewals(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+func guard(
+    owner: Model.ClassModel,
+    setter: Model.FunctionModel,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var accessor_names = Model.AccessorNames()
+    var written = accessor_names.written_by(setter.name)
+    var attribute = owner.attribute_named(written)
+    fallback attribute and setter.parameters.count == 1
+    var telling = first_telling_in(body.statements)
+    fallback telling.class == Integer
+    var given = value_stored_first(body.statements, telling)
+    fallback given or is_shown_by_its_storage(owner, attribute)
+    var outer_pending = context.pending
+    context.pending = List<Compiler.Statement>()
+    var told = taken_from(telling, body.statements)
+    if given {
+        compare_before_the_store(owner, attribute, given, told, body)
+    } else {
+        compare_after_the_store(owner, attribute, told, body)
+    }
+    context.pending = outer_pending
+}
+
+func compare_before_the_store(
+    owner: Model.ClassModel,
+    attribute: Model.AttributeModel,
+    given: Compiler.Value,
+    told: List<Compiler.Statement>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var slot = own_slot_of(owner, attribute)
+    var kept = is_kept(slot, given)
+    var declared = HighIntermediaryRepresentation.Statements.Declare("$is_kept", kept.value_type, kept, body.line, "")
+    var stored = body.statements
+    body.statements = context.pending
+    body.statements.append(declared)
+    stored.each(body.statements.append)
+    var asked = HighIntermediaryRepresentation.Values.LocalRead(kept.value_type, "$is_kept")
+    var renewing = when_changed(asked, told, body.line)
+    body.statements.append(renewing)
+}
+
+func compare_after_the_store(
+    owner: Model.ClassModel,
+    attribute: Model.AttributeModel,
+    told: List<Compiler.Statement>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var before = own_slot_of(owner, attribute)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(
+        "$before",
+        before.value_type,
+        before,
+        body.line,
+        "",
+    )
+    body.statements.insert(0, declared)
+    var held = HighIntermediaryRepresentation.Values.LocalRead(before.value_type, "$before")
+    var after = own_slot_of(owner, attribute)
+    var kept = is_kept(held, after)
+    context.pending.each(body.statements.append)
+    var renewing = when_changed(kept, told, body.line)
+    body.statements.append(renewing)
+}
+
+func own_slot_of(
+    owner: Model.ClassModel,
+    attribute: Model.AttributeModel,
+): HighIntermediaryRepresentation.Values.AttributeRead {
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    return slot_of(own, attribute)
+}
+
+func taken_from(first: Integer, statements: List<Compiler.Statement>): List<Compiler.Statement> {
+    var taken = List<Compiler.Statement>()
+    var index = first
+    while index < statements.count {
+        var statement = statements[index]
+        taken.append(statement)
+        index = index + 1
+    }
+    while statements.count > first {
+        crash statements.remove_last()
+    }
+    return taken
+}
+
+# ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+func when_changed(
+    kept: Compiler.Value,
+    told: List<Compiler.Statement>,
+    line: Integer,
+): HighIntermediaryRepresentation.Statements.If {
+    var is_changed = HighIntermediaryRepresentation.Values.Negation(kept)
+    var renewing = HighIntermediaryRepresentation.Statements.Block(line)
+    renewing.statements = told
+    return HighIntermediaryRepresentation.Statements.If(is_changed, renewing, null, line, "")
+}
+
+# ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+func is_kept(before: Compiler.Value, after: Compiler.Value): Compiler.Value {
+    var held = before.value_type.present()
+    if is_a_plain_value(held) {
+        var operators = Operators(context, values)
+        return operators.values_equal(before, after)
+    }
+    var identity = Identity(context, values)
+    return identity.same_instance(before, after)
+}
+
+func is_a_plain_value(held: Model.Type): Boolean {
+    return held.kind == 'scalar' or held.kind == 'enumeration' or is_a_text(held)
+}
+
+func is_a_text(held: Model.Type): Boolean {
+    return held.kind == 'object' and held.name == "String"
+}
+
+# ../../../documentation/high_representation.md#a-setter-reads-its-slot-before-it-is-filled
+func slot_of(
+    object: Compiler.Value,
+    attribute: Model.AttributeModel,
+): HighIntermediaryRepresentation.Values.AttributeRead {
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(object, attribute)
+    read.only_compares = true
+    var held = attribute.attribute_type
+    if is_a_text(held) or held.kind == 'function' {
+        read.value_type = held.nullable()
+    }
+    return read
+}
+
+func value_stored_first(statements: List<Compiler.Statement>, telling: Integer): Compiler.Value? {
+    fallback telling == 1
+    var first = statements[0]
+    fallback first.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback first.value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return HighIntermediaryRepresentation.Values.LocalRead(first.value.value_type, first.value.name)
+}
+
+func is_shown_by_its_storage(owner: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    var accessor_names = Model.AccessorNames()
+    var getter_name = accessor_names.getter_of(attribute.name)
+    var getter = owner.function_named(getter_name)
+    if not getter {
+        return true
+    }
+    var accessors = Accessors()
+    return accessors.reads_its_storage(getter, attribute)
+}
+
+func first_telling_in(statements: List<Compiler.Statement>): Integer? {
+    var first = statements.count
+    while first > 0 and is_a_telling(statements[first - 1]) {
+        first = first - 1
+    }
+    fallback first < statements.count
+    return first
+}
+
+func is_a_telling(statement: Compiler.Statement?): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
+    var name = statement.value.function.name
+    return watch_names.renews(name)
+}

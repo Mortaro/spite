@@ -1,0 +1,85 @@
+func at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}
+
+func write(path: String, text: String) {
+    var file = at(path)
+    make_folder_of(path)
+    crash file.write_string(text)
+}
+
+func make_folder_of(path: String) {
+    var place: Path? = path
+    crash place
+    var above = place.parent()
+    var folder = Directory(above)
+    fallback not folder.exists()
+    var written: String = above
+    make_folder_of(written)
+    crash folder.create()
+}
+
+func remove_folder(path: String) {
+    var folder = folder_at(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func below(path: String): List<String> {
+    var paths = List<String>()
+    var folder = folder_at(path)
+    fallback folder.exists()
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            var deeper = below("{path}/{entry.folder_name}")
+            deeper.each(paths.append)
+        }
+        if entry.class == File {
+            paths.append("{path}/{entry.file_name}")
+        }
+        index = index + 1
+    }
+    return paths
+}
+
+func copy_folder(from: String, to: String) {
+    var paths = below(from)
+    var index = 0
+    while index < paths.count {
+        var file = at(paths[index])
+        var bytes = file.read_as_buffer()
+        crash bytes.class == Buffer
+        var name = paths[index].replace(from, to)
+        make_folder_of(name)
+        var copy = at(name)
+        crash copy.write_buffer(bytes)
+        index = index + 1
+    }
+}
+
+func holds(path: String, text: String): Boolean {
+    var file = at(path)
+    var bytes = file.read_as_buffer()
+    crash bytes.class == Buffer
+    var wanted: Buffer = text
+    var place = 0
+    while place <= bytes.filled_bytes - wanted.filled_bytes {
+        if bytes[place] == wanted[0] and bytes.read_buffer_at(place, wanted.filled_bytes) == wanted {
+            return true
+        }
+        place = place + 1
+    }
+    return false
+}

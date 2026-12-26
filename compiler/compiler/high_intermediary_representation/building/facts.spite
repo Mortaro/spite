@@ -42,11 +42,13 @@ var untold_observers = List<String>()
 var follows_attributes = false
 var follows_values = false
 var asks_what_a_caller_sees = false
+var only_reading = ""
 var parameter_callees = Dictionary<String, List<String>>()
 var attribute_reads = Dictionary<String, List<String>>()
 var attribute_writes = Dictionary<String, List<String>>()
 var attribute_reaches = Dictionary<String, List<String>>()
 var stored_functions = StoredFunctions()
+var written_calls = WrittenCalls(program, bodies)
 
 func Facts(
     starting_program: Model.ProgramModel,
@@ -67,6 +69,7 @@ func Facts(
         bodies[key] = high
         index = index + 1
     }
+    written_calls = WrittenCalls(program, bodies)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -317,7 +320,7 @@ func is_a_program_attribute(slot: String): Boolean {
 
 # ../../../documentation/proofs.md#who-calls-whom
 func written_callees(key: String): List<String> {
-    var copies = copies_of(key)
+    var copies = written_calls.copies_of(key)
     study(copies)
     var found = List<String>()
     var index = 0
@@ -325,7 +328,7 @@ func written_callees(key: String): List<String> {
         var copy_key = copies[index]
         var called = studied_callees[copy_key]
         if called.class == List<String> {
-            add_the_written_slots(found, called)
+            written_calls.add_the_written(found, called)
         }
         index = index + 1
     }
@@ -334,99 +337,16 @@ func written_callees(key: String): List<String> {
 
 # ../../../documentation/proofs.md#who-calls-whom
 func written_callers(key: String): List<String> {
-    var found = List<String>()
-    var own = written_slot_of(key)
+    var own = written_calls.slot_of(key)
     fallback not own.is_empty
     study_everything()
-    var callers = studied_callees.keys()
-    var index = 0
-    while index < callers.count {
-        var caller = callers[index]
-        var called = studied_callees[caller]
-        var slot = written_slot_of(caller)
-        var is_new = not slot.is_empty and not found.contains(slot)
-        if called.class == List<String> and is_new and calls_the_slot(called, own) {
-            found.append(slot)
-        }
-        index = index + 1
-    }
-    return found
+    return written_calls.callers_of(own, studied_callees)
 }
 
 # ../../../documentation/proofs.md#who-calls-whom
 func calls_written(key: String, slot: String): Boolean {
     var callees = written_callees(key)
     return callees.contains(slot)
-}
-
-func copies_of(key: String): List<String> {
-    var found = List<String>()
-    found.append(key)
-    var high = bodies[key]
-    if not high {
-        return found
-    }
-    var owner = high.function.owner
-    var name = high.function.name
-    var known = bodies.keys()
-    var index = 0
-    while index < known.count {
-        var other_key = known[index]
-        var other = bodies[other_key]
-        if other and other_key != key and is_a_copy_named(other.function, owner, name) {
-            found.append(other_key)
-        }
-        index = index + 1
-    }
-    return found
-}
-
-func is_a_copy_named(function: Model.FunctionModel, owner: String, name: String): Boolean {
-    fallback function.owner == owner and function.typed_copy
-    return function.typed_copy.written_name == name
-}
-
-func add_the_written_slots(found: List<String>, called: List<String>) {
-    var index = 0
-    while index < called.count {
-        var callee = called[index]
-        var slot = written_slot_of(callee)
-        if not slot.is_empty and not found.contains(slot) {
-            found.append(slot)
-        }
-        index = index + 1
-    }
-}
-
-func calls_the_slot(called: List<String>, slot: String): Boolean {
-    var index = 0
-    while index < called.count {
-        var callee = called[index]
-        var callee_slot = written_slot_of(callee)
-        if callee_slot == slot {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/proofs.md#who-calls-whom
-func written_slot_of(key: String): String {
-    var high = bodies[key]
-    fallback high
-    var function = high.function
-    fallback function.declaration and not function.is_synthetic and not function.is_written_by_the_compiler
-    var model = program.class_named(function.owner)
-    fallback model
-    fallback not model.file.path.is_empty and not library.holds(model.file.path)
-    var name = function.name
-    if function.typed_copy {
-        name = function.typed_copy.written_name
-    }
-    var written = model.function_named(name)
-    fallback written
-    return attribute_slots.slot_of(function.owner, name)
 }
 
 func add_the_noted(found: List<String>, noted: List<String>?) {
@@ -457,40 +377,17 @@ func study(asked: List<String>) {
     fallback not newly_read.is_empty
     var callers = callers_among(newly_read)
     var cycles = Model.CallCycles(callers)
-    var ordered = cycles.callees_first(newly_read)
-    settle_from_what_changed(ordered, callers, cycles)
-    changed = true
-    while changed {
-        changed = false
-        ordered.each(read_function)
-    }
+    cycles.callees_first(newly_read).each(read_until_nothing_grows)
+    read_until_nothing_grows(newly_read)
     attribute_reaches = Dictionary<String, List<String>>()
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
-func settle_from_what_changed(
-    newly_read: List<String>,
-    callers: Dictionary<String, List<String>>,
-    cycles: Model.CallCycles,
-) {
-    var round = newly_read
-    while not round.is_empty {
-        var next = List<String>()
-        var known_next = Dictionary<String, Boolean>()
-        var index = 0
-        while index < round.count {
-            var key = round[index]
-            changed = false
-            read_function(key)
-            if changed {
-                var reaching = callers[key]
-                if reaching.class == List<String> {
-                    add_each_once(next, known_next, reaching)
-                }
-            }
-            index = index + 1
-        }
-        round = cycles.callees_first(next)
+func read_until_nothing_grows(keys: List<String>) {
+    changed = true
+    while changed {
+        changed = false
+        keys.each(read_function)
     }
 }
 
@@ -517,18 +414,6 @@ func note_the_caller(callers: Dictionary<String, List<String>>, caller: String, 
             known.append(caller)
         } else {
             callers[callee] = [caller]
-        }
-        index = index + 1
-    }
-}
-
-func add_each_once(into: List<String>, known: Dictionary<String, Boolean>, keys: List<String>) {
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        if not known.contains(key) {
-            known[key] = true
-            into.append(key)
         }
         index = index + 1
     }
@@ -714,7 +599,7 @@ func supplied_writes(function: Model.FunctionModel, slot: String): Boolean {
     var library_members = Symbols.LibraryMembers()
     var name = function.name
     fallback function.owner != "Buffer" or not slot.starts_with("h:")
-    fallback not name.starts_with("_read") and name != "_item_size"
+    fallback not name.starts_with("_read") and name != "_item_size" and name != only_reading
     if name.starts_with("_forget") or name.starts_with("_resize") or name == library_members.list_write_value {
         return slot == "this"
     }

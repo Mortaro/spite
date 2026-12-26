@@ -72,6 +72,23 @@ What decides is the cast constructor `Boolean(from: value)`. It works for your o
 class, write one in `spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`. It may only read
 ([classes_and_files.md](classes_and_files.md#a-cast-constructor-taking-a-type)).
 
+### A condition on a union asks the member it holds
+
+A value of a union is asked the way a value of the member it holds would be: `0` and `""` count as false in a union of `Integer` and
+`String`, and so does `null` in a `Mixed?`. A member that can never be false, an ordinary object, counts as true. A union whose
+members can never be false only asks whether the value is there, and costs nothing more.
+
+```gdscript
+union Mixed {
+    Integer
+    String
+}
+
+func show(value: Mixed?) {
+    if value { }  # false for null, 0 and ""
+}
+```
+
 ### The left of `and` is there for the right
 
 Whatever the left side of an `and` has checked is known on its right, in every condition, however long it is:
@@ -225,8 +242,11 @@ Spite has no 'for'
 function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or `items.map_names()`. Counting numbers is
 `(1..count).map(square)` ([ranges](collections.md#a-range-of-numbers)). Write a `while` for a loop that does more.
 
-**A loop must be able to end.** `while true` is an error, and so is a loop whose condition reads only locals that nothing in the loop
-changes. Write what ends it: `while running`, with `running = false` where it stops.
+**A loop must be able to end.** `while true` is an error, and so is a loop whose condition nothing in the loop changes, not in the
+functions it calls either. Write what ends it: `while running`, with `running = false` where it stops. A loop that waits, sleeps or
+reads input is fine, and so is one left by a `return` or by the end of the program.
+
+**A loop must be able to go round twice.** One that always ends in its first round is an `if`.
 
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
 ([failure.md](failure.md#narrowing-a-path)). After `while not found { ... }`, `found` is there.

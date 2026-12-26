@@ -1,0 +1,35 @@
+singleton
+
+var console = Console()
+var program = Program()
+var disk = Disk()
+
+var _tenths = 10
+var _milliseconds_in_a_tenth: Long = 100
+
+func fail(why: String) {
+    console.error("workbench: {why}")
+    program.exit(1)
+}
+
+func last_lines(path: String, most: Integer): String {
+    var text = disk.text_of(path)
+    var lines = text.trimmed.lines()
+    var kept = List<String>()
+    var first = lines.count - most
+    var index = first.maximum(0)
+    while index < lines.count {
+        var line = lines[index]
+        kept.append(line)
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+func seconds(length: Duration): String {
+    var milliseconds = length.total('milliseconds')
+    var tenths = (milliseconds + 50) / _milliseconds_in_a_tenth
+    var whole = tenths / _tenths
+    var rest = tenths - whole * _tenths
+    return "{whole}.{rest} s"
+}

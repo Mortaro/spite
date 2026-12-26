@@ -8,8 +8,7 @@ func Working(starting_lowering: FunctionLowering) {
 }
 
 func started(conversion: HighIntermediaryRepresentation.Values.Conversion): Lowered {
-    var is_parallel = conversion.value_type.name == "Parallel"
-    if is_parallel {
+    if conversion.value_type.runs_on_the_pool {
         return started_in_parallel(conversion.converted, conversion.value_type.carrier)
     }
     return started_from(conversion.converted, conversion.value_type.carrier)
@@ -286,6 +285,7 @@ func thread_entry(
         arguments.append(register)
         index = index + 1
     }
+    entering_singletons.note_the_trail_here()
     note_the_class_words(entering, arguments, carries)
     if counts_for_its_caller {
         var caller = entering.new_register()
@@ -339,6 +339,7 @@ func thread_entry(
     if counts_tasks {
         entering_singletons.count_a_task(-1)
     }
+    entering_singletons.give_the_trail_back()
     var zero = entering.constant(0)
     if counts_for_its_caller {
         count_for(entering, zero)
@@ -496,7 +497,7 @@ func joined(conversion: HighIntermediaryRepresentation.Values.Conversion): Lower
     crash conversion.converted
     var handle = lowering.lower_value(conversion.converted)
     var carrier = conversion.converted.value_type.carrier
-    if lowering.state.resumable_mode {
+    if lowering.state.resumable_mode and not conversion.converted.value_type.runs_on_the_pool {
         wait_until_finished(handle.value, carrier)
     }
     var arguments = List<Integer>()
@@ -685,8 +686,12 @@ func ticks(): Integer {
 }
 
 # ../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
-func keep_the_arguments(model: Model.FunctionModel) {
+func keep_what_it_uses(model: Model.FunctionModel) {
     var counting = Counting(lowering.state)
+    var own_type = lowering.held_type_of_its_object(model)
+    if own_type {
+        counting.retain_counted(0, own_type)
+    }
     var register = 1
     var index = 0
     while index < model.parameters.count {
@@ -727,7 +732,7 @@ func frame_function(
         lowering.emit(stored)
         parameter = parameter + 1
     }
-    keep_the_arguments(model)
+    keep_what_it_uses(model)
     var address = lowering.new_register()
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(address, "{key}$step")
     lowering.emit(found)

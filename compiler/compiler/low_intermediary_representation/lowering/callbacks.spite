@@ -18,6 +18,7 @@ func handed_for_the_call(argument: Compiler.Value): Integer {
     lowering_counting.release_later(value, argument.value_type)
     var room = zeroed(8)
     var label = lowering.state.data_label(room)
+    lowering.state.name_state(label, "called_from_c.{trampoline_key}")
     var name = passed_name(argument)
     var source = lowering.state.path
     var line = lowering.state.line
@@ -54,6 +55,7 @@ func thread_slot_of(label: Integer): Integer {
     var loaded = LowIntermediaryRepresentation.Instructions.Load(kept, room, 0, 'bits_64', true, "", false)
     lowering.emit(loaded)
     var zero = lowering.constant(0)
+    var one = lowering.constant(1)
     var is_new = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(is_new, 'equal', kept, zero, true)
     lowering.emit(compared)
@@ -80,7 +82,6 @@ func thread_slot_of(label: Integer): Integer {
         "spite: the program stopped: the system had no thread slot left for a function handed to C\n",
     )
     lowering.switch_to(claimed)
-    var one = lowering.constant(1)
     var counted = lowering.new_register()
     var added = LowIntermediaryRepresentation.Instructions.Arithmetic(counted, 'add', made, one, 'bits_64', true, false)
     lowering.emit(added)
@@ -915,6 +916,8 @@ func take_the_place(
 func enter(making: FunctionLowering): Integer {
     var guarding = MachineWriting(making)
     guarding.keep_room_for_a_report()
+    var singletons = Singletons(making.state)
+    singletons.note_the_trail_here()
     if not lowering.state.program.collects_cycles {
         return -1
     }
@@ -927,6 +930,8 @@ func enter(making: FunctionLowering): Integer {
 }
 
 func leave(making: FunctionLowering, entered: Integer) {
+    var singletons = Singletons(making.state)
+    singletons.give_the_trail_back()
     fallback entered >= 0
     var arguments = List<Integer>()
     arguments.append(entered)

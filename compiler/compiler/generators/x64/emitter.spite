@@ -3,6 +3,8 @@ var awaited = Diagnostics.Awaited()
 
 var state = EmitterState()
 var encoder = Encoder()
+var size_rule = Validators.CommandLine.ExecutableSize.Validator()
+var data_size: Long = 0
 var system: SystemEmitting = No.System()
 var allocate_instruction = Instructions.Allocate(state)
 var arithmetic_instruction = Instructions.Arithmetic(state)
@@ -46,6 +48,7 @@ var store_instruction = Instructions.Store(state)
 var thread_identity_instruction = Instructions.ThreadIdentity(state)
 
 var _functions_ahead = 1024
+var _most_near_writings = 4
 
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func Emitter(
@@ -86,6 +89,7 @@ func take_the_system(given: SystemEmitting) {
 }
 
 func emitted(): Buffer {
+    data_size = measured_data
     state.span_keys.append("_stop_and_small_blocks")
     state.span_starts.append(0)
     state.crash_rescuing.emit_before_the_stop(state)
@@ -118,6 +122,8 @@ func emitted(): Buffer {
     if state.program.call_table >= 0 {
         places.write_the_calls()
     }
+    data_size = measured_data
+    check_the_size()
     state.call_fixups.each(fixups.fix_a_call)
     state.stop_fixups.each(fixups.fix_a_stop)
     return encoder.code
@@ -160,6 +166,23 @@ func emit_function(function: LowIntermediaryRepresentation.LowFunction) {
     emit_as(function, null)
 }
 
+# ../../../documentation/architecture.md#an-executable-that-grows-too-large
+func check_the_size() {
+    var answer = size_rule.check(data_size + encoder.position)
+    answer.tell()
+}
+
+func get_measured_data(): Long {
+    var total: Long = 0
+    var index = 0
+    while index < state.program.data.count {
+        var bytes = state.program.data[index]
+        total = total + bytes.filled_bytes
+        index = index + 1
+    }
+    return total
+}
+
 func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahead: Allocation?) {
     var key = function.key
     state.current_key = key
@@ -184,6 +207,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     state.call_shape.start_a_function(key, encoder, state.program, state.data_fixups)
     system.start_a_function(state, function.key)
     var first_calls = FirstCalls(state, system)
+    check_the_size()
     if first_calls.waits_for_its_first_call(function.key) {
         first_calls.call_the_stub()
         state.function_ends[key] = encoder.position
@@ -191,12 +215,49 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
         return
     }
     var prologue_start = encoder.position - start
-    state.block_fixups = List<Fixup>()
-    if allocated_ahead {
-        state.allocation = allocated_ahead
-    } else {
-        state.allocation = with_its_registers(function)
+    write_the_body(function, allocated_ahead)
+    state.function_ends[key] = encoder.position
+    end_the_marks()
+    var allocated = 0
+    if function.is_resumable {
+        allocated = state.current_outgoing
     }
+    var end = encoder.position
+    state.unwind.add_a_function(start, end, prologue_start, allocated)
+    if function.is_resumable {
+        state.resumable_starts.append(start)
+        state.resumable_ends.append(end)
+        state.resumable_rooms.append(state.current_outgoing)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
+func write_the_body(function: LowIntermediaryRepresentation.LowFunction, allocated_ahead: Allocation?) {
+    if not allocated_ahead {
+        var allocation = with_its_registers(function)
+        write_the_body_once(function, allocation)
+        return
+    }
+    var marks = WritingMarks(state)
+    var near_jumps = encoder.near_jumps
+    near_jumps.begin_a_function()
+    write_the_body_once(function, allocated_ahead)
+    var writings = 1
+    while near_jumps.is_worth_another_writing {
+        marks.go_back()
+        near_jumps.plan_the_next_writing()
+        if writings > _most_near_writings {
+            near_jumps.give_the_plan_up()
+        }
+        write_the_body_once(function, allocated_ahead)
+        writings = writings + 1
+    }
+    near_jumps.begin_a_function()
+}
+
+func write_the_body_once(function: LowIntermediaryRepresentation.LowFunction, allocation: Allocation) {
+    state.block_fixups = List<Fixup>()
+    state.allocation = allocation
     state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
         state.kernels.plan_the_saved(function, state.allocation)
@@ -256,19 +317,6 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     emit_the_slow_halves()
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
-    state.function_ends[key] = encoder.position
-    end_the_marks()
-    var allocated = 0
-    if function.is_resumable {
-        allocated = state.current_outgoing
-    }
-    var end = encoder.position
-    state.unwind.add_a_function(start, end, prologue_start, allocated)
-    if function.is_resumable {
-        state.resumable_starts.append(start)
-        state.resumable_ends.append(end)
-        state.resumable_rooms.append(state.current_outgoing)
-    }
 }
 
 # ../../../documentation/executable.md#how-the-machine-code-is-printed

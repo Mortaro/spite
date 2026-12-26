@@ -46,6 +46,8 @@ var group_name_offsets = List<Integer>()
 var unwind_offset = 0
 var unwind_entries = 0
 var unwind_bytes = Buffer()
+var trust = TrustedLoading()
+var trust_offset = 0
 
 var _dos_signature = 23117
 var _descriptor_size = 20
@@ -61,7 +63,9 @@ var _data_section_characteristics: Long = 3221225536
 var _read_only_section_characteristics: Long = 1073741888
 var _optional_header_magic_for_64_bits = 523
 var _dynamic_library_characteristics = 33024
+var _resource_directory = 2
 var _exception_directory = 3
+var _load_configuration_directory = 10
 var _unwind_entry_size = 12
 var _image_base: Long = 5368709120
 
@@ -102,7 +106,9 @@ func lay_out_the_data() {
     unwind_offset = layout.aligned(offset, 4)
     lay_out_the_unwind_tables()
     var unwind_count = unwind_bytes.filled_bytes
-    var size = unwind_offset + unwind_count
+    trust_offset = layout.aligned(unwind_offset + unwind_count, _address_size)
+    var trust_bytes = trust.written(layout.data_address + trust_offset)
+    var size = trust_offset + trust_bytes.filled_bytes
     layout.make_room(size)
     var group = 0
     while group < group_libraries.count {
@@ -111,6 +117,7 @@ func lay_out_the_data() {
     }
     layout.fill_the_program_data()
     layout.write_bytes_at(unwind_offset, unwind_bytes)
+    layout.write_bytes_at(trust_offset, trust_bytes)
 }
 
 # ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
@@ -253,7 +260,7 @@ func fill_the_hints(names: List<String>, offsets: List<Integer>, lookup_at: Inte
 func patch_the_code() {
     layout.patch_the_program_code()
     emitter.state.library_fixups.each(fix_a_library_import)
-    system.system_fixups.each(fix_a_system_import)
+    emitter.state.system_fixups.each(fix_a_system_import)
 }
 
 func fix_a_library_import(fixup: Generators.X64.Fixup) {
@@ -352,6 +359,12 @@ func write_the_directories() {
         if index == 1 {
             layout.dword(layout.data_address)
             layout.dword(descriptors_size)
+        } else if index == _resource_directory {
+            layout.dword(layout.data_address + trust_offset + trust.load_configuration_size)
+            layout.dword(trust.resources_size)
+        } else if index == _load_configuration_directory {
+            layout.dword(layout.data_address + trust_offset)
+            layout.dword(trust.load_configuration_size)
         } else if index == _exception_directory {
             layout.dword(layout.data_address + unwind_offset)
             layout.dword(_unwind_entry_size * unwind_entries)
@@ -403,7 +416,7 @@ func raw_offset_of(address: Integer): Integer {
     }
     var code_count = code.filled_bytes
     var data_start = header_size + layout.aligned(code_count, file_alignment)
-    return data_start + address - layout.data_address
+    return data_start + (address - layout.data_address)
 }
 
 # ../../../documentation/hot_reload.md#the-manifest

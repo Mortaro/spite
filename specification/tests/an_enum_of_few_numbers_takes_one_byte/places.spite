@@ -1,0 +1,100 @@
+enum Kind {
+    'stone' = 0
+    'grass' = 7
+    'water' = 200
+}
+
+union Found {
+    Kind
+    Integer
+    String
+}
+
+var kinds = Dictionary<String, Kind>()
+var names = Dictionary<Kind, String>()
+var tiles = List<Tile>()
+var found = List<Found>()
+var maybe: Kind? = null
+
+var _tile_count = 3000
+
+func fill() {
+    kinds["rock"] = 'stone'
+    kinds["lake"] = 'water'
+    kinds["lawn"] = 'grass'
+    names['water'] = "wet"
+    names['stone'] = "hard"
+    var water: Kind = 'water'
+    var stone: Kind = 'stone'
+    found.append(water)
+    found.append(5)
+    found.append("text")
+    found.append(stone)
+    var index = 0
+    while index < _tile_count {
+        var tile = Tile(index)
+        tiles.append(tile)
+        index = index + 1
+    }
+}
+
+func by_name(): String {
+    var lake = kinds["lake"]
+    var none = kinds["sea"]
+    var wet = names['water']
+    var dry = names['grass']
+    return "{lake} {none} {wet} {dry} {kinds.count}"
+}
+
+func get_in_a_union(): String {
+    var text = ""
+    var index = 0
+    while index < found.count {
+        var held = found[index]
+        if held.class == Kind {
+            var number: Integer = held
+            text = "{text} kind {held} {number}"
+        } else if held.class == Integer {
+            text = "{text} number {held}"
+        } else if held.class == String {
+            text = "{text} {held}"
+        }
+        index = index + 1
+    }
+    return text
+}
+
+func when_nothing_is_there(): String {
+    var before = "{maybe}"
+    maybe = 'water'
+    var after = "{maybe}"
+    maybe = null
+    return "{before} {after} {maybe}"
+}
+
+func side_by_side(): String {
+    var second = tiles[1]
+    crash second
+    second.over = 'grass'
+    var copied = second.copy()
+    copied.under = 'water'
+    return "{second.under} {second.over} {second.after} {copied.under} {copied.over} {copied.after}"
+}
+
+func in_bands(): String {
+    tiles.each_settle()
+    var water = 0
+    var stone = 0
+    var index = 0
+    while index < tiles.count {
+        var tile = tiles[index]
+        if tile.over == 'water' {
+            water = water + 1
+        }
+        if tile.under == 'stone' {
+            stone = stone + tile.after
+        }
+        index = index + 1
+    }
+    return "{water} {stone}"
+}
