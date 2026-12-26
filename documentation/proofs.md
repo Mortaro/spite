@@ -40,7 +40,7 @@ This page lists what the compiler can prove, so that you can write code it under
 
 | You want to | Write |
 |---|---|
-| use a value that may be `null` | `if value`, `fallback value` or `crash value` before it |
+| use a value that may be `null` | `if value`, `fallback value` or `crash value` before it; `if value.class == T` when `0` is a value too |
 | read `list[index]` as a value and not as a `T?` | `if index < list.count` before it |
 | read the first three items | `crash list.count >= 3` |
 | loop over a list as fast as possible | `while index < list.count`, with `index = index + 1` last |
@@ -60,7 +60,9 @@ of the path.
 - A `switch` with a case for the class proves it in that case.
 - In an `and`, each side sees what the sides before it proved: `if node and node.ready`.
 
-A plain `if value` is also false for `0`, `false` and `""`. When you only mean `null`, compare the class: `if value.class == Monster { }`.
+A plain `if value` is also false for `0`, `false`, `""` and an empty list, and so `fallback value` leaves and `crash value`
+halts on them too. When you only mean `null`, compare the class: `if value.class == Monster { }`, `fallback next.class == Integer`.
+An object can never be false, so there the bare name asks only whether it is there.
 
 **A call can't be proven**, since the next call may answer something else. Put its result in a `var` and check that:
 
