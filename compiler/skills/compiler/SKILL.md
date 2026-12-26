@@ -131,6 +131,8 @@ Most of them had landed long ago, and between them lay forgotten repairs of two 
   ```
 
   A line with `+` can still be work that was changed on its way in. Compare it with `master` before you decide.
+- **Commit before you stop.** Work that ends early, is replaced or has to wait is committed to its branch first, unfinished as it is,
+  with a message that says what is missing. A file that lies only in a folder is found by nobody and holds that folder forever.
 - **Never `--force` a worktree away.** When git refuses, it holds files that are saved nowhere else: commit them, or ask
   the owner about that folder by its name.
 - **A branch is discarded by a judgement, never by its age.** Run its tests with today's compiler first. A test that
@@ -166,6 +168,9 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - How the compiler lays a class out in memory is its [secret shape](../../documentation/secret_shapes.md), what the file declares
   its written shape. Reflection, crash reports and typed lines speak only of the written one.
 - A singleton that blocks parallel work is a compiler bug (D184).
+- Work the compiler starts in parallel (bands, overlapped work) must write nothing another loop reads: the loop rule
+  trusts that. A new place that starts it (`handle_of("Parallel"...)`) proves it and is listed in
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts (D5605).
 - Development builds do none of this: they translate plainly and quickly, and give the same results (D4530).
 
 ## Never do

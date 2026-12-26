@@ -28,7 +28,7 @@ None of this is in a build without hot reload: no slots, no watcher and no reloa
 - **The slot.** Every function starts with a jump through eight bytes of data that hold the address of its body. Calls, function values and threads all go to
   the function's start, so changing its slot redirects all of them. Functions are aligned to 32 bytes here, so that the code of one doesn't depend on where
   it lands.
-- **The manifest**, `<program>.reload_host`, says what the running program has. A reload is compiled against it.
+- **The manifest**, `<program>.build_host` with the changes in `<program>.reload_host`, says what the running program has. A reload is compiled against it.
 - **The reloader** is ordinary Spite in the standard library: `Spite.HotReload`, with a part for Windows. The compiler writes only
   `Spite.ReloadPoint`, which holds what differs from build to build: the folder, the flags, the folders to watch.
 - **The check point** is where a program can take new code: at the end of each pass of a loop in the program's own code, around each call that waits, and
@@ -70,7 +70,7 @@ One fact on each line, with tabs between the fields:
 The first line names the form of the manifest. A manifest of another form, or one with a line that cannot be read, is answered as no manifest: a reload asks for the program
 to be built again, and a kept build is [built again](#a-run-starts-from-the-kept-build) instead of started.
 
-It is not written as JSON, because each typed line and each save writes all of it and reads it back: for a program of a few lines that is 380 KB in this form and 730 KB in JSON,
+It is not written as JSON, because each typed line and each save reads all of it back and compares it with what it says now: for a program of a few lines that is 380 KB in this form and 730 KB in JSON,
 and a typed line took 118 ms instead of 72.
 
 **Digests don't depend on places.** A digest of machine code leaves out each reference to somewhere else and puts in the name of what it refers to, so
@@ -84,8 +84,13 @@ value, the reload is refused.
 **Classes keep their ids**, since every object carries one. A new class gets the next free id. A literal object, which has no name, is known by the function that
 writes it, by its attributes, and by its place among the literals of the same form there. So a literal that you add before another one doesn't take its id.
 
-A reload writes the next manifest as `<program>.reload_pending`, and the program renames it when the code is in. So `reload_host` always describes the code
-that runs.
+The build writes its manifest whole, as `<program>.build_host`. It never changes while the program runs. `<program>.reload_host` holds only what has changed since, line by
+line (`Model.ManifestChanges`): `= <line> <count>` takes lines of `build_host`, `+` begins a new line, and `.` ends the file, so a half written one is no manifest. Its second
+line is the digest of the `build_host` it was made against. Before the first reload it says `unchanged`. So a save writes about as much as its own code, and everything still
+lies on the disk when the compile server crashes.
+
+A reload writes the next changes as `<program>.reload_pending`, and the program renames that file when the code is in. So `build_host` with `reload_host` always describes
+the code that runs.
 
 ### What a reload never writes is read only
 
@@ -536,6 +541,9 @@ not used.
 that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
 stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
 folder again first, or the server would never be told (`tests/a_watcher_ends_when_its_folder_is_taken_away`, `tests/a_start_goes_on_when_its_folder_is_taken_away`).
+
+The program's whole folder can go as well, on Linux even while its keeper runs. The file that tells the keeper to stop goes with it, so the keeper also ends once the
+folder is gone, instead of starting servers for it (`tests/a_keeper_ends_when_its_folder_is_taken_away`).
 
 ## What a quick reload compiles
 

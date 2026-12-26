@@ -1,0 +1,70 @@
+var console = Console()
+
+var _all_ones: Byte = 255
+var _seven_ones: Byte = 127
+var _low_seven: Byte = 7
+var _byte_values = 256
+
+# ../../../../standard_library/documentation/bytes.md#a-length-that-lies
+func ACountBeforeBytesWrittenByHandIsNeverTrusted() {
+    load "../spite"
+    var crate = Crate()
+    crate.plank.width = 300
+    crate.count = 5
+    var held: Buffer = crate
+    console.print("the count in front:", held[0], "of", held.filled_bytes, "bytes")
+    each_count(held)
+    var rest = held.slice(1)
+    crash rest
+    claims("just over two billion", [_all_ones, _all_ones, _all_ones, _all_ones, _low_seven], rest)
+    claims("more than an Integer holds", [_all_ones, _all_ones, _all_ones, _all_ones, _seven_ones], rest)
+    claims("a count without an end", [_all_ones, _all_ones, _all_ones, _all_ones, _all_ones, _all_ones], rest)
+    cut_short(held)
+}
+
+func each_count(held: Buffer) {
+    var accepted = 0
+    var value = 0
+    while value < _byte_values {
+        var count: Byte? = value
+        crash count.class == Byte
+        var changed = held.copy()
+        changed[0] = count
+        var read: Crate? = changed
+        if read {
+            accepted = accepted + 1
+            console.print("read with a count of", value, "as", read.plank.width, read.count)
+        }
+        value = value + 1
+    }
+    console.print("counts accepted:", accepted)
+}
+
+func claims(said: String, count: List<Integer>, rest: Buffer) {
+    var bytes = Buffer()
+    var index = 0
+    while index < count.count {
+        var part: Byte? = count[index]
+        crash part.class == Byte
+        bytes.append(part)
+        index = index + 1
+    }
+    bytes.append_buffer(rest, 0, rest.filled_bytes)
+    var read: Crate? = bytes
+    console.print("{said}:", read.class == Null)
+}
+
+func cut_short(held: Buffer) {
+    var refused = 0
+    var length = 0
+    while length < held.filled_bytes {
+        var part = held.read_buffer_at(0, length)
+        crash part.class == Buffer
+        var read: Crate? = part
+        if not read {
+            refused = refused + 1
+        }
+        length = length + 1
+    }
+    console.print("cut short after any byte, refused:", refused, "of", held.filled_bytes)
+}

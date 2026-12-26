@@ -1,0 +1,52 @@
+# ../../documentation/cache.md#the-last-program-is-moved-aside
+
+var file: File
+
+var _aside: File
+var _aside_path: Path
+
+func WrittenProgram(path: Path) {
+    file = File(path)
+    var aside_path: Path? = "{path}.last"
+    crash aside_path
+    _aside_path = aside_path
+    _aside = File(aside_path)
+}
+
+# ../../documentation/cache.md#the-last-program-is-moved-aside
+func set_aside(): Boolean {
+    if not file.exists() {
+        return true
+    }
+    fallback not _aside.exists() or _aside.remove()
+    if is_not_running() and moved(file, _aside) {
+        return true
+    }
+    return file.remove()
+}
+
+# ../../documentation/cache.md#the-last-program-is-moved-aside
+func write(bytes: Buffer): Boolean {
+    var last = WrittenFile(_aside_path)
+    if last.holds(bytes) and moved(_aside, file) {
+        return true
+    }
+    fallback not _aside.exists() or _aside.remove()
+    return file.write_buffer(bytes)
+}
+
+func remove(): Boolean {
+    return not file.exists() or file.remove()
+}
+
+func is_not_running(): Boolean {
+    return file.append_string("")
+}
+
+func moved(from: File, to: File): Boolean {
+    var from_path: Path? = from.path
+    var to_path: Path? = to.path
+    crash from_path and to_path
+    var moving = File(from_path)
+    return moving.move_to(to_path)
+}

@@ -76,6 +76,7 @@ var file_reading = Cache.FileReading()
 var read_digests = ReadDigests()
 var conversions = WaitingConversions()
 var quiet_conversions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var loud_conversions = LoudConversions()
 
 func SymbolTable(starting_map: Mapping.FolderMap) {
     map = starting_map
@@ -118,6 +119,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
         pinned_copies.read_a_source(text)
     }
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
+    parsing.is_generated = is_generated
     parsing.keeps_the_comments = keeps_the_comments(class_file.path, is_generated)
     if may_rewrite(class_file.path, is_generated) {
         parsing.fixes_as_class = class_file.simple_name
@@ -421,6 +423,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     note_the_asked(class_file.path)
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var is_generated = generated_texts.contains(class_file.path) or class_file.is_implicit
+    parsing.is_generated = is_generated
     if may_rewrite(class_file.path, is_generated) {
         parsing.fixes_as_class = class_file.simple_name
     }

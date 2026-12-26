@@ -1005,6 +1005,11 @@ spite.map	the .functions file beside this program is from another build, so no f
 Some C libraries fault on purpose and catch it, such as a graphics driver that tries out memory. On Windows, the library gets to handle its own
 faults first, and only what it leaves is reported. That is the same in a development build.
 
+### Who called the C function
+
+`from=` is the line that called the C function. The functions that led there stand below as `spite.caller`, as for any other fault. The first one is the
+function `from=` lies in. In a line you send to a running program, the list ends where the line began.
+
 ### A C++ exception through a Spite frame
 
 A C++ library has to catch its exceptions before it returns to Spite. If one would travel through a Spite function, for example out of a callback, the

@@ -1,0 +1,35 @@
+var console = Console()
+var program = Program()
+
+var bed = Bed()
+
+var _most_polls = 400
+var _nap = 20
+
+# ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func APollInsideAFrameSeesWhatAStartedCallWrote() {
+    var frames = 0
+    var seen = 0
+    var waited = 0
+    while frames < 3 {
+        frames = frames + 1
+        if frames == 1 {
+            bed.sleep_once(_nap)
+        }
+        var polls = 0
+        while polls < _most_polls and seen == 0 {
+            seen = bed.slept
+            rest()
+            polls = polls + 1
+            waited = waited + 1
+        }
+    }
+    console.print("seen:", seen)
+    console.print("the poll waited:", waited > 1)
+    console.print("slept:", bed.slept)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

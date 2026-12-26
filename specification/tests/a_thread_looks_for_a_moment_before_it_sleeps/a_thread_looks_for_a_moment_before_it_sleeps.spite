@@ -33,6 +33,9 @@ func AThreadLooksForAMomentBeforeItSleeps() {
     read_the_low_ir()
     tell("_pool_worker", "wait on the condition r")
     tell("_pool_join", "wait on the condition r")
+    var wakes_one = lines_within("_pool_submit", "wake one thread")
+    var wakes_all = lines_within("_pool_submit", "wake every thread")
+    console.print("a band that is handed over wakes one:", wakes_one, "all:", wakes_all)
 }
 
 func add_up(summer: Summer) {
@@ -53,6 +56,22 @@ func read_the_low_ir() {
     var text = File(text_path).read_as_string()
     crash text.class == String
     written = text.split("\n")
+}
+
+func lines_within(name: String, wanted: String): Integer {
+    var found = 0
+    var is_inside = false
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function {name}")
+        } else if is_inside and line.trimmed.starts_with(wanted) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
 }
 
 func comes_before(name: String, first: String, second: String): Boolean {

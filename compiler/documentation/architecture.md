@@ -1253,7 +1253,7 @@ two functions share nothing: registers are given out on every thread. Each phase
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
 What the compiler itself asks of the system it runs on, and can't ask through the standard library, is in `compiler/systems/windows`
-and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`). `Compiler()` loads the
+and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`, and `CompileMemory`, the memory a compile may take). `Compiler()` loads the
 folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
 `--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
 
@@ -1772,6 +1772,8 @@ file), it hands it to the validator of that rule at once. The validator answers 
 or entry that called it tells a mistake through `Diagnostics.Failure` right after the call. A mistake with one fix is fixed before it is told: the layer's fix rule changes the tree
 first (below). The fixed files are written when the check ends, and a check that goes on building writes them only
 then, never from inside the build, so a restart for the fixes holds nothing the build made.
+A constructor starts with the defaults of its class, and those are a check of their own: a mistake in a default leaves the
+constructor's own lines to be judged in the same run.
 
 Reading a file judges nothing (D1975). The lexer reads every mark as a token of its own and keeps what starts no token
 (a character with no token, a text, symbol or hole that never closes, a `$` with no name) as an
@@ -1805,6 +1807,7 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 | building a function or a class's defaults | the check is marked failed (`Failure.stop_every`, `Gathering.a_failed_check`); the rest of that function's statements are not built (`Gathering.stops_the_running_check`), what it asked to have built is asked for again only by others (`Builder.leave_what_a_failed_check_asked_for`), every later problem of the failed check is dropped, and the building goes on to the next function in the same compile | a round each was a whole compile: a check with 15 such errors cost 16 compiles, and a large program's 64 rounds took 40 minutes (mortaro/spite#977). A read the build cannot make stands in as `Values.unbuilt()`, as in the compile server (#805), and the compile ends before the proofs, so the half-built function is never used |
 | reading a file (its lexer and parser) | the same: the check `reading <path>` is marked failed, the rest of that file's mistakes are dropped (a syntax mistake after a spelling one), and `SymbolTable.read_one_class` leaves the file's tree out, as if the file were not there; the other files are still read | the lexer and parser always read a file to its end (an `Unreadable` token, an `Unfit` piece), so a read is never left half way; leaving the tree out is what a fresh compile that skipped the file did |
 | anything else (the command line, the mapping, name resolution, the steps after the proofs) | everything found so far is told and the compile ends | nothing can go on without it |
+| the computer's memory is nearly gone, whichever check runs | everything found so far is told and the compile ends (`Awaited.tell_of_the_memory`, `Gathering.let_no_check_go_on`) | the other checks would take the memory that is left |
 
 Since the caller goes on after a mistake it told, it never crashes on the value the mistake was about: it answers
 `Values.unbuilt()`, or `null` where its own callers take one, or returns after `Values.go_on_past_a_mistake()`. So a
@@ -1991,6 +1994,16 @@ the file yet. Every other fix starts the compile over, as a new process with not
   (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
   before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
   same on every system (#1343).
+- **A compile knows how much memory it may take** ([what the user sees](../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory)).
+  On Windows the first compiler puts itself in a job, which every program below it joins, and gives the compile the job's
+  number in `SPITE_COMPILE_MEMORY`. Where the compile looks whether anyone waits for it, it asks what the system can still promise
+  in all, page file included, and moves the job's limit there (`CompileMemory.runs_out`), so between two looks the system holds the
+  limit and thirty-two threads that ask at once can't pass it. A compile that ends at the job's limit can't say anything
+  itself, so the first one names the most it took, which the job knows. The started program leaves the job. On Linux the
+  looks read `/proc/meminfo`, and a compile is the first program the system ends. `MemoryGroups` lowers what was read there to
+  the limits of the compile's own control group and of every group above it (`memory.max`, `memory.swap.max`), which is
+  how a container is held. Files a group keeps in memory count as free, since the system gives them back. A limit
+  that isn't there or can't be read changes nothing.
 - **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
   compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
   runs, and the program is the child of the compiler you started.

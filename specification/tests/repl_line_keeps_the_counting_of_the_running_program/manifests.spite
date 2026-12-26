@@ -1,8 +1,10 @@
 uses program = Program()
 
 func compared(prefix: String): String {
-    var started = lowered_in("build_host", prefix)
-    var running = lowered_in("reload_host", prefix)
+    var built = text_beside("build_host")
+    var now = running_manifest()
+    var started = lowered_in(built, prefix)
+    var running = lowered_in(now, prefix)
     var same = 0
     var index = 0
     while index < started.count {
@@ -16,8 +18,7 @@ func compared(prefix: String): String {
     return "{prefix} written: {some}, all as at the start: {same == started.count}"
 }
 
-func lowered_in(extension: String, prefix: String): List<String> {
-    var text = text_beside(extension)
+func lowered_in(text: String, prefix: String): List<String> {
     var lines = text.split("\n")
     var found = List<String>()
     var index = 0
@@ -43,4 +44,42 @@ func text_beside(extension: String): String {
     var text = file.read_as_string()
     fallback text.class == String
     return text
+}
+
+func running_manifest(): String {
+    var built = text_beside("build_host")
+    var told = text_beside("reload_host")
+    var built_lines = built.split("\n")
+    var told_lines = told.split("\n")
+    if told_lines[1] == "unchanged" {
+        return built
+    }
+    var lines = List<String>()
+    var index = 2
+    while index < told_lines.count {
+        var line = told_lines[index]
+        if line.starts_with("+") {
+            var added = line.slice(1, line.length)
+            crash added.class == String
+            lines.append(added)
+        }
+        var parts = line.split("\t")
+        if parts[0] == "=" {
+            var from_text = parts[1]
+            var count_text = parts[2]
+            crash from_text.class == String and count_text.class == String
+            var from: Integer? = from_text
+            var count: Integer? = count_text
+            crash from.class == Integer and count.class == Integer
+            var taken = 0
+            while taken < count {
+                var kept = built_lines[from + taken]
+                crash kept.class == String
+                lines.append(kept)
+                taken = taken + 1
+            }
+        }
+        index = index + 1
+    }
+    return lines.join("\n")
 }

@@ -93,9 +93,10 @@ func proves_a_cache(attribute: Model.AttributeModel): Boolean {
     fallback model
     fallback is_only_read_by_a_key(attribute)
     var confinement = DeferredConfinement(high, built_by_key)
+    var touching = confinement.functions_touching(model, attribute)
     var index = 0
-    while index < high.built_functions.count {
-        var built = high.built_functions[index]
+    while index < touching.count {
+        var built = touching[index]
         fallback confinement.writes_only_a_making(built, model, attribute)
         index = index + 1
     }

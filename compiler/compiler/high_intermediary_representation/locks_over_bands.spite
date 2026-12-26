@@ -11,6 +11,9 @@ var in_order_classes = List<String>()
 var reached_while_held = Dictionary<String, Dictionary<String, Boolean>>()
 var holding = Dictionary<String, Boolean>()
 var covered = Dictionary<String, Boolean>()
+var steps = List<LockStep>()
+var step_numbers = Dictionary<String, Integer>()
+var walk_count = 0
 var assignments: Assignments?
 
 func LocksOverBands(waits: Waits, known_assignments: Assignments?) {
@@ -278,50 +281,60 @@ func holds_its_lock(waits: Waits, key: String): Boolean {
 
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
-    var seen = Dictionary<String, Boolean>()
-    var seen_covered = Dictionary<String, Boolean>()
-    var waiting = List<String>()
-    var waiting_covered = List<String>()
-    waiting.append(root)
+    walk_count = walk_count + 1
+    var waiting = List<Integer>()
+    var waiting_covered = List<Integer>()
+    var first = number_of_a_step(root, false)
+    waiting.append(first)
     while not waiting.is_empty or not waiting_covered.is_empty {
-        var is_covered = waiting.is_empty
-        var key = ""
-        if is_covered {
-            var last_covered = waiting_covered.remove_last()
-            crash last_covered.class == String
-            key = last_covered
-        } else {
-            var last = waiting.remove_last()
-            crash last.class == String
-            key = last
+        var number = waiting.remove_last()
+        if number.class != Integer {
+            number = waiting_covered.remove_last()
         }
-        var walked = seen
-        if is_covered {
-            walked = seen_covered
-        }
-        if not walked.contains(key) {
-            walked[key] = true
-            var held = held_lock_taken_by(waits, key, root, is_covered)
+        crash number.class == Integer
+        var step = steps[number]
+        crash step
+        if step.walked_by != walk_count {
+            step.walked_by = walk_count
+            if not step.is_read {
+                read_a_step(waits, step)
+            }
+            var held = held_lock_taken_by(waits, step, root)
             if not held.is_empty {
                 in_order.append(root)
-                in_order_calls.append(key)
+                in_order_calls.append(step.key)
                 in_order_classes.append(held)
                 return
             }
-            var is_holding = is_covered or is_a_held_piece(key)
-            add_what_it_calls(waits, key, is_holding, waiting, waiting_covered)
+            step.called.each(waiting.append)
+            step.called_covered.each(waiting_covered.append)
         }
     }
 }
 
+func number_of_a_step(key: String, is_covered: Boolean): Integer {
+    var name = "{key} {is_covered}"
+    var known = step_numbers[name]
+    if known.class == Integer {
+        return known
+    }
+    var number = steps.count
+    var step = LockStep(key, is_covered)
+    steps.append(step)
+    step_numbers[name] = number
+    return number
+}
+
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
-func add_what_it_calls(
-    waits: Waits,
-    key: String,
-    is_holding: Boolean,
-    waiting: List<String>,
-    waiting_covered: List<String>,
-) {
+func read_a_step(waits: Waits, step: LockStep) {
+    step.is_read = true
+    var key = step.key
+    if not step.is_covered and not unguarded.contains(key) and waits.is_locked(key) {
+        var owner_key = waits.owner_of(key)
+        step.taken.append(owner_key)
+    }
+    waits.add_what_it_locks_from_outside(key, step.taken)
+    var is_holding = step.is_covered or is_a_held_piece(key)
     var called = List<String>()
     waits.add_the_callees(key, called)
     var index = 0
@@ -329,27 +342,23 @@ func add_what_it_calls(
         var callee = called[index]
         var goes_unguarded = is_holding and is_called_under_the_starters_lock(key, callee)
         if goes_unguarded {
-            waiting_covered.append(callee)
+            var covered_number = number_of_a_step(callee, true)
+            step.called_covered.append(covered_number)
         }
         if not goes_unguarded or waits.is_called_through_a_shape(key, callee) {
-            waiting.append(callee)
+            var number = number_of_a_step(callee, false)
+            step.called.append(number)
         }
         index = index + 1
     }
 }
 
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
-func held_lock_taken_by(waits: Waits, key: String, root: String, is_covered: Boolean): String {
-    var taken = List<String>()
-    if not is_covered and not unguarded.contains(key) and waits.is_locked(key) {
-        var owner_key = waits.owner_of(key)
-        taken.append(owner_key)
-    }
-    waits.add_what_it_locks_from_outside(key, taken)
+func held_lock_taken_by(waits: Waits, step: LockStep, root: String): String {
     var unseen_start = not callers.contains(root)
     var index = 0
-    while index < taken.count {
-        var class_key = taken[index]
+    while index < step.taken.count {
+        var class_key = step.taken[index]
         if unseen_start or can_be_held_over(waits, class_key, root) {
             return class_key
         }

@@ -8,19 +8,19 @@ func Occupancy(starting_state: AllocationState) {
 
 # ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func is_free_over(physical: Integer, kept_starts: List<Integer>, kept_ends: List<Integer>): Boolean {
-    if kept_starts.is_empty or not state.held_positions.meets(physical, kept_starts, kept_ends) {
+    if kept_starts.is_empty or not state.work.held_positions.meets(physical, kept_starts, kept_ends) {
         return true
     }
-    var holding = state.every_holder[physical]
+    var holding = state.work.every_holder[physical]
     crash holding.class == List<Integer>
     var index = 0
     while index < holding.count {
         var other = holding[index]
-        var other_starts = state.segment_starts[other]
-        var other_ends = state.segment_ends[other]
+        var other_starts = state.work.segment_starts[other]
+        var other_ends = state.work.segment_ends[other]
         crash other_starts.class == List<Integer>
         crash other_ends.class == List<Integer>
-        var other_end = state.ends[other]
+        var other_end = state.work.ends[other]
         var first_kept = kept_starts[0]
         crash other_end.class == Integer
         var reaches = other_end >= first_kept
@@ -36,8 +36,8 @@ func may_hold(physical: Integer, register: Integer): Boolean {
 
 func takes_a_whole_volatile(register: Integer, starts_here: Boolean, tried: Integer): Boolean {
     fallback not clobbered_in_a_segment(register)
-    var own_starts = state.segment_starts[register]
-    var own_ends = state.segment_ends[register]
+    var own_starts = state.work.segment_starts[register]
+    var own_ends = state.work.segment_ends[register]
     crash own_starts.class == List<Integer>
     crash own_ends.class == List<Integer>
     var index = 0
@@ -80,18 +80,18 @@ func find_the_saved() {
 func clobbered_between(start: Integer, end: Integer): Boolean {
     var before = 0
     if start > 0 {
-        var counted = state.clobbers_until[start - 1]
+        var counted = state.work.clobbers_until[start - 1]
         crash counted.class == Integer
         before = counted
     }
-    var through = state.clobbers_until[end]
+    var through = state.work.clobbers_until[end]
     crash through.class == Integer
     return through > before
 }
 
 func clobbered_in_a_segment(register: Integer): Boolean {
-    var made_starts = state.segment_starts[register]
-    var made_ends = state.segment_ends[register]
+    var made_starts = state.work.segment_starts[register]
+    var made_ends = state.work.segment_ends[register]
     crash made_starts.class == List<Integer>
     crash made_ends.class == List<Integer>
     var index = 0
@@ -108,15 +108,15 @@ func clobbered_in_a_segment(register: Integer): Boolean {
 }
 
 func crosses_a_vector_loop(register: Integer): Boolean {
-    fallback not state.vector_positions.is_empty
-    var made_starts = state.segment_starts[register]
-    var made_ends = state.segment_ends[register]
+    fallback not state.work.vector_positions.is_empty
+    var made_starts = state.work.segment_starts[register]
+    var made_ends = state.work.segment_ends[register]
     crash made_starts.class == List<Integer>
     crash made_ends.class == List<Integer>
     var loop_index = 0
-    while loop_index < state.vector_positions.count {
-        var position = state.vector_positions[loop_index]
-        var touched = state.vector_operands[loop_index]
+    while loop_index < state.work.vector_positions.count {
+        var position = state.work.vector_positions[loop_index]
+        var touched = state.work.vector_operands[loop_index]
         crash touched.class == List<Integer>
         if not touched.contains(register) {
             var index = 0
@@ -137,7 +137,7 @@ func crosses_a_vector_loop(register: Integer): Boolean {
 
 func conflicts_on(physical: Integer, register: Integer): List<Integer> {
     var found = List<Integer>()
-    var holding = state.assigned[physical]
+    var holding = state.work.assigned[physical]
     crash holding.class == List<Integer>
     var index = 0
     while index < holding.count {
@@ -153,21 +153,21 @@ func conflicts_on(physical: Integer, register: Integer): List<Integer> {
 # ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func is_free_for(physical: Integer, register: Integer): Boolean {
     fallback not last_is_still_in_the_way(physical, register)
-    var own_starts = state.segment_starts[register]
-    var own_ends = state.segment_ends[register]
+    var own_starts = state.work.segment_starts[register]
+    var own_ends = state.work.segment_ends[register]
     crash own_starts.class == List<Integer>
     crash own_ends.class == List<Integer>
-    if not state.held_positions.meets(physical, own_starts, own_ends) {
+    if not state.work.held_positions.meets(physical, own_starts, own_ends) {
         return true
     }
-    var holding = state.assigned[physical]
+    var holding = state.work.assigned[physical]
     crash holding.class == List<Integer>
     var index = holding.count - 1
     while index >= 0 {
         var other = holding[index]
         crash other.class == Integer
         if intervals.overlaps(other, register) {
-            state.last_in_the_way[physical] = other
+            state.work.last_in_the_way[physical] = other
             return false
         }
         index = index - 1
@@ -176,7 +176,7 @@ func is_free_for(physical: Integer, register: Integer): Boolean {
 }
 
 func last_is_still_in_the_way(physical: Integer, register: Integer): Boolean {
-    var last = state.last_in_the_way[physical]
+    var last = state.work.last_in_the_way[physical]
     crash last.class == Integer
     fallback last >= 0 and state.homes[last] == physical
     return intervals.overlaps(last, register)
@@ -184,34 +184,34 @@ func last_is_still_in_the_way(physical: Integer, register: Integer): Boolean {
 
 func give(physical: Integer, register: Integer) {
     state.homes[register] = physical
-    var holding = state.assigned[physical]
+    var holding = state.work.assigned[physical]
     crash holding.class == List<Integer>
     holding.append(register)
-    var ever_holding = state.every_holder[physical]
+    var ever_holding = state.work.every_holder[physical]
     crash ever_holding.class == List<Integer>
     ever_holding.append(register)
     hold_its_positions(physical, register)
-    var end = state.ends[register]
+    var end = state.work.ends[register]
     crash end.class == Integer
-    var next = state.next_to_end[physical]
+    var next = state.work.next_to_end[physical]
     crash next.class == Integer
     if end < next {
-        state.next_to_end[physical] = end
+        state.work.next_to_end[physical] = end
     }
 }
 
 func hold_its_positions(physical: Integer, register: Integer) {
-    var made_starts = state.segment_starts[register]
-    var made_ends = state.segment_ends[register]
+    var made_starts = state.work.segment_starts[register]
+    var made_ends = state.work.segment_ends[register]
     crash made_starts.class == List<Integer>
     crash made_ends.class == List<Integer>
-    state.held_positions.hold(physical, made_starts, made_ends)
+    state.work.held_positions.hold(physical, made_starts, made_ends)
 }
 
 # ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func hold_again(physical: Integer) {
-    state.held_positions.let_go(physical)
-    var holding = state.every_holder[physical]
+    state.work.held_positions.let_go(physical)
+    var holding = state.work.every_holder[physical]
     crash holding.class == List<Integer>
     var index = 0
     while index < holding.count {
@@ -224,8 +224,8 @@ func hold_again(physical: Integer) {
 # ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func expire_the_assigned(position: Integer) {
     var physical = 0
-    while physical < state.assigned.count {
-        var next = state.next_to_end[physical]
+    while physical < state.work.assigned.count {
+        var next = state.work.next_to_end[physical]
         crash next.class == Integer
         if next < position {
             expire_the_holders(physical, position)
@@ -235,14 +235,14 @@ func expire_the_assigned(position: Integer) {
 }
 
 func expire_the_holders(physical: Integer, position: Integer) {
-    var holding = state.assigned[physical]
+    var holding = state.work.assigned[physical]
     crash holding.class == List<Integer>
     var next = state.position_total
     var kept = List<Integer>()
     var index = 0
     while index < holding.count {
         var other = holding[index]
-        var end = state.ends[other]
+        var end = state.work.ends[other]
         crash end.class == Integer
         if end >= position {
             kept.append(other)
@@ -252,6 +252,6 @@ func expire_the_holders(physical: Integer, position: Integer) {
         }
         index = index + 1
     }
-    state.assigned[physical] = kept
-    state.next_to_end[physical] = next
+    state.work.assigned[physical] = kept
+    state.work.next_to_end[physical] = next
 }

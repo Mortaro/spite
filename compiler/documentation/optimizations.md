@@ -1175,8 +1175,8 @@ func names_any(key: String, registers: List<Integer>): Boolean {
 }
 ```
 
-`words` is never made: each `words.contains(...)` scans `key`. This is `common_subexpressions`' `names_any`, which
-was 7.8% of a self-build.
+`words` is never made: each `words.contains(...)` scans `key`. This was how `common_subexpressions`
+looked for a register in a key, 7.8% of a self-build then.
 
 **When it applies:** to `text.split(separator).contains(piece)` written in one piece, and to a local holding a split
 that nothing reads but `.contains(...)`, whose text and separator are literals, `this` or names nothing assigns
@@ -1878,6 +1878,11 @@ byte on any number of threads.
 
 - **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
   functions, never for the whole program.
+- **What only the giving out needs goes at once:** where each value starts and ends, what it weighs and in which blocks it
+  is read take most of that memory, and the writing never asks for them. They stand in a class of their own
+  (`AllocationWork`), which is dropped as soon as the function has its registers. So at most one function for each thread
+  has them at a time, not a whole stretch. `Allocation.let_go_of_the_work` drops it by hand; it goes when the compiler
+  sees by itself that nothing reads an attribute any more (mortaro/spite#1410).
 - **A written function is let go:** nothing reads a function's blocks once its code is written, so the
   end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
   the program runs keeps them (`Slotted`), since a reload writes from them again.
@@ -1885,9 +1890,9 @@ byte on any number of threads.
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
 
-**What a moron can observe:** the time of a build.
+**What a moron can observe:** the time of a build and the memory it takes.
 
-**Lives in:** `generators/x64/emitter.spite`.
+**Lives in:** `generators/x64/emitter.spite`, `generators/x64/allocation_work.spite`.
 
 ## Small blocks come from the compiler's own free lists
 
@@ -5389,6 +5394,10 @@ after this study, and `Buffer._reserve`, called before each write of `filled_byt
 every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
 (tests/frame_starts_past_an_object_a_call_makes).
 
+Each function is read once for this, once for a `this` its caller made and once for any other, and gets a number
+(`Frame.Starts.read_a_step`, `Frame.ReachedStep`). What a call reaches is then a walk over numbers: the study asks it for
+thousands of calls, and most of them reach the same functions.
+
 A value read from an object only this function has is no value the frame could write meanwhile, whatever the call
 writes (`Frame.Starts.shared_reads`). Such an object is made here, or answered by a function that made it and kept it
 nowhere (`answers_its_own`), nobody it is handed to keeps it, and it is no singleton. Without this a `Tls.Connection` that sends fills
@@ -5755,7 +5764,12 @@ the register that holds it) with nothing in between that can let any object go i
 release: the count would only have gone up by one and down by one. Nothing in between may call a function, free
 memory, release another object, or read or write a count (offset 8 of an object). The path may leave its block
 through jumps and through branches whose other side can only stop the program (a failed `crash` or a halted
-arithmetic check, with no release on the way), as long as every block it enters has no other way in. The pairs are
+arithmetic check, with no release on the way), as long as every block it enters has no other way in. A branch whose
+one side only computes and jumps to the other side (`if test(item) { counted = counted + 1 }` in `count_where`) is
+crossed too: the block they meet in has those two ways in and no other, and the side writes nothing, calls nothing,
+holds no stop or exit that would end the program there instead of at the meeting block, and gives no new value to
+the register that holds the object. An arithmetic check may stand in it, as on the path itself: a failed check halts
+the program, and no count matters after that. The pairs are
 found from the last `retain` of a block backwards, again and again, so a count taken twice and let go twice goes
 in two rounds, and a pair inside another pair is removed before the outer one.
 
@@ -5766,8 +5780,8 @@ the row's attributes are let go where its count reaches zero, so the item's coun
 and both go.
 
 **When it does not apply:** across any call that is not inlined, across a release of another object (that one could
-be the same object, and its release the last but for ours), across a loop's head or any block two paths enter, and
-in a function that waits.
+be the same object, and its release the last but for ours), across a loop's head or any other block two paths
+enter, and in a function that waits.
 
 **What a program can observe:** nothing but time. `drop()` runs at the same moment, since the count removed was
 never the one that reached zero.
@@ -5927,6 +5941,8 @@ or a load, that repeats one made earlier in the block on the same registers, wit
 between (and, for a load, no store, call, allocation or other write of memory in between; a retain only changes
 the count, at offset 8), copies the earlier answer instead. `a + b` and `b + a` are the same for `+`, `*` and the
 bit operations.
+Two decimals put beside each other in one register are the same only when both of them are, and a sum of two
+at once is never the same as a sum of one.
 
 ### Common subexpressions across blocks
 
@@ -5936,6 +5952,12 @@ made, forgetting loads at every write of memory, and forgetting a computation wh
 written again), a repeat in that block copies the answer. A computation over a loop's counter (written before the
 loop and on every pass) is shared between two blocks of one pass, since nothing writes the counter between them.
 The following runs until it settles ([every loop after lowering settles](#every-loop-after-lowering-settles-with-no-round-limit)).
+A block is visited after one that leads to it. A function copied in has its blocks behind the ones it leads to, and
+in the order they are written a block would be read before anything about the ways into it is known. It would then
+note an address or a load of its own as the first one, and the earlier one would be lost for every block after it.
+Before it follows anything, the pass gives each computation a number and writes down, block by block, which numbers
+a block makes and which it forgets. So the rounds compare numbers, never texts, a block is followed again only when a
+block that leads to it leaves something else, and a function that makes no computation twice is not followed at all.
 `list.count` read before a loop and again in the loop's bound test is one load when the loop writes nothing.
 The sharing runs again after [what a loop does not change is computed before
 it](#what-a-loop-does-not-change-is-computed-before-it), so two loads of one singleton's slot moved out of a loop
@@ -6204,6 +6226,23 @@ made them: after a block comes the block it jumps to, or the true side of its br
 once the path that went the other way ends. A loop's exit comes after its body, and the body of an inlined call
 right after its call. A jump to the block written next costs nothing, and a branch whose true side comes next is
 inverted.
+
+## Which values live in a block is a sorted list
+
+A value that is live into a block, or live at its end, is noted in that block's list, and nowhere else. The
+values are followed one after the other in the order of their numbers, so each list is sorted without sorting it,
+and asking whether a value lives there is a binary search. The room is four bytes for each value in each block
+where it lives. A dictionary with a key for each value in each block needs many times that, and it needs it at
+once for every function whose registers are being given, which in a large program is many functions.
+
+```
+var entering = BlockRegisters()
+
+entering.note(register, block_index)
+if entering.holds(register, block_index) {
+    keep_it_there(register)
+}
+```
 
 ## Values live in registers
 
@@ -6567,8 +6606,22 @@ A decimal comparison is answered by the same comparison of the same two decimals
 Only `==` and `!=` are each other's opposite for decimals: a `NaN` makes `<` and `>=` both false, so the false side
 of `x < y` says nothing of a later `x >= y`.
 
-It does not apply to a register written twice (a loop's counter: its value at the later test may be another pass's),
-or to a function of more than 2000 blocks.
+A register written more than once, such as a loop's counter, counts too when the earlier comparison is made in the
+block of its own branch and nothing writes the register on any way from there to the later comparison. So a function
+copied into a loop does not repeat the loop's own test:
+
+```spite
+while index < limit {
+    total = total + weight_below(index, limit)
+    index = index + 1
+}
+```
+
+where `weight_below` begins with `if index >= limit`. That test is made once a pass, and what stood behind it is gone
+from the program. A loop that raises `index` before the call keeps both. The two tests often name the same registers
+only after the last copies are merged, so the question is asked once more there.
+
+It does not apply to a function of more than 2000 blocks.
 
 **What a program can observe:** only the time; the crash the first test makes is the same.
 
@@ -6620,19 +6673,52 @@ a store with a region and none of them is to the load's own region: two regions 
 only writes are items of numbers (`into[index] = from[index] * 1.5 + offset`) still reads its lists' counts and
 storages once, before it starts.
 
+A loop that calls functions follows the same rule: such a load moves when
+[none of the calls may write it](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
+
 Such a load moves from any block that every pass runs through (one that dominates the jump back), not only the
 loop's first block, when nothing in the loop tests the object it reads from: the object then holds the same value,
 and is valid, on every path into the loop, so reading it a pass early cannot fail where the loop would not have. A
 loop that tests the object (`if holder != null`, a `crash` on it) keeps the load where it is.
 
-In a program with threads, a region of a class that work on another thread may touch keeps its load in the loop,
-whatever the loop writes: a loop waiting for another thread (`while station.pumped() < 1000`) must see each new
-value. Such a class is one with a function that pool work reaches by any chain of calls, or whose attribute such a
-function reads or writes; the passes of a loop that
-[runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) do not count, since each band touches
-only its own elements.
+An item of a list leaves the loop only from its first block, the one that runs whenever the block before the loop
+does. Anywhere else the loop's own condition may be what keeps the index in range:
+`while at < cells.count and index < limit` never reads `cells[at]` when `at` is too large, so nothing may read it
+before the loop either.
+
+In a program with a foreign callback or with started work beside a helper thread, a region that such work may write
+keeps its load in the loop, whatever the loop writes: a loop waiting for another thread (`while meter.counted() < 1000`)
+must see each new value ([the proof](proofs.md#a-value-no-other-thread-writes-leaves-its-loop)). The threads the compiler
+starts by itself write nothing another thread reads, so they keep no load in a loop.
 
 **What a program can observe:** nothing but time.
+
+## A load the settled bounds free leaves its loop
+
+After the last copies are merged the bounds are settled once more
+([a test a dominating test already made](#a-test-a-dominating-test-already-made-is-not-made-again)). A test that goes
+there takes the branch behind it along, and with it often the only write or call of the loop. So what a loop does not
+change is looked for once more right after it (`loop_invariants/settled_loads.spite`), by the same rules, for loads
+only: a constant or a sum that left its loop this late would hold a register that is given out already. Only a function
+that just lost a branch is looked at (`LowFunction.has_lost_a_branch`).
+
+```spite
+while index < cells.count {
+    total = total + weight_of(index)
+    index = index + 1
+}
+```
+
+With a `weight_of` that begins with `fallback index >= 0 and index < cells.count`, the record of the fallback keeps the
+count and the storage of `cells` inside until its branch is gone. After it both are read before the loop.
+
+**What a program can observe:** nothing but time.
+
+Measured (#146) building the compiler: 15 more loads leave their loops in 6 functions, beside the 51 703 that had left
+before. Together with the other work on loops and shared tests (#139, #148, #401) its code is 0.7 MB smaller. The time of
+one whole build says nothing about a change this small: the same compiler took 1 190 and then 1 300 s of processor time
+for the same source. Twenty builds of a small program by each compiler, taken in turns, do: 3.8 s against 4.0 s in the
+middle.
 
 ## Loops and functions start on a 16-byte boundary
 
@@ -6706,7 +6792,9 @@ The pass decides from the code alone. A block is rare when it can only be reache
 - **A wait:** the arm that pauses because another thread holds a lock.
 - **A missing value that ends the function.** `fallback parcel` answers at once when `parcel` is `null`. This counts only
   when the arm does nothing but answer and the function itself ends there: once the function is [inlined](#small-functions-are-inlined) and its `null` goes on in the caller, as in a
-  loop that skips what it doesn't find, it's ordinary code and stays where it is.
+  loop that skips what it doesn't find, it's ordinary code and stays where it is. A block that has just set the value to
+  `null` may jump to that arm without testing it again. Such a jump is one more way to the missing value, so the arm stays
+  rare.
 
 ```gdscript
 func add(number: Integer) {
@@ -9013,7 +9101,9 @@ union, a shape, a nullable value. Then the place counts what it keeps, as before
 A class frees quietly when it is no singleton, has no `drop()`, and every attribute and bound type it holds frees
 quietly: a number, a `Boolean`, an enum, an object of a class that frees quietly, or a union whose every member
 does (#716: a `Box` whose `parent: Holder?` is `union Holder { Box; Shelf }` frees as quietly as one whose parent is
-`Shelf?`). A shape, a function value or a handle may hold anything, so a class holding one does not. Moving a `Box`
+`Shelf?`). A shape, a function value or a handle may hold anything, so a class holding one does not. Classes that hold
+each other are asked as one question: what is answered while an outer class is still asked trusts that one to be quiet,
+so it is forgotten when the outer one isn't (`tests/a_guest_stays_until_its_block_ends`). Moving a `Box`
 with `remove_at(0)` and `append` 2,000 times took 11.0 ms with the union attribute and 0.4 ms with `Shelf?`: the
 union one counted the name, counted it again in `append`, and let it go through the cycle collector's due count.
 Both now take 0.4 ms.
