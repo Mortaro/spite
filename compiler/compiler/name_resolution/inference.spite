@@ -32,12 +32,13 @@ func dictionary_type_of(
     var first = dictionary.pairs[0]
     fallback first
     if first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
-        return dictionary_type_from(first)
+        return dictionary_type_from(dictionary, first)
     }
     return null
 }
 
 func dictionary_type_from(
+    dictionary: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
     first: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral,
 ): AbstractSyntaxTree.Shapes.Types.NamedType? {
     var key = literal_type_of(first.key)
@@ -139,12 +140,10 @@ func are_written_numbers_with_a_decimal(written: List<Compiler.Expression>): Boo
     var index = 0
     while index < written.count {
         var entry = written[index]
-        crash entry
         var number = entry
         if entry.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-            var negated = entry.operand
-            fallback negated
-            number = negated
+            fallback entry.operand
+            number = entry.operand
         }
         fallback number.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
         fallback number.kind == 'integer_literal' or number.kind == 'decimal_literal'

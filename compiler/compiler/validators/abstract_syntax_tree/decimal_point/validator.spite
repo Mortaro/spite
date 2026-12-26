@@ -106,9 +106,8 @@ func note_a_typed_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
 func note_a_typed_value(value: Compiler.Expression?) {
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-        var negated = value.operand
-        fallback negated
-        typed_values.append(negated)
+        fallback value.operand
+        typed_values.append(value.operand)
         return
     }
     typed_values.append(value)
@@ -154,14 +153,12 @@ func whole_form_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
     var before = parts.first
     crash before.class == String
     var halves = digits.split(".")
-    var rest = halves.last
-    crash rest.class == String
-    var only_zeros = rest.replace("0", "").is_empty
+    crash halves.last.class == String
+    var only_zeros = halves.last.replace("0", "").is_empty
     if parts.count == 2 and only_zeros {
         return before
     }
-    var written = "{whole}"
-    return written
+    return whole
 }
 
 func check_a_fraction_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Answer {
