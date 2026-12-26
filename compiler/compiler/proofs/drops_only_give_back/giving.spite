@@ -131,7 +131,8 @@ func study_a_value(value: Compiler.Value) {
     } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
         study_a_value_call(value)
     } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        study_a_reached_function(value.function, value.receiver, List<Compiler.Value>())
+        var no_arguments = List<Compiler.Value>()
+        study_a_reached_function(value.function, value.receiver, no_arguments)
     }
 }
 
@@ -159,7 +160,11 @@ func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 # ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
-func study_a_reached_function(function: Model.FunctionModel, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
+func study_a_reached_function(
+    function: Model.FunctionModel,
+    receiver: Compiler.Value?,
+    arguments: List<Compiler.Value>,
+) {
     var key = function.key
     var body = bodies[key]
     if function.owner == owner and receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
@@ -218,7 +223,10 @@ func only_calls_what_it_gets(function: HighIntermediaryRepresentation.HighFuncti
     return answer
 }
 
-func every_statement_only_calls_what_it_gets(function: Model.FunctionModel, statements: List<Compiler.Statement>): Boolean {
+func every_statement_only_calls_what_it_gets(
+    function: Model.FunctionModel,
+    statements: List<Compiler.Statement>,
+): Boolean {
     var index = 0
     while index < statements.count {
         var statement = statements[index]
@@ -372,15 +380,9 @@ func only_prepares_or_calls(statement: Compiler.Statement): Boolean {
 }
 
 func only_reads(value: Compiler.Value): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        return false
-    }
-    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
-        return false
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
-        return false
-    }
+    fallback value.class != HighIntermediaryRepresentation.Values.Function.Value
+    fallback value.class != HighIntermediaryRepresentation.Values.ShapeCall
+    fallback value.class != HighIntermediaryRepresentation.Values.Function.ValueCall
     if value.class == HighIntermediaryRepresentation.Values.Call {
         var studied = studied_purity()
         if is_made_here(value.receiver) {

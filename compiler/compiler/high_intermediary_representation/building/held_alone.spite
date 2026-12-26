@@ -6,7 +6,7 @@ var known = Dictionary<String, Boolean>()
 var reads = 0
 var called_on = 0
 var facts: Facts? = null
-var functions = List<HighIntermediaryRepresentation.HighFunction>()
+var all_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var high: HighIntermediaryRepresentation.HighProgram
 
 func HeldAlone(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -14,7 +14,7 @@ func HeldAlone(starting_high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func add_a_function(function: HighIntermediaryRepresentation.HighFunction) {
-    functions.append(function)
+    all_functions.append(function)
 }
 
 func is_held_alone(attribute: Model.AttributeModel): Boolean {
@@ -29,11 +29,11 @@ func is_held_alone(attribute: Model.AttributeModel): Boolean {
 }
 
 func nothing_else_holds(attribute: Model.AttributeModel): Boolean {
-    if functions.is_empty {
+    if all_functions.is_empty {
         high.built_functions.each(add_a_function)
         high.checked_functions.each(add_a_function)
     }
-    var asked = touching.of(attribute.key, functions)
+    var asked = touching.of(attribute.key, all_functions)
     reads = 0
     called_on = 0
     var index = 0
@@ -62,10 +62,7 @@ func gives_it_only_a_new_one(
     return true
 }
 
-func keeps_none(
-    function: HighIntermediaryRepresentation.HighFunction,
-    attribute: Model.AttributeModel,
-): Boolean {
+func keeps_none(function: HighIntermediaryRepresentation.HighFunction, attribute: Model.AttributeModel): Boolean {
     var values = walk.values_in(function.body)
     var index = 0
     while index < values.count {
@@ -107,7 +104,7 @@ func studied_facts(): Facts {
         return facts
     }
     var no_exclusions = List<String>()
-    var made = Facts(high.model, functions, no_exclusions)
+    var made = Facts(high.model, all_functions, no_exclusions)
     facts = made
     return made
 }
