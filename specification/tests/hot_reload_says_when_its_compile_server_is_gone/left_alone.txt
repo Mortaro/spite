@@ -22,13 +22,15 @@ func LeftAlone() {
 
 func port_of_the_server(): Integer {
     var pause = Duration(_pause, 'milliseconds')
+    var note: Path? = "{stem}.compile_server"
+    crash note
     var tried = 0
     while tried < _rounds * _pause {
-        var text = text_of("{stem}.compile_server")
+        var text = text_of(note)
         var port_text = text.split(" ")[0]
-        if text.contains(" ") and port_text.class == String {
+        if text.contains(" ") and port_text != null {
             var port: Integer? = port_text
-            crash port.class == Integer
+            crash port != null
             return port
         }
         program.sleep(pause)
@@ -39,7 +41,7 @@ func port_of_the_server(): Integer {
 
 func end_the_server(port: Integer) {
     var id = program.environment("SPITE_COMPILE_SERVER")
-    crash id.class == String
+    crash id != null
     var stop_path: Path? = "{stem}.compile_server_stop_{id}"
     crash stop_path
     var stop = File(stop_path)
@@ -50,12 +52,10 @@ func end_the_server(port: Integer) {
     socket.close()
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    if text.class == String {
+    if text != null {
         return text
     }
     return ""

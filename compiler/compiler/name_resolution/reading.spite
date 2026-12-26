@@ -332,13 +332,22 @@ func is_a_singleton(held: Model.Type): Boolean {
     return model.is_singleton
 }
 
+# ../../documentation/architecture.md#the-programs-classes-are-one-listing
+func path_of(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): String {
+    if declaration.path.is_empty {
+        return state.context.file.path
+    }
+    return declaration.path
+}
+
 # ../../../documentation/values_and_types.md#a-literal-says-its-own-type
 func fix_a_written_literal_type(
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
     declared: Model.Type,
 ) {
     fallback state.context.bound_types.is_empty
-    var here = Place(state.context.file.path, declaration.line, state.context.shown, "", state.symbols.walks)
+    var path = path_of(declaration)
+    var here = Place(path, declaration.line, state.context.shown, "", state.symbols.walks)
     var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
     fixing.fixed_an_attribute(state, declaration, declared, here)
 }
@@ -346,7 +355,8 @@ func fix_a_written_literal_type(
 # ../../../documentation/values_and_types.md
 func fix_a_pseudo_literal(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
     fallback state.context.bound_types.is_empty
-    var here = Place(state.context.file.path, declaration.line, state.context.shown, "", state.symbols.walks)
+    var path = path_of(declaration)
+    var here = Place(path, declaration.line, state.context.shown, "", state.symbols.walks)
     var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
     fixing.fixed_an_attribute(state, declaration, here)
 }

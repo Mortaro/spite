@@ -2323,6 +2323,7 @@ made three times: a name the library uses then counted as the program's (mortaro
 | `of(program)` | the classes whose file is the program's |
 | `attributes_of(model)` | the attributes the program wrote in a class, by the file each is declared in, so those it adds to a class of the library are among them |
 | `holds(model)`, `wrote(path)` | whether one class or one file is the program's |
+| `path_of(model, attribute)` | the file an attribute is declared in: a class several files write, as `Build` with a program's `spite/build.spite`, has more than one, and a fix or a message about an attribute goes to its own |
 
 A package counts as the program's here. A rule about what the program's author may change asks the folder map too.
 

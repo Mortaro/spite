@@ -22,7 +22,7 @@ func write_the_changed_greeter() {
     var from: Path? = "{build.program}/greeter.spite"
     crash from
     var text = File(from).read_as_string()
-    crash text.class == String
+    crash text != null
     var changed = text.replace("first", "second")
     write_a_file("greeter.spite", changed)
 }
@@ -62,9 +62,8 @@ func write_a_file(name: String, text: String) {
     crash file_path
     var file = File(file_path)
     var written = file.write_string(text)
-    if not written {
-        console.print("{name} could not be written")
-    }
+    fallback not written
+    console.print("{name} could not be written")
 }
 
 func file_text(name: String): String {

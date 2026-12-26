@@ -317,8 +317,10 @@ func tell_the_default(slot: TextSlot) {
     var no_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
     entered.enter(owner, no_function, slot.attribute.declaration.line)
     context.is_in_made_code = false
+    context.default_being_built = slot.attribute.name
     var answer = rule.check_an_empty_default(context, slot)
     context.tell(answer)
+    context.default_being_built = ""
 }
 
 func tell_where_it_comes_in(slot: TextSlot, given: GivenText) {
@@ -372,8 +374,14 @@ func fix_a_slot(slot: TextSlot) {
 
 # ../../../../standard_library/documentation/files.md
 func check_a_site(site: HighIntermediaryRepresentation.Building.PathTextSite) {
-    fallback site.kind != 'whole' and programs_classes.holds(site.owner)
+    fallback site.kind != 'whole' and programs_classes.holds(site.owner) and programs_classes.wrote(site.path)
     entered.enter(site.owner, site.function, site.line)
+    context.default_being_built = site.default_name
+    check_an_entered_site(site)
+    context.default_being_built = ""
+}
+
+func check_an_entered_site(site: HighIntermediaryRepresentation.Building.PathTextSite) {
     flow.function = site.function
     context.is_in_made_code = site.is_in_made_code
     if site.kind == 'joined' {
