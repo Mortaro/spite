@@ -11,7 +11,9 @@ var helpers = Dictionary<String, Helper>()
 var built = Dictionary<String, Boolean>()
 var drops_that_do_more = Dictionary<String, Boolean>()
 var written_through_a_type = Dictionary<String, Boolean>()
+var kept_here = Dictionary<String, Boolean>()
 var names = SteadyNames()
+var silent_ends = HighIntermediaryRepresentation.Ownership.SilentEnds(no_program, true)
 var is_gathering = false
 var is_started = false
 var is_a_drop = false
@@ -23,6 +25,7 @@ var walks: List<String> = ["each", "any", "all", "count_where", library_members.
 func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
     fallback starting_high.is_optimized and starting_high.layout
     high = starting_high
+    silent_ends = HighIntermediaryRepresentation.Ownership.SilentEnds(high.model, true)
     is_gathering = true
     high.built_functions.each(gather_in_a_function)
     is_gathering = false
@@ -98,6 +101,7 @@ func read_a_function(found: HighIntermediaryRepresentation.HighFunction) {
     is_a_drop = function.name == language_names.drop_name
     this_seen = 0
     this_allowed = 0
+    kept_here = Dictionary<String, Boolean>()
     names = SteadyNames()
     names.read(found)
     read_a_block(found.body)
@@ -179,7 +183,9 @@ func read_a_store(store: HighIntermediaryRepresentation.Statements.Assign.Attrib
     if linking {
         read_a_link(linking, store, store.value)
     }
-    if helper_held_by(store.attribute) and is_kept_by_its_maker(store, store.value) {
+    var kept = helper_held_by(store.attribute)
+    if kept and is_kept_by_its_maker(store, store.value) {
+        kept_here[kept.key] = true
         allow(store.value)
     }
 }
@@ -271,12 +277,24 @@ func is_made_by_a_maker(helper: Helper, made: HighIntermediaryRepresentation.Val
     var index = 0
     while index < made.arguments.count {
         var argument = made.arguments[index]
-        if argument.class != HighIntermediaryRepresentation.Values.NullConstant {
+        if argument.class != HighIntermediaryRepresentation.Values.NullConstant and not outlives(helper, argument) {
             var is_the_maker = is_the_object_itself(argument)
             helper.note_what_was_handed(constructor, index, is_the_maker)
         }
         index = index + 1
     }
+    return true
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func outlives(helper: Helper, handed: Compiler.Value): Boolean {
+    var plain = without_conversions(handed)
+    fallback plain.class == HighIntermediaryRepresentation.Values.LocalRead and not kept_here.contains(helper.key)
+    fallback names.is_steady(plain.name) and names.is_only_made_here(plain.name)
+    var class_key = plain.value_type.name
+    fallback plain.value_type.kind == 'object' and may_be_one_of_the_pair(class_key)
+    fallback silent_ends.shows_nothing(class_key)
+    helper.holders[class_key] = true
     return true
 }
 
@@ -379,6 +397,8 @@ func keep_the_links_of(helper: Helper) {
     fallback is_linked
     high.helper_classes.append(helper.key)
     makers.each(high.maker_classes.append)
+    var holders = helper.holders.keys()
+    holders.each(high.maker_classes.append)
 }
 
 func may_go_without_a_count(class_key: String, name: String): Boolean {

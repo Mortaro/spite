@@ -3271,6 +3271,14 @@ every build.
   parameter that is never assigned, or a local declared once at the top of the function and never assigned: each is
   held until the function returns. For the same reason a local that holds a maker never hands its count on at its last
   use (`Counting.moved_register`): the maker could go there while a helper still works.
+- **A helper handed something else**: a walk that many objects make with themselves is often also handed a small object
+  of the function that makes it (`var mentions = Mentions(this)`, `var walk = Rewriting(mentions)`). The link stays
+  uncounted for all of them when such an object outlives the helper: a local declared once at the top of that function,
+  made there and never assigned, so it is held until the function returns, while the function keeps no helper of that
+  class in an attribute, so the helper ends with it. The object must also be one [whose end no `drop()` can
+  show](#an-object-whose-end-no-drop-can-show), since it now goes at the end of its own name and no longer with the
+  helper. **This rests on a local living to the end of its function**: a release at last use must count a use of the
+  helper as a use of what it was handed.
 - **How**: the proof reads every function on the high representation, as late as it can be read, right before the
   parameters a function takes over are chosen. It counts each place a value of the helper's class is written, and each
   place where one may stand: given to a local, handed to a function the build made (none of a generic class), called,
@@ -3279,7 +3287,8 @@ every build.
   use nobody thought of keeps the link counted. A place where a helper comes from is judged too: only the maker's
   attribute, as above, and a making that hands over `this`.
 - **What rules a link out**: a store of it outside a constructor of the helper, or of anything but a parameter that is
-  never assigned; a store of its name through a `type`; a making that hands over something else; a `drop()` of the helper
+  never assigned; a store of its name through a `type`; a making that hands over something else than the two above, such
+  as an object made anew in each round of a loop, or a name that is assigned again; a `drop()` of the helper
   that reads it; a `drop()` of a maker or a helper that uses `this` for more than its attributes. A helper handed to a
   [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) keeps every link of its class
   counted, since that call may outlive the function that started it. So does a helper or a maker that is a singleton,
@@ -3298,7 +3307,27 @@ every build.
 - **Checked by**: tests/a_helper_its_maker_keeps_is_freed_with_it,
   tests/a_helper_that_leaves_its_maker_keeps_it, tests/a_maker_let_go_while_its_helper_works_stays,
   tests/a_maker_that_leaves_through_its_helper_is_kept,
-  tests/a_drop_that_reaches_its_helper_keeps_the_count.
+  tests/a_drop_that_reaches_its_helper_keeps_the_count,
+  tests/a_helper_handed_what_its_function_holds_needs_no_count,
+  tests/what_a_helper_was_handed_stays_while_it_is_used, tests/what_a_started_call_reads_through_its_helper_stays.
+
+### An object whose end no `drop()` can show
+
+- **Status**: built (mortaro/spite#1410).
+- **Rule**: the moment an object is freed can move, by a statement or to the end of another name, only when no `drop()` of
+  the program can tell. That holds for a class without a `drop()` when nothing it may hold, however deep, has one: the
+  classes of its attributes, of its type parameters and of the members of a union.
+- **How**: one walk over the classes that hang below it, each looked at once. A singleton below it ends the walk there,
+  since letting go of its holder never frees it. An attribute of a `type` may hold any class that has the members of
+  that `type`, so each of those is walked too, but only where the whole program is known; otherwise it isn't proven. A
+  function value may hold any object, so it is never proven, nor is a handle.
+- **Buys**: [a helper](#a-helper-its-maker-keeps-holds-its-maker-without-a-count) handed an object of its function needs
+  no count, and [an object handed to the place that keeps
+  it](optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted) isn't counted.
+- **Falls back**: the object is counted, and freed where it was.
+- **Lives in**: `high_intermediary_representation/ownership/silent_ends.spite`.
+- **Checked by**: tests/what_a_helper_was_handed_stays_while_it_is_used (the loud one),
+  tests/a_helper_handed_what_its_function_holds_needs_no_count.
 
 ### A listing of attributes reads only the class it lists
 
