@@ -163,8 +163,8 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     write_the_whole_class_objects()
     lay_out_the_flights()
     lower_the_built_functions()
-    lower_the_unguarded_bodies()
     lower_the_trimmed_defaults()
+    lower_the_unguarded_bodies()
     if high.makes_work {
         write_the_work()
     }
@@ -298,6 +298,7 @@ func count_a_call(called: String): Boolean {
     if base.ends_with("$unguarded") {
         base = base.replace("$unguarded", "")
     }
+    base = made_by(base)
     fallback taken.takes_any(base)
     var known = calls_of[base]
     if known.class == Integer {
@@ -306,6 +307,16 @@ func count_a_call(called: String): Boolean {
         calls_of[base] = 1
     }
     return true
+}
+
+# ../../../documentation/optimizations.md#a-default-replaced-right-after-its-making-is-never-made
+func made_by(called: String): String {
+    if not called.contains("$made_without$") {
+        return called
+    }
+    var constructor_key = called.split("$made_without$").first
+    crash constructor_key.class == String
+    return constructor_key
 }
 
 func note_a_quiet_singleton(class_key: String) {
@@ -563,6 +574,8 @@ func lower_the_trimmed_defaults() {
         var lowering_state = FunctionLoweringState()
         lowering_state.start_from(layout, program, singleton_slots)
         var lowering = FunctionLowering(lowering_state)
+        lowering.state.waits = waits
+        lowering.state.makes_work = high.makes_work
         lowering.state.assignments = assignments
         lowering.state.taken = taken
         lowering.state.trimmed_keys = trimmed_keys
@@ -817,6 +830,8 @@ func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {
     var lowering_state = FunctionLoweringState()
     lowering_state.start_from(layout, program, singleton_slots)
     var lowering = FunctionLowering(lowering_state)
+    lowering.state.waits = waits
+    lowering.state.makes_work = high.makes_work
     lowering.state.assignments = assignments
     lowering.state.taken = taken
     lowering.state.trimmed_keys = trimmed_keys

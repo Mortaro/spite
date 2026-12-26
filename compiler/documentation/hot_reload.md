@@ -352,6 +352,13 @@ compile may read a file again, and what it finds then isn't what the build was m
 When you start the executable by hand, or the specification's runner does, no run has started a server for it. The program then starts one itself the first time it
 needs it, with `Process.start()`, and that server ends with it.
 
+#### One reload waits at a time
+
+The program waits for this server with short pauses, up to ten minutes. `_pause` only rests: it is never a `Program.sleep`, since that is a check point. A save or a typed
+line noticed inside the pause would begin a second reload in the room the first has asked for, and the first would then lay its own code over it: the next call would run
+into empty room and end the program. A save or a line that arrives meanwhile is noticed right after. [A test](systems.md) keeps it
+so on every system.
+
 ### A program started alone runs its build
 
 An earlier run may have swapped code in and left its manifest behind. The executable on disk doesn't have that code. So a program that starts alone first puts

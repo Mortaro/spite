@@ -397,6 +397,10 @@ The validators the builder calls refuse in every function. The proofs that run a
 they prove facts the executable relies on; `every_attribute_is_read` also counts the reads of the checked ones,
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
+The list of the program's classes (`Context.program_classes`) goes with the models: a held class value is made from each
+class in it, and a walk over `Class.instances` reads it (`tests/a_held_class_is_made_after_a_late_question`,
+`tests/a_held_class_is_made_in_a_check_of_every_function`, `tests/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
+`tests/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
 
 ### A read through a union or a type asks each class
 
@@ -1259,7 +1263,10 @@ a program would run inside it. Three things prevent that, in every build:
   that new code needs in the same way.
 
 A library of the system that programs often bring themselves, such as `d3dcompiler_47.dll` or `vulkan-1.dll`, is not in the list, since nothing tells a brought one from a
-planted one. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until it does.
+planted one. `d3d9.dll`, `d3d11.dll`, `dxgi.dll`, `dinput8.dll` and `opengl32.dll` are in it, although some game tools put their own beside a game: a program that wants
+such a copy names its path. The list holds only names that every Windows 10 and 11 has. It is written down, not read from the system's folder: that one also holds
+what installers put there, such as the C++ runtime, so the same program would load another file on another machine. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until
+it does.
 
 ### What a target's folder holds
 

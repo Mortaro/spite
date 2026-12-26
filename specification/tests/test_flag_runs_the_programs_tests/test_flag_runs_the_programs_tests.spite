@@ -1,0 +1,26 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+func TestFlagRunsTheProgramsTests() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, ["--test"])
+    running.working_directory = "{build.program}/programs/tests"
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    console.print(printed.trimmed)
+    console.print("ended with", code)
+    show_a_build_of("tests")
+    show_a_build_of("tests_test")
+}
+
+func show_a_build_of(name: String) {
+    var path: Path? = "{build.program}/programs/tests/.spite/build/{name}.crashes"
+    crash path
+    var crashes = File(path)
+    var is_built = crashes.exists()
+    console.print(name, "is built:", is_built)
+}

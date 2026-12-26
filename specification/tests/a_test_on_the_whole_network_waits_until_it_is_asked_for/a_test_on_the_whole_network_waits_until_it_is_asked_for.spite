@@ -1,0 +1,96 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../README.md#a-test-on-the-whole-network-says-so
+func ATestOnTheWholeNetworkWaitsUntilItIsAskedFor() {
+    var root = "{build.program}/.spite/checkout"
+    make_a_folder("{build.program}/.spite")
+    make_a_folder(root)
+    make_a_folder("{root}/specification")
+    make_a_folder("{root}/specification/tests")
+    make_a_folder("{root}/specification/runner")
+    var here = program.working_directory()
+    crash here.class == String
+    link("{root}/compiler", "{here}/../compiler")
+    link("{root}/standard_library", "{here}/../standard_library")
+    copy_a_test(root, "is_marked", "IsMarked", "prints_text.txt")
+    write("{root}/specification/tests/is_marked/listens_on_the_network.txt", "it stands for a server\n")
+    copy_a_test(root, "hides_it", "HidesIt", "listens_everywhere.txt")
+    copy_a_test(root, "prints_text", "PrintsText", "prints_text.txt")
+    run_the_runner(root, here, "")
+    run_the_runner(root, here, "--without-hot-reload")
+    run_the_runner(root, here, "--network")
+    unlink("{root}/compiler")
+    unlink("{root}/standard_library")
+}
+
+func run_the_runner(root: String, here: String, flag: String) {
+    var tests = "--tests=tests/is_marked,tests/hides_it,tests/prints_text"
+    var arguments = [tests, "--jobs=1"]
+    if not flag.is_empty {
+        arguments.append(flag)
+    }
+    var running = Process("{here}/runner/.spite/build/runner.exe", arguments)
+    running.working_directory = "{root}/specification"
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var shown = printed.trimmed
+    console.print("runner {flag}")
+    console.print(shown)
+    console.print("exit {code}")
+}
+
+func copy_a_test(root: String, name: String, class_name: String, from: String) {
+    var folder = "{root}/specification/tests/{name}"
+    make_a_folder(folder)
+    var program_text = text_of(from)
+    var named_text = program_text.replace("ProgramName", class_name)
+    write("{folder}/{name}.spite", named_text)
+    write("{folder}/expected_exit_code.txt", "0\n")
+    write("{folder}/expected_output.txt", "said\n")
+}
+
+func text_of(name: String): String {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write(to: String, text: String) {
+    var path: Path? = to
+    crash path
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func make_a_folder(to: String) {
+    var path: Path? = to
+    crash path
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func link(from: String, to: String) {
+    var windows_from = from.replace("/", "\\")
+    var windows_to = to.replace("/", "\\")
+    var no_arguments = List<String>()
+    var linking = Process("mklink /J \"{windows_from}\" \"{windows_to}\" >nul", no_arguments)
+    var code = linking.run()
+    crash code == 0
+}
+
+func unlink(at: String) {
+    var windows_at = at.replace("/", "\\")
+    var no_arguments = List<String>()
+    var unlinking = Process("rmdir \"{windows_at}\"", no_arguments)
+    var code = unlinking.run()
+    crash code == 0
+}

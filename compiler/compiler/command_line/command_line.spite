@@ -84,12 +84,18 @@ func generator_for(low: LowIntermediaryRepresentation.LoweredProgram): Outputs.G
 
 # ../../../documentation/compiler.md#development-and-release-builds
 func choose_the_build() {
+    var runs_the_tests = environment.asks_for_the_tests
+    if runs_the_tests {
+        environment.hot_reload = false
+        environment.repl = false
+        environment.repl_port = 0
+    }
     var develops_here = compiling_build.target_operating_system == environment.target_operating_system
     if not environment.release and develops_here {
         if not is_decided("development") {
             environment.development = true
         }
-        if not is_decided("hot_reload") {
+        if not runs_the_tests and not is_decided("hot_reload") {
             environment.hot_reload = true
         }
     }
@@ -429,7 +435,15 @@ func executable_path(): String {
     }
     var build = build_folder()
     var executable_name = ExecutableName()
-    return "{build}/{program_name}{executable_name.ending}"
+    return "{build}/{build_name}{executable_name.ending}"
+}
+
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+func get_build_name(): String {
+    if environment.test.is_empty {
+        return program_name
+    }
+    return "{program_name}_test"
 }
 
 func build_folder(): String {

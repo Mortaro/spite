@@ -144,6 +144,9 @@ func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
     if not serving.started_id.is_empty {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
     }
+    if command_line.plan.runs_the_tests {
+        runner.environment_variables["SPITE_TEST"] = ""
+    }
     restarts.leave_out_of(runner)
     var answered = runner.run_attached()
     serving.stop()
@@ -485,7 +488,7 @@ func make_one_folder(folder: String) {
 
 func build_path_of(extension: String): String {
     var build = command_line.build_folder()
-    var name = command_line.program_name
+    var name = command_line.build_name
     return "{build}/{name}.{extension}"
 }
 

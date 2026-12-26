@@ -1,9 +1,6 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 var _system = Linux.Kernel()
 var _longest_path = 4096
-var _interrupted = -4
-var _nanoseconds_per_second: Long = 1000000000
-var _nanoseconds_per_millisecond: Long = 1000000
 
 func exit(code: Integer) {
     _system.exit(code)
@@ -14,18 +11,7 @@ func sleep(duration: Duration) {
     if milliseconds < 0 {
         milliseconds = 0
     }
-    var nanoseconds = milliseconds * _nanoseconds_per_millisecond
-    var wanted = Buffer(16)
-    wanted.append_long_little_endian(nanoseconds / _nanoseconds_per_second)
-    wanted.append_long_little_endian(nanoseconds % _nanoseconds_per_second)
-    var left = Buffer(16)
-    left.append_long_little_endian(0)
-    left.append_long_little_endian(0)
-    var slept = _sleep_for(wanted, left)
-    while slept == _interrupted {
-        wanted = left.copy()
-        slept = _sleep_for(wanted, left)
-    }
+    _system.rest(milliseconds)
 }
 
 func working_directory(): String? {
@@ -142,10 +128,6 @@ func _link_target(path: String): String? {
     crash counted.class == Integer
     room._take_written(counted)
     return room.read_string_at(0, counted)
-}
-
-func _sleep_for(wanted: Buffer, left: Buffer): Integer {
-    return _system.sleep(wanted, left)
 }
 
 func _working_directory_into(room: Buffer, size: Long): Long {

@@ -1,0 +1,254 @@
+var console = Console()
+
+var root = "../standard_library"
+
+var _fewest_asked = 100
+var _shared = List<SourceFile>()
+var _listed = List<String>()
+var _asked = List<String>()
+
+# ../../../compiler/documentation/systems.md
+func EverySystemDoesOnlyWhatSharedCodeAsks() {
+    _shared = files_of("common")
+    var for_windows = files_of("windows")
+    var for_linux = files_of("linux")
+    var windows = OneSystem(_shared, for_windows)
+    var linux = OneSystem(_shared, for_linux)
+    read_the_page()
+    var only_windows = asked_and_missing(windows, linux)
+    tell("declared in common, but only windows has it", only_windows)
+    var only_linux = asked_and_missing(linux, windows)
+    tell("declared in common, but only linux has it", only_linux)
+    var undeclared = both_without_asking(windows, linux)
+    tell("on both systems, but not declared in common", undeclared)
+    var public_on_windows = public_on_one(windows, linux)
+    tell("public, but only on windows", public_on_windows)
+    var public_on_linux = public_on_one(linux, windows)
+    tell("public, but only on linux", public_on_linux)
+    var differing = other_signatures(windows, linux)
+    tell("other parameters or another answer", differing)
+    var on_windows = windows.ways_to_a_check_point()
+    tell("reaches a check point on windows", on_windows)
+    var on_linux = linux.ways_to_a_check_point()
+    tell("reaches a check point on linux", on_linux)
+    note_what_is_asked(windows, linux)
+    var left_off = left_out(_asked, _listed)
+    tell("asked, but not on the page", left_off)
+    var left_over = left_out(_listed, _asked)
+    tell("on the page, but not asked", left_over)
+    var is_whole = _asked.count > _fewest_asked
+    console.print("the sources were read: {is_whole}")
+}
+
+func tell(what: String, found: List<String>) {
+    if found.is_empty {
+        console.print("{what}: none")
+        return
+    }
+    var joined = found.join(", ")
+    console.print("{what}: {joined}")
+}
+
+func asked_and_missing(one: OneSystem, other: OneSystem): List<String> {
+    var found = List<String>()
+    var file_index = 0
+    while file_index < _shared.count {
+        var file = _shared[file_index]
+        var index = 0
+        while index < file.written_functions.count {
+            var asked = file.written_functions[index]
+            if not asked.has_a_body and has(one, file.stem, asked.name) and not has(other, file.stem, asked.name) {
+                found.append(asked.place)
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+    return found
+}
+
+func both_without_asking(one: OneSystem, other: OneSystem): List<String> {
+    var found = List<String>()
+    var file_index = 0
+    while file_index < one.own.count {
+        var file = one.own[file_index]
+        var shared = shared_file_of(file.stem)
+        var index = 0
+        while index < file.written_functions.count {
+            var written = file.written_functions[index]
+            if has(other, file.stem, written.name) and is_needed(written, shared) and not is_declared(written, shared) {
+                found.append(written.place)
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+    return found
+}
+
+func is_needed(written: WrittenFunction, shared: SourceFile?): Boolean {
+    if not written.is_private {
+        return true
+    }
+    fallback shared
+    return shared.text.contains("{written.name}(")
+}
+
+func is_declared(written: WrittenFunction, shared: SourceFile?): Boolean {
+    fallback shared
+    var declared = shared.function_named(written.name)
+    return not not declared
+}
+
+func public_on_one(one: OneSystem, other: OneSystem): List<String> {
+    var found = List<String>()
+    var file_index = 0
+    while file_index < one.own.count {
+        var file = one.own[file_index]
+        var shared = shared_file_of(file.stem)
+        var index = 0
+        while index < file.written_functions.count {
+            var written = file.written_functions[index]
+            var is_alone = not has(other, file.stem, written.name) and not is_declared(written, shared)
+            if shared and is_alone and not written.is_private {
+                found.append(written.place)
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+    return found
+}
+
+func other_signatures(one: OneSystem, other: OneSystem): List<String> {
+    var found = List<String>()
+    var file_index = 0
+    while file_index < one.own.count {
+        var file = one.own[file_index]
+        var shared = shared_file_of(file.stem)
+        var index = 0
+        while index < file.written_functions.count {
+            var written = file.written_functions[index]
+            var twin = function_of(other, file.stem, written.name)
+            if twin and is_needed(written, shared) and twin.with_plain_names != written.with_plain_names {
+                found.append(written.place)
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+    return found
+}
+
+func note_what_is_asked(one: OneSystem, other: OneSystem) {
+    var file_index = 0
+    while file_index < _shared.count {
+        var file = _shared[file_index]
+        var index = 0
+        while index < file.written_functions.count {
+            var asked = file.written_functions[index]
+            if not asked.has_a_body and has(one, file.stem, asked.name) and has(other, file.stem, asked.name) {
+                var heading = heading_of(file.stem)
+                _asked.append("{heading} {asked.as_listed}")
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+}
+
+func heading_of(stem: String): String {
+    var parts = stem.replace("_", "").split("/")
+    if parts.count == 2 and parts.first == parts.last {
+        return "{parts.first}"
+    }
+    return parts.join(".")
+}
+
+func read_the_page() {
+    var page_path: Path? = "../compiler/documentation/systems.md"
+    var page = File(page_path)
+    var text = page.read_as_string()
+    crash text.class == String
+    var lines = text.lines()
+    var heading = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("### ") {
+            heading = line.replace("### ", "").trimmed.lower_case
+        } else if line.starts_with("- `") and heading != "" {
+            var entry = line.split("`")[1]
+            crash entry
+            _listed.append("{heading} {entry}")
+        }
+        index = index + 1
+    }
+}
+
+func left_out(from: List<String>, inside: List<String>): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < from.count {
+        var each = from[index]
+        if not inside.contains(each) {
+            found.append(each)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func has(system: OneSystem, stem: String, name: String): Boolean {
+    var written = function_of(system, stem, name)
+    return not not written
+}
+
+func function_of(system: OneSystem, stem: String, name: String): WrittenFunction? {
+    var file = system.file_of(stem)
+    fallback file
+    return file.function_named(name)
+}
+
+func shared_file_of(stem: String): SourceFile? {
+    return _shared.find_by_stem(stem)
+}
+
+func files_of(system: String): List<SourceFile> {
+    var found = List<SourceFile>()
+    var folder_path: Path? = "{root}/{system}/spite"
+    crash folder_path
+    var folder = Directory(folder_path)
+    take_the_files_in(folder, "", found)
+    return found
+}
+
+func take_the_files_in(folder: Directory, before: String, found: List<SourceFile>) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: take_a_folder(entry, before, found)
+            File: take_a_file(entry, before, found)
+        }
+        index = index + 1
+    }
+}
+
+func take_a_folder(folder: Directory, before: String, found: List<SourceFile>) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    take_the_files_in(folder, "{before}{name}/", found)
+}
+
+func take_a_file(file: File, before: String, found: List<SourceFile>) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text.class == String
+    var stem = name.replace(".spite", "")
+    var source = SourceFile("{before}{stem}", text)
+    found.append(source)
+}

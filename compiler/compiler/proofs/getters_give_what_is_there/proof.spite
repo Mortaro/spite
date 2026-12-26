@@ -7,6 +7,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var rule = Validators.HighIntermediaryRepresentation.GetterAnswer.Validator()
 var fixing = Fixes.AfterBuilding.GetterAnswer.Fix()
+var test_names = Testing.TestNames()
 var getters = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var plain_functions = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var known = Dictionary<String, HighIntermediaryRepresentation.Building.DeclaredCopies>()
@@ -177,7 +178,7 @@ func is_kept_as_a_function(
     if values_taken.contains(copies.place) or tags.names.contains(copies.declaration.name) {
         return true
     }
-    if is_a_test(copies.declaration.name) {
+    if test_names.names_a_test(copies.declaration.name) {
         return true
     }
     var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
@@ -185,11 +186,6 @@ func is_kept_as_a_function(
         return true
     }
     return rule.is_called_through_a_type(context, copies)
-}
-
-# ../../../../documentation/testing.md#a-test-program-runs-test
-func is_a_test(name: String): Boolean {
-    return name == "test" or name.starts_with("test_")
 }
 
 func enter(copies: HighIntermediaryRepresentation.Building.DeclaredCopies) {

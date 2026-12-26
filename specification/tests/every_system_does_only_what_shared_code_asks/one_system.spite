@@ -1,0 +1,213 @@
+var own: List<SourceFile>
+
+var _every_file = List<SourceFile>()
+var _places = Dictionary<String, WrittenFunction>()
+var _places_by_name = Dictionary<String, List<String>>()
+var _callers = Dictionary<String, List<String>>()
+var _place = ""
+var _types = Dictionary<String, String>()
+var _check_point = "program.sleep"
+var _letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789"
+var _file = SourceFile("", "")
+
+func OneSystem(starting_shared: List<SourceFile>, starting_own: List<SourceFile>) {
+    own = starting_own
+    starting_shared.each(_every_file.append)
+    starting_own.each(_every_file.append)
+    _every_file.each(_note_the_places)
+    _every_file.each(_follow_a_file)
+}
+
+func file_of(stem: String): SourceFile? {
+    return own.find_by_stem(stem)
+}
+
+# ../../../compiler/documentation/systems.md
+func ways_to_a_check_point(): List<String> {
+    var ways = Dictionary<String, String>()
+    ways[_check_point] = _check_point
+    var waiting = [_check_point]
+    var index = 0
+    while index < waiting.count {
+        var place = waiting[index]
+        var callers = _callers[place]
+        if callers {
+            _note_the_ways(callers, place, ways, waiting)
+        }
+        index = index + 1
+    }
+    var told = List<String>()
+    var file_index = 0
+    while file_index < own.count {
+        var file = own[file_index]
+        _tell_the_ways_of(file, ways, told)
+        file_index = file_index + 1
+    }
+    return told
+}
+
+func _note_the_ways(callers: List<String>, place: String, ways: Dictionary<String, String>, waiting: List<String>) {
+    var way = ways[place]
+    crash way
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        if not ways.contains(caller) {
+            ways[caller] = "{caller} -> {way}"
+            waiting.append(caller)
+        }
+        index = index + 1
+    }
+}
+
+func _tell_the_ways_of(file: SourceFile, ways: Dictionary<String, String>, told: List<String>) {
+    var index = 0
+    while index < file.written_functions.count {
+        var written = file.written_functions[index]
+        var way = ways[written.place]
+        if way and written.place != _check_point {
+            told.append(way)
+        }
+        index = index + 1
+    }
+}
+
+func _note_the_places(file: SourceFile) {
+    var index = 0
+    while index < file.written_functions.count {
+        var written = file.written_functions[index]
+        _places[written.place] = written
+        var known = _places_by_name[written.name]
+        if known {
+            known.append(written.place)
+        } else {
+            _places_by_name[written.name] = [written.place]
+        }
+        index = index + 1
+    }
+}
+
+func _follow_a_file(file: SourceFile) {
+    _file = file
+    var index = 0
+    while index < file.written_functions.count {
+        var written = file.written_functions[index]
+        _follow_a_function(written)
+        index = index + 1
+    }
+}
+
+func _follow_a_function(written: WrittenFunction) {
+    _place = written.place
+    _types = Dictionary<String, String>()
+    var index = 0
+    while index < _every_file.count {
+        var each = _every_file[index]
+        if each.stem == _file.stem {
+            _take_the_types_of(each)
+        }
+        index = index + 1
+    }
+    _file.note_the_parameters(written, _types)
+    written.lines.each(_follow_a_line)
+}
+
+func _take_the_types_of(file: SourceFile) {
+    var lines = file.text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("var ") {
+            file.note_a_type(line, _types)
+        }
+        index = index + 1
+    }
+}
+
+func _follow_a_line(line: String) {
+    _file.note_a_type(line, _types)
+    var receiver = ""
+    var word = ""
+    var has_a_receiver = false
+    var index = 0
+    while index <= line.length {
+        var letter = " "
+        var read = line.slice(index, index + 1)
+        if read and read != "" {
+            letter = read
+        }
+        if _letters.contains(letter) {
+            word = "{word}{letter}"
+        } else {
+            if word != "" {
+                _note_a_use(word, receiver, has_a_receiver, letter == "(")
+            }
+            has_a_receiver = letter == "."
+            receiver = word
+            word = ""
+        }
+        index = index + 1
+    }
+}
+
+func _note_a_use(word: String, receiver: String, has_a_receiver: Boolean, is_called: Boolean) {
+    if not has_a_receiver {
+        _note_a_call("{_file.stem}.{word}")
+        _note_a_call("{_file.stem}.get_{word}")
+        if _is_a_class(word) {
+            _note_calls_into(word, word)
+        }
+        return
+    }
+    var kind = _types[receiver]
+    if kind {
+        _note_calls_into(kind, word)
+        return
+    }
+    if _is_a_class(receiver) {
+        _note_calls_into(receiver, word)
+        return
+    }
+    fallback is_called
+    var every_one = _places_by_name[word]
+    fallback every_one
+    every_one.each(_note_a_call)
+}
+
+func _is_a_class(word: String): Boolean {
+    var first = word.slice(0, 1)
+    fallback first
+    return first != "_" and first == first.upper_case and first != first.lower_case
+}
+
+func _note_calls_into(kind: String, word: String) {
+    var last = kind.replace("?", "").split("<").first
+    crash last
+    var class_name = last.split(".").last
+    crash class_name
+    var key = class_name.lower_case
+    var index = 0
+    while index < _every_file.count {
+        var file = _every_file[index]
+        var stem_name = file.stem.split("/").last
+        crash stem_name
+        if stem_name.replace("_", "") == key {
+            _note_a_call("{file.stem}.{word}")
+            _note_a_call("{file.stem}.get_{word}")
+            _note_a_call("{file.stem}.set_{word}")
+        }
+        index = index + 1
+    }
+}
+
+func _note_a_call(place: String) {
+    fallback place != _place and _places.contains(place)
+    var known = _callers[place]
+    if known {
+        if not known.contains(_place) {
+            known.append(_place)
+        }
+        return
+    }
+    _callers[place] = [_place]
+}
