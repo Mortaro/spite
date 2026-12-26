@@ -42,8 +42,8 @@ func lowered(
         state.counts_the_answer = not is_a_singleton_type(high.function.answer)
     }
     start(key)
-    if not library.holds(starting_path) {
-        state.function.called_as = high.function
+    if state.program.hot_reload and not library.holds(starting_path) {
+        state.function.call_form = high.function.call_form
     }
     state.drop_owner = high.function.owner
     state.function.is_resumable = state.resumable_mode
@@ -177,6 +177,7 @@ func shown_line(line: Integer): Integer {
 
 # ../../../../documentation/failure.md#a-report-names-what-is-written
 func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
+    state.function.is_a_walk_copy = model.is_a_walk_copy
     var owner_model = state.layout.program.class_named(model.owner)
     var owner_shown = model.owner
     var written_name = model.written_name
@@ -306,11 +307,28 @@ func counts_an_answer(of_type: Model.Type): Boolean {
     return may_point(of_type) and not is_a_singleton_type(of_type)
 }
 
+# ../../../documentation/optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted
+func counts_in_a_place(of_type: Model.Type): Boolean {
+    fallback may_point(of_type)
+    return state.program.hot_reload or not is_a_singleton_type(of_type)
+}
+
 func is_a_singleton_type(of_type: Model.Type): Boolean {
+    if of_type.kind == 'union' {
+        return joins_only_singletons(of_type)
+    }
     fallback of_type.kind == 'object'
     var model = state.layout.program.class_named(of_type.name)
     fallback model
     return model.is_singleton
+}
+
+# ../../../documentation/optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted
+func joins_only_singletons(of_type: Model.Type): Boolean {
+    fallback not state.program.hot_reload
+    var united = state.layout.program.union_keyed(of_type.name)
+    fallback united and not united.members.is_empty
+    return united.members.all(is_a_singleton_type)
 }
 
 func start(key: String) {
@@ -324,6 +342,7 @@ func start(key: String) {
     state.closing_names = Dictionary<Integer, String>()
     state.plain_registers = List<Integer>()
     state.atomic_registers = List<Integer>()
+    state.uncounted_registers = List<Integer>()
     state.local_presences = Dictionary<String, Integer>()
     state.class_words = Dictionary<Integer, Integer>()
     state.read_first = Dictionary<String, Integer>()
@@ -424,6 +443,10 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     fallback not state.borrows_parameters or state.reassigned_names.contains(parameter.name)
     var register = state.locals[parameter.name]
     crash register.class == Integer
+    if not counts_in_a_place(parameter.parameter_type) {
+        state.uncounted_registers.append(register)
+        return
+    }
     if not state.resumable_mode {
         counting.retain_counted(register, parameter.parameter_type)
     }

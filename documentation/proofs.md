@@ -40,7 +40,7 @@ This page lists what the compiler can prove, so that you can write code it under
 
 | You want to | Write |
 |---|---|
-| use a value that may be `null` | `if value`, `fallback value` or `crash value` before it |
+| use a value that may be `null` | `if value`, `fallback value` or `crash value` before it; `if value.class == T` when `0` is a value too |
 | read `list[index]` as a value and not as a `T?` | `if index < list.count` before it |
 | read the first three items | `crash list.count >= 3` |
 | loop over a list as fast as possible | `while index < list.count`, with `index = index + 1` last |
@@ -60,7 +60,9 @@ of the path.
 - A `switch` with a case for the class proves it in that case.
 - In an `and`, each side sees what the sides before it proved: `if node and node.ready`.
 
-A plain `if value` is also false for `0`, `false` and `""`. When you only mean `null`, compare the class: `if value.class == Monster { }`.
+A plain `if value` is also false for `0`, `false`, `""` and an empty list, and so `fallback value` leaves and `crash value`
+halts on them too. When you only mean `null`, compare the class: `if value.class == Monster { }`, `fallback next.class == Integer`.
+An object can never be false, so there the bare name asks only whether it is there.
 
 **A call can't be proven**, since the next call may answer something else. Put its result in a `var` and check that:
 
@@ -179,6 +181,33 @@ Check it again after the call, or take the value into a `var` before it. If the 
 
 A call can only change what it can reach: what you hand it, the object it is called on, and the singletons it uses.
 A call that writes some other list, such as one it makes for itself or a list of another type, leaves your proof alone.
+
+#### A list only this function holds
+
+A list that this function made, and never handed to a call, kept in an attribute or gave another name, is reached by no
+call that doesn't name it. So `crash steps.last` stands across `fill(others)`, although `fill` appends to a list of the
+same type. A call that names the list, a list handed over at any place in the function, and a second name for it
+(`var alias = steps`) all take the proof back as before.
+
+```gdscript title=a_list_no_call_reaches/a_list_no_call_reaches.spite entry
+var console = Console()
+
+func AListNoCallReaches() {
+    var steps = List<Integer>()
+    steps.append(4)
+    var others = List<Integer>()
+    crash steps.last
+    fill(others)
+    console.print(steps.last, others.count)
+}
+
+func fill(numbers: List<Integer>) {
+    numbers.append(9)
+}
+```
+```output
+4 1
+```
 
 ### A getter narrows while it only reads
 

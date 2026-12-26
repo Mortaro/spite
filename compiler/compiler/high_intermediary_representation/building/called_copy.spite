@@ -41,3 +41,20 @@ func calls_one_of_the_names(found: AbstractSyntaxTree.Walk.Found.Expression): Bo
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     return names.contains(callee.name)
 }
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func getter_on_the_way(value: Compiler.Value?): String {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return value.function.key
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return getter_on_the_way(value.object)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return getter_on_the_way(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return getter_on_the_way(value.receiver)
+    }
+    return ""
+}

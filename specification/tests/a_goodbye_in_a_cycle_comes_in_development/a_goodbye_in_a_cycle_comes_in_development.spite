@@ -1,0 +1,93 @@
+# ../../../compiler/documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+
+var console = Console()
+
+var kept: Leaf? = null
+var boxed: Box? = null
+var many = List<Leaf>()
+
+func AGoodbyeInACycleComesInDevelopment() {
+    kept = planted("elm")
+    show()
+    kept = null
+    console.print("after an assignment")
+    kept = planted("oak")
+    show()
+    forget()
+    console.print("after a call")
+    kept = planted("ash")
+    show()
+    kept = Leaf()
+    console.print("after another one took its place")
+    forget()
+    boxed = in_a_box("fir")
+    crash boxed.leaf.tree
+    console.print("in a box:", boxed.leaf.tree.name)
+    boxed = null
+    console.print("after its box")
+    let_lists_go()
+    let_a_local_go()
+    let_some_go_in_a_loop()
+}
+
+func let_lists_go() {
+    fill("yew", "birch")
+    many.clear()
+    console.print("after a clear")
+    fill("larch", "pine")
+    many.remove_at(0)
+    console.print("after the first was removed")
+    many.remove_at(0)
+    console.print("after the second was removed")
+}
+
+func let_a_local_go() {
+    var mine: Leaf? = planted("cedar")
+    console.print("mine is gone:", mine.class == Null)
+    mine = null
+    console.print("mine is gone:", mine.class == Null)
+}
+
+func let_some_go_in_a_loop() {
+    var round = 0
+    while round < 2 {
+        kept = planted("willow {round}")
+        show()
+        if round < 2 {
+            kept = null
+            console.print("in round", round)
+        }
+        round = round + 1
+    }
+}
+
+func fill(first: String, second: String) {
+    var one = planted(first)
+    var other = planted(second)
+    many.append(one)
+    many.append(other)
+    console.print("in the list:", many.count)
+}
+
+func forget() {
+    kept = null
+}
+
+func show() {
+    crash kept
+    crash kept.tree
+    console.print(kept.tree.name, kept.tree.leaves.count)
+}
+
+func in_a_box(name: String): Box {
+    var leaf = planted(name)
+    return Box(leaf)
+}
+
+func planted(name: String): Leaf {
+    var leaf = Leaf()
+    var tree = Tree(name)
+    tree.leaves.append(leaf)
+    leaf.tree = tree
+    return leaf
+}

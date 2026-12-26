@@ -137,7 +137,7 @@ There are no commands and no breakpoints: to see a value, send a line; to stop s
 Leave the loop only when you need to:
 
 - `spite --validate-unreached` formats and compiles every file and every function of the program and of everything it
-  loads, reached or not, without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
+  loads, reached or not (constructors too; a `generic` class only as far as your program calls it), without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite --test` in their folder, one with `--test=name`, [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
@@ -383,6 +383,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
   declared) it is a compile error, never a silent `0`, `""`, first enum value or default object.
+  `if x`, `fallback x` and `crash x` on a `T?` ask its truth, so a `0`, `false`, `""` or empty list that is there is
+  turned away too; to ask only whether it is there, `x.class == T` (`fallback next.class == Integer`); an object is never false, so it is
+  written bare.
   `fallback condition` ends the function with what its answer type builds with no arguments (`null` for a `T?`,
   `0`, `false`, `""`, an empty list, or a fresh object of a class made with no arguments; an enum or a class whose
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
@@ -396,6 +399,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   comparison of decimals stays under `not` (`fallback not (scaled > limit)`), since NaN fails every comparison.
 - `crash flag` and `fallback flag` on a `Boolean?` pass only when it is there and `true`: `crash flags[index]` on a
   `List<Boolean?>` halts on `false` too. To test that it is there alone, write `crash flag == true or flag == false`.
+- An `if`/`else` directly inside a branch of another `if`/`else` is an error, unless it places markup tags: name the
+  inner choice in a function, or write one `switch` when both ask which member or value a thing is.
 - A narrowing, a `[]` proof included, lasts until a write or a call that may undo it or shrink the list (the compiler follows the call, whatever its answer is used for). Narrow again after
   one: the new check stays and tests at run time. A write or a call inside a branch that returns leaves it standing
   below the branch. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about `rack.item`
@@ -435,7 +440,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   a `switch` case is never a type, and a value of a `type`, `Component?` too, is not switched on); in a generic, `$item_type.satisfies_type(Named)`, never `$item_type == Named`,
   and `Pet.satisfies_type(Named)` is true when every class of the union `Pet` fits. `if amount > 100 or
   amount < 0 { return 1 }` proves both sides below it.
-- `==` and `!=` take a `T?` on either side with no narrowing, and so does a member read through one: `made.kind == "make"` is `false` when `made` is null. The `T?` in front is read once and asked for presence (a getter in front is asked once; `label.length == 0` is `true` for `""`).
+- `==` and `!=` take a `T?` on either side with no narrowing: `maybe_name == "ada"`. A member read through a `T?` is compared with no narrowing only in the condition of a `fallback` or a `crash`: `fallback made.kind == "make"` ends the function when `made` is null (the `T?` in front is read once and asked for presence; `label.length == 0` holds for `""`). Everywhere else (`var`, argument, `if`, `while`, `return`) write `made and made.kind == "make"`; for `!=` choose `not made or made.kind != "make"` (holds with nothing there) or `made and made.kind != "make"`. A `return` in a function answering a plain `Boolean`, or an `if` without `else` that ends a function with no answer, is healed into `fallback made` in front of the line.
 - A number that may be null is narrowed before arithmetic, a comparison, an argument or a `return`, whatever its width; only `==` and `!=` take it as it is, and `var zeroed: Integer = pair` on its own line is 0 when `pair` is null.
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. Where it always fits, `var small: Tiny? = count` with a plain check of `small` behind it is rewritten to the plain type with a `fixed:` line. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
@@ -482,8 +487,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   function it calls (`{badge()}`), takes back the object that tag made on its last run (by `key`, else position), so
   rows keep their state. Where tags are placed, an `if`/`else` may sit directly inside a
   branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }
-  else { <Plain /> }`); anywhere else, and for an inner choice that only picks a value, that nesting is an error:
-  name the inner choice in a function. A live piece
+  else { <Plain /> }`). A live piece
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
   refused (write in a handler). Writing the value an attribute already has runs nothing; a new object always counts as
   a change. The fixer reaches props, braces and statements among tags like any other code

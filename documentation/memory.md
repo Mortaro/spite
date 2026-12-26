@@ -269,6 +269,9 @@ made first
 kept 1
 ```
 
+What a statement makes and nothing keeps goes with that statement: in `var count = keeper.count_of([Lamp("a")])` the list and its lamp are gone, and the
+lamp's `drop()` has run, before the next line. So `room.lamp = null` frees a lamp only the room held, wherever the lamp was made.
+
 When a whole structure goes, an object's own `drop()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
 the order of the class. When a tree goes with the last hold on any of its objects, a leaf too, they run from the root down, as if the root had been
 let go.
@@ -392,6 +395,9 @@ the family is gone
 
 There is no weak reference to write. The compiler sees that a parent holds its children and that `parent` only points back. So `parent` isn't counted,
 and the family is freed with its parent.
+
+A program may also give `parent` an object that doesn't hold the child: `player.team = blues`, with no
+`blues.players.append(player)`. Then nothing else may hold `blues`, so `team` is counted in the whole program and keeps it.
 
 A child that is held from elsewhere [keeps its parent](#a-held-child-keeps-its-parent). Where the compiler can't do that,
 such a reference back is `null` once its object is gone, so it never points at freed memory. If a program goes on using one that it checked before the
@@ -702,8 +708,10 @@ bob is freed, still with ann
 the pair is gone
 ```
 
-The search costs about as much as the objects it looks at. A small cycle is freed right away. In a program with a large structure of such objects the
-search runs less often as the structure grows, so at worst three times as much waits to be freed as is in use. At the end of the program everything is
+The search costs about as much as the objects it looks at. In a program that keeps at most three objects of such cycles, a cycle is freed at the end of
+the statement that let it go, before the next one runs, so a `drop()` in it comes when you expect it: after `person = null`, after `people.clear()`, or after
+a call that did one of these. In a program with a larger structure of such objects the search runs less often as the structure grows, so a cycle and its
+`drop()`s wait for a later one, and at worst three times as much waits to be freed as is in use. At the end of the program everything is
 freed.
 
 Objects that can't be part of a cycle pay nothing for this.

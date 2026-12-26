@@ -1,0 +1,47 @@
+# ../../../compiler/documentation/optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is
+
+type Named {
+    name: String
+}
+
+var console = Console()
+var program = Program()
+
+var kept = List<Named>()
+
+func AFunctionJoinedWithItsCopiesIsStillCalledThroughItsValue() {
+    var path = program.executable_path()
+    crash path.class == String
+    var length = path.length
+    var cat = Cat()
+    var dog = Dog()
+    var first = kept_once(cat)
+    var second = kept_once(dog)
+    console.print("called directly: {first} and {second}")
+    var picked: Function<Named, Integer> = kept_once
+    if length < 0 {
+        picked = kept_twice
+    }
+    var through = picked(cat)
+    console.print("through the value: {through}")
+    if length > 0 {
+        picked = kept_twice
+    }
+    var again = picked(dog)
+    console.print("through the other: {again}")
+    var oldest = kept[0]
+    var newest = kept[kept.count - 1]
+    crash oldest and newest
+    console.print("kept {kept.count}, from {oldest.name} to {newest.name}")
+}
+
+func kept_once(named: Named): Integer {
+    kept.append(named)
+    return kept.count
+}
+
+func kept_twice(named: Named): Integer {
+    kept.append(named)
+    kept.append(named)
+    return kept.count * 100
+}

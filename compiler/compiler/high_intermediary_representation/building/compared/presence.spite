@@ -1,0 +1,95 @@
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+
+var context: Context
+
+func Presence(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func leaves_as_before(
+    function: Model.FunctionModel,
+    block: List<Compiler.WrittenStatement>,
+    statement: Compiler.WrittenStatement,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    fallback function.declaration and compared.operator == 'equal_equal'
+    fallback function.declaration.body and function.declaration.body.statements === block
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        fallback function.answer
+        return context.is_boolean(function.answer) and must_hold(statement.value, compared)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    fallback not statement.else_branch and not function.declaration.result
+    fallback not function.declaration.is_named_like_a_class
+    return block.last === statement and must_hold(statement.condition, compared)
+}
+
+func must_hold(
+    condition: Compiler.Expression?,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    if condition === compared {
+        return true
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and'
+    return must_hold(condition.left, compared)
+}
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func all_of(tests: List<Compiler.Expression>): Compiler.Expression {
+    var joined = joined_by(tests, 'and')
+    crash joined
+    return joined
+}
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func written_out(
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tests: List<Compiler.Expression>,
+    operator: AbstractSyntaxTree.Tokens.Token.Kind,
+): Compiler.Expression {
+    var joined = joined_by(tests, operator)
+    if not joined {
+        return compared
+    }
+    return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, operator, compared)
+}
+
+func joined_by(tests: List<Compiler.Expression>, operator: AbstractSyntaxTree.Tokens.Token.Kind): Compiler.Expression? {
+    var written: Compiler.Expression? = null
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        if written {
+            written = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(written, operator, test)
+        } else {
+            written = test
+        }
+        index = index + 1
+    }
+    return written
+}
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func test_of(link: Compiler.Expression, link_type: Model.Type, is_present: Boolean): Compiler.Expression {
+    if is_true_when_present(link_type) {
+        if is_present {
+            return link
+        }
+        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', link)
+    }
+    var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(link, "class")
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Null")
+    nothing.is_a_class_name = true
+    if is_present {
+        return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'not_equal', nothing)
+    }
+    return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'equal_equal', nothing)
+}
+
+# ../../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func is_true_when_present(link_type: Model.Type): Boolean {
+    fallback link_type.kind == 'object' or link_type.kind == 'union' or link_type.kind == 'shape'
+    return not context.can_count_as_false(link_type)
+}

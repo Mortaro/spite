@@ -8,6 +8,7 @@ var tests = List<Compiler.Expression>()
 var held_names = List<String>()
 var side_start = 0
 var held_internal_names = List<String>()
+var through = Compared.Through()
 
 func MaybeComparisons(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -19,8 +20,10 @@ func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): C
     var asks_equality = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback asks_equality and not binary.is_a_maybe_comparison
     tests = List<Compiler.Expression>()
+    through = Compared.Through()
     held_names = List<String>()
     held_internal_names = List<String>()
+    var sites_before = context.getter_sites.count
     context.scope.enter()
     side_start = 0
     var left = side(binary.left)
@@ -29,6 +32,7 @@ func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): C
     context.scope.leave()
     name_the_held_again()
     fallback not tests.is_empty
+    judge_the_place(binary, sites_before)
     var equal = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, 'equal_equal', right)
     equal.is_a_maybe_comparison = true
     equal.line = binary.line
@@ -45,6 +49,20 @@ func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): C
     }
     var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', guarded)
     return values.value_of(negated, null)
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func judge_the_place(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, sites_before: Integer) {
+    var rule = Validators.HighIntermediaryRepresentation.ComparedThrough.Validator()
+    var answer = rule.check(context, binary, through)
+    if answer.is_a_mistake and through.asks_a_getter and context.getter_sites.count > sites_before {
+        crash context.getter_sites.last
+        context.getter_sites.last.comparison_answer = answer
+        return
+    }
+    context.tell(answer)
+    var fixing = Fixes.AfterBuilding.ComparedThrough.Fix()
+    fixing.fixed(context, answer, binary, through)
 }
 
 # ../../../../documentation/failure.md#comparing-needs-no-narrowing
@@ -75,6 +93,8 @@ func side(written: Compiler.Expression?): Compiler.Expression {
     }
     var presence = presence_of(held)
     tests.append(presence)
+    crash written.target
+    through.add(written.target, target_value)
     return member_of(held, written)
 }
 

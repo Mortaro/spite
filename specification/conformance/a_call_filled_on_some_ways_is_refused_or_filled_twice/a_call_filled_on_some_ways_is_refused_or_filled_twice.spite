@@ -1,0 +1,90 @@
+enum Size {
+    'small'
+    'middle'
+    'large'
+}
+
+var console = Console()
+
+var troll = Troll()
+
+func ACallFilledOnSomeWaysIsRefusedOrFilledTwice() {
+    one_side(3)
+    filled_after_both(3)
+    filled_in_one_side_then_again(3)
+    filled_in_a_loop(3)
+    a_side_that_leaves_does_not_count(3)
+    one_case_forgets('large')
+    a_case_fills_after_the_switch('large')
+    console.print(troll.health)
+}
+
+func one_side(points: Integer) {
+    var call = Call(Troll.functions["take"], troll)
+    if points > 1 {
+        call.arguments["points"] = points
+    } else if points > 0 {
+        call.arguments["points"] = 1
+    }
+    call.call()
+}
+
+func filled_after_both(points: Integer) {
+    var call = Call(Troll.functions["take"], troll)
+    if points > 0 {
+        call.arguments["points"] = points
+    } else {
+        call.arguments["points"] = 0
+    }
+    call.arguments["points"] = 2
+    call.call()
+}
+
+func filled_in_one_side_then_again(points: Integer) {
+    var call = Call(Troll.functions["take"], troll)
+    if points > 0 {
+        call.arguments["points"] = points
+    }
+    call.arguments["points"] = 2
+    call.call()
+}
+
+func filled_in_a_loop(points: Integer) {
+    var call = Call(Troll.functions["take"], troll)
+    var index = 0
+    while index < points {
+        call.arguments["points"] = index
+        index = index + 1
+    }
+    call.call()
+}
+
+func a_side_that_leaves_does_not_count(points: Integer) {
+    var call = Call(Troll.functions["take"], troll)
+    if points > 0 {
+        call.arguments["points"] = points
+        return
+    }
+    call.call()
+}
+
+func one_case_forgets(size: Size) {
+    var call = Call(Troll.functions["take"], troll)
+    switch size {
+        'small': call.arguments["points"] = 1
+        'middle': console.print("forgot")
+        'large': call.arguments["points"] = 3
+    }
+    call.call()
+}
+
+func a_case_fills_after_the_switch(size: Size) {
+    var call = Call(Troll.functions["take"], troll)
+    switch size {
+        'small': call.arguments["points"] = 1
+        'middle': call.arguments["points"] = 2
+        'large': call.arguments["points"] = 4
+    }
+    call.arguments["points"] = 3
+    call.call()
+}

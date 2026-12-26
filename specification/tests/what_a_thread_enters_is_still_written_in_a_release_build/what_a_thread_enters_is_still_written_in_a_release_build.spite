@@ -1,0 +1,45 @@
+var console = Console()
+var program = Program()
+
+var _holder_count = 64
+
+# ../../../compiler/documentation/optimizations.md#a-function-nothing-reaches-any-more-is-not-written
+func WhatAThreadEntersIsStillWrittenInAReleaseBuild() {
+    var holders = List<Holder>()
+    var made = 0
+    while made < _holder_count {
+        var holder = Holder()
+        holders.append(holder)
+        made = made + 1
+    }
+    holders.each_work()
+    var total = holders.sum_total()
+    console.print("total:", total)
+    var lines = _low_ir().split("\nfunction ")
+    var entered = lines.any(_is_a_band_entry)
+    console.print("the bands' entry is written:", entered)
+    var doubled = lines.any(_is_the_doubling)
+    console.print("the function inlined everywhere is written:", doubled)
+}
+
+func _is_a_band_entry(function: String): Boolean {
+    return function.starts_with("_parallel_") and function.contains("$band_split")
+}
+
+func _is_the_doubling(function: String): Boolean {
+    return function.contains("Holder.doubled: ")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

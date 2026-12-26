@@ -956,8 +956,8 @@ func spelled_folder(path: String, folder_name: String): String {
     if not names.has_one_letter_words_in_a_row(folder_name) {
         return folder_name
     }
-    var taken = is_taken(path, folder_name, right)
-    var shared_answer = named.check_another_names_the_class(path, folder_name, right, taken)
+    var beside = names_beside(path, folder_name, right)
+    var shared_answer = named.check_another_names_the_class(path, folder_name, right, beside)
     shared_answer.tell()
     return right
 }
@@ -981,8 +981,8 @@ func spelled_file(path: String, base_name: String): String {
         return base_name
     }
     var written_file = names.last_segment(path)
-    var taken = is_taken(path, written_file, right_file)
-    var shared_answer = named.check_another_names_the_class(path, base_name, right, taken)
+    var beside = names_beside(path, written_file, right_file)
+    var shared_answer = named.check_another_names_the_class(path, base_name, right, beside)
     shared_answer.tell()
     return right
 }
@@ -1199,9 +1199,12 @@ func is_shared(path: String): Boolean {
 
 # ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func is_taken(path: String, entry: String, right_entry: String): Boolean {
-    var wanted = right_entry.lower_case
-    var own = entry.lower_case
-    fallback wanted != own
+    var beside = names_beside(path, entry, right_entry)
+    return names.is_taken_among(entry, right_entry, beside)
+}
+
+func names_beside(path: String, entry: String, right_entry: String): List<String> {
+    fallback not names.is_the_same_entry(entry, right_entry)
     var forward = path.replace("\\", "/")
     var segments = forward.split("/")
     crash segments.remove_last().class == String
@@ -1211,19 +1214,10 @@ func is_taken(path: String, entry: String, right_entry: String): Boolean {
     var directory = Directory(parent_path)
     var entries = directory.entries()
     crash entries.class == List<Directory.Entry>
-    var taken = entries.filter_directories().map_folder_names()
+    var beside = entries.filter_directories().map_folder_names()
     var file_names = entries.filter_files().map_file_names()
-    file_names.each(taken.append)
-    var index = 0
-    while index < taken.count {
-        var name = taken[index]
-        var lowered = name.lower_case
-        if lowered == wanted {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    file_names.each(beside.append)
+    return beside
 }
 
 func is_spite_file(file_name: String): Boolean {

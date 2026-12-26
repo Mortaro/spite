@@ -5,6 +5,7 @@ var stamps = List<Dictionary<String, Integer>>()
 var stamp = 0
 var checks = List<Dictionary<String, String>>()
 var used_names = List<String>()
+var hidden_names = List<String>()
 var copied_sources = Dictionary<String, String>()
 var copied_names = Dictionary<String, String>()
 var copied_lines = Dictionary<String, Integer>()
@@ -24,6 +25,8 @@ var entered = 0
 var open_blocks = List<Integer>()
 var unproven = List<Dictionary<String, UnprovenWay>>()
 var assigned_lines = Dictionary<String, Integer>()
+var fills = Dictionary<String, Boolean>()
+var held_fills = List<Dictionary<String, Boolean>>()
 
 var _lowercase_z_code = 122
 
@@ -60,6 +63,7 @@ func clear() {
     stamp = 0
     checks = List<Dictionary<String, String>>()
     used_names = List<String>()
+    hidden_names = List<String>()
     copied_sources = Dictionary<String, String>()
     copied_names = Dictionary<String, String>()
     copied_lines = Dictionary<String, Integer>()
@@ -77,6 +81,8 @@ func clear() {
     held_standing = List<Dictionary<String, StandingProof>>()
     unproven = List<Dictionary<String, UnprovenWay>>()
     assigned_lines = Dictionary<String, Integer>()
+    fills = Dictionary<String, Boolean>()
+    held_fills = List<Dictionary<String, Boolean>>()
     enter()
 }
 
@@ -105,6 +111,8 @@ func hold_the_narrowings() {
     held_stamps.append(kept_stamps)
     var kept_standing = standing.copy()
     held_standing.append(kept_standing)
+    var kept_fills = fills.copy()
+    held_fills.append(kept_fills)
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
@@ -113,6 +121,8 @@ func let_go_of_the_narrowings(block_left: Boolean) {
     var kept_checks = held_checks.remove_last()
     var kept_stamps = held_stamps.remove_last()
     crash held_standing.remove_last().class == Dictionary<String, StandingProof>
+    var kept_fills = held_fills.remove_last()
+    crash kept_fills.class == Dictionary<String, Boolean>
     crash kept_narrowed.class == List<Dictionary<String, Compiler.Model.Type>>
     crash kept_checks.class == List<Dictionary<String, String>>
     crash kept_stamps.class == List<Dictionary<String, Integer>>
@@ -120,6 +130,7 @@ func let_go_of_the_narrowings(block_left: Boolean) {
     narrowed = kept_narrowed
     checks = kept_checks
     stamps = kept_stamps
+    fills = kept_fills
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
@@ -128,6 +139,8 @@ func start_the_other_branch() {
     var checks_before_the_first = held_checks.remove_last()
     var stamps_before_the_first = held_stamps.remove_last()
     crash held_standing.remove_last().class == Dictionary<String, StandingProof>
+    var fills_before = held_fills.remove_last()
+    crash fills_before.class == Dictionary<String, Boolean>
     crash before_the_first.class == List<Dictionary<String, Compiler.Model.Type>>
     crash checks_before_the_first.class == List<Dictionary<String, String>>
     crash stamps_before_the_first.class == List<Dictionary<String, Integer>>
@@ -136,6 +149,7 @@ func start_the_other_branch() {
     checks = checks_before_the_first
     stamps = stamps_before_the_first
     standing = Dictionary<String, StandingProof>()
+    fills = fills_before
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
@@ -144,6 +158,8 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
     var checks_after_the_first = held_checks.remove_last()
     var stamps_after_the_first = held_stamps.remove_last()
     var standing_after_the_first = held_standing.remove_last()
+    var fills_after_the_first = held_fills.remove_last()
+    crash fills_after_the_first.class == Dictionary<String, Boolean>
     crash after_the_first.class == List<Dictionary<String, Compiler.Model.Type>>
     crash checks_after_the_first.class == List<Dictionary<String, String>>
     crash stamps_after_the_first.class == List<Dictionary<String, Integer>>
@@ -153,9 +169,11 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
         checks = checks_after_the_first
         stamps = stamps_after_the_first
         standing = standing_after_the_first
+        fills = fills_after_the_first
         return
     }
     fallback not first_left
+    join_the_fills(fills_after_the_first)
     var index = 0
     while index < narrowed.count {
         var kept = after_the_first[index]
@@ -168,6 +186,77 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
         index = index + 1
     }
     keep_what_stands_on_both(standing_after_the_first)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func join_the_fills(after_the_first: Dictionary<String, Boolean>) {
+    var others = after_the_first.keys()
+    var index = 0
+    while index < others.count {
+        var key = others[index]
+        var on_this_way = fills[key]
+        var on_the_other = after_the_first[key]
+        crash on_the_other.class == Boolean
+        fills[key] = on_the_other and on_this_way.class == Boolean and on_this_way
+        index = index + 1
+    }
+    var own = fills.keys()
+    var own_index = 0
+    while own_index < own.count {
+        var key = own[own_index]
+        if after_the_first[key].class != Boolean {
+            fills[key] = false
+        }
+        own_index = own_index + 1
+    }
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func note_a_fill(key: String) {
+    fills[key] = true
+}
+
+func is_filled_on_some_way(key: String): Boolean {
+    return fills[key].class == Boolean
+}
+
+func is_filled_on_every_way(key: String): Boolean {
+    var filled = fills[key]
+    return filled.class == Boolean and filled
+}
+
+func forget_the_fills_of(call_name: String) {
+    var keys = fills.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if key.starts_with("{call_name}.") {
+            fills.remove_at(key)
+        }
+        index = index + 1
+    }
+}
+
+func fills_so_far(): Dictionary<String, Boolean> {
+    return fills.copy()
+}
+
+func take_the_fills(filled: Dictionary<String, Boolean>) {
+    fills = filled
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func leave_in_doubt_what_was_filled_since(before: Dictionary<String, Boolean>) {
+    var keys = fills.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var filled_before = before[key]
+        if filled_before.class != Boolean or not filled_before {
+            fills[key] = false
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
@@ -434,7 +523,14 @@ func root_of(path: String): String {
 }
 
 # ../../../documentation/high_representation.md#a-made-up-local-answers-for-no-written-name
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 func declare(name: String, declared_type: Model.Type): String {
+    var internal_name = one_more_name(name, declared_type)
+    hidden_names.append(internal_name)
+    return internal_name
+}
+
+func one_more_name(name: String, declared_type: Model.Type): String {
     var internal_name = name
     var count = 1
     while used_names.contains(internal_name) {
@@ -459,7 +555,7 @@ func declare_written(name: String, declared_type: Model.Type): String {
 }
 
 func add_written(name: String, declared_type: Model.Type) {
-    var internal_name = declare(name, declared_type)
+    var internal_name = one_more_name(name, declared_type)
     give_the_name(name, internal_name)
     written_names.append(name)
     written_internal_names.append(internal_name)

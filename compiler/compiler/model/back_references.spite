@@ -87,6 +87,11 @@ var owners_of_the_made = Dictionary<String, String>()
 var owners_of_locals = Dictionary<String, String>()
 var known_classes = Dictionary<String, ClassModel>()
 var held_back_without_null = List<String>()
+var given = GivenLinks()
+var self_holding = SelfHoldingParents()
+var is_judging = false
+var parameter_names = List<String>()
+var lists_of_locals = Dictionary<String, String>()
 
 var _any_class = "*"
 
@@ -96,7 +101,7 @@ func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
         return true
     }
     fallback not counted_keys.contains(key)
-    var answer = points_back(program, attribute)
+    var answer = points_back(program, attribute) and not self_holding.counts(program, attribute)
     if answer {
         back_keys.append(key)
     } else {
@@ -126,7 +131,9 @@ func learn(program: ProgramModel) {
         found.callees_first(names).each(settle_a_cycle)
     }
     is_summarizing = false
+    is_judging = true
     program.order.each(read_the_class)
+    is_judging = false
 }
 
 # ../../documentation/proofs.md#the-back-reference-study-reads-callees-first
@@ -343,6 +350,7 @@ func keep_in_a_summary(
     fallback is_new_in(same_ends, holder, store, value)
     var kept = BackReferenceStore(holder, store.attribute, value)
     kept.is_left_out = store.is_left_out
+    kept.is_answered = store.is_answered
     kept.slot = store.slot
     summary.append(kept)
     same_ends.append(kept)
@@ -367,7 +375,8 @@ func is_new_in(found: List<BackReferenceStore>, holder: String, store: BackRefer
     while index < found.count {
         var known = found[index]
         var is_the_same = known.holder == holder and known.attribute == store.attribute and known.value == value
-        fallback not is_the_same or known.is_left_out != store.is_left_out
+        var is_known = is_the_same and known.is_left_out == store.is_left_out
+        fallback not is_known or known.is_answered != store.is_answered
         index = index + 1
     }
     return true
@@ -400,24 +409,32 @@ func summarized_key(key: String, parameter_names: List<String>): String? {
     return null
 }
 
-func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.Expression>) {
+func expand_a_call(name: String, receiver_key: String, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var summary_key = called_key(name, receiver_key)
     fallback not summary_key.is_empty
+    if is_judging {
+        given.note_a_followed_call(name, call)
+    }
     if is_summarizing {
         note_a_caller(summary_key)
     }
     fallback expands_while_summarizing or not is_summarizing
     var summary = summaries[summary_key]
     fallback summary.class == List<BackReferenceStore>
-    var argument_keys = arguments.map(key_of)
+    var argument_keys = call.arguments.map(key_of)
     var store_index = 0
     while store_index < summary.count {
         var store = summary[store_index]
         if not is_made_by_this_reading(store.holder) and not is_made_by_this_reading(store.value) {
             var holder = placed_key(store.holder, receiver_key, argument_keys)
             var value = placed_key(store.value, receiver_key, argument_keys)
+            var is_placed = false
             if holder.class == String and value.class == String {
-                follow_a_store(store, holder, value, summary_key)
+                is_placed = not holder.is_empty and not value.is_empty
+                follow_a_store(store, holder, value, summary, summary_key)
+            }
+            if is_judging and not is_placed {
+                judge_what_is_not_placed(store, summary, call)
             }
         }
         store_index = store_index + 1
@@ -425,10 +442,17 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func follow_a_store(store: BackReferenceStore, holder: String, value: String, summary_key: String) {
+func follow_a_store(
+    store: BackReferenceStore,
+    holder: String,
+    value: String,
+    summary: List<BackReferenceStore>,
+    summary_key: String,
+) {
     fallback not holder.is_empty and not store.attribute.is_empty and not value.is_empty
     if store.is_left_out or deepens_around_a_cycle(store, holder, value, summary_key) {
-        fold_a_store(store, holder, value)
+        var is_answered = store.is_answered or is_answered_in(summary, store)
+        fold_a_store(store, holder, value, is_answered)
         return
     }
     var followed = BackReferenceStore(holder, store.attribute, value)
@@ -438,13 +462,14 @@ func follow_a_store(store: BackReferenceStore, holder: String, value: String, su
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func fold_a_store(store: BackReferenceStore, holder: String, value: String) {
+func fold_a_store(store: BackReferenceStore, holder: String, value: String, is_answered: Boolean) {
     var attribute = store.attribute
     var holder_head = head_of(holder)
     var value_head = head_of(value)
     var folded = BackReferenceStore(holder_head, attribute, value_head)
     folded.is_followed = true
     folded.is_left_out = true
+    folded.is_answered = is_answered
     folded.slot = slot_of_a_followed(store, holder)
     var same_ends = stores_with_the_ends(folded_by_ends, "{holder_head}|{attribute}|{value_head}")
     fallback is_new_in(same_ends, folded.holder, folded, folded.value)
@@ -564,13 +589,15 @@ func read_a_function(function: FunctionModel) {
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     var written = Symbols.Written.Members()
     fallback not written.is_a_written_member(declaration)
-    start_reading(function, declaration)
-    reading_body = declaration.body
     reading_function = function
     reading_function_key = function.key
+    start_reading(function, declaration)
+    reading_body = declaration.body
     folded_stores.each(note_a_store_left_out)
     stores_by_ends = Dictionary<String, List<BackReferenceStore>>()
     stores.each(note_the_ends_of)
+    stores.each(judge_a_store)
+    folded_stores.each(judge_a_store)
     stores.each(link_back)
     stores.each(note_a_store_apart)
     fallback function.declared
@@ -619,6 +646,8 @@ func start_reading(function: FunctionModel, declaration: AbstractSyntaxTree.Shap
     aliases = Dictionary<String, String>()
     classes_of_locals = Dictionary<String, String>()
     owners_of_locals = Dictionary<String, String>()
+    parameter_names = List<String>()
+    lists_of_locals = Dictionary<String, String>()
     declaration.parameters.each(note_a_parameter)
     function.parameters.each(note_the_class_of_a_parameter)
     read_block(declaration.body)
@@ -638,6 +667,7 @@ func note_a_store_left_out(store: BackReferenceStore) {
 
 func note_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
     locals.append(parameter.name)
+    parameter_names.append(parameter.name)
 }
 
 func note_the_ends_of(store: BackReferenceStore) {
@@ -719,6 +749,7 @@ func read_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableState
     fallback statement.value
     var key = key_of(statement.value)
     owners_of_locals[statement.name] = owner_of_a_value(statement.value, key)
+    note_the_list_of_a_local(statement.name, statement.value)
     alias_a_local(statement.name, key)
 }
 
@@ -739,6 +770,9 @@ func read_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentS
     var makes_it_here = statement.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     if makes_it_here and key.starts_with("#") and stores.count > stored_before {
         note_what_holds_a_new_object()
+    }
+    if is_judging and stores.count == stored_before {
+        judge_an_assignment(statement.target, statement.value)
     }
 }
 
@@ -766,6 +800,7 @@ func assign_to(target: Compiler.Expression, key: String) {
 
 func assign_a_name(name: String, key: String) {
     if locals.contains(name) {
+        lists_of_locals.remove_at(name)
         alias_a_local(name, key)
     } else {
         store_into_a_name(name, key)
@@ -826,13 +861,13 @@ func read_an_expression(value: Compiler.Expression) {
 
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     crash call.callee
-    read_a_callee(call.callee, call.arguments)
+    read_a_callee(call.callee, call)
 }
 
-func read_a_callee(callee: Compiler.Expression, arguments: List<Compiler.Expression>) {
+func read_a_callee(callee: Compiler.Expression, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     switch callee {
-        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: read_a_method_call(callee, arguments)
-        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: read_an_own_call(callee, arguments)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: read_a_method_call(callee, call)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: read_an_own_call(callee, call)
         AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
         AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return
@@ -847,24 +882,24 @@ func read_a_callee(callee: Compiler.Expression, arguments: List<Compiler.Express
 
 func read_an_own_call(
     callee: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
-    arguments: List<Compiler.Expression>,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
     fallback not locals.contains(callee.name)
-    expand_a_call(callee.name, "this", arguments)
+    expand_a_call(callee.name, "this", call)
 }
 
 func read_a_method_call(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-    arguments: List<Compiler.Expression>,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
     crash callee.target
     if not appending.contains(callee.name) {
         var receiver_key = key_of(callee.target)
-        expand_a_call(callee.name, receiver_key, arguments)
+        expand_a_call(callee.name, receiver_key, call)
         return
     }
-    fallback arguments.last
-    var item_key = key_of(arguments.last)
+    fallback call.arguments.last
+    var item_key = key_of(call.arguments.last)
     store_into(callee.target, item_key)
 }
 
@@ -918,6 +953,9 @@ func made_by(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String
     if kept.class == List<String> {
         made_count = made_count + 1
         made = "#{reading_key}:{made_count}"
+        if is_judging and owners_of_constructors[name] != "" {
+            given.note_a_followed_call(name, call)
+        }
         forward_the_arguments(made, kept, call.arguments)
         note_the_class_made(made, name)
     }
@@ -966,6 +1004,10 @@ func forward_the_arguments(made: String, kept: List<String>, arguments: List<Com
 func forward_an_argument(made: String, stored: String, argument: Compiler.Expression) {
     var argument_key = key_of(argument)
     add_a_store(made, stored, argument_key)
+    if is_judging and argument_key.is_empty and not stored.is_empty and not given.is_nothing(argument) {
+        var slot = slot_of(made, stored)
+        given.count(slot, reading_function_key)
+    }
 }
 
 func points_back(program: ProgramModel, attribute: AttributeModel): Boolean {
@@ -1074,6 +1116,8 @@ func is_owned_across(
     owning: AttributeModel,
 ): Boolean {
     fallback not is_a_slot_of(given_a_new_object, attribute)
+    var reason = given.reason_to_count(this, attribute)
+    fallback reason.is_empty
     var is_itself = owning.owner == attribute.owner and owning.name == attribute.name
     fallback not is_itself and is_a_link_of(linked, attribute, owning)
     fallback holds_the_class(program, owning.attribute_type, holder.key)
@@ -1355,6 +1399,146 @@ func add_the_names_holding(names: List<String>, made: String) {
         }
         index = index + 1
     }
+}
+
+# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+func judge_a_store(store: BackReferenceStore) {
+    fallback not store.is_answered and not is_answered_here(store) and not is_an_item_of_the_value(store)
+    if not is_named_by_the_caller(store.holder) or not is_named_by_the_caller(store.value) {
+        given.count(store.slot, reading_function_key)
+        return
+    }
+    fallback reading_function
+    var names = AccessorNames()
+    var setter = names.setter_of(store.attribute)
+    var gives_what_it_takes = store.holder == "this" and parameter_names.contains(store.value)
+    var open = OpenStore(reading_function.name, reading_function_key, store.slot)
+    open.is_a_setter = reading_function.name == setter and gives_what_it_takes
+    if reading_function.is_a_constructor {
+        var position = parameter_names.index_of(store.value)
+        var is_forwarded = store.holder == "this" and attribute_given(store.value) == store.attribute
+        if position.class != Integer or not is_forwarded {
+            given.count(store.slot, reading_function_key)
+            return
+        }
+        open.constructor_position = position
+    }
+    given.ask_the_callers(open)
+}
+
+func is_named_by_the_caller(key: String): Boolean {
+    var head = head_of(key)
+    if head == "this" {
+        return true
+    }
+    return parameter_names.contains(head) and not aliases.contains(head)
+}
+
+# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+func is_answered_here(store: BackReferenceStore): Boolean {
+    var turned_ends = stores_by_ends["{store.value}|{store.holder}"]
+    fallback turned_ends
+    var is_the_only_holder = store.value.starts_with("#") and not store.holder.starts_with("#")
+    var index = 0
+    while index < turned_ends.count {
+        var other = turned_ends[index]
+        var closes = other.holder == store.value and other.value == store.holder and other.attribute != store.attribute
+        if closes and not (is_the_only_holder and holds_one_object(other.slot)) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_one_object(slot: String): Boolean {
+    var parts = slot.split(".")
+    var name = parts.last
+    crash name.class == String
+    parts.remove_at(parts.count - 1)
+    var owner = parts.join(".")
+    var model = known_classes[owner]
+    fallback model
+    var attribute = model.attribute_named(name)
+    fallback attribute
+    var held = attribute.attribute_type
+    return held.kind == 'object' and held.is_nullable
+}
+
+func is_answered_in(summary: List<BackReferenceStore>, store: BackReferenceStore): Boolean {
+    var index = 0
+    while index < summary.count {
+        var other = summary[index]
+        var closes = other.holder == store.value and other.value == store.holder
+        if closes and other.attribute != store.attribute {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+func is_an_item_of_the_value(store: BackReferenceStore): Boolean {
+    var list = list_of_an_item(store.holder)
+    fallback list.starts_with("{store.value}.")
+    return parts_of(list) == parts_of(store.value) + 1
+}
+
+func list_of_an_item(key: String): String {
+    var known = lists_of_locals[key]
+    if known.class == String {
+        return known
+    }
+    fallback key.ends_with(".first") or key.ends_with(".last")
+    var parts = key.split(".")
+    parts.remove_at(parts.count - 1)
+    return parts.join(".")
+}
+
+func note_the_list_of_a_local(name: String, value: Compiler.Expression) {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and value.target
+    var list = key_of_a_plain_path(value.target)
+    fallback not list.is_empty
+    lists_of_locals[name] = list
+}
+
+# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+func judge_what_is_not_placed(
+    store: BackReferenceStore,
+    summary: List<BackReferenceStore>,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    fallback not store.is_answered and not is_answered_in(summary, store)
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        fallback store.value != "@{index}" or not given.is_nothing(argument)
+        index = index + 1
+    }
+    given.count(store.slot, reading_function_key)
+}
+
+func judge_an_assignment(target: Compiler.Expression, value: Compiler.Expression) {
+    fallback not given.is_nothing(value)
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback not locals.contains(target.name)
+        given.count("{reading_class}.{target.name}", reading_function_key)
+        return
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and target.target
+    var owner = owner_of_a_path(target.target)
+    var model = known_classes[owner]
+    if model and model.attribute_named(target.name) {
+        given.count("{owner}.{target.name}", reading_function_key)
+        return
+    }
+    given.count("{_any_class}.{target.name}", reading_function_key)
+}
+
+func owner_of_a_path(holder: Compiler.Expression): String {
+    var key = key_of_a_plain_path(holder)
+    return owner_of_a_value(holder, key)
 }
 
 func note_a_store_apart(store: BackReferenceStore) {

@@ -1,0 +1,349 @@
+var console = Console()
+
+var notes_folder = ".spite/heal"
+
+var _notes = List<String>()
+var _changed_paths = List<String>()
+var _changed_spans = List<BlockSpan>()
+var _changed_texts = List<String>()
+
+# ../README.md#the-healed-form-is-written-back
+func start() {
+    var folder = folder_at(notes_folder)
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+    make_the_folder(".spite")
+    make_the_folder(notes_folder)
+}
+
+func heal_test(folder: String, copy: String) {
+    var originals = sources_in(folder)
+    var copied = sources_in(copy)
+    var changed = List<String>()
+    var index = 0
+    while index < copied.count {
+        var name = copied[index]
+        if originals.contains(name) {
+            keep_if_changed(changed, folder, copy, name)
+        }
+        index = index + 1
+    }
+    var moved = only_in(copied, originals)
+    var gone = only_in(originals, copied)
+    var is_kept = changed.is_empty and moved.is_empty and gone.is_empty
+    fallback not is_kept and not expects_a_fix(folder)
+    if not moved.is_empty or not gone.is_empty {
+        var listed = moved.join(", ")
+        var lost = gone.join(", ")
+        note("not healed: {folder}: the compiler made or moved files (new: {listed}; gone: {lost})")
+        write_the_notes(folder)
+        return
+    }
+    var at = 0
+    while at < changed.count {
+        var name = changed[at]
+        write_the_test_file(folder, copy, name)
+        note("healed: {folder}/{name}")
+        at = at + 1
+    }
+    write_the_notes(folder)
+}
+
+func keep_if_changed(changed: List<String>, folder: String, copy: String, name: String) {
+    var written = text_of("{folder}/{name}")
+    var healed = text_of("{copy}/{name}")
+    var same_written = without_returns(written)
+    var same_healed = without_returns(healed)
+    fallback same_written != same_healed
+    changed.append(name)
+}
+
+func write_the_test_file(folder: String, copy: String, name: String) {
+    var written = text_of("{folder}/{name}")
+    var healed = text_of("{copy}/{name}")
+    var text = without_returns(healed)
+    if written.contains("\r\n") {
+        text = text.replace("\n", "\r\n")
+    }
+    var file = file_at("{folder}/{name}")
+    crash file.write_string(text)
+}
+
+func expects_a_fix(folder: String): Boolean {
+    var expected = text_of("{folder}/expected_output.txt")
+    var source = file_at("{folder}/expected_source.txt")
+    return expected.contains("fixed: ") or source.exists()
+}
+
+func only_in(these: List<String>, those: List<String>): List<String> {
+    var only = List<String>()
+    var index = 0
+    while index < these.count {
+        var name = these[index]
+        if not those.contains(name) {
+            only.append(name)
+        }
+        index = index + 1
+    }
+    return only
+}
+
+func sources_in(root: String): List<String> {
+    var found = List<String>()
+    add_sources(found, root, "")
+    return found
+}
+
+func add_sources(found: List<String>, root: String, inside: String) {
+    var where = root
+    if not inside.is_empty {
+        where = "{root}/{inside}"
+    }
+    var folder = folder_at(where)
+    var entries = folder.entries()
+    fallback entries.class == List<Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: add_sources_below(found, root, inside, entry.folder_name)
+            File: add_a_source(found, inside, entry.file_name)
+        }
+        index = index + 1
+    }
+}
+
+func add_sources_below(found: List<String>, root: String, inside: String, child: String) {
+    fallback not child.starts_with(".")
+    var below = joined(inside, child)
+    add_sources(found, root, below)
+}
+
+func add_a_source(found: List<String>, inside: String, child: String) {
+    fallback child.ends_with(".spite")
+    var name = joined(inside, child)
+    found.append(name)
+}
+
+func joined(inside: String, child: String): String {
+    if inside.is_empty {
+        return child
+    }
+    return "{inside}/{child}"
+}
+
+func note(line: String) {
+    _notes.append(line)
+}
+
+func write_the_notes(folder: String) {
+    fallback not _notes.is_empty
+    var name = folder.replace("/", "_")
+    var text = _notes.join("\n")
+    var file = file_at("{notes_folder}/{name}.txt")
+    crash file.write_string("{text}\n")
+}
+
+func write_back(documentation: Documentation) {
+    var index = 0
+    while index < documentation.programs.count {
+        var program = documentation.programs[index]
+        read_a_healed_program(documentation, program)
+        index = index + 1
+    }
+    var paths = different_paths()
+    paths.each(write_a_page)
+    write_the_notes("pages")
+}
+
+func read_a_healed_program(documentation: Documentation, program: DocumentationProgram) {
+    var marker = file_at("{documentation.expected_folder}/{program.name}/healed.txt")
+    fallback marker.exists()
+    var outer = "{documentation.programs_folder}/{program.name}"
+    var folder = outer
+    if not program.beside_names.is_empty {
+        folder = "{outer}/{program.name}"
+    }
+    var beside = "{outer}/spite"
+    var known = sources_in(folder)
+    var made = only_in(known, program.file_names)
+    if not made.is_empty {
+        var listed = made.join(", ")
+        note("not healed: {program.where}: the compiler made files the page has no block for ({listed})")
+        return
+    }
+    keep_the_changed_blocks(folder, program.file_names, program.file_texts, program.spans)
+    keep_the_changed_blocks(beside, program.beside_names, program.beside_texts, program.beside_spans)
+}
+
+func keep_the_changed_blocks(folder: String, names: List<String>, texts: List<String>, spans: List<BlockSpan>) {
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var text = texts[index]
+        var span = spans[index]
+        crash text.class == String
+        crash span
+        var path = "{folder}/{name}"
+        var file = file_at(path)
+        if file.exists() {
+            keep_a_changed_block(path, text, span)
+        } else {
+            note("not healed: {span.path}:{span.opening + 1}: the compiler moved the file of this block")
+        }
+        index = index + 1
+    }
+}
+
+func keep_a_changed_block(path: String, text: String, span: BlockSpan) {
+    var written = text_of(path)
+    var healed = without_returns(written)
+    fallback healed != text
+    _changed_paths.append(span.path)
+    _changed_spans.append(span)
+    _changed_texts.append(healed)
+}
+
+func different_paths(): List<String> {
+    var paths = List<String>()
+    var index = 0
+    while index < _changed_paths.count {
+        var path = _changed_paths[index]
+        if not paths.contains(path) {
+            paths.append(path)
+        }
+        index = index + 1
+    }
+    return paths
+}
+
+# ../README.md#the-healed-form-is-written-back
+func write_a_page(path: String) {
+    var page = text_of(path)
+    var lines = page.split("\n")
+    var done = List<Integer>()
+    var next = last_block_left(path, done)
+    while next >= 0 {
+        done.append(next)
+        var span = _changed_spans[next]
+        var healed = _changed_texts[next]
+        crash span
+        crash healed.class == String
+        lines = with_the_block(lines, span, healed)
+        note("healed: {span.path}:{span.opening + 1}")
+        next = last_block_left(path, done)
+    }
+    var whole = lines.join("\n")
+    var file = file_at(path)
+    crash file.write_string(whole)
+}
+
+# ../README.md#the-healed-form-is-written-back
+func last_block_left(path: String, done: List<Integer>): Integer {
+    var chosen = -1
+    var opening = -1
+    var index = 0
+    while index < _changed_paths.count {
+        var changed = _changed_paths[index]
+        var span = _changed_spans[index]
+        crash span
+        if changed == path and span.opening > opening and not done.contains(index) {
+            chosen = index
+            opening = span.opening
+        }
+        index = index + 1
+    }
+    return chosen
+}
+
+func with_the_block(lines: List<String>, span: BlockSpan, healed: String): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index <= span.opening {
+        var line = lines[index]
+        crash line.class == String
+        made.append(line)
+        index = index + 1
+    }
+    var opening = lines[span.opening]
+    crash opening.class == String
+    var ending = ""
+    if opening.ends_with("\r") {
+        ending = "\r"
+    }
+    var body = healed.split("\n")
+    if healed.ends_with("\n") {
+        var last = body.remove_last()
+        crash last.class == String
+    }
+    var at = 0
+    while at < body.count {
+        var line = body[at]
+        var indented = indented_line(line, span.indent)
+        made.append("{indented}{ending}")
+        at = at + 1
+    }
+    var rest = span.closing
+    while rest < lines.count {
+        var line = lines[rest]
+        made.append(line)
+        rest = rest + 1
+    }
+    return made
+}
+
+func indented_line(line: String, indent: String): String {
+    fallback not line.is_empty
+    return "{indent}{line}"
+}
+
+func print_the_notes() {
+    var folder = folder_at(notes_folder)
+    var entries = folder.entries()
+    fallback entries.class == List<Entry>
+    var lines = List<String>()
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            var name = entry.file_name
+            var text = text_of("{notes_folder}/{name}")
+            lines.append(text)
+        }
+        index = index + 1
+    }
+    var all = lines.join("")
+    fallback not all.is_empty
+    console.print(all)
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}
+
+func make_the_folder(path: String) {
+    var folder = folder_at(path)
+    if not folder.exists() {
+        crash folder.create()
+    }
+}
+
+func text_of(path: String): String {
+    var file = file_at(path)
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}
+
+func without_returns(text: String): String {
+    return text.replace("\r\n", "\n")
+}

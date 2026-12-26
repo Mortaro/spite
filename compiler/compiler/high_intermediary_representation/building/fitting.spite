@@ -1593,11 +1593,26 @@ func decimal_conversion(given: Model.Type, wanted: Model.Type, value: Compiler.V
     var kind: HighIntermediaryRepresentation.Values.Conversion.Kind = 'narrow_decimal'
     if values.is_a_whole_number(wanted) {
         kind = 'to_whole'
+        note_a_written_fraction(value, wanted)
     }
     var converted = HighIntermediaryRepresentation.Values.Conversion(wanted, kind, value, "")
     converted.is_on_its_own_line = is_on_its_own_line
     converted.is_written_by_the_program = true
     return converted
+}
+
+# ../../../../documentation/values_and_types.md#a-written-decimal-is-never-cut
+func note_a_written_fraction(value: Compiler.Value, wanted: Model.Type) {
+    var written = value
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        fallback value.written
+        fallback not value.written.negative.is_empty
+        fallback value.right
+        written = value.right
+    }
+    fallback written.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    fallback not written.place.is_empty
+    context.decimal_places.append("fraction|{written.place}{wanted.name}")
 }
 
 # ../../../../documentation/values_and_types.md#enums

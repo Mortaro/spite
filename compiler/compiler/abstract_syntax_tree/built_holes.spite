@@ -1,0 +1,43 @@
+enum Known {
+    'wanted'
+    'convertible'
+    'kept'
+}
+
+var known_at = Dictionary<String, Known>()
+
+# ../../documentation/architecture.md#a-text-of-one-value-is-taken-out-where-the-place-wants-a-text
+func BuiltHoles(places: List<String>) {
+    places.each(note_a_place)
+}
+
+func note_a_place(place: String) {
+    var parts = place.split("|")
+    var written = parts[0]
+    var at = parts[1]
+    crash written.class == String and at.class == String
+    var known: Known? = written
+    crash known
+    var before = known_at[at]
+    if before {
+        known_at[at] = the_stricter(before, known)
+    } else {
+        known_at[at] = known
+    }
+}
+
+func the_stricter(before: Known, known: Known): Known {
+    if before == 'kept' or known == 'kept' {
+        return 'kept'
+    }
+    if before == 'convertible' {
+        return before
+    }
+    return known
+}
+
+# ../../documentation/architecture.md#a-text-of-one-value-is-taken-out-where-the-place-wants-a-text
+func known_of(path: String, literal: Compiler.Expression?): Known? {
+    fallback literal.class == Shapes.Expressions.TextLiteral
+    return known_at["{path}:{literal.line}:{literal.column}"]
+}

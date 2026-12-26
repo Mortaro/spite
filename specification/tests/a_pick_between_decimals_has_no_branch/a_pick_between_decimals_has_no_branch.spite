@@ -1,0 +1,122 @@
+var console = Console()
+var program = Program()
+
+var _value_count = 1000
+
+# ../../../compiler/documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func APickBetweenDecimalsHasNoBranch() {
+    var values = List<Double>()
+    var floats = List<Float>()
+    var index = 0
+    while index < _value_count {
+        var half: Double = 0.5 * index
+        values.append(half)
+        var third: Float = 0.25 * index
+        floats.append(third)
+        index = index + 1
+    }
+    var most = most_of(values)
+    var counted = count_above(values)
+    var float_most = most_of_floats(floats)
+    console.print("answers:", most, counted, float_most)
+    var zero: Double = 0.0
+    var odd = List<Double>()
+    var negative: Double = -1.0 * zero
+    odd.append(negative)
+    var kept_negative = last_but_three(odd)
+    var none: Double = zero / zero
+    var strange = List<Double>()
+    strange.append(none)
+    var kept_none = last_but_three(strange)
+    var after_none = most_of(strange)
+    console.print("odd values:", kept_negative, kept_none, after_none)
+    var most_steps = _function_named("APickBetweenDecimalsHasNoBranch.most_of")
+    var picks_most = _picks(most_steps)
+    var count_steps = _function_named("APickBetweenDecimalsHasNoBranch.count_above")
+    var picks_count = _picks(count_steps)
+    var floats_steps = _function_named("APickBetweenDecimalsHasNoBranch.most_of_floats")
+    var picks_floats = _picks(floats_steps)
+    var last_steps = _function_named("APickBetweenDecimalsHasNoBranch.last_but_three")
+    var picks_last = _picks(last_steps)
+    console.print("picks:", picks_most, picks_count, picks_floats, picks_last)
+}
+
+func most_of(values: List<Double>): Double {
+    var most: Double = 0.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > most {
+            most = value
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func count_above(values: List<Double>): Integer {
+    var counted = 0
+    var index = 0
+    while index < values.count {
+        if values[index] > 50.0 {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func most_of_floats(values: List<Float>): Float {
+    var most = 0.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > most {
+            most = value
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func last_but_three(values: List<Double>): Double {
+    var last: Double = 1.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value != 3.0 {
+            last = value
+        }
+        index = index + 1
+    }
+    return last
+}
+
+func _picks(steps: String): Boolean {
+    return steps.contains(" when_true=") and steps.contains(" else r")
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

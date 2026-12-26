@@ -8,12 +8,13 @@ func JsxMatchesHandWritten() {
     var tagged_text = tagged.describe
     var plain = by_hand(5)
     var plain_text = plain.describe
-    console.print(tagged_text == plain_text)
+    var again = once_more(5)
+    var again_text = again.describe
+    console.print(tagged_text == plain_text and again_text == plain_text)
     var path = program.executable_path()
     crash path.class == String
     var stem = path.replace(".exe", "")
-    var low_path = "{stem}.low_ir.txt"
-    var text_path: Path? = low_path
+    var text_path: Path? = "{stem}.low_ir.txt"
     crash text_path
     var text = File(text_path).read_as_string()
     crash text.class == String
@@ -21,8 +22,7 @@ func JsxMatchesHandWritten() {
     var tagged_body = body_of("JsxMatchesHandWritten.with_tags")
     var plain_body = body_of("JsxMatchesHandWritten.by_hand")
     var same = tagged_body == plain_body
-    var found = not tagged_body.is_empty
-    console.print("same output:", same, found)
+    console.print("same output:", same, not tagged_body.is_empty)
 }
 
 func with_tags(count: Integer): View {
@@ -126,6 +126,13 @@ func by_hand(count: Integer): View {
     view_29.children = view_29_children
     _taking.leave()
     return view_29
+}
+
+func once_more(count: Integer): View {
+    return <View title="same" padding={count}>
+        <Label content="first" />
+        <Label>{count} items</Label>
+    </View>
 }
 
 func body_of(function_name: String): String {
