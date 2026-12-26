@@ -1701,13 +1701,14 @@ func exit_code_of(process: Process, folder: String): Integer? {
     return null
 }
 
+# ../README.md#output-that-is-no-text
 func printed_by(process: Process): String {
-    var text = process.read_output_as_string()
+    var bytes = process.read_output_as_buffer()
+    fallback bytes.class == Buffer
+    var text = bytes.read_as_string()
     if text.class == String {
         return text
     }
-    var bytes = process.read_output_as_buffer()
-    fallback bytes.class == Buffer
     return answers.shown_bytes(bytes)
 }
 
