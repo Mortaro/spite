@@ -1,10 +1,10 @@
 # `Program`
 
-The program that is running: where it was started, how it waits and how it ends. There is one: `var program = Program()`.
+The program that is running: where it was started, how it waits and how it ends. There is one: `uses program = Program()`.
 
 ```gdscript title=short_wait/short_wait.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 func ShortWait() {
     var a_moment = Duration(5, 'milliseconds')
@@ -39,8 +39,10 @@ Take `live_bytes` before and after something to see what it left behind. A progr
 makes it a little slower. One that never asks doesn't.
 
 ```gdscript title=where_it_runs/where_it_runs.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
+
+var names = List<String>()
 
 func WhereItRuns() {
     var folder = program.working_directory()
@@ -51,7 +53,7 @@ func WhereItRuns() {
     console.print(folder.is_empty, file.is_empty, line.is_empty)
     var before = program.live_allocations()
     var bytes_before = program.live_bytes()
-    var names = [line, "Ada", "Grace"]
+    names = [line, "Ada", "Grace"]
     var more = program.live_allocations() > before
     var larger = program.live_bytes() > bytes_before
     console.print(more, larger, names.count)
@@ -72,8 +74,8 @@ var port_number = 8080
 var verbose = false
 ```
 ```gdscript title=chosen_port/chosen_port.spite entry vars=port-number:9000
-var console = Console()
-var environment = Environment()
+uses console = Console()
+uses environment = Environment()
 
 func ChosenPort() {
     load "../spite"
@@ -96,8 +98,8 @@ wrong one is in [programs.md](../../documentation/programs.md#run-time-settings-
 var player_name = "nobody"
 ```
 ```gdscript title=settings_file/settings_file.spite entry
-var console = Console()
-var environment = Environment()
+uses console = Console()
+uses environment = Environment()
 
 func SettingsFile() {
     load "../spite"
@@ -122,8 +124,8 @@ The settings that are chosen when the program is compiled. They are fixed in the
 [Two kinds of settings](../../documentation/programs.md#two-kinds-of-settings-environment-and-build).
 
 ```gdscript title=which_system/which_system.spite entry
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func WhichSystem() {
     var path_separator = "/"
@@ -161,8 +163,8 @@ each one does.
 | `build.high_ir`, `build.low_ir`, `build.final_classes`, `build.desugar`, `build.optimization_report` | what the compiler was asked to write about its own work |
 
 ```gdscript title=how_it_was_built/how_it_was_built.spite entry
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func HowItWasBuilt() {
     var target = build.target_operating_system
@@ -187,8 +189,8 @@ reload = Reload()`. How changing a running program works is in [repl.md](../../d
 | `reload.rebuilt_since(2)` | the names of the classes that changed after the second time |
 
 ```gdscript title=never_reloaded/never_reloaded.spite entry
-var console = Console()
-var reload = Reload()
+uses console = Console()
+uses reload = Reload()
 
 func NeverReloaded() {
     var generation = reload.generation()

@@ -70,6 +70,12 @@ func is_written_for_the_class(function: Model.FunctionModel): Boolean {
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func tree_of_the_whole_function(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
     fallback is_written_once(context)
+    return tree_of_every_copy(context)
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func tree_of_every_copy(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
+    fallback not is_written_for_the_class(context.current_function)
     var path = context.path
     var table = context.resolver.state.symbols
     fallback table.may_write_a_later_fix(path)
@@ -297,6 +303,12 @@ func is_fixed_already(context: Context, line: Integer): Boolean {
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func changes_the_line(context: Context, line: Integer): Boolean {
+    var path = context.path
+    return writer.changes_a_statement(path, line)
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func kept_statements(holds: Boolean, statement: Compiler.WrittenStatement): List<Compiler.WrittenStatement> {
     var kept = List<Compiler.WrittenStatement>()
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
@@ -369,7 +381,7 @@ func is_mentioned_outside(
         var found = walk.expressions[index]
         var is_outside = found.line < first_line or found.line > last_line
         crash found.expression
-        if is_outside and found.expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and found.expression.name == name {
+        if is_outside and found.expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and found.expression.name == name and not is_a_local_of_an_inner_block(walk, name, found.line) {
             return true
         }
         index = index + 1
@@ -379,7 +391,22 @@ func is_mentioned_outside(
         var found_statement = walk.statements[index]
         crash found_statement.statement
         var is_away = found_statement.statement.line < first_line or found_statement.statement.line > last_line
-        if is_away and found_statement.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found_statement.statement.name == name {
+        if is_away and found_statement.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found_statement.statement.name == name and not is_a_local_of_an_inner_block(walk, name, found_statement.statement.line) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_local_of_an_inner_block(walk: AbstractSyntaxTree.Walk, name: String, line: Integer): Boolean {
+    fallback walk.function_declarations.first
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        var declares_it = found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.name == name
+        if declares_it and found.holder and found.holder !== walk.function_declarations.first.body and found.statement.line <= line and line <= found.holder.end_line {
             return true
         }
         index = index + 1

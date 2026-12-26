@@ -4,7 +4,7 @@ A program can use any library that has functions for C, and that is nearly every
 returns, and call it:
 
 ```gdscript title=foreign_call/foreign_call.spite entry system=windows
-var console = Console()
+uses console = Console()
 var c_runtime = DynamicLibrary()
 
 func ForeignCall() {
@@ -130,7 +130,7 @@ var call = DynamicLibrary.Call(declared)
 Sometimes a library gives you the address of a function while the program runs. Declare it with an `Export` in place of the name:
 
 ```gdscript title=function_at_an_address/function_at_an_address.spite entry system=windows
-var console = Console()
+uses console = Console()
 var kernel = DynamicLibrary()
 
 func FunctionAtAnAddress() {
@@ -198,7 +198,7 @@ Where it matters exactly which C type is meant, name it:
 You don't cast anything yourself. Values are cast when you fill an argument and when you use the result:
 
 ```gdscript title=c_classes/c_classes.spite entry system=windows
-var console = Console()
+uses console = Console()
 var kernel = DynamicLibrary()
 
 func CClasses() {
@@ -299,7 +299,7 @@ Many C functions write their result into memory that you give them. That memory 
 If the room was too small, C says so in its own way, and you call again with a larger one:
 
 ```gdscript title=a_room/a_room.spite entry system=windows
-var console = Console()
+uses console = Console()
 var kernel = DynamicLibrary()
 
 func ARoom() {
@@ -519,8 +519,8 @@ What to know about it:
 The functions of the system that the standard library uses are there for you as well, with Spite names and types:
 
 ```gdscript title=windows_namespace/windows_namespace.spite entry system=windows
-var console = Console()
-var kernel = Windows.Kernel32()
+uses console = Console()
+uses kernel = Windows.Kernel32()
 
 func WindowsNamespace() {
     var moved = kernel.move_file("no such file.txt", "nowhere.txt", 0)
@@ -546,7 +546,7 @@ The standard library has a folder `common` for all systems and one for each syst
 differently there. `Program` on Windows, for example, gets this function:
 
 ```gdscript
-var kernel = Windows.Kernel32()
+uses kernel = Windows.Kernel32()
 
 func working_directory(): String? {
     var size = 260

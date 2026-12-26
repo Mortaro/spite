@@ -1,10 +1,10 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/fixes_run_alike_inside_a_folder_named_spite"
-var folder = ".spite/fixes_run_alike_inside_a_folder_named_spite/one_case"
-var switching = "union Creature \{\n    Cat\n    Fish\n}\n\nvar console = Console()\n\nfunc OneCase() \{\n    var fish = Fish()\n    var fins = fins_of(fish)\n    console.print(fins)\n}\n\nfunc fins_of(creature: Creature): Integer \{\n    switch creature \{\n        Fish: return 2\n        _: return 0\n    }\n}\n"
+var root: Path = ".spite/fixes_run_alike_inside_a_folder_named_spite"
+var folder: Path = ".spite/fixes_run_alike_inside_a_folder_named_spite/one_case"
+var switching = "union Creature \{\n    Cat\n    Fish\n}\n\nuses console = Console()\n\nfunc OneCase() \{\n    var fish = Fish()\n    var fins = fins_of(fish)\n    console.print(fins)\n}\n\nfunc fins_of(creature: Creature): Integer \{\n    switch creature \{\n        Fish: return 2\n        _: return 0\n    }\n}\n"
 
 func FixesRunAlikeInsideAFolderNamedSpite() {
     reset()
@@ -13,7 +13,8 @@ func FixesRunAlikeInsideAFolderNamedSpite() {
     write_file("{folder}/cat.spite", "")
     write_file("{folder}/fish.spite", "")
     compile()
-    var now = read_file("{folder}/one_case.spite")
+    var one_case_path = folder.joined("one_case.spite")
+    var now = read_file(one_case_path)
     var rewritten = now.contains("if creature.class == Fish")
     console.print("the file was rewritten as an if:", rewritten)
     run_it()
@@ -21,14 +22,14 @@ func FixesRunAlikeInsideAFolderNamedSpite() {
 
 func compile() {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var errors = process.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var fixed = errors.contains("one_case.spite:15: fixed: a switch with one case and '_:' is an if")
     var refused = errors.contains("error:")
     console.print("compile exit", code)
@@ -43,29 +44,25 @@ func run_it() {
         built = "./one_case"
     }
     var process = Process(built, no_arguments)
-    process.working_directory = "{folder}/.spite/build"
+    process.working_directory = folder.joined(".spite/build")
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var trimmed = output.trimmed
     console.print("the program printed", trimmed)
 }
 
 func reset() {
-    var old_path: Path? = root
-    crash old_path
-    var old = Directory(old_path)
+    var old = Directory(root)
     if old.exists() {
         crash old.remove_all()
     }
     make_directory(root)
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
@@ -76,11 +73,9 @@ func write_file(path: String, text: String) {
     crash file.write_string(text)
 }
 
-func read_file(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_file(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }

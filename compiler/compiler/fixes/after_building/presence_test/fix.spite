@@ -1,0 +1,33 @@
+var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
+
+var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-null
+func fixed(
+    context: HighIntermediaryRepresentation.Building.Context,
+    asked: Compiler.Expression,
+    written_anew: Compiler.Expression,
+    answer: Validators.Answer,
+) {
+    fallback answer.is_fixable and not replacements.replacement_of(asked)
+    var tree = sites.tree_of_a_value(context, asked)
+    crash tree
+    sites.reach_the_value(context, asked)
+    var written_printer = Printers.Spite.ExpressionPrinter(asked)
+    var written = written_printer.text()
+    var printer = Printers.Spite.ExpressionPrinter(written_anew)
+    var shown = printer.text()
+    replacements.add(asked, written_anew)
+    var path = context.path
+    var problem = Diagnostics.Problem(
+        path,
+        context.line,
+        "'{written}' only asked whether the value is there; wrote '{shown}'",
+    )
+    problem.class_name = naming.plain_class_name(context.current_class.shown)
+    problem.function_name = naming.shown_function_name(context.current_function)
+    problem.is_fix = true
+    writer.found_later(tree, problem)
+}

@@ -4,7 +4,7 @@ Bytes, one after the other. Files, connections and packed data give you a `Buffe
 grows as you add to it.
 
 ```gdscript title=save_a_position/save_a_position.spite entry
-var console = Console()
+uses console = Console()
 
 func SaveAPosition() {
     var bytes = Buffer()
@@ -52,7 +52,7 @@ There is no `List<Byte>`: a `Buffer` is that. Memory from a C library becomes on
 `bytes.reserved_bytes` is how many fit before it has to grow. It is only there to look at.
 
 ```gdscript title=parts_of_bytes/parts_of_bytes.spite entry
-var console = Console()
+uses console = Console()
 
 func PartsOfBytes() {
     var bytes: Buffer = "hello Ada"
@@ -88,7 +88,7 @@ null true
 | `bytes.clear()` | removes everything |
 
 ```gdscript title=changed_bytes/changed_bytes.spite entry
-var console = Console()
+uses console = Console()
 
 func ChangedBytes() {
     var bytes: Buffer = "cat"
@@ -126,7 +126,7 @@ If a place or a count comes out of the bytes themselves, somebody else chose it,
 `read_buffer_at` first: that answers `null` if the bytes aren't there, where `append_buffer` would stop your program.
 
 ```gdscript title=lying_length/lying_length.spite entry
-var console = Console()
+uses console = Console()
 
 func LyingLength() {
     var honest = Buffer()
@@ -194,7 +194,7 @@ Reading takes the place, `bytes.read_long_big_endian_at(8)`, and answers `null` 
 bytes aren't all there. A single `Byte` is `bytes[8]` and `bytes.append(value)`.
 
 ```gdscript title=small_and_large_end/small_and_large_end.spite entry
-var console = Console()
+uses console = Console()
 
 func SmallAndLargeEnd() {
     var bytes = Buffer()
@@ -222,8 +222,8 @@ Writes bytes as letters, for places where only text is allowed: JSON, a mail, a 
 anybody can read it back.
 
 ```gdscript title=bytes_as_letters/bytes_as_letters.spite entry
-var console = Console()
-var base64 = Base64()
+uses console = Console()
+uses base64 = Base64()
 
 func BytesAsLetters() {
     var bytes: Buffer = "hello"
@@ -248,8 +248,8 @@ hello
 | `base64.decode_url(letters)` | the bytes of such letters, or `null` |
 
 ```gdscript title=letters_in_a_link/letters_in_a_link.spite entry
-var console = Console()
-var base64 = Base64()
+uses console = Console()
+uses base64 = Base64()
 
 func LettersInALink() {
     var bytes: Buffer = "why???"

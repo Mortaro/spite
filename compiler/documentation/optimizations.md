@@ -1023,8 +1023,8 @@ one line instead, at the place that breaks it or at the entry
 ## A text read from a preloaded file is a constant
 
 ```gdscript
-var console = Console()
-var shaders = Volume("shaders")
+uses console = Console()
+uses shaders = Volume("shaders")
 
 func draw() {
     var source = shaders.file("dissolve.txt").read_as_string()
@@ -2538,7 +2538,7 @@ It applies to the library's classes and to attributes read only from functions t
 program's own attributes must be read somewhere, or the compiler refuses them as never read.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Inventory() {
     var name = "sword"
@@ -2924,7 +2924,7 @@ enum Part {
     'wing'
 }
 
-var console = Console()
+uses console = Console()
 
 func Parts() {
     console.print(Part.owner)
@@ -2952,7 +2952,7 @@ enum Part {
     'wing'
 }
 
-var console = Console()
+uses console = Console()
 
 func Parts() {
     console.print(Part.owner, Part.name)
@@ -2983,7 +2983,7 @@ the function that reads another class object. Statements that differ only in tho
 program, and one loop, `_filled_from_a_table`, walks the rows.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Ledger() {
     console.print(Ledger.functions["entries"])
@@ -3380,6 +3380,26 @@ func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
 
 `transform_point` is written into the loop, and the `Vector3` it answers is three registers: the loop makes no
 object.
+
+## A loop makes the first test of a call itself
+
+A function too large to be inlined into the loop that calls it, but that opens with a cheap test and leaves at once when it fails,
+is called only when the test passes: the loop makes the test itself.
+
+```gdscript
+func push(mover: Mover, place_in_line: Integer) {
+    fallback mover.speed > 0.0
+    ...
+}
+```
+
+`push(movers[index], index)` in a loop reads `speed` in the loop and calls `push` for the movers that move. The function keeps
+its test, for every other caller. When it leaves through a `fallback`, the loop notes that
+([a taken `fallback` is noted](#a-taken-fallback-is-noted-on-a-trail-of-the-thread)) the way the function would have.
+
+It applies when the first block holds at most 12 steps that only read and compute, and the failing side returns nothing and
+does nothing but note a `fallback`. It lives in `low_optimization_passes/inlining` (`guarded_call`). What a program can observe:
+only the time; a crash report lists the same fallbacks in the same order (`tests/decimal_steps_are_judged_by_what_they_do`).
 
 ## A program is copied only so far
 
@@ -9768,7 +9788,7 @@ condition on it is decided while compiling, so only the branch that applies is b
 program runs.
 
 **When it applies:** to a `Boolean`, number, `String` or enum field, read through a `Build` binding
-(`var build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
+(`uses build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
 literals (`-3`, `0.5`, `2 * 60`, D1406) or another field of the same type (`var attempts = retries`, the other
 field's constant, D1664), in every build but a `--hot-reload`, `--repl`, `--repl-port` or
 `--development` one, where the program reads the field while it runs, so that a reload can change it. The
@@ -9790,8 +9810,8 @@ A field of a class (`var paint: Color = "#ffffff"`) is read from the singleton, 
 (`tests/a_build_setting_takes_every_type_a_text_becomes`).
 
 ```gdscript
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func Serve() {
     if build.optimized {
@@ -9830,7 +9850,7 @@ executable is smaller: what nothing reaches is half the code of a program that p
 runner's and an eighth of the compiler's.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Doubling() {
     var twice = doubled(21)
@@ -9908,7 +9928,7 @@ and a fourth field `folded into <kept>`, and a native fault in shared code names
 (`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 var left = Left()
 var right = Right()
 
@@ -9949,7 +9969,7 @@ a missing function stops the program naming it from the same constant text.
 but the time (`tests/foreign_names`).
 
 ```gdscript
-var console = Console()
+uses console = Console()
 var kernel = DynamicLibrary("kernel32.dll", 'identity', "")
 
 func ForeignNames() {
@@ -9975,7 +9995,7 @@ Everything that exists to look inside a running program is compiled only into th
 observe:** an ordinary build's executable holds none of it, and runs as if those flags did not exist.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Plain() {
     console.print("no prompt, no reload slots, no allocation table")

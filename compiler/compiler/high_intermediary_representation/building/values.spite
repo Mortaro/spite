@@ -49,6 +49,11 @@ func built_value_of(expression: Compiler.Expression?, expected: Model.Type?): Co
     if not expression {
         return unbuilt()
     }
+    var used_singletons = UsedSingletons(context, this)
+    var used = used_singletons.value_of(expression)
+    if used {
+        return used
+    }
     var known = known_constants()
     var folded = known.folded(expression)
     if folded {
@@ -58,7 +63,7 @@ func built_value_of(expression: Compiler.Expression?, expected: Model.Type?): Co
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return reads.named_or_described(expression, expected)
         AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return literals.literal_value(expression, expected)
         AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return literals.text_value(expression, expected)
-        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return reads.member_value(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return member_value(expression)
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return calls.call_value(expression, expected)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return collections.index_value(expression)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return operators.binary_value_expecting(expression, expected)
@@ -67,6 +72,17 @@ func built_value_of(expression: Compiler.Expression?, expected: Model.Type?): Co
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return collections.dictionary_value(expression, expected)
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return unbuilt()
     }
+}
+
+# ../../../../standard_library/documentation/files.md
+func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value {
+    var reads = Reads(context, this)
+    var value = reads.member_value(member)
+    if member.name == "written" {
+        var path_texts = PathTexts(context)
+        path_texts.note_a_whole(member, value)
+    }
+    return value
 }
 
 # ../../../../documentation/reflection.md#known-while-compiling

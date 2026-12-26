@@ -71,6 +71,7 @@ var crash_sites = Dictionary<String, List<String>>()
 var switch_sites = List<SwitchSite>()
 var statement_sites = List<StatementSite>()
 var guard_sites = List<GuardSite>()
+var path_text_sites = List<PathTextSite>()
 var orders = NotedOrders()
 var presence_sites = List<PresenceSite>()
 var check_sites = List<CheckSite>()
@@ -113,6 +114,8 @@ var rechecked_paths = List<String>()
 var writes_a_report = false
 var negated_reading = NegatedReading()
 var chain_answers = ChainAnswers()
+var asked_condition: Compiler.Expression? = null
+var asked_type: Model.Type? = null
 var chain_without_links: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
 var narrowed_reads = List<HighIntermediaryRepresentation.NarrowedRead>()
 var block_statements = List<Compiler.WrittenStatement>()
@@ -580,6 +583,37 @@ func note_a_literal_site(site: LiteralSite) {
     literal_sites.append(site)
     var index = literal_sites.count - 1
     note_a_site("literal", index)
+}
+
+# ../../../../documentation/values_and_types.md
+func note_a_declared_literal(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    name: String,
+    local_type: Model.Type,
+    literals_before: Integer,
+) {
+    var site = literal_declared_since(literals_before, local_type, statement.value)
+    fallback site
+    site.statement = statement
+    site.local_name = name
+}
+
+# ../../../../documentation/values_and_types.md
+func note_a_default_literal(attribute: Model.AttributeModel, literals_before: Integer) {
+    fallback attribute.declaration
+    var site = literal_declared_since(literals_before, attribute.attribute_type, attribute.declaration.value)
+    fallback site
+    site.attribute = attribute
+}
+
+# ../../../../documentation/values_and_types.md
+func literal_declared_since(before: Integer, declared: Model.Type, value: Compiler.Expression?): LiteralSite? {
+    var pseudo_literals = Model.PseudoLiterals()
+    var present = declared.present()
+    fallback declared.is_nullable and pseudo_literals.holds(present)
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    fallback literal_sites.count == before + 1
+    return literal_sites.last
 }
 
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs

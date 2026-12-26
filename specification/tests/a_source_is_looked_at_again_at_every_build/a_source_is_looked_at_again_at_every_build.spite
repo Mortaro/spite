@@ -1,7 +1,7 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/a_source_is_looked_at_again_at_every_build"
+var folder: Path = ".spite/a_source_is_looked_at_again_at_every_build"
 
 func ASourceIsLookedAtAgainAtEveryBuild() {
     write_the_app()
@@ -21,20 +21,20 @@ func ASourceIsLookedAtAgainAtEveryBuild() {
 
 func show(moment: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--development", "--hot-reload=false", "--cache-path=../cache"]
     var running = Process(compiler, arguments)
-    running.working_directory = "{folder}/app"
+    running.working_directory = folder.joined("app")
     var code = running.run()
     crash code == 0
     var shown = running.read_output_as_string()
-    crash shown.class == String
+    crash shown != null
     console.print("{moment}: {shown.trimmed}")
 }
 
 func write_the_app() {
     var lines = [
-        "var console = Console()"
+        "uses console = Console()"
         ""
         "func App() \{"
         "    load \"../kit\""
@@ -55,9 +55,8 @@ func write_a_loader(file_name: String, class_name: String) {
     write_lines("kit", "{file_name}.spite", lines)
 }
 
-func remove(place: String) {
-    var file_path: Path? = "{folder}/{place}"
-    crash file_path
+func remove(place: Path) {
+    var file_path = folder.joined(place)
     var file = File(file_path)
     crash file.remove()
 }
@@ -69,7 +68,10 @@ func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
     var index = 0
     while index < parts.count {
         var part = parts[index]
-        reached = "{reached}/{part}"
+        var part_path: Path? = part
+        crash part_path
+        var part_path = reached.joined(part_path)
+        reached = part_path
         make(reached)
         index = index + 1
     }
@@ -80,11 +82,8 @@ func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
     crash file.write_string("{joined}\n")
 }
 
-func make(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }

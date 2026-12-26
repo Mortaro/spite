@@ -370,8 +370,8 @@ spread over several files. After a `load` or a [reopening](packages.md) you see 
 - **Markup** stays as you wrote it. What the compiler makes of it is left out, since compiling the folder makes it again.
 - **Functions the compiler supplies**, such as those that read a `Buffer`, are written without a body. The compiler gives them
   one when it reads the folder. In your own files a function must have a body.
-- **A line that only binds a singleton**, such as `var console = Console()`, has no `get_console` or `set_console` there and
-  is not compared in `equals`, since it is [no attribute](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute).
+- **A line that names a singleton**, such as `uses console = Console()`, has no `get_console` or `set_console` there and
+  is not compared in `equals`, since it is [no attribute](reflection.md#a-singleton-a-class-uses-is-not-an-attribute).
 
 The folder is a program: compile it, and it does what yours does. It is never read as part of the program around it, so it
 may lie inside. A class the program doesn't use after all can still be in it, since unused code is dropped after the classes are

@@ -4,7 +4,7 @@ A `Matrix4` moves, turns and scales points, all at once, and it is what a graphi
 until you set it.
 
 ```gdscript title=game_matrices_basics/game_matrices_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func GameMatricesBasics() {
     var model = Matrix4<Float>()
@@ -51,7 +51,7 @@ multiply two matrices.
 The two projections are made for Vulkan: y points down, and the depth goes from 0 at `near` to 1 at `far`. A camera looks along its -z.
 
 ```gdscript title=set_matrices/set_matrices.spite entry
-var console = Console()
+uses console = Console()
 
 var corner = Vector3(1.0, 0.0, 0.0)
 
@@ -114,7 +114,7 @@ as far as it sees: (0, 0, 1)
 | `a == b` | whether all numbers are the same |
 
 ```gdscript title=used_matrices/used_matrices.spite entry
-var console = Console()
+uses console = Console()
 
 func UsedMatrices() {
     var moving = Matrix4<Float>()
@@ -163,7 +163,7 @@ The numbers of a column lie next to each other in memory, as graphics cards expe
 A `Float` becomes rough some kilometres away from zero. A large world takes `Matrix4<Double>()`:
 
 ```gdscript title=double_precision/double_precision.spite entry
-var console = Console()
+uses console = Console()
 
 func DoublePrecision() {
     var world = Matrix4<Double>()
@@ -204,7 +204,7 @@ face ([`normal_matrix()`](#use-it)).
 | row 2 | `column_0_row_2` | `column_1_row_2` | `column_2_row_2` |
 
 ```gdscript title=turned_surface/turned_surface.spite entry
-var console = Console()
+uses console = Console()
 
 func TurnedSurface() {
     var turn = Quaternion<Float>()
@@ -236,7 +236,7 @@ A quaternion is a rotation in space. It doesn't suffer from the odd cases of thr
 one, `Quaternion<Float>()`, doesn't turn anything.
 
 ```gdscript title=game_rotations_basics/game_rotations_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func GameRotationsBasics() {
     var turn = Quaternion<Float>()
@@ -286,7 +286,7 @@ The orders, the values of `Quaternion.RotationOrder`, are `'xyz'`, `'xzy'`, `'yx
 Matrices and quaternions hold `Float` or `Double` and nothing else.
 
 ```gdscript title=turned_ship/turned_ship.spite entry
-var console = Console()
+uses console = Console()
 
 func TurnedShip() {
     var turn = Quaternion<Float>()

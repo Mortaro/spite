@@ -28,7 +28,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     if function.name == class_name and function.result and takes_values and not function.is_a_conversion {
         refuse(
             function.line,
-            "'{class_name}' answers a value and is named after its class, so it is a conversion: it takes one parameter named 'from', the value it converts, as in 'func {class_name}(from: String): {class_name}?'",
+            "'{class_name}' answers a value and is named after its class, so it is a cast constructor: it takes one parameter named 'from', the value it converts, as in 'func {class_name}(from: String): {class_name}?'",
         )
     }
     if function.name == class_name and not function.result {
@@ -55,14 +55,14 @@ func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
     if not names_itself and not answers_plainly {
         refuse(
             function.line,
-            "the conversion '{function.name}' answers '{made}', but a conversion always answers its class's '?', whether or not it can fail: write ': {answered}?' and answer null for a value it cannot convert",
+            "the cast constructor '{function.name}' answers '{made}', but a cast constructor always answers its class's '?', whether or not it can fail: write ': {answered}?' and answer null for a value it cannot convert",
         )
     }
     var key = function.declared_key
     if sources.contains(key) {
         refuse(
             function.line,
-            "'{class_name}' has two conversions from one type: a class has one conversion from each type, so delete one",
+            "'{class_name}' has two cast constructors from one type: a class has one cast constructor from each type, so delete one",
         )
     }
     sources.append(key)
@@ -88,7 +88,7 @@ func check_an_unanswered_conversion(function: AbstractSyntaxTree.Shapes.Declarat
     }
     refuse(
         function.line,
-        "'{class_name}(from: {given})' answers nothing, but its 'from' makes it a conversion: write 'func {class_name}(from: {given}): {answered}' and answer the {own_name} it makes, or name the parameter otherwise for a constructor",
+        "'{class_name}(from: {given})' answers nothing, but its 'from' makes it a cast constructor: write 'func {class_name}(from: {given}): {answered}' and answer the {own_name} it makes, or name the parameter otherwise for a constructor",
     )
 }
 
@@ -97,7 +97,7 @@ func check_preset(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDecla
     if made != class_name {
         refuse(
             function.line,
-            "the preset '{function.name}' answers '{made}', but a preset answers exactly its class, '{class_name}', never null: name a special value of the class it is in",
+            "the preset constructor '{function.name}' answers '{made}', but a preset constructor answers exactly its class, '{class_name}', never null: name a special value of the class it is in",
         )
     }
 }
@@ -149,7 +149,7 @@ func check_a_conversion_parameter(
     var names = Validators.AbstractSyntaxTree.LocalNames.Validator()
     fallback not names.is_mentioned_in(function, "from")
     var fixable = Validators.Answer()
-    fixable.fix = "name the parameter of the conversion 'from'"
+    fixable.fix = "name the parameter of the cast constructor 'from'"
     return fixable
 }
 
@@ -174,7 +174,7 @@ func check_a_conversion_answer(
         fallback returns_a_value(function)
     }
     var fixable = Validators.Answer()
-    fixable.fix = "write the conversion's answer with its '?'"
+    fixable.fix = "write the cast constructor's answer with its '?'"
     return fixable
 }
 

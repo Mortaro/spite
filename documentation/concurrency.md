@@ -124,7 +124,7 @@ A game has a loop that draws a picture and then sleeps until the next. Work in t
 You write the call and use its answer on the next line:
 
 ```gdscript title=frame_waits/report_file.spite
-var program = Program()
+uses program = Program()
 
 var text = ""
 
@@ -138,8 +138,8 @@ func fetch() {
 }
 ```
 ```gdscript title=frame_waits/frame_waits.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var report = ReportFile()
 var frames = 0
@@ -167,7 +167,7 @@ loaded 'sales are up' while frames kept running: true
 The answer can also be used right where you ask for it:
 
 ```gdscript title=frame_answers/archive.spite
-var program = Program()
+uses program = Program()
 
 func read_slowly(path: String): String {
     var a_hundred_milliseconds = Duration(100, 'milliseconds')
@@ -181,8 +181,8 @@ func read_slowly(path: String): String {
 }
 ```
 ```gdscript title=frame_answers/frame_answers.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var archive = Archive()
 var frames = 0
@@ -244,8 +244,8 @@ With `--repl-port`, you can send a line of Spite to a program while it runs ([re
 something half done. This program loops until someone tells it to stop:
 
 ```gdscript title=frame_loop/frame_loop.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var frame = 0
 var running = true
@@ -276,7 +276,7 @@ $ spite --connect=4000 --command="running = false"
 A program that never waits is reached as well. In such a build it looks for a line at the end of each pass of a loop:
 
 ```gdscript title=busy_loop/busy_loop.spite entry
-var console = Console()
+uses console = Console()
 
 var passes: Long = 0
 var running = true

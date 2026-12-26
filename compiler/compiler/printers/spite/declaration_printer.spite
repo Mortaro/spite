@@ -67,7 +67,7 @@ func print_member_name(name: String) {
 func print_type(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration) {
     lines.append("type {declaration.name} \{")
     var members = declaration.members
-    if declaration.members_as_written and replacements.writes_what_was_written {
+    if declaration.members_as_written.class == List<AbstractSyntaxTree.Shapes.Types.TypeMember> and replacements.writes_what_was_written {
         members = declaration.members_as_written
     }
     members.each(print_type_member)
@@ -84,10 +84,14 @@ func print_type_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
 }
 
 func print_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
-    var head = "var {declaration.name}"
+    var word = "var"
+    if declaration.is_a_use {
+        word = "uses"
+    }
+    var head = "{word} {declaration.name}"
     if declaration.declared_type {
         var shown = type_text(declaration.declared_type)
-        head = "var {declaration.name}: {shown}"
+        head = "{head}: {shown}"
     }
     if not declaration.value or declaration.value_is_given {
         lines.append(head)

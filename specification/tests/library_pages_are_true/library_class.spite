@@ -28,7 +28,7 @@ func read(text: String) {
         var words = line.split(" ")
         var opening = words[0]
         var declared = words[1]
-        if opening.class == String and declared.class == String {
+        if opening != null and declared != null {
             read_a_declaration(line, opening, declared)
         }
         if opening == "enum" {
@@ -50,12 +50,12 @@ func read_a_declaration(line: String, opening: String, declared: String) {
         keep_a_member(member)
     }
     var own_name = name.split(".").last
-    crash own_name.class == String
+    crash own_name != null
     fallback opening == "func" and member != own_name
     if member.starts_with("get_") or member.starts_with("set_") and is_a_setter(line) {
         var length = member.length
         var read_name = member.slice(4, length)
-        crash read_name.class == String
+        crash read_name != null
         member = read_name
     }
     keep_a_member(member)
@@ -68,9 +68,8 @@ func is_a_setter(line: String): Boolean {
 }
 
 func keep_a_member(member: String) {
-    if not members.contains(member) {
-        members.append(member)
-    }
+    fallback not members.contains(member)
+    members.append(member)
 }
 
 func first_word(text: String): String {
@@ -79,14 +78,14 @@ func first_word(text: String): String {
         end = end + 1
     }
     var word = text.slice(0, end)
-    crash word.class == String
+    crash word != null
     return word
 }
 
 func is_a_word_letter(text: String, place: Integer): Boolean {
     var letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
     var letter = text.slice(place, place + 1)
-    fallback letter.class == String and not letter.is_empty
+    fallback letter != null and not letter.is_empty
     return letters.contains(letter)
 }
 
@@ -103,7 +102,7 @@ func is_shown_in(member: String, spans: List<String>): Boolean {
         if holds_the_word(span, member) {
             return true
         }
-        if operator.class == String and span.contains(operator) {
+        if operator != null and span.contains(operator) {
             return true
         }
         index = index + 1
@@ -117,7 +116,7 @@ func holds_the_word(span: String, word: String): Boolean {
     var index = 1
     while index < parts.count {
         var before = parts[index - 1]
-        crash before.class == String
+        crash before != null
         place = place + before.length
         var end = place + word.length
         if not is_a_word_letter(span, place - 1) and not is_a_word_letter(span, end) {

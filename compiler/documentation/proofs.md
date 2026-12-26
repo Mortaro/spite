@@ -228,11 +228,11 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built.
 - **Rule**: after an `if` with no `else` whose block always leaves (a `return`, a bare `crash`, a `switch` whose
   every case leaves, an `if`/`else` that both leave), the opposite of its condition holds: each `or`
-  side written `not path` narrows that path, each side read with the sides before it narrowed (`if not holder or
-  not holder.weapon { return }` proves both), and other sides turned around prove `[]` reads and divisors
+  side written `not path` or `path == null` narrows that path, each side read with the sides before it narrowed (`if holder == null or
+  holder.weapon == null { return }` proves both), and other sides turned around prove `[]` reads and divisors
   ([failure.md](../../documentation/failure.md#nothing-fails-silently),
   [control_flow.md](../../documentation/control_flow.md#switch-over-values)).
-- **Buys**: guards read as answers: `if not monster { return }` and the rest reads `monster`, and `if not found or
+- **Buys**: guards read as answers: `if monster == null { return }` and the rest reads `monster`, and `if not found or
   found.count == 0 { return }` proves `found[0]`.
 - **Falls back**: the rest stays unproven, and a read of it is refused.
 - **Lives in**: embedded, `statements.spite` (`build_if`, `read_a_negated_fact`, `read_a_negated_binary`,
@@ -248,7 +248,7 @@ long chain still reads each left side once, as below. The building itself reads 
   with the sides before it narrowed, `path.class == Null` narrows `path`, and other sides turned around prove `[]`
   reads. A denied `and` proves nothing, since either side may be the false one. What the `then` calls or writes
   never reaches the `else`; a call later in the condition, and a write or a call in the `else`, undo a proof as anywhere.
-- **Buys**: `if not one or not one.animal { ... } else { one.animal.name }` needs no second check.
+- **Buys**: `if one == null or one.animal == null { ... } else { one.animal.name }` needs no second check.
 - **Falls back**: the `else` stays unproven, and a read of it is refused. A check of what the `else` starts with is a
   repeat, told or removed like any other.
 - **Lives in**: embedded, `ifs.spite` (`open_the_other_branch`, `narrow_by_the_denied_condition`), `statements.spite`
@@ -266,9 +266,9 @@ long chain still reads each left side once, as below. The building itself reads 
   count prove `[]` reads. A denied `and` proves nothing, since either side may be the false one. What the body
   wrote or called doesn't undo it, since the condition ran after; a call later in the condition, and a write or a
   call after the loop, undo it as anywhere.
-- **Buys**: `while not value { value = next_value() }` and then `value.name`, with no check between.
+- **Buys**: `while value == null { value = next_value() }` and then `value.name`, with no check between.
 - **Falls back**: the rest stays unproven, and a read of it is refused. A check of what ended the loop is a repeat, told
-  or removed like any other: "'value' was already narrowed by the end of 'while not value' on line 6; removed this
+  or removed like any other: "'value' was already narrowed by the end of 'while value == null' on line 6; removed this
   check".
 - **Lives in**: embedded, `loops.spite` (`build_while`, which logs the condition's calls once more after the body's),
   `statements.spite` (`go_on_with_the_opposite`, the one an `if` that leaves asks).
@@ -394,7 +394,7 @@ long chain still reads each left side once, as below. The building itself reads 
   or one of another class than the narrowed one (not one to the same path, which the builder already follows, nor one to an object made in the same function and not handed on yet).
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
-  A read that asks whether the value is gone relies on no proof, so `crash not grass.placements` and `fallback not grass.placements` are allowed after such a call (`Crashes.note_a_question_for_absence`).
+  A read that asks whether the value is gone relies on no proof, so `crash grass.placements == null` and `fallback grass.placements == null` are allowed after such a call (`Crashes.note_a_question_for_absence`).
   So is a class test (`holder.figure.class == Circle`): it reads the value as declared and proves it again.
   A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
@@ -1092,7 +1092,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built (D1447).
 - **Rule**: a `var` holding a bare name or path of a `T?`, never assigned again and whose source is not assigned in
   the function, then narrowed (by `fallback`, `crash`, `if`, `while`, `switch`, `not` of it or an `and` side), is
-  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A `var` with its
+  refused: narrow the source itself. `if copy == null { }` tests it whether or not its block leaves. A `var` with its
   type written in a generic class or in a walk's copy (`var read: attribute.class? = given`) is a cast in the other
   copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
@@ -1298,7 +1298,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   (D1765): nothing, `null` for a `T?`, `0` for a number, `false`, `""`, an empty collection, or the object of a class
   with no constructor or a constructor without parameters. It is refused where the answer type has no such value (an
   enum, a class whose constructor takes arguments, a singleton) and in a constructor; an `if` that only returns that
-  value, or a last `if` with no `else` that only checks presence, is refused naming the `fallback`
+  value, or a last `if` with no `else` or one with only that value after it, is refused naming the `fallback`
   ([failure.md](../../documentation/failure.md#fallback-is-a-guard)).
 - **Buys**: a guard written once, whose answer the answer type states.
 - **Falls back**: refused, "'fallback' returns what the answer type builds with no arguments, and a ... has none ...".
@@ -1309,6 +1309,32 @@ The names and places of all skipped tests are written into the text that `Spite.
   conformance/fallback_built_with_arguments, conformance/default_guard, conformance/returning_guard,
   conformance/empty_collection_guard, conformance/terminal_if, conformance/library_terminal_if, conformance/fallback_in_constructor,
   conformance/constructor_guard, conformance/guard_de_morgan, conformance/guard_inside_loop.
+
+### Ifs that can't both be true are one chain
+
+- **Status**: built.
+- **Rule**: `if`s in a row whose conditions can't both be true are written `if`/`else if`, and the last one, when it asks the exact
+  opposite of an earlier one, `else`. Two conditions exclude each other when one path is compared with two different constants,
+  enum values or classes, or one is the exact opposite of the other; in an `and` one side is enough, in an `or` every side must
+  exclude. Decimals are never compared. Nothing a body or a call in it writes may change what a later condition reads, so the
+  run is judged when the whole build is known.
+- **Falls back**: the `if`s stay as they are: when every body leaves the function, when a body holds an `if` with an `else`, when
+  the branches would share a call under a final `else`, or when a write can't be ruled out.
+- **Lives in**: `proofs/guard_asserts/if_runs.spite`, `building/exclusive_conditions.spite`, `fixes/after_building/if_chain`.
+- **Checked by**: conformance/ifs_never_both_true_are_one_chain, conformance/a_chain_asks_nothing_twice,
+  conformance/a_chain_inside_a_choice_stays_apart, conformance/a_body_that_leaves_needs_no_else, tests/ifs_that_stay_apart.
+
+### A text only used as a path is a `Path`
+
+- **Status**: built.
+- **Rule**: a text is a path when what it is given to becomes a `Path`, followed through locals, attributes, parameters and
+  answers, never by its name. A declaration is rewritten only when all it is given is a literal or already a `Path`; elsewhere the
+  text is refused where it becomes one.
+- **Falls back**: a function kept as a value, a member of a `type`, a generic class and the library's own files are left alone.
+- **Lives in**: `proofs/path_texts` (`flow.spite` follows what is handed on), `validators/high_intermediary_representation/path_text`,
+  `fixes/after_building/path_text`.
+- **Checked by**: conformance/a_text_only_used_as_a_path_is_fixed, conformance/a_path_from_outside_is_asked,
+  tests/a_text_that_is_no_path_stays, tests/a_name_handed_on_until_it_is_a_path_stays_a_text.
 
 ### A switch covers every case
 
@@ -5681,7 +5707,7 @@ when something lists it, and is an error that names the function that lists it. 
   object of a known class with `.attributes`, lists every attribute, whatever the walked function leaves out.
 
 A line that only binds a singleton is in no list
-([a walk skips it](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute)).
+([a walk skips it](../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute)).
 
 - **Checked by**: conformance/a_listed_attribute_nobody_reads, conformance/a_listed_attribute_nobody_reads_in_development,
   conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_lists_its_attributes,

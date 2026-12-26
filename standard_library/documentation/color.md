@@ -4,7 +4,7 @@ A colour is how much red, green and blue it has, and how solid it is. Usually yo
 [pseudo literal](../../documentation/values_and_types.md#pseudo-literals).
 
 ```gdscript title=tomato_color/tomato_color.spite entry
-var console = Console()
+uses console = Console()
 
 func TomatoColor() {
     var tomato: Color = "tomato"
@@ -44,7 +44,7 @@ above 1, for a light. It is only cut off when the colour is written as a text.
 | `color.luminance` | how bright it looks, from 0 to 1. Ask it of a linear colour |
 
 ```gdscript title=sky_color/sky_color.spite entry
-var console = Console()
+uses console = Console()
 
 func SkyColor() {
     var sky: Color = "skyblue"
@@ -83,7 +83,7 @@ Screens and web pages count in steps that look even to the eye, not in amounts o
 first and `to_standard_rgb()` at the end.
 
 ```gdscript title=sunset_colors/sunset_colors.spite entry
-var console = Console()
+uses console = Console()
 
 func SunsetColors() {
     var red: Color = "red"

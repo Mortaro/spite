@@ -12,6 +12,7 @@ var statement_place = -1
 
 func Walk(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
+    file.uses.each(read_attribute)
     file.declarations.each(read_declaration)
 }
 
@@ -307,12 +308,48 @@ func names(name: String): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-write-to-an-object-only-this-function-holds-must-be-read
+func names_a_local(function_name: String, name: String): Boolean {
+    var function = function_named(function_name)
+    crash function
+    var parameter_names = function.parameters.map_names()
+    if parameter_names.contains(name) {
+        return true
+    }
+    var index = 0
+    while index < statements.count {
+        var found = statements[index]
+        var statement = found.statement
+        if found.function_name == function_name and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func assigns(name: String): Boolean {
     var index = 0
     while index < statements.count {
         var found = statements[index]
         if is_an_assignment_to(found.statement, name) {
             return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/classes_and_files.md#singletons
+func assigns_a_member(name: String): Boolean {
+    var index = 0
+    while index < statements.count {
+        var found = statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+            var target = statement.target
+            if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and target.name == name {
+                return true
+            }
         }
         index = index + 1
     }

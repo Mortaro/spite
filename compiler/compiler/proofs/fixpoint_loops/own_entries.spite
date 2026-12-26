@@ -94,7 +94,7 @@ func a_once_region_follows(
         if statement.class == HighIntermediaryRepresentation.Statements.Assign {
             entry_names.remove(statement.name)
         }
-        if opens_the_entry_region(statement, entry_names) {
+        if opens_the_entry_region(block, index, entry_names) {
             return true
         }
         fallback not has_a_return(statement)
@@ -110,31 +110,45 @@ func note_an_entry_name(statement: Compiler.Statement, entry: String, entry_name
     entry_names.append(statement.name)
 }
 
-func opens_the_entry_region(statement: Compiler.Statement, entry_names: List<String>): Boolean {
+func opens_the_entry_region(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    place: Integer,
+    entry_names: List<String>,
+): Boolean {
     var language_names = Model.LanguageNames()
-    fallback statement.class == HighIntermediaryRepresentation.Statements.If
-    fallback statement.condition
-    fallback statement.condition.class == HighIntermediaryRepresentation.Values.Negation
-    fallback statement.condition.negated
-    fallback statement.condition.negated.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.condition.negated.function.name == language_names.contains_name and statement.condition.negated.arguments.count == 1
-    fallback statement.condition.negated.receiver
-    fallback statement.condition.negated.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
-    fallback entry_names.contains(statement.condition.negated.receiver.name)
-    var argument = statement.condition.negated.arguments[0]
-    var receiver_text = printer.value_text(statement.condition.negated.receiver)
+    var statement = block.statements[place]
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If and statement.condition
+    fallback statement.condition.class == HighIntermediaryRepresentation.Values.Negation and statement.condition.negated
+    var asked = statement.condition.negated
+    var region = statement.then_branch
+    var from = 0
+    if asked.class == HighIntermediaryRepresentation.Values.Negation and asked.negated {
+        fallback region.statements.last
+        fallback region.statements.last.class == HighIntermediaryRepresentation.Statements.Return
+        asked = asked.negated
+        region = block
+        from = place + 1
+    }
+    fallback asked.class == HighIntermediaryRepresentation.Values.Call
+    fallback asked.function.name == language_names.contains_name and asked.arguments.count == 1
+    fallback asked.receiver
+    fallback asked.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback entry_names.contains(asked.receiver.name)
+    var argument = asked.arguments[0]
+    var receiver_text = printer.value_text(asked.receiver)
     var value_text = printer.value_text(argument)
-    return runs_the_region(statement.then_branch, receiver_text, value_text)
+    return runs_the_region(region, from, receiver_text, value_text)
 }
 
 func runs_the_region(
     block: HighIntermediaryRepresentation.Statements.Block,
+    from: Integer,
     receiver_text: String,
     value_text: String,
 ): Boolean {
     var is_appended = false
     var is_flagged = false
-    var index = 0
+    var index = from
     while index < block.statements.count {
         var statement = block.statements[index]
         if appends(statement, receiver_text, value_text) {

@@ -1,0 +1,238 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var language_names = Model.LanguageNames()
+
+func UsedSingletons(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute
+func value_of(expression: Compiler.Expression): Compiler.Value? {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return entry_at(expression)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return asked_of_the_listing(expression)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return called_on_the_listing(expression)
+    }
+    return null
+}
+
+func listing_class_of(written: Compiler.Expression?): Model.ClassModel? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback written.name == language_names.used_singletons_member
+    var questions = Questions(context, values)
+    var key = questions.constant_class_of(written.target)
+    fallback key.class == String
+    return context.program.class_named(key)
+}
+
+func class_written_in(listing: Compiler.Expression?): String {
+    fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback listing.target
+    var printer = Printers.Spite.ExpressionPrinter(listing.target)
+    return printer.text()
+}
+
+func uses_of(model: Model.ClassModel): List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration> {
+    var uses = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
+    var index = 0
+    while index < model.file.uses.count {
+        var use = model.file.uses[index]
+        if not uses.find_by_name(use.name) {
+            uses.append(use)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if attribute.declaration and attribute.declaration.is_a_use {
+            uses.append(attribute.declaration)
+        }
+        index = index + 1
+    }
+    return uses
+}
+
+func entry_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value? {
+    var model = listing_class_of(index.target)
+    fallback model
+    var uses = uses_of(model)
+    var name = values.key_name_of(index.index)
+    var rule = Validators.HighIntermediaryRepresentation.UsedSingletons.Validator()
+    var shown = class_written_in(index.target)
+    var answer = rule.check_a_name(context, shown, name, uses)
+    context.tell(answer)
+    fallback name.class == String
+    var use = uses.find_by_name(name)
+    if not use {
+        return values.unbuilt()
+    }
+    return instance_of(use, model)
+}
+
+# ../../../../documentation/classes_and_files.md#singletons
+func instance_of(
+    use: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    model: Model.ClassModel,
+): Compiler.Value {
+    var call = use.value
+    if call.class != AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return values.unbuilt()
+    }
+    var made_type = type_of_a_use(call, model)
+    var path = values.written_class_path_of(call.callee)
+    var calls = Calls(context, values)
+    return calls.constructed_as(call, made_type, path, null)
+}
+
+func type_of_a_use(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, model: Model.ClassModel): Model.Type {
+    var path = values.written_class_path_of(call.callee)
+    return context.resolver.types.class_type_in(path, call.generic_arguments, model, context.line)
+}
+
+func asked_of_the_listing(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
+    var alone = listing_class_of(member)
+    if alone {
+        return refused(member)
+    }
+    var model = listing_class_of(member.target)
+    fallback model
+    var uses = uses_of(model)
+    if member.name == library_members.written(library_members.list_count) {
+        var count = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', uses.count)
+        return values.value_of(count, null)
+    }
+    if member.name == library_members.written(library_members.list_is_empty) {
+        return truth(uses.is_empty)
+    }
+    return refused(member.target)
+}
+
+func truth(holds: Boolean): Compiler.Value {
+    var literal = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
+    if holds {
+        literal = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
+    }
+    return values.value_of(literal, null)
+}
+
+func refused(listing: Compiler.Expression?): Compiler.Value {
+    var rule = Validators.HighIntermediaryRepresentation.UsedSingletons.Validator()
+    var shown = class_written_in(listing)
+    var answer = rule.check_a_listing_alone(context, shown)
+    context.tell(answer)
+    return values.unbuilt()
+}
+
+func called_on_the_listing(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var model = listing_class_of(callee.target)
+    fallback model
+    if callee.name == library_members.list_each and call.arguments.count == 1 {
+        return walked(call, callee, model)
+    }
+    if callee.name == "keys" and call.arguments.is_empty {
+        return names_of(model)
+    }
+    if callee.name == "contains" and call.arguments.count == 1 {
+        var name = values.key_name_of(call.arguments[0])
+        if name.class == String {
+            var uses = uses_of(model)
+            var use = uses.find_by_name(name)
+            var is_used = use.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+            return truth(is_used)
+        }
+    }
+    return refused(callee.target)
+}
+
+func names_of(model: Model.ClassModel): Compiler.Value {
+    var entries = List<Compiler.Expression>()
+    var uses = uses_of(model)
+    var index = 0
+    while index < uses.count {
+        var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(uses[index].name, null)
+        var name = AbstractSyntaxTree.Shapes.Expressions.TextLiteral([piece])
+        entries.append(name)
+        index = index + 1
+    }
+    var listed = AbstractSyntaxTree.Shapes.Expressions.ListLiteral(entries)
+    var text = context.text()
+    var names_type = context.resolver.monomorphiser.list_type_of(text)
+    return values.value_of(listed, names_type)
+}
+
+# ../../../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute
+func walked(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    model: Model.ClassModel,
+): Compiler.Value {
+    var literals = Literals(context, values)
+    var walked_lists = WalkedLists(context, values)
+    var fitting = Fitting(context, values)
+    var walker = walked_lists.walker_written_as(call.arguments[0])
+    if not walker or walker.parameters.count != 1 or walker.template_index >= 0 {
+        return refused(callee.target)
+    }
+    var receiver = literals.this_value()
+    if walked_lists.walker_receiver {
+        receiver = walked_lists.walker_receiver
+    }
+    var wanted = walker.parameters[0].parameter_type
+    var uses = uses_of(model)
+    var taken = 0
+    var index = 0
+    while index < uses.count {
+        var use = uses[index]
+        var made = use.value
+        if made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+            var held = type_of_a_use(made, model)
+            if fitting.fits_the_needed_type(held, wanted) {
+                var instance = instance_of(use, model)
+                call_the_walker(walker, receiver, instance)
+                taken = taken + 1
+            }
+        }
+        index = index + 1
+    }
+    var rule = Validators.HighIntermediaryRepresentation.UsedSingletons.Validator()
+    var shown = class_written_in(callee.target)
+    var answer = rule.check_a_walk(context, walker, shown, taken, uses)
+    context.tell(answer)
+    var nothing = Model.Type('nothing', "")
+    return HighIntermediaryRepresentation.Values.NullConstant(nothing)
+}
+
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func call_the_walker(walker: Model.FunctionModel, receiver: Compiler.Value, instance: Compiler.Value) {
+    crash walker.parameters.count > 0
+    var typed = TypedCopies(context, values)
+    var called = walker
+    var arguments = List<Compiler.Value>()
+    var retyped = typed.retyped_names(walker)
+    if retyped.is_empty {
+        var fitting = Fitting(context, values)
+        var fitted = fitting.fitted(instance, walker.parameters[0].parameter_type)
+        arguments.append(fitted)
+    } else {
+        arguments.append(instance)
+        called = typed.copy_for(walker, arguments)
+    }
+    context.need(called)
+    var walk_call = HighIntermediaryRepresentation.Values.Call(called, receiver, arguments, "", "")
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(walk_call, context.line)
+    context.pending.append(evaluated)
+}

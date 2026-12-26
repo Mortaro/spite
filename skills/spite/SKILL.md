@@ -217,7 +217,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - The standard library's own system calls are public singletons per library in each system's folder:
   `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Windows.Secur32`,
   `Windows.Crypt32`, `Windows.Ncrypt`, `Linux.Kernel`, `Linux.Ssl`, `Linux.Crypto`
-  (`var kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.
+  (`uses kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.
 - Wrap it in a class of its own, and let nothing else touch the `DynamicLibrary`. Only Spite shapes come out: full
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
@@ -232,7 +232,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A file is a class named after the file; a program is a folder whose entry file is named after the folder. A file
   holds declarations only, in a fixed order, and at most 1200 statements (its file content budget: split a concern
   into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
-  one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
+  one blank line between them: the singletons it uses (`uses console = Console()`), public, then private (`_name`);
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
   so a public default may read a private attribute declared below it. A making works out its arguments, then the
   defaults run, then the constructor's body, which sees them.
@@ -247,9 +247,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   var serve = false
 
   # repo/game/game.spite              the folder spite/ is beside game/, never inside it
-  var console = Console()
-  var environment = Environment()
-  var build = Build()
+  uses console = Console()
+  uses environment = Environment()
+  uses build = Build()
 
   func Game() {
       load "../spite"
@@ -306,7 +306,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   a list of numbers with `var total: Integer = prices.sum()`.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. A union asks
   the member it holds (`0` in an `Integer | String` is false). Presence
-  alone is `x.class == T` (`if count.class == Integer` holds for `0`); see reference.md.
+  alone is `x != null` (`if count != null` holds for `0`), its opposite `x == null`. For a value that can't be false (a class with no
+  `Boolean` cast, an enum) it is `if monster` and `if monster == null`, never `not monster`: `not` asks about true and false; see reference.md.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
   `while running` and set `running = false` where it ends. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too.
@@ -384,18 +385,23 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
   declared) it is a compile error, never a silent `0`, `""`, first enum value or default object.
   `if x`, `fallback x` and `crash x` on a `T?` ask its truth, so a `0`, `false`, `""` or empty list that is there is
-  turned away too; to ask only whether it is there, `x.class == T` (`fallback next.class == Integer`); an object is never false, so it is
+  turned away too; to ask only whether it is there, `x != null` (`fallback next != null`); an object is never false, so it is
   written bare.
   `fallback condition` ends the function with what its answer type builds with no arguments (`null` for a `T?`,
   `0`, `false`, `""`, an empty list, or a fresh object of a class made with no arguments; an enum or a class whose
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
-  caller must tell that from a real answer. `crash condition` halts on
+  caller must tell that from a real answer. On an `Integer?`, a `String?` or a list, `fallback next` also leaves at `0` or
+  empty; `fallback next != null` leaves only when nothing is there. `crash condition` halts on
   the moron's mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
   function on the stack, named as you wrote it (an attribute's getter or setter at the attribute's line, a tag, brace
   or attribute default as its constructor at its own line, a compiler-written `Json(from:)` at its class's file and
   line 1); what the compiler needs only for itself is left out.
-  An `if` with no `else` that only returns what a `fallback` would is rewritten into that `fallback` (`fixed:`), its
-  condition turned around: `<` becomes `>=` only between whole numbers (`fallback count >= 0 and count <= limit`), and a
+  An `if` with no `else` that only returns what a `fallback` would is rewritten into that `fallback` (`fixed:`), and so
+  is the last `if` of a function that answers nothing, or one with only the empty answer after it, whose code moves
+  left below it (`fallback monster`, then `monster.attack()`; never in a constructor, and several such `if`s in a row stay). `if`s in a
+  row that can't both be true are one `if`/`else if` chain, unless the first body ends in `return` or `crash false`: then
+  what follows stands on lines of its own, with no `else`. The condition is
+  turned around: `<` becomes `>=` only between whole numbers (`fallback count >= 0 and count <= limit`), and a
   comparison of decimals stays under `not` (`fallback not (scaled > limit)`), since NaN fails every comparison.
 - `crash flag` and `fallback flag` on a `Boolean?` pass only when it is there and `true`: `crash flags[index]` on a
   `List<Boolean?>` halts on `false` too. To test that it is there alone, write `crash flag == true or flag == false`.
@@ -407,8 +413,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
-  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if not one or not one.animal { }
-  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). What follows a `while` starts with it too: after `while not value { value = next_value() }`, `value.name` needs no check. A path or `path.class == T` proves every
+  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if one == null or one.animal == null { }
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). What follows a `while` starts with it too: after `while value == null { value = next_value() }`, `value.name` needs no check. A path or `path.class == T` proves every
   link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
   none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
@@ -522,7 +528,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
   `copy()` binds the copy's value to the copy. Freeing takes no stack per level: a structure a million levels deep
   frees wherever its depth is (first child, `left`, last link), so build it the way that reads best.
-- Singletons are bound once beside the attributes (`var console = Console()`), never called inline and never passed: a
+- Singletons are bound once above the attributes (`uses console = Console()`), never called inline and never passed: a
   parameter typed by a singleton class is removed by the compiler, or refused when it can't tell what to write. A `type`
   or `$name` parameter takes a singleton like any other class.
 - `console.print` and `console.error` end a line; `console.write('output', "", text)` writes without one (`'error'` for the
@@ -533,7 +539,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   something calls `act`); every other attribute has a real default, never `var pet: Pet = null` (`null` only goes where a `T?` is
   wanted).
 - Files the program carries in its executable are preloaded, never read beside it at run time: `preload "assets"`
-  (written like `load`, a folder or one file) and `var assets = Volume("assets")` beside the attributes, named by the
+  (written like `load`, a folder or one file) and `uses assets = Volume("assets")` beside the attributes, named by the
   last folder as spelled on disk; `assets.file("levels/first.txt")` is a read-only `File` whose path is
   `assets://levels/first.txt`. A `preload` no `Volume` reads, or a `Volume` nothing preloads, is an error.
 - Write the literal, not its type: `var grow = 0.0`, `var count = 0`, `var scale = 1.0` (a `Float`/`Integer` written

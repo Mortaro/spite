@@ -1,16 +1,20 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-class-the-program-never-made-is-made
 func ReplLinesReadingAKeptVariableCompileNothing() {
-    var outside = "{build.program}/kept_lines"
-    var child = "{outside}/lines"
+    var outside: Path? = "{build.program}/kept_lines"
+    crash outside
+    var child = outside.joined("lines")
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("lines.txt", "{child}/lines.spite")
-    remove_a_file("{child}/.spite/build/lines.compile_server.log")
-    write_a_text("{outside}/typed.txt", "var x = 5\nx + 1\nx + 2\nx * x\nfull_answers()\n")
+    var lines_path = child.joined("lines.spite")
+    copy_a_text("lines.txt", lines_path)
+    var other_lines_path = child.joined(".spite/build/lines.compile_server.log")
+    remove_a_file(other_lines_path)
+    var typed_path = outside.joined("typed.txt")
+    write_a_text(typed_path, "var x = 5\nx + 1\nx + 2\nx * x\nfull_answers()\n")
     var here = program.working_directory()
     crash here
     var compiler = program.environment("SPITE_COMPILER")
@@ -22,13 +26,12 @@ func ReplLinesReadingAKeptVariableCompileNothing() {
     }
     var no_arguments = List<String>()
     var running = Process("{compiler} --repl --standard-library-path={library} <{typed}", no_arguments)
-    var child_path: Path? = child
-    crash child_path
-    running.working_directory = child_path
+    running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
-    stop_the_compile_server("{child}/.spite/build")
+    crash code != null
+    var build_path = child.joined(".spite/build")
+    stop_the_compile_server(build_path)
     var printed = running.read_output_as_string()
     crash printed
     var prompts_apart = printed.replace("spite> ", "\n")
@@ -36,9 +39,8 @@ func ReplLinesReadingAKeptVariableCompileNothing() {
     lines.each(print_a_line)
 }
 
-func stop_the_compile_server(folder: String) {
-    var port_path: Path? = "{folder}/lines.compile_server"
-    crash port_path
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("lines.compile_server")
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
@@ -51,9 +53,8 @@ func stop_the_compile_server(folder: String) {
     var port: Integer? = port_text
     fallback port
     var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
-    }
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
 }
 
 func print_a_line(line: String) {
@@ -62,22 +63,18 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
@@ -89,10 +86,8 @@ func write_a_text(path: String, text: String) {
     crash file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }

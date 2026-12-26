@@ -32,7 +32,7 @@ type Drawn {
     text: String
 }
 
-var console = Console()
+uses console = Console()
 
 var order = Order()
 
@@ -158,6 +158,9 @@ and puts the call into their setters:
 | [what a function returns](#a-call-reads-what-its-function-reads) | what the function reads is written |
 | [a lookup in the tree](#a-lookup-read-by-a-live-piece-runs-again) | the tree changes there |
 
+It doesn't matter where the value comes from: a brace that reads `made.name` runs again the same way when `var made = made_team()` got its value from
+a function.
+
 An `if`, `while` or `switch` with tags in it is followed in the same way, [as a whole](#a-live-block-among-the-children). A brace, or a block with tags, that
 runs again is called a live piece.
 
@@ -277,7 +280,7 @@ func Camera() {
 }
 ```
 ```gdscript title=passed_where_placed/bloom.spite
-var console = Console()
+uses console = Console()
 
 var intensity = 0
 
@@ -330,7 +333,7 @@ What you append to the list is placed, what you remove leaves the tree, and the 
 short one:
 
 ```gdscript title=a_followed_list/a_followed_list.spite entry
-var console = Console()
+uses console = Console()
 
 func AFollowedList() {
     var shelf = Shelf()

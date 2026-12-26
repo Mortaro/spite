@@ -37,7 +37,7 @@ With `spite --test`, what such a program ran itself doesn't run a second time, a
 Runs a function once and measures how long it took.
 
 ```gdscript title=time_benchmark/time_benchmark.spite entry
-var console = Console()
+uses console = Console()
 
 func TimeBenchmark() {
     var benchmark = Benchmark(sum_to_a_million)

@@ -1,0 +1,164 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var fixing = Fixes.AfterBuilding.EveryFix()
+
+func NullTests(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func answer_of(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+): Compiler.Value? {
+    var known = answer_for_a_null_local(binary, tested)
+    if known {
+        return known
+    }
+    var there = presence_of(binary, tested)
+    if not there {
+        judge_a_value_never_null(binary, tested)
+        return null
+    }
+    if binary.operator == 'equal_equal' {
+        return HighIntermediaryRepresentation.Values.Negation(there)
+    }
+    return there
+}
+
+func presence_of(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+): Compiler.Value? {
+    if tested.value_type.is_nullable {
+        return HighIntermediaryRepresentation.Values.PresenceTest(tested)
+    }
+    fallback binary.compares_with_null and tested.class == HighIntermediaryRepresentation.Values.Conversion
+    fallback tested.kind == 'proven' and tested.converted.value_type.is_nullable
+    return HighIntermediaryRepresentation.Values.PresenceTest(tested.converted)
+}
+
+# ../../../../documentation/reflection.md#a-name-looked-up-in-each-copy-of-a-walk
+func decided_by(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value? {
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.asked_of(binary)
+    fallback asked
+    var lookups = Folded.WalkedLookups(context, values)
+    var there = lookups.decided_presence(asked)
+    if not there {
+        var picked_arguments = PickedArguments(context, values)
+        there = picked_arguments.decided_presence(asked)
+    }
+    fallback there.class == HighIntermediaryRepresentation.Values.WholeNumber
+    var is_there = there.number != 0
+    return values.boolean_constant(is_there == (binary.operator == 'not_equal'))
+}
+
+# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func answer_for_a_null_local(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+): Compiler.Value? {
+    fallback binary.compares_with_null and tested.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback context.null_locals.contains(tested.name)
+    var form = PresenceForm(context)
+    fallback form.is_true_when_present(tested.value_type)
+    return values.boolean_constant(binary.operator == 'equal_equal')
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func value_asked_for_null(asked: Compiler.Expression?): Compiler.Value {
+    var read = values.value_of(asked, null)
+    if read.value_type.kind == 'handle' and read.value_type.is_nullable {
+        return read
+    }
+    return values.result_of_handle(read)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func note_a_not(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
+    var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
+    var answer = rule.check_a_not(context, unary)
+    fallback answer.is_fixable
+    crash unary.operand
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+    var written_anew = null_tests.of(unary.operand, 'equal_equal', nothing)
+    fixing.fixed_a_presence_test(context, unary, written_anew, answer)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func note_the_form(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+) {
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.target
+    fallback not binary.is_a_maybe_comparison and not answer_for_a_null_local(binary, tested)
+    var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
+    var answer = rule.check(context, binary, tested, member)
+    fallback answer.is_fixable
+    var is_present = rule.asks_for_presence(binary, member)
+    var is_a_condition = context.asked_condition === binary
+    var form = PresenceForm(context)
+    var written_anew = form.of(left.target, tested.value_type, is_present, is_a_condition)
+    fixing.fixed_a_presence_test(context, binary, written_anew, answer)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func note_a_flag_asked_twice(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, left: Compiler.Value) {
+    var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
+    var answer = rule.check_a_flag(context, binary, left)
+    fallback answer.is_fixable
+    var asked = rule.flag_asked_twice(binary)
+    crash asked
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+    var operator: AbstractSyntaxTree.Tokens.Token.Kind = 'equal_equal'
+    if binary.operator == 'or' {
+        operator = 'not_equal'
+    }
+    var written_anew = null_tests.of(asked, operator, nothing)
+    fixing.fixed_a_presence_test(context, binary, written_anew, answer)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func judge_a_value_never_null(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, tested: Compiler.Value) {
+    fallback binary.compares_with_null
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.target
+    var sites = FixableSite()
+    fallback sites.is_written_once(context) and not context.is_in_made_code
+    fallback not is_narrowed(left.target, tested)
+    var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
+    var answer = rule.check_a_value_never_null(context, left.target, tested.value_type)
+    context.tell(answer)
+}
+
+func is_narrowed(asked: Compiler.Expression, tested: Compiler.Value): Boolean {
+    if tested.class == HighIntermediaryRepresentation.Values.Conversion and tested.kind == 'proven' {
+        return true
+    }
+    var printer = Printers.Spite.ExpressionPrinter(asked)
+    var path = printer.text()
+    if asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        path = "this.{asked.name}"
+        var internal_name = context.scope.internal_name_of(asked.name)
+        if internal_name.class == String {
+            path = internal_name
+            if context.proven_locals.contains(internal_name) {
+                return true
+            }
+        }
+    }
+    if context.scope.narrowed_type_of(path) {
+        return true
+    }
+    return false
+}

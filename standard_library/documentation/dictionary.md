@@ -4,7 +4,7 @@ A dictionary finds a value by its key, and does so quickly however much is in it
 `Dictionary<String, Integer>` finds a number by a text.
 
 ```gdscript title=fruit_stock/fruit_stock.spite entry
-var console = Console()
+uses console = Console()
 
 func FruitStock() {
     var stock = {"apples": 3, "pears": 5}
@@ -70,7 +70,7 @@ If the values are objects, you can also ask by an attribute, as in [a list](list
 To see each key with its value, go through the keys:
 
 ```gdscript title=key_by_key/key_by_key.spite entry
-var console = Console()
+uses console = Console()
 
 var stock = {"apples": 3, "pears": 5}
 
@@ -88,7 +88,7 @@ pears 5
 ```
 
 ```gdscript title=low_stock/low_stock.spite entry
-var console = Console()
+uses console = Console()
 
 func LowStock() {
     var stock = {"apples": 3, "pears": 5, "plums": 1}
@@ -134,7 +134,7 @@ A key is cast to the right type like any argument: with `String` keys, `scores[7
 [observer.md](observer.md) has the rest.
 
 ```gdscript title=heard_scores/heard_scores.spite entry
-var console = Console()
+uses console = Console()
 
 func HeardScores() {
     var scores = {"Ada": 7}
@@ -166,7 +166,7 @@ What a dictionary tells the functions that subscribed to it. `change.kind`, a `D
 | `'cleared'` | `null` | `null` | `clear` |
 
 ```gdscript title=told_stock/told_stock.spite entry
-var console = Console()
+uses console = Console()
 
 func ToldStock() {
     var stock = Dictionary<String, Integer>()

@@ -4,8 +4,8 @@ These make bytes smaller and bring them back. All three do the same and only wra
 read or write a format that says otherwise.
 
 ```gdscript title=pack_a_text/pack_a_text.spite entry
-var console = Console()
-var gzip = Gzip()
+uses console = Console()
+uses gzip = Gzip()
 
 func PackAText() {
     var text = "la la la la la la la la la la la la la la la la la la"
@@ -39,9 +39,9 @@ smaller true same true
 from strangers before you open them: each byte can become about a thousand. The room grows with what is really unpacked, never by a size the bytes claim.
 
 ```gdscript title=three_wrappings/three_wrappings.spite entry
-var console = Console()
-var gzip = Gzip()
-var zlib = Zlib()
+uses console = Console()
+uses gzip = Gzip()
+uses zlib = Zlib()
 
 var deflate = Deflate()
 

@@ -39,7 +39,7 @@ A whole number written in the code is an `Integer`, a decimal a `Float`. One tha
 argument (which becomes the parameter's type) and a `return`:
 
 ```gdscript title=casting_fixed/casting_fixed.spite entry
-var console = Console()
+uses console = Console()
 
 func CastingFixed() {
     var progress = 0
@@ -59,7 +59,7 @@ sides: two types that read alike are named by their whole paths, and when only t
 apart, the error says that is a fault of the compiler.
 
 ```gdscript title=wider_comparison/wider_comparison.spite entry
-var console = Console()
+uses console = Console()
 
 var _past_a_byte = 262
 
@@ -95,7 +95,7 @@ So does dividing a whole number by zero. Use a wider type to have more room, `Lo
 around, as in a hash, say so:
 
 ```gdscript title=numeric_overflow/numeric_overflow.spite entry
-var console = Console()
+uses console = Console()
 
 var _value_that_fits_a_byte = 200
 var _large_hash: UnsignedInteger = 4000000000
@@ -115,7 +115,7 @@ wraps to 3410065408
 ```
 
 ```gdscript title=wrapping_by_name/wrapping_by_name.spite entry
-var console = Console()
+uses console = Console()
 
 var _hash_offset_basis: UnsignedLong = 1469598103934665603
 var _hash_prime: UnsignedLong = 1099511628211
@@ -158,7 +158,7 @@ A decimal's last bits aren't a promise. A loop over decimals may add them up in 
 Where the compiler can't see that a number fits, put it into a `T?`. It is `null` when it doesn't fit:
 
 ```gdscript title=narrowing_a_cast/narrowing_a_cast.spite entry
-var console = Console()
+uses console = Console()
 
 var _reading = 3.75
 var _count = 300
@@ -208,7 +208,7 @@ Each is a function of the class it gives, `func Tiny(from: Integer): Tiny?` for 
 `count * total` is worked out in the type of `count`. If `total` has more bits, write it first:
 
 ```gdscript title=wider_first/wider_first.spite entry error
-var console = Console()
+uses console = Console()
 
 func WiderFirst() {
     var width = 65536
@@ -225,7 +225,7 @@ For `-`, `/` and `%` the order matters, so put the left side into a wider variab
 used with, as long as it fits:
 
 ```gdscript title=constant_overflow/constant_overflow.spite entry error
-var console = Console()
+uses console = Console()
 
 func ConstantOverflow() {
     var pixels: Long = (65536 - 120) * 65536
@@ -252,7 +252,7 @@ func doubled(): Integer {
 }
 ```
 ```gdscript title=number_methods/number_methods.spite entry
-var console = Console()
+uses console = Console()
 
 func NumberMethods() {
     load "../spite"
@@ -279,7 +279,7 @@ So you can't add an attribute to a number class. Keep the value in a singleton a
 ### Bitwise functions
 
 ```gdscript title=bitwise_basics/bitwise_basics.spite entry
-var console = Console()
+uses console = Console()
 
 var _upper_four_bits_set: Byte = 240
 
@@ -308,7 +308,7 @@ other symbols of C.
 ### Maths functions
 
 ```gdscript title=maths_basics/maths_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func MathsBasics() {
     var side: Double = 2.0
@@ -407,7 +407,7 @@ func kind(): String {
 }
 ```
 ```gdscript title=number_type_doc/number_type_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func NumberTypeDoc() {
     var scores: List<Integer> = [4, 9, 2]
@@ -456,7 +456,7 @@ A line that writes the type, `var count: Integer = 2.5`, keeps the part before t
 ## `String`
 
 ```gdscript title=string_basics/string_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func StringBasics() {
     var subject = "Spite"
@@ -500,7 +500,7 @@ A text never changes. Every function that seems to change one gives a new one. `
 Put values into a text with `{ }`. Two variables can also be joined with `+`:
 
 ```gdscript title=direct_text/direct_text.spite entry
-var console = Console()
+uses console = Console()
 
 var label = ""
 
@@ -521,7 +521,7 @@ One character of a text is a `Rune`. `text[index]` gives the one that starts at 
 Adding to a text in a loop is fast. The compiler adds in place when nobody else holds the text:
 
 ```gdscript title=text_building/text_building.spite entry
-var console = Console()
+uses console = Console()
 
 func TextBuilding() {
     var line = "count:"
@@ -561,7 +561,7 @@ If the value may be `null`, the braces stay, and `null` is shown as a text. They
 inside another:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func LoneHoleError() {
     var words = List<String>()
@@ -596,7 +596,7 @@ func String(from: TextCasts.Crate): String {
 var count = 0
 ```
 ```gdscript title=text_casts/text_casts.spite entry
-var console = Console()
+uses console = Console()
 
 func TextCasts() {
     load "../spite"
@@ -622,7 +622,7 @@ the items one by one.
 #### A hole on a nullable value shows null
 
 ```gdscript title=nullable_holes/nullable_holes.spite entry
-var console = Console()
+uses console = Console()
 
 func NullableHoles() {
     var name: String? = null
@@ -652,7 +652,7 @@ We call these two **pseudo literals**. The text works wherever the class is want
 after `return` and as an item of a list.
 
 ```gdscript title=pseudo_literals/pseudo_literals.spite entry
-var console = Console()
+uses console = Console()
 
 var background: Color = "#ffffff"
 var saves: Path = "saves"
@@ -688,7 +688,7 @@ teal is #008080
 isn't a colour is an error:
 
 ```gdscript title=pseudo_literal_error/pseudo_literal_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func PseudoLiteralError() {
     var tomato: Color = "tomatoe"
@@ -714,7 +714,7 @@ found out. [failure.md](failure.md) is about this.
 A missing number never counts as 0 by accident. Say so in a line of its own if you want that:
 
 ```gdscript title=zeroed_on_its_own_line/zeroed_on_its_own_line.spite entry
-var console = Console()
+uses console = Console()
 
 func ZeroedOnItsOwnLine() {
     var bytes = Buffer()
@@ -731,15 +731,15 @@ func ZeroedOnItsOwnLine() {
 
 ### `null` is the one `Null`
 
-`null` has a class, `Null`, and a `T?` is a `T` or that `Null`. That is why a `switch` over a `T?` has a case `Null:`. You don't compare with
-`null`: write `not value`, or [`value.class == Null`](control_flow.md#presence-is-asked-with-the-class).
+`null` has a class, `Null`, and a `T?` is a `T` or that `Null`. That is why a `switch` over a `T?` has a case `Null:`. Whether
+a value is there you ask with `value != null`, or with [`value == null`](control_flow.md#presence-is-asked-with-null).
 
 ### A function every member has is called on the union
 
 `Null` has a text, so a `T?` can be shown without a check, and what isn't there shows as `null`:
 
 ```gdscript title=nullable_rune_text/nullable_rune_text.spite entry
-var console = Console()
+uses console = Console()
 
 func NullableRuneText() {
     var text = "spite"
@@ -788,7 +788,7 @@ func is_knight(): Boolean {
 }
 ```
 ```gdscript title=enum_basics/enum_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func EnumBasics() {
     var hero = Player('mage')
@@ -815,7 +815,7 @@ enum Course {
     'dessert'
 }
 
-var console = Console()
+uses console = Console()
 
 func EnumFromText() {
     var names = ["dessert", "brunch"]
@@ -848,7 +848,7 @@ enum Course {
     'dessert'
 }
 
-var console = Console()
+uses console = Console()
 
 var served: Course = 'soup'
 
@@ -881,7 +881,7 @@ enum Role {
     'guest' = 7
 }
 
-var console = Console()
+uses console = Console()
 
 func NumberedRoles() {
     var role: Role = 'user'
@@ -902,7 +902,7 @@ enum Role {
     'guest' = 8
 }
 
-var console = Console()
+uses console = Console()
 
 func RoleNumberedInPart() {
     var role: Role = 'guest'
@@ -920,7 +920,7 @@ enum Role {
     'guest' = 8
 }
 
-var console = Console()
+uses console = Console()
 
 func RoleNumberTwice() {
     var role: Role = 'guest'
@@ -965,7 +965,7 @@ union Enemy {
     Monster
 }
 
-var console = Console()
+uses console = Console()
 
 func UnionBasics() {
     var enemy: Enemy = Monster(6)
@@ -1029,7 +1029,7 @@ union Animal {
     Dog
 }
 
-var console = Console()
+uses console = Console()
 
 func MoodsByName() {
     var tom = Cat()
@@ -1079,7 +1079,7 @@ union Animal {
     Dog
 }
 
-var console = Console()
+uses console = Console()
 
 func AgesByClass() {
     var animals = List<Animal>()
@@ -1114,7 +1114,7 @@ union Field {
     Boolean
 }
 
-var console = Console()
+uses console = Console()
 
 func UnionValues() {
     var fields = List<Field>()
@@ -1144,7 +1144,7 @@ a flag false
 NORTH
 ```
 
-It lists classes. A `type` or another union can't be a member. A generic class filled with its types is a class like any other:
+It lists classes, and any class can be one: every number, an enum, a `List` or a `Path` as well. A `type` or another union can't be a member. A generic class filled with its types is a class like any other:
 
 ```gdscript title=union_copies/crate.spite
 generic $filling
@@ -1164,7 +1164,7 @@ union Cargo {
     List<Integer>
 }
 
-var console = Console()
+uses console = Console()
 
 func UnionCopies() {
     var held = List<Cargo>()
@@ -1210,7 +1210,7 @@ union Held {
     Dictionary<String, $left>
 }
 
-var console = Console()
+uses console = Console()
 
 var shelf = List<Held>()
 
@@ -1261,7 +1261,7 @@ union Content {
     List<Integer>
 }
 
-var console = Console()
+uses console = Console()
 
 func UnionLiterals() {
     show([1, 2])
@@ -1316,7 +1316,7 @@ type Loadout {
     power: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func DuckTyping() {
     var hero = Player(8)
@@ -1357,7 +1357,7 @@ type Renderable {
     render: Function<Integer, String>
 }
 
-var console = Console()
+uses console = Console()
 
 func ShapeFunctionsDoc() {
     var badge = Badge("new")
@@ -1401,7 +1401,7 @@ type Work {
     finish: Function<Nothing>
 }
 
-var console = Console()
+uses console = Console()
 
 func ShapeValuesDoc() {
     var jobs = List<Work>()
@@ -1434,7 +1434,7 @@ var x = 0
 var y = 0
 ```
 ```gdscript title=object_literal_takes_the_class/object_literal_takes_the_class.spite entry
-var console = Console()
+uses console = Console()
 
 func ObjectLiteralTakesTheClass() {
     var point: Point = {x: 1, y: 2}

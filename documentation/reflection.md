@@ -16,7 +16,7 @@ func alive(): Boolean {
 }
 ```
 ```gdscript title=every_class_an_object/every_class_an_object.spite entry
-var console = Console()
+uses console = Console()
 
 func EveryClassAnObject() {
     var kind: Class = Monster
@@ -98,7 +98,7 @@ func hurt(amount: Integer) {
 }
 ```
 ```gdscript title=class_and_instance/class_and_instance.spite entry
-var console = Console()
+uses console = Console()
 
 func ClassAndInstance() {
     Monster.attributes.each(describe)
@@ -157,7 +157,7 @@ form:
 var health = 10
 ```
 ```gdscript title=declaration_value/declaration_value.spite entry error
-var console = Console()
+uses console = Console()
 
 func DeclarationValue() {
     Monster.attributes.each(peek)
@@ -190,7 +190,7 @@ is `attribute.name`:
 var health = 10
 ```
 ```gdscript title=walked_member_text/walked_member_text.spite entry error
-var console = Console()
+uses console = Console()
 
 func WalkedMemberText() {
     Monster.attributes.each(shout)
@@ -244,7 +244,7 @@ var amount = 3
 var note = "fine"
 ```
 ```gdscript title=indexed_by_the_walk/indexed_by_the_walk.spite entry
-var console = Console()
+uses console = Console()
 
 func IndexedByTheWalk() {
     var order = Order()
@@ -294,7 +294,7 @@ var name = "troll"
 var health = 10
 ```
 ```gdscript title=indexed_by_a_declaration/indexed_by_a_declaration.spite entry
-var console = Console()
+uses console = Console()
 
 func IndexedByADeclaration() {
     var troll = Monster()
@@ -334,7 +334,7 @@ var size = 1
 var health = 10
 ```
 ```gdscript title=kept_attribute/kept_attribute.spite entry
-var console = Console()
+uses console = Console()
 
 func KeptAttribute() {
     var troll = Monster()
@@ -370,7 +370,7 @@ var to = 2
 var text = ""
 ```
 ```gdscript title=named_attribute/named_attribute.spite entry
-var console = Console()
+uses console = Console()
 
 func NamedAttribute() {
     var to = Whisper.attributes["to"]
@@ -460,7 +460,7 @@ func take(amount: Integer) {
 }
 ```
 ```gdscript title=filled_by_branches/filled_by_branches.spite entry
-var console = Console()
+uses console = Console()
 
 func FilledByBranches() {
     give(5)
@@ -504,7 +504,7 @@ func set_label(value: String) {
 }
 ```
 ```gdscript title=copy_through_setters/copy_through_setters.spite entry
-var console = Console()
+uses console = Console()
 
 func CopyThroughSetters() {
     var kept = Watched()
@@ -570,7 +570,7 @@ func follow(leader: Monster) {
 }
 ```
 ```gdscript title=filled_in_a_walk/filled_in_a_walk.spite entry
-var console = Console()
+uses console = Console()
 var troll = Monster()
 
 func FilledInAWalk() {
@@ -612,7 +612,7 @@ func set_brightness(level: Integer) {
 }
 ```
 ```gdscript title=filled_through_setters/filled_through_setters.spite entry
-var console = Console()
+uses console = Console()
 var lamp = Lamp()
 
 func FilledThroughSetters() {
@@ -706,7 +706,7 @@ type Component {
     class: Class
 }
 
-var console = Console()
+uses console = Console()
 
 var components = List<Component>()
 
@@ -753,7 +753,7 @@ func weight(): Integer {
 }
 ```
 ```gdscript title=outer_class_walk/outer_class_walk.spite entry
-var console = Console()
+uses console = Console()
 
 func OuterClassWalk() {
     var hammer = Shop.Tools.Hammer()
@@ -787,7 +787,7 @@ var weight = 7
 var kind: Class = Rock
 ```
 ```gdscript title=class_held/class_held.spite entry
-var console = Console()
+uses console = Console()
 
 func ClassHeld() {
     var shelf = Shelf()
@@ -888,10 +888,10 @@ The same holds for functions: the ones the compiler writes for its tags, copies 
 writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `Observer` nor the
 functions that go with it, nor a setter the compiler wrote to tell them.
 
-### A line that only binds a singleton is not an attribute
+### A singleton a class uses is not an attribute
 
-`var console = Console()` at the top of a file gives a name to an object the whole program shares. The object isn't part of
-the class, so reflection leaves the line out:
+`uses console = Console()` at the top of a file gives a name to an object the whole program shares. The object isn't part of
+the class, so reflection leaves the line out of its attributes and lists it in `used_singletons`:
 
 ```gdscript title=a_singleton_line/ledger.spite
 singleton
@@ -903,14 +903,14 @@ func note() {
 }
 ```
 ```gdscript title=a_singleton_line/reader.spite
-var ledger = Ledger()
+uses ledger = Ledger()
 
 func get_has_seen_some(): Boolean {
     return ledger.lines > 0
 }
 ```
 ```gdscript title=a_singleton_line/writer.spite
-var ledger = Ledger()
+uses ledger = Ledger()
 
 var name = "clerk"
 
@@ -919,7 +919,7 @@ func write() {
 }
 ```
 ```gdscript title=a_singleton_line/a_singleton_line.spite entry
-var console = Console()
+uses console = Console()
 
 var reader = Reader()
 var writer = Writer()
@@ -948,6 +948,56 @@ state: false true
 - `.functions` doesn't list its `get_` and `set_`, and a `get_attribute` or `set_attribute` template isn't run for it.
 - It gives the class no state. `Writer.is_stateful` is `true` because `write()` changes the singleton.
 - A walk doesn't read it, so a line that nothing else reads is still [never read](style.md#nothing-unused).
+
+### The singletons a class uses
+
+`Writer.used_singletons` holds the singletons by the names the class gives them. It is known while compiling, so each entry keeps its own class:
+
+```gdscript title=used_singletons_doc/channel.spite
+singleton
+
+var sent = 0
+var number: Integer
+
+func Channel(starting_number: Integer) {
+    number = starting_number
+}
+```
+```gdscript title=used_singletons_doc/writer.spite
+uses news = Channel(1)
+uses music = Channel(2)
+
+func write() {
+    news.sent = news.sent + 1
+    music.sent = music.sent + 2
+}
+```
+```gdscript title=used_singletons_doc/used_singletons_doc.spite entry
+uses console = Console()
+
+func UsedSingletonsDoc() {
+    var writer = Writer()
+    writer.write()
+    var names = Writer.used_singletons.keys()
+    console.print(names)
+    Writer.used_singletons.each(show)
+    var music = Writer.used_singletons["music"]
+    console.print("music alone", music.sent)
+}
+
+func show(channel: Channel) {
+    console.print("channel", channel.number, "sent", channel.sent)
+}
+```
+```output
+[news, music]
+channel 1 sent 1
+channel 2 sent 2
+music alone 2
+```
+
+You walk it with `.each(...)`, read one by a name written in the code, and ask for its `keys()`, `count`, `is_empty` and `contains("news")`. A walk calls
+the function for the singletons that fit its parameter. That function may take a singleton, which [no other may](classes_and_files.md#a-singleton-is-never-passed).
 
 An attribute that may be `null`, `var console: Console? = null`, is an attribute like any other.
 
@@ -986,7 +1036,7 @@ var color = "red"
 var size = 41
 ```
 ```gdscript title=sent_appearance/sent_appearance.spite entry
-var console = Console()
+uses console = Console()
 
 var _received: List<Long> = [-6408620617695818664]
 
@@ -1070,7 +1120,7 @@ var parts = List<Part>()
 var weight = 0
 ```
 ```gdscript title=what_a_message_holds/what_a_message_holds.spite entry
-var console = Console()
+uses console = Console()
 
 var _theirs: Long = 665937136874973449
 
@@ -1162,7 +1212,7 @@ var health = 10
 var speed = 2.5
 ```
 ```gdscript title=walk_numbers/walk_numbers.spite entry
-var console = Console()
+uses console = Console()
 
 var monster = Monster()
 
@@ -1227,7 +1277,7 @@ type Named {
     name: String
 }
 
-var console = Console()
+uses console = Console()
 
 func UnionFits() {
     var pets_named = Pet.satisfies_type(Named)
@@ -1275,7 +1325,7 @@ var strength = 1
 var radius = 2
 ```
 ```gdscript title=shares_same_generic_template/shares_same_generic_template.spite entry
-var console = Console()
+uses console = Console()
 
 func SharesSameGenericTemplate() {
     var glowing = Custom<Glow>()
@@ -1315,7 +1365,7 @@ enum Part {
     'beak' = 8
 }
 
-var console = Console()
+uses console = Console()
 
 func EnumDeclarations() {
     var tag: Part = 'tail'
@@ -1363,7 +1413,7 @@ var size = 3
 var size = 1
 ```
 ```gdscript title=class_declarations/class_declarations.spite entry
-var console = Console()
+uses console = Console()
 
 func ClassDeclarations() {
     var replication = Component.unions["Replication"]
@@ -1406,7 +1456,7 @@ type Shown {
     count: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func TypeValue() {
     var kind: Type = Shown
@@ -1511,7 +1561,7 @@ func remember() {
 }
 ```
 ```gdscript title=access_report/access_report.spite entry
-var console = Console()
+uses console = Console()
 
 func AccessReport() {
     var update = Movement.functions["update_each"]
@@ -1566,7 +1616,7 @@ func ring() {
 }
 ```
 ```gdscript title=stored_functions/stored_functions.spite entry
-var console = Console()
+uses console = Console()
 
 func StoredFunctions() {
     var press = Doorbell.functions["press"]
@@ -1623,7 +1673,7 @@ func hit() {
 }
 ```
 ```gdscript title=reads_across/reads_across.spite entry
-var console = Console()
+uses console = Console()
 
 func ReadsAcross() {
     var render = Nameplate.functions["render"]
@@ -1691,7 +1741,7 @@ func remember() {
 }
 ```
 ```gdscript title=who_calls_whom/who_calls_whom.spite entry
-var console = Console()
+uses console = Console()
 
 func WhoCallsWhom() {
     var update = Movement.functions["update_each"]
@@ -1746,7 +1796,7 @@ func Level(starting_number: Integer) {
 }
 ```
 ```gdscript title=written_calls/written_calls.spite entry
-var console = Console()
+uses console = Console()
 
 func WrittenCalls() {
     var title = Screens.Title()
@@ -1806,7 +1856,7 @@ func reset() {
 }
 ```
 ```gdscript title=constant_selection/constant_selection.spite entry
-var console = Console()
+uses console = Console()
 
 func ConstantSelection() {
     var update = Runner.functions["update_each"]
@@ -1935,7 +1985,7 @@ enum Phase {
     'finish'
 }
 
-var console = Console()
+uses console = Console()
 
 func ConstantFolders() {
     var parts = Class.instances.filter(holds_parts)
@@ -2017,7 +2067,7 @@ func interest_gold(session: Integer): Boolean {
 ```gdscript title=walked_lookups/schema.spite
 generic $piece_type
 
-var console = Console()
+uses console = Console()
 
 func show() {
     var made = $piece_type()
@@ -2126,7 +2176,7 @@ type Piece {
     parent: Piece?
 }
 
-var console = Console()
+uses console = Console()
 
 func ClosestCamera() {
     var camera = Camera()
@@ -2174,7 +2224,7 @@ class, nullable as the function declares, and the caller does not narrow it agai
 needed for this: the function is written once, for the widest type it takes.
 
 ```gdscript title=first_crate/first_crate.spite entry
-var console = Console()
+uses console = Console()
 
 func FirstCrate() {
     var crates = List<Crate>()
@@ -2215,7 +2265,7 @@ type Piece {
     zoom: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func ListOfTheClassCompared() {
     var wide = Camera()
@@ -2272,7 +2322,7 @@ type Zoomed {
     zoom: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func ClosestZoomed() {
     var camera = Camera()
@@ -2330,7 +2380,7 @@ type Zoomed {
     zoom: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func ClassOrType() {
     var camera = Camera()
@@ -2403,7 +2453,7 @@ var power = 3
 var label = "lamp"
 ```
 ```gdscript title=attribute_listing/attribute_listing.spite entry error
-var console = Console()
+uses console = Console()
 
 func AttributeListing() {
     var gadget = Gadget()
@@ -2423,7 +2473,7 @@ var label = "lamp"
 var ratio = 1.5
 ```
 ```gdscript title=attribute_kinds/attribute_kinds.spite entry
-var console = Console()
+uses console = Console()
 
 func AttributeKinds() {
     var gadget = Gadget()
@@ -2468,7 +2518,7 @@ handed an object known only at run time.
 var power = 3
 ```
 ```gdscript title=run_time_type/run_time_type.spite entry error
-var console = Console()
+uses console = Console()
 
 func RunTimeType() {
     var power = Gadget.attributes["power"]
@@ -2537,7 +2587,7 @@ func greeting(): String {
 }
 ```
 ```gdscript title=every_class_of_the_program/every_class_of_the_program.spite entry
-var console = Console()
+uses console = Console()
 
 func EveryClassOfTheProgram() {
     var classes = Class.instances
@@ -2574,7 +2624,7 @@ var key = "custom"
 var strength = 1.0
 ```
 ```gdscript title=generic_copies_are_classes/generic_copies_are_classes.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericCopiesAreClasses() {
     var glow = Custom<Glow>()
@@ -2609,7 +2659,7 @@ a cast from `Json` would read every key as a key the class does not have. The er
 name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error
-var console = Console()
+uses console = Console()
 
 var attributes = List<String>()
 
@@ -2619,7 +2669,7 @@ func ReflectionNames() {
 }
 ```
 ```diagnostic
-the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte conversions and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
+the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte cast constructors and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
 ```
 
 The same goes for an attribute named `class` or `functions`, and for `get_class`, `get_functions` and the `set_`
@@ -2639,7 +2689,7 @@ compiling or only at run time ([above](#known-only-at-run-time)). The one thing 
 `.wrappers`, while compiling, when a package appends a wrapper ([metaprogramming.md](metaprogramming.md#adding-a-wrapper)).
 
 ```gdscript title=reflection_read_only/reflection_read_only.spite entry error
-var console = Console()
+uses console = Console()
 
 func ReflectionReadOnly() {
     var described = console.class

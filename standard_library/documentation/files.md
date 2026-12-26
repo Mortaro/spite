@@ -4,7 +4,7 @@ A file on the disk, or the place where one could be. Making a `File` doesn't ope
 the file, does its work and closes it again.
 
 ```gdscript title=high_score_file/high_score_file.spite entry
-var console = Console()
+uses console = Console()
 
 func HighScoreFile() {
     var file = File(".spite/documentation_high_scores.txt")
@@ -47,7 +47,7 @@ Ask for the size before you read a file that came from somebody else. `read_as_s
 memory.
 
 ```gdscript title=look_at_a_file/look_at_a_file.spite entry
-var console = Console()
+uses console = Console()
 
 func LookAtAFile() {
     var file = File(".spite/documentation_letters.txt")
@@ -96,7 +96,7 @@ known length once they have read 256 MB, so take what you need with `read_buffer
 The folder has to be there already: [`Directory.create()`](#directory) makes one.
 
 ```gdscript title=write_some_bytes/write_some_bytes.spite entry
-var console = Console()
+uses console = Console()
 
 func WriteSomeBytes() {
     var file = File(".spite/documentation_bytes.txt")
@@ -139,7 +139,7 @@ While another program has the file open, Windows usually refuses to move or remo
 goes on with the file it has.
 
 ```gdscript title=rename_a_file/rename_a_file.spite entry
-var console = Console()
+uses console = Console()
 
 func RenameAFile() {
     var file = File(".spite/documentation_draft.txt")
@@ -158,7 +158,7 @@ true false
 ```
 
 ```gdscript title=file_and_folder/file_and_folder.spite entry
-var console = Console()
+uses console = Console()
 
 func FileAndFolder() {
     var folder = Directory("levels/forest")
@@ -176,7 +176,7 @@ A place in the file system. You write it as a text where a path is needed, `File
 [pseudo literal](../../documentation/values_and_types.md#pseudo-literals).
 
 ```gdscript title=path_parts/path_parts.spite entry
-var console = Console()
+uses console = Console()
 
 func PathParts() {
     var level: Path = "levels/forest/first.txt"
@@ -211,7 +211,7 @@ followed.
 You can use paths longer than 260 letters on Windows too.
 
 ```gdscript title=typed_paths/typed_paths.spite entry
-var console = Console()
+uses console = Console()
 
 func TypedPaths() {
     var typed = "/games/./levels/../first.txt"
@@ -230,6 +230,35 @@ true false
 null
 ```
 
+## A place is a `Path` all the way
+
+What names a place on the disk is declared as a `Path`, from where it is written to where it is used, and not as a `String` that becomes one at the
+end. So nothing on the way has to ask again whether it is a place:
+
+```gdscript title=path_all_the_way/path_all_the_way.spite entry
+uses console = Console()
+
+var saves: Path = ".spite/saves"
+
+func PathAllTheWay() {
+    describe("ada.txt")
+    describe("levels/forest.txt")
+}
+
+func describe(name: Path) {
+    var place = saves.joined(name)
+    console.print(name.name, "is kept as", place)
+}
+```
+```output
+ada.txt is kept as .spite/saves/ada.txt
+forest.txt is kept as .spite/saves/levels/forest.txt
+```
+
+- Paths are put together with `joined`, never as a text with a `/` in it.
+- The last part, its ending and the folder are `name`, `extension` and `parent()`, not a text that you split.
+- A text from outside, such as a line of a file or an answer somebody typed, is asked once, where it comes in: `var place: Path? = line`.
+
 ## File names from other people
 
 A path from somebody else can point anywhere. `joined` doesn't stop that: `uploads` joined with `../../secret.txt` leaves the
@@ -240,7 +269,7 @@ So allow only letters you know, and put something of your own in front and behin
 `nul` becomes an ordinary file, `photo_nul.png`:
 
 ```gdscript title=plain_names/plain_names.spite entry
-var console = Console()
+uses console = Console()
 
 var _allowed = "abcdefghijklmnopqrstuvwxyz0123456789_"
 
@@ -282,7 +311,7 @@ refused: holiday:hidden
 A folder, or the place where one could be.
 
 ```gdscript title=level_folder/level_folder.spite entry
-var console = Console()
+uses console = Console()
 
 func LevelFolder() {
     var folder = Directory(".spite/documentation_levels")
@@ -333,7 +362,7 @@ folder. Folders come first, then files, both by name. If you only want one kind,
 it has. When you walk through folders yourself, `entries()` does show such a link as a folder.
 
 ```gdscript title=move_a_folder/move_a_folder.spite entry
-var console = Console()
+uses console = Console()
 
 func MoveAFolder() {
     var folder = Directory(".spite/documentation_drafts")
@@ -363,7 +392,7 @@ Your turn on a file that several programs use. `file.lock()` waits until no othe
 these.
 
 ```gdscript title=take_turns/take_turns.spite entry
-var console = Console()
+uses console = Console()
 
 func TakeTurns() {
     var turn = File(".spite/documentation_turn.lock")
@@ -393,7 +422,7 @@ also ask for it.
 Tells you which files changed. The system reports it, so nothing has to be read over and over.
 
 ```gdscript title=notice_a_save/notice_a_save.spite entry
-var console = Console()
+uses console = Console()
 
 func NoticeASave() {
     var folder = Directory(".spite/documentation_noticed")
@@ -424,7 +453,7 @@ reported when it is made, removed or renamed. When very much changes at once the
 of what you watch, which means "look at everything again".
 
 ```gdscript title=quiet_folder/quiet_folder.spite entry
-var console = Console()
+uses console = Console()
 
 func QuietFolder() {
     var folder = Directory(".spite/documentation_quiet")
@@ -447,8 +476,8 @@ Files that are inside your program. `preload "assets"` puts a folder into the ex
 can give somebody a single file.
 
 ```gdscript
-var console = Console()
-var assets = Volume("assets")
+uses console = Console()
+uses assets = Volume("assets")
 
 func Game() {
     preload "assets"
@@ -476,7 +505,7 @@ A folder in a git repository at one exact commit, such as `github.com/example/en
 packages. A `load` line takes the text itself.
 
 ```gdscript title=pinned_engine/pinned_engine.spite entry
-var console = Console()
+uses console = Console()
 
 func PinnedEngine() {
     var engine: GitPath = "github.com/example/engine@a3f2c91/core"
@@ -511,7 +540,7 @@ If you want to tell somebody what is wrong with their text, start with an empty 
 | `engine.has_a_repository`, `engine.has_a_commit`, `engine.stays_inside` | answers whether that part is right |
 
 ```gdscript title=judged_text/judged_text.spite entry
-var console = Console()
+uses console = Console()
 
 func JudgedText() {
     var engine = GitPath()

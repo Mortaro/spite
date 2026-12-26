@@ -1,0 +1,95 @@
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+
+var numbers = Numbers()
+var context: HighIntermediaryRepresentation.Building.Context
+var evaluator: Evaluator
+
+func MadeAnswer(starting_context: HighIntermediaryRepresentation.Building.Context, starting_evaluator: Evaluator) {
+    context = starting_context
+    evaluator = starting_evaluator
+}
+
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+func of(made_type: Model.Type, found: Held): Compiler.Value? {
+    fallback found.object and found.object.class_key == made_type.name
+    var model = context.program.class_named(made_type.name)
+    fallback model and not model.is_singleton
+    fallback model.first_constructor and evaluator.built_functions.contains(model.first_constructor.key)
+    fallback not model.first_constructor.typed_copy and not model.first_constructor.parameters.is_empty
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < model.declared_attributes.count and arguments.count < model.first_constructor.parameters.count {
+        var attribute = model.declared_attributes[index]
+        var parameter = model.first_constructor.parameters[arguments.count]
+        fallback attribute.attribute_type.is_the_same_as(parameter.parameter_type)
+        var held = held_in(found.object, attribute.name)
+        fallback held
+        var argument = constant_of(attribute.attribute_type, held)
+        fallback argument
+        arguments.append(argument)
+        index = index + 1
+    }
+    fallback arguments.count == model.first_constructor.parameters.count
+    var made = HighIntermediaryRepresentation.Values.MakeObject(
+        made_type,
+        model.first_constructor,
+        arguments,
+        "",
+        false,
+    )
+    fallback makes_the_same(made, model, found.object)
+    return made
+}
+
+func held_in(object: HeldObject, name: String): Held? {
+    var held = object.held_attributes[name]
+    if held {
+        return held
+    }
+    evaluator.failed = false
+    var made = evaluator.attribute_default(object, name)
+    fallback not evaluator.failed
+    return made
+}
+
+func constant_of(wanted: Model.Type, held: Held): Compiler.Value? {
+    fallback wanted.kind == 'scalar' and not wanted.is_nullable
+    if held.kind == 'whole' {
+        return HighIntermediaryRepresentation.Values.WholeNumber(wanted, held.whole, false)
+    }
+    fallback held.kind == 'decimal'
+    var written: String = held.decimal
+    var read = numbers.read_a_decimal(written, wanted.name)
+    fallback read and is_the_same_plain(read, held)
+    return HighIntermediaryRepresentation.Values.DecimalNumber(wanted, written, false)
+}
+
+func is_the_same_plain(first: Held, second: Held): Boolean {
+    fallback first.kind == second.kind
+    if first.kind == 'whole' {
+        return first.whole == second.whole
+    }
+    return first.kind == 'decimal' and first.decimal.bits == second.decimal.bits
+}
+
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+func makes_the_same(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    model: Model.ClassModel,
+    wanted: HeldObject,
+): Boolean {
+    evaluator.failed = false
+    evaluator.steps = 0
+    evaluator.depth = 0
+    var answered = evaluator.evaluated(made)
+    fallback not evaluator.failed and answered.object
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var first = held_in(answered.object, attribute.name)
+        var second = held_in(wanted, attribute.name)
+        fallback first and second and is_the_same_plain(first, second)
+        index = index + 1
+    }
+    return true
+}

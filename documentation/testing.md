@@ -159,7 +159,7 @@ test always comes by: also in a function that the test always calls, but not in 
 **To skip a test on some systems**, start it with a `fallback` that is decided while compiling:
 
 ```gdscript
-var build = Build()
+uses build = Build()
 
 func test_only_on_linux() {
     fallback build.target_operating_system == "linux"

@@ -1,0 +1,123 @@
+var library = Mapping.LibraryFile()
+var defaults = AbstractSyntaxTree.DefaultGuard.Defaults()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+var endings = AbstractSyntaxTree.Endings()
+var guards = Validators.AbstractSyntaxTree.DefaultGuard.Validator()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var case_bodies = List<AbstractSyntaxTree.Shapes.Statements.Block>()
+
+# ../../../../../documentation/control_flow.md#no-else-behind-a-body-that-leaves
+func start(starting_walk: AbstractSyntaxTree.Walk, class_name: String) {
+    walk = starting_walk
+    guards.read_the_else_ifs(walk, class_name)
+    case_bodies = List<AbstractSyntaxTree.Shapes.Statements.Block>()
+    walk.statements.each(note_the_case_bodies)
+}
+
+func note_the_case_bodies(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        if switch_case.body {
+            case_bodies.append(switch_case.body)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../../documentation/control_flow.md#no-else-behind-a-body-that-leaves
+func check(found: AbstractSyntaxTree.Walk.Found.Statement): Validators.Answer {
+    var answer = Validators.Answer()
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and stands_in_a_plain_block(found) and needs_no_else(found, statement) {
+        answer.fix = "write what follows the 'if' as lines of its own"
+    }
+    return answer
+}
+
+func stands_in_a_plain_block(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
+    fallback found.holder and not library.is_written_by_the_compiler(walk.file.path)
+    var index = 0
+    while index < case_bodies.count {
+        fallback case_bodies[index] !== found.holder
+        index = index + 1
+    }
+    return not found.holder.is_an_else_if
+}
+
+# ../../../../../documentation/control_flow.md#no-else-behind-a-body-that-leaves
+func needs_no_else(
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    link: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): Boolean {
+    fallback link.else_branch and endings.always_leaves(link.then_branch)
+    fallback not places_a_tag(link)
+    fallback found.holder and found.statement
+    var is_the_last = found.holder.statements.last === found.statement
+    fallback is_the_last or not endings.always_leaves(link.else_branch)
+    var function = walk.function_named(found.function_name)
+    fallback function and not becomes_a_refused_guard(function, link)
+    return moves_no_name_onto_another(function, link.else_branch)
+}
+
+func places_a_tag(link: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    if link.places_tags {
+        return true
+    }
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var inside = AbstractSyntaxTree.Walk(no_file)
+    inside.read_block(link.then_branch)
+    inside.read_block(link.else_branch)
+    return inside.statements.any(holds_a_tag)
+}
+
+func holds_a_tag(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        return statement.markup.class == AbstractSyntaxTree.Shapes.Markup.Element
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        return statement.markup.class == AbstractSyntaxTree.Shapes.Markup.Element
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    return statement.markup.class == AbstractSyntaxTree.Shapes.Markup.Element
+}
+
+# ../../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback
+func becomes_a_refused_guard(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    link: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): Boolean {
+    fallback link.then_branch and link.then_branch.statements.count == 1
+    var only = link.then_branch.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    var is_refused = guards.refuses_a_fallback_in(function)
+    if only.value {
+        fallback not is_refused and defaults.is_the_default(function, only.value)
+    } else {
+        fallback not function.result
+    }
+    return is_refused or guards.holds_a_comment(link.line, link.then_branch.end_line)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func moves_no_name_onto_another(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    branch: AbstractSyntaxTree.Shapes.Statements.Block,
+): Boolean {
+    var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    holder.declarations.append(function)
+    var inside = AbstractSyntaxTree.Walk(holder)
+    var index = 0
+    while index < branch.statements.count {
+        var held = branch.statements[index]
+        if held.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+            fallback not sites.is_mentioned_outside(inside, held.name, branch.line, branch.end_line)
+        }
+        index = index + 1
+    }
+    return true
+}

@@ -15,7 +15,7 @@ func names_in(line: String): List<String> {
 
 func without_generics(span: String): String {
     var name = span.split("<").first
-    crash name.class == String
+    crash name != null
     return name
 }
 
@@ -36,21 +36,20 @@ func read(line: String) {
     spans_of(line).each(spans.append)
     fallback line.starts_with("| `")
     var cells = line.split("|")
-    crash cells[1].class == String
+    crash cells[1] != null
     spans_of(cells[1]).each(keep_what_is_called)
 }
 
 func keep_what_is_called(span: String) {
     var called = span.split("(").first
-    crash called.class == String
+    crash called != null
     var parts = called.split(".")
     var member = parts.last
-    crash member.class == String
+    crash member != null
     var is_called = span.contains("(") or parts.count > 1
     var is_a_word = not member.contains(" ") and not member.contains("[") and not member.contains("<")
     var is_a_class = member != member.lower_case
     var number: Integer? = member
-    if is_called and is_a_word and not is_a_class and number.class == Null {
-        listed.append(member)
-    }
+    fallback is_called and is_a_word and not is_a_class and number == null
+    listed.append(member)
 }

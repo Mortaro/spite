@@ -4,7 +4,7 @@ The compiler works out facts about your program while it compiles. It knows, for
 inside its list. Such a fact is called a proof. You never write one. You write ordinary checks, and the compiler sees what follows from them:
 
 ```gdscript title=narrowing/narrowing.spite entry
-var console = Console()
+uses console = Console()
 
 func Narrowing() {
     var names = ["ada", "grace"]
@@ -61,7 +61,7 @@ of the path.
 - In an `and`, each side sees what the sides before it proved: `if node and node.ready`.
 
 A plain `if value` is also false for `0`, `false`, `""` and an empty list, and so `fallback value` leaves and `crash value`
-halts on them too. When you only mean `null`, compare the class: `if value.class == Monster { }`, `fallback next.class == Integer`.
+halts on them too. When you only mean `null`, ask for that: `if value != null { }`, `fallback next != null`.
 An object can never be false, so there the bare name asks only whether it is there.
 
 **A call can't be proven**, since the next call may answer something else. Put its result in a `var` and check that:
@@ -74,7 +74,7 @@ fallback found
 ### Every side of an `and` narrows
 
 What one side of an `and` proves holds on the sides after it and in the block. This is so in every condition, `while` included. An `or` proves nothing in its
-block, but its right side knows that the left one was false. The `else` of an `if` starts with the opposite of the condition, so after `if not found { }`, its
+block, but its right side knows that the left one was false. The `else` of an `if` starts with the opposite of the condition, so after `if found == null { }`, its
 `else` has `found`.
 
 A `not` in front of brackets reads as its plain form: `not (not first or not second)` proves what `first and second` does.
@@ -84,7 +84,7 @@ A `not` in front of brackets reads as its plain form: `not (not first or not sec
 After an `if` whose block always returns or crashes, the opposite of its condition is true:
 
 ```gdscript
-if not monster or not monster.weapon {
+if monster == null or monster.weapon == null {
     return
 }
 console.print(monster.weapon.name)
@@ -95,7 +95,7 @@ console.print(monster.weapon.name)
 A loop ends only when its condition is false, so the next line knows that:
 
 ```gdscript title=after_a_while/after_a_while.spite entry
-var console = Console()
+uses console = Console()
 
 func AfterAWhile() {
     var word: String? = null
@@ -117,7 +117,7 @@ func word_at(tries: Integer): String? {
 ```
 
 - `while word.class != String { }` leaves a `String`, and `while found.is_empty { }` leaves a `found[0]` that is there.
-- Both sides of an `or` were false, so `while not first or not second { }` leaves both. An `and` says nothing, since either side may have ended the loop.
+- Both sides of an `or` were false, so `while first == null or second == null { }` leaves both. An `and` says nothing, since either side may have ended the loop.
 
 ### A value proven present is a `T`
 
@@ -134,7 +134,7 @@ loop, since the next pass would read the new value. Check inside the loop then.
 After an `if`, a value is whatever every way to the next line made it. A way that returns or crashes doesn't count:
 
 ```gdscript
-if name.class == Null {
+if name == null {
     name = "none"
 }
 console.print(name.length)
@@ -190,7 +190,7 @@ same type. A call that names the list, a list handed over at any place in the fu
 (`var alias = steps`) all take the proof back as before.
 
 ```gdscript title=a_list_no_call_reaches/a_list_no_call_reaches.spite entry
-var console = Console()
+uses console = Console()
 
 func AListNoCallReaches() {
     var steps = List<Integer>()
@@ -244,7 +244,7 @@ A `switch` names every class of a union, every value of an enum, and `Null` wher
 `list[index]` is a `T?`, because there may be nothing there. With a check of the count or of the index before it, it is a `T`:
 
 ```gdscript title=proven_read/proven_read.spite entry
-var console = Console()
+uses console = Console()
 
 func ProvenRead() {
     var values = [4, 8, 15]
@@ -293,7 +293,7 @@ The compiler knows between which values a number lies: from its type, from what 
 test:
 
 ```gdscript title=ranged/ranged.spite entry
-var console = Console()
+uses console = Console()
 
 var _two_billion = 2000000000
 

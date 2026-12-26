@@ -4,7 +4,7 @@ These are the whole numbers. Take `Integer` unless you have a reason not to: it 
 bigger numbers, for bytes, and for lists of millions.
 
 ```gdscript title=pages_needed/pages_needed.spite entry
-var console = Console()
+uses console = Console()
 
 func PagesNeeded() {
     var photos = 25
@@ -69,7 +69,7 @@ When you want a number to start over at the other end instead of stopping the pr
 | `a.wrapping_multiply(b)` | the same for `a * b` |
 
 ```gdscript title=low_battery/low_battery.spite entry
-var console = Console()
+uses console = Console()
 
 var full = 100
 
@@ -95,7 +95,7 @@ true true -2
 ```
 
 ```gdscript title=growing_money/growing_money.spite entry
-var console = Console()
+uses console = Console()
 
 func GrowingMoney() {
     var one = 1.0
@@ -144,7 +144,7 @@ The same bits can be read as another class of the same size:
 | `a.half_precision_to_float()` | `UnsignedShort` | the `Float` that a graphics card packed into 16 bits |
 
 ```gdscript title=door_bits/door_bits.spite entry
-var console = Console()
+uses console = Console()
 
 func DoorBits() {
     var open = 12
@@ -179,7 +179,7 @@ These are the numbers with a point. `Float` is what you get when you write `2.5`
 drawings. `Double` keeps about 16, for sums that go on for long and for large numbers with a fraction.
 
 ```gdscript title=circle_area/circle_area.spite entry
-var console = Console()
+uses console = Console()
 
 func CircleArea() {
     var radius: Double = 1.5
@@ -245,7 +245,7 @@ On a `Float` they answer `Radians`. A `Double` gives a plain `Double` in radians
 which take it as radians.
 
 ```gdscript title=ramp_angle/ramp_angle.spite entry
-var console = Console()
+uses console = Console()
 
 func RampAngle() {
     var half = 0.5
@@ -274,7 +274,7 @@ func RampAngle() {
 | `a.to_half_precision()` | an `UnsignedShort` with the number packed into 16 bits, for a graphics card |
 
 ```gdscript title=halfway_there/halfway_there.spite entry
-var console = Console()
+uses console = Console()
 
 func HalfwayThere() {
     var start = 2.0
@@ -293,7 +293,7 @@ func HalfwayThere() {
 Graphics cards often take numbers of 16 bits. They keep about three digits, and the largest is 65504. Anything above becomes infinity.
 
 ```gdscript title=half_precision_basics/half_precision_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func HalfPrecisionBasics() {
     var tenth = 0.1
@@ -328,7 +328,7 @@ Written with the class: `Float.Pi()` or `Double.Pi()`.
 | `a.bits` | its bits: an `UnsignedInteger` for a `Float`, a `Long` for a `Double` |
 
 ```gdscript title=no_answer/no_answer.spite entry
-var console = Console()
+uses console = Console()
 
 func NoAnswer() {
     var below = -1.0

@@ -1,37 +1,40 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/architecture.md#one-compiler-runs-the-restarts
 func AKilledRestartedCompileSaysSo() {
-    var outside = "{build.program}/killed_restart"
-    var child = "{outside}/restarted"
+    var outside: Path? = "{build.program}/killed_restart"
+    crash outside
+    var child = outside.joined("restarted")
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("restarted.txt", "{child}/restarted.spite")
+    var restarted_path = child.joined("restarted.spite")
+    copy_a_text("restarted.txt", restarted_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var library = "{here}/../standard_library"
     var running = killing(outside, compiler, library, child)
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
 }
 
-func killing(outside: String, compiler: String, library: String, child: String): Process {
+func killing(outside: Path, compiler: String, library: String, child: String): Process {
     if build.target_operating_system == "windows" {
         return killing_on_windows(outside, compiler, library, child)
     }
     return killing_on_linux(outside, compiler, library, child)
 }
 
-func killing_on_linux(outside: String, compiler: String, library: String, child: String): Process {
-    copy_a_text("kill_sh.txt", "{outside}/kill.sh")
+func killing_on_linux(outside: Path, compiler: String, library: String, child: String): Process {
+    var sh_path = outside.joined("kill.sh")
+    copy_a_text("kill_sh.txt", sh_path)
     return Process("sh", ["{outside}/kill.sh", compiler, library, child])
 }
 
@@ -60,22 +63,18 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

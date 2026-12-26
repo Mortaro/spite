@@ -15,14 +15,23 @@ func SingletonAttributes(starting_symbols: SymbolTable) {
 func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     look_from(tree)
     var index = 0
+    while index < tree.uses.count {
+        mark_an_attribute(tree.uses[index], tree.namespace)
+        index = index + 1
+    }
+    index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-            var held = class_held_by(declaration)
-            declaration.holds_a_singleton = not held.is_empty and is_asked_a_singleton(held, tree.namespace)
+            mark_an_attribute(declaration, tree.namespace)
         }
         index = index + 1
     }
+}
+
+func mark_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration, namespace: String) {
+    var held = class_held_by(attribute)
+    attribute.holds_a_singleton = not held.is_empty and is_asked_a_singleton(held, namespace)
 }
 
 # ../../documentation/cache.md#the-desugared-entry

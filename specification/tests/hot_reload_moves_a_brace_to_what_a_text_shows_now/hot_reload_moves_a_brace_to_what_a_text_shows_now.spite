@@ -1,35 +1,46 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full
 func HotReloadMovesABraceToWhatATextShowsNow() {
-    var outside = "{build.program}/moved_text"
-    var child = "{outside}/lantern"
+    var outside: Path? = "{build.program}/moved_text"
+    crash outside
+    var child = outside.joined("lantern")
     make_a_folder(outside)
     make_a_folder(child)
-    make_a_folder("{outside}/spite")
-    remove_a_file("{child}/.spite/build/lantern.compile_server.log")
-    remove_a_file("{child}/.spite/build/lantern.compile_server")
-    remove_a_file("{child}/.spite/build/lantern.build_key")
-    copy_a_text("lantern.txt", "{child}/lantern.spite")
-    copy_a_text("board.txt", "{child}/board.spite")
-    copy_a_text("label.txt", "{child}/label.spite")
-    copy_a_text("hero.txt", "{child}/hero.spite")
-    copy_a_text("string.txt", "{outside}/spite/string.spite")
-    copy_a_text("changed_string.txt", "{child}/changed_string.txt")
+    var spite_path = outside.joined("spite")
+    make_a_folder(spite_path)
+    var lantern_path = child.joined(".spite/build/lantern.compile_server.log")
+    remove_a_file(lantern_path)
+    var other_lantern_path = child.joined(".spite/build/lantern.compile_server")
+    remove_a_file(other_lantern_path)
+    var second_lantern_path = child.joined(".spite/build/lantern.build_key")
+    remove_a_file(second_lantern_path)
+    var third_lantern_path = child.joined("lantern.spite")
+    copy_a_text("lantern.txt", third_lantern_path)
+    var board_path = child.joined("board.spite")
+    copy_a_text("board.txt", board_path)
+    var label_path = child.joined("label.spite")
+    copy_a_text("label.txt", label_path)
+    var hero_path = child.joined("hero.spite")
+    copy_a_text("hero.txt", hero_path)
+    var string_path = outside.joined("spite/string.spite")
+    copy_a_text("string.txt", string_path)
+    var changed_string_path = child.joined("changed_string.txt")
+    copy_a_text("changed_string.txt", changed_string_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
     console.print("exit {code}")
@@ -41,30 +52,24 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

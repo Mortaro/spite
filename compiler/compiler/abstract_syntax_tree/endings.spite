@@ -1,0 +1,47 @@
+# ../../../documentation/control_flow.md#no-else-behind-a-body-that-leaves
+func always_leaves(block: Shapes.Statements.Block?): Boolean {
+    fallback block and block.statements.last
+    switch block.statements.last {
+        Shapes.Statements.ReturnStatement: return true
+        Shapes.Statements.CrashStatement: return never_goes_on(block.statements.last)
+        Shapes.Statements.IfStatement: return every_branch_leaves(block.statements.last)
+        Shapes.Statements.SwitchStatement: return every_case_leaves(block.statements.last)
+        Shapes.Statements.Block: return always_leaves(block.statements.last)
+        Shapes.Statements.WhileStatement: return false
+        Shapes.Statements.LoadStatement: return false
+        Shapes.Statements.AssignmentStatement: return false
+        Shapes.Statements.FallbackStatement: return false
+        Shapes.Statements.ExpressionStatement: return false
+        Shapes.Statements.VariableStatement: return false
+    }
+}
+
+func never_goes_on(crashing: Shapes.Statements.CrashStatement): Boolean {
+    var condition = crashing.condition
+    fallback condition.class == Shapes.Expressions.LiteralExpression
+    return condition.kind == 'keyword_false'
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func every_branch_leaves(first: Shapes.Statements.IfStatement): Boolean {
+    var link: Shapes.Statements.IfStatement? = first
+    while link {
+        var current = link
+        fallback always_leaves(current.then_branch)
+        link = current.else_if
+        if not link {
+            return always_leaves(current.else_branch)
+        }
+    }
+    return false
+}
+
+func every_case_leaves(chosen: Shapes.Statements.SwitchStatement): Boolean {
+    fallback not chosen.cases.is_empty
+    var index = 0
+    while index < chosen.cases.count {
+        fallback always_leaves(chosen.cases[index].body)
+        index = index + 1
+    }
+    return true
+}

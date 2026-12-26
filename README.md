@@ -37,7 +37,7 @@ func alive(): Boolean {
 }
 ```
 ```gdscript title=battle/battle.spite entry
-var console = Console()
+uses console = Console()
 
 func Battle() {
     var monsters = [Monster("slime", 12), Monster("ghost", 0), Monster("troll", 30)]
@@ -113,6 +113,10 @@ const console = new Console();
 
 func Shop() {
     let products = [new Product(3), new Product(12), new Product(30)];
+    show_total(products);
+}
+
+func show_total(products: List<Product>) {
     let total = 0;
     let idx = 0;
     while (idx < products.count) {
@@ -128,14 +132,17 @@ func Shop() {
 It compiles, it prints `total: 45`, and your file now says:
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Shop() {
     var products = [Product(3), Product(12), Product(30)]
+    show_total(products)
+}
+
+func show_total(products: List<Product>) {
     var total = products.sum_price()
-    if total > 40 and not products.is_empty {
-        console.print("total:", total)
-    }
+    fallback total > 40 and not products.is_empty
+    console.print("total:", total)
 }
 ```
 

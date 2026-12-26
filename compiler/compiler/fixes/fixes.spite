@@ -545,6 +545,31 @@ func replaced_later(
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func declares_later(path: String, name: String): Boolean {
+    var index = 0
+    while index < later_changes.count {
+        var change = later_changes[index]
+        if change.path == path and declares_a_local(change.written, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_a_local(written: List<Compiler.WrittenStatement>, name: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func cut_later(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     block: List<Compiler.WrittenStatement>,
@@ -602,6 +627,18 @@ func has_fixed(path: String, line: Integer): Boolean {
     while index < later_problems.count {
         var problem = later_problems[index]
         if problem.file_path == path and problem.line == line {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changes_a_statement(path: String, line: Integer): Boolean {
+    var index = 0
+    while index < later_changes.count {
+        var change = later_changes[index]
+        if change.path == path and change.line == line {
             return true
         }
         index = index + 1
@@ -952,6 +989,7 @@ func remove_the_statements() {
         crash change
         change.run()
         if change.was_made {
+            follow_what_moved(change, index)
             var rewriting = Diagnostics.Rewriting(change.path, change.removed_text, change.placed_text)
             later_rewritings.append(rewriting)
         }
@@ -961,6 +999,19 @@ func remove_the_statements() {
         index = index - 1
     }
     rename_every_use()
+}
+
+# ../../documentation/fixes.md#a-fix-follows-the-lines-another-fix-moves
+func follow_what_moved(change: LaterChange, made: Integer) {
+    var index = 0
+    while index < made {
+        var waiting = later_changes[index]
+        crash waiting
+        if waiting.block === change.moved {
+            waiting.block = change.block
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

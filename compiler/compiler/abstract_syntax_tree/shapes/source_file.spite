@@ -1,4 +1,5 @@
 var declarations = List<Compiler.Declaration>()
+var uses = List<Declarations.AttributeDeclaration>()
 var comments = List<Comment>()
 var heading = List<String>()
 var misplaced_comments = List<Comment>()
@@ -72,6 +73,51 @@ func move_declaration_to(moved: Compiler.Declaration, place: Integer) {
     }
 }
 
+# ../../../../documentation/classes_and_files.md#singletons
+func with_the_uses(): SourceFile {
+    if uses.is_empty {
+        return this
+    }
+    var shown = SourceFile(path, namespace)
+    shown.declarations = declarations.copy()
+    shown.uses = uses
+    shown.heading = heading
+    shown.comments = comments
+    shown.misplaced_comments = misplaced_comments
+    shown.misplaced_places = misplaced_places
+    shown.blank_before = blank_before
+    shown.merged_paths = merged_paths
+    shown.tree_tags = tree_tags
+    shown.is_placed = is_placed
+    shown.put_the_uses_back()
+    return shown
+}
+
+func put_the_uses_back() {
+    var place = 0
+    while place < declarations.count and declarations[place].class == Declarations.GenericDeclaration {
+        place = place + 1
+    }
+    var shifted = List<Integer>()
+    var index = 0
+    while index < blank_before.count {
+        var kept = blank_before[index]
+        if kept >= place {
+            kept = kept + uses.count
+        }
+        shifted.append(kept)
+        index = index + 1
+    }
+    blank_before = shifted
+    index = 0
+    while index < uses.count {
+        var use = uses[index]
+        declarations.insert(place + index, use)
+        index = index + 1
+    }
+    uses = List<Declarations.AttributeDeclaration>()
+}
+
 # ../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func remove_declaration_at(place: Integer) {
     declarations.remove_at(place)
@@ -139,7 +185,10 @@ func rank_of_attribute(attribute: Declarations.AttributeDeclaration): Integer {
     }
     var group = group_of_attribute(attribute)
     var rank = 5 + group * 2
-    if not attribute.value or attribute.value_is_given {
+    if attribute.is_a_use {
+        return rank
+    }
+    if attribute.holds_a_singleton or not attribute.value or attribute.value_is_given {
         rank = rank + 1
     }
     return rank
@@ -178,6 +227,12 @@ func get_keeps_its_declared_layout(): Boolean {
 # ../../../../documentation/style.md#a-file-is-ordered
 func take_the_singleton_marks(marked: SourceFile) {
     var index = 0
+    while index < uses.count {
+        var use = uses[index]
+        use.holds_a_singleton = marked.holds_a_singleton_named(use.name)
+        index = index + 1
+    }
+    index = 0
     while index < declarations.count {
         var declaration = declarations[index]
         if declaration.class == Declarations.AttributeDeclaration {
@@ -189,6 +244,7 @@ func take_the_singleton_marks(marked: SourceFile) {
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func forget_the_singleton_marks() {
+    uses.each(forget_a_mark)
     var index = 0
     while index < declarations.count {
         var declaration = declarations[index]
@@ -199,7 +255,15 @@ func forget_the_singleton_marks() {
     }
 }
 
+func forget_a_mark(use: Declarations.AttributeDeclaration) {
+    use.holds_a_singleton = false
+}
+
 func holds_a_singleton_named(name: String): Boolean {
+    var use = uses.find_by_name(name)
+    if use {
+        return use.holds_a_singleton
+    }
     var index = 0
     while index < declarations.count {
         var declaration = declarations[index]

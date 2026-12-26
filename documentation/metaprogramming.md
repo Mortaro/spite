@@ -16,7 +16,7 @@ func alive(): Boolean {
 }
 ```
 ```gdscript title=walks_and_templates/walks_and_templates.spite entry
-var console = Console()
+uses console = Console()
 
 func WalksAndTemplates() {
     Monster.attributes.each(describe)
@@ -96,7 +96,7 @@ func reset() {
 }
 ```
 ```gdscript title=walked_arguments/walked_arguments.spite entry
-var console = Console()
+uses console = Console()
 
 func WalkedArguments() {
     var phases = Runner.functions.filter(walks_each)
@@ -146,7 +146,7 @@ type Shown {
     count: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func WalkAType() {
     Shown.attributes.each(show)
@@ -170,7 +170,7 @@ Shown 2
 The function may belong to another object. One helper class can then serve many:
 
 ```gdscript title=walker_of_another_object/printer.spite
-var console = Console()
+uses console = Console()
 
 func show_text(attribute: Attribute<String>) {
     console.print(attribute.name, attribute.value)
@@ -211,7 +211,7 @@ union Shape {
     Square
 }
 
-var console = Console()
+uses console = Console()
 
 func WalkOverAUnionValue() {
     var square = Square()
@@ -246,7 +246,7 @@ type Styling {
     gap: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func WalkOverATypeValue() {
     var button = Button()
@@ -302,7 +302,7 @@ func tick_each(amount: Integer) {
 }
 ```
 ```gdscript title=asking_functions/asking_functions.spite entry
-var console = Console()
+uses console = Console()
 
 func AskingFunctions() {
     var loading = Loader.functions["load_each"]
@@ -395,7 +395,7 @@ func run_each(amount: Integer) {
 var weight = 3
 ```
 ```gdscript title=generic_questions/generic_questions.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericQuestions() {
     var walker = Walker()
@@ -435,7 +435,7 @@ func get_urgent(): Boolean {
 }
 ```
 ```gdscript title=name_templates/name_templates.spite entry
-var console = Console()
+uses console = Console()
 
 func NameTemplates() {
     var label = Label()
@@ -498,7 +498,7 @@ func set_name(new_name: String) {
 }
 ```
 ```gdscript title=own_accessors/own_accessors.spite entry
-var console = Console()
+uses console = Console()
 
 func OwnAccessors() {
     var person = Person()
@@ -535,7 +535,7 @@ func reset() {
 ```gdscript title=function_templates/runner.spite
 generic $system_type
 
-var console = Console()
+uses console = Console()
 
 var system = $system_type()
 
@@ -553,7 +553,7 @@ func run_phase_each(phase: FunctionDeclaration, amount: Integer) {
 }
 ```
 ```gdscript title=function_templates/function_templates.spite entry
-var console = Console()
+uses console = Console()
 
 func FunctionTemplates() {
     var all = Runner<Mover>()
@@ -596,7 +596,7 @@ arguments.
 With an `Argument`, you compute the arguments of a call. Call it in the plural, as the arguments:
 
 ```gdscript title=argument_templates/mover.spite
-var console = Console()
+uses console = Console()
 
 func update_each(amount: Integer, label: String, scale: Float) {
     console.print("update", amount, "'{label}'", scale)
@@ -605,7 +605,7 @@ func update_each(amount: Integer, label: String, scale: Float) {
 ```gdscript title=argument_templates/filler.spite
 generic $system_type
 
-var console = Console()
+uses console = Console()
 
 var system = $system_type()
 
@@ -716,7 +716,7 @@ func describe(): String {
 }
 ```
 ```gdscript title=generics_basics/generics_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericsBasics() {
     var scoreboard = Pair<String, Long>("Aria", 42)
@@ -739,7 +739,7 @@ Hero and 7
   [`type`](classes_and_files.md), or belongs to a generic class.
 
 ```gdscript title=codegen_count_error/codegen_count_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func CodegenCountError() {
     var pairs = List<String, Integer>()
@@ -756,7 +756,7 @@ After the colon of a `generic` line stands a `type` and nothing else, no class a
 A gap is filled with a type and never with a value:
 
 ```gdscript title=codegen_literal_error/codegen_literal_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func CodegenLiteralError() {
     var flags = List<true>()
@@ -790,7 +790,7 @@ func hit(): $damage_type {
 }
 ```
 ```gdscript title=codegen_values_doc/codegen_values_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func CodegenValuesDoc() {
     var staff = Weapon(10, true)
@@ -837,7 +837,7 @@ func Book(new_title: String) {
 }
 ```
 ```gdscript title=generic_constraint/generic_constraint.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericConstraint() {
     load "../spite"
@@ -856,7 +856,7 @@ func GenericConstraint() {
 ```
 
 ```gdscript title=generic_constraint_error/generic_constraint_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func GenericConstraintError() {
     var sounds = Chorus<Rock>()
@@ -922,7 +922,7 @@ func name(): String {
 }
 ```
 ```gdscript title=describe_kind/describe_kind.spite entry
-var console = Console()
+uses console = Console()
 
 func DescribeKind() {
     var nested = Kind<List<List<Integer>>>()
@@ -969,7 +969,7 @@ func shown(): String {
 }
 ```
 ```gdscript title=generic_never_true/generic_never_true.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericNeverTrue() {
     var labels = Detector<Label>()
@@ -996,7 +996,7 @@ func label(): String {
 }
 ```
 ```gdscript title=codegen_class_name/codegen_class_name.spite entry
-var console = Console()
+uses console = Console()
 
 func CodegenClassName() {
     var words = Column<String>()
@@ -1032,7 +1032,7 @@ type Controlled {
     controlled_by: Function<Integer>
 }
 
-var console = Console()
+uses console = Console()
 var calls = 0
 
 func Logbook() {
@@ -1064,10 +1064,10 @@ func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
 }
 ```
 ```gdscript title=function_wrappers_doc/function_wrappers_doc.spite entry
-var console = Console()
+uses console = Console()
+uses logbook = Logbook()
 
 func FunctionWrappersDoc() {
-    var logbook = Logbook()
     var door = Door()
     var opened = door.open(2)
     console.print(opened, "after", logbook.calls, "call")
@@ -1126,7 +1126,7 @@ func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
 A wrapper that wants to look at each argument, or change it, hands them on with a [template over arguments](#templates-over-arguments):
 
 ```gdscript title=wrapper_spread/seat.spite
-var console = Console()
+uses console = Console()
 
 func spark(count: Integer) {
     console.print("spark", count)
@@ -1135,7 +1135,7 @@ func spark(count: Integer) {
 ```gdscript title=wrapper_spread/watcher.spite
 singleton
 
-var console = Console()
+uses console = Console()
 
 var crossings = 0
 
@@ -1163,8 +1163,8 @@ func passed_argument(argument: Argument, call: Call<Console.Shown>): argument.cl
 }
 ```
 ```gdscript title=wrapper_spread/wrapper_spread.spite entry
-var console = Console()
-var watcher = Watcher()
+uses console = Console()
+uses watcher = Watcher()
 
 func WrapperSpread() {
     var seat = Seat()

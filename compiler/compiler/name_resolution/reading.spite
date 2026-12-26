@@ -324,7 +324,7 @@ func read_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribut
     note_the_room(declaration, attribute_type)
 }
 
-# ../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+# ../../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute
 func is_a_singleton(held: Model.Type): Boolean {
     fallback held.kind == 'object' and not held.is_nullable
     var model = state.program.class_named(held.name)
@@ -343,7 +343,16 @@ func fix_a_written_literal_type(
     fixing.fixed_an_attribute(state, declaration, declared, here)
 }
 
+# ../../../documentation/values_and_types.md
+func fix_a_pseudo_literal(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    fallback state.context.bound_types.is_empty
+    var here = Place(state.context.file.path, declaration.line, state.context.shown, "", state.symbols.walks)
+    var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
+    fixing.fixed_an_attribute(state, declaration, here)
+}
+
 func attribute_type_of(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Model.Type {
+    fix_a_pseudo_literal(declaration)
     if declaration.declared_type {
         var declared = types.type_of(declaration.declared_type)
         fix_a_written_literal_type(declaration, declared)

@@ -1,0 +1,86 @@
+# ../../../../standard_library/documentation/files.md
+
+var holder = ""
+var is_by_the_dot: Boolean
+var walk: AbstractSyntaxTree.Walk
+var context: Context
+var call: AbstractSyntaxTree.Shapes.Expressions.CallExpression
+
+func SplitPath(starting_context: Context, starting_call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    context = starting_context
+    call = starting_call
+    is_by_the_dot = asked_text == "."
+    var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    if context.current_function.declaration {
+        file.declarations.append(context.current_function.declaration)
+    }
+    walk = AbstractSyntaxTree.Walk(file)
+}
+
+func get_asked_text(): String {
+    var argument = call.arguments.first
+    fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and argument.pieces.first
+    return argument.pieces.first.text
+}
+
+func get_ending_asked(): String {
+    var asked = asked_text
+    var length = asked.length
+    var ending = asked.slice(1, length)
+    crash ending.class == String
+    return ending
+}
+
+# ../../../../standard_library/documentation/files.md
+func reads_the_last(): Boolean {
+    find_the_holder()
+    return reads_it_at_once or walk.expressions.any(is_the_last_of_the_holder)
+}
+
+func find_the_holder() {
+    var index = 0
+    while index < walk.statements.count {
+        var statement = walk.statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.value === call {
+            holder = statement.name
+        }
+        index = index + 1
+    }
+}
+
+func get_reads_it_at_once(): Boolean {
+    return walk.expressions.any(is_the_last_of_the_call)
+}
+
+func get_last_read_at_once(): Compiler.Expression? {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if is_the_last_of_the_call(found) {
+            return found.expression
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_the_last_of_the_call(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    var member = found.expression
+    fallback member.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return member.name == "last" and member.target === call
+}
+
+func is_the_last_of_the_holder(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    var member = found.expression
+    fallback not holder.is_empty and member.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return member.name == "last" and walk.is_the_name(member.target, holder)
+}
+
+# ../../../../standard_library/documentation/files.md
+func may_be_the_name(flow: Proofs.PathTexts.Flow, value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.receiver
+    fallback flow.is_a_whole_path(value.receiver) and reads_it_at_once
+    fallback call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var text = call.callee.target
+    return text.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and text.pieces.count == 1
+}

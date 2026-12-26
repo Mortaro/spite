@@ -1,24 +1,31 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/a_source_path_through_a_junction_to_another_drive"
+var root: Path = ".spite/a_source_path_through_a_junction_to_another_drive"
 var kit_text = "var label = \"kit\"\n\nfunc show(): String \{\n    return label\n}\n"
-var app_text = "var console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count\n    var folder_count = folders.count\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
+var app_text = "uses console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count\n    var folder_count = folders.count\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
 
 func ASourcePathThroughAJunctionToAnotherDrive() {
-    var far = "{elsewhere()}/spite_spec_junction_kit"
-    var cache = "{elsewhere()}/spite_spec_junction_cache"
+    var far: Path? = "{elsewhere()}/spite_spec_junction_kit"
+    crash far
+    var cache: Path? = "{elsewhere()}/spite_spec_junction_cache"
+    crash cache
     remove(root)
     remove(far)
     remove(cache)
     make_directories(root)
-    make_directories("{root}/app")
+    var app_path = root.joined("app")
+    make_directories(app_path)
     make_directories(far)
-    write_file("{far}/kit.spite", kit_text)
-    link("{root}/kit", far)
-    write_file("{root}/app/app.spite", app_text)
-    compile("{root}/app", cache)
+    var other_kit_path = far.joined("kit.spite")
+    write_file(other_kit_path, kit_text)
+    var kit_path = root.joined("kit")
+    link(kit_path, far)
+    var other_app_path = root.joined("app/app.spite")
+    write_file(other_app_path, app_text)
+    var second_app_path = root.joined("app")
+    compile(second_app_path, cache)
     run_app()
     remove(root)
     remove(far)
@@ -28,15 +35,16 @@ func ASourcePathThroughAJunctionToAnotherDrive() {
 func elsewhere(): String {
     if build.target_operating_system == "windows" {
         var temporary = program.environment("TEMP")
-        crash temporary.class == String
+        crash temporary != null
         return temporary.replace("\\", "/")
     }
     return "/tmp"
 }
 
-func link(path: String, target: String) {
+func link(path: Path, target: String) {
     if build.target_operating_system == "windows" {
-        var windows_path = path.replace("/", "\\")
+        var path_text: String = path
+        var windows_path = path_text.replace("/", "\\")
         var windows_target = target.replace("/", "\\")
         run_command("mklink /J {windows_path} {windows_target} >nul")
         return
@@ -45,16 +53,16 @@ func link(path: String, target: String) {
 }
 
 # ../../../documentation/compiler.md#the-content-cache
-func compile(folder: String, cache: String) {
+func compile(folder: Path, cache: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build", "--cache-path={cache}"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var errors = process.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var refused = errors.contains("error:")
     console.print("compile exit", code)
     console.print("refused:", refused)
@@ -67,18 +75,19 @@ func run_app() {
         app = "./app"
     }
     var process = Process(app, no_arguments)
-    process.working_directory = "{root}/app/.spite/build"
+    process.working_directory = root.joined("app/.spite/build")
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var trimmed = output.trimmed
     console.print("the app printed", trimmed)
 }
 
-func remove(folder: String) {
+func remove(folder: Path) {
     if build.target_operating_system == "windows" {
-        var windows_folder = folder.replace("/", "\\")
+        var folder_text: String = folder
+        var windows_folder = folder_text.replace("/", "\\")
         run_command("if exist {windows_folder} rmdir /s /q {windows_folder}")
         return
     }
@@ -90,11 +99,12 @@ func run_command(command: String) {
     if build.target_operating_system != "windows" {
         process = Process("sh", ["-c", command])
     }
-    crash process.run().class == Integer
+    crash process.run() != null
 }
 
-func make_directories(path: String) {
-    var parts = path.split("/")
+func make_directories(path: Path) {
+    var path_text: String = path
+    var parts = path_text.split("/")
     var made = List<String>()
     var index = 0
     while index < parts.count {
@@ -102,22 +112,20 @@ func make_directories(path: String) {
         made.append(part)
         var joined = made.join("/")
         if not joined.is_empty {
-            make_directory(joined)
+            var joined_path: Path? = joined
+            crash joined_path
+            make_directory(joined_path)
         }
         index = index + 1
     }
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

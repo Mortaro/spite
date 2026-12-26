@@ -1,22 +1,22 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/lowered_again/cached_program"
-var store = ".spite/lowered_again/cache_store"
-var main_text = "type Piece \{\n    tree_node: TreeNode<CachedProgram.Piece>\n}\n\nvar console = Console()\n\nvar tree_node: TreeNode<CachedProgram.Piece>\n\nfunc CachedProgram() \{\n    <Lamp>\n        <Bulb />\n    </Lamp>\n    var bulb = tree_node.find_first_child(Bulb)\n    crash bulb\n    bulb.report()\n}\n"
+var folder: Path = ".spite/lowered_again/cached_program"
+var store: Path = ".spite/lowered_again/cache_store"
+var main_text = "type Piece \{\n    tree_node: TreeNode<CachedProgram.Piece>\n}\n\nuses console = Console()\n\nvar tree_node: TreeNode<CachedProgram.Piece>\n\nfunc CachedProgram() \{\n    <Lamp>\n        <Bulb />\n    </Lamp>\n    var bulb = tree_node.find_first_child(Bulb)\n    crash bulb\n    bulb.report()\n}\n"
 var plain_lamp = "var children = List<CachedProgram.Piece>()\n\nfunc Lamp() \{\n    \{children}\n}\n"
 var wrapping_lamp = "var children = List<CachedProgram.Piece>()\n\nfunc Lamp() \{\n    <Shade>\n        \{children}\n    </Shade>\n}\n"
-var noted = ".spite/lowered_again/noted_program"
-var noted_main = "type Piece \{\n    tree_node: TreeNode<NotedProgram.Piece>\n}\n\nvar console = Console()\n\nvar tree_node: TreeNode<NotedProgram.Piece>\nvar chosen = Item()\n\nfunc NotedProgram() \{\n    <Label text=\{pick.name} />\n    var label = tree_node.find_first_child(Label)\n    crash label\n    console.print(\"label \{label.text}\")\n}\n\nfunc get_pick(): Item \{\n    return chosen\n}\n"
+var noted: Path = ".spite/lowered_again/noted_program"
+var noted_main = "type Piece \{\n    tree_node: TreeNode<NotedProgram.Piece>\n}\n\nuses console = Console()\n\nvar tree_node: TreeNode<NotedProgram.Piece>\nvar chosen = Item()\n\nfunc NotedProgram() \{\n    <Label text=\{pick.name} />\n    var label = tree_node.find_first_child(Label)\n    crash label\n    console.print(\"label \{label.text}\")\n}\n\nfunc get_pick(): Item \{\n    return chosen\n}\n"
 var noted_item = "var name = \"first\"\n"
 var noted_label = "var text = \"\"\n"
-var bulb_text = "var console = Console()\n\nvar tree_node: TreeNode<CachedProgram.Piece>\n\nfunc report() \{\n    crash tree_node.parent\n    console.print(\"bulb held by\", tree_node.parent.class.name)\n}\n"
+var bulb_text = "uses console = Console()\n\nvar tree_node: TreeNode<CachedProgram.Piece>\n\nfunc report() \{\n    crash tree_node.parent\n    console.print(\"bulb held by\", tree_node.parent.class.name)\n}\n"
 var shade_text = "var children = List<CachedProgram.Piece>()\n\nfunc Shade() \{\n    \{children}\n}\n"
 
 # ../../../compiler/documentation/cache.md#the-desugared-entry
 func AMarkupFileIsLoweredAgainWhenAnAnswerChanges() {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     remove_the_folder(store)
     remove_the_folder(folder)
     remove_the_folder(noted)
@@ -24,29 +24,38 @@ func AMarkupFileIsLoweredAgainWhenAnAnswerChanges() {
     make_the_folder(".spite/lowered_again")
     make_the_folder(folder)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var store_path = "{here}/{store}"
     var executable = "{here}/{folder}/cached_program.exe"
-    write_a_file("{folder}/cached_program.spite", main_text)
-    write_a_file("{folder}/lamp.spite", plain_lamp)
-    write_a_file("{folder}/bulb.spite", bulb_text)
-    write_a_file("{folder}/shade.spite", shade_text)
+    var cached_program_path = folder.joined("cached_program.spite")
+    write_a_file(cached_program_path, main_text)
+    var lamp_path = folder.joined("lamp.spite")
+    write_a_file(lamp_path, plain_lamp)
+    var bulb_path = folder.joined("bulb.spite")
+    write_a_file(bulb_path, bulb_text)
+    var shade_path = folder.joined("shade.spite")
+    write_a_file(shade_path, shade_text)
     var placed = built_and_run(compiler, store_path, executable)
     var placed_entries = entries_in(store)
     var placed_again = built_and_run(compiler, store_path, executable)
     var placed_again_entries = entries_in(store)
-    write_a_file("{folder}/lamp.spite", wrapping_lamp)
+    var other_lamp_path = folder.joined("lamp.spite")
+    write_a_file(other_lamp_path, wrapping_lamp)
     var wrapped = built_and_run(compiler, store_path, executable)
-    write_a_file("{folder}/lamp.spite", plain_lamp)
+    var second_lamp_path = folder.joined("lamp.spite")
+    write_a_file(second_lamp_path, plain_lamp)
     var placed_last = built_and_run(compiler, store_path, executable)
     console.print(placed)
     console.print("warm same", placed_again == placed, "no entry added", placed_again_entries == placed_entries)
     console.print(wrapped)
     console.print("back the same", placed_last == placed)
     make_the_folder(noted)
-    write_a_file("{noted}/noted_program.spite", noted_main)
-    write_a_file("{noted}/item.spite", noted_item)
-    write_a_file("{noted}/label.spite", noted_label)
+    var noted_program_path = noted.joined("noted_program.spite")
+    write_a_file(noted_program_path, noted_main)
+    var item_path = noted.joined("item.spite")
+    write_a_file(item_path, noted_item)
+    var label_path = noted.joined("label.spite")
+    write_a_file(label_path, noted_label)
     var told_first = is_the_note_told(compiler, store_path)
     var told_again = is_the_note_told(compiler, store_path)
     console.print("the note told", told_first, "told again from the cache", told_again)
@@ -59,9 +68,9 @@ func is_the_note_told(compiler: String, store_path: String): Boolean {
     building.with_errors = true
     building.environment_variables["CACHE_PATH"] = store_path
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     var said = building.read_output_as_string()
-    crash said.class == String
+    crash said != null
     return code == 0 and said.contains("'\{pick.name}' reads 'pick.name', which the compiler cannot follow")
 }
 
@@ -71,40 +80,40 @@ func built_and_run(compiler: String, store_path: String, executable: String): St
     building.working_directory = folder
     building.environment_variables["CACHE_PATH"] = store_path
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     var said = building.read_output_as_string()
-    crash said.class == String
+    crash said != null
     if code != 0 {
         return "build exit {code}: {said}"
     }
     var arguments_of_the_run = List<String>()
     var running = Process(executable, arguments_of_the_run)
     var run_code = running.run()
-    crash run_code.class == Integer
+    crash run_code != null
     var output = running.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var lines = output.replace("\r", "")
     var trimmed = lines.trimmed
     return "{run_code}: {trimmed}"
 }
 
-func entries_in(path: String): Integer {
+func entries_in(path: Path): Integer {
     var files = files_in(path)
     return files.count
 }
 
-func files_in(path: String): List<File> {
+func files_in(path: Path): List<File> {
     var found = List<File>()
-    var folder_path: Path? = path
-    crash folder_path
-    var holder = Directory(folder_path)
+    var holder = Directory(path)
     var inside = holder.entries()
-    crash inside.class == List<Directory.Entry>
+    crash inside != null
     var index = 0
     while index < inside.count {
         var entry = inside[index]
         if entry.class == Directory {
-            var deeper = files_in(entry.path)
+            var second_path: Path? = entry.path
+            crash second_path
+            var deeper = files_in(second_path)
             deeper.each(found.append)
         }
         if entry.class == File and entry.path.contains("/objects/") {
@@ -115,27 +124,19 @@ func files_in(path: String): List<File> {
     return found
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func remove_the_folder(path: String) {
-    var removed_path: Path? = path
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

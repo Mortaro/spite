@@ -1,0 +1,603 @@
+# ../../../../standard_library/documentation/files.md
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var slots = Dictionary<String, TextSlot>()
+var listed = List<TextSlot>()
+var paths_made = List<Compiler.Value>()
+var valued_functions = Dictionary<String, Boolean>()
+var function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+var line = 0
+var conversion_key = ""
+var written_key = ""
+
+# ../../../../standard_library/documentation/files.md
+func gather(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+    var path_model = context.program.class_named("Path")
+    fallback path_model
+    var library_members = Symbols.LibraryMembers()
+    written_key = "{path_model.key}.{library_members.path_written}"
+    var text_type = context.text()
+    var conversion = path_model.conversion_from(text_type)
+    fallback conversion
+    conversion_key = conversion.key
+    var index = 0
+    while index < context.built_so_far.count {
+        var built = context.built_so_far[index]
+        function = built.function
+        line = 0
+        read_block(built.body)
+        index = index + 1
+    }
+    read_the_defaults()
+}
+
+func read_block(block: HighIntermediaryRepresentation.Statements.Block) {
+    block.statements.each(read_statement)
+}
+
+func read_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: read_a_declaration(statement)
+        HighIntermediaryRepresentation.Statements.Assign: read_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: read_an_attribute_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_a_shape_assignment(statement)
+        HighIntermediaryRepresentation.Statements.If: read_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: read_a_loop(statement)
+        HighIntermediaryRepresentation.Statements.Block: read_block(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: read_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.Return: read_a_return(statement)
+        HighIntermediaryRepresentation.Statements.Stop: statement.shown.each(read)
+    }
+}
+
+func read_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
+    line = declaration.line
+    if holds_a_text(declaration.declared_type) {
+        var slot = local_slot(declaration.name)
+        slot.may_be_null = declaration.declared_type.is_nullable
+        hand_over(declaration.value, slot)
+        if slot.given.last {
+            slot.given.last.is_where_it_is_declared = true
+        }
+        return
+    }
+    read(declaration.value)
+}
+
+func read_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    line = assigned.line
+    var key = local_key(function, assigned.name)
+    var slot = slots[key]
+    if slot {
+        hand_over(assigned.value, slot)
+        return
+    }
+    read(assigned.value)
+}
+
+func read_an_attribute_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    line = assigned.line
+    read(assigned.object)
+    if holds_a_text(assigned.attribute.attribute_type) {
+        var slot = attribute_slot(assigned.attribute)
+        hand_over(assigned.value, slot)
+        return
+    }
+    read(assigned.value)
+}
+
+func read_a_shape_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    line = assigned.line
+    read(assigned.object)
+    read(assigned.value)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func read_an_if(made: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = made
+    while link {
+        var current = link
+        link = null
+        line = current.line
+        read(current.condition)
+        if not current.only_reports_a_crash {
+            read_block(current.then_branch)
+        }
+        if current.else_branch {
+            link = current.else_if
+            if not link {
+                read_block(current.else_branch)
+            }
+        }
+    }
+}
+
+func read_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    line = loop.line
+    read(loop.condition)
+    read_block(loop.body)
+}
+
+func read_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    line = evaluated.line
+    read(evaluated.waited)
+    read(evaluated.value)
+}
+
+func read_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
+    line = returned.line
+    if function.answer and function.declaration and is_the_plain_text(function.declaration.result) {
+        show(returned.value)
+        return
+    }
+    read(returned.value)
+}
+
+# ../../../../standard_library/documentation/files.md
+func read(given: Compiler.Value?) {
+    fallback given
+    var value: Compiler.Value = given
+    if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        read_what_is_tested(value.tested)
+        return
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and is_only_shown(value) {
+        show(value.converted)
+        return
+    }
+    var held = slot_read(value)
+    if held {
+        held.is_read_as_text = true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        read_a_call(value)
+        return
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        hand_each_over(value.constructor, value.arguments)
+        return
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var key = value.function.copy_origin
+        valued_functions[key] = true
+    }
+    var parts = HighIntermediaryRepresentation.Path.Parts()
+    var held_parts = parts.of(value)
+    held_parts.each(read)
+}
+
+func read_what_is_tested(tested: Compiler.Value?) {
+    fallback tested
+    if tested.class == HighIntermediaryRepresentation.Values.AttributeRead and slot_read(tested) {
+        read(tested.object)
+        return
+    }
+    fallback not slot_read(tested)
+    read(tested)
+}
+
+func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    if call.function.key == conversion_key and call.arguments.count == 1 {
+        note_a_path_made(call.arguments[0])
+        return
+    }
+    if call.asks_for_a_part {
+        take_apart(call.receiver)
+    } else {
+        read(call.receiver)
+    }
+    if call.is_a_join {
+        show(call.arguments[0])
+        return
+    }
+    hand_each_over(call.function, call.arguments)
+}
+
+# ../../../../standard_library/documentation/files.md
+func take_apart(given: Compiler.Value?) {
+    fallback given
+    var value = plain(given)
+    var slot = slot_read(value)
+    if slot {
+        slot.is_taken_apart = true
+        read_the_object_of(value)
+        return
+    }
+    read(value)
+}
+
+# ../../../../standard_library/documentation/files.md
+func show(given: Compiler.Value?) {
+    fallback given
+    var value = plain(given)
+    var slot = slot_read(value)
+    if slot {
+        slot.shown_by.append(value)
+        read_the_object_of(value)
+        return
+    }
+    read(value)
+}
+
+# ../../../../standard_library/documentation/files.md
+func is_only_shown(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    fallback conversion.kind == 'into_shape'
+    var shape = context.program.shape_keyed(conversion.value_type.name)
+    fallback shape and shape.members.count == 1
+    var names = Model.LanguageNames()
+    if shape.member_named(names.value_text) {
+        return true
+    }
+    return false
+}
+
+# ../../../../standard_library/documentation/files.md
+func takes_a_path_as_its_text(slot: TextSlot): Boolean {
+    if slot.attribute {
+        return is_written(slot.attribute)
+    }
+    fallback slot.kind == 'parameter' and slot.function
+    var text = context.text()
+    fallback slot.function.owner != text.name
+    var declared = declared_type_of(slot)
+    return is_the_plain_text(declared)
+}
+
+func is_written(attribute: Model.AttributeModel): Boolean {
+    if attribute.declaration {
+        return true
+    }
+    return false
+}
+
+func is_the_plain_text(declared: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
+    fallback declared
+    return declared.path.count == 1 and declared.path.first == "String"
+}
+
+func note_a_path_made(given: Compiler.Value) {
+    var value = plain(given)
+    paths_made.append(value)
+    var slot = slot_read(value)
+    if slot {
+        slot.becomes_a_path = true
+        slot.is_a_whole_path = true
+        slot.is_made_a_path_here = true
+        read_the_object_of(value)
+        return
+    }
+    read(value)
+}
+
+func hand_each_over(called: Model.FunctionModel?, arguments: List<Compiler.Value>) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if called and index < called.parameters.count and holds_a_text(called.parameters[index].parameter_type) {
+            var slot = parameter_slot(called, called.parameters[index].name)
+            hand_over(argument, slot)
+        } else {
+            read(argument)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../standard_library/documentation/files.md
+func hand_over(given: Compiler.Value?, target: TextSlot) {
+    fallback given
+    var value = plain(given)
+    var kind = kind_of(value)
+    var handed = GivenText(kind, value, function, line)
+    target.given.append(handed)
+    var source = slot_read(value)
+    if source {
+        handed.slot = source.key
+        source.handed_to.append(target.key)
+        read_the_object_of(value)
+        return
+    }
+    read(value)
+}
+
+func read_the_object_of(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    read(value.object)
+}
+
+func kind_of(value: Compiler.Value): GivenText.Kind {
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        if value.text.is_empty {
+            return 'empty'
+        }
+        if value.is_written {
+            return 'literal'
+        }
+        return 'outside'
+    }
+    if value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return 'literal'
+    }
+    if slot_read(value) {
+        return 'slot'
+    }
+    if is_a_whole_path(value) {
+        return 'path'
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.is_a_join {
+        return 'joined'
+    }
+    return 'outside'
+}
+
+# ../../../../standard_library/documentation/files.md
+func is_a_whole_path(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var joined = value.only_value_joined
+    if joined {
+        return is_a_whole_path(joined)
+    }
+    if value.receiver and is_a_path(value.receiver.value_type) {
+        var names = Model.LanguageNames()
+        return value.function.key == written_key or value.function.name == names.value_text
+    }
+    fallback value.arguments.count == 1 and value.function.declared
+    var argument = value.arguments[0]
+    return value.function.declared.is_a_conversion and is_a_path(argument.value_type)
+}
+
+# ../../../../standard_library/documentation/files.md
+func is_a_text_by_itself(given: Compiler.Value): Boolean {
+    var value = plain(given)
+    if value.class != HighIntermediaryRepresentation.Values.Call or is_a_whole_path(value) {
+        return true
+    }
+    fallback not value.function.declared or not value.function.declared.is_a_conversion
+    var names = Model.LanguageNames()
+    return value.function.name != names.value_text
+}
+
+func is_declared_a_path(given: Compiler.Value): Boolean {
+    var value = plain(given)
+    var slot = slot_read(value)
+    fallback slot
+    return slot.is_kept
+}
+
+func is_a_folder_of_paths(given: Compiler.Value): Boolean {
+    return is_a_whole_path(given) or is_declared_a_path(given)
+}
+
+# ../../../../standard_library/documentation/files.md
+func is_never_rooted(given: Compiler.Value?): Boolean {
+    fallback given
+    var value = plain(given)
+    var slot = slot_read(value)
+    fallback slot
+    fallback slot.is_kept and not slot.attribute and not slot.given.is_empty
+    return slot.given.all(is_unrooted)
+}
+
+func is_unrooted(given: GivenText): Boolean {
+    return given.is_an_unrooted_literal
+}
+
+func is_a_path(value_type: Model.Type): Boolean {
+    return value_type.kind == 'object' and value_type.name == "Path" and not value_type.is_nullable
+}
+
+func plain(given: Compiler.Value): Compiler.Value {
+    var value = given
+    while value.class == HighIntermediaryRepresentation.Values.Conversion and value.converted and keeps_the_text(value.kind) {
+        value = value.converted
+    }
+    return value
+}
+
+func keeps_the_text(kind: HighIntermediaryRepresentation.Values.Conversion.Kind): Boolean {
+    return kind == 'present' or kind == 'nullable' or kind == 'proven' or kind == 'widen'
+}
+
+func holds_a_text(value_type: Model.Type): Boolean {
+    return value_type.kind == 'object' and value_type.name == "String"
+}
+
+func slot_read(value: Compiler.Value): TextSlot? {
+    fallback holds_a_text(value.value_type)
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return local_slot(value.name)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return attribute_slot(value.attribute)
+}
+
+func local_key(owner: Model.FunctionModel, name: String): String {
+    return "{owner.copy_origin}|{name}"
+}
+
+func local_slot(name: String): TextSlot {
+    if is_a_parameter(function, name) {
+        return parameter_slot(function, name)
+    }
+    var key = local_key(function, name)
+    var known = slots[key]
+    if known {
+        return known
+    }
+    var slot = TextSlot('local', key, name)
+    slot.function = function
+    return kept(slot)
+}
+
+func parameter_slot(owner: Model.FunctionModel, name: String): TextSlot {
+    var key = local_key(owner, name)
+    var known = slots[key]
+    if known {
+        return known
+    }
+    var slot = TextSlot('parameter', key, name)
+    slot.function = owner
+    slot.is_read_as_text = not is_read_here(owner)
+    return kept(slot)
+}
+
+func is_read_here(owner: Model.FunctionModel): Boolean {
+    fallback owner.declaration
+    return owner.has_a_body and not owner.is_synthetic
+}
+
+func attribute_slot(attribute: Model.AttributeModel): TextSlot {
+    var key = attribute.key
+    var known = slots[key]
+    if known {
+        return known
+    }
+    var slot = TextSlot('attribute', key, attribute.name)
+    slot.attribute = attribute
+    return kept(slot)
+}
+
+func kept(slot: TextSlot): TextSlot {
+    slots[slot.key] = slot
+    listed.append(slot)
+    return slot
+}
+
+func is_a_parameter(owner: Model.FunctionModel, name: String): Boolean {
+    var index = 0
+    while index < owner.parameters.count {
+        if owner.parameters[index].name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../standard_library/documentation/files.md
+func read_the_defaults() {
+    listed.each(read_a_default)
+}
+
+func read_a_default(slot: TextSlot) {
+    fallback slot.attribute
+    if not slot.attribute.declaration {
+        slot.is_unknown = true
+        return
+    }
+    fallback slot.attribute.declaration.value and not is_a_plain_default(slot.attribute.declaration.value)
+    if is_an_empty_text(slot.attribute.declaration.value) {
+        slot.has_an_empty_default = true
+        return
+    }
+    slot.is_unknown = true
+}
+
+func is_an_empty_text(value: Compiler.Expression): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and value.pieces.count == 1
+    fallback value.pieces.first
+    return not value.pieces.first.hole and value.pieces.first.text.is_empty
+}
+
+func is_a_plain_default(value: Compiler.Expression): Boolean {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return value.kind == 'keyword_null'
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and value.pieces.count == 1
+    fallback value.pieces.first
+    return not value.pieces.first.hole and not value.pieces.first.text.is_empty
+}
+
+# ../../../../standard_library/documentation/files.md
+# ../../../../standard_library/documentation/files.md
+func follow_the_hands() {
+    var index_shown = 0
+    while index_shown < listed.count {
+        listed[index_shown].is_shown_through = false
+        index_shown = index_shown + 1
+    }
+    var changed = true
+    while changed {
+        changed = false
+        var index = 0
+        while index < listed.count {
+            var slot = listed[index]
+            if learns_from_its_targets(slot) {
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func learns_from_its_targets(slot: TextSlot): Boolean {
+    var learned = false
+    var index = 0
+    while index < slot.handed_to.count {
+        var key = slot.handed_to[index]
+        var target = slots[key]
+        crash target
+        if target.becomes_a_path and not slot.becomes_a_path {
+            slot.becomes_a_path = true
+            learned = true
+        }
+        if target.is_taken_apart and not slot.is_taken_apart {
+            slot.is_taken_apart = true
+            learned = true
+        }
+        if target.is_a_whole_path and not slot.is_a_whole_path {
+            slot.is_a_whole_path = true
+            learned = true
+        }
+        if takes_a_path_as_its_text(target) {
+            var is_shown = target.is_read_as_text or target.is_shown_as_text
+            if is_shown and not slot.is_shown_through {
+                slot.is_shown_through = true
+                learned = true
+            }
+        } else if target.is_read_as_text and not slot.is_read_as_text {
+            slot.is_read_as_text = true
+            learned = true
+        } else if target.is_shown_as_text and not slot.is_shown_through {
+            slot.is_shown_through = true
+            learned = true
+        }
+        index = index + 1
+    }
+    return learned
+}
+
+func declared_type_of(slot: TextSlot): AbstractSyntaxTree.Shapes.Types.NamedType? {
+    if slot.attribute {
+        fallback slot.attribute.declaration
+        return slot.attribute.declaration.declared_type
+    }
+    fallback slot.kind == 'parameter' and slot.function and slot.function.declaration
+    var parameters = slot.function.declaration.parameters
+    var index = 0
+    while index < parameters.count {
+        if parameters[index].name == slot.name {
+            return parameters[index].declared_type
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../standard_library/documentation/files.md
+func writing_of(value: Compiler.Value): Compiler.Expression? {
+    var index = 0
+    while index < context.path_text_sites.count {
+        var site = context.path_text_sites[index]
+        if site.kind == 'whole' and site.value === value {
+            return site.written
+        }
+        index = index + 1
+    }
+    return null
+}

@@ -203,7 +203,9 @@ func holds_a_narrowed_test(
 ): Boolean {
     crash site.source.class == String
     var shown = context.shown(site.checked_type)
-    fallback shown == site.source and site.check.class == String
+    var is_narrowed = shown == site.source and site.check.class == String
+    var is_never_null = site.source == "Null" and site.holds and site.check.class == Null
+    fallback is_narrowed or is_never_null
     var held = ["crash {site.whole_test}", "fallback {site.whole_test}"]
     var index = 0
     while index < site.block.count {

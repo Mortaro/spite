@@ -1,39 +1,42 @@
-var console = Console()
-var program = Program()
-var compiled_for = Build()
+uses console = Console()
+uses program = Program()
+uses compiled_for = Build()
 
-var source = "tests/a_live_block_in_a_passed_tag_runs"
+var source: Path = "tests/a_live_block_in_a_passed_tag_runs"
 var name = "a_live_block_in_a_passed_tag_runs"
-var printed_parent = ".spite/final_live_printed"
+var printed_parent: Path = ".spite/final_live_printed"
 
 func FinalClassesOfALiveProgramRunAsTheProgram() {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
-    var printed = "{here}/{printed_parent}/{name}"
+    crash compiler != null
+    var printed: Path? = "{here}/{printed_parent}/{name}"
+    crash printed
     var printing_arguments = ["--validate-unreached", "--final-classes={printed}", "--release"]
     var printing = Process(compiler, printing_arguments)
     printing.working_directory = source
     printing.keeps_errors_apart = true
     var printed_code = printing.run()
-    crash printed_code.class == Integer
-    var shelf_before = text_at("{printed}/shelf.spite")
+    crash printed_code != null
+    var second_shelf_path = printed.joined("shelf.spite")
+    var shelf_before = text_at(second_shelf_path)
     var building_arguments = ["--build", "--release"]
     var building = Process(compiler, building_arguments)
     building.working_directory = printed
     building.keeps_errors_apart = true
     var built_code = building.run()
-    crash built_code.class == Integer
+    crash built_code != null
     var said_while_building = building.read_errors_as_string()
-    crash said_while_building.class == String
-    var shelf_after = text_at("{printed}/shelf.spite")
+    crash said_while_building != null
+    var shelf_path = printed.joined("shelf.spite")
+    var shelf_after = text_at(shelf_path)
     var executable = "{printed}/.spite/build/{name}{executable_ending}"
     var no_arguments = List<String>()
     var running = Process(executable, no_arguments)
     var ran_code = running.run()
     var said = running.read_output_as_string()
-    crash said.class == String
+    crash said != null
     var shown = said.trimmed
     console.print(shown)
     var quiet = said_while_building.trimmed.is_empty
@@ -52,12 +55,10 @@ func FinalClassesOfALiveProgramRunAsTheProgram() {
     )
 }
 
-func text_at(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_at(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 

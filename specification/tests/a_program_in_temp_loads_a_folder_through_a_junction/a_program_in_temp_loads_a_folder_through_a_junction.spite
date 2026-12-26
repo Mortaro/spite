@@ -1,80 +1,93 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/a_program_in_temp_loads_a_folder_through_a_junction"
+var root: Path = ".spite/a_program_in_temp_loads_a_folder_through_a_junction"
 var kit_text = "var label = \"kit\"\n\nfunc show(): String \{\n    return label\n}\n"
-var app_text = "var console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count\n    var folder_count = folders.count\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
+var app_text = "uses console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count\n    var folder_count = folders.count\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
 
 func AProgramInTempLoadsAFolderThroughAJunction() {
-    var far = "{temporary()}/spite_spec_junction_app"
+    var temporary_folder = temporary()
+    var far = temporary_folder.joined("spite_spec_junction_app")
+    var far_kit = far.joined("kit")
+    var far_app = far.joined("app")
+    var kit = root.joined("kit")
     remove(root)
-    remove_link("{far}/kit")
+    remove_link(far_kit)
     remove(far)
-    make_directories("{root}/kit")
-    make_directories("{far}/app")
-    write_file("{root}/kit/kit.spite", kit_text)
+    make_directory(root)
+    make_directory(kit)
+    make_directory(far)
+    make_directory(far_app)
+    var kit_path = kit.joined("kit.spite")
+    write_file(kit_path, kit_text)
     var here = program.working_directory()
-    crash here.class == String
-    var forward_here = here.replace("\\", "/")
-    link("{far}/kit", "{forward_here}/{root}/kit")
-    write_file("{far}/app/app.spite", app_text)
-    compile("{far}/app")
-    run_app("{far}/app/.spite/build")
-    remove_link("{far}/kit")
+    crash here != null
+    var here_path: Path? = here
+    crash here_path
+    var target = here_path.joined(kit)
+    link(far_kit, target)
+    var app_path = far_app.joined("app.spite")
+    write_file(app_path, app_text)
+    compile(far_app)
+    var built = far_app.joined(".spite/build")
+    run_app(built)
+    remove_link(far_kit)
     remove(far)
     remove(root)
 }
 
-func temporary(): String {
+func temporary(): Path {
     if build.target_operating_system == "windows" {
         var windows_temporary = program.environment("TEMP")
-        crash windows_temporary.class == String
-        return windows_temporary.replace("\\", "/")
+        crash windows_temporary != null
+        var windows_path: Path? = windows_temporary
+        crash windows_path
+        return windows_path
     }
     return "/tmp"
 }
 
-func link(path: String, target: String) {
+func link(path: Path, target: Path) {
     if build.target_operating_system == "windows" {
-        var windows_path = path.replace("/", "\\")
-        var windows_target = target.replace("/", "\\")
+        var written_path: String = path
+        var written_target: String = target
+        var windows_path = written_path.replace("/", "\\")
+        var windows_target = written_target.replace("/", "\\")
         var junction = Process("cmd", ["/c", "mklink /J {windows_path} {windows_target} >nul"])
-        crash junction.run().class == Integer
+        crash junction.run() != null
         return
     }
     var symbolic_link = Process("ln", ["-s", target, path])
-    crash symbolic_link.run().class == Integer
+    crash symbolic_link.run() != null
 }
 
-func remove_link(path: String) {
-    var link_path: Path? = path
-    crash link_path
+func remove_link(path: Path) {
     if build.target_operating_system == "windows" {
-        var junction = Directory(link_path)
+        var junction = Directory(path)
         fallback junction.remove()
         return
     }
-    var symbolic_link = File(link_path)
+    var symbolic_link = File(path)
     fallback symbolic_link.remove()
 }
 
-func compile(folder: String) {
+func compile(folder: Path) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var errors = process.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var refused = errors.contains("error:")
     console.print("compile exit", code)
     console.print("refused:", refused)
 }
 
-func run_app(folder: String) {
+func run_app(folder: Path) {
     var no_arguments = List<String>()
     var app = ".\\app.exe"
     if build.target_operating_system != "windows" {
@@ -83,46 +96,25 @@ func run_app(folder: String) {
     var process = Process(app, no_arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var trimmed = output.trimmed
     console.print("the app printed", trimmed)
 }
 
-func remove(folder: String) {
-    var old_path: Path? = folder
-    crash old_path
-    var old = Directory(old_path)
+func remove(folder: Path) {
+    var old = Directory(folder)
     fallback old.exists()
     crash old.remove_all()
 }
 
-func make_directories(path: String) {
-    var parts = path.split("/")
-    var made = List<String>()
-    var index = 0
-    while index < parts.count {
-        var part = parts[index]
-        made.append(part)
-        var joined = made.join("/")
-        if not joined.is_empty {
-            make_directory(joined)
-        }
-        index = index + 1
-    }
-}
-
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

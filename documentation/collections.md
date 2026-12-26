@@ -53,7 +53,7 @@ A dictionary literal does the same: `var json: Json = {"ada": 1}`. A class of yo
 Each entry is a key, a colon and a value:
 
 ```gdscript title=dictionary_literals/dictionary_literals.spite entry
-var console = Console()
+uses console = Console()
 
 func DictionaryLiterals() {
     var plurals = {"cactus": "cacti", "foot": "feet"}
@@ -93,7 +93,7 @@ func integrate() {
 }
 ```
 ```gdscript title=one_list/one_list.spite entry
-var console = Console()
+uses console = Console()
 
 func OneList() {
     var velocities = List<Velocity>()
@@ -126,7 +126,7 @@ func finish() {
 }
 ```
 ```gdscript title=list_helpers/list_helpers.spite entry
-var console = Console()
+uses console = Console()
 
 func ListHelpers() {
     var chores = List<Chore>()
@@ -174,7 +174,7 @@ func Item(new_name: String, new_price: Integer, new_in_stock: Boolean) {
 }
 ```
 ```gdscript title=list_query/list_query.spite entry
-var console = Console()
+uses console = Console()
 
 func ListQuery() {
     var items = List<Item>()
@@ -231,7 +231,7 @@ func get_doubled_health(): Integer {
 }
 ```
 ```gdscript title=computed_member/computed_member.spite entry
-var console = Console()
+uses console = Console()
 
 func ComputedMember() {
     var monsters = [Monster(3), Monster(5)]
@@ -250,7 +250,7 @@ If something doesn't fit, the error says what the function needs:
 var stars = 0
 ```
 ```gdscript title=template_mistake/template_mistake.spite entry error
-var console = Console()
+uses console = Console()
 
 func TemplateMistake() {
     var repositories = List<Repository>()
@@ -279,7 +279,7 @@ func Player(starting_name: String, starting_score: Integer) {
 }
 ```
 ```gdscript title=chained_members/chained_members.spite entry
-var console = Console()
+uses console = Console()
 
 func ChainedMembers() {
     var players = List<Player>()
@@ -321,7 +321,7 @@ func Post(new_title: String, new_stage: Stage) {
 }
 ```
 ```gdscript title=post_stages/post_stages.spite entry
-var console = Console()
+uses console = Console()
 
 var posts = List<Post>()
 
@@ -355,14 +355,14 @@ In a list of a union, a class works the same way: `entries.filter_files()` ([met
 If what you want is a function of your own class and not of the item, pass it by its name:
 
 ```gdscript title=passed_function/greeter.spite
-var console = Console()
+uses console = Console()
 
 func greet(name: String) {
     console.print("welcome, {name}")
 }
 ```
 ```gdscript title=passed_function/passed_function.spite entry
-var console = Console()
+uses console = Console()
 
 var greeter = Greeter()
 
@@ -414,7 +414,7 @@ Which functions take one, and which also give yours the item's place, is in [`Li
 - A long list may be worked on by several threads ([concurrency.md](concurrency.md#each-and-map-given-a-function-run-in-bands)).
 
 ```gdscript title=passed_function_mistake/passed_function_mistake.spite entry error
-var console = Console()
+uses console = Console()
 
 func PassedFunctionMistake() {
     var names = ["Ada", "Grace"]
@@ -433,7 +433,7 @@ func say_hello(name: String) {
 It works for lists of numbers too:
 
 ```gdscript title=plain_vector/plain_vector.spite entry
-var console = Console()
+uses console = Console()
 
 func PlainVector() {
     var weights = List<Float>()
@@ -490,7 +490,7 @@ func Team(new_active: Boolean, new_lead: Person) {
 }
 ```
 ```gdscript title=fused_chain/fused_chain.spite entry
-var console = Console()
+uses console = Console()
 
 func FusedChain() {
     var teams = List<Team>()
@@ -562,7 +562,7 @@ func Score(new_points: Integer) {
 }
 ```
 ```gdscript title=list_average/list_average.spite entry
-var console = Console()
+uses console = Console()
 
 func ListAverage() {
     load "../spite"
@@ -595,7 +595,7 @@ func Score(new_points: Integer) {
 }
 ```
 ```gdscript title=unused_member_template/unused_member_template.spite entry error
-var console = Console()
+uses console = Console()
 
 func UnusedMemberTemplate() {
     load "../spite"

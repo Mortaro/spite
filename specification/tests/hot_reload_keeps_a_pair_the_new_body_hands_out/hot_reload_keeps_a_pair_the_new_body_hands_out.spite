@@ -1,19 +1,26 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
 func HotReloadKeepsAPairTheNewBodyHandsOut() {
-    var outside = "{build.program}/keeps_a_pair"
-    var child = "{outside}/street"
+    var outside: Path? = "{build.program}/keeps_a_pair"
+    crash outside
+    var child = outside.joined("street")
     make_a_folder(outside)
     make_a_folder(child)
-    remove_a_file("{child}/.spite/build/street.compile_server.log")
-    remove_a_file("{child}/.spite/build/street.compile_server")
-    copy_a_text("street.txt", "{child}/street.spite")
-    copy_a_text("house.txt", "{child}/house.spite")
-    copy_a_text("changed.txt", "{child}/changed.txt")
-    copy_a_text("person.txt", "{child}/person.spite")
+    var street_path = child.joined(".spite/build/street.compile_server.log")
+    remove_a_file(street_path)
+    var other_street_path = child.joined(".spite/build/street.compile_server")
+    remove_a_file(other_street_path)
+    var second_street_path = child.joined("street.spite")
+    copy_a_text("street.txt", second_street_path)
+    var house_path = child.joined("house.spite")
+    copy_a_text("house.txt", house_path)
+    var changed_path = child.joined("changed.txt")
+    copy_a_text("changed.txt", changed_path)
+    var person_path = child.joined("person.spite")
+    copy_a_text("person.txt", person_path)
     var here = program.working_directory()
     crash here
     var compiler = program.environment("SPITE_COMPILER")
@@ -23,7 +30,7 @@ func HotReloadKeepsAPairTheNewBodyHandsOut() {
     running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
     crash printed
     var lines = printed.split("\n")
@@ -37,30 +44,24 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

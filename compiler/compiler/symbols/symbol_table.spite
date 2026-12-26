@@ -59,6 +59,7 @@ var live_prepared = List<String>()
 var live_typed = List<String>()
 var live_half_heard = Dictionary<String, String>()
 var live_followed = Dictionary<String, String>()
+var attributes_followed = Dictionary<String, Boolean>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var singleton_files = SingletonFiles()
@@ -1129,6 +1130,10 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
             var class_file = class_files[index]
             merged_files[class_file.path] = merged
             merged.merged_paths.append(class_file.path)
+            var tree = files[class_file.path]
+            if tree {
+                tree.uses.each(merged.uses.append)
+            }
             index = index + 1
         }
         if class_files.count > 1 {

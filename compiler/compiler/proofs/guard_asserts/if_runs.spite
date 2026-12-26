@@ -1,0 +1,421 @@
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var no_context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var no_values = HighIntermediaryRepresentation.Building.Values(no_context)
+var condition_links = HighIntermediaryRepresentation.Building.ConditionLinks(no_context, no_values)
+var exclusive = HighIntermediaryRepresentation.Building.ExclusiveConditions(no_context, no_values)
+var links = Validators.HighIntermediaryRepresentation.SwitchChain.Validator()
+var endings = AbstractSyntaxTree.Endings()
+var repeated_calls = Validators.AbstractSyntaxTree.RepeatedBranchCall.Validator()
+var sites_by_place = Dictionary<String, HighIntermediaryRepresentation.Building.GuardSite>()
+var runs_by_place = Dictionary<String, IfRun>()
+var assigned = Dictionary<String, Boolean>()
+var runs = List<IfRun>()
+var kept_copies: Proofs.ProvenChecks.KeptCopies
+
+func IfRuns(starting_kept_copies: Proofs.ProvenChecks.KeptCopies) {
+    kept_copies = starting_kept_copies
+}
+
+func note(site: HighIntermediaryRepresentation.Building.GuardSite) {
+    var place = place_of(site.function, site.statement_line)
+    sites_by_place[place] = site
+}
+
+func place_of(function: Model.FunctionModel, line: Integer): String {
+    return "{function.key}|{line}"
+}
+
+func site_of(
+    function: Model.FunctionModel,
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): HighIntermediaryRepresentation.Building.GuardSite? {
+    var place = place_of(function, statement.line)
+    var site = sites_by_place[place]
+    fallback site and site.statement === statement
+    return site
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func join(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    site: HighIntermediaryRepresentation.Building.GuardSite,
+) {
+    fallback site.condition_reads and site.block_index > 0 and site.statement
+    var held = site.block[site.block_index]
+    fallback held === site.statement
+    var before = site.block[site.block_index - 1]
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    var before_site = site_of(site.function, before)
+    fallback before_site
+    exclusive = HighIntermediaryRepresentation.Building.ExclusiveConditions(context, values)
+    condition_links = HighIntermediaryRepresentation.Building.ConditionLinks(context, values)
+    var run = run_of(before_site)
+    fallback goes_on_somewhere(run)
+    fallback not run.ends_with_the_opposite and never_meets(run, site) and is_asked_the_same(run, site)
+    var ends_the_chain = is_the_opposite_of_one(run, site)
+    fallback not ends_the_chain or computes_nothing_twice(run, site)
+    run.ends_with_the_opposite = ends_the_chain
+    shorten_the_links(run, site)
+    run.sites.append(site)
+    var place = place_of(site.function, site.statement_line)
+    runs_by_place[place] = run
+}
+
+# ../../../../documentation/control_flow.md#no-else-behind-a-body-that-leaves
+func goes_on_somewhere(run: IfRun): Boolean {
+    var index = 0
+    while index < run.sites.count {
+        var site = run.sites[index]
+        crash site.statement
+        var links_held = links_of(site.statement)
+        if links_held.any(goes_on) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func goes_on(link: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    return not endings.always_leaves(link.then_branch)
+}
+
+# ../../../../documentation/control_flow.md
+func shorten_the_links(run: IfRun, site: HighIntermediaryRepresentation.Building.GuardSite) {
+    crash site.statement
+    var own_links = links_of(site.statement)
+    var index = 0
+    while index < own_links.count {
+        var link = own_links[index]
+        var asked = condition_links.written_form(link.condition)
+        crash asked
+        var left = without_what_is_known(run, asked)
+        if left !== asked {
+            var place: String = link.line
+            run.shortened[place] = left
+        }
+        index = index + 1
+    }
+}
+
+func without_what_is_known(run: IfRun, asked: Compiler.Expression): Compiler.Expression {
+    if asked.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression or asked.operator != 'and' {
+        return asked
+    }
+    crash asked.left and asked.right
+    if is_the_opposite_of_a_link(run, asked.left) {
+        return without_what_is_known(run, asked.right)
+    }
+    if is_the_opposite_of_a_link(run, asked.right) {
+        return without_what_is_known(run, asked.left)
+    }
+    var left = without_what_is_known(run, asked.left)
+    var right = without_what_is_known(run, asked.right)
+    if left === asked.left and right === asked.right {
+        return asked
+    }
+    var made = asked.written_again(left, 'and', right)
+    made.line = asked.line
+    return made
+}
+
+func run_of(site: HighIntermediaryRepresentation.Building.GuardSite): IfRun {
+    var place = place_of(site.function, site.statement_line)
+    var known = runs_by_place[place]
+    if known and known.holds(site) {
+        return known
+    }
+    var started = IfRun(site)
+    runs_by_place[place] = started
+    runs.append(started)
+    return started
+}
+
+# ../../../../documentation/control_flow.md#an-if-inside-an-if-is-one-and
+func runs_to_write(): List<IfRun> {
+    return runs.filter(becomes_a_chain)
+}
+
+func becomes_a_chain(run: IfRun): Boolean {
+    fallback run.sites.count > 1 and not run.belongs_to_a_switch and run.sites.first
+    var outer = outer_choice_of(run.sites.first)
+    if not outer {
+        return true
+    }
+    fallback not outer.else_branch
+    return not gets_an_else(run.sites.first, outer)
+}
+
+func outer_choice_of(
+    site: HighIntermediaryRepresentation.Building.GuardSite,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
+    fallback site.function.declaration
+    var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    holder.declarations.append(site.function.declaration)
+    var walk = AbstractSyntaxTree.Walk(holder)
+    var index = 0
+    while index < walk.statements.count {
+        var statement = walk.statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and is_a_branch_of(statement, site.block) {
+            return statement
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_a_branch_of(
+    choice: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    block: List<Compiler.WrittenStatement>,
+): Boolean {
+    if choice.then_branch and choice.then_branch.statements === block {
+        return true
+    }
+    fallback choice.else_branch
+    return choice.else_branch.statements === block
+}
+
+func gets_an_else(
+    inner: HighIntermediaryRepresentation.Building.GuardSite,
+    outer: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): Boolean {
+    var index = 0
+    while index < runs.count {
+        var run = runs[index]
+        crash run.sites.first
+        if run.sites.first.function === inner.function and gives_an_else(run, outer) {
+            return becomes_a_chain(run)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func gives_an_else(run: IfRun, outer: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    var index = 0
+    while index < run.sites.count {
+        var site = run.sites[index]
+        crash site.statement
+        var is_followed = index < run.sites.count - 1 or run.ends_with_the_opposite
+        var links_held = links_of(site.statement)
+        if is_followed and links_held.last === outer {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_in_a_run(site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    var place = place_of(site.function, site.statement_line)
+    var run = runs_by_place[place]
+    fallback run
+    return run.sites.count > 1 and run.holds(site)
+}
+
+func links_of(
+    first: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): List<AbstractSyntaxTree.Shapes.Statements.IfStatement> {
+    var found = [first]
+    var next = next_link_of(first)
+    while next {
+        found.append(next)
+        next = next_link_of(next)
+    }
+    return found
+}
+
+func next_link_of(
+    link: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
+    fallback link.else_branch
+    return links.next_link(link.else_branch)
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func never_meets(run: IfRun, site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    crash site.statement
+    var own_links = links_of(site.statement)
+    fallback can_be_a_part(own_links)
+    var index = 0
+    while index < run.sites.count {
+        var earlier = run.sites[index]
+        crash earlier.statement
+        var earlier_links = links_of(earlier.statement)
+        fallback can_be_a_part(earlier_links)
+        fallback every_link_is_apart(earlier_links, own_links)
+        index = index + 1
+    }
+    return true
+}
+
+func every_link_is_apart(
+    earlier: List<AbstractSyntaxTree.Shapes.Statements.IfStatement>,
+    later: List<AbstractSyntaxTree.Shapes.Statements.IfStatement>,
+): Boolean {
+    var index = 0
+    while index < earlier.count {
+        var first = earlier[index]
+        var later_index = 0
+        while later_index < later.count {
+            var second = later[later_index]
+            var first_asked = condition_links.written_form(first.condition)
+            var second_asked = condition_links.written_form(second.condition)
+            fallback exclusive.are_never_both_true(first_asked, second_asked)
+            later_index = later_index + 1
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func can_be_a_part(links_held: List<AbstractSyntaxTree.Shapes.Statements.IfStatement>): Boolean {
+    crash links_held.last
+    fallback not links_held.last.else_branch
+    var index = 0
+    while index < links_held.count {
+        var link = links_held[index]
+        fallback not holds_a_choice(link.then_branch)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../documentation/control_flow.md#an-if-inside-an-if-is-one-and
+func holds_a_choice(branch: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
+    crash branch
+    var index = 0
+    while index < branch.statements.count {
+        var held = branch.statements[index]
+        if held.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and held.else_branch {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func is_asked_the_same(run: IfRun, site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    crash run.sites.first and site.statement
+    var start = run.sites.first.condition_start
+    note_what_is_assigned(run)
+    var own_links = links_of(site.statement)
+    var index = 0
+    while index < own_links.count {
+        var link = own_links[index]
+        var link_site = site_of(site.function, link)
+        fallback link_site and link_site.condition_reads
+        fallback asks_of_nothing_assigned(link)
+        fallback reads_the_same(link_site.condition_reads, start)
+        index = index + 1
+    }
+    return true
+}
+
+func reads_the_same(condition_reads: HighIntermediaryRepresentation.Building.AskedReads, start: Integer): Boolean {
+    fallback condition_reads.knows_every_read
+    var index = 0
+    while index < condition_reads.reads.count {
+        var read = condition_reads.reads[index]
+        read.start = start
+        fallback not kept_copies.may_change_under(read)
+        index = index + 1
+    }
+    return true
+}
+
+func asks_of_nothing_assigned(link: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_expression(link.condition)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index].expression
+        if found.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+            fallback not assigned.contains(found.name)
+        }
+        fallback found.class != AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+        index = index + 1
+    }
+    return true
+}
+
+func note_what_is_assigned(run: IfRun) {
+    assigned = Dictionary<String, Boolean>()
+    var held = List<Compiler.WrittenStatement>()
+    var index = 0
+    while index < run.sites.count {
+        var site = run.sites[index]
+        crash site.statement
+        held.append(site.statement)
+        index = index + 1
+    }
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    var block = AbstractSyntaxTree.Shapes.Statements.Block(held)
+    walk.read_block(block)
+    walk.statements.each(note_an_assigned_name)
+}
+
+func note_an_assigned_name(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    fallback found.statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = found.statement.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    assigned[target.name] = true
+}
+
+func is_the_opposite_of_one(run: IfRun, site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    crash site.statement
+    fallback not site.statement.else_branch
+    return is_the_opposite_of_a_link(run, site.written)
+}
+
+func is_the_opposite_of_a_link(run: IfRun, asked: Compiler.Expression?): Boolean {
+    var index = 0
+    while index < run.sites.count {
+        var earlier = run.sites[index]
+        crash earlier.statement
+        var earlier_links = links_of(earlier.statement)
+        var link_index = 0
+        while link_index < earlier_links.count {
+            var link = earlier_links[link_index]
+            var link_asked = condition_links.written_form(link.condition)
+            if exclusive.is_exactly_the_opposite(link_asked, asked) {
+                return true
+            }
+            link_index = link_index + 1
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/control_flow.md
+func computes_nothing_twice(run: IfRun, site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    var branches = List<AbstractSyntaxTree.Shapes.Statements.Block>()
+    var index = 0
+    while index < run.sites.count {
+        var earlier = run.sites[index]
+        crash earlier.statement
+        var earlier_links = links_of(earlier.statement)
+        var link_index = 0
+        while link_index < earlier_links.count {
+            var link = earlier_links[link_index]
+            crash link.then_branch
+            branches.append(link.then_branch)
+            link_index = link_index + 1
+        }
+        index = index + 1
+    }
+    crash site.statement.then_branch
+    branches.append(site.statement.then_branch)
+    var shared = repeated_calls.calls_in_every(branches)
+    return shared.is_empty
+}

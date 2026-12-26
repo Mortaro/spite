@@ -4,7 +4,7 @@ A window on the screen. It gives you a place to draw and tells you what people d
 itself: that is the job of a graphics library, such as Vulkan.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 var _width = 800
 var _height = 600
@@ -123,7 +123,7 @@ Windows and Linux count differently.
 `Window.Event('resized')` makes one yourself, for a test. What `kind` can be is a `Window.Event.Kind`.
 
 ```gdscript title=made_events/made_events.spite entry
-var console = Console()
+uses console = Console()
 
 func MadeEvents() {
     var typed = Window.Event('text_typed')

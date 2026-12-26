@@ -18,7 +18,7 @@ Before you write a loop, look for a [member template](collections.md#member-temp
 ## `if`
 
 ```gdscript title=if_chains/if_chains.spite entry
-var console = Console()
+uses console = Console()
 
 func IfChains() {
     var grades = [95, 72, 40]
@@ -33,7 +33,8 @@ func show_grade(grade: Integer) {
 func letter_for(grade: Integer): String {
     if grade >= 90 {
         return "A"
-    } else if grade >= 70 {
+    }
+    if grade >= 70 {
         return "B"
     }
     return "C"
@@ -48,8 +49,8 @@ func letter_for(grade: Integer): String {
 Conditions are joined with `and`, `or` and `not`. The right side is only looked at when the left side hasn't decided.
 
 An `if` also teaches the compiler something. After `if found { ... }` on a value that may be null, `found` is there inside the block.
-After `if not found { return -1 }`, it is there for the rest of the function ([failure.md](failure.md#narrowing)). The `else` of an
-`if not found` knows it too.
+After `if found == null { return -1 }`, it is there for the rest of the function ([failure.md](failure.md#narrowing)). The `else` of an
+`if found == null` knows it too.
 
 An `if` that does nothing but leave the function without an answer is written as a `fallback`
 ([failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback)).
@@ -66,7 +67,7 @@ if count { }      # count isn't 0
 if target { }     # target isn't null
 ```
 
-To ask only whether a value is there, whatever it is, [ask for its class](#presence-is-asked-with-the-class).
+To ask only whether a value is there, whatever it is, [compare it with `null`](#presence-is-asked-with-null).
 
 What decides is the cast constructor `Boolean(from: value)`. It works for your own collections as soon as they have an `is_empty`. For another
 class, write one in `spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`. It may only read
@@ -104,24 +105,23 @@ if stall and stall.animal and stall.animal.class == Dog {
 An `if`/`else` directly inside a branch of another `if`/`else` is an error. The reader would have to keep both in mind:
 
 ```gdscript title=nested_decision_error/nested_decision_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func NestedDecisionError() {
-    var label = label_for(3, true)
-    console.print(label)
+    show(3, true)
 }
 
-func label_for(count: Integer, loud: Boolean): String {
+func show(count: Integer, loud: Boolean) {
     if count == 0 {
-        return "none"
+        console.print("none")
     } else {
-        var noun = "{count} apples"
         if loud {
-            return "{noun}!"
+            console.print("{count} apples!")
         } else {
-            return noun
+            console.print("{count} apples")
         }
     }
+    console.print("counted")
 }
 ```
 ```diagnostic
@@ -131,35 +131,72 @@ this 'if'/'else' is inside a branch of another 'if'/'else': move it into a funct
 Give the inner decision a name:
 
 ```gdscript title=nested_decision/nested_decision.spite entry
-var console = Console()
+uses console = Console()
 
 func NestedDecision() {
-    var label = label_for(3, true)
-    console.print(label)
+    show(3, true)
 }
 
-func label_for(count: Integer, loud: Boolean): String {
+func show(count: Integer, loud: Boolean) {
     if count == 0 {
-        return "none"
+        console.print("none")
     } else {
-        var noun = "{count} apples"
-        return said(noun, loud)
+        announce(count, loud)
     }
+    console.print("counted")
 }
 
-func said(text: String, loud: Boolean): String {
+func announce(count: Integer, loud: Boolean) {
     if loud {
-        return "{text}!"
+        console.print("{count} apples!")
+    } else {
+        console.print("{count} apples")
     }
-    return text
 }
 ```
 ```output
 3 apples!
+counted
 ```
 
 A chain of `else if` is fine, and so is an `if` without `else` inside a branch. In [markup](markup.md#a-choice-inside-a-choice), branches that
 place tags may be nested.
+
+### No `else` behind a body that leaves
+
+A body that ends in a `return` or a bare `crash` never reaches the line after it. So whatever comes next is written as lines of its own, without
+an `else`, as in `letter_for` above. `else if` and `else` are for bodies that go on:
+
+```gdscript title=chain_that_goes_on/chain_that_goes_on.spite entry
+uses console = Console()
+
+func ChainThatGoesOn() {
+    var counts = [1, 2, 7]
+    counts.each(show)
+}
+
+func show(count: Integer) {
+    if count == 1 {
+        console.print("one")
+    } else if count == 2 {
+        console.print("a pair")
+    } else {
+        console.print("many:", count)
+    }
+    console.print("shown")
+}
+```
+```output
+one
+shown
+a pair
+shown
+many: 7
+shown
+```
+
+`if`s in a row that can't both be true are such a chain. They can't both be true when they compare one value with two different constants, enum
+values or classes, or when one asks the opposite of the other. An `if` whose body may change what the next one asks stays on its own.
 
 ### An `if` inside an `if` is one `and`
 
@@ -180,7 +217,7 @@ func stamp_of(path: Path): String {
 ## `while` is the only loop
 
 ```gdscript title=while_basics/while_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func WhileBasics() {
     var names = ["alpha", "beta", "gamma"]
@@ -204,7 +241,7 @@ The condition `index < names.count` proves that `names[index]` is there, so you 
 To stop early, say so in the condition:
 
 ```gdscript title=early_exit/early_exit.spite entry
-var console = Console()
+uses console = Console()
 
 func EarlyExit() {
     var words = ["alpha", "beta", "stop", "gamma"]
@@ -225,7 +262,7 @@ stopped at 2
 There is no `for`, so that you reach for a function with the member's name before you write a loop:
 
 ```gdscript title=for_rejected/for_rejected.spite entry error
-var console = Console()
+uses console = Console()
 
 func ForRejected() {
     var numbers = [1, 2, 3]
@@ -249,7 +286,7 @@ reads input is fine, and so is one left by a `return` or by the end of the progr
 **A loop must be able to go round twice.** One that always ends in its first round is an `if`.
 
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
-([failure.md](failure.md#narrowing-a-path)). After `while not found { ... }`, `found` is there.
+([failure.md](failure.md#narrowing-a-path)). After `while found == null { ... }`, `found` is there.
 Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.
 
 ## `switch` over a union
@@ -280,7 +317,7 @@ union Creature {
     Fish
 }
 
-var console = Console()
+uses console = Console()
 
 func SwitchCases() {
     var dog = Dog()
@@ -334,7 +371,7 @@ enum Light {
     'green'
 }
 
-var console = Console()
+uses console = Console()
 
 func ValueSwitchDoc() {
     var wait = seconds_for('amber')
@@ -382,7 +419,7 @@ enum Light {
     'green'
 }
 
-var console = Console()
+uses console = Console()
 
 func MissingValueError() {
     var wait = seconds_for('red')
@@ -416,7 +453,7 @@ enum Kind {
     'potion'
 }
 
-var console = Console()
+uses console = Console()
 
 func OneExceptionAndAValueLeftOut() {
     var blade = family('sword')
@@ -454,7 +491,7 @@ union Creature {
     Fish
 }
 
-var console = Console()
+uses console = Console()
 
 func ClassTestDoc() {
     var pet: Creature = Fish()
@@ -505,7 +542,7 @@ type Counted {
     held_count: Function<Integer>
 }
 
-var console = Console()
+uses console = Console()
 
 func GenericClassTestDoc() {
     var words = Storage<String>()
@@ -549,7 +586,7 @@ type Shown {
     class: Class
 }
 
-var console = Console()
+uses console = Console()
 
 func CodegenClassTestDoc() {
     var items = List<Shown>()
@@ -568,12 +605,12 @@ func CodegenClassTestDoc() {
 hello 43
 ```
 
-## Presence is asked with the class
+## Presence is asked with `null`
 
-`if count` is false for `0`. To know whether there is a number at all, ask for its class:
+`if count` is false for `0`. To know whether there is a number at all, compare it with `null`:
 
 ```gdscript title=is_doc/is_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func IsDoc() {
     var scores = {"ana": 0, "bo": 3}
@@ -583,10 +620,9 @@ func IsDoc() {
 
 func show(scores: Dictionary<String, Integer>, name: String) {
     var found = scores[name]
-    if found.class == Integer {
+    if found != null {
         console.print(name, "has", found)
-    }
-    if found.class == Null {
+    } else {
         console.print(name, "has no points")
     }
 }
@@ -596,8 +632,45 @@ ana has 0
 cy has no points
 ```
 
-`value.class == Null` asks the opposite. In a generic class, where `$value_type` may be a number or a `Boolean`, this is the only way that is
-right for all of them.
+`value == null` asks the opposite. Both narrow like any other question, and `fallback count != null` and `crash count != null` work too.
+
+A `Monster` can't be false: it has no conversion to `Boolean`. So `if monster` already asks whether it is there, and `if monster == null` whether it
+isn't:
+
+```gdscript title=nobody_is_there/monster.spite
+var name = "ogre"
+```
+```gdscript title=nobody_is_there/nobody_is_there.spite entry
+uses console = Console()
+
+func NobodyIsThere() {
+    var ogre = Monster()
+    greet(ogre)
+    greet(null)
+}
+
+func greet(monster: Monster?) {
+    if monster == null {
+        console.print("nobody is there")
+        return
+    }
+    console.print("hello", monster.name)
+}
+```
+```output
+hello ogre
+nobody is there
+```
+
+`not` asks about true and false. `not count` holds for `null` and for `0`, `not name` for `null` and for `""`. For a value that can't be false,
+`== null` says the same as `not` in plain words, so that is how it is written:
+
+| The value | Is it there? | Is it missing? | Is it true? | Is it false or missing? |
+|---|---|---|---|---|
+| `Integer?`, `String?`, `Boolean?`, a list | `count != null` | `count == null` | `count` | `not count` |
+| `Monster?`, an enum, a union of such classes | `monster` | `monster == null` | | |
+
+In a generic class, where `$value_type` may be a number or a `Boolean`, `value != null` is the only way that is right for all of them.
 
 ## A value narrowed by a type it may fit
 
@@ -637,7 +710,7 @@ type AnyCustom {
     strength: Function<Float>
 }
 
-var console = Console()
+uses console = Console()
 
 func TypeTestDoc() {
     var glow = Custom<Glow>()
@@ -712,7 +785,7 @@ A statement after a `return` can never run, so a `return` is the last line of it
 `return` turns its value into the type the function answers. So a local that only waits to be returned isn't needed:
 
 ```gdscript title=returned_conversion/returned_conversion.spite entry
-var console = Console()
+uses console = Console()
 
 func ReturnedConversion() {
     var total = doubled(21)
@@ -731,7 +804,7 @@ A decimal that has to become a whole number may not fit, so that needs a line of
 ([values_and_types.md](values_and_types.md#a-number-that-may-not-fit-is-narrowed)):
 
 ```gdscript title=returned_local_narrowing/returned_local_narrowing.spite entry error
-var console = Console()
+uses console = Console()
 
 func ReturnedLocalNarrowing() {
     var whole = rounded(2.6)

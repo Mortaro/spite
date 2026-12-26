@@ -1,8 +1,8 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/every_kind_of_tag/lamps"
-var lamps_text = "var console = Console()\n\nfunc Lamps() \{\n    var lamp = Lamp()\n    lamp.selected = false\n    lamp.tree_node.find_all_children(Label).each(show)\n    var boxes = lamp.tree_node.find_all_children(Box)\n    crash boxes.first\n    console.print(boxes.count, boxes.first.title)\n}\n\nfunc show(label: Label) \{\n    console.print(label.text)\n}\n"
+var folder: Path = ".spite/every_kind_of_tag/lamps"
+var lamps_text = "uses console = Console()\n\nfunc Lamps() \{\n    var lamp = Lamp()\n    lamp.selected = false\n    lamp.tree_node.find_all_children(Label).each(show)\n    var boxes = lamp.tree_node.find_all_children(Box)\n    crash boxes.first\n    console.print(boxes.count, boxes.first.title)\n}\n\nfunc show(label: Label) \{\n    console.print(label.text)\n}\n"
 var lamp_text = "var selected = true\n\nfunc Lamp() \{\n    <Box title=\{shown}>\n        <Label text=\{shown} />\n        var index = 0\n        while index < 2 \{\n            <Label key=\{index} text=\{shown} />\n            index = index + 1\n        }\n        if selected \{\n            <Label text=\"chosen\" />\n        } else \{\n            <Box title=\{shown} />\n        }\n    </Box>\n}\n\nfunc get_shown(): String \{\n    if selected \{\n        return \"on\"\n    }\n    return \"off\"\n}\n"
 var label_text = "var key = 0\nvar text = \"\"\n"
 var box_text = "union Held \{\n    Box\n    Label\n}\n\nvar title = \"\"\nvar children = List<Box.Held>()\n\nfunc Box() \{\n    \{children}\n}\n"
@@ -10,10 +10,14 @@ var box_text = "union Held \{\n    Box\n    Label\n}\n\nvar title = \"\"\nvar ch
 # ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
 func APropFromAGetterPassesOnEveryKindOfTag() {
     make_directories(folder)
-    write_file("{folder}/lamps.spite", lamps_text)
-    write_file("{folder}/lamp.spite", lamp_text)
-    write_file("{folder}/label.spite", label_text)
-    write_file("{folder}/box.spite", box_text)
+    var lamps_path = folder.joined("lamps.spite")
+    write_file(lamps_path, lamps_text)
+    var lamp_path = folder.joined("lamp.spite")
+    write_file(lamp_path, lamp_text)
+    var label_path = folder.joined("label.spite")
+    write_file(label_path, label_text)
+    var box_path = folder.joined("box.spite")
+    write_file(box_path, box_text)
     run_the_compiler("--validate-unreached")
     run_the_compiler("--build")
     run_the_compiler("--release")
@@ -21,19 +25,20 @@ func APropFromAGetterPassesOnEveryKindOfTag() {
 
 func run_the_compiler(flag: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, [flag, "--hot-reload=false"])
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var printed = process.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     console.print(flag, "exit", code)
     console.print(printed.trimmed)
 }
 
-func make_directories(path: String) {
-    var parts = path.split("/")
+func make_directories(path: Path) {
+    var path_text: String = path
+    var parts = path_text.split("/")
     var made = List<String>()
     var index = 0
     while index < parts.count {
@@ -41,22 +46,20 @@ func make_directories(path: String) {
         made.append(part)
         var joined = made.join("/")
         if not joined.is_empty {
-            make_directory(joined)
+            var joined_path: Path? = joined
+            crash joined_path
+            make_directory(joined_path)
         }
         index = index + 1
     }
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

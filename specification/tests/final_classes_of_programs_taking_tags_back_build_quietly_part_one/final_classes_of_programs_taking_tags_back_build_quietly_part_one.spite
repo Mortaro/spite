@@ -1,9 +1,9 @@
-var console = Console()
-var program = Program()
-var compiled_for = Build()
+uses console = Console()
+uses program = Program()
+uses compiled_for = Build()
 
 var sources = ["jsx_a_brace_takes_back_rows_in_a_tree"]
-var printed_parent = ".spite/final_taking_printed_1"
+var printed_parent: Path = ".spite/final_taking_printed_1"
 
 func FinalClassesOfProgramsTakingTagsBackBuildQuietlyPartOne() {
     sources.each(print_and_build)
@@ -11,32 +11,35 @@ func FinalClassesOfProgramsTakingTagsBackBuildQuietlyPartOne() {
 
 func print_and_build(name: String) {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
-    var printed = "{here}/{printed_parent}/{name}"
+    crash compiler != null
+    var printed: Path? = "{here}/{printed_parent}/{name}"
+    crash printed
     var printing_arguments = ["--validate-unreached", "--final-classes={printed}", "--desugar", "--release"]
     var printing = Process(compiler, printing_arguments)
     printing.working_directory = "tests/{name}"
     printing.keeps_errors_apart = true
     var printed_code = printing.run()
-    crash printed_code.class == Integer
-    var board_before = text_at("{printed}/board.spite")
+    crash printed_code != null
+    var second_board_path = printed.joined("board.spite")
+    var board_before = text_at(second_board_path)
     var building_arguments = ["--build", "--release"]
     var building = Process(compiler, building_arguments)
     building.working_directory = printed
     building.keeps_errors_apart = true
     var built_code = building.run()
-    crash built_code.class == Integer
+    crash built_code != null
     var said_while_building = building.read_errors_as_string()
-    crash said_while_building.class == String
-    var board_after = text_at("{printed}/board.spite")
-    var executable = "{printed}/.spite/build/{name}{executable_ending()}"
+    crash said_while_building != null
+    var board_path = printed.joined("board.spite")
+    var board_after = text_at(board_path)
+    var executable = "{printed}/.spite/build/{name}{executable_ending}"
     var no_arguments = List<String>()
     var running = Process(executable, no_arguments)
     var ran_code = running.run()
     var said = running.read_output_as_string()
-    crash said.class == String
+    crash said != null
     var shown = said.trimmed
     console.print(shown)
     var quiet = says_nothing_of_taking(said_while_building)
@@ -64,10 +67,9 @@ func says_nothing_of_taking(said: String): Boolean {
     while index < lines.count {
         var line = lines[index]
         var parts = line.split(": fixed: ")
-        var told = parts.last
-        crash told.class == String
-        var names_taking = told.contains("Spite.Tak") or told.contains("'Taking") or told.contains("'Taken")
-        fallback not names_taking and not told.contains("singleton")
+        crash parts.last != null
+        var names_taking = parts.last.contains("Spite.Tak") or parts.last.contains("'Taking") or parts.last.contains("'Taken")
+        fallback not names_taking and not parts.last.contains("singleton")
         index = index + 1
     }
     return true
@@ -87,16 +89,14 @@ func taking_lines(text: String): String {
     return kept.join("\n")
 }
 
-func text_at(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_at(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func executable_ending(): String {
+func get_executable_ending(): String {
     if compiled_for.target_operating_system == "windows" {
         return ".exe"
     }
