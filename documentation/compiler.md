@@ -307,7 +307,7 @@ A build looks only at what the program reaches. A mistake in a function that not
 waits until something uses it. `--validate-unreached` looks at everything: every file of the program's folder and of the packages it loads,
 and every function in them.
 
-```gdscript
+```gdscript piece
 func never_called(): Integer {
     return missing_function(2)
 }
@@ -378,7 +378,7 @@ written. What the compiler writes for itself, such as the REPL's prompt, is not 
 
 Add `--desugar` to see [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
 
-```gdscript
+```gdscript piece
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
     crash first.class == Integer
