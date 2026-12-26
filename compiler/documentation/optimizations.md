@@ -5728,8 +5728,9 @@ through jumps and through branches whose other side can only stop the program (a
 arithmetic check, with no release on the way), as long as every block it enters has no other way in. A branch whose
 one side only computes and jumps to the other side (`if test(item) { counted = counted + 1 }` in `count_where`) is
 crossed too: the block they meet in has those two ways in and no other, and the side writes nothing, calls nothing,
-holds no check or stop that could end the program there, and gives no new value to the register that holds the
-object. The pairs are
+holds no stop or exit that would end the program there instead of at the meeting block, and gives no new value to
+the register that holds the object. An arithmetic check may stand in it, as on the path itself: a failed check halts
+the program, and no count matters after that. The pairs are
 found from the last `retain` of a block backwards, again and again, so a count taken twice and let go twice goes
 in two rounds, and a pair inside another pair is removed before the outer one.
 
