@@ -193,7 +193,7 @@ func stop_if_gone(read: Lowered, shown: String) {
     lowering.emit(test)
     lowering.switch_to(stopping)
     var label = lowering.text_label(
-        "spite: '{shown}' was proven present, but its object was freed since, and a back reference holds no count: prove it again after the call that lets it go, at {state.path}:{state.line} in {state.function.key}\n",
+        "spite: '{shown}' was proven present, but its object was freed since, and a back reference holds no count: prove it again after the call that lets it go, at {state.path}:{state.line} in {state.reported_function}\n",
     )
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
     lowering.emit(stopped)
@@ -231,14 +231,14 @@ func stop_if_missing(converted: Lowered, shown: String) {
 
 # ../../../documentation/proofs.md#a-lookup-every-placement-proves-is-present
 func stop_if_not_placed(converted: Lowered, shown: String) {
-    var place = "at {state.path}:{state.line} in {state.function.key}"
+    var place = "at {state.path}:{state.line} in {state.reported_function}"
     var words = "spite: '{shown}' was proven present by where its class is placed, but it found nothing there: the object was read before its tag placed it, {place}\n"
     stop_with_words_if_missing(converted, words)
 }
 
 # ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
 func stop_if_the_slot_is_empty(converted: Lowered, shown: String) {
-    var place = "at {state.path}:{state.line} in {state.function.key}"
+    var place = "at {state.path}:{state.line} in {state.reported_function}"
     var words = "spite: '{shown}' was proven present, but its slot of the list holds nothing now, {place}\n"
     stop_with_words_if_missing(converted, words)
 }
@@ -275,7 +275,7 @@ func stop_with_words_if_missing(converted: Lowered, words: String) {
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func missing_words_of(shown: String): String {
-    var place = "at {state.path}:{state.line} in {state.function.key}"
+    var place = "at {state.path}:{state.line} in {state.reported_function}"
     if shown.ends_with("]") {
         return "spite: '{shown}' is outside its list: a bound proves only the top of an index, and this one is below 0 or the list changed, {place}\n"
     }
@@ -1000,7 +1000,7 @@ func stop_on_another_class(
         written = "{call.shape.name}.{call.member.name}"
     }
     var label = lowering.text_label(
-        "spite: '{written}' works in {own_article} {model.shown}, the class of its left side, and its right side is {other_article} {other_shown}, which is not one, at {state.path}:{state.line} in {state.function.key}\n",
+        "spite: '{written}' works in {own_article} {model.shown}, the class of its left side, and its right side is {other_article} {other_shown}, which is not one, at {state.path}:{state.line} in {state.reported_function}\n",
     )
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
     lowering.emit(stopped)
@@ -1194,7 +1194,7 @@ func check_the_float_range(value: Integer, from_type: Model.Type) {
     var infinity: Long = _infinity_as_double_bits
     var negative_largest: Long = largest_float - _largest_long - 1
     var negative_infinity: Long = infinity - _largest_long - 1
-    var message = "spite: a Double beyond 3.4028235e+38, the largest Float, does not fit in a Float, at {state.path}:{state.line} in {state.function.key}\n"
+    var message = "spite: a Double beyond 3.4028235e+38, the largest Float, does not fit in a Float, at {state.path}:{state.line} in {state.reported_function}\n"
     float_stop_between(value, 'greater', largest_float, 'less', infinity, message)
     float_stop_between(value, 'less', negative_largest, 'greater', negative_infinity, message)
 }
@@ -1278,7 +1278,7 @@ func check_the_decimal_range(value: Integer, from_type: Model.Type, to_type: Mod
     var above_bits = decimal_bits_of(above)
     var article = article_of(to_type.name)
     var from_article = article_of(from_type.name)
-    var message = ", {from_article} {from_type.name}, does not fit in {article} {to_type.name}, at {state.path}:{state.line} in {state.function.key}\n"
+    var message = ", {from_article} {from_type.name}, does not fit in {article} {to_type.name}, at {state.path}:{state.line} in {state.reported_function}\n"
     decimal_stop_unless(wide, low_comparison, low_bits, message)
     decimal_stop_unless(wide, 'less', above_bits, message)
 }
@@ -1399,7 +1399,7 @@ func check_the_range(value: Integer, given: Model.Type, wanted: Model.Type) {
     crash given_scalar
     var given_article = article_of(given.name)
     var wanted_article = article_of(wanted.name)
-    var message = ", {given_article} {given.name}, does not fit in {wanted_article} {wanted.name}, at {state.path}:{state.line} in {state.function.key}\n"
+    var message = ", {given_article} {given.name}, does not fit in {wanted_article} {wanted.name}, at {state.path}:{state.line} in {state.reported_function}\n"
     var meanings = Meanings()
     var bounds = meanings.range_bounds(given, wanted)
     var index = 0
