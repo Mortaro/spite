@@ -157,7 +157,7 @@ The fight goes on with the code it had. Correct the word, save again, and you re
 
 **4. Give it something new.** Add an attribute and use it:
 
-```gdscript
+```gdscript piece
 var armor = 4
 
 func fight() {

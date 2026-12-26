@@ -277,7 +277,7 @@ declares one. The value of an attribute is always `troll.attributes[attribute].v
 
 An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
-```gdscript
+```gdscript piece
 func copied(attribute: AttributeDeclaration) {
     copy.attributes[attribute].value = price.attributes[attribute].value
 }
@@ -309,7 +309,7 @@ troll health 10 1
 
 With a class `Rat` that declares a `health` of its own:
 
-```gdscript
+```gdscript piece
 var rat = Rat()
 var bound = rat.attributes[health]
 ```
@@ -394,7 +394,7 @@ text psst
 Calling a function value calls it, as always: `greet("Ann")`, `tick()`. To fill a call's arguments one at a time,
 by name, before running it, make a `Call` from the function's declaration and the instance to run it on:
 
-```gdscript
+```gdscript piece
 var call = Call(MoveSystem.functions["run_each"], system)
 call.arguments["position"] = position
 call.arguments["velocity"] = velocity
@@ -2027,7 +2027,7 @@ test on it decides which copies are made as the test written inline would. The b
 answering a `Boolean`, `var` locals, `fallback`s (the rest answers only where the test holds) and `if`s with no `else`
 whose one statement returns `true` or `false`, ending in a `return`:
 
-```gdscript
+```gdscript piece
 func read_if_sized(part: Class) {
     if is_sized(part) {
         var reader = Reader<part>()
@@ -2046,7 +2046,7 @@ as `if part.satisfies_type(Sized)` does. The answer may call another such functi
 (`return is_sized(asked) and not asked.name.starts_with("Test")`), eight calls deep at most. So a wrapper's guard
 may ask a function:
 
-```gdscript
+```gdscript piece
 func wrap(function: FunctionDeclaration) {
     fallback crosses(function)
     function.wrappers.append(cross)
@@ -2467,7 +2467,7 @@ package's folder is (`load "../shared"` too), but not the standard library, in t
 `Class.instances.each(bind)`, is one copy of `bind` per class, in which the class is a type, and a library finds
 the classes it serves with no registration line:
 
-```gdscript
+```gdscript piece
 func bind(part: Class) {
     if part.has_function("describe") {
         var describer = Describer<part>()

@@ -676,6 +676,12 @@ func run_documentation(folder: String) {
     }
     var where = optional_text(expected, "where.txt")
     var shown = "{folder} ({where})"
+    var piece_file = file_at("{expected}/piece.txt")
+    if piece_file.exists() {
+        var source_name = optional_text(expected, "piece.txt")
+        check_the_piece(shown, "{program_folder}/{source_name}")
+        return
+    }
     var clash = optional_text(expected, "clash.txt")
     if not clash.is_empty {
         fail(shown, "the program at {clash} has the same name, and each program needs a folder of its own")
@@ -713,6 +719,24 @@ func run_documentation(folder: String) {
     }
     if environment.heal and not is_error {
         fallback allows_healing(shown, expected, program_folder, flags, printed)
+    }
+    passed = passed + 1
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func check_the_piece(shown: String, piece_folder: String) {
+    var compiling = compiling_in(piece_folder, "--development")
+    var no_arguments = List<String>()
+    var compile = Process("{compiling} --development --hot-reload=false 2>&1", no_arguments)
+    var compiled = exit_code_of(compile, shown)
+    fallback compiled.class == Integer
+    var compile_output = printed_by(compile)
+    var printed = answers.cleaned(compile_output)
+    var pieces = Pieces()
+    var unexpected = pieces.unexpected(printed, compiled)
+    if not unexpected.is_empty {
+        fail(shown, "a piece may lack only the rest of its program, and the compiler said: {unexpected}")
+        return
     }
     passed = passed + 1
 }

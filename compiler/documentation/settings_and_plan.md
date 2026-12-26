@@ -133,9 +133,9 @@ With `--test` the plan hands the builder another start (`testing/`). It writes o
 it makes the program's entry class, so the constructor runs as always, and then hands the program to the library's `Test`. No later
 stage knows of it, and a build without the flag has the same bytes as before.
 
-```gdscript
+```gdscript piece
 func TestRun() {
-    var tester = Spite.Test(Shop)
+    var tester = Test(Shop)
     tester._take_the_notes("Shop.Orders.OrderTests.test_is_open\tunwanted")
     var started = Shop()
     tester._run_a_program(started, [], "no test ran: ...")

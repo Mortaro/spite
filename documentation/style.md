@@ -290,7 +290,7 @@ In the folder that `--final-classes` writes, the comments link to the `.spite` f
 
 `146097` in the middle of a calculation tells a reader nothing. Give it a name:
 
-```gdscript
+```gdscript piece
 var _days_in_400_years = 146097
 
 func days_of(cycles: Integer, remaining: Integer): Integer {
@@ -394,7 +394,7 @@ These are no arguments, so a call is fine there: a condition, a `return`, an ass
 
 **Making an object isn't an argument either.** Give it a line and a name of its own:
 
-```gdscript
+```gdscript piece
 var label = Label("new")
 labels.append(label)
 ```

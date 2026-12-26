@@ -39,7 +39,7 @@ watch it:
 
 For
 
-```gdscript
+```gdscript piece
 func Slot() {
     var shown = "{label} x{count}"
     <Panel title={shown} />
