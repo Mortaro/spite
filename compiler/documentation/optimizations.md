@@ -1610,6 +1610,34 @@ hot-reloaded build. A program with no closing store carries none of it.
 **What a program can observe:** a cycle's `drop()`s run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
 
+## A goodbye in a cycle comes with its statement
+
+The count that knows cycles looks for one at a drop point, where a block lets go of a local. A store that overwrites the
+last hold on a cycle (`kept = null`) is no such place, so the cycle's `drop()` ran at some later drop point, after the
+next statement or much later. Now a statement that may have let go of such a cycle asks at its end whether a search is
+due (`_cycle_when_due`), and the cycle goes before the next statement runs.
+
+- **Which classes ask.** `ClosingStores.holders_of_goodbyes` walks the graph of who holds whom backwards twice: from
+  every class with a `drop()` to the classes on a cycle that lead to one, and from those to everything that holds
+  them, a box around a cycle too. The answer is kept in `LoweredProgram.goodbyes_in_cycles`. A build that swaps code
+  counts every cycle, since a save may add the `drop()`.
+- **Which statements ask.** One that overwrites a value of such a class (`release_overwritten`), throws one away
+  (`discard`, `release_later`), or calls a function of a `List` or a `Dictionary` of them other than `append`,
+  `prepend` and `insert`. A `return` and the end of a block ask for what they let go of when no drop point stands
+  there. `Counting.await_a_goodbye` notes it and `let_the_goodbye_come` asks once, after everything the statement
+  held is let go and after its lock is given back. The library's own functions never ask: the statement that called
+  them does, when the list is whole again.
+- **What it costs.** One call that reads two words, at such a statement, and no event is counted, so the searches of a
+  program run as often as before.
+
+**When it applies:** to a program with a `drop()` that runs when a cycle is freed.
+
+**When it does not apply:** a program whose cycles run no `drop()` is compiled as before, without a single such call.
+
+**What a program can observe:** the `drop()`s of a cycle run before the next statement, as long as the program keeps
+few such objects ([memory.md](../../documentation/memory.md#every-other-cycle-is-freed-by-a-count-that-knows-it) says how
+many); otherwise at a later search, as before.
+
 ## A function value leads only to what flows into it
 
 A function value holds the object its function is called on, so a cycle can run through it. Which classes that may be is
@@ -1675,6 +1703,27 @@ a cycle that was held from outside, and any cycle its object held is checked at 
 
 **What a program can observe:** nothing but fewer suspects and drop points; a cycle is freed as before, at the
 latest at the next drop point.
+
+## An object may hold itself before it is made
+
+A store into an object that nothing holds yet closes no cycle, so the defaults of a class and the first stores of its
+constructor marked no suspect. That is wrong once the object has handed itself out: `var act: Function<Nothing> = rest`
+stores a function value that holds the object, `var acts: List<Function<Nothing>> = [rest]` a list of them, and
+`var act = chosen()` may answer one. Such an object was never freed, nor were its texts and the function value.
+
+The same walk that finds the holders no object holds (`lowering/unreached_holders.spite`, `this_is_kept`) reads each
+function in order and notes on every store into `this` whether `this` was kept by something before it, the stored
+value included (`Assign.Attribute.may_hold_its_object`). Such a store marks the object a suspect when its value may
+close a cycle, also in a default and in a fresh slot.
+
+**When it applies:** to a class that hands itself out while it is made and whose cycle no simpler proof frees, for
+example one whose function attribute is replaced somewhere in the program.
+
+**When it does not apply:** a function value that [holds its owner back](proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back)
+and a part that links back without a count hold nothing, so a class whose function attribute is only called marks no
+suspect and is never searched.
+
+**What a program can observe:** the object is freed, with its `drop()`, when its last other holder goes.
 
 ## Counts are atomic only in a program with threads
 
