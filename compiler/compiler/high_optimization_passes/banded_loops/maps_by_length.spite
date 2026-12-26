@@ -1,0 +1,127 @@
+# ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+
+var loops: PositionLoops
+
+func MapsByLength(starting_loops: PositionLoops) {
+    loops = starting_loops
+}
+
+func merged_in(statement: Compiler.Statement): HighIntermediaryRepresentation.MergedMap? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
+    var merged_maps = loops.program.merged_maps
+    var index = 0
+    while index < merged_maps.count {
+        var known = merged_maps[index]
+        if known.merged === statement.value {
+            return known
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func walked_apart(
+    declared: Compiler.Statement,
+    known: HighIntermediaryRepresentation.MergedMap,
+): HighIntermediaryRepresentation.Statements.Declare {
+    crash declared.class == HighIntermediaryRepresentation.Statements.Declare
+    crash known.merged.receiver
+    known.before.receiver = loops.read("{declared.name}$first", known.merged.receiver.value_type)
+    return HighIntermediaryRepresentation.Statements.Declare(
+        "{declared.name}$apart",
+        declared.declared_type,
+        known.mapping,
+        declared.line,
+        "",
+    )
+}
+
+# ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+func weight_of_a_kept_item(known: HighIntermediaryRepresentation.MergedMap): Integer {
+    var library_members = Symbols.LibraryMembers()
+    var kept = loops.program.model.class_named(known.before.value_type.name)
+    crash kept
+    var appending = kept.function_named(library_members.list_append)
+    crash appending
+    var key = appending.key
+    return loops.exact_weights.weight_of_function(key)
+}
+
+# ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+func chosen_by_length(
+    declared: Compiler.Statement,
+    known: HighIntermediaryRepresentation.MergedMap,
+    in_bands: List<Compiler.Statement>,
+    most_in_order: Integer,
+): List<Compiler.Statement> {
+    crash declared.class == HighIntermediaryRepresentation.Statements.Declare
+    var merged = known.merged
+    var first = merged.receiver
+    crash first
+    var line = declared.line
+    var chosen_name = "{declared.name}$chosen"
+    var chosen_type = declared.declared_type.nullable()
+    var nothing = HighIntermediaryRepresentation.Values.NullConstant(chosen_type)
+    var choosing = HighIntermediaryRepresentation.Statements.Declare(chosen_name, chosen_type, nothing, line, "")
+    var first_name = "{declared.name}$first"
+    var holding = HighIntermediaryRepresentation.Statements.Declare(first_name, first.value_type, first, line, "")
+    merged.receiver = loops.read(first_name, first.value_type)
+    var long = HighIntermediaryRepresentation.Statements.Block(line)
+    in_bands.each(long.statements.append)
+    var apart = loops.read("{declared.name}$apart", declared.declared_type)
+    var taken_apart = chosen_as(chosen_name, chosen_type, apart, line)
+    long.statements.append(taken_apart)
+    var short = HighIntermediaryRepresentation.Statements.Block(line)
+    var taken_merged = chosen_as(chosen_name, chosen_type, merged, line)
+    short.statements.append(taken_merged)
+    var is_long = is_longer(first.value_type, first_name, most_in_order)
+    var choice = HighIntermediaryRepresentation.Statements.If(is_long, long, short, line, "")
+    var while_the_first_is_held = HighIntermediaryRepresentation.Statements.Block(line)
+    while_the_first_is_held.statements.append(holding)
+    while_the_first_is_held.statements.append(choice)
+    var chosen = loops.read(chosen_name, chosen_type)
+    var present = HighIntermediaryRepresentation.Values.Conversion(declared.declared_type, 'present', chosen, "")
+    var answered = HighIntermediaryRepresentation.Statements.Declare(
+        declared.name,
+        declared.declared_type,
+        present,
+        line,
+        declared.hides,
+    )
+    return [choosing, while_the_first_is_held, answered]
+}
+
+func chosen_as(name: String, chosen_type: Model.Type, value: Compiler.Value, line: Integer): Compiler.Statement {
+    var held = HighIntermediaryRepresentation.Values.Conversion(chosen_type, 'nullable', value, "")
+    return HighIntermediaryRepresentation.Statements.Assign(name, held, line)
+}
+
+func is_longer(list_type: Model.Type, name: String, most_in_order: Integer): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
+    var walked = loops.program.model.class_named(list_type.name)
+    crash walked
+    var counting = walked.function_named(library_members.list_count)
+    crash counting
+    var no_values = List<Compiler.Value>()
+    var list = loops.read(name, list_type)
+    var counted = HighIntermediaryRepresentation.Values.Call(counting, list, no_values, "", "")
+    var most = loops.number(most_in_order)
+    return loops.operation('less', most, counted, loops.boolean)
+}
+
+func placed_at(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    placed: List<Compiler.Statement>,
+): Integer {
+    crash placed.first
+    block.statements[index] = placed.first
+    var offset = 1
+    while offset < placed.count {
+        var moved = placed[offset]
+        block.statements.insert(index + offset, moved)
+        offset = offset + 1
+    }
+    return placed.count - 1
+}

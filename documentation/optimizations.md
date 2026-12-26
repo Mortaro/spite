@@ -216,7 +216,7 @@ calls `greet("loud")` runs `shout`. What you can observe: a smaller executable a
 
 ### A function only a replaced call reached is not compiled
 
-When the compiler replaces a call (a [fused chain](#a-chain-of-filter_-steps-runs-as-one-loop), a loop
+When the compiler replaces a call (a [fused chain](#a-chain-of-loops-over-lists-runs-as-one-loop), a loop
 [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), a folded dictionary), the function that call
 reached is not compiled if nothing else reaches it, and neither is what only it called. The executable carries only
 code the program can run. A constructor and `drop` are always compiled.
@@ -505,8 +505,8 @@ never made, when its class frees nothing but its own memory.
 
 ### A local list of known size lives in the frame
 
-A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only counts and reads by index is
-never made: its items are written into room in the function's frame. No list, no buffer and no count is allocated.
+A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only reads is never made on the heap: its
+items are written into room in the function's frame. No list, no buffer and no count is allocated.
 
 ```spite
 func largest_remainder(round: Integer): Integer {
@@ -526,10 +526,13 @@ func largest_remainder(round: Integer): Integer {
 }
 ```
 
-It applies to a literal of numbers of at most 4096 bytes, never assigned again, whose every use is `count` or
-`list[index]`. A list passed to a call, answered, kept in an attribute, appended to or held by a function that
-waits is made as usual, and so is a list of objects or texts. An index outside the list still stops the program with
-the same report.
+It applies to a literal of numbers, texts or objects of at most 4096 bytes, never assigned again. You can read it by index,
+with `each`, `any` or `first`, and pass it to a function that only reads it, one that calls itself too. The texts and objects
+in it are let go where the list would have been, in the same order, and one that you keep stays alive.
+
+A list that is answered, kept in an attribute, written to, appended to later, searched with `contains` or held by a function
+that waits may be made as usual, and so may one of objects that sit in the list itself. An index outside the list still stops
+the program with the same report.
 
 ### A list made only to be walked is never made
 
@@ -1553,25 +1556,34 @@ parameters and answer of the `type`'s ([a list its setup fills holds what the se
 A `register` called anywhere else, or anything else touching the list, leaves the loop as written, testing each
 item's class; nothing is refused.
 
-### A chain of `filter_` steps runs as one loop
+### A chain of loops over lists runs as one loop
 
-`lamps.filter_is_lit().sum_brightness()` makes no list in between: when a member template is called on the answer of
-`filter_` (or a chain of them), the compiler writes one function on the first list's class from the last template's
-body with its loop wrapped in an `if` per `filter_`, and calls that. The last step may be `filter_`, `count_`, `any_`,
-`all_`, `sum_`, `each_`, `map_` or `find_by_`, and a `map_` may stand in the middle too:
-`items.filter_is_active().map_owners().filter_is_adult().sum_age()` is one loop over `items` that names each item's
-owner in the loop, with no list of owners made. The compiler reads what a template does, not what it is called, so a
-template of your own on `List` joins a chain too when it is one loop over every item that asks nothing else of the
-list.
+`lamps.filter_is_lit().sum_brightness()` makes no list in between. Each of the two functions is one loop, and the
+first only makes the list that the second walks, so the compiler puts the second loop's body where the first one
+appends, and calls that one function. It reads what a function does, not what it is called: `filter(f)`, `map(f)`,
+`find(f)`, `any(f)`, `count_where(f)`, `copy()`, every `filter_`, `map_`, `sum_`, `count_`, `any_`, `all_` and
+`find_by_` template and a function you add to `List` yourself all join. A chain has any number of steps, in any
+order, and a `Dictionary`'s `values()` and `keys()` can start one.
 
 ```spite
 var total = lamps.filter_is_lit().sum_brightness()
+var rows = book.values().filter(is_open).map_owners().count_where(is_adult)
 ```
 
-calls `is_lit` then `brightness` on the first lamp, then on the second, and allocates no list for the filtered lamps.
-What you can observe: the order, and that order is the rule. Each element's members run before the next element's,
-whether or not they print or write, so a member that prints shows it. A passed function
-(`filter(f)`) and a chain on a `Dictionary`'s values run step by step.
+The first line calls `is_lit` then `brightness` on the first lamp, then on the second. Neither line makes a list. What
+you can observe: the order, and that order is the rule. Each element's members and functions run before the next
+element's, whether or not they print or write, so one that prints shows it. What you pass to a later step
+(`.find_by_size(limit * 2)`) is worked out before the first element, so when that stops the program, no member has run.
+
+These steps run after each other, each on its own list:
+
+- a step that asks more of its list than each item in turn, such as `sort_by` or a `sum()` that starts from the first
+  item. The steps before it are still one loop
+- a step given something an earlier step may change, such as `lamps.filter_and_count().find_by_size(counted)` where
+  `and_count` writes `counted`
+- a walk that answers nothing, `each(f)` and `each_`
+- your own function of `List` that calls something or reads an attribute in the same pass after it appended an item
+- a chain in which a step may change the list it walks.
 
 ### Short loops on known counts are unrolled
 

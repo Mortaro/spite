@@ -7,6 +7,8 @@ var first_replaced = ""
 var keys_built = List<String>()
 var defaults_from = -1
 var last_built = List<HighIntermediaryRepresentation.HighFunction>()
+var plain_keys = List<String>()
+var plain_bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 
 func FunctionBuilding(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
@@ -15,6 +17,16 @@ func FunctionBuilding(high: HighIntermediaryRepresentation.HighProgram) {
 func need(function: Model.FunctionModel) {
     crash program.context
     program.context.need(function)
+    is_asked = true
+}
+
+# ../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func need_a_plain_body(function: Model.FunctionModel) {
+    crash program.context
+    var key = function.key
+    fallback not plain_keys.contains(key) and not plain_bodies.contains(key)
+    plain_keys.append(key)
+    program.context.waiting.append(function)
     is_asked = true
 }
 
@@ -47,7 +59,14 @@ func build_the_needed() {
     }
     var sites_before = program.context.recorded_sites.count
     var reads_before = program.context.narrowed_reads.count
-    var built = builder.build_the_needed()
+    var count_before = program.built_functions.count
+    var ordinals = program.context.site_ordinals
+    if not plain_keys.is_empty {
+        program.context.site_ordinals = Dictionary<String, Integer>()
+    }
+    var made = builder.build_the_needed()
+    program.context.site_ordinals = ordinals
+    var built = take_out_the_plain(made, count_before)
     program.context.recorded_sites.truncate(sites_before)
     program.context.narrowed_reads.truncate(reads_before)
     crash program.context.unfilled.is_empty
@@ -71,6 +90,32 @@ func build_the_needed() {
         }
         index = index + 1
     }
+}
+
+# ../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func take_out_the_plain(
+    made: List<HighIntermediaryRepresentation.HighFunction>,
+    count_before: Integer,
+): List<HighIntermediaryRepresentation.HighFunction> {
+    if plain_keys.is_empty {
+        return made
+    }
+    var kept = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < made.count {
+        var function = made[index]
+        var key = function.function.key
+        if plain_keys.contains(key) {
+            plain_bodies[key] = function
+        } else {
+            kept.append(function)
+        }
+        index = index + 1
+    }
+    plain_keys = List<String>()
+    program.built_functions.truncate(count_before)
+    kept.each(program.built_functions.append)
+    return kept
 }
 
 # ../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions

@@ -1,0 +1,102 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var piece = Piece()
+var stem = "{build.program}/.spite/build/held_up"
+
+var _compiler_path = "{build.program}/../compiler/spite.exe"
+var _path_meanwhile = "{build.program}/../compiler/away.exe"
+var _most_rounds = 6000
+var _pause = 20
+
+func HeldUp() {
+    var first = port_of_a_server("")
+    console.print("the server listens:", piece.told)
+    take_the_compiler_away()
+    end_the_server(first)
+    wait_for_the_note()
+    bring_the_compiler_back()
+    var second = port_of_a_server(first)
+    console.print("another one listens:", second != first)
+    save()
+    var rounds = 0
+    var pause = Duration(_pause, 'milliseconds')
+    while rounds < _most_rounds and piece.told == "old" {
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("the save went in:", piece.told)
+    var notes = text_of("{stem}.compile_server.log").split("no compile server runs")
+    console.print("times it could not start:", notes.count - 1)
+}
+
+func port_of_a_server(before: String): String {
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    while rounds < _most_rounds {
+        var text = text_of("{stem}.compile_server")
+        if text.contains(" ") and text != before {
+            return text
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    crash
+}
+
+func take_the_compiler_away() {
+    var compiler_path: Path? = _compiler_path
+    var away_path: Path? = _path_meanwhile
+    crash compiler_path and away_path
+    var compiler = File(compiler_path)
+    compiler.is_executable = false
+    crash compiler.move_to(away_path)
+}
+
+func bring_the_compiler_back() {
+    var compiler_path: Path? = _compiler_path
+    var away_path: Path? = _path_meanwhile
+    crash compiler_path and away_path
+    var compiler = File(away_path)
+    compiler.is_executable = true
+    crash compiler.move_to(compiler_path)
+}
+
+func end_the_server(told: String) {
+    var port_text = told.split(" ")[0]
+    crash port_text
+    var port: Integer? = port_text
+    crash port.class == Integer
+    var socket = Tcp.Client()
+    crash socket.connect_locally(port)
+    crash socket.write_line("stop")
+    socket.close()
+}
+
+func wait_for_the_note() {
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    while rounds < _most_rounds and not text_of("{stem}.compile_server.log").contains("no compile server runs") {
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+}
+
+func save() {
+    var text = text_of("{build.program}/piece_saved.txt")
+    var piece_path: Path? = "{build.program}/piece.spite"
+    crash piece_path
+    crash File(piece_path).write_string(text)
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    if text.class == String {
+        return text
+    }
+    return ""
+}

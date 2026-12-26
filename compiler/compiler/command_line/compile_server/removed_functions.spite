@@ -26,8 +26,16 @@ func reflects_none_of(owner: Model.ClassModel): Boolean {
 }
 
 # ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
-func still_called(removed_keys: List<String>): String {
+func still_called(removed_keys: List<String>, rebuilt: List<HighIntermediaryRepresentation.HighFunction>): String {
     fallback not removed_keys.is_empty
+    var built_again = List<String>()
+    var rebuilt_index = 0
+    while rebuilt_index < rebuilt.count {
+        var made = rebuilt[rebuilt_index]
+        var made_key = made.function.key
+        built_again.append(made_key)
+        rebuilt_index = rebuilt_index + 1
+    }
     var references = HighOptimizationPasses.References()
     var index = 0
     while index < high.built_functions.count {
@@ -36,8 +44,9 @@ func still_called(removed_keys: List<String>): String {
         var removed_index = 0
         while removed_index < removed_keys.count {
             var key = removed_keys[removed_index]
-            if reached.contains(key) {
-                var caller = built.function.key
+            var caller = built.function.key
+            var calls_the_new_one = built_again.contains(caller) and built_again.contains(key)
+            if reached.contains(key) and not calls_the_new_one {
                 return "{key} was removed, but {caller} still reaches it"
             }
             removed_index = removed_index + 1

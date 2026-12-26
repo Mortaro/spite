@@ -20,7 +20,7 @@ var cache_path = ""
 
 The library fills each from its flag or its variable (`--cache-path=...`, `CACHE_PATH`), checks its type, and refuses a
 word given by position. Beside the settings, that file holds only how they are read and handed on: no list sorts them.
-`compiler/scripts/flag_is_one_line.sh` shows that adding a flag takes that one line.
+The test `a_compiler_flag_is_one_line` shows that adding a flag takes that one line.
 
 A flag that is no setting of the compiler may be a field of the program's own `Build`. Only the program's code can tell, so
 it is judged once the program's `Build` has been read. For that, the file replaces the library's `_refuse_the_undeclared`: here it refuses only words
@@ -28,6 +28,9 @@ given by position.
 
 `CommandLine` then finds the program's folder and entry (always the folder the compiler runs in), the standard library
 (the one the compiler carries, or `--standard-library-path`), and removes what the last build left.
+
+`test` is the one setting read from the command line alone, since a variable named `TEST` stands on many machines for something else. A
+bare `--test` means the same as `--test=true`: every test.
 
 ### What it answers
 
@@ -121,8 +124,39 @@ Which files are read (`ProgramReading`) is chosen the same way: the ones the pro
 session without hot reload, all of them.
 
 So every stage can be read without knowing which builds exist, and a new kind of build is a new plan and not a new `if` in
-every stage. `compiler/scripts/no_mode_in_stages.sh` counts the tests of the mode outside the plan and fails when there is
-one.
+every stage. The test `compiler_stages_never_test_the_mode` reads the compiler's source and fails when a stage tests the mode.
+It names the few places that still do. A place that is gone comes off its list, and none is added.
+
+### A test run starts the program itself
+
+With `--test` the plan hands the builder another start (`testing/`). It writes one small class, `Spite.TestRun`, which becomes the entry:
+it makes the program's entry class, so the constructor runs as always, and then hands the program to the library's `Test`. No later
+stage knows of it, and a build without the flag has the same bytes as before.
+
+```gdscript
+func TestRun() {
+    var tester = Spite.Test(Shop)
+    tester._take_the_notes("Shop.Orders.OrderTests.test_is_open\tunwanted")
+    var started = Shop()
+    tester._run_a_program(started, [], "no test ran: ...")
+}
+```
+
+What a run has to remember, such as which tests the program already ran by itself, lies in a second written class, the singleton
+`Spite.TestNotes`. `Test._notes` has no body: the compiler answers it with those notes, and with `null` in a build without the flag.
+
+Which tests `--test=name` means is settled while compiling, by `testing/named_tests.spite`, since the compiler knows every name. The
+notes then begin with the tests that are not wanted.
+
+The executable is called `<program>_test`, so a test run takes nothing away from the program that may be running beside it.
+`Test._start` in the library is the one place that decides how a test is started.
+
+### A loaded folder may reopen the test program
+
+A loaded folder named like the program [adds to it](../../documentation/packages.md#monkey-patching-mods), so in a program `tests` that loads
+`../shop`, the classes of `shop/tests` are classes of `Tests`. The name can't tell whose tests they are. `testing/program_tests.spite` goes by the file a
+test is written in: below a loaded folder it is a loaded test, called after that folder (`Shop.Tests.CartTests`), whatever its class is named. The notes
+hand it to `Test` as `not named`, and a run of the whole program leaves it out.
 
 ### Checks for whoever works on the compiler
 

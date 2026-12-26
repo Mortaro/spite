@@ -5,6 +5,8 @@ var _library = DynamicLibrary()
 var _open_to_read = 524288
 var _part_length = 65536
 var _interrupted = -4
+var _nanoseconds_per_second: Long = 1000000000
+var _nanoseconds_per_millisecond: Long = 1000000
 
 func Kernel() {
     _library._open_the_kernel()
@@ -847,7 +849,23 @@ func stop_process(process: Integer, signal: Integer) {
     call.call()
 }
 
-func sleep(wanted: Buffer, left: Buffer): Integer {
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md
+func rest(milliseconds: Long) {
+    var nanoseconds = milliseconds * _nanoseconds_per_millisecond
+    var wanted = Buffer(16)
+    wanted.append_long_little_endian(nanoseconds / _nanoseconds_per_second)
+    wanted.append_long_little_endian(nanoseconds % _nanoseconds_per_second)
+    var left = Buffer(16)
+    left.append_long_little_endian(0)
+    left.append_long_little_endian(0)
+    var rested = _sleep(wanted, left)
+    while rested == _interrupted {
+        wanted = left.copy()
+        rested = _sleep(wanted, left)
+    }
+}
+
+func _sleep(wanted: Buffer, left: Buffer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["sleep"])
     call.arguments["wanted"] = wanted
     call.arguments["left"] = left

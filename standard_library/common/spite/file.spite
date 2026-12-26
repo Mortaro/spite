@@ -295,6 +295,16 @@ func lock(): LockedFile? {
     return locked
 }
 
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func _is_held_by_another(): Boolean {
+    fallback exists()
+    var handle = _handle_to_lock()
+    fallback handle.class == Long
+    return not _locks_at_once(handle)
+}
+
+func _locks_at_once(handle: Long): Boolean
+
 func _read_into(handle: Long, room: Buffer, size: Integer): Integer?
 
 func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean
@@ -351,3 +361,19 @@ func _preloaded_part(place: Path, position: Long, count: Integer): Buffer? {
     part.append_buffer(preloaded, start, wanted)
     return part
 }
+
+func _rename_to(new_path: String): Boolean
+
+func _open_handle(mode: String): Long
+
+func _close_handle(handle: Long): Integer
+
+func _seek(handle: Long, offset: Long, origin: Integer): Integer
+
+func _tell(handle: Long): Long
+
+func _write_from(room: Buffer, bytes: Long, handle: Long): Long
+
+func _write_text(text: String, handle: Long): Long
+
+func _modified_nanoseconds_since_1970(): Long?

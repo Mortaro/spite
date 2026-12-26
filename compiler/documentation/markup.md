@@ -111,11 +111,17 @@ That each such lookup as `find_first_parent(Camera)` finds something is proven i
 
 ### A change of a list places only what it changed
 
-A brace that shows a list as it is (`{items}`, `{shelf.items}`) keeps the change its list tells in `_live_moved_<n>` while it runs, and
-`Spite.Tree.Gathering._follow()` puts in or takes out that one entry. Its place is counted from the end of the children, so nothing before it is
-looked at. It only does so while the tree still shows the list as the last run left it. The place above keeps that in `_mirrored`: how many entries stand for
-the brace. It is forgotten when anything else is put among the children or takes one of them out, and never kept when an object stands
-twice in the list. Then, and for every other change, the brace runs whole.
+A brace that shows a list as it is (`{items}`, `{shelf.items}`) keeps the change its list tells in `_live_moved_<n>` while it runs, gives the one entry
+that moved to its `Spite.Tree.Gathering`, and asks `put(index, count)` with the entry's place in the list and how many the list holds now. `put()` puts in or
+takes out that entry and answers `true`, or answers `false`, and then the brace gathers every entry. `put(-1, -1)` ends a run, whatever the brace holds.
+
+The place in the tree is counted from the end of the children, so nothing before it is looked at. `put()` only follows a change while the tree still shows the
+list as the last run left it. The place above keeps that in `_mirrored`: how many entries stand for the brace. It is forgotten when anything else is put
+among the children or takes one of them out, and never kept when an object stands twice in the list. Then, and for every other change, the brace runs whole.
+
+The entry comes through `add_child()`, as every entry of a whole run does. Handed over as an argument of its own, it would count as linked by the object that
+was just made, and `Place.parent` would no longer be
+[a back reference](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects).
 
 ## Builds with hot reload
 

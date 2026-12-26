@@ -42,6 +42,8 @@ function line_matches(got, wanted,   at, rest, piece, found, start) {
   }
 }
 FNR == 1 { file++ }
+{ $0 = prompted $0; prompted = "" }
+index($0, "spite> spite: repl listening on 127.0.0.1:") == 1 { prompted = "spite> "; next }
 index($0, "spite: repl listening on 127.0.0.1:") == 1 || index($0, "spite: the compile server is still reading the program") == 1 { next }
 { text[file] = text[file] $0 "\n" }
 END {

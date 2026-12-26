@@ -24,7 +24,7 @@ meets what an old one wrote:
 
 No entry holds an absolute path or anything else of the machine. A cache folder can be copied to another path or another
 computer and used there, and an entry made on Windows is used on Linux
-(`compiler/scripts/cache_moves_with_its_folder.sh` checks a moved folder).
+(the test `a_cache_folder_moves_to_another_place` checks a moved folder).
 
 In a program's own folder, or one its `.env` names, a folder in here may have come as a link to somewhere else. A build asks about each
 folder right before it first writes or removes something in it (`check_once`), and refuses one that leads outside the program. A start that
@@ -84,7 +84,8 @@ Many builds may write one cache at the same moment, and there is no lock. That w
   treated as missing. Which sum depends on who could have written the folder
   ([sealed by this machine](#sealed-by-this-machine)).
 
-Two builds that need the same new entry both make it. That costs a little time once.
+Two builds that need the same new entry both make it. That costs a little time once. The test
+`two_compiles_at_once_share_one_cache` runs two compiles on one empty cache.
 
 ## Sealed by this machine
 
@@ -109,18 +110,33 @@ can't be written) has no key: nothing is kept in a sealed cache there, and the b
 ## A compiler names its tree by its source
 
 A tree belongs to a compiler's source, not to its executable. While building, the compiler digests every text it reads,
-and writes the digest of them all as the second line of the program's `.functions` file. A running compiler reads that line
-from its own `.functions` and uses it as the name of its tree, so a Windows and a Linux compiler of the same source share
+and [writes the digest of them all into the executable](#an-executable-says-its-own-source). A running compiler reads those 32 bytes of
+its own file and uses them as the name of its tree, so a Windows and a Linux compiler of the same source share
 one. The library's folder for one system is left out of the digest, since only its system calls differ.
 
-A compiler without the line names its tree by its executable's bytes. It reads them on every compile, since a file's
+A compiler whose executable says nothing names its tree by its executable's bytes. It reads them on every compile, since a file's
 size and time prove nothing, and mixes them a word at a time into two 64-bit numbers (`QuickDigest`). That takes well under a
 second for 250 MB, where a SHA-256 took more than six. Nobody has to be kept from forging the name, since whoever can write the compiler
 needs no cache.
 
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
-same source, so a later round would take what an earlier one worked out and prove nothing. `bootstrap.sh`,
-`selfbuild_on_linux.sh` and `release.sh` give each round a cache of its own.
+same source, so a later round would take what an earlier one worked out and prove nothing. [The
+workbench](workbench.md#each-round-has-its-own-cache) gives each round a cache of its own.
+
+## An executable says its own source
+
+The first 512 bytes of an executable are its headers on every system, and the last 48 of them are free. A build writes two names there
+(`cache/executable_stamp.spite`):
+
+| Bytes | What it is | Who reads it |
+|---|---|---|
+| 464 to 479 | a quick digest of the program's `.functions` file, whose second line says the same: `# build <digest>` | a [crash report](../../documentation/failure.md#where-the-names-come-from) |
+| 480 to 511 | the digest of every text the build read | the compiler, for the name of its tree |
+
+A name in the executable can't be parted from it, but a file beside it can. A `spite.exe` copied without its `.functions` file lies beside
+another compiler's. If it believed that file, it would use the other compiler's entries: wrong errors, or old code in the program,
+without a word. So no file beside the executable decides which cache it uses, and a crash report compares the two build digests before
+it believes the file.
 
 ## The file entry
 

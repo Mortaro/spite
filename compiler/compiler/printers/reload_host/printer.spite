@@ -1,6 +1,6 @@
 # ../../../documentation/hot_reload.md#the-manifest
 
-var heading = "# spite reload host 5"
+var heading = "# spite reload host 6"
 var host = Model.ReloadHost()
 var lines = List<String>()
 
@@ -39,6 +39,16 @@ func text(): String {
     removed_functions.each(add_a_removed_function)
     host.held_classes.each(add_a_held_class)
     host.session_variables.each(add_a_session_variable)
+    var called = host.call_forms.keys()
+    called.each(add_a_call_form)
+    var old_bodies = host.old_bodies.keys()
+    old_bodies.each(add_an_old_body)
+    var bodies = host.body_reads.keys()
+    bodies.each(add_what_a_body_reads)
+    var known_callers = host.callers.keys()
+    known_callers.each(add_the_callers)
+    var stopping = host.stopping.keys()
+    stopping.each(add_one_that_may_be_stopped)
     lines.append("")
     return lines.join("\n")
 }
@@ -152,4 +162,37 @@ func add_an_attribute_number(key: String) {
     var number = host.attribute_numbers[key]
     crash number.class == String
     lines.append("number\t{key}\t{number}")
+}
+
+# ../../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func add_a_call_form(key: String) {
+    var form = host.call_form_of(key)
+    lines.append("called\t{key}\t{form}")
+}
+
+# ../../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func add_an_old_body(key: String) {
+    var read = host.old_bodies[key]
+    crash read.class == String
+    lines.append("old\t{key}\t{read}")
+}
+
+# ../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func add_what_a_body_reads(key: String) {
+    var read = host.body_reads[key]
+    crash read.class == String
+    fallback not read.is_empty
+    lines.append("reads\t{key}\t{read}")
+}
+
+# ../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func add_the_callers(key: String) {
+    var known = host.callers[key]
+    crash known.class == List<String>
+    lines.append("callers\t{key}\t{known.join(",")}")
+}
+
+# ../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func add_one_that_may_be_stopped(key: String) {
+    lines.append("stops\t{key}")
 }

@@ -1,0 +1,160 @@
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+
+var program = Model.ProgramModel()
+var language_names = Model.LanguageNames()
+
+func ListedReads(starting_program: Model.ProgramModel) {
+    program = starting_program
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func attribute_a_copy_lists(built: HighIntermediaryRepresentation.HighFunction): Model.AttributeModel? {
+    var function = built.function
+    var binding = function.binding_or_empty()
+    fallback not binding.member.is_empty and not binding.member_is_a_function
+    var walked = program.class_named(function.walked_class)
+    fallback walked
+    var attribute = walked.listed_attribute_named(binding.member)
+    fallback attribute and does_something(built.body, attribute)
+    return attribute
+}
+
+func does_something(block: HighIntermediaryRepresentation.Statements.Block?, walked: Model.AttributeModel): Boolean {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement and has_an_effect(statement, walked) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func has_an_effect(statement: Compiler.Statement, walked: Model.AttributeModel): Boolean {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: return calls_something(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: return calls_something(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return writes_another(statement, walked)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return true
+        HighIntermediaryRepresentation.Statements.Evaluate: return calls_something(statement.value)
+        HighIntermediaryRepresentation.Statements.Return: return calls_something(statement.value)
+        HighIntermediaryRepresentation.Statements.If: return decides_something(statement, walked)
+        HighIntermediaryRepresentation.Statements.While: return true
+        HighIntermediaryRepresentation.Statements.Block: return does_something(statement, walked)
+        HighIntermediaryRepresentation.Statements.Stop: return true
+    }
+}
+
+func writes_another(
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    walked: Model.AttributeModel,
+): Boolean {
+    var is_the_walked = written.attribute.owner == walked.owner and written.attribute.name == walked.name
+    return not is_the_walked or calls_something(written.value)
+}
+
+func decides_something(branch: HighIntermediaryRepresentation.Statements.If, walked: Model.AttributeModel): Boolean {
+    if calls_something(branch.condition) or does_something(branch.then_branch, walked) {
+        return true
+    }
+    return does_something(branch.else_branch, walked)
+}
+
+func calls_something(value: Compiler.Value?): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return calls_something(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return calls_something(value.object)
+    }
+    var is_a_constant = value.class == HighIntermediaryRepresentation.Values.TextConstant or value.class == HighIntermediaryRepresentation.Values.NullConstant or value.class == HighIntermediaryRepresentation.Values.Class.Object
+    var is_a_number = value.class == HighIntermediaryRepresentation.Values.WholeNumber or value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    var is_a_name = value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.ThisRead
+    return not is_a_constant and not is_a_number and not is_a_name
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func lists_the_attributes(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var called = value.function
+    return called.owner == "Spite.Class" and called.name == language_names.attributes_getter
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func attribute_named_in(call: HighIntermediaryRepresentation.Values.Call): Model.AttributeModel? {
+    fallback call.function.name == language_names.get_at_name and lists_the_attributes(call.receiver)
+    var name = call.arguments[0]
+    fallback name.class == HighIntermediaryRepresentation.Values.TextConstant
+    var listing = call.receiver
+    fallback listing.class == HighIntermediaryRepresentation.Values.Call
+    var model = class_listed_by(listing)
+    fallback model
+    return model.listed_attribute_named(name.text)
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func is_of_a_named_class(listing: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return listing.receiver.class == HighIntermediaryRepresentation.Values.Class.Object
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func class_listed_by(listing: HighIntermediaryRepresentation.Values.Call): Model.ClassModel? {
+    var asked = listing.receiver
+    fallback asked.class == HighIntermediaryRepresentation.Values.Class.Object
+    return program.class_named(asked.described)
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func lister_of(function: Model.FunctionModel): String {
+    if function.declaration {
+        return lister_in(function.declaration.path, function.declaration.name)
+    }
+    var owner = program.class_named(function.owner)
+    if owner {
+        return file_name_of(owner.file.path)
+    }
+    return function.name
+}
+
+func lister_in(path: String, name: String): String {
+    var file_name = file_name_of(path)
+    if name.is_empty {
+        return file_name
+    }
+    return "'{name}' in {file_name}"
+}
+
+func file_name_of(path: String): String {
+    var steps = path.replace("\\", "/").split("/")
+    crash steps.last.class == String
+    return steps.last
+}
+
+# ../../../documentation/proofs.md#a-class-made-from-bytes-reads-every-attribute
+func fills_from_bytes(function: Model.FunctionModel): Boolean {
+    return function.owner == "Buffer" and not function.is_the_authors_own and function.name.starts_with("fill_")
+}
+
+# ../../../documentation/proofs.md#a-class-made-from-bytes-reads-every-attribute
+func attributes_filled_by(function: Model.FunctionModel): List<Model.AttributeModel> {
+    var made = function.parameters[0]
+    crash made
+    var model = program.class_named(made.parameter_type.name)
+    if model {
+        return model.declared_attributes.filter(is_carried)
+    }
+    return []
+}
+
+func is_carried(attribute: Model.AttributeModel): Boolean {
+    fallback not attribute.name.starts_with("_")
+    var held = attribute.attribute_type
+    if held.kind != 'object' {
+        return true
+    }
+    var model = program.class_named(held.name)
+    return not model or not model.is_singleton
+}

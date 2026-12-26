@@ -44,13 +44,13 @@ var waiting = List<String>()
 var started_count = 0
 var of_one_build = 0
 var left_behind = 0
+var network_tests = NetworkTests()
 
 var _refused_mark = "refused for Linux:"
 var _left_out_mark = "left out:"
 var _ran_mark = "exit code"
 var _most_removals = 500
 var _most_levels = 12
-var _last_plain_character = 127
 var _build_flags = ["--development", "--hot-reload", "--release"]
 
 func Runner() {
@@ -92,6 +92,7 @@ func Runner() {
         named = compared_in_both_builds(named)
     }
     write_the_documentation(named)
+    named = network_tests.without_those_not_asked_for(named)
     waiting = named
     if is_the_whole_suite {
         waiting = likely_failures_first(named)
@@ -113,6 +114,7 @@ func Runner() {
         }
         console.print("{passed} passed, {failed} failed")
     }
+    network_tests.tell_the_count()
     if left_behind > 0 {
         console.print("{left_behind} left behind in {copies_folder}, which fails the run and is no test")
     }
@@ -122,7 +124,12 @@ func Runner() {
 }
 
 func run_alone(folder: String) {
-    run_one(folder)
+    var refusal = network_tests.refusal_of(folder)
+    if refusal.is_empty {
+        run_one(folder)
+    } else {
+        fail(folder, refusal)
+    }
     if passed + failed + refused_for_linux == 0 {
         fail(folder, "its run ended and never said whether it passed")
     }
@@ -1230,12 +1237,23 @@ func asks_for_a_session(flags: String): Boolean {
 }
 
 # ../README.md#a-program-for-another-system-is-built-and-not-run
-func flags_for_its_system(folder: String, flags: String): String {
+func flags_for_its_system(folder: String, written_flags: String): String {
+    var flags = executable_with_its_ending(folder, written_flags)
     if flags.contains("--target-operating-system") or not runs_elsewhere(folder) {
         return flags
     }
     var system = optional_text(folder, "runs_on.txt")
     return "{flags} --target-operating-system={system}"
+}
+
+# ../README.md#a-test-that-names-its-executable
+func executable_with_its_ending(folder: String, flags: String): String {
+    var directory = folder_at(folder)
+    var place = "--executable-path=.spite/build/{directory.folder_name}"
+    if built_for(folder) != "windows" or flags.contains("{place}.exe") {
+        return flags
+    }
+    return flags.replace(place, "{place}.exe")
 }
 
 func built_for_another_system(folder: String, executable: String) {
@@ -1724,7 +1742,7 @@ func printed_by(process: Process): String {
     }
     var bytes = process.read_output_as_buffer()
     fallback bytes.class == Buffer
-    return shown_bytes(bytes)
+    return answers.shown_bytes(bytes)
 }
 
 # ../README.md#output-that-is-no-text
@@ -1735,24 +1753,7 @@ func text_in(file: File): String? {
     }
     var bytes = file.read_as_buffer()
     fallback bytes.class == Buffer
-    return shown_bytes(bytes)
-}
-
-func shown_bytes(bytes: Buffer): String {
-    var readable = Buffer()
-    var question_mark: Byte = 63
-    var index = 0
-    while index < bytes.filled_bytes {
-        var byte = bytes[index]
-        if _last_plain_character < byte {
-            byte = question_mark
-        }
-        readable.append(byte)
-        index = index + 1
-    }
-    var shown = readable.read_as_string()
-    crash shown.class == String
-    return "{shown}\n(some bytes are no text, shown as question marks)"
+    return answers.shown_bytes(bytes)
 }
 
 func in_the_folder(output: String, copy: String, folder: String): String {

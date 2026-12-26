@@ -136,7 +136,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 5. `literal_dictionaries`: a local dictionary written out and only read by keys written out holds exactly its
    entries; it records each one and marks each read of a key it lacks (a speed proof, and what lets the next proof
    refuse a `crash` on such a read).
-6. `folded_crashes`: a `crash` that folds false in reached code is a compile error.
+6. `folded_crashes`: a `crash` that folds false in reached code, or that a run over a preloaded file works out as false, is a compile error.
 7. `every_attribute_is_read`: an attribute nothing reads is a compile error.
 8. `every_preload_is_read`: a `preload` no `Volume` reads is a compile error.
 9. `narrowings_kept_across_calls`: a narrowed attribute is not read past a call that may assign it.
@@ -148,10 +148,10 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    precision is written on its own line (`validators/high_intermediary_representation/narrowing_fit`).
 12. `setup_lists`: a list its setup fills with objects it makes holds exactly those (a speed proof: it records each
    counted loop over such a list in `HighProgram.setup_list_walks`).
-13. `lists_in_the_frame`: a local list of numbers filled at its own level and then only counted and read by
-   index holds a known count of items (a speed proof: it records the count on the list's declaration,
+13. `lists_in_the_frame`: a local list of numbers, texts or objects filled at its own level and then only counted and
+   read by index holds a known count of items (a speed proof: it records the count on the list's declaration,
    `Declare.frame_items`, which a high pass carries with the statement, and the lowering lays the list out in the
-   frame).
+   frame). A build that holds the program for its names or swaps code takes only lists of numbers.
 14. `reload_changed_classes`: in a reload compile (`--reload-at`), which of the program's files and classes changed
    since the running program's manifest; none answers `unchanged` before anything is lowered.
 16. `pure_boolean_casts`: every `Boolean(from:)` the program writes only reads, since conditions run it (D5010);
@@ -175,7 +175,9 @@ their narrowed types, the block and the statement's place in it); `proofs.md` li
 
 ### The high passes, in order
 
-Before them, the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
+Before all of them, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
+file is a constant ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). It runs while the library's loops over
+bytes still stand as written. Then the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
 fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped
 ([proofs.md](proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)); it changes nothing.
 Then `fixpoint_worklists` replaces each loop the proof accepted in a production build with a worklist
@@ -217,8 +219,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    Right after the first pass over the observers, `constant_tables` takes tables of constants nothing changes out of the
    defaults, so that every later pass has them no more to read: a list becomes one list in the data
    ([optimizations.md](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)).
-2. `fused_chains`: a `List` template called on the answer of `filter_` and `map_` steps is one call to
-   a function written from the last template's body, with the steps inside its loop.
+2. `fused_chains`: a `List` function called on the list another one gathers is one call to
+   a function that holds both loops as one ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
    pass by `member_walks.spite`; a counted loop of one such call runs its count inside each band), and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.
@@ -305,16 +307,19 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
-14. `inline_items`: a list's objects sit inside its storage, or in one array per attribute (into the layout).
-15. `lent_attributes`: an attribute that only holds an item of its holder's list is not counted (into the layout).
+14. `inner_lists`: a list every constructor fills with the same number of numbers lies inside its object (into the
+   layout), only in a build of the whole program that swaps nothing.
+15. `inline_items`: a list's objects sit inside its storage, or in one array per attribute (into the layout).
+16. `lent_attributes`: an attribute that only holds an item of its holder's list is not counted (into the layout).
    Right after it, in a reload compile, the proof `reload_reaches_moved_objects`, registered through
    `HighOptimizationPasses.Proving` since it reads the final layout, refuses a reload whose layout of a class the
    running program holds, or whose numbers of an enum's values, differ from the manifest's.
    Then the proof `steady_singleton_attributes` records the singleton attributes nothing assigns after their
    singleton is made (`HighProgram.steady_singleton_attributes`), whose loads `made_singletons` marks invariant.
-   Last, the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
+   Then the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
    on the final representation and marks each function that runs alone (`HighFunction.runs_alone`), which the
-   lowering counts plainly. After it, the proof `constant_text_holders` follows every text from where it is made to
+   lowering counts plainly. After it, `lists_in_the_frame` runs a second time and takes the local lists handed to functions
+   that only read them, as each of those functions now stands. Last, the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
    ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).
@@ -329,7 +334,7 @@ classes of `high_intermediary_representation/`, beside the representation they d
 ### A high pass that rewrites and builds functions
 
 The builder builds what the program says, plain: a chain of templates builds each template, a dictionary literal
-makes its dictionary. A high pass that replaces such a call with a cheaper one uses two kits at the top of
+makes its dictionary. A high pass that replaces such a call with a cheaper one uses three kits at the top of
 `high_optimization_passes/`:
 
 - `Rewriting(rule)` walks every statement and value of a body and hands each value to the rule's
@@ -351,6 +356,10 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   In a build that holds the program for a reload, it leaves no observer out of what it builds: the whole-program
   pass that leaves out the observers nothing subscribes to does not run there either, so the attributes of a class
   stay the same in the running program and in every line or reload built for it, whatever the pass happened to build.
+  `need_a_plain_body` builds a function the program has a second time, as no pass has changed it, and keeps that body in
+  `plain_bodies` for the pass alone: it is never one of the program's functions.
+- `BodyCopy(rule)` copies statements and every value in them, and asks the rule what each value, local name, line and
+  statement becomes in the copy.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes: the sites and narrowed reads the building records for the new functions are dropped,
@@ -388,6 +397,10 @@ The validators the builder calls refuse in every function. The proofs that run a
 they prove facts the executable relies on; `every_attribute_is_read` also counts the reads of the checked ones,
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
+The list of the program's classes (`Context.program_classes`) goes with the models: a held class value is made from each
+class in it, and a walk over `Class.instances` reads it (`tests/a_held_class_is_made_after_a_late_question`,
+`tests/a_held_class_is_made_in_a_check_of_every_function`, `tests/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
+`tests/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
 
 ### A read through a union or a type asks each class
 
@@ -435,6 +448,14 @@ the code itself. A library function, a generic class's function, a constructor a
 copied, nor is a function already copied on the way to this copy for types of a smaller size (a type counts one, plus
 the size of each type it is bound to), so a recursion that wraps its argument calls it as written (#601), and a parameter the body assigns or copies into a local with no written
 type keeps its declared type (`TypedCopies.keeps_its_type`), since that local may later hold any value of it.
+
+### Two types with the same members
+
+Two classes may declare a union or a type with the same members, each its own. They count as one, so a generic class or a
+function is written once for both (`name_resolution/same_members.spite`). The members are compared by what their names mean in
+the class that wrote them, never as text: a class and an enum by their key, a union or a type inside by its own members. Two
+types that name each other are compared once, and count as the same as long as nothing in them differs. So `Tone` in two
+classes with an enum `Tone` each is two enums, and the types that hold them are two types.
 
 ### A type is filled by the classes that reach it
 
@@ -709,16 +730,16 @@ Three classes hold a part only some constructions build as one nullable value, w
 (D2001, D2060): a `MachineOperation` the source wrote holds its words as a `Values.WrittenOperation` (`null` on one the
 compiler builds; `shown()` answers the whole text or nothing), a function or handle `Model.Type` its parameters, answer
 and variadic mark as a `Model.Signature` (`signature_or_empty()` answers no parameters and no answer for any other
-type), and a fused step `FunctionModel` its filters as a `Model.FusedStep`. A `Model.Type` keeps its two-field
-constructor, since 158 of its 166 constructions name no signature. A `FunctionModel` holds four such parts (D2001,
+type), and a `FunctionModel` three. A `Model.Type` keeps its two-field
+constructor, since 158 of its 166 constructions name no signature. A `FunctionModel` holds three such parts (D2001,
 D2060, D2075): what a written declaration says (`Model.DeclaredFunction`: constructor, cast constructor, preset constructor, a template's
 own index and the reflected answer, built once by `Reading.read_function`), what a specialisation binds
 (`Model.TemplateBinding`, with a walked function pattern as a `Model.BoundPattern` and a compared enum value as a
 `Model.ComparedValue`; each kind of specialisation builds it whole and hands it to `Reading.specialized`), what a walk
-or known-argument copy knows (`Model.WalkCopy`, whose presence makes the function a walk copy) and the fused step.
+or known-argument copy knows (`Model.WalkCopy`, whose presence makes the function a walk copy).
 Readers take `binding_or_empty()`, `pattern_or_empty()` and `walk_copy_or_empty()`, or ask the function
 (`is_a_constructor`, `template_index`, `bound_parameter`, `is_a_walk_copy()`). `FunctionModel` takes every field
-a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the four parts and
+a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the three parts and
 its four flags (`is_synthetic`, `is_written_by_the_compiler`, `is_an_attribute`, `is_a_function_member`), so none is
 forgotten (Mortaro, D2075); a construction names a flag it sets with a local. Its `parameters` and
 `known_parameter_functions` are filled by the constructions that have them, and `placed_at_line`, `inferred_owner` and
@@ -795,6 +816,13 @@ The first time, the name is looked for in the folder, then in each folder around
 A file that's added, removed or moved to another name can change any of these answers. `Mapping.FolderMap` counts its changes (`note_a_change`), and
 `FoundFiles` starts over when the count has moved. The folders are mapped before most names are asked for, so that happens a few times in a build.
 A save that brings, removes or moves a file maps the folders again, so it begins with a new map and no answers.
+So a class that's removed while the program runs uncovers the library's class of the same name, also when no other file changed (`tests/hot_reload_a_removed_class_uncovers_the_librarys`).
+
+### A class's members are found by walking its list
+
+`ClassModel.function_named` and `attribute_named` walk the class's list. A table for each class was measured and left out (mortaro/spite#1356): in a check of the
+compiler itself the walks take 1.2% of the time, and finding class files 0.2%. About 90 places add a function to a class while it's built, and a build that is put back takes some away again. A table would
+have to follow all of them. A table filled at the first question would write to the class while passes read it on several threads.
 
 ## A cast constructor waits for the class it takes
 
@@ -830,6 +858,12 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 (`SymbolTable.find_files`, then `FolderMap.library_class_files_of`, which takes `X` and `Spite.X` alike), a library
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
+
+## A key names its owner before its last dot
+
+The key of a function, an attribute, a union or an enum is its owner's key, a dot and its own name.
+`Model.KeyNames.owner_of(key)` cuts it at the last dot and answers `""` for a key with none. Splitting the key and joining
+all but the last piece makes a text for every piece, and the studies ask this for every function they walk.
 
 ## A root named like a class of the library has its own key
 
@@ -892,9 +926,8 @@ program could write itself by what the member does, and a name stays only where 
   faster.
 - **[A list's objects inside its storage](optimizations.md#a-lists-objects-sit-inside-its-storage)** names the five
   members whose handling of items no body can say.
-- **A chain of member templates** (`filter_<member>`, `sum_<member>`, ...) is fused from the templates' own
-  syntax, since a template is written out per member. Each step is known by its template's loop, not its name
-  (`fused_chains/list_loop.spite`).
+- **[A chain of loops over lists](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)** names the three members a
+  step's loop is made of: the count, the item read and the append. Each step is known by its loop, not its name.
 
 ### A getter with a wrapper is called
 
@@ -1244,7 +1277,10 @@ a program would run inside it. Three things prevent that, in every build:
   that new code needs in the same way.
 
 A library of the system that programs often bring themselves, such as `d3dcompiler_47.dll` or `vulkan-1.dll`, is not in the list, since nothing tells a brought one from a
-planted one. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until it does.
+planted one. `d3d9.dll`, `d3d11.dll`, `dxgi.dll`, `dinput8.dll` and `opengl32.dll` are in it, although some game tools put their own beside a game: a program that wants
+such a copy names its path. The list holds only names that every Windows 10 and 11 has. It is written down, not read from the system's folder: that one also holds
+what installers put there, such as the C++ runtime, so the same program would load another file on another machine. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until
+it does.
 
 ### What a target's folder holds
 
@@ -1268,12 +1304,11 @@ Everything else, the low IR's translation to x64, the generator, the emitter, th
 rescues, the first-call stub, the data layout and the executable's bytes, the spans and prologues the unwind data
 describes, the hot-reload manifest and reload library, lives in `generators/x64` and is written once.
 
-`compiler/scripts/one_copy_per_system.py` keeps it that way: it fails when a file of `windows_x64` and one of
-`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more)
-than the most it keeps, and it checks the standard library's `windows/` and `linux/` the same way. The commit hook
-(`compiler/scripts/hooks/pre-commit`) runs it before every commit: past the most, the commit is refused with every shared
-run named by file and line; below it, the lower count is written back into the script and goes into the commit, so the
-most only goes down.
+The test `code_is_written_once_for_every_system` keeps it that way. It fails when a file of `windows_x64` and one of
+`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more) than the
+number it keeps, and it names every shared run by file and line. It checks the standard library's `windows/` and `linux/` the
+same way. When a change makes a number lower, the test says to lower the one it keeps, so it only goes down. The commit hook
+(`compiler/scripts/hooks/pre-commit`) runs it before a commit that changes one of these folders.
 
 ### What each system primitive answers
 
@@ -1641,10 +1676,12 @@ has a line after them with the kept function's span and a fourth field, `folded 
 every function the program has. A function whose key [isn't what a report calls it](../../documentation/failure.md#a-report-names-what-is-written)
 has a fifth field with that name, or `-` when a report leaves it out, and a sixth, `made`, when it stands beside a function
 somebody wrote, so that its calls aren't counted. The fourth field is then empty unless the function was folded. The names come from the same table
-as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Nothing of the file is in the
+as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Only the digest of the file is in the
 executable. When a native fault halts the program, the fault report reads that
 file and adds `spite.function\t<name>` for the function that faulted and one `spite.caller\t<name>` for each frame it
-walks up through the frame pointers; without the file it prints only the fault line.
+walks up through the frame pointers; without the file it prints only the fault line. The file's second line is `# build <digest>`, and
+[the executable holds the same digest](cache.md#an-executable-says-its-own-source): where they differ, the file is another build's, and the
+report prints a `spite.map` line saying so instead of names.
 
 ## The unwind tables
 
@@ -1709,7 +1746,7 @@ preloads (carried in the executable as `spite_standard_library://`, or `--standa
 rule the programs of the [specification](../../specification/README.md) check holds in it.
 Nothing else is needed: no link, no copied file, no chain of older compilers. Two compilers matter, the installed
 one and the one it builds, which becomes the installed one (D1887: "we just need the installed, and the new one we
-generate which becomes the installed, if you need history go to git"). `bash scripts/bootstrap.sh` does it:
+generate which becomes the installed, if you need history go to git"). [The workbench](workbench.md#build-the-compiler-with-itself) does it:
 
 1. **The installed compiler** is `.spite/spite.exe` with its `.functions` file: the latest release's, in a fresh
    clone.

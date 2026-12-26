@@ -1,0 +1,35 @@
+singleton
+
+var console = Console()
+
+var crossings = 0
+
+func Watcher() {
+    Class.instances.each(bind)
+    var crate = Crate<Seat>()
+    var seat = Seat()
+    crate.fill(seat)
+    console.print(crate.inside == seat)
+    if crossings > 0 {
+        var first = made_from(Watcher)
+        console.print(first.class == Watcher)
+    }
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "take"
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
+    call.call()
+}
+
+func made_from(kind: Class): Console.Shown {
+    return kind()
+}
