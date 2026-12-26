@@ -2995,6 +2995,36 @@ every build.
 - **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early, and for a class a save adds
   tests/hot_reload_a_class_a_save_adds_keeps_its_parent.
 
+### A link counts what nothing shows to hold its object
+
+- **Status**: built (mortaro/spite#1529, D5295 to D5297).
+- **Rule**: an attribute the study above picks as a back reference keeps its count after all when one store of the
+  program gives it an object that nothing shows to hold the object of the attribute. `player.team = blues` alone is
+  such a store: `blues` holds no `player`, so `player` may be the only one that holds `blues`. A store is answered, and
+  asks for no count, when the same reading stores the other way too (`blues.players.append(player)`), or when the
+  object of the attribute was taken out of a list of the one it is given (`children[index].parent = this`).
+- **How**: every function is read once more after the study knows what each call stores (`judge_a_store`). A store that
+  isn't answered there is judged by its two ends. Are both what the caller gave, `this` or a parameter that was never
+  assigned? Then each caller is asked: the store is followed into it like every other, and judged there. Anything else
+  counts: an object made here, a local, an item of a list, the answer of a call. The last two have no name the study
+  knows, so they are noted where they are assigned (`judge_an_assignment`, `judge_what_is_not_placed`).
+- **Who the callers are**: a function that asks its callers must have no others. When one call can't be followed, or
+  the function is taken as a value, the link counts. A constructor is asked by its parameter: a call that isn't
+  followed may give `null` there and nothing else.
+- **An object made here** is answered only by a list or a dictionary, not by an attribute that holds one object, since
+  that attribute is itself the back reference of the pair.
+- **A default** that isn't `null` counts, and so does every link of a class the program calls `copy()` on: the copy names
+  the same object, which holds the first one and not the copy. Which classes those are is known once the build has
+  read every call, and the study is [made again](#a-deep-copy-is-written-when-every-class-is-known) when one is new.
+- **Costs**: nothing where every store is answered: the link holds no count, as before. A link that counts costs one
+  count up and one down at each store, and its cycle is freed by the count that knows it.
+- **Missing**: `child.deep_copy()` names the parent of the first child without a count when the copy doesn't hold it.
+- **What a program can observe**: the object stays. The optimization report names the first function that gives the
+  link such an object, under "Links to a parent".
+- **Lives in**: `model/given_links.spite`, `model/open_store.spite` and the judging in `model/back_references.spite`.
+- **Checked by**: tests/a_link_keeps_what_it_is_given, the same one in development,
+  tests/a_link_to_a_choice_keeps_its_object, tests/links_to_a_parent_are_reported.
+
 ### A link is known by its class and its attribute
 
 - **Status**: built.

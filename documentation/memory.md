@@ -393,6 +393,9 @@ the family is gone
 There is no weak reference to write. The compiler sees that a parent holds its children and that `parent` only points back. So `parent` isn't counted,
 and the family is freed with its parent.
 
+A program may also give `parent` an object that doesn't hold the child: `player.team = blues`, with no
+`blues.players.append(player)`. Then nothing else may hold `blues`, so `team` is counted in the whole program and keeps it.
+
 A child that is held from elsewhere [keeps its parent](#a-held-child-keeps-its-parent). Where the compiler can't do that,
 such a reference back is `null` once its object is gone, so it never points at freed memory. If a program goes on using one that it checked before the
 object went, it stops with a message that says so.
