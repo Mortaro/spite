@@ -1127,7 +1127,8 @@ its read is the error everywhere.
   `var parameter = function.arguments[0]` and a `fallback parameter and parameter.class == Integer`, a written name, or a
   name built from known texts. A copy whose value does not fit is a compile error naming the function, so put the
   `fallback` first (`.functions` lists setters too: `fallback not function.name.starts_with("set_")`). Fill outside a
-  run-time `if`: a fill in a branch that may not run is refused, so choose the value into a `var` first.
+  run-time `if`, or in every branch of it: a way to `call()` without a fill, and a way that fills twice, are refused
+  (a branch that leaves the function needs no fill; a `switch` counts like an `if` when every case that stays fills it; a fill inside a `while` doesn't count after it).
   There is no `call_with`. A name built from holes whose values are known while compiling is a name written in the
   code: in a walk over attributes, `var setter = Watched.functions["set_{attribute.name}"]`, `if setter` keeps its
   branch and `Call(setter, kept)` is the direct `kept.set_label(...)`. Every attribute has a `set_` (the

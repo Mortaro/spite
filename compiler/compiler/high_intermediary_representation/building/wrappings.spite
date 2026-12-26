@@ -362,6 +362,7 @@ func seed_the_call(function: Model.FunctionModel) {
         var internal_name = context.scope.internal_name_of(hidden)
         crash internal_name.class == String
         context.known_call_arguments["{call_name}.{parameter.name}"] = internal_name
+        context.scope.note_a_fill("{call_name}.{parameter.name}")
         index = index + 1
     }
     if not function.wrapping.next_holder.is_empty {
@@ -657,8 +658,8 @@ func every_argument_is_filled(signature: Model.FunctionModel, call_name: String)
     while index < signature.parameters.count {
         var parameter = signature.parameters[index]
         var key = "{call_name}.{parameter.name}"
-        fallback context.known_call_arguments[key].class == String
-        if known.is_filled_in_a_branch(key) {
+        fallback context.scope.is_filled_on_some_way(key)
+        if not context.scope.is_filled_on_every_way(key) {
             var rule_answer = known.rule.check_a_fill_in_a_branch(context, call_name, parameter.name)
             context.tell(rule_answer)
         }
