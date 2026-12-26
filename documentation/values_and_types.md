@@ -179,7 +179,7 @@ A decimal into a whole number loses its fraction, `3.75` becomes `3`, so it alwa
 
 You don't need the `?` when the compiler can see that it fits, because it is written out or a condition says so:
 
-```gdscript
+```gdscript piece
 if count >= smallest and count <= largest {
     var small: Tiny = count
 }
@@ -341,7 +341,7 @@ Don't rely on the last digits of a calculation with decimals. In a loop, the com
 another order, so that it can work on several numbers at once. The result then differs a little from the one you get by going through the numbers one by one. To
 compare two results, ask whether they are close enough:
 
-```gdscript
+```gdscript piece
 var difference = measured - expected
 if difference.absolute < 0.001 { }
 ```

@@ -2,7 +2,7 @@
 
 You write one step after another, and Spite finds out what can happen at the same time:
 
-```gdscript
+```gdscript piece
 func tick() {
     var physics_steps = physics.simulate(frame)
     var animation_steps = animation.simulate(frame)
@@ -59,7 +59,7 @@ that only changes the singleton, such as `journal.note("skipped")`. Those calls 
 
 A `while` like this one is treated the same way:
 
-```gdscript
+```gdscript piece
 func reshape(shapes: List<Shape>) {
     var index = 0
     while index < shapes.count {

@@ -337,7 +337,7 @@ Some questions that are useful in a walk:
 | `function.reads`, `function.writes` | the attributes it reads and writes |
 | `function.calls`, `function.called_by` | who calls whom |
 
-```gdscript
+```gdscript piece
 func write_number(attribute: AttributeDeclaration) {
     if attribute.class.satisfies_type(Number) {
         columns.append(attribute.name)
@@ -348,7 +348,7 @@ func write_number(attribute: AttributeDeclaration) {
 **A `crash` on such a question is a compile error when it fails.** A library uses this to say what it needs, and your build fails at the line that
 breaks it:
 
-```gdscript
+```gdscript piece
 func run_between_frames(system: $system_type) {
     var update = $system_type.functions["update_each"]
     crash update
@@ -359,7 +359,7 @@ func run_between_frames(system: $system_type) {
 Your program can check itself the same way. With `Class.instances.each(check_a_folder)` where the program starts, this fails the build when a folder of
 rules has no `Validator`:
 
-```gdscript
+```gdscript piece
 func check_a_folder(folder: Class) {
     fallback folder.name_with_outer_classes.starts_with("Game.Rules.")
     var names = folder.nested_classes.map_names()
@@ -639,7 +639,7 @@ update 7 '' 0
 A walk over a folder calls the function once for each class in it, and inside, `part` is that class. You can use it as a type too, as in
 `Column<part>()`:
 
-```gdscript
+```gdscript piece
 Shop.Tools.nested_classes.each(make)
 Phase.values.each(run)
 ```
@@ -653,11 +653,9 @@ You can hand a folder to a function: `window.register_classes(Theme)`, with `fun
 `filter_<member>()`, `sum_<member>()`, `count_<member>()` and the others on a list are templates over the attributes of its items
 ([collections.md](collections.md)). They are written in Spite, in `common/spite/list.spite`, and you can write your own in the same way:
 
-```gdscript
+```gdscript piece
 func average_member(member: AttributeDeclaration): Float? {
-    if item_count == 0 {
-        return null
-    }
+    fallback item_count != 0
     var total: Float = sum_member(member)
     return total / item_count
 }
@@ -680,7 +678,7 @@ The name says what you get back:
 
 In a list of a union, a class can stand where the member would:
 
-```gdscript
+```gdscript piece
 var entries = Directory("levels").entries()
 crash entries
 var files = entries.filter_files()
@@ -889,7 +887,7 @@ is `$value_type.satisfies_type(Named)`.
 
 The answer is known when the class is made, so only the branch that is taken gets compiled. The others may use what this type doesn't have:
 
-```gdscript
+```gdscript piece
 func write(value: $value_type): String {
     if $value_type == List {
         return write_list(value)

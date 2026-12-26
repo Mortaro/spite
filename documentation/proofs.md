@@ -133,7 +133,7 @@ loop, since the next pass would read the new value. Check inside the loop then.
 
 After an `if`, a value is whatever every way to the next line made it. A way that returns or crashes doesn't count:
 
-```gdscript
+```gdscript piece
 if name.class == Null {
     name = "none"
 }
@@ -144,7 +144,7 @@ Here `name` is a `String` on both ways. If one of them left it open, it would st
 
 A way that only learns more takes nothing away. What you knew before the `if` still holds after it:
 
-```gdscript
+```gdscript piece
 crash fighter
 if fighter.class == Golem {
     console.print(fighter.clay)

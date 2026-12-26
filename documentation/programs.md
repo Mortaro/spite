@@ -516,7 +516,7 @@ func Game() {
 The compiler knows what a preloaded file says, so a `crash` on its text that can only fail is an error when you build and not when a player
 starts the game:
 
-```gdscript
+```gdscript piece
 var source = shaders.file("dissolve.txt").read_as_string()
 crash source.class == String
 crash source.contains("uniform float amount")
