@@ -1840,7 +1840,8 @@ byte on any number of threads.
 - **What only the giving out needs goes at once:** where each value starts and ends, what it weighs and in which blocks it
   is read take most of that memory, and the writing never asks for them. They stand in a class of their own
   (`AllocationWork`), which is dropped as soon as the function has its registers. So at most one function for each thread
-  has them at a time, not a whole stretch.
+  has them at a time, not a whole stretch. `Allocation.let_go_of_the_work` drops it by hand; it goes when the compiler
+  sees by itself that nothing reads an attribute any more (mortaro/spite#1410).
 - **A written function is let go:** nothing reads a function's blocks once its code is written, so the
   end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
   the program runs keeps them (`Slotted`), since a reload writes from them again.
