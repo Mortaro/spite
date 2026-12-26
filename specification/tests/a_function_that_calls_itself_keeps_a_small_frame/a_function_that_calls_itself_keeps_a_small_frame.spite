@@ -1,0 +1,92 @@
+# ../../../compiler/documentation/proofs.md#a-function-that-may-call-itself-gets-no-further-rooms
+
+var console = Console()
+var program = Program()
+
+var _depth = 20000
+var _steps = 2000
+
+func AFunctionThatCallsItselfKeepsASmallFrame() {
+    var journal = Journal()
+    var walked = walked_from(journal, _depth)
+    var turned = turned_from(journal, _depth)
+    var journey = Journey(journal)
+    journey.descend(_steps)
+    console.print("walked {walked}, turned {turned}, noted {journal.noted}, weighed {journey.weighed}")
+    show("AFunctionThatCallsItselfKeepsASmallFrame", "the first function, which ends")
+    show("walk", "a function that calls itself")
+    show("turn", "a function that calls itself through another")
+    show("Journey.descend", "a function that hands itself to a loop")
+    show("Journey.plan", "a function that only uses the same loop")
+}
+
+func walked_from(journal: Journal, depth: Integer): Integer {
+    var desk = Desk(journal, depth % 7)
+    return walk(desk, depth)
+}
+
+func walk(desk: Desk, depth: Integer): Integer {
+    desk.journal.noted = desk.journal.noted + 1
+    if depth == 0 {
+        return desk.weight
+    }
+    var next = Desk(desk.journal, depth % 5)
+    var deeper = walk(next, depth - 1)
+    return (deeper + next.weight) % 1000
+}
+
+func turned_from(journal: Journal, depth: Integer): Integer {
+    var desk = Desk(journal, depth % 3)
+    return turn(desk, depth)
+}
+
+func turn(desk: Desk, depth: Integer): Integer {
+    if depth == 0 {
+        return desk.weight
+    }
+    var next = Desk(desk.journal, depth % 11)
+    var deeper = turn_back(next, depth - 1)
+    return (deeper + next.weight) % 1000
+}
+
+func turn_back(desk: Desk, depth: Integer): Integer {
+    desk.journal.noted = desk.journal.noted + 1
+    if depth <= 1 {
+        return desk.weight
+    }
+    var next = Desk(desk.journal, depth % 13)
+    var deeper = turn(next, depth - 1)
+    return (deeper + next.weight) % 1000
+}
+
+func show(name: String, words: String) {
+    var rooms = rooms_in("AFunctionThatCallsItselfKeepsASmallFrame.{name}")
+    console.print("{words}: a desk in its frame {rooms > 0}")
+}
+
+func rooms_in(function_key: String): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    var lines = written.split("\n")
+    var in_the_function = false
+    var was_found = false
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with("function {function_key}:")
+            was_found = was_found or in_the_function
+        } else if in_the_function and line.contains("room for 40 bytes") {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return counted
+}

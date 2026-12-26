@@ -2108,8 +2108,9 @@ rules for unread names keep such a line and refuse it with these words.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value is one when some function the program takes as a value may end the program (a list's change
-observers are called that way on every `append`), and a call through a `type` is one when a class that
+a function value is one when a function that [flows into that value](#a-call-through-a-function-value-reaches-what-flows-into-it)
+may end the program, so `names.each(stop)` hides no cycle that never calls `stop` (mortaro/spite#1471). The values are followed only
+when a cycle would be told without them, so most builds never pay for it. And a call through a `type` is one when a class that
 fills the type answers it with such a call (`console.print(count)` converts through `Printable`, which only `Integer`
 fills here, so a cycle through it stays certain). The report of a failed `crash` in a function
 it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
@@ -2541,9 +2542,8 @@ every build.
   in the frame is an address no other object has while it lives, so the comparison answers as it would on the heap,
   and an object compared is placed only in the frame, never in registers, where it would have no address.
 - **Buys**: no allocation, no count.
-- **Missing**: the fresh result of a function that is not inlined goes to the heap; an object whose class lets go
-  of attributes is placed only in registers, never in the frame, but a `Buffer`, which is placed in the frame and
-  lets go of its own bytes; `.memory.section` answering `'stack'`.
+- **Missing**: the fresh result of a function that is not inlined goes to the heap; an object that may be `null`
+  goes to the heap; `.memory.section` answering `'stack'`.
 - **Falls back**: a heap object.
 - **Lives in**: the low proof `proofs/objects_in_the_frame`, run on the low representation after inlining and
   compile-time evaluation (and again after the late inlining, on the functions it changed): it follows each object
@@ -2565,6 +2565,27 @@ every build.
   Only an argument that may be an object, a text's buffer or an address made in the calling function is asked about.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
+
+### A function that may call itself gets no further rooms
+
+- **Status**: built.
+- **Rule**: a function that may come back to itself through its calls keeps only the objects in its frame that let go of
+  nothing and that it holds one at a time. An object that lets go of its parts, and objects of [several places at
+  once](optimizations.md#each-place-that-makes-an-object-has-its-own-room), stay on the heap there. Every room counts
+  once for each time the function is on the stack: the compiler's own lowering took 4,208 bytes a level with these rooms
+  and 1,584 without, and ran out of stack on a function with 32,768 blocks.
+- **Buys**: a program that calls itself deeply reaches as deep as before.
+- **Counts as a call**: a direct call; making a function value, for the function that makes it, since `items.each(visit)`
+  calls `visit` while it runs; and a call of a function value read from an attribute or a list, to every function that
+  flows there. A function that calls what it was handed, as `each` does, gets no further rooms itself and adds nothing to
+  its callers: otherwise every caller of `each` would seem to reach every function anyone hands to it, which took 22,179 of
+  the compiler's 28,277 functions for ones that call themselves, instead of about 4,900.
+- **Falls back**: a function value whose flow is not known is not followed, so a circle only it closes keeps its rooms. A
+  freeing is no call here: a circle through a `drop()` is as deep as the objects hang together, and
+  [freeing takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link).
+- **Lives in**: `proofs/objects_in_the_frame/repeating_calls.spite`, one walk over all calls, asked once by
+  `low_optimization_passes/further_rooms.spite` before the first placement.
+- **Checked by**: tests/a_function_that_calls_itself_keeps_a_small_frame.
 
 ### A short text that never leaves its function lives in the frame
 
@@ -2799,15 +2820,15 @@ every build.
 
 ### A function value its callee only calls lives in the frame
 
-- **Status**: partly built (only through inlining and known closures, D1043).
-- **Rule**: a function value passed to a function whose every mention of it is a call lives in the caller's frame,
-  uncounted ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
-- **Missing**: the "only calls it" proof over the callee, so a callee not inlined gets a counted heap value.
+- **Status**: built.
+- **Rule**: a function value passed to a function whose every mention of it is a call lives in the caller's frame
+  ([functions_and_operators.md](../../documentation/functions_and_operators.md)), also when it is one of several picked
+  while running: [each place that makes one has its own room](optimizations.md#each-place-that-makes-an-object-has-its-own-room).
 - **Falls back**: a heap function value with a counted receiver.
 - **Lives in**: indirectly, `compile_time_evaluation/partial_evaluation.spite` (an optimisation, which calls a
   known closure directly) and the low proof `proofs/objects_in_the_frame` (a closure object the inlined callee only
-  calls never leaves the caller).
-- **Checked by**: tests/function_value_in_frame, tests/held_value_functions, tests/function_values.
+  calls never leaves the caller; `kept_parameters.spite` asks a callee that is not inlined).
+- **Checked by**: tests/each_place_that_makes_an_object_has_its_own_room, tests/function_value_in_frame, tests/held_value_functions, tests/function_values.
 
 ### A back reference read holds its object
 
@@ -4530,7 +4551,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   through its item, can reach (`Writes.held_types`, followed through attributes, list items, union members and
   shape fillers); a block that only ends the program counts every class it names.
 - **Buys**: [plain counts](optimizations.md#plain-counts-where-no-other-thread-counts-a-class) for every other
-  class whose objects' class is known where they are counted.
+  class whose objects' class is known where they are counted, for a union or a `type` no member or filler of which
+  another thread counts, and for function values where no code on another thread names one
+  (`HighProgram.thread_counts_function_values`).
 - **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it, and
   everywhere [in a build that swaps code](hot_reload.md#a-build-that-swaps-code-counts-with-a-lock).
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose

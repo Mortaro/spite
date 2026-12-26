@@ -25,6 +25,8 @@ var freeing_calls = List<LowIntermediaryRepresentation.Instructions.Call>()
 var holds_the_room = List<Boolean>()
 var makers = Dictionary<String, List<Boolean>>()
 var answered_text = List<Boolean>()
+var gives_further_rooms = false
+var is_the_last = false
 var largest_room = 4096
 var largest_field_count = 32
 
@@ -52,7 +54,9 @@ func placed(): LowIntermediaryRepresentation.PlacedObjects {
     if any_mode {
         return facts
     }
-    return LowIntermediaryRepresentation.PlacedObjects()
+    var nothing_placed = LowIntermediaryRepresentation.PlacedObjects()
+    nothing_placed.waits_for_a_room = facts.waits_for_a_room
+    return nothing_placed
 }
 
 # ../../../documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
@@ -611,9 +615,21 @@ func choose_a_mode(root: Integer) {
     }
     var size = facts.allocation_sizes[root]
     crash size.class == Integer
-    fallback is_plain and size <= largest_room and not is_returned
-    if one_at_a_time or not flow.allocates_in_a_loop(function, members) {
+    fallback size <= largest_room and not is_returned
+    var is_in_one_room = one_at_a_time or not flow.allocates_in_a_loop(function, members)
+    if is_plain and is_in_one_room {
         facts.modes[root] = 3
+        return
+    }
+    fallback is_in_one_room or flow.holds_one_for_each_place(function, members)
+    fallback gives_further_rooms
+    if not is_the_last and (shared or is_handed_on_in_a_loop(root, members)) {
+        facts.waits_for_a_room = true
+        return
+    }
+    facts.modes[root] = 3
+    if not is_plain {
+        facts.modes[root] = facts.counted_in_the_frame
     }
 }
 
@@ -875,6 +891,44 @@ func flagged_by_its_function(root: Integer): Boolean {
         crash start.class == Integer
         crash width.class == Integer
         if start <= flag + 1 and flag < start + width {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#what-a-counted-object-waits-for
+func is_handed_on_in_a_loop(root: Integer, members: List<Boolean>): Boolean {
+    fallback passed[root] == true
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        if hands_a_member_on(block, members) and flow.reaches_itself(block_index) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func hands_a_member_on(block: LowIntermediaryRepresentation.LowBlock, members: List<Boolean>): Boolean {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function != "_release" and is_given_a_member(instruction, members) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_given_a_member(call: LowIntermediaryRepresentation.Instructions.Call, members: List<Boolean>): Boolean {
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if argument >= 0 and members[argument] == true {
             return true
         }
         index = index + 1
