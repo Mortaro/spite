@@ -1,5 +1,3 @@
-var environment_program = Program()
-
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
@@ -56,34 +54,16 @@ var knows_the_made = false
 var weights = Dictionary<String, Integer>()
 var room_left = 0
 var takes_the_rest = false
-var share = 100
-var base_room = 60
-var loop_share = 1000
-var loop_base = 400
-var keeps_old = false
 
 var _size_of_a_call = 6
-var _percent = 100
+var _room_outside_loops = 40
+var _part_outside_loops = 4
+var _room_in_loops = 400
 var _drop_point = "_cycle_drop_point"
 var _most_successor_steps = 4000
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
-    share = asked("GROW_SHARE", share)
-    base_room = asked("GROW_BASE", base_room)
-    loop_share = asked("GROW_LOOP_SHARE", loop_share)
-    loop_base = asked("GROW_LOOP_BASE", loop_base)
-    keeps_old = asked("GROW_OLD", 0) == 1
-}
-
-func asked(name: String, otherwise: Integer): Integer {
-    var text = environment_program.environment(name)
-    if text.class == String {
-        var number: Integer? = text
-        crash number.class == Integer
-        return number
-    }
-    return otherwise
 }
 
 func transformed() {
@@ -177,14 +157,11 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     if widened_on {
         only_in_loops[function.key] = true
     }
-    if keeps_old {
-        inlinable[function.key] = function
-        return
-    }
     weights[function.key] = count
     inlinable[function.key] = as_it_is_now(function)
 }
 
+# ../../../documentation/optimizations.md#a-program-is-copied-only-so-far
 func as_it_is_now(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
     var kept = function.copy()
     kept.blocks = function.blocks.map(block_as_it_is_now)
@@ -388,18 +365,15 @@ func calls_a_function(): Boolean {
 
 func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     fallback not function.is_resumable and function.has_a_written_place
-    var inlined = 0
-    caller_size = size_of(function)
+    var own_size = size_of(function)
+    caller_size = own_size
     knows_the_made = false
-    var own_size = caller_size
-    room_left = own_size * loop_share / _percent + loop_base
-    takes_the_rest = keeps_old
+    room_left = own_size + _room_in_loops
+    takes_the_rest = false
+    var inlined = inlined_calls(function, 0)
+    room_left = own_size / _part_outside_loops + _room_outside_loops
+    takes_the_rest = true
     inlined = inlined_calls(function, inlined)
-    if not keeps_old {
-        room_left = own_size * share / _percent + base_room
-        takes_the_rest = true
-        inlined = inlined_calls(function, inlined)
-    }
     if inlined > 0 {
         changed_keys.append(function.key)
     }
@@ -451,7 +425,7 @@ func changed_in_block(
     block_index: Integer,
     block: LowIntermediaryRepresentation.LowBlock,
 ): Boolean {
-    fallback keeps_old or not only_halts(block)
+    fallback not only_halts(block)
     var index = 0
     while index < block.instructions.count {
         var instruction = block.instructions[index]
@@ -833,12 +807,13 @@ func is_worth_it(
     return not looped
 }
 
+# ../../../documentation/optimizations.md#a-program-is-copied-only-so-far
 func has_room_for(
     callee: LowIntermediaryRepresentation.LowFunction,
     caller: LowIntermediaryRepresentation.LowFunction,
     block_index: Integer,
 ): Boolean {
-    if keeps_old or calls_of(callee.key) == 1 {
+    if calls_of(callee.key) == 1 {
         return true
     }
     var weight = weights[callee.key]
