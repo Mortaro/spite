@@ -310,9 +310,10 @@ func is_alive(): Boolean {
 - A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's stored attribute under any name (`lefts.count`; a getter that works its answer out, `name.upper_case`, is not one). An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language knows by name (`drop`, `copy`, `deep_copy`, `get_is_empty`, `equals`, `sum` and the other operators) are allowed; no fix renames one of these either.
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`), and so is one whose value was worked out
-  while compiling when a fix took out all that read it. One whose written type converts its value stays as written with no
-  error when the conversion does more than work out its answer (`var north: Gate? = "north"` runs `Gate(from: String)`, which
-  prints, assigns, may `crash` or holds a number that may not fit); a conversion that only works out its answer goes with the name. Assigning is not reading, and no
+  while compiling when a fix took out all that read it. One whose written type converts its value is an error like
+  any other, and it says what the conversion does when that is more than working out its answer (`var north: Gate? = "north"`:
+  `'north' is never read, but making it runs 'Gate(from: String)', and it calls the system: remove it, or do that in a
+  function and call it`); a conversion that only works out its answer goes with the name. Assigning is not reading, and no
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
   'amount' is never read: remove it, or name it '_amount' if the signature needs it`); a `_name` that is read is
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
