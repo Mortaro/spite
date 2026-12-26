@@ -205,6 +205,14 @@ func four_hexadecimal_digits(number: Integer): String {
 
 func write_the_executable(generator: Generator) {
     var bytes = generator.run()
+    var function_map = root_keys.shown(generator.function_map)
+    var map_bytes: Buffer = function_map
+    var quick = Cache.QuickDigest()
+    quick.add(map_bytes)
+    var stamp = Cache.ExecutableStamp()
+    var map_digest = quick.words()
+    var source_digest = cache.sources.digest()
+    stamp.write(bytes, map_digest, source_digest)
     var path = command_line.executable_path()
     var file_path: Path? = path
     crash file_path
@@ -215,22 +223,20 @@ func write_the_executable(generator: Generator) {
     var writable_answer = writable.check(writing)
     writable_answer.tell()
     file.is_executable = true
-    var function_map = with_the_source(generator.function_map)
-    write_beside(path, function_map, "functions")
+    var stamped_map = with_the_build(function_map, quick.text)
+    write_beside(path, stamped_map, "functions")
     write_the_machine_code(generator)
 }
 
-# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
-func with_the_source(function_map: String): String {
-    var digest = cache.sources.digest
+# ../../documentation/cache.md#an-executable-says-its-own-source
+func with_the_build(function_map: String, build: String): String {
     var end = function_map.index_of("\n")
     crash end.class == Integer
     var length = function_map.length
     var heading = function_map.slice(0, end + 1)
     var rows = function_map.slice(end + 1, length)
     crash heading.class == String and rows.class == String
-    var shown_rows = root_keys.shown(rows)
-    return "{heading}# source {digest}\n{shown_rows}"
+    return "{heading}# build {build}\n{rows}"
 }
 
 # ../../../documentation/compiler.md#counting-memory---debug-memory

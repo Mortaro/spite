@@ -1007,7 +1007,7 @@ its read is the error everywhere.
   error), so write the last `return` after them, `return null` included.
 - A native fault (a null read or an illegal instruction inside a foreign library, a stack overflow) is never
   silent either: the program prints `spite.fault<TAB>kind<TAB>path:line<TAB>Class<TAB>function<TAB>...`, then
-  `spite.function` (the faulting function, bare when the fault is outside Spite code, `-` in code the compiler wrote for itself; `A or B (they share this code)` where folded functions share it) and `spite.caller` lines,
+  `spite.function` (the faulting function, bare when the fault is outside Spite code, `-` in code the compiler wrote for itself; `A or B (they share this code)` where folded functions share it) and `spite.caller` lines (or one `spite.map` line when the `.functions` file beside the program is another build's: copy both files together),
   innermost first (the first is the Spite function that called the faulting code; resumable functions included), and ends; also at exit, after `Console`'s turn (the report makes it again). `-	-	-` in the place means the fault is outside
   Spite: `at=` names the library and offset, `foreign=` the C function the faulting thread is in (each thread its own; in a callback, the call that called back), and `from=` the
   Spite line that called it (start there). A C++ exception thrown out of a foreign call into a callback and caught further out is

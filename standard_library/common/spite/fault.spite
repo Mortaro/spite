@@ -6,6 +6,9 @@ var _integer_division_by_zero: Long = 3221225620
 var _low_half: Long = 4294967295
 var _first_leading_byte = 192
 var _code_start: Long = 4096
+var _build_at: Long = 464
+var _build_size = 16
+var _build_heading_size = 8
 var _reporting_at = 8
 var _scratch_at = 16
 var _map_at = 24
@@ -583,7 +586,26 @@ func opened_the_map(): Boolean {
     var size = _read_long(size_at)
     _write_long(room + _map_at, map)
     _write_long(room + _map_end_at, map + size)
-    return size > 0
+    if not is_of_this_build(map, map + size) {
+        append("spite.map\tthe .functions file beside this program is from another build, so no function is named\n")
+        write_the_line()
+        return false
+    }
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/cache.md#an-executable-says-its-own-source
+func is_of_this_build(map: Long, end: Long): Boolean {
+    var digits = row_after(map, end) + _build_heading_size
+    fallback digits + _build_size * 2 <= end
+    var held = _image_start() + _build_at
+    var index = 0
+    while index < _build_size {
+        var digit = digits + index * 2
+        fallback hexadecimal_at(digit, digit + 2) == _read_byte(held + index)
+        index = index + 1
+    }
+    return true
 }
 
 func ends_with_exe(path: Long, length: Long): Boolean {
