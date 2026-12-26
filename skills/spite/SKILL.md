@@ -128,7 +128,7 @@ There are no commands and no breakpoints: to see a value, send a line; to stop s
 Leave the loop only when you need to:
 
 - `spite --validate-unreached` formats and compiles every file and every function of the program and of everything it
-  loads, reached or not, without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
+  loads, reached or not (constructors too; a `generic` class only as far as your program calls it), without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite` in `tests`, [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
