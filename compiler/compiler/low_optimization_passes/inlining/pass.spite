@@ -1,3 +1,5 @@
+var environment_program = Program()
+
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
@@ -51,12 +53,37 @@ var adds_its_calls = false
 var caller_size = 0
 var made_registers = Dictionary<Integer, Boolean>()
 var knows_the_made = false
+var weights = Dictionary<String, Integer>()
+var room_left = 0
+var takes_the_rest = false
+var share = 100
+var base_room = 60
+var loop_share = 1000
+var loop_base = 400
+var keeps_old = false
 
+var _size_of_a_call = 6
+var _percent = 100
 var _drop_point = "_cycle_drop_point"
 var _most_successor_steps = 4000
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
+    share = asked("GROW_SHARE", share)
+    base_room = asked("GROW_BASE", base_room)
+    loop_share = asked("GROW_LOOP_SHARE", loop_share)
+    loop_base = asked("GROW_LOOP_BASE", loop_base)
+    keeps_old = asked("GROW_OLD", 0) == 1
+}
+
+func asked(name: String, otherwise: Integer): Integer {
+    var text = environment_program.environment(name)
+    if text.class == String {
+        var number: Integer? = text
+        crash number.class == Integer
+        return number
+    }
+    return otherwise
 }
 
 func transformed() {
@@ -150,7 +177,25 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     if widened_on {
         only_in_loops[function.key] = true
     }
-    inlinable[function.key] = function
+    if keeps_old {
+        inlinable[function.key] = function
+        return
+    }
+    weights[function.key] = count
+    inlinable[function.key] = as_it_is_now(function)
+}
+
+func as_it_is_now(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
+    var kept = function.copy()
+    kept.blocks = function.blocks.map(block_as_it_is_now)
+    kept.framed_sites = function.framed_sites.copy()
+    return kept
+}
+
+func block_as_it_is_now(block: LowIntermediaryRepresentation.LowBlock): LowIntermediaryRepresentation.LowBlock {
+    var kept = block.copy()
+    kept.instructions = block.instructions.copy()
+    return kept
 }
 
 # ../../../documentation/optimizations.md#a-function-called-in-a-loop-is-inlined-into-it
@@ -346,6 +391,22 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     var inlined = 0
     caller_size = size_of(function)
     knows_the_made = false
+    var own_size = caller_size
+    room_left = own_size * loop_share / _percent + loop_base
+    takes_the_rest = keeps_old
+    inlined = inlined_calls(function, inlined)
+    if not keeps_old {
+        room_left = own_size * share / _percent + base_room
+        takes_the_rest = true
+        inlined = inlined_calls(function, inlined)
+    }
+    if inlined > 0 {
+        changed_keys.append(function.key)
+    }
+}
+
+func inlined_calls(function: LowIntermediaryRepresentation.LowFunction, inlined_before: Integer): Integer {
+    var inlined = inlined_before
     var block_index = 0
     while block_index < function.blocks.count and inlined < most_inlined {
         if inlined_in_block(function, block_index) {
@@ -354,9 +415,7 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
             block_index = block_index + 1
         }
     }
-    if inlined > 0 {
-        changed_keys.append(function.key)
-    }
+    return inlined
 }
 
 func size_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
@@ -392,6 +451,7 @@ func changed_in_block(
     block_index: Integer,
     block: LowIntermediaryRepresentation.LowBlock,
 ): Boolean {
+    fallback keeps_old or not only_halts(block)
     var index = 0
     while index < block.instructions.count {
         var instruction = block.instructions[index]
@@ -617,8 +677,9 @@ func guard_the_call(
     }
     before.append(branch)
     block.instructions = before
-    call.is_guarded = true
-    calling.instructions.append(call)
+    var only_past_the_guard = call.copy()
+    only_past_the_guard.is_guarded = true
+    calling.instructions.append(only_past_the_guard)
     var onward = LowIntermediaryRepresentation.Instructions.Jump(after_index)
     calling.instructions.append(onward)
     function.blocks.append(calling)
@@ -741,7 +802,7 @@ func callee_of(
         var found = inlinable[instruction.function]
         if found and found.key != caller.key {
             var fits = instruction.arguments.count == found.parameter_count
-            if fits and is_worth_it(found, instruction, caller, block_index) {
+            if fits and is_worth_it(found, instruction, caller, block_index) and has_room_for(found, caller, block_index) {
                 return found
             }
         }
@@ -770,6 +831,26 @@ func is_worth_it(
         return passes_a_made_object(call, caller)
     }
     return not looped
+}
+
+func has_room_for(
+    callee: LowIntermediaryRepresentation.LowFunction,
+    caller: LowIntermediaryRepresentation.LowFunction,
+    block_index: Integer,
+): Boolean {
+    if keeps_old or calls_of(callee.key) == 1 {
+        return true
+    }
+    var weight = weights[callee.key]
+    crash weight.class == Integer
+    var grown = weight - _size_of_a_call
+    if grown <= 0 {
+        return true
+    }
+    fallback grown <= room_left
+    fallback takes_the_rest or is_in_a_loop(caller, block_index)
+    room_left = room_left - grown
+    return true
 }
 
 func passes_a_made_object(
