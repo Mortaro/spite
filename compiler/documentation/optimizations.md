@@ -1357,6 +1357,9 @@ func judged(number: Integer): Integer {
 A value taken out of a wider type arrives with a count (`reader` may be a `CaseFile` too, and holds a `Judge` here).
 The place that takes it uncounted lets that count go at once.
 
+This rests on how a singleton ends: after its last use, never because its count reached zero. A singleton freed by its
+count would leave each of these places naming freed memory.
+
 **When it does not apply:** a `type`, because which classes fit it is asked at every place on its own; an attribute,
 because a write through a `type` or a union doesn't know which class's attribute it reaches (it is written once as a
 rule, when its object is made); a program that takes changes while it runs, where a reload may add a class to the union
