@@ -10,9 +10,9 @@ var extended_limits = 9
 var starts_suspended = 4
 var finished_waiting = 0
 var folder: String
-var output_path: String
+var output_path: Path
 
-func Child(starting_folder: String, starting_output_path: String) {
+func Child(starting_folder: String, starting_output_path: Path) {
     var opened = kernel.load_file("kernel32.dll")
     crash opened
     kernel.declarations["create_job_object"] = DynamicLibrary.FunctionDeclaration(
@@ -114,7 +114,7 @@ func start(command: String): Boolean {
     fallback made != 0
     var made_process = information.read_long_little_endian_at(0)
     var made_thread = information.read_long_little_endian_at(8)
-    fallback made_process.class == Long and made_thread.class == Long
+    fallback made_process != null and made_thread != null
     process = made_process
     assign_process_to_job_object(job, process)
     resume_thread(made_thread)

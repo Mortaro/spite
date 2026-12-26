@@ -2,11 +2,11 @@ var programs = List<DocumentationProgram>()
 var missing_folder = ""
 var untitled = List<String>()
 var unreadable = List<String>()
-var programs_folder = ".spite/docs"
-var expected_folder = ".spite/docs_expected"
+var programs_folder: Path = ".spite/docs"
+var expected_folder: Path = ".spite/docs_expected"
 
 var _spite_languages = ["gdscript", "spite"]
-var _untitled_file = "runner/untitled_blocks.txt"
+var _untitled_file: Path = "runner/untitled_blocks.txt"
 var _page = ""
 var _pieces = Pieces()
 var _current = Dictionary<String, DocumentationProgram>()
@@ -19,43 +19,45 @@ var _beside_spans = List<BlockSpan>()
 var _path = ""
 var _closing = 0
 var _indent = ""
-var _beside_folder = "spite"
+var _beside_folder: Path = "spite"
 
-func read_pages(root: String) {
-    var folder = folder_at(root)
+func read_pages(root: Path) {
+    var folder = Directory(root)
     if not folder.exists() {
         missing_folder = root
         return
     }
-    read_folder(root, "")
-    read_what_stands_above("{root}/..")
+    read_folder(root, null)
+    var repository = root.joined("..")
+    read_what_stands_above(repository)
 }
 
-func read_what_stands_above(repository: String) {
-    var readme = file_at("{repository}/README.md")
+func read_what_stands_above(repository: Path) {
+    var readme_path = repository.joined("README.md")
+    var readme = File(readme_path)
     if readme.exists() {
-        read_child_file(repository, "", "README.md")
+        read_child_file(repository, null, "README.md")
     }
     read_folder_if_there(repository, "standard_library/documentation")
     read_folder_if_there(repository, "skills")
     read_folder_if_there(repository, "compiler/documentation")
 }
 
-func read_folder_if_there(root: String, inside: String) {
-    var folder = folder_at("{root}/{inside}")
-    if folder.exists() {
-        read_folder(root, inside)
-    }
+func read_folder_if_there(root: Path, inside: Path) {
+    var path = root.joined(inside)
+    var folder = Directory(path)
+    fallback folder.exists()
+    read_folder(root, inside)
 }
 
-func read_folder(root: String, inside: String) {
+func read_folder(root: Path, inside: Path?) {
     var where = root
-    if not inside.is_empty {
-        where = "{root}/{inside}"
+    if inside {
+        where = root.joined(inside)
     }
-    var folder = folder_at(where)
+    var folder = Directory(where)
     var entries = folder.entries()
-    if entries.class != List<Entry> {
+    if entries == null {
         unreadable.append(where)
         return
     }
@@ -70,30 +72,33 @@ func read_folder(root: String, inside: String) {
     }
 }
 
-func read_child_folder(root: String, inside: String, child: String) {
+func read_child_folder(root: Path, inside: Path?, child: String) {
     fallback not child.starts_with(".")
     var below = joined_name(inside, child)
     read_folder(root, below)
 }
 
-func read_child_file(root: String, inside: String, child: String) {
+func read_child_file(root: Path, inside: Path?, child: String) {
     fallback child.ends_with(".md")
     var page = joined_name(inside, child)
-    var file = file_at("{root}/{page}")
+    var path = root.joined(page)
+    var file = File(path)
     var text = file.read_as_string()
-    if text.class != String {
+    if text == null {
         unreadable.append(page)
         return
     }
-    _path = "{root}/{page}"
+    _path = path
     read_page(page, text)
 }
 
-func joined_name(inside: String, child: String): String {
-    if inside.is_empty {
-        return child
+func joined_name(inside: Path?, child: String): Path {
+    var path: Path? = child
+    crash path
+    if inside {
+        return inside.joined(path)
     }
-    return "{inside}/{child}"
+    return path
 }
 
 func read_page(page: String, text: String) {
@@ -112,7 +117,7 @@ func read_page(page: String, text: String) {
         var indent_length = indent.length
         var line_length = line.length
         var rest = line.slice(indent_length, line_length)
-        crash rest.class == String
+        crash rest != null
         if rest.starts_with("```") {
             index = read_block(index, indent, rest)
         } else {
@@ -132,20 +137,20 @@ func indent_of(line: String): String {
         }
     }
     var indent = line.slice(0, length)
-    crash indent.class == String
+    crash indent != null
     return indent
 }
 
 func read_block(opening: Integer, indent: String, rest: String): Integer {
     var rest_length = rest.length
     var after = rest.slice(3, rest_length)
-    crash after.class == String
+    crash after != null
     var trimmed = after.trimmed
     var language = first_word(trimmed)
     var language_length = language.length
     var trimmed_length = trimmed.length
     var information_text = trimmed.slice(language_length, trimmed_length)
-    crash information_text.class == String
+    crash information_text != null
     var information = information_text.trimmed
     var body = List<String>()
     var index = opening + 1
@@ -181,7 +186,7 @@ func first_word(text: String): String {
         }
     }
     var word = text.slice(0, length)
-    crash word.class == String
+    crash word != null
     return word
 }
 
@@ -190,7 +195,7 @@ func without_indent(line: String, indent: String): String {
     var indent_length = indent.length
     var line_length = line.length
     var kept = line.slice(indent_length, line_length)
-    crash kept.class == String
+    crash kept != null
     return kept
 }
 
@@ -199,7 +204,7 @@ func follows_the_last_block(opening: Integer): Boolean {
     var index = _previous_end + 1
     while index < opening {
         var line = _lines[index]
-        crash line.class == String
+        crash line != null
         var trimmed = line.trimmed
         fallback trimmed.is_empty
         index = index + 1
@@ -238,7 +243,7 @@ func take_spite_block(opening: Integer, information: String, text: String) {
         if word.starts_with("title=") {
             var word_length = word.length
             var named = word.slice(6, word_length)
-            crash named.class == String
+            crash named != null
             title = named
         } else if word == "entry" {
             is_entry = true
@@ -251,15 +256,15 @@ func take_spite_block(opening: Integer, information: String, text: String) {
     }
     var parts = title.split("/")
     var folder = parts[0]
-    crash folder.class == String
+    crash folder != null
     var folder_length = folder.length
     var title_length = title.length
     var relative = title.slice(folder_length + 1, title_length)
-    if relative.class != String {
+    if relative == null {
         relative = ""
     }
     var span = span_of(opening)
-    if folder == _beside_folder {
+    if folder == _beside_folder.name {
         _beside_names.append(relative)
         _beside_texts.append(text)
         _beside_spans.append(span)
@@ -306,19 +311,19 @@ func add_a_piece(opening: Integer, text: String) {
 
 # ../README.md#every-block-is-a-program-or-says-what-it-is
 func untitled_problem(): String {
-    var file = file_at(_untitled_file)
+    var file = File(_untitled_file)
     fallback file.exists()
     var written = file.read_as_string()
-    fallback written.class == String
+    fallback written != null
     var allowed: Integer? = written.trimmed
-    fallback allowed.class == Integer
+    fallback allowed != null
     var found = untitled.count
     fallback found != allowed
     if found < allowed {
         return "{found} blocks have neither a title nor 'piece' or 'error', fewer than the {allowed} in {_untitled_file}: write {found} there"
     }
     var last = untitled[found - 1]
-    crash last.class == String
+    crash last != null
     return "{found} blocks have neither a title nor 'piece' or 'error', and {_untitled_file} allows {allowed}, which only goes down: give the new block a title, or 'piece' after its language (one of them is {last})"
 }
 
@@ -329,7 +334,7 @@ func take_the_beside_files(program: DocumentationProgram) {
         var relative = _beside_names[index]
         var text = _beside_texts[index]
         var span = _beside_spans[index]
-        crash text.class == String
+        crash text != null
         crash span
         program.add_beside_file(relative, text, span)
         index = index + 1
@@ -399,7 +404,7 @@ func settings_of(word: String, prefix: String): List<String> {
     var prefix_length = prefix.length
     var word_length = word.length
     var rest = word.slice(prefix_length, word_length)
-    crash rest.class == String
+    crash rest != null
     return rest.split(",")
 }
 
@@ -410,7 +415,7 @@ func flags_of(settings: List<String>): String {
         var setting = settings[index]
         var pair = setting.split(":")
         var key = pair[0]
-        crash key.class == String
+        crash key != null
         var value = value_of(setting, key)
         var flag = key.replace("_", "-")
         flags.append("--{flag}={value}")
@@ -426,7 +431,7 @@ func variables_of(settings: List<String>): String {
         var setting = settings[index]
         var pair = setting.split(":")
         var key = pair[0]
-        crash key.class == String
+        crash key != null
         var value = value_of(setting, key)
         var underscored = key.replace("-", "_")
         var variable = underscored.upper_case
@@ -440,7 +445,7 @@ func value_of(setting: String, key: String): String {
     var key_length = key.length
     var setting_length = setting.length
     var value = setting.slice(key_length + 1, setting_length)
-    fallback value.class == String
+    fallback value != null
     return value
 }
 
@@ -462,102 +467,77 @@ func write_out() {
 }
 
 func write_program(program: DocumentationProgram) {
-    var outer = "{programs_folder}/{program.name}"
+    var name: Path? = program.name
+    crash name
+    var outer = programs_folder.joined(name)
     var folder = outer
     if not program.beside_names.is_empty {
-        folder = "{outer}/{program.name}"
+        folder = outer.joined(name)
     }
-    if program.is_piece {
-        folder = "{outer}/{program.source_name}"
+    var piece_name: Path? = program.source_name
+    if program.is_piece and piece_name {
+        folder = outer.joined(piece_name)
     }
-    var expected = "{expected_folder}/{program.name}"
+    var beside = outer.joined(_beside_folder)
+    var expected = expected_folder.joined(name)
     make_folders(folder)
     make_folders(expected)
     var beside_index = 0
     while beside_index < program.beside_names.count {
         var beside_relative = program.beside_names[beside_index]
         var beside_text = program.beside_texts[beside_index]
-        crash beside_text.class == String
-        write_text("{outer}/{_beside_folder}/{beside_relative}", beside_text)
+        crash beside_text != null
+        write_text(beside, beside_relative, beside_text)
         beside_index = beside_index + 1
     }
     var index = 0
     while index < program.file_names.count {
         var relative = program.file_names[index]
         var text = program.file_texts[index]
-        crash text.class == String
-        write_text("{folder}/{relative}", text)
+        crash text != null
+        write_text(folder, relative, text)
         index = index + 1
     }
     var where = program.where
-    write_text("{expected}/where.txt", where)
-    write_text("{expected}/entry.txt", program.entry)
-    write_text("{expected}/flags.txt", program.flags)
-    write_text("{expected}/variables.txt", program.variables)
-    write_text("{expected}/clash.txt", program.clash)
+    write_text(expected, "where.txt", where)
+    write_text(expected, "entry.txt", program.entry)
+    write_text(expected, "flags.txt", program.flags)
+    write_text(expected, "variables.txt", program.variables)
+    write_text(expected, "clash.txt", program.clash)
     if program.is_piece {
-        write_text("{expected}/piece.txt", program.source_name)
+        write_text(expected, "piece.txt", program.source_name)
     }
     if program.is_error {
-        write_text("{expected}/error.txt", "")
+        write_text(expected, "error.txt", "")
     }
     if program.listens_on_the_network {
-        write_text("{expected}/listens_on_the_network.txt", "")
+        write_text(expected, "listens_on_the_network.txt", "")
     }
     if program.output {
-        write_text("{expected}/expected_output.txt", program.output)
+        write_text(expected, "expected_output.txt", program.output)
     }
     fallback program.diagnostic
-    write_text("{expected}/expected_diagnostic.txt", program.diagnostic)
+    write_text(expected, "expected_diagnostic.txt", program.diagnostic)
 }
 
-func write_text(path: String, text: String) {
-    var slash = last_slash(path)
-    var folder = path.slice(0, slash)
-    crash folder.class == String
-    make_folders(folder)
-    var file = file_at(path)
+func write_text(folder: Path, name: String, text: String) {
+    var path = joined_name(folder, name)
+    var above = path.parent()
+    make_folders(above)
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func last_slash(path: String): Integer {
-    var at = path.length - 1
-    while at > 0 and path.byte_at(at) != 47 {
-        at = at - 1
-    }
-    return at
+func make_folders(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    var above = path.parent()
+    make_folders(above)
+    crash folder.create()
 }
 
-func make_folders(path: String) {
-    var parts = path.split("/")
-    var made = ""
-    var index = 0
-    while index < parts.count {
-        var part = parts[index]
-        made = joined_name(made, part)
-        var folder = folder_at(made)
-        if not folder.exists() {
-            crash folder.create()
-        }
-        index = index + 1
-    }
-}
-
-func remove_the_folder(path: String) {
-    var folder = folder_at(path)
-    if folder.exists() {
-        crash folder.remove_all()
-    }
-}
-
-func file_at(text: String): File {
-    var path: Path? = text
-    crash path
-    return File(path)
-}
-
-func folder_at(text: String): Directory {
-    var path: Path? = text
-    crash path
-    return Directory(path)
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
 }
