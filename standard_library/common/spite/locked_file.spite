@@ -1,23 +1,13 @@
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#lockedfile
-var _held = false
-var _handle: Long = 0
+var _handle: DynamicLibrary.CPointer? = null
 
-func LockedFile(handle: Long)
+func LockedFile(handle: DynamicLibrary.CPointer)
 
 func unlock() {
-    if _held {
-        _unlock_natively()
-        _handle = 0
-        _held = false
-    }
-}
-
-func drop() {
-    unlock()
+    _handle = null
 }
 
 func _is_held(): Boolean {
-    return _held
+    fallback _handle
+    return true
 }
-
-func _unlock_natively()

@@ -1,0 +1,171 @@
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var walk = Proofs.FixpointLoops.ValueWalk()
+var rule = Validators.HighIntermediaryRepresentation.Foreign.Validator()
+var kinds = Dictionary<String, Carried>()
+var has_learned = false
+var tells = false
+
+enum Carried {
+    'plain'
+    'handle'
+    'number'
+}
+
+func HandlesAsNumbers(starting_context: Context, starting_program: HighIntermediaryRepresentation.HighProgram) {
+    context = starting_context
+    program = starting_program
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func check() {
+    fallback not context.tracked_handles.is_empty
+    var outer_class = context.current_class
+    var outer_function = context.current_function
+    var outer_line = context.line
+    context.tracked_handles.each(note_a_tracked_one)
+    has_learned = true
+    while has_learned {
+        has_learned = false
+        read_every_function()
+    }
+    tells = true
+    read_every_function()
+    context.current_class = outer_class
+    context.current_function = outer_function
+    context.line = outer_line
+}
+
+func note_a_tracked_one(place: String) {
+    kinds[place] = 'handle'
+}
+
+func read_every_function() {
+    var index = 0
+    while index < program.built_functions.count {
+        read_a_function(program.built_functions[index])
+        index = index + 1
+    }
+}
+
+func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var model = context.program.class_named(built.function.owner)
+    fallback model
+    context.current_class = model
+    context.current_function = built.function
+    var statements = walk.statements_in(built.body)
+    var index = 0
+    while index < statements.count {
+        read_a_statement(statements[index])
+        index = index + 1
+    }
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.line > 0 {
+        context.line = statement.line
+    }
+    var inside = walk.values_of(statement)
+    inside.each(read_what_is_handed)
+    var here = context.current_function.key
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        learn("{here}|{statement.name}", carried_by(statement.value))
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        learn("{here}|{statement.name}", carried_by(statement.value))
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        keep("{here}|", "the answer of '{context.current_function.name}'", carried_by(statement.value))
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback not context.undo_classes.contains(statement.attribute.owner)
+    var carried = carried_by(statement.value)
+    keep("{statement.attribute.owner}.{statement.attribute.name}", "'{statement.attribute.name}'", carried)
+}
+
+func read_what_is_handed(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        fallback not is_a_cast_of_a_handle(value)
+        hand_to(value.function, value.arguments)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback value.constructor
+    hand_to(value.constructor, value.arguments)
+}
+
+func hand_to(called: Model.FunctionModel, arguments: List<Compiler.Value>) {
+    var index = 0
+    while index < arguments.count and index < called.parameters.count {
+        var name = called.parameters[index].name
+        keep("{called.key}|{name}", "'{name}' of '{called.name}'", carried_by(arguments[index]))
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func is_a_cast_of_a_handle(value: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback value.arguments.count == 1
+    var declared = value.function.declared
+    fallback declared
+    var given = value.arguments[0]
+    fallback given
+    return declared.is_a_conversion and value.value_type.kind == 'scalar' and carried_by(given) == 'handle'
+}
+
+func carried_by(value: Compiler.Value?): Carried {
+    if not value {
+        return 'plain'
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return known("{context.current_function.key}|{value.name}")
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return carried_by(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        if is_a_cast_of_a_handle(value) {
+            return 'number'
+        }
+        return known("{value.function.key}|")
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        if value.value_type.kind == 'scalar' and carried_by(value.object) == 'handle' {
+            return 'number'
+        }
+        return known("{value.attribute.owner}.{value.attribute.name}")
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation and value.value_type.name != "Boolean" {
+        if carried_by(value.left) == 'number' or carried_by(value.right) == 'number' {
+            return 'number'
+        }
+    }
+    return 'plain'
+}
+
+func known(place: String): Carried {
+    var carried = kinds[place]
+    if carried.class == Carried {
+        return carried
+    }
+    return 'plain'
+}
+
+func learn(place: String, carried: Carried) {
+    fallback carried != 'plain' and known(place) == 'plain'
+    kinds[place] = carried
+    has_learned = true
+}
+
+func keep(place: String, shown: String, carried: Carried) {
+    if carried == 'number' and tells {
+        var answer = rule.check_a_handle_as_a_number(context, shown)
+        context.tell_and_go_on(answer)
+    }
+    fallback carried == 'handle'
+    learn(place, carried)
+}

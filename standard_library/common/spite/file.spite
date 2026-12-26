@@ -288,7 +288,7 @@ func remove(): Boolean {
 func lock(): LockedFile? {
     fallback not _is_on_a_volume()
     var handle = _handle_to_lock()
-    fallback handle.class == Long
+    fallback handle
     var locked = LockedFile(handle)
     var held = locked._is_held()
     fallback held
@@ -299,11 +299,11 @@ func lock(): LockedFile? {
 func _is_held_by_another(): Boolean {
     fallback exists()
     var handle = _handle_to_lock()
-    fallback handle.class == Long
+    fallback handle
     return not _locks_at_once(handle)
 }
 
-func _locks_at_once(handle: Long): Boolean
+func _locks_at_once(handle: DynamicLibrary.CPointer): Boolean
 
 func _read_into(handle: Long, room: Buffer, size: Integer): Integer?
 
@@ -315,7 +315,7 @@ func _exists_on_the_disk(): Boolean
 
 func _removed_on_the_disk(): Boolean
 
-func _handle_to_lock(): Long?
+func _handle_to_lock(): DynamicLibrary.CPointer?
 
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
 func _has_volumes(): Boolean

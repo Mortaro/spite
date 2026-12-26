@@ -1,0 +1,69 @@
+var _library = DynamicLibrary()
+
+func Heaps() {
+    crash _library.load_file("kernel32.dll")
+    var destroy = DynamicLibrary.FunctionDeclaration(
+        "HeapDestroy",
+        [DynamicLibrary.Argument("heap", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+    var create = DynamicLibrary.FunctionDeclaration(
+        "HeapCreate",
+        [
+            DynamicLibrary.Argument("options", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("first_size", Long)
+            DynamicLibrary.Argument("largest_size", Long)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    create.given_back_by = destroy
+    _library.declarations["create"] = create
+    var give_back = DynamicLibrary.FunctionDeclaration(
+        "HeapFree",
+        [
+            DynamicLibrary.Argument("heap", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("memory", DynamicLibrary.CPointer)
+        ],
+        Nothing,
+    )
+    var allocate = DynamicLibrary.FunctionDeclaration(
+        "HeapAlloc",
+        [
+            DynamicLibrary.Argument("heap", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    allocate.given_back_by = give_back
+    _library.declarations["allocate"] = allocate
+    _library.declarations["heap_count"] = DynamicLibrary.FunctionDeclaration(
+        "GetProcessHeaps",
+        [DynamicLibrary.Argument("room", DynamicLibrary.CInt), DynamicLibrary.Argument("heaps", Long)],
+        DynamicLibrary.CInt,
+    )
+}
+
+func made(): DynamicLibrary.CPointer {
+    var call = DynamicLibrary.Call(_library.declarations["create"])
+    call.arguments["options"] = 0
+    call.arguments["first_size"] = 0
+    call.arguments["largest_size"] = 0
+    return call.call()
+}
+
+func room_in(heap: DynamicLibrary.CPointer): DynamicLibrary.CPointer {
+    var call = DynamicLibrary.Call(_library.declarations["allocate"])
+    call.arguments["heap"] = heap
+    call.arguments["flags"] = 0
+    call.arguments["size"] = 64
+    return call.call()
+}
+
+func count(): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["heap_count"])
+    call.arguments["room"] = 0
+    call.arguments["heaps"] = 0
+    return call.call()
+}

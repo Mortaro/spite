@@ -1,0 +1,43 @@
+var console = Console()
+
+var library = DynamicLibrary()
+var kept: Long = 0
+
+func AHandleGivenBackByItselfIsNoNumber() {
+    crash library.load_file("kernel32.dll")
+    var destroy = DynamicLibrary.FunctionDeclaration(
+        "HeapDestroy",
+        [DynamicLibrary.Argument("heap", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+    var create = DynamicLibrary.FunctionDeclaration(
+        "HeapCreate",
+        [
+            DynamicLibrary.Argument("options", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("first_size", Long)
+            DynamicLibrary.Argument("largest_size", Long)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    create.given_back_by = destroy
+    library.declarations["create"] = create
+    var number = made()
+    kept = number
+    use(number)
+}
+
+func made(): Long {
+    var call = DynamicLibrary.Call(library.declarations["create"])
+    call.arguments["options"] = 0
+    call.arguments["first_size"] = 0
+    call.arguments["largest_size"] = 0
+    var heap: DynamicLibrary.CPointer = call.call()
+    var number: Long = heap
+    kept = number
+    use(number)
+    return number
+}
+
+func use(heap: Long) {
+    console.print(kept, heap)
+}

@@ -1,0 +1,280 @@
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var library_members = Symbols.LibraryMembers()
+var language_names = Model.LanguageNames()
+var rule = Validators.HighIntermediaryRepresentation.Foreign.Validator()
+var kept_values = List<Compiler.Value>()
+var passed = List<Compiler.Value>()
+var library: Compiler.Value
+var file_name: String
+
+func GivenBack(
+    starting_context: Context,
+    starting_values: Values,
+    starting_library: Compiler.Value,
+    starting_file_name: String,
+) {
+    context = starting_context
+    values = starting_values
+    library = starting_library
+    file_name = starting_file_name
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func tracked(
+    answered: Compiler.Value,
+    undo: DeclaredUndo,
+    maker: Model.FunctionModel,
+    given: List<Compiler.Value>,
+): Compiler.Value {
+    var operators = Operators(context, values)
+    var held = answered
+    if not answered.value_type.is_nothing {
+        held = operators.held_in_a_local(answered)
+    }
+    var place = place_of_the_handle(undo.function, maker, is_a_handle(held.value_type))
+    var missing = missing_argument(undo.function, maker, place)
+    var undo_answer = rule.check_an_undo(context, place >= 0, missing, undo.symbol, maker.name)
+    context.tell(undo_answer)
+    if undo_answer.is_a_mistake {
+        return values.unbuilt()
+    }
+    var handle = held
+    if not is_a_handle(held.value_type) {
+        var tying = undo.function.parameters[place]
+        crash tying
+        handle = given_as(tying.name, maker, given)
+    }
+    if handle.class == HighIntermediaryRepresentation.Values.LocalRead {
+        context.tracked_handles.append("{context.current_function.key}|{handle.name}")
+    }
+    var pending_before = context.pending
+    var kept = List<Compiler.Statement>()
+    context.pending = kept
+    hang_the_undo_on(handle, undo, maker, given, place)
+    context.pending = pending_before
+    var line = context.line
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    kept.each(body.statements.append)
+    var condition = went_well(held)
+    if not condition {
+        context.pending.append(body)
+        return held
+    }
+    var checked = HighIntermediaryRepresentation.Statements.If(condition, body, null, line, "")
+    context.pending.append(checked)
+    return held
+}
+
+func is_a_handle(held: Model.Type): Boolean {
+    return held.kind == 'object' and held.name == "DynamicLibrary.CPointer"
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func place_of_the_handle(undoing: Model.FunctionModel, maker: Model.FunctionModel, is_answered: Boolean): Integer {
+    var index = 0
+    while index < undoing.parameters.count {
+        var parameter = undoing.parameters[index]
+        var is_handed_in = has_a_parameter(maker, parameter.name)
+        if is_a_handle(parameter.parameter_type) and is_handed_in != is_answered {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func has_a_parameter(function: Model.FunctionModel, name: String): Boolean {
+    if function.parameters.find_by_name(name) {
+        return true
+    }
+    return false
+}
+
+func missing_argument(undoing: Model.FunctionModel, maker: Model.FunctionModel, place: Integer): String {
+    var index = 0
+    while index < undoing.parameters.count {
+        var parameter = undoing.parameters[index]
+        if index != place and not has_a_parameter(maker, parameter.name) {
+            return parameter.name
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func given_as(name: String, maker: Model.FunctionModel, given: List<Compiler.Value>): Compiler.Value {
+    var index = 0
+    var found: Compiler.Value? = null
+    while index < maker.parameters.count {
+        if maker.parameters[index].name == name {
+            found = given[index]
+        }
+        index = index + 1
+    }
+    crash found
+    return found
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func went_well(held: Compiler.Value): Compiler.Value? {
+    fallback not held.value_type.is_nothing
+    var crossing = ForeignCrossing(context, values)
+    var number = crossing.crossed(held)
+    if number.value_type.name == "Boolean" {
+        return number
+    }
+    var is_from_the_kernel = file_name == library_members.linux_kernel_file
+    if held.value_type.name == "DynamicLibrary.CBool" {
+        return tested('not_equal', number, 0)
+    }
+    if is_a_handle(held.value_type) and not is_from_the_kernel {
+        var number_again = crossing.crossed(held)
+        var is_there = tested('not_equal', number, 0)
+        var is_real = tested('not_equal', number_again, -1)
+        var boolean = context.boolean()
+        return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', is_there, is_real, null)
+    }
+    return tested('greater_or_equal', number, 0)
+}
+
+func tested(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    number: Compiler.Value,
+    against: Integer,
+): Compiler.Value {
+    var boolean = context.boolean()
+    var wanted = HighIntermediaryRepresentation.Values.WholeNumber(number.value_type, against, false)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, operator, number, wanted, null)
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func hang_the_undo_on(
+    handle: Compiler.Value,
+    undo: DeclaredUndo,
+    maker: Model.FunctionModel,
+    given: List<Compiler.Value>,
+    place: Integer,
+) {
+    var pointer = context.class_of(handle.value_type)
+    var slot = pointer.attribute_named(library_members.foreign_undo)
+    crash slot
+    var model = Model.ClassModel("Literal", "the undo {undo.symbol}", context.current_class.file, true)
+    kept_values = List<Compiler.Value>()
+    passed = List<Compiler.Value>()
+    var before = HighIntermediaryRepresentation.Values.AttributeRead(handle, slot)
+    keep(model, library_members.foreign_undone_after, before)
+    var library_slot = keep(model, "library", library)
+    var arguments = List<Model.AttributeModel>()
+    var index = 0
+    while index < undo.function.parameters.count {
+        var name = undo.function.parameters[index].name
+        var kept = number_of(handle)
+        if index != place {
+            var other = given_as(name, maker, given)
+            kept = as_it_is_kept(other)
+        }
+        var argument = keep(model, "argument_{name}", kept)
+        arguments.append(argument)
+        index = index + 1
+    }
+    var key = values.stable_object_key(model)
+    context.program.add(model)
+    context.need_defaults(key)
+    context.undo_classes.append(key)
+    write_its_drop(model, undo, library_slot, arguments)
+    var made = made_and_filled(model)
+    var fitting = Fitting(context, values)
+    var fitted = fitting.fitted(made, slot.attribute_type)
+    var hung = HighIntermediaryRepresentation.Statements.Assign.Attribute(handle, slot, fitted, context.line)
+    context.pending.append(hung)
+}
+
+func number_of(pointer: Compiler.Value): Compiler.Value {
+    var crossing = ForeignCrossing(context, values)
+    return crossing.crossed(pointer)
+}
+
+func as_it_is_kept(given: Compiler.Value): Compiler.Value {
+    if is_a_handle(given.value_type) {
+        return given
+    }
+    return number_of(given)
+}
+
+func keep(model: Model.ClassModel, name: String, value: Compiler.Value): Model.AttributeModel {
+    var attribute = Model.AttributeModel(name, model.key, value.value_type, null, false)
+    model.declared_attributes.append(attribute)
+    kept_values.append(value)
+    return attribute
+}
+
+func made_and_filled(model: Model.ClassModel): Compiler.Value {
+    var object_type = Model.Type('object', model.key)
+    var no_arguments = List<Compiler.Value>()
+    var made = HighIntermediaryRepresentation.Values.MakeObject(object_type, null, no_arguments, "", false)
+    values.temporary_count = values.temporary_count + 1
+    var name = context.scope.declare("undo_{values.temporary_count}", object_type)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, object_type, made, context.line, "")
+    context.pending.append(declared)
+    var local = HighIntermediaryRepresentation.Values.LocalRead(object_type, name)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var value = kept_values[index]
+        crash value
+        var assigned = HighIntermediaryRepresentation.Statements.Assign.Attribute(local, attribute, value, context.line)
+        context.pending.append(assigned)
+        index = index + 1
+    }
+    return local
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func write_its_drop(
+    model: Model.ClassModel,
+    undo: DeclaredUndo,
+    library_slot: Model.AttributeModel,
+    arguments: List<Model.AttributeModel>,
+) {
+    var own_type = Model.Type('object', model.key)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var index = 0
+    while index < arguments.count {
+        var held: Compiler.Value = HighIntermediaryRepresentation.Values.AttributeRead(own, arguments[index])
+        if is_a_handle(held.value_type) {
+            held = number_of(held)
+        }
+        passed.append(held)
+        index = index + 1
+    }
+    var nothing = Model.Type('nothing', "")
+    var held_library = HighIntermediaryRepresentation.Values.AttributeRead(own, library_slot)
+    var called = HighIntermediaryRepresentation.Values.ForeignCall(nothing, held_library, undo.symbol, passed)
+    called.file_name = file_name
+    var is_synthetic = true
+    var drop = Model.FunctionModel(
+        language_names.drop_name,
+        model.key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    model.declared_functions.append(drop)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    body.statements.append(evaluated)
+    var function = HighIntermediaryRepresentation.HighFunction(drop, body)
+    context.synthetic_functions.append(function)
+}
