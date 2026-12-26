@@ -96,6 +96,10 @@ compared with the record beside it, `<commit>.files`, whose last line is an HMAC
 whose record carries that seal is read with no git at all; any other is fetched again. A build does this once for each commit, however many of its
 folders are loaded: `mapping/pinned_copies.spite` keeps the copies the build has met.
 
+A mirror made from a shallow clone holds a shallow boundary: its tips are already there, so a plain fetch brings nothing older, and a commit
+behind the boundary stays missing. When a commit is missing, the fetch therefore asks for the history too (`--unshallow`, only if the mirror is
+shallow), and a commit that is really missing is still refused after that one fetch (mortaro/spite#1508).
+
 git only ever works in a bare repository the compiler made itself, `<user folder>/git/<repository>_<number>/repository`: a program can't
 ship one, since a program's folders are never read for it. A repository on the disk is found by its `.git` with no git run inside it, and
 cloned or fetched from with `--no-local`, so only git's `upload-pack` reads it, which runs none of its settings' commands. That side is started
