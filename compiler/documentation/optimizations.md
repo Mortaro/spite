@@ -1339,7 +1339,7 @@ union of nothing but singletons hold singletons whatever happens to them. So wri
 an item counts nothing, a freed list doesn't walk its items, and a local that is assigned again lets nothing go
 (`counts_in_a_place` in `lowering/function_lowering.spite`):
 
-```spite
+```gdscript
 union Judge {
     Rules
     Laws
@@ -1844,7 +1844,7 @@ when no other thread counts any class that fills it. A function value is counted
 thread names one. A union with a number or an enum member keeps its lock: the number may lie in an object of its own,
 and no proof says which thread counts that object.
 
-```
+```gdscript
 union Pet {
     Cat
     Dog
@@ -3392,7 +3392,7 @@ function that takes them:
   is written twice.
 - A block that only stops the program takes no copies.
 
-```
+```gdscript
 func step_2(number: Integer): Integer {
     var first = step_1(number + 1)
     var second = step_1(first)
