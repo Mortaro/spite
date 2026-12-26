@@ -24,6 +24,10 @@ func made_from(
     written: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): Compiler.Statement? {
     var joined = values.class_key_of(written.callee)
+    if joined == "DynamicLibrary.FunctionDeclaration" {
+        var naming = LibraryDeclarations(context, values)
+        naming.check_the_name(written)
+    }
     if joined == "DynamicLibrary.Call" and written.arguments.count == 1 {
         var declarations = LibraryDeclarations(context, values)
         return declarations.made_from(statement, written)
