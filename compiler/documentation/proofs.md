@@ -14,7 +14,7 @@ with it. Each section has the same parts:
   missing.
 - **Rule**: what is proven and how, with a link to the documentation page that teaches it.
 - **Buys**: the code accepted or refused, the check dropped, the cost saved.
-- **Falls back**: when it does not apply, what the compiler does and what the user writes.
+- **Falls back**: when it does not apply, what the compiler does and what the moron writes.
 - **Lives in**: the pass or the file that makes it. A proof is a pass of its own (D1086), in `proofs/<name>/`; a
   proof still made inside a step or another pass says "embedded", and moving it out is an issue.
 - **Checked by**: the `../spite_spec` programs that pin it (`tests/` must run, `conformance/` must be refused).
@@ -1472,14 +1472,22 @@ The names and places of all skipped tests are written into the text that `Spite.
   made in the branch's block, and the branch itself is decided when it is made in another. A decimal comparison is
   answered by the same comparison of the same decimals; only `==` and `!=` count as opposites (a `NaN` makes `<`
   and `>=` both false).
+- **A register written more than once** (a loop's counter) is compared again with the same answer when the earlier comparison
+  stands in its branch's own block, the later one too, and no block on a way from the entered block to the later comparison
+  writes the register, nor what follows the one or comes before the other in its block (`still_holds`). Every such way starts
+  at the entered block, since it dominates the later one, and coming round the loop makes the earlier test again.
+  The ways are only walked for an earlier test of the same registers with the same answer.
 - **Buys**: a second bound test of an index already tested (`crash values[at]` then `values[at]`) and any repeated
   test of the same values are not made; the branch becomes a jump.
-- **Missing**: a register written twice (a loop's counter), a function of more than 2000 blocks.
+- **Missing**: a function of more than 2000 blocks.
 - **Falls back**: the test is made again.
-- **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning after the signed-test proof, which
+- **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning and when the bounds are settled
+  (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
   adds its answers to the same record on each function; the pass `low_optimization_passes/proven_bounds` writes
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
-- **Checked by**: tests/dominated_tests.
+- **Checked by**: tests/dominated_tests,
+  tests/a_test_made_before_a_copied_function_is_not_made_again,
+  tests/many_tests_of_counters_compile_in_the_time_they_ask.
 
 ### A proven divisor is not checked
 
@@ -1592,7 +1600,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   `_shifted_right`, whose count must be below the width) by a count with a range bounds a receiver that is never negative
   by its range, and any unsigned receiver by the bits it keeps (from 0 to 2^(width - count) - 1, so
   `hashed._shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`, #594); loops widen counters and
-  count passes; a total holds at most `passes` terms
+  count passes; a total holds at most `passes` terms, also when it adds in a branch of an `if`, as long as no way
+  through one pass adds to it twice
   ([proofs.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
   on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
@@ -1627,7 +1636,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Checked by**: tests/proven_ranges, tests/optimization_report, tests/counter_room, tests/down_counter_ranges,
   tests/leaving_or_proves_ranges, tests/named_bounds_prove_ranges, tests/long_comparisons_bound,
   tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound,
-  tests/library_functions_bound_their_answers;
+  tests/library_functions_bound_their_answers, tests/a_total_that_adds_in_a_branch_is_not_checked;
   conformance/signed_shift_may_not_fit.
 
 ### A range proves a decimal fits
@@ -1921,7 +1930,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   The fixed point is reached from the callees up (mortaro/spite#737, mortaro/spite#831): a question about functions with
   no body to read (or left out) adds no fact and runs no pass; the newly asked bodies are read in the order of
   `CallCycles.callees_first`, the functions of one cycle of calls until nothing in it grows before the next cycle is
-  read, and one last pass over all of them confirms nothing grows. Both are one loop, `read_until_nothing_grows`: it
+  read, and one last pass over all of them confirms nothing grows. A function that is alone and doesn't call itself is
+  read once: its callees are finished, so a second reading would find the same, and the last pass would see it if it
+  didn't. Both are one loop, `read_until_nothing_grows`: it
   keeps no list of what changed. On the compiler's own source (28,084 functions) it takes 21.3 s, where the list of
   the callers of what grew, kept by hand before, took 40.4 s, and one loop over every function in the program's order
   takes 75.2 s: that is what the compiler would have to make up by itself (mortaro/spite#421). A body
@@ -2088,8 +2099,8 @@ out its answer when it is [a pure function](#whether-a-function-is-pure) and not
 `crash`, no whole number that may not fit, no conversion that may halt, and no object of a class with a `drop()`. A
 taken `fallback`'s record (`Spite.Asserts.failed` with no stream) is no output, so it is passed over, as in
 [a making that runs to its end](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing). The symbol table
-keeps the declarations it proved (`quiet_conversions`), and the rules for unread names treat every other conversion as
-one that does something, so its line stays as written.
+keeps the declarations it proved (`quiet_conversions`), and with each of the others what it does (`loud_conversions`): the
+rules for unread names keep such a line and refuse it with these words.
 
 ### A function that always calls itself is an error
 
@@ -2105,7 +2116,8 @@ it calls is no such way: it ends the program only as a failure, never as the way
 call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
-are walked, and only the program's own functions are told of. It runs in every build.
+are walked, and only the program's own functions are told of. Which functions are on a cycle of certain calls is found
+in one walk of them all (`CallCycles`), and the way back is looked for only from those. It runs in every build.
 
 ### A call gives every argument
 
@@ -3799,6 +3811,23 @@ refuses nothing (D1781).
 - **Checked by**: tests/template_lend_drop, tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
   tests/member_templates.
 
+### A count taken across an `if` that only computes is not taken
+
+- **Status**: built.
+- **Rule**: a `retain` and its release are removed together when the way between them crosses an `if` whose one side
+  only computes and meets the other side, with no call, store, stop or exit in it (see [the
+  optimisation](optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken)). An arithmetic check
+  may stand in that side, as on the way itself: if it fails, the program halts with the same words, line and exit code
+  as with the count kept.
+- **After a crash**: removing the pair never takes away a count a holder gives, since the list still holds the item,
+  and a session that goes on after a crash (hot reload, the REPL) runs a development build, which [runs no
+  optimisation pass](hot_reload.md#a-development-build-runs-no-optimisation-pass), so it keeps the pair anyway.
+- **Falls back**: the count is taken and let go.
+- **Lives in**: `low_optimization_passes/counted_pairs/pass.spite` (`passes_quietly_to`).
+- **Checked by**: tests/a_count_where_given_a_test_that_writes_nothing_counts_no_item,
+  tests/a_check_that_fails_beside_an_uncounted_item_stops_as_before,
+  tests/a_check_that_fails_beside_a_counted_item_stops_the_same_way.
+
 ### An item written back to its own slot is the slot
 
 - **Status**: partly built.
@@ -3847,12 +3876,14 @@ refuses nothing (D1781).
   item of a list of that class nor an attribute on the path, and
   [what is read after it for the same call](#a-value-read-for-a-call-is-there-when-the-call-runs) can't either. Where
   nothing runs between the read of the item and the read through it (a number, a count, an item of the item), the
-  index alone decides.
+  index alone decides. In a list whose items may be missing, the test `tracks[at]` reads the slot without counting it,
+  and `tracks[at].name` after it is read in the slot too, stopping with the words of its place if the slot is empty.
 - **Missing**: an index that is computed, a call through a function value, and a function that waits.
 - **Falls back**: a counted read. An item whose list was itself counted for the read (a singleton's list read under its
   lock) is counted too.
 - **Lives in**: the lowering, `item_paths.spite`.
-- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted.
+- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted,
+  tests/a_path_through_an_item_that_may_be_missing_is_not_counted.
 
 ### A value read for a call is there when the call runs
 
@@ -3865,6 +3896,65 @@ refuses nothing (D1781).
 - **Lives in**: the lowering, `item_paths.spite` (`stays_until_the_call`),
   `high_intermediary_representation/assignments.spite` (`values_leave_alone`).
 - **Checked by**: tests/a_value_compared_with_an_answer_that_replaces_it.
+
+### A loop keeps what its calls cannot write
+
+- **Status**: built (mortaro/spite#139).
+- **Rule**: an attribute a loop reads and never writes itself holds one value through every pass when no function the loop
+  calls may write it, neither itself nor through anything it calls or lets go of. What each function writes is the study
+  [An attribute a call cannot assign is passed without counting](optimizations.md#an-attribute-a-call-cannot-assign-is-passed-without-counting)
+  asks: its calls, the `drop()`s it may run and its writers, followed once for every function together before the first
+  low pass. A function the lowering writes itself (`_free_...`, `_make_...`) is not in the study and is read from its own
+  body; one that calls through an address there may write everything. Copies per type that were joined count as all of
+  them.
+- **How it is followed**: each function gets a row of bits, one for each attribute, and takes over the rows of what it calls.
+  What is called comes first, so a round over all functions settles nearly everything and the last one finds nothing new.
+- **Buys**: `while index < limit` with `total = total + weight_of(words[index]) * factor` reads `factor` and the count and storage
+  of `words` once, before the loop, and keeps them in registers.
+- **Falls back**: the read stays in the loop. So does a read of an item of a list, of an attribute of an object laid out inside
+  another object or a list, of a lent attribute and of the compiler's own `Spite` classes, whatever the calls write, and one
+  through an object that may be missing: a getter may have tested it, and the loop would have stopped there with its
+  report. In a program with threads the attribute must also be one
+  [no other thread writes](#a-value-no-other-thread-writes-leaves-its-loop).
+- **Lives in**: `low_intermediary_representation/studied_calls.spite` (what lowering keeps of the study), the low proof
+  `proofs/what_calls_write`, `low_intermediary_representation/written_by_calls.spite` (`may_write`), and the pass
+  `loop_invariants` (`stays_through_the_calls`).
+- **Checked by**: tests/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/a_loop_reads_again_what_a_callback_wrote_during_its_call (a callback a foreign call runs counts as called by it),
+  tests/a_loop_reads_again_what_a_getters_wrapper_wrote.
+
+### A value no other thread writes leaves its loop
+
+- **Status**: built (mortaro/spite#139).
+- **Rule**: only two kinds of work can change a value while a loop reads it: a function a foreign library may call back on a
+  thread of its own, and [started work](#a-helper-thread-counts-beside-started-work-only), which runs beside a helper thread.
+  The threads the compiler starts by itself can't: a band touches only its own items, and
+  [calls that share nothing written](#calls-that-share-nothing-written) hold numbers only. In a program with
+  neither kind a loop reads an attribute it can't change once, on whichever thread it runs, as in a program with one thread. In a
+  program with either, a loop outside that work reads an attribute once when none of that work, nor any `drop()`, may write
+  it. The study of [what calls write](#a-loop-keeps-what-its-calls-cannot-write) answers both questions: what that work
+  reaches, and what it writes. A frame loop's started call is started work too: a line of the frame that reads what it
+  writes reads it again.
+- **Rests on**: work the compiler starts in parallel writing nothing another loop reads. A band writes its own copies and
+  items, and the same attribute of the original is written by nobody while the bands run; overlapped work writes no
+  attribute at all. A row of what a function writes can't tell a copy from its original, so this is not asked while
+  compiling. Instead, every file that starts work in parallel (`handle_of("Parallel"...)`) is listed by
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts and links here. A new one fails that test until
+  someone proves it writes nothing shared and lists it. The same test checks that `note_what_runs_beside` still leaves
+  `started_in_parallel` out and that `Waits` notes a parallel start apart in its two places.
+- **Buys**: a program whose two long calculations run at once no longer reads its own attributes again in every pass of its
+  other loops, and a program with a callback reads once what the callback does not write.
+- **Falls back**: the older rule, by class: an attribute of a class no such work touches. It decides for a loop that such
+  work may itself run, since the program goes on beside it, and for every loop when the work may call a function nobody knows.
+  A read of memory without a name, as in the loops a waiting thread runs, stays where it is.
+- **Lives in**: `low_intermediary_representation/studied_calls.spite` (`note_what_runs_beside`), `proofs/what_calls_write`
+  (`places_reached_from`), `written_by_calls.spite` (`stays_beside_threads`), `loop_invariants` (`no_other_thread_writes`).
+- **Checked by**: tests/a_program_that_calculates_at_once_reads_its_attributes_once,
+  tests/a_loop_reads_once_what_no_callback_writes,
+  tests/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/a_poll_inside_a_frame_sees_what_a_started_call_wrote,
+  tests/a_started_call_sees_a_flag_set_after_it_started,
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts.
 
 ### A list held only in a slot of another list
 
@@ -4422,7 +4512,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   union that may hold one) orders the loop, and so does a singleton that remembers answers, since its function may read the list.
 - **Buys**: loops over columns of numbers run in bands, and give the numbers they give in order.
 - **Falls back**: the loop in order, listed under "Loops run in order".
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `position_loops.spite`
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `same_list_guards.spite`
   (`guard_the_slot_list`).
 - **Checked by**: tests/a_pass_that_writes_its_number_reads_no_other_slot,
   tests/a_light_loop_over_numbers_runs_in_bands.
@@ -5060,7 +5150,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Missing**: lists held by attributes; appends made by a function the pass calls.
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
-  `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
+  `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
 - **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
   tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
@@ -5097,6 +5187,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   is walked whole.
 - **Missing**: calls from overlapped work (they keep the lock); arguments that are decimal numbers,
   lists, dictionaries, values that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
+- **Costs**: whether a singleton keeps a list to itself is asked of the functions that touch the list, found through one
+  reading of the program (`high_intermediary_representation/touching_functions.spite`), not of every function for each list.
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`, `give_up_on_a_write_a_call_reads`), `owned/deferred_confinement.spite`,
@@ -5270,6 +5362,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
   take are judged the same way: a band waits for it at most while another thread finishes a call that never waits
   for the band.
+- **Costs**: each function on these walks is read once for all bands (`LockStep`), and a walk goes from number to number.
 - **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
 - **Falls back**: the loop runs in order, listed under "Loops run in order".
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`

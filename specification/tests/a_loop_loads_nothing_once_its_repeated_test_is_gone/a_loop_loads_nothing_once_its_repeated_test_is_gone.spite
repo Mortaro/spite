@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+var cells = List<Integer>()
+var weighing = List<Function<Integer, Integer>>()
+
+# ../../../compiler/documentation/optimizations.md#a-load-the-settled-bounds-free-leaves-its-loop
+func ALoopLoadsNothingOnceItsRepeatedTestIsGone() {
+    var line = program.command_line()
+    var index = 0
+    while index < 20 + line.length % 1 {
+        cells.append(index * 3 % 7)
+        index = index + 1
+    }
+    weighing.append(weighed)
+    weighing.append(weighed_and_grown)
+    weighing.each(tell)
+    console.print("cells: {cells.count}")
+    var low = LowText()
+    var lists = low.reads_in_loops("weighed", "cells")
+    var counts = low.reads_in_loops("weighed", "_length")
+    var storages = low.reads_in_loops("weighed", "$storage")
+    console.print("read in the loop: list {lists}, count {counts}, storage {storages}")
+    var grown_counts = low.reads_in_loops("weighed_and_grown", "_length")
+    console.print("the count is read in the loop that appends: {grown_counts > 0}")
+}
+
+func tell(weigh: Function<Integer, Integer>) {
+    var weight = weigh(2)
+    console.print("weight: {weight}")
+}
+
+func weighed(factor: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < cells.count {
+        total = total + weight_of(index) * factor
+        index = index + 1
+    }
+    return total
+}
+
+func weighed_and_grown(factor: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < cells.count {
+        total = total + weight_of(index) * factor
+        if index % 7 == 6 and cells.count < 30 {
+            cells.append(index)
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func weight_of(index: Integer): Integer {
+    fallback index >= 0 and index < cells.count
+    var cell = cells[index]
+    return cell * 3 + 1
+}

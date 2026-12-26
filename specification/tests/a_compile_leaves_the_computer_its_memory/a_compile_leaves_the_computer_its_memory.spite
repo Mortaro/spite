@@ -1,0 +1,67 @@
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+
+var console = Console()
+var program = Program()
+
+var _eaten: Long = 300000000
+var _reserve: Long = 10000000
+var _more_than_it_needs: Long = 1000000000
+var _less_than_it_needs: Long = 100000000
+var _less_than_the_reserve: Long = 5000000
+
+func ACompileLeavesTheComputerItsMemory() {
+    load "../../../compiler/systems/windows"
+    var side = program.environment("SIDE")
+    if side == "eater" {
+        eat()
+        return
+    }
+    var memory = CompileMemory()
+    memory.hold()
+    var answered = answer_with(memory, _more_than_it_needs)
+    console.print("what the computer can give, it takes:", answered)
+    answered = answer_with(memory, _less_than_it_needs)
+    var told = memory.told(answered)
+    var is_named = told.contains("MB of memory, and this computer could give it")
+    console.print("more than that is refused and named:", answered != 0, is_named)
+    answered = answer_with(memory, _less_than_the_reserve)
+    console.print("less than the reserve ends before it takes any:", answered)
+    memory.let_go()
+}
+
+func answer_with(memory: CompileMemory, left: Long): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var nothing = List<String>()
+    var eater = Process(path, nothing)
+    eater.environment_variables["SIDE"] = "eater"
+    eater.environment_variables["JOB"] = memory.job
+    eater.environment_variables["LEFT"] = left
+    eater.with_errors = true
+    var answered = eater.run()
+    crash answered.class == Integer
+    return answered
+}
+
+func eat() {
+    var memory = CompileMemory()
+    var job = number_of("JOB")
+    memory.take(job)
+    var left = number_of("LEFT")
+    if memory.runs_out_with(left, _reserve) {
+        program.exit(3)
+    }
+    var eaten = Buffer()
+    while _eaten > eaten.filled_bytes {
+        eaten.append_long_little_endian(1)
+    }
+    console.print("eaten:", eaten.filled_bytes)
+}
+
+func number_of(name: String): Long {
+    var written = program.environment(name)
+    crash written.class == String
+    var number: Long? = written
+    crash number.class == Long
+    return number
+}

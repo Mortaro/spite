@@ -1,0 +1,63 @@
+var console = Console()
+var program = Program()
+
+var client = Tcp.Client()
+
+var _port = 47399
+var _most_waits = 2400
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-answers-a-typed-line
+func HotReloadAKeptVariableGoesTheQuickWay() {
+    crash client.connect_locally(_port)
+    ask("var kept = 5")
+    ask("kept = kept + 1")
+    ask("var other = kept * 2")
+    ask("console.print(other)")
+    var told = log_text()
+    var lines = told.split("\n")
+    var kept_full = lines.count_where(is_full_for_a_kept_variable)
+    console.print("full for a kept variable: {kept_full}")
+    program.exit(0)
+}
+
+func ask(line: String) {
+    var answered = answers_logged()
+    crash client.write_line(line)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while answers_logged() == answered and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var answer = client.read_line()
+    crash answer.class == String
+    console.print("ok: {answer.contains("\"ok\":true")}")
+}
+
+func answers_logged(): Integer {
+    var told = log_text()
+    var lines = told.split("\n")
+    return lines.count_where(is_an_answer)
+}
+
+func is_an_answer(line: String): Boolean {
+    return line.starts_with("answered ")
+}
+
+func is_full_for_a_kept_variable(line: String): Boolean {
+    fallback line.starts_with("answered full")
+    return line.contains("keeps a variable") or line.contains("other variables") or line.contains("kept variables")
+}
+
+func log_text(): String {
+    var executable = program.executable_path()
+    crash executable.class == String
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.compile_server.log"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}

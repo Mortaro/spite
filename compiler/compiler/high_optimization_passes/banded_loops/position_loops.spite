@@ -82,6 +82,7 @@ func PositionLoops(
     exact_weights = Proofs.WorkWeights(starting_program)
     exact_weights.skips_the_endings = true
     passed_walks = PassedWalks(starting_program, starting_values, building)
+    starting_program.touching_functions = HighIntermediaryRepresentation.TouchingFunctions()
     var index = 0
     while index < starting_program.built_functions.count {
         var built = starting_program.built_functions[index]
@@ -110,9 +111,16 @@ func walk_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
     enclosing = function.function
     enclosing_body = function.body
     walked_function = function
+    note_a_changed_body(function)
     band_in_block(function.body)
+    note_a_changed_body(function)
     fallback mentioning
     mentioning.note_a_change(function)
+}
+
+func note_a_changed_body(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback program.touching_functions
+    program.touching_functions.note_a_change(function)
 }
 
 func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -534,6 +542,7 @@ func forget_the_mentions_of_another_program() {
     var functions = functions_by_class()
     if walked_function {
         functions.note_a_change(walked_function)
+        note_a_changed_body(walked_function)
     }
     if mentioned_functions != program.built_functions.count {
         mentioned_functions = program.built_functions.count
@@ -899,6 +908,7 @@ func call_band(
     return call_passing_free(band, arguments)
 }
 
+# ../../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
 func made_split(names: BandNames, band: Model.FunctionModel, claiming: Model.FunctionModel): Model.FunctionModel {
     var made = function_named(names.split, integer)
     parameter(made, "band$start", integer)
@@ -1353,8 +1363,9 @@ func driver(
     lower_to(block, bands_name, most)
     var spanned = read(span_name, integer)
     lower_to(block, bands_name, spanned)
-    guard_the_loose_lists(block, bands_name, place)
-    guard_the_slot_list(block, bands_name, place)
+    var guards = SameListGuards(this)
+    guards.guard_the_loose_lists(block, bands_name, place)
+    guards.guard_the_slot_list(block, bands_name, place)
     var guard_index = 0
     while guard_index < guarded.count {
         var key = guarded[guard_index]
@@ -1615,67 +1626,6 @@ func one_band_unless_made(block: HighIntermediaryRepresentation.Statements.Block
 
 func is_written_by_the_passes(place: Compiler.Value): Boolean {
     return places.reads_one_of(place, owner.key, own_written)
-}
-
-# ../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
-func guard_the_loose_lists(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    bands_name: String,
-    place: Compiler.Value,
-) {
-    var index = 0
-    while index < loose_parted.loose_names.count {
-        var name = loose_parted.loose_names[index]
-        var list_type = loose_parted.loose_type_of(name)
-        var others = loose_guards.copy()
-        if place.value_type.name == list_type.name {
-            others.append(place)
-        }
-        var later = index + 1
-        while later < loose_parted.loose_names.count {
-            var other_name = loose_parted.loose_names[later]
-            var other_type = loose_parted.loose_type_of(other_name)
-            var other = read(other_name, other_type)
-            others.append(other)
-            later = later + 1
-        }
-        var other_index = 0
-        while other_index < others.count {
-            var guarded_place = others[other_index]
-            if guarded_place.value_type.name == list_type.name {
-                var asking = intrinsic_returning("_same_object$made", boolean)
-                var loose = read(name, list_type)
-                asking.arguments.append(loose)
-                var compared = rebuilt(guarded_place)
-                asking.arguments.append(compared)
-                one_band_when(block, bands_name, asking)
-            }
-            other_index = other_index + 1
-        }
-        index = index + 1
-    }
-}
-
-# ../../../documentation/proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list
-func guard_the_slot_list(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    bands_name: String,
-    place: Compiler.Value,
-) {
-    fallback not slot_list.is_empty
-    var index = 0
-    while index < loose_guards.count {
-        var guarded_place = loose_guards[index]
-        if guarded_place.value_type.name == slot_list {
-            var asking = intrinsic_returning("_same_object$made", boolean)
-            var walked = rebuilt(place)
-            asking.arguments.append(walked)
-            var compared = rebuilt(guarded_place)
-            asking.arguments.append(compared)
-            one_band_when(block, bands_name, asking)
-        }
-        index = index + 1
-    }
 }
 
 func intrinsic_returning(name: String, answer: Model.Type): HighIntermediaryRepresentation.Values.Call {

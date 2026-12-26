@@ -127,7 +127,7 @@ the standard library. That gives three places a class can come from:
 A file holds declarations and nothing else, in this order:
 
 1. `singleton`, if there is only one of the class ([below](#singletons));
-2. `generic $name` lines, for values filled in by whoever uses the class
+2. `generic $name` lines, for values filled in by the moron who uses the class
    ([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-));
 3. `enum`, `union` and `type` declarations;
 4. attributes (`var`): first those that hold a singleton, then the public ones, then the private ones, with a blank line between the
@@ -302,7 +302,7 @@ There is no `new`. A constructor is for setting up: `fallback` isn't allowed in 
 
 If the constructor always gives an attribute its value, write its type and no default:
 
-```spite
+```gdscript
 var score = 0
 var target: Pet
 

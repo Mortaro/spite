@@ -884,10 +884,19 @@ func get_is_in_the_programs_own_file(): Boolean {
 }
 
 func get_path(): String {
+    if attribute_of_the_default and attribute_of_the_default.declaration and not attribute_of_the_default.declaration.path.is_empty {
+        return attribute_of_the_default.declaration.path
+    }
     if current_function.declaration {
         return path_of(current_function.declaration)
     }
     return current_class.file.path
+}
+
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func get_attribute_of_the_default(): Model.AttributeModel? {
+    fallback not default_being_built.is_empty
+    return current_class.attribute_named(default_being_built)
 }
 
 # ../../../../documentation/compiler.md#a-library-file-is-named-the-same-on-every-machine

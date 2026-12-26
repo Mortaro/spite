@@ -18,16 +18,28 @@ func Sweep(starting_root: String, starting_tree: String, starting_links: Command
     links = starting_links
 }
 
+# ../../documentation/cache.md#only-what-is-new-is-written
+func tell_the_use() {
+    var marker = "{tree}/last_used"
+    fallback is_a_day_old(marker)
+    var folders = Folders()
+    folders.touch(marker)
+}
+
 # ../../documentation/cache.md#many-sessions-at-once
 func run_when_due() {
     var marker = "{root}/swept"
-    var day = Duration(_swept_hours, 'hours')
-    fallback is_older_than(marker, day)
+    fallback is_a_day_old(marker)
     var folders = Folders()
     folders.touch(marker)
     sweep_the_trees()
     sweep_the_folder("{tree}/temporary")
     sweep_the_objects()
+}
+
+func is_a_day_old(marker: String): Boolean {
+    var day = Duration(_swept_hours, 'hours')
+    return is_older_than(marker, day)
 }
 
 func is_older_than(path: String, limit: Duration): Boolean {

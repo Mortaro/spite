@@ -718,7 +718,7 @@ without a search.
 Build with `--debug-memory`, and the program prints how many blocks of memory it took and freed before it ends. The two should be equal. If they aren't,
 it names what is left:
 
-```
+```text
 spite: --debug-memory: 2 allocation(s) leaked
   Person: 2 leaked object(s)
 ```
