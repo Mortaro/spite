@@ -11,6 +11,7 @@ var order = List<ClassModel>()
 var entry = ""
 var shapes = Dictionary<String, ShapeModel>()
 var shape_fillers = Dictionary<String, List<Type>>()
+var given_members = GivenMembers()
 var back_references = BackReferences()
 var kept_callbacks = KeptCallbacks()
 var own_function_values = OwnFunctionValues()
@@ -130,7 +131,8 @@ func holds_no_count(attribute: AttributeModel): Boolean {
 
 # ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
 func get_links_written(): Integer {
-    var written = order.count
+    var fillers = shape_fillers.values()
+    var written = order.count + given_members.noted.count + fillers.sum_by(count_of)
     var index = 0
     while index < order.count {
         var model = order[index]
@@ -141,6 +143,10 @@ func get_links_written(): Integer {
         index = index + 1
     }
     return written
+}
+
+func count_of(fillers: List<Type>): Integer {
+    return fillers.count
 }
 
 func is_written(function: FunctionModel): Boolean {

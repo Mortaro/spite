@@ -33,6 +33,23 @@ func same_member_copy(value: Compiler.Value, wanted: Model.Type): Compiler.Value
     if wanted.is_nullable and not given.is_nullable {
         return HighIntermediaryRepresentation.Values.Conversion(wanted, 'nullable', value, "")
     }
+    return into_a_union(value, wanted)
+}
+
+# ../../../../documentation/proofs.md#a-parent-that-can-hold-itself-is-counted-by-every-link
+func into_a_union(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
+    var given = value.value_type
+    if given.kind == 'union' {
+        var united = union_model_of(given)
+        var index = 0
+        while index < united.members.count {
+            var member = united.members[index]
+            context.program.given_members.note(wanted.name, member.name)
+            index = index + 1
+        }
+    } else {
+        context.program.given_members.note(wanted.name, given.name)
+    }
     return HighIntermediaryRepresentation.Values.Conversion(wanted, 'into_union', value, "")
 }
 
@@ -99,11 +116,11 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
     var null_fits = wanted.is_nullable or not given.is_nullable
     var given_present = given.present()
     if wanted.kind == 'union' and null_fits and values.is_a_member_of(given_present, wanted) {
-        return HighIntermediaryRepresentation.Values.Conversion(wanted, 'into_union', value, "")
+        return into_a_union(value, wanted)
     }
     var unions = wanted.kind == 'union' and given.kind == 'union' and null_fits
     if unions and is_a_part_of(given, wanted) {
-        return HighIntermediaryRepresentation.Values.Conversion(wanted, 'into_union', value, "")
+        return into_a_union(value, wanted)
     }
     if wanted.kind == 'shape' and given.kind == 'shape' and given.name != wanted.name {
         refill_a_shape(given, wanted)

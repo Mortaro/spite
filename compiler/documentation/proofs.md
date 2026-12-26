@@ -3104,16 +3104,21 @@ every build.
   more way to hold the team, so [a held child keeps its parent](#a-held-child-keeps-its-parent) refuses
   `player.team`. A player held from elsewhere then read `null` where it had its team, because of a coach it never met.
 - **How**: `SelfHoldingParents` reads once which class holds which, through attributes, the bound types of a list or a
-  dictionary, and the classes of a union or a `type`. A link that holds no count is no way. `CallCycles` finds the
-  classes that lie on a ring. A link to one of them counts from then on and is a way itself, so the search goes on until
-  no link joins.
+  dictionary, and the classes that the program gives to a union or a `type`. A class that fits a `type` and is never
+  given to it is no way: a box with a `name` holds a list of things with a `name`, and no box is ever put in it. The
+  `type` knows them as its fillers, a union by `GivenMembers`, which the builder writes where a value becomes one of the
+  union. A link that holds no count is no way. `CallCycles` finds the classes that lie on a ring. A link to one of them
+  counts from then on and is a way itself, so the search goes on until no link joins. A
+  [deep copy](#a-deep-copy-is-written-when-every-class-is-known) asks before everything is built, so a class given after
+  that has the study made again, as a new class does.
 - **When it does not apply**: a tree of one class, which has [its own way](#a-held-node-keeps-the-whole-way-up); a link
   that is never `null`; and a way through a function value, which the pair still refuses and the report names.
 - **Costs**: one count up and one down at each store of such a link, and the count for cycles frees the ring.
 - **Lives in**: `model/self_holding_parents.spite`, asked by `BackReferences.holds_no_count`.
 - **Checked by**: tests/a_link_beside_a_counted_one_keeps_its_own, tests/links_to_a_parent_are_reported,
   tests/a_link_given_a_new_object_spares_its_sibling, tests/a_link_given_in_a_helper_spares_its_sibling,
-  tests/a_counted_link_spares_both_its_siblings, tests/a_link_never_tied_both_ways_spares_its_sibling.
+  tests/a_counted_link_spares_both_its_siblings, tests/a_link_never_tied_both_ways_spares_its_sibling,
+  tests/back_reference_type_items, tests/back_reference_union_items.
 
 ### A link is known by its class and its attribute
 
