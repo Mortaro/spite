@@ -68,6 +68,7 @@ var class_skeletons = ClassSkeletons()
 var line_reach = LineReach()
 var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
+var default_types = RetypedDefaults()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -293,9 +294,12 @@ func answered(address: String): List<String> {
         return full("the changed functions could not be built again: {mismatch}")
     }
     if not tree_pairs.removed_keys.is_empty {
-        var still_called = removed_functions.still_called(tree_pairs.removed_keys)
+        var still_called = removed_functions.still_called(tree_pairs.removed_keys, rebuilt)
         if not still_called.is_empty {
             return full(still_called)
+        }
+        if not changed_paths.all(keeps_the_types_of_its_defaults) {
+            return full("a default takes another type from the function it calls")
         }
         if not removed_functions.keeps_the_counted_links() {
             return full("a function was removed, and without it the program counts other links between its objects")
@@ -344,6 +348,13 @@ func answered(address: String): List<String> {
         return full("the new code reads the live allocations, which the running program does not count")
     }
     var changed = changed_once_built(rebuilt)
+    var renewed_callers = RenewedCallers(high, command_line.reload_host)
+    var callers_of_renewed = renewed_callers.of(rebuilt)
+    var caller_index = 0
+    while caller_index < callers_of_renewed.count {
+        lower_too(callers_of_renewed[caller_index], changed)
+        caller_index = caller_index + 1
+    }
     if not keeps_the_left_out_defaults(rebuilt, changed) {
         return full(mismatch)
     }
@@ -1546,7 +1557,7 @@ func pairs_the_changed_trees(): Boolean {
         fallback heard.reads_alike(high.context.resolver.state.symbols, kept_tree, tree)
         var kept_shape = file_shapes.shape_of(kept_tree)
         var now_shape = file_shapes.shape_of(tree)
-        fallback kept_shape == now_shape or class_skeletons.only_changes_private_parts(kept_shape, now_shape)
+        fallback kept_shape == now_shape or class_skeletons.only_changes_what_can_be_swapped(high.model, kept_shape, now_shape)
         fresh_trees[path] = tree
         index = index + 1
     }
@@ -1561,8 +1572,9 @@ func pairs_the_changed_trees(): Boolean {
         crash kept_tree
         var kept_shape = file_shapes.shape_of(kept_tree)
         var now_shape = file_shapes.shape_of(tree)
-        tree_pairs.removed_lines = class_skeletons.removed_private_functions(kept_shape, now_shape)
+        tree_pairs.removed_lines = class_skeletons.removed_functions(kept_shape, now_shape)
         fallback tree_pairs.removed_lines.is_empty or removed_functions.reflects_none_of(owner)
+        fallback default_types.keep_their_types(high, owner, tree)
         fallback tree_pairs.pairs_a_tree(owner, path, tree, false)
         index = index + 1
     }
@@ -1582,6 +1594,13 @@ func pairs_the_changed_trees(): Boolean {
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-public-function-with-another-signature-is-swapped-in
+func keeps_the_types_of_its_defaults(path: String): Boolean {
+    var owner = class_of_the_file(path)
+    fallback owner
+    return default_types.fit_the_new_functions(high, owner)
 }
 
 func class_of_the_file(path: String): Model.ClassModel? {

@@ -431,6 +431,13 @@ making that leaves out nothing more than its constructor already does, and a bui
 `--repl`), where the making's code would rest on what its constructor's body reads; what each constructor leaves out
 still goes there ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out)).
 
+**A constructor that waits keeps all its defaults.** In a frame loop a call that waits runs in steps, and a trimmed copy has
+none: with it, nothing else would go on while the constructor sleeps or reads a file. `waits_inside` in
+`high_optimization_passes/replaced_defaults/pass.spite` asks for exactly the constructors that run in steps, or that wait
+themselves. A wait in any other place stops nothing: work that was started is finished right after the frame loop, and a
+function that holds a singleton's lock runs nothing beside its wait. The copy is lowered with the same knowledge of locks and
+waits as the constructor it stands for, so it takes the lock of a singleton it writes from outside.
+
 **What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults (of the
 constructor, when it has one), shared by every making that leaves out the same attributes.
 
@@ -1249,7 +1256,8 @@ where the buffers, the starts and the end are names the loop does not assign. `S
 `replace`, `split`, `trim`, `Buffer(from: text)`, `upper_case` and `lower_case`, and `Buffer`'s `append_buffer`, `copy`,
 `read_buffer_at` and `read_string_at` are each one copy per run instead of a call per byte. `equals`, `starts_with`, `ends_with`,
 `contains`, `index_of`, `split` and `replace` compare eight bytes at a time (one 64-bit load from each side), and
-look for a match only where the first byte matches. A number's text counts its digits, makes room once
+look for a match only where the first byte matches. `last_index_of` searches from the end, so it stops at the
+place it answers (`tests/a_texts_last_place_is_searched_from_its_end`). A number's text counts its digits, makes room once
 and writes them from the last, into the text it answers.
 
 ```
@@ -1697,7 +1705,9 @@ left (a callback it writes, a thread it starts) would reach the others only afte
 therefore asked of the built program before any function is lowered (`Waits.lets_threads_enter`): threads can enter
 when it starts pool work or a banded loop (`Waits.started_in_parallel`), reaches a `ForeignCallback`
 (`Waits.has_callbacks`), or makes work and calls a function that waits, which a thread of the pool may then run for it
-(`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). A program whose only work
+(`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). In a build that swaps code
+they always can (`plan.swaps`): the next save may bring the first call that waits, and the routines every function
+shares can't be swapped under the running program. A program whose only work
 is frame work that calls nothing that waits runs on one thread and counts plainly. `Lowering.answer_whether_threads_enter`
 gives it to `LoweredProgram.answer_whether_threads_enter`, once, and every pass reads the same `uses_threads`; reading
 it before it is answered stops the compiler, and lowering a thread's start or a callback where the answer is no stops
@@ -3188,6 +3198,10 @@ the function where the call was, anywhere in the program:
 | was written by the compiler and calls others | 12 |
 | anything else | 24 |
 
+A constructor that starts with [defaults](../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor) is two functions put together,
+the defaults and its own lines, so it may hold twice as many. Otherwise an object with a few defaults that hold objects
+would never live in the frame of the function that makes it.
+
 What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
 4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
 code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).
@@ -4491,7 +4505,9 @@ to, and keep them, so those are forgotten from there on, for good. Nothing else 
 was ever stored where the compiler cannot see, or handed to a thread, made the function forget everything then. So
 the other known objects keep what is known of them across the call. An argument that may point at a known object
 without saying which, or a known object one of whose words may point at one without saying which, still forgets
-every object. This is what lets the copy of a walk that fills a list keep its closure known: `list.map(shown)`
+every object. A pick with no branch may point wherever either side does. A foreign call is handed its `Buffer` through one
+(the bytes, or an empty room when there are none), and C may write what it is handed, so what was known of those bytes is
+forgotten there. This is what lets the copy of a walk that fills a list keep its closure known: `list.map(shown)`
 appends each answer to the list it makes, a call the evaluation does not run, and before, that append forgot the
 closure too, so the call through it stayed a call through a pointer and no copy was kept
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),

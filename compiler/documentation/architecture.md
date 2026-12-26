@@ -449,6 +449,14 @@ copied, nor is a function already copied on the way to this copy for types of a 
 the size of each type it is bound to), so a recursion that wraps its argument calls it as written (#601), and a parameter the body assigns or copies into a local with no written
 type keeps its declared type (`TypedCopies.keeps_its_type`), since that local may later hold any value of it.
 
+### Two types with the same members
+
+Two classes may declare a union or a type with the same members, each its own. They count as one, so a generic class or a
+function is written once for both (`name_resolution/same_members.spite`). The members are compared by what their names mean in
+the class that wrote them, never as text: a class and an enum by their key, a union or a type inside by its own members. Two
+types that name each other are compared once, and count as the same as long as nothing in them differs. So `Tone` in two
+classes with an enum `Tone` each is two enums, and the types that hold them are two types.
+
 ### A type is filled by the classes that reach it
 
 Every place names what it holds (D2635, D2637), so no type is filled with every class. A `type` is
@@ -850,6 +858,12 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 (`SymbolTable.find_files`, then `FolderMap.library_class_files_of`, which takes `X` and `Spite.X` alike), a library
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
+
+## A key names its owner before its last dot
+
+The key of a function, an attribute, a union or an enum is its owner's key, a dot and its own name.
+`Model.KeyNames.owner_of(key)` cuts it at the last dot and answers `""` for a key with none. Splitting the key and joining
+all but the last piece makes a text for every piece, and the studies ask this for every function they walk.
 
 ## A root named like a class of the library has its own key
 
@@ -1662,10 +1676,12 @@ has a line after them with the kept function's span and a fourth field, `folded 
 every function the program has. A function whose key [isn't what a report calls it](../../documentation/failure.md#a-report-names-what-is-written)
 has a fifth field with that name, or `-` when a report leaves it out, and a sixth, `made`, when it stands beside a function
 somebody wrote, so that its calls aren't counted. The fourth field is then empty unless the function was folded. The names come from the same table
-as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Nothing of the file is in the
+as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Only the digest of the file is in the
 executable. When a native fault halts the program, the fault report reads that
 file and adds `spite.function\t<name>` for the function that faulted and one `spite.caller\t<name>` for each frame it
-walks up through the frame pointers; without the file it prints only the fault line.
+walks up through the frame pointers; without the file it prints only the fault line. The file's second line is `# build <digest>`, and
+[the executable holds the same digest](cache.md#an-executable-says-its-own-source): where they differ, the file is another build's, and the
+report prints a `spite.map` line saying so instead of names.
 
 ## The unwind tables
 

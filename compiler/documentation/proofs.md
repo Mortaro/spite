@@ -1111,6 +1111,7 @@ long chain still reads each left side once, as below. The building itself reads 
   own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
   which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
   against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
+  `===` between two objects it made is worked out; one that may be a singleton stays for the run.
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
@@ -1256,7 +1257,8 @@ goes on, and whether it has reached a `crash`.
   program somewhere inside isn't followed: much of what a program tests may do that when something is wrong.
 
 A `fallback` that was false already while compiling is a block marked `is_a_decided_fallback`. When the test always comes to it before its first `crash`, the test
-is skipped. The names and places of all of them are written into the text that `Spite.TestRun` hands to `Test._take_the_notes`. Only a build with `--test` registers this proof.
+is skipped. One that was true already leaves an `If` whose condition never holds, so its branch is no way out: the test goes on as if the line weren't there.
+The names and places of all skipped tests are written into the text that `Spite.TestRun` hands to `Test._take_the_notes`. Only a build with `--test` registers this proof.
 
 ### Every path ends in a `return`
 
@@ -5306,7 +5308,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Status**: built.
 - **Rule**: a write to a local only this function holds, never read after it, is refused
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)). The local holds a constructor's result,
-  a copy, or the answer of a function (its own class's, `this`'s or another object's, through any number of calls) whose
+  a copy the compiler or the library makes (a class's own `copy()` or `deep_copy()` is read like any other function, since
+  it may hand back what is there), or the answer of a function (its own class's, `this`'s or another object's, through any number of calls) whose
   every `return` is such a result or a local made so that it only reads or writes through; the last whole
   assignment before the write (`made = Tally()`) says what it holds. A write inside a branch of an `if` or a
   `switch` to a local an outer block made is judged the same way, when nothing after it in any block around it
@@ -5323,7 +5326,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   conformance/lost_item_in_a_loop, conformance/lost_write_answered_elsewhere, conformance/lost_write_after_a_new_object,
   conformance/lost_write_made_by_a_function, conformance/lost_writes_copy_kept, conformance/lost_writes_made_object,
   conformance/attribute_list_in_a_local, conformance/memory_replaced_depth_5 (an item answered through five calls);
-  tests/lost_writes_read_later keeps writes that are read.
+  tests/lost_writes_read_later keeps writes that are read, tests/an_own_copy_that_hands_back_the_object_is_used writes
+  through a class's own `copy()`.
 
 ### A name read from a list, assigned and never read, is an error
 

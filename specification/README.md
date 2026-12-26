@@ -167,6 +167,11 @@ A test is built with `--release`, as a program is shipped. A test of the develop
 `--development`, `--hot-reload`, `--repl` or `--repl-port`. The line such a program prints about the port it listens on is
 not compared, also when it stands behind a prompt.
 
+### A test that names its executable
+
+`spite --test` calls its executable `<name>_test`. A test of it writes `--executable-path=.spite/build/<name>` into its `flags.txt`, so that
+the runner finds it. On Windows the runner adds the ending `.exe`.
+
 ### A rule is checked in every function
 
 A build refuses only what the program reaches, and `--validate-unreached` looks at every function, called or not. A refused program and
