@@ -195,7 +195,9 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
    a `type` or a function value. When the build kinds could differ, compare them with the runner's `--both`.
 4. Repair the cause where it lives, never the one test. Every open box needs a test or a measurement that shows it.
 5. Let the new compiler check its own source: a build of `compiler/compiler/` with `--validate-unreached --release --build` ends
-   with no error and no `fixed:` line. After a change to the library, run `--validate-unreached` alone in `standard_library/`: a build
+   with no error and no `fixed:` line. After a change to the library, and before every install, run `--validate-unreached` alone in
+   `standard_library/`, once as it is and once with `--target-operating-system=linux`; do it in a copy that has `documentation/` beside it, since
+   it rewrites files and checks the links in comments. A build
    looks only at the library functions it reaches.
 6. Run the issue's tests, then those of every feature you touched, then what failed before (`--failed`). The whole suite
    runs once per landing, not once per issue.

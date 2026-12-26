@@ -1,0 +1,95 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/proofs.md#an-item-used-at-once-is-not-counted
+func APathThroughAnItemThatMayBeMissingIsNotCounted() {
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var tracks = List<Track?>()
+    var index = 0
+    while index < 10 {
+        var made = Track("a long name with number {index}", index)
+        tracks.append(made)
+        tracks.append(null)
+        index = index + 1
+    }
+    var named = count_named(tracks, "a long name with number 7", depth)
+    var present = count_present(tracks, depth)
+    console.print("found:", named, present)
+    var functions = _low_ir().split("\nfunction ")
+    var counts_a_name = _counts(functions, "count_named")
+    var counts_a_presence = _counts(functions, "count_present")
+    console.print("counted:", counts_a_name, counts_a_presence)
+    var emptied = name_of_an_emptied(tracks, depth)
+    console.print("an item emptied before it is read again:", emptied)
+}
+
+func count_named(tracks: List<Track?>, wanted: String, depth: Integer): Integer {
+    if depth > 0 {
+        return count_named(tracks, wanted, depth - 1)
+    }
+    var same = 0
+    var index = 0
+    while index < tracks.count {
+        if tracks[index] and tracks[index].name == wanted {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    return same
+}
+
+func count_present(tracks: List<Track?>, depth: Integer): Integer {
+    if depth > 0 {
+        return count_present(tracks, depth - 1)
+    }
+    var present = 0
+    var index = 0
+    while index < tracks.count + 3 {
+        if tracks[index] {
+            present = present + 1
+        }
+        index = index + 1
+    }
+    return present
+}
+
+func name_of_an_emptied(tracks: List<Track?>, depth: Integer): String {
+    if depth > 0 {
+        return name_of_an_emptied(tracks, depth - 1)
+    }
+    var shown = "none"
+    if tracks[0] {
+        shown = tracks[0].name
+        tracks[0] = null
+    }
+    if tracks[0] {
+        shown = tracks[0].name
+    }
+    return shown
+}
+
+func _counts(functions: List<String>, name: String): Boolean {
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("APathThroughAnItemThatMayBeMissingIsNotCounted.{name}: ") {
+            return function.contains(" retain ")
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return false
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

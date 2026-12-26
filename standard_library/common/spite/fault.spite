@@ -58,6 +58,8 @@ func report(code: Long, address: Long, detail: Long, accessed: Long, frame: Long
     write_the_line()
     if site == 0 {
         named_frames(address, frame)
+    } else {
+        callers_of_the_foreign_call(frame)
     }
     _write_long(room + _reporting_at, 0)
 }
@@ -478,6 +480,16 @@ func named_frames(address: Long, frame: Long) {
     append_the_function(address)
     append("\n")
     write_the_line()
+    named_callers(frame)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
+func callers_of_the_foreign_call(frame: Long) {
+    fallback opened_the_map()
+    named_callers(frame)
+}
+
+func named_callers(frame: Long) {
     var at = frame
     var walking = at > 0
     var steps = 0
@@ -492,7 +504,7 @@ func named_frames(address: Long, frame: Long) {
             last = returned
             caller = function_of(returned)
         }
-        walking = caller != 0
+        walking = caller != 0 and not runs_a_line(caller)
         if walking and not is_left_out(caller) {
             var calls = calls_written(caller)
             if is_the_same_function(caller, named) {
@@ -510,6 +522,18 @@ func named_frames(address: Long, frame: Long) {
         steps = steps + 1
     }
     write_a_caller(named_at, repeated)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
+func runs_a_line(function: Long): Boolean {
+    var name = shown_name(function)
+    var wanted = "Spite.ReadEvaluatePrintLoop._run_the_line_now"
+    var count = wanted.length
+    var index = 0
+    while index < count and _read_byte(name + index) == wanted.byte_at(index) {
+        index = index + 1
+    }
+    return index == count
 }
 
 func write_a_caller(address: Long, repeated: Integer) {

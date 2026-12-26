@@ -7,6 +7,7 @@ var halting = List<Boolean>()
 var aliases = List<Integer>()
 var visited = List<Integer>()
 var found_block = -1
+var joined_at = -1
 var found_index = -1
 var longest_walk = 4000
 var most_blocks = 64
@@ -282,6 +283,7 @@ func released_later(start_block: Integer, start_index: Integer, object: Integer)
     find_the_earlier_names(start_block, start_index)
     visited = List<Integer>()
     visited.append(start_block)
+    joined_at = -1
     var block_index = start_block
     var index = start_index + 1
     var walked = 0
@@ -339,7 +341,7 @@ func find_the_earlier_names(block_index: Integer, retain_index: Integer) {
 func may_enter(block_index: Integer): Boolean {
     fallback block_index >= 0 and block_index < function.blocks.count
     fallback not visited.contains(block_index) and visited.count < most_blocks
-    fallback entries[block_index] == 1
+    fallback entries[block_index] == 1 or block_index == joined_at
     visited.append(block_index)
     return true
 }
@@ -357,8 +359,44 @@ func onward_of(instruction: Compiler.Instruction): Integer {
         if false_halts and not true_halts {
             return instruction.when_true
         }
+        if passes_quietly_to(instruction.when_true, instruction.when_false) {
+            return instruction.when_false
+        }
+        if passes_quietly_to(instruction.when_false, instruction.when_true) {
+            return instruction.when_true
+        }
     }
     return -1
+}
+
+# ../../../documentation/optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken
+func passes_quietly_to(side: Integer, joined: Integer): Boolean {
+    fallback side >= 0 and side < function.blocks.count and joined >= 0 and joined < function.blocks.count
+    fallback entries[side] == 1 and entries[joined] == 2 and is_quiet(side)
+    fallback not visited.contains(side) and not visited.contains(joined)
+    var block = function.blocks[side]
+    var last = block.instructions.last
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Jump and last.block == joined
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        fallback not may_stop(instruction)
+        operands.read(instruction)
+        fallback not operands.defines.any(names_the_object)
+        index = index + 1
+    }
+    visited.append(side)
+    joined_at = joined
+    return true
+}
+
+func may_stop(instruction: Compiler.Instruction): Boolean {
+    var stops = instruction.class == LowIntermediaryRepresentation.Instructions.Stop
+    return stops or instruction.class == LowIntermediaryRepresentation.Instructions.Exit
+}
+
+func names_the_object(register: Integer): Boolean {
+    return aliases.contains(register)
 }
 
 func judge(instruction: Compiler.Instruction): Integer {

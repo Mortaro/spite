@@ -5,6 +5,7 @@ var taken = Dictionary<String, List<Integer>>()
 var shape_members = List<String>()
 var quiet = Dictionary<String, Boolean>()
 var visiting = List<String>()
+var quiet_on_trust = List<String>()
 var excluded: List<String>
 
 func TakenParameters(starting_model: Model.ProgramModel, starting_excluded: List<String>) {
@@ -229,7 +230,20 @@ func frees_quietly(class_key: String): Boolean {
     var answer = holds_only_quiet(found)
     crash visiting.remove_last().class == String
     quiet[class_key] = answer
+    if not visiting.is_empty {
+        quiet_on_trust.append(class_key)
+        return answer
+    }
+    if not answer {
+        quiet_on_trust.each(forget_the_quiet)
+    }
+    quiet_on_trust.clear()
     return answer
+}
+
+# ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
+func forget_the_quiet(class_key: String) {
+    quiet.remove_at(class_key)
 }
 
 func holds_only_quiet(found: Model.ClassModel): Boolean {
