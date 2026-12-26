@@ -980,7 +980,9 @@ What all members have can be used directly. For the rest, find out which one it 
 Such an attribute or function can be used where the class is proven: inside a `case`, an `if` or a `while` that asks for it, or after a `fallback` or `crash`.
 Anywhere else the error names the classes that have it:
 
-    only Branch has 'depth', and a Tree may be another class: read it where its class is proven, like inside 'if value.class == Branch { }'
+    a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == Branch { }' (...): only Branch has 'depth', and a Tree may be another class
+
+At most three classes are named, then how many more there are.
 
 ### A member is read as each class answers it
 
