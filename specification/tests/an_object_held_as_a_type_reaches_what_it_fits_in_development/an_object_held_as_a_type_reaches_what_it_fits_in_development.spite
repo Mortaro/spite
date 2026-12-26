@@ -16,7 +16,9 @@ func AnObjectHeldAsATypeReachesWhatItFitsInDevelopment() {
     tell(left)
     hall.count_to(3)
     room.name_it("room")
-    console.print(hall.is_near(2), room.is_near(2))
+    var is_near_the_hall = hall.is_near(2)
+    var is_near_the_room = room.is_near(2)
+    console.print(is_near_the_hall, is_near_the_room)
 }
 
 func tell(piece: Piece) {
@@ -28,21 +30,19 @@ func tell(piece: Piece) {
 func hand_to_the_hall(function: FunctionDeclaration) {
     fallback function.arguments.count == 1
     var argument = function.arguments[0]
-    var held = _held
-    fallback argument and held
-    fallback held.class == argument.class
+    fallback argument and _held
+    fallback _held.class == argument.class
     var call = Call(function, hall)
-    call.arguments[argument.name] = held
+    call.arguments[argument.name] = _held
     call.call()
 }
 
 func hand_to_the_room(function: FunctionDeclaration) {
     fallback function.arguments.count == 1
     var argument = function.arguments[0]
-    var held = _held
-    fallback argument and held
-    fallback held.class.satisfies_type(argument.class)
+    fallback argument and _held
+    fallback _held.class.satisfies_type(argument.class)
     var call = Call(function, room)
-    call.arguments[argument.name] = held
+    call.arguments[argument.name] = _held
     call.call()
 }
