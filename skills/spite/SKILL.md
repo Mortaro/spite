@@ -22,6 +22,11 @@ when it stops the program, is on [a page of the library's own folder](https://gi
 [Which class is on which page](reference.md#built-in-classes). Read the page before you use a class for the first time,
 and before you write a function the library may have.
 
+Whoever writes Spite is **the moron**: a human or an AI, you included, and the author first. It is said with affection
+([why](https://github.com/mortaro/spite/blob/master/documentation/WHY.md)). In every page, message and explanation about
+Spite, write "the moron" where another language would say the programmer, the developer or the user. "User" is left for an
+account of Windows or Linux and for a user interface.
+
 ## The flow: one running program, every change through it
 
 This is the only way to work on a Spite program. Agents that skip it waste minutes per change and machine memory.
