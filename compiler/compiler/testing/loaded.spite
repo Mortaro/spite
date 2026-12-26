@@ -1,0 +1,29 @@
+# ../../../documentation/testing.md#run-the-tests-of-a-program
+
+var standard_library = Mapping.StandardLibrary()
+
+var library = Mapping.LibraryFile()
+var no_folders = Mapping.FolderMap()
+var map = no_folders
+
+func Loaded(starting_map: Mapping.FolderMap) {
+    map = starting_map
+}
+
+# ../../../documentation/testing.md#run-the-tests-of-a-program
+func roots(): List<Mapping.MappedFolder> {
+    return map.roots.filter(is_a_loaded_program)
+}
+
+func is_a_loaded_program(root: Mapping.MappedFolder): Boolean {
+    fallback root !== map.roots.first
+    fallback root.simple_name != standard_library.implied_namespace
+    return not library.holds("{root.path}/")
+}
+
+# ../../../documentation/testing.md#run-the-tests-of-a-program
+func get_example(): String {
+    var loaded = roots()
+    fallback loaded.first
+    return loaded.first.simple_name
+}

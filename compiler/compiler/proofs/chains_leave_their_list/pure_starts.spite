@@ -1,0 +1,73 @@
+# ../../../documentation/proofs.md#what-a-step-starts-with-has-no-effect
+
+var names = Model.AccessorNames()
+var purity: HighIntermediaryRepresentation.Building.Purity? = null
+var is_pure = true
+var high: HighIntermediaryRepresentation.HighProgram
+
+var _library = Mapping.LibraryFile()
+
+func PureStarts(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+# ../../../documentation/proofs.md#what-a-step-starts-with-has-no-effect
+func are_pure(values: List<Compiler.Value>): Boolean {
+    is_pure = true
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_the_list(values)
+    return is_pure
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    is_pure = is_pure and changes_nothing(value)
+    return value
+}
+
+func changes_nothing(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return is_a_getter(value.function) or answers_only(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return is_a_getter(value.member)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return is_a_new_library_object(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.kind != 'join' and value.kind != 'into_handle'
+    }
+    var is_foreign = value.class == HighIntermediaryRepresentation.Values.ForeignCall
+    return not is_foreign and value.class != HighIntermediaryRepresentation.Values.Function.ValueCall
+}
+
+func is_a_getter(function: Model.FunctionModel): Boolean {
+    return function.parameters.is_empty and not names.read_by(function.name).is_empty
+}
+
+func is_a_new_library_object(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback not value.constructor and value.arguments.is_empty and value.foreign_place.is_empty
+    var made = high.model.class_named(value.value_type.name)
+    fallback made
+    return _library.holds(made.file.path)
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func answers_only(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var studied = study()
+    if is_a_new_library_object(call.receiver) {
+        return studied.impurity_past_its_object(call.function).is_empty
+    }
+    return studied.impurity_of(call.function).is_empty
+}
+
+func study(): HighIntermediaryRepresentation.Building.Purity {
+    if not purity {
+        var no_exclusions = List<String>()
+        var facts = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, no_exclusions)
+        purity = HighIntermediaryRepresentation.Building.Purity(facts)
+    }
+    crash purity
+    return purity
+}

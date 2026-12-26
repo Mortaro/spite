@@ -1,0 +1,77 @@
+var console = Console()
+
+var teams = List<Team>()
+var kept_badge: Badge? = null
+
+# ../../../compiler/documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func AMergedChainLetsGoOfWhatItMakes() {
+    var size = 1
+    while size < 8 {
+        var team = Team("team {size}", size)
+        teams.append(team)
+        size = size + 1
+    }
+    var round = 0
+    var total = 0
+    while round < 100 {
+        total = total + counted_badges()
+        round = round + 1
+    }
+    console.print("a made object nobody keeps", total)
+    var found = teams.map(badge_of).filter(is_large).find(is_odd)
+    crash found
+    console.print("a return in the middle", found.text)
+    var nobody = teams.map(badge_of).filter(is_large).find(is_huge)
+    console.print("nobody found", nobody.class == Badge)
+    var is_any = teams.map(badge_of).any(is_large)
+    console.print("a return that keeps nothing", is_any)
+    var texts = teams.map(name_of).filter(is_a_later_name).map(shout).join(" ")
+    console.print("texts", texts)
+    var longest = teams.map(name_of).map(shout).find(is_the_fifth)
+    crash longest
+    console.print("a text answered", longest)
+    var kept_count = teams.map(badge_of).filter(is_large).count_where(keeps_the_badge)
+    crash kept_badge
+    console.print("one kept elsewhere", kept_count, kept_badge.text)
+}
+
+func counted_badges(): Integer {
+    return teams.map(badge_of).filter(is_large).count_where(is_odd)
+}
+
+func badge_of(team: Team): Badge {
+    return Badge("badge of {team.name}", team)
+}
+
+func is_large(badge: Badge): Boolean {
+    return badge.team.size > 3
+}
+
+func is_odd(badge: Badge): Boolean {
+    return badge.team.size % 2 == 1
+}
+
+func is_huge(badge: Badge): Boolean {
+    return badge.team.size > 100
+}
+
+func keeps_the_badge(badge: Badge): Boolean {
+    kept_badge = badge
+    return true
+}
+
+func name_of(team: Team): String {
+    return "the {team.name}"
+}
+
+func shout(text: String): String {
+    return "{text}!"
+}
+
+func is_a_later_name(text: String): Boolean {
+    return not text.ends_with("3")
+}
+
+func is_the_fifth(text: String): Boolean {
+    return text.ends_with("5!")
+}

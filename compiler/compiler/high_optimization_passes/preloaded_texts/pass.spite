@@ -1,0 +1,128 @@
+# ../../../documentation/optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var known_values = HighIntermediaryRepresentation.Closed.KnownValues(program)
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized and high.preloads.holds_a_volume
+    program = high
+    known_values = HighIntermediaryRepresentation.Closed.KnownValues(high)
+    high.built_functions.each(fold_in_a_function)
+}
+
+func fold_in_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    known_values.enter(function)
+    fold_in_a_block(function.body)
+}
+
+func fold_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var place = 0
+    while place < block.statements.count {
+        var statement = block.statements[place]
+        var added = fold_inside(statement, block, place)
+        place = place + 1 + added
+    }
+}
+
+func fold_inside(
+    statement: Compiler.Statement,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    place: Integer,
+): Integer {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        fold_in_a_block(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        fold_in_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        fold_in_a_block(statement.body)
+    } else {
+        return fold_a_statement(statement, block, place)
+    }
+    return 0
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func fold_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        fold_in_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            fold_in_a_block(current.else_branch)
+        }
+    }
+}
+
+func fold_a_statement(
+    statement: Compiler.Statement,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    place: Integer,
+): Integer {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        var folded = folded_value(statement.value)
+        fallback folded
+        statement.value = folded
+        return keep_the_first_uses(block, place, statement.line)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        var folded = folded_value(statement.value)
+        fallback folded
+        statement.value = folded
+        return keep_the_first_uses(block, place, statement.line)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var folded = folded_value(statement.value)
+    fallback folded
+    statement.value = folded
+    return keep_the_first_uses(block, place, statement.line)
+}
+
+func folded_value(value: Compiler.Value?): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.value_type.name == "String"
+    var text = known_values.text_read_from_a_volume(value)
+    fallback text.class == String
+    note_the_replaced(value)
+    var plain = value.value_type.present()
+    var constant = HighIntermediaryRepresentation.Values.TextConstant(text, plain, false)
+    if not value.value_type.is_nullable {
+        return constant
+    }
+    return HighIntermediaryRepresentation.Values.Conversion(value.value_type, 'nullable', constant, "")
+}
+
+func note_the_replaced(value: Compiler.Value) {
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_statement(evaluated)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        program.replaced_functions.append(value.function)
+    }
+    return value
+}
+
+# ../../../documentation/architecture.md#what-a-copy-leaves-out
+func keep_the_first_uses(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    place: Integer,
+    line: Integer,
+): Integer {
+    var uses = known_values.singletons_used
+    var index = 0
+    while index < uses.count {
+        var made = uses[index]
+        var again = made.copy()
+        again.foreign_place = ""
+        again.skips_the_defaults = false
+        var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(again, line)
+        block.statements.insert(place + index, evaluated)
+        index = index + 1
+    }
+    return uses.count
+}

@@ -14,6 +14,7 @@ var threads_like_the_running = false
 var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
+var entry_defaults = ""
 var calls_of = Dictionary<String, Integer>()
 var additions: LowIntermediaryRepresentation.LoweringAdditions = LowIntermediaryRepresentation.NoAdditions()
 var primitives = LowIntermediaryRepresentation.SystemPrimitives()
@@ -63,12 +64,11 @@ func read_the_preloaded_paths() {
     var table = Symbols.VolumeTable()
     table.read(preloads)
     program.preloaded_paths = table.paths
-    program.preloaded_disk_paths = table.disk_paths
     var table_state = FunctionLoweringState()
     table_state.start_from(layout, program, singleton_slots)
     var table_lowering = FunctionLowering(table_state)
     var preloaded = PreloadedFiles(table_lowering)
-    preloaded.make_the_table()
+    preloaded.make_the_table(table)
 }
 
 func lowered(): LowIntermediaryRepresentation.LoweredProgram {
@@ -77,6 +77,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     crash waits
     crash assignments
     answer_whether_threads_enter(waits)
+    split_the_entrys_defaults()
     trimmed_keys = high.trimmed_keys
     taken = high.taken_parameters
     fresh_by_constructor = high.fresh_by_constructor
@@ -162,8 +163,8 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     write_the_whole_class_objects()
     lay_out_the_flights()
     lower_the_built_functions()
-    lower_the_unguarded_bodies()
     lower_the_trimmed_defaults()
+    lower_the_unguarded_bodies()
     if high.makes_work {
         write_the_work()
     }
@@ -244,7 +245,8 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
 
 # ../../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
 func answer_whether_threads_enter(asked: HighIntermediaryRepresentation.Waits) {
-    var can_enter = asked.lets_threads_enter(high.makes_work) or threads_like_the_running
+    crash high.context
+    var can_enter = high.context.plan.swaps or asked.lets_threads_enter(high.makes_work) or threads_like_the_running
     program.answer_whether_threads_enter(can_enter)
 }
 
@@ -297,6 +299,7 @@ func count_a_call(called: String): Boolean {
     if base.ends_with("$unguarded") {
         base = base.replace("$unguarded", "")
     }
+    base = made_by(base)
     fallback taken.takes_any(base)
     var known = calls_of[base]
     if known.class == Integer {
@@ -305,6 +308,16 @@ func count_a_call(called: String): Boolean {
         calls_of[base] = 1
     }
     return true
+}
+
+# ../../../documentation/optimizations.md#a-default-replaced-right-after-its-making-is-never-made
+func made_by(called: String): String {
+    if not called.contains("$made_without$") {
+        return called
+    }
+    var constructor_key = called.split("$made_without$").first
+    crash constructor_key.class == String
+    return constructor_key
 }
 
 func note_a_quiet_singleton(class_key: String) {
@@ -562,6 +575,8 @@ func lower_the_trimmed_defaults() {
         var lowering_state = FunctionLoweringState()
         lowering_state.start_from(layout, program, singleton_slots)
         var lowering = FunctionLowering(lowering_state)
+        lowering.state.waits = waits
+        lowering.state.makes_work = high.makes_work
         lowering.state.assignments = assignments
         lowering.state.taken = taken
         lowering.state.trimmed_keys = trimmed_keys
@@ -816,6 +831,8 @@ func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {
     var lowering_state = FunctionLoweringState()
     lowering_state.start_from(layout, program, singleton_slots)
     var lowering = FunctionLowering(lowering_state)
+    lowering.state.waits = waits
+    lowering.state.makes_work = high.makes_work
     lowering.state.assignments = assignments
     lowering.state.taken = taken
     lowering.state.trimmed_keys = trimmed_keys
@@ -909,7 +926,7 @@ func lower_the_start() {
         check_the_settings(lowering, high.settings_check)
     }
     var entry_key = high.model.entry
-    var object = lowering_values.make_object(entry_key)
+    var object = made_entry(lowering_values, entry_key)
     additions.start_the_reload_point(this, lowering, object)
     var code = lowering.constant(0)
     if high.entry {
@@ -1442,6 +1459,54 @@ func check_the_settings(lowering: FunctionLowering, check: Model.FunctionModel) 
     var check_key = check.key
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, check_key, arguments, -1, false)
     lowering.emit(called)
+}
+
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func made_entry(lowering_values: Values, entry_key: String): Integer {
+    if not high.entry {
+        return lowering_values.make_object(entry_key)
+    }
+    var object = lowering_values.make_object_with(entry_key, "")
+    if not entry_defaults.is_empty {
+        var lowering = FunctionLowering(lowering_values.state)
+        var arguments = List<Integer>()
+        arguments.append(object)
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, entry_defaults, arguments, -1, false)
+        lowering.emit(defaults)
+    }
+    return object
+}
+
+# ../../../documentation/proofs.md#a-singleton-made-at-the-start-is-never-tested-again
+func split_the_entrys_defaults() {
+    crash high.context
+    fallback high.entry and not high.context.plan.holds
+    var entry = high.entry
+    var constructor = built_named(entry.key)
+    fallback constructor and constructor.defaults and not constructor.runs_only_its_defaults
+    var class_defaults = built_named("{entry.owner}._attribute_defaults")
+    fallback class_defaults
+    var leading = constructor.defaults
+    var rest = constructor.rest_after_the_defaults()
+    constructor.defaults = null
+    constructor.take_a_new_body(rest)
+    var split = HighIntermediaryRepresentation.HighFunction(class_defaults.function, leading)
+    split.defaults = leading
+    high.trimmed_defaults.append(split)
+    high.trimmed_keys.append(entry.key)
+    entry_defaults = "{entry.key}$defaults"
+}
+
+func built_named(key: String): HighIntermediaryRepresentation.HighFunction? {
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        if built.function.key == key {
+            return built
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func call_the_entry(lowering: FunctionLowering, object: Integer, entry: Model.FunctionModel): Integer {

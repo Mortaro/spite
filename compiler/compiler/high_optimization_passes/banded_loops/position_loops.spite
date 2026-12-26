@@ -10,7 +10,7 @@ var context = HighIntermediaryRepresentation.Building.Context(no_program, no_res
 var values = HighIntermediaryRepresentation.Building.Values(context)
 var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var owner = Model.ClassModel("", "", no_file, false)
-var enclosing = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
+var enclosing = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 var places = Places()
 var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -29,9 +29,12 @@ var chunks_per_band = 8
 var measures_an_item = false
 var asks_each_item = false
 var items_of_a_band = 0
+var least_weight = 0
+var most_in_order = 0
 var listed_weight = 0
 var noted_path = ""
 var is_in_rounds = false
+var counted_rounds: CountedRounds? = null
 var rounds_name = "band$rounds"
 var walk_shown = ""
 var program_mentions = Dictionary<String, Owned.Mentions>()
@@ -125,7 +128,10 @@ func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.While {
+        var repeated = banded_rounds(statement)
+        if repeated {
+            block.statements[index] = repeated
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             band_a_loop(block, index, statement)
         } else {
             band_inside(statement)
@@ -134,6 +140,76 @@ func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+func banded_rounds(statement: Compiler.Statement): Compiler.Statement? {
+    fallback not is_collecting and statement.class == HighIntermediaryRepresentation.Statements.While
+    var counted = CountedRounds(statement, integer)
+    fallback counted.are_counted and counted.walk
+    counted_rounds = counted
+    is_in_rounds = true
+    var banded = banded_walk(counted.walk)
+    is_in_rounds = false
+    counted_rounds = null
+    fallback banded
+    var running = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    var times = counted.left()
+    declare(running, rounds_name, times)
+    if passed_walks.answers_made {
+        running.statements.append(passed_walks.answers_made)
+    }
+    passed_walks.before.each(running.statements.append)
+    counted.before.each(running.statements.append)
+    running.statements.append(banded)
+    return counted.run_by(running)
+}
+
+func banded_walk(walk: Compiler.Statement): HighIntermediaryRepresentation.Statements.Block? {
+    var loop = passed_walks.written_walk(walk)
+    if loop {
+        return banded_as_passed(loop)
+    }
+    if walk.class == HighIntermediaryRepresentation.Statements.While {
+        return banded_loop(walk)
+    }
+    return null
+}
+
+func banded_as_passed(
+    loop: HighIntermediaryRepresentation.Statements.While,
+): HighIntermediaryRepresentation.Statements.Block? {
+    walk_shown = passed_walks.shown
+    answer_slot = passed_walks.answer_slot
+    var banded = banded_loop(loop)
+    walk_shown = ""
+    answer_slot = null
+    if banded {
+        passed_walks.keep_the_needed()
+    }
+    return banded
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+func may_run_in_rounds(
+    proof: Owned.Writes,
+    parted: PartedLists,
+    body: HighIntermediaryRepresentation.Statements.Block,
+): Boolean {
+    if not counted_rounds {
+        return true
+    }
+    fallback not counted_rounds.are_seen_by(body) and not asks_the_count
+    fallback parted.names.is_empty and proof.own_written.is_empty
+    fallback not places.is_reached_through(walked_place, proof.written_places)
+    var index = 0
+    while index < passed_walks.before.count {
+        var statement = passed_walks.before[index]
+        fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+        fallback places.stands_through_the_rounds(statement.value, proof.written_places)
+        index = index + 1
+    }
+    return true
 }
 
 func band_a_loop(
@@ -155,18 +231,28 @@ func band_a_walk(
     index: Integer,
     statement: Compiler.Statement,
 ): Integer {
-    var loop = passed_walks.written_walk(statement)
+    var maps = MapsByLength(this)
+    var merged = maps.merged_in(statement)
+    var walked = statement
+    if merged {
+        walked = maps.walked_apart(statement, merged)
+    }
+    var loop = passed_walks.written_walk(walked)
     fallback loop
-    walk_shown = passed_walks.shown
-    answer_slot = passed_walks.answer_slot
-    var banded = banded_loop(loop)
-    walk_shown = ""
-    answer_slot = null
+    if merged {
+        least_weight = maps.weight_of_a_kept_item(merged)
+    }
+    var banded = banded_as_passed(loop)
+    least_weight = 0
     fallback banded
-    passed_walks.keep_the_needed()
     var walk = HighIntermediaryRepresentation.Statements.Block(banded.line)
     walk.statements = passed_walks.before.copy()
     walk.statements.append(banded)
+    if merged and passed_walks.answers_made {
+        var in_bands: List<Compiler.Statement> = [passed_walks.answers_made, walk]
+        var chosen = maps.chosen_by_length(statement, merged, in_bands, most_in_order)
+        return maps.placed_at(block, index, chosen)
+    }
     if passed_walks.answers_made {
         block.statements[index] = passed_walks.answers_made
         block.statements.insert(index + 1, walk)
@@ -334,6 +420,7 @@ func banded_loop(
         )
         return null
     }
+    fallback counted_weight >= least_weight
     asks_each_item = asks_at_most_the_item and element_written
     items_of_a_band = 0
     if pays_by_the_item {
@@ -346,6 +433,7 @@ func banded_loop(
         proof.add_the_reached(reached_in_bands)
         return null
     }
+    fallback may_run_in_rounds(proof, parted, body)
     proof.keep_the_deferred()
     measures_an_item = is_a_guess and weight >= weights.lightest_banded and parted.names.is_empty
     var least = weights.least_count_of(counted_weight, weights.work_per_band_start)
@@ -354,6 +442,10 @@ func banded_loop(
     }
     if least < 2 {
         least = 2
+    }
+    most_in_order = least
+    if measures_an_item {
+        most_in_order = 2
     }
     if element_written and not writes_only_the_item {
         walks.checks_the_walk(element.name)
@@ -558,7 +650,7 @@ func list_in_order(
     list_class: Model.ClassModel,
     reason: String,
 ) {
-    fallback not is_collecting
+    fallback not is_collecting and not counted_rounds
     var path = owner.file.path
     if not noted_path.is_empty {
         path = noted_path
@@ -1142,7 +1234,7 @@ func intrinsic(name: String): Model.FunctionModel {
     if known {
         return known
     }
-    var made = Model.FunctionModel(name, owner.key, integer, null, null, null, null, null, false, false, false, false)
+    var made = Model.FunctionModel(name, owner.key, integer, null, null, null, null, false, false, false, false)
     owner.declared_functions.append(made)
     return made
 }
@@ -1476,20 +1568,7 @@ func is_a_table(name: String): Boolean {
 
 func function_named(name: String, answer: Model.Type?): Model.FunctionModel {
     var is_synthetic = true
-    var made = Model.FunctionModel(
-        name,
-        owner.key,
-        answer,
-        null,
-        null,
-        null,
-        null,
-        null,
-        is_synthetic,
-        false,
-        false,
-        false,
-    )
+    var made = Model.FunctionModel(name, owner.key, answer, null, null, null, null, is_synthetic, false, false, false)
     owner.declared_functions.append(made)
     return made
 }
@@ -1615,7 +1694,7 @@ func intrinsic_returning(name: String, answer: Model.Type): HighIntermediaryRepr
     if known {
         return HighIntermediaryRepresentation.Values.Call(known, own, no_values, "", "")
     }
-    var made = Model.FunctionModel(name, owner.key, answer, null, null, null, null, null, false, false, false, false)
+    var made = Model.FunctionModel(name, owner.key, answer, null, null, null, null, false, false, false, false)
     owner.declared_functions.append(made)
     return HighIntermediaryRepresentation.Values.Call(made, own, no_values, "", "")
 }

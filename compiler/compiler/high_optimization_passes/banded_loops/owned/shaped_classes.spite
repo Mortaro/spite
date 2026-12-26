@@ -1,0 +1,32 @@
+# ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+
+var names = List<String>()
+
+func takes_a_new_one(converted: Model.Type): Boolean {
+    if converted.kind == 'union' {
+        var before = names.count
+        converted.members.each(take)
+        return names.count > before
+    }
+    fallback converted.kind != 'shape' and not names.contains(converted.name)
+    names.append(converted.name)
+    return true
+}
+
+func take(member: Model.Type) {
+    fallback member.kind != 'shape' and not names.contains(member.name)
+    names.append(member.name)
+}
+
+# ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func among(fillers: List<Model.Type>): List<Model.Type> {
+    var made = fillers.filter(is_made_here)
+    if made.is_empty {
+        return fillers
+    }
+    return made
+}
+
+func is_made_here(filler: Model.Type): Boolean {
+    return names.contains(filler.name)
+}

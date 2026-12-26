@@ -87,6 +87,11 @@ check_one() {
   system=""
   [ -f "$folder/runs_on.txt" ] && system=$(tr -d '\r\n' < "$folder/runs_on.txt")
   if [ -n "$system" ] && [ "$system" != linux ]; then echo "REFUSED $folder: it runs on $system only (runs_on.txt)"; return; fi
+  # ../README.md#a-test-on-the-whole-network-says-so
+  if [ ! -f "$folder/listens_on_the_network.txt" ] && grep -rqE --include='*.spite' '\.(listen|open)_everywhere\(' "$folder"; then
+    echo "FAIL $folder: it listens on the whole network and no mark says so: use 127.0.0.1 or ::1, or say why in its listens_on_the_network.txt"
+    return
+  fi
   rm -rf -- "${copy:?}"
   mkdir -p "$copy" "$results" && (cd "$folder" && tar cf - --exclude=.spite .) | (cd "$copy" && tar xf -)
   project=$copy
