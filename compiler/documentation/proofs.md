@@ -5562,11 +5562,38 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Lives in**: `validators/abstract_syntax_tree/dropped_construction`.
 - **Checked by**: conformance/dropped_construction.
 
+### A drop only gives things back to C
+
+- **Status**: built (D5619, mortaro/spite#1543).
+- **Rule**: a written `drop()` calls C or a function that does nothing but one such call, reads anything, writes its own numbers,
+  `Boolean`s, enum values and texts, and makes and changes values for the call
+  ([memory.md](../../documentation/memory.md#drop-only-gives-back-what-c-gave)). Anything else is refused. The proof reads the built
+  body of the drop, and of each function of the same class that it calls on `this`, once each. The branch of a
+  `crash` that reports and stops isn't read.
+- **What a called function does decides, never its name**: a function of another class is fine when its whole body makes exactly
+  one foreign call and otherwise only reads and makes values (`Windows.Kernel32.close_handle`). Any other is fine when
+  it doesn't wait, doesn't reach the system, writes no singleton, and changes its receiver and arguments only where the
+  drop made them: a local declared from a new object and never assigned again.
+- **Why a buffer the object holds may not be written**: two objects can hold the same one, so a write would be a counter
+  others read. C may write into it.
+- **The same answer in every build**: it reads the program before any optimisation, in a release build, a development
+  build and the build of a save under hot reload.
+- **A line that only lets go is taken out**, not refused: `held = null`, an empty list or dictionary, `held.clear()`, an `if` of only
+  such lines whose condition calls nothing, and then a `drop()` left empty. Where the fixer may not write (another
+  package's file), and in a function the drop calls, such a line is an error.
+- **Not read**: a drop the compiler wrote itself, and what C does when it calls back.
+- **Lives in**: `proofs/drops_only_give_back`, the texts in
+  `validators/high_intermediary_representation/more_than_giving_back` and `validators/high_intermediary_representation/let_go_in_drop`,
+  the removal in `fixes/after_building/let_go_in_drop`.
+- **Checked by**: conformance/a_drop_that_does_more_than_give_back, conformance/a_drop_that_does_more_in_a_function_it_calls,
+  conformance/a_line_that_only_lets_go_leaves_the_drop; tests/a_drop_gives_back_through_functions,
+  tests/a_drop_tells_its_moment_through_c.
+
 ### A drop keeps nothing of its object
 
 - **Status**: built (D2792).
 - **Rule**: a `drop()` runs right before its object is freed, so it may not keep `this`
-  ([memory.md](../../documentation/memory.md#drop-runs-once-right-before-the-object-is-freed)). The proof follows
+  ([memory.md](../../documentation/memory.md#drop-only-gives-back-what-c-gave)). The proof follows
   `this` through the drop's body: the locals that hold it, a function value bound to it, an object made in the drop
   that holds it (a list literal or a variadic argument among them, since those are lists the drop makes), a call
   that answers it back. It refuses a store of any of these into an attribute or through a `type`, and a call or a

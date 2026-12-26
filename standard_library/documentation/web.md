@@ -337,7 +337,7 @@ Only the client has that one. Like `Http.Client` it can't do encrypted addresses
 | `chat.send_string("hello")` | sends a text. `false` if the connection has ended |
 | `chat.send_buffer(bytes)` | sends bytes |
 | `chat.receive()` | waits for the next `WebSocket.Message`. `null` when the connection has ended |
-| `chat.close()` | says goodbye. Go on with `receive()` until it answers `null`, to get what was on its way |
+| `chat.close()` | says goodbye. Go on with `receive()` until it answers `null`: then you have what was on its way, and the other side surely got the goodbye |
 | `chat.send_ping(bytes)` | asks the other side for a sign of life. **Stops the program** for more than 125 bytes |
 
 | Write | You get |
@@ -346,6 +346,8 @@ Only the client has that one. Like `Http.Client` it can't do encrypted addresses
 | `chat.close_code` | why, or `null` as long as it is open. 1000 is a normal end, 1001 means the other side left, 1006 that the connection broke |
 | `chat.close_reason` | a text the other side gave with it, often empty |
 | `chat.last_pong` | the bytes of the last answer to a ping, or `null` |
+
+A connection that you let go without `close()` is cut, and the other side sees 1006.
 
 On a client that never connected, sending, `close()` and `close_reason` **stop the program**. Pings from the other side are answered for
 you while you wait in `receive()`.

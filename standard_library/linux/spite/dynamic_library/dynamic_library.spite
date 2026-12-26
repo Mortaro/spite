@@ -1,6 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
 var _system_linker = SystemLinker()
 
+var _linked: Long = 0
 var _kernel_handle: Long = 1
 var _no_place: Long = 0
 var _readable_writable_runnable = 7
@@ -70,7 +71,7 @@ func _open_library(path: String): Long {
     var bytes = located._whole_file()
     fallback bytes.class == Buffer
     if _needs_the_c_library(bytes) {
-        return _system_linker.open(located)
+        return _linked_with_the_c_library(located)
     }
     return _loaded(bytes)
 }
@@ -100,14 +101,31 @@ func _exports_of(table: Long): List<DynamicLibrary.Export> {
 
 func _close_library(library_handle: Long) {
     fallback library_handle != 0 and library_handle != _kernel_handle
-    fallback not _system_linker.closes(library_handle)
     var header = library_handle._memory(_table_header)
     var image = header.read_long_little_endian_at(8)
     var image_size = header.read_long_little_endian_at(16)
     var table_size = header.read_long_little_endian_at(24)
     crash image.class == Long and image_size.class == Long and table_size.class == Long
-    _unmapped(image, image_size)
+    if _linked == 0 {
+        _unmapped(image, image_size)
+    } else {
+        _system_linker.close_library(_linked)
+        _linked = 0
+    }
     _unmapped(library_handle, table_size)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
+func _linked_with_the_c_library(path: String): Long {
+    var library = _system_linker.open(path)
+    fallback library != 0
+    var table = _system_linker.table_for(library)
+    if table == 0 {
+        _system_linker.close_library(library)
+        return 0
+    }
+    _linked = library
+    return table
 }
 
 func _located(path: String): String? {

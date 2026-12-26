@@ -162,9 +162,26 @@ func Wayland() {
         ],
         DynamicLibrary.CLong,
     )
+    _c_library.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("count", DynamicLibrary.CSize),
+        ],
+        Nothing,
+    )
     if opened {
         _find_the_interfaces()
     }
+}
+
+func fill(room: Buffer, value: Integer, count: Long) {
+    var call = DynamicLibrary.Call(_c_library.declarations["fill"])
+    call.arguments["room"] = room
+    call.arguments["value"] = value
+    call.arguments["count"] = count
+    call.call()
 }
 
 func connect(name: String): Long {

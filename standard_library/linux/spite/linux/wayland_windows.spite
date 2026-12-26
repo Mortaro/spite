@@ -159,6 +159,7 @@ func is_connected(): Boolean {
 func open(title: String, width: Integer, height: Integer): Long {
     connect()
     fallback is_connected()
+    forget_the_ended()
     var made = Linux.WaylandWindow(width, height)
     var surface_interface = wayland.interface_named("wl_surface")
     var room = wayland.arguments_room(1)
@@ -191,31 +192,42 @@ func open(title: String, width: Integer, height: Integer): Long {
     return surface
 }
 
-func close(surface: Long) {
-    var window = windows[surface]
-    fallback window
-    unlock_pointer(surface)
+func record_of(surface: Long): Linux.WaylandWindow? {
+    return windows[surface]
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md#a-wayland-window-that-goes-marks-its-record
+func forget_the_ended() {
+    var every = windows.values()
+    var index = 0
+    while index < every.count {
+        var window = every[index]
+        if window.has_ended() {
+            _forget(window)
+        }
+        index = index + 1
+    }
+}
+
+func _forget(window: Linux.WaylandWindow) {
     if window.fractional != 0 {
         _owners.remove_at(window.fractional)
-        wayland.request_destroying(window.fractional, _destroy_request)
     }
     _owners.remove_at(window.toplevel)
     _owners.remove_at(window.shell_surface)
-    wayland.request_destroying(window.toplevel, _destroy_request)
-    wayland.request_destroying(window.shell_surface, _destroy_request)
-    wayland.request_destroying(surface, _destroy_request)
-    if window.buffer != 0 {
-        wayland.request_destroying(window.buffer, _destroy_request)
-    }
-    windows.remove_at(surface)
-    if _pointer_surface == surface {
+    windows.remove_at(window.surface)
+    if _pointer_surface == window.surface {
         _pointer_surface = 0
     }
-    if _keyboard_surface == surface {
+    if _keyboard_surface == window.surface {
         _keyboard_surface = 0
         keys.stop_repeating()
     }
-    wayland.flush(display)
+    if _relative_pointer != 0 and not _any_locked() {
+        wayland.request_destroying(_relative_pointer, _destroy_request)
+        _relative_pointer = 0
+        wayland.flush(display)
+    }
 }
 
 func show(surface: Long) {
@@ -951,6 +963,7 @@ func _show_or_hide_the_cursor() {
 
 func _read_within(milliseconds: Integer) {
     fallback display != 0 and not _is_lost
+    forget_the_ended()
     while wayland.prepare_read(display) != 0 {
         _dispatch_pending()
     }

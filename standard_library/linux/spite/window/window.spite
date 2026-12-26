@@ -1,12 +1,17 @@
 var windows = Linux.WaylandWindows()
 var native_display: Long = 0
 var native_surface: Long = 0
+var _wayland = Linux.Wayland()
+var _record: Linux.WaylandWindow? = null
+var _destroy_request = 0
+var _destroying = 1
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/window.md#on-linux
 func Window(title: String, width: Integer, height: Integer) {
     _title = title
     native_surface = windows.open(title, width, height)
     native_display = windows.display
+    _record = windows.record_of(native_surface)
     _is_open = native_surface != 0
 }
 
@@ -69,5 +74,33 @@ func _unlock_the_pointer_natively() {
 }
 
 func _close_natively() {
-    windows.close(native_surface)
+    _give_back_natively()
+    windows.forget_the_ended()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md#a-wayland-window-that-goes-marks-its-record
+func _give_back_natively() {
+    fallback _record
+    if _record.locked_pointer != 0 {
+        _give_back(_record.locked_pointer)
+    }
+    if _record.fractional != 0 {
+        _give_back(_record.fractional)
+    }
+    _give_back(_record.toplevel)
+    _give_back(_record.shell_surface)
+    _give_back(_record.surface)
+    if _record.buffer != 0 {
+        _give_back(_record.buffer)
+    }
+    _wayland.flush(native_display)
+    _wayland.fill(_record.ended, 1, 1)
+}
+
+func _give_back(proxy: Long) {
+    var no_address: Long = 0
+    var version = _wayland.version_of(proxy)
+    var arguments = _wayland.arguments_room(1)
+    var made = _wayland._marshal(proxy, _destroy_request, no_address, version, _destroying, arguments)
+    crash made == 0
 }

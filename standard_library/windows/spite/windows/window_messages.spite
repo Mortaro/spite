@@ -56,7 +56,7 @@ var _low_surrogates = 56320
 var _surrogates_end = 57344
 var _surrogate_bits = 10
 var _supplementary_start = 65536
-var _destroy_message = 2
+var _last_message = 130
 var _size_message = 5
 var _focus_message = 7
 var _unfocus_message = 8
@@ -166,12 +166,11 @@ func queues_for_a_window_being_made() {
     queues[0] = List<Window.Event>()
 }
 
-func close(window: Long) {
+func forget(window: Long) {
     fallback queues.contains(window)
     unlock_pointer(window)
     queues.remove_at(window)
     locked.remove_at(window)
-    user.destroy_window(window)
 }
 
 func show(window: Long) {
@@ -295,6 +294,9 @@ func _clip_to(window: Long) {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
 func handle_message(window: Long, message: Integer, word: Long, long_word: Long): Long {
+    if message == _last_message {
+        forget(window)
+    }
     var queue = queues[window]
     if queue.class != List<Window.Event> {
         queue = queues[0]

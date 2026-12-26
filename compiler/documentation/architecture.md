@@ -1503,6 +1503,15 @@ compare-exchange of the identity at `0x48`, with what that thread left in it, an
 ended (mortaro/spite#913).
 That block stays when the thread ends, since C ends its threads without telling Spite.
 
+#### A Wayland window that goes marks its record
+
+A `drop()` only gives things back to C (D5619), and there is one place where that isn't enough. Windows sends a window a last
+message (`WM_NCDESTROY`), and `WindowMessages.handle_message` clears the window's queue then. Wayland sends none, since
+the program itself asks for the end. So the `drop()` of a window on Linux sends the destroy requests and then sets a mark
+in the room of its record (`WaylandWindow.ended`) by C's `memset`; `WaylandWindows.forget_the_ended` takes marked records
+out before it reads events or makes a window. **That mark is the counter in a `drop()` the rule forbids, only written in
+C.** The other way is a pipe the event loop reads, which is more of the system for the same effect.
+
 What a Linux build cannot do is refused while compiling, never left to the run. Before emitting, `refusals.spite`
 walks the low program and hands each finding to `validators/command_line/linux_build`: a foreign function from a
 Windows library (a file name ending in `.dll`) or from `"kernel"` that is not one of those carried, and a system

@@ -11,7 +11,6 @@ var _releaser: Long = 0
 var _opening: Long = 0
 var _finding: Long = 0
 var _closing: Long = 0
-var _handles = Dictionary<Long, Long>()
 var _linker_path = "/lib64/ld-linux-x86-64.so.2"
 var _c_library_name = "libc.so.6"
 var _hex_digits = "0123456789ABCDEF"
@@ -88,25 +87,7 @@ var _open_now = 2
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 func open(path: String): Long {
     fallback _started_once()
-    var library = _opened(path)
-    fallback library != 0
-    var table = _table_for(library)
-    if table == 0 {
-        _closed(library)
-    }
-    return table
-}
-
-func closes(table: Long): Boolean {
-    var library = _handles[table]
-    fallback library.class == Long
-    _closed(library)
-    var header = table._memory(_table_header)
-    var table_size = header.read_long_little_endian_at(24)
-    crash table_size.class == Long
-    _unmapped(table, table_size)
-    _handles.remove_at(table)
-    return true
+    return _opened(path)
 }
 
 func _started_once(): Boolean {
@@ -489,7 +470,7 @@ func _register_the_makers() {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
-func _table_for(library: Long): Long {
+func table_for(library: Long): Long {
     var link = library._memory(16)
     var bias = link.read_long_little_endian_at(0)
     var name_at = link.read_long_little_endian_at(8)
@@ -571,7 +552,6 @@ func _table_for(library: Long): Long {
     written.write_long_little_endian_at(8, bias + names_address)
     written.write_long_little_endian_at(16, names_size)
     written.write_long_little_endian_at(24, mapped_table_size)
-    _handles[table] = library
     return table
 }
 
@@ -726,7 +706,7 @@ func _found(library: Long, name: String): Long {
     return call.call()
 }
 
-func _closed(library: Long) {
+func close_library(library: Long) {
     var linker = DynamicLibrary()
     var closing = DynamicLibrary.Export("dlclose", _closing)
     linker.declarations["close"] = DynamicLibrary.FunctionDeclaration(
@@ -787,19 +767,4 @@ func _mapped(size: Long, protection: Integer): Long {
     call.arguments["file"] = _no_file
     call.arguments["offset"] = _no_offset
     return call.call()
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
-func _unmapped(address: Long, size: Long) {
-    var system = DynamicLibrary()
-    system._open_the_kernel()
-    system.declarations["unmap"] = DynamicLibrary.FunctionDeclaration(
-        "munmap",
-        [DynamicLibrary.Argument("address", DynamicLibrary.CPointer), DynamicLibrary.Argument("size", DynamicLibrary.CSize)],
-        Nothing,
-    )
-    var call = DynamicLibrary.Call(system.declarations["unmap"])
-    call.arguments["address"] = address
-    call.arguments["size"] = size
-    call.call()
 }

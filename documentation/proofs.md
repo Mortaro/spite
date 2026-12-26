@@ -331,10 +331,10 @@ almost surely meant `list[index] = value`
 If a list gets its items only in the constructor, and the constructor makes them, the compiler knows each one. A loop that calls them through a `type` then
 calls each class directly.
 
-### A drop keeps nothing of its object
+### A drop only gives things back to C
 
-`drop()` runs when an object goes away. If it stores the object somewhere, it is refused
-([memory](memory.md#drop-runs-once-right-before-the-object-is-freed)).
+`drop()` runs when an object goes away. If it does anything but give back what C gave, it is refused
+([memory](memory.md#drop-only-gives-back-what-c-gave)).
 
 ## Threads and locks
 
