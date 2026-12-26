@@ -1,0 +1,254 @@
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+
+var no_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+var no_body = HighIntermediaryRepresentation.Statements.Block(0)
+var function = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
+var makings = Makings()
+var held_texts = HeldTexts()
+var no_program = Model.ProgramModel()
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var outside = Outside(no_high)
+var singletons_used = List<HighIntermediaryRepresentation.Values.MakeObject>()
+
+var _most_bytes: Long = 200000
+var _locals = Dictionary<String, Value>()
+var _bytes_behind = Dictionary<String, Long>()
+var _declared = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
+var _assigned = Dictionary<String, Boolean>()
+var _statements = List<Compiler.Statement>()
+var _names_found = List<String>()
+var _has_looked = false
+
+func KnownValues(high: HighIntermediaryRepresentation.HighProgram) {
+    makings.model = high.model
+    makings.empty_slots = high.empty_slots
+    outside = Outside(high)
+    makings.outside = outside
+    high.built_functions.each(note_a_body)
+}
+
+func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    makings.bodies[key] = built
+}
+
+func enter(entered: HighIntermediaryRepresentation.HighFunction) {
+    function = entered
+    _locals = Dictionary<String, Value>()
+    _bytes_behind = Dictionary<String, Long>()
+    _has_looked = false
+}
+
+func holds_over_a_preloaded_file(condition: Compiler.Value?): Boolean {
+    fallback condition
+    know_the_locals_in(condition)
+    var bytes_before = outside.preloaded_files.bytes_read
+    var held = worked_out(condition)
+    fallback held.kind == 'number' and held.number != 0
+    return bytes_behind(condition, bytes_before) > 0
+}
+
+func bytes_behind(value: Compiler.Value, bytes_before: Long): Long {
+    var behind = outside.preloaded_files.bytes_read - bytes_before + bytes_behind_the_locals_in(value)
+    if behind > _most_bytes {
+        return _most_bytes
+    }
+    return behind
+}
+
+func bytes_behind_the_locals_in(value: Compiler.Value): Long {
+    var names = names_in(value)
+    var behind = names.map(bytes_behind_a_local)
+    var together: Long = behind.sum()
+    return together
+}
+
+func bytes_behind_a_local(name: String): Long {
+    var behind = _bytes_behind[name]
+    fallback behind.class == Long
+    return behind
+}
+
+# ../../../documentation/optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant
+func text_read_from_a_volume(value: Compiler.Value): String? {
+    know_the_locals_in(value)
+    var names = names_in(value)
+    fallback names.all(is_known)
+    var bytes_before = outside.preloaded_files.bytes_read
+    var held = worked_out(value)
+    fallback held.object and outside.preloaded_files.bytes_read > bytes_before
+    singletons_used = makings.singletons_made
+    return held_texts.text_of(held.object)
+}
+
+func is_known(name: String): Boolean {
+    var held = _locals[name]
+    fallback held
+    return held.kind != 'unknown'
+}
+
+func worked_out(value: Compiler.Value): Value {
+    makings.start_afresh()
+    makings.locals = _locals
+    var bytes = bytes_behind_the_locals_in(value)
+    makings.allow_for_bytes(bytes)
+    var held = makings.value_of(value)
+    if makings.has_failed {
+        return Value('unknown')
+    }
+    return held
+}
+
+func names_in(value: Compiler.Value): List<String> {
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    return names_looked_at(evaluated)
+}
+
+func names_looked_at(statement: Compiler.Statement): List<String> {
+    _names_found = List<String>()
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_statement(statement)
+    return _names_found
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and not _names_found.contains(value.name) {
+        _names_found.append(value.name)
+    }
+    return value
+}
+
+func know_the_locals_in(value: Compiler.Value) {
+    var names = names_in(value)
+    names.each(know_a_local)
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func know_a_local(name: String) {
+    fallback not _locals.contains(name)
+    _locals[name] = Value('unknown')
+    if not _has_looked {
+        look_at_every_local()
+    }
+    var declared = _declared[name]
+    fallback declared and not _assigned.contains(name)
+    var given = declared.value
+    fallback given
+    know_the_locals_in(given)
+    var bytes_before = outside.preloaded_files.bytes_read
+    var held = worked_out(given)
+    fallback held.kind != 'unknown'
+    _bytes_behind[name] = bytes_behind(given, bytes_before)
+    _locals[name] = held
+    if held.object and not held_texts.settle(held.object) {
+        held.object.freeze()
+        if not is_only_looked_at(name) {
+            _locals[name] = Value('unknown')
+        }
+    }
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func is_only_looked_at(name: String): Boolean {
+    var index = 0
+    while index < _statements.count {
+        var statement = _statements[index]
+        var looked_at = looked_at_in(statement)
+        var is_its_own = statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name
+        if looked_at.contains(name) and not is_its_own {
+            fallback only_looks(statement)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func looked_at_in(statement: Compiler.Statement): List<String> {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return names_in_a_condition(statement.condition)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        return names_in_a_condition(statement.condition)
+    }
+    return names_looked_at(statement)
+}
+
+func names_in_a_condition(condition: Compiler.Value?): List<String> {
+    if condition {
+        return names_in(condition)
+    }
+    return List<String>()
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func only_looks(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return is_followed(statement.condition)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
+    var declared_type = statement.value.value_type
+    var hands_nothing_on = declared_type.kind == 'scalar' or declared_type.kind == 'enumeration' or declared_type.name == "String"
+    return hands_nothing_on and is_followed(statement.value)
+}
+
+func is_followed(value: Compiler.Value?): Boolean {
+    fallback value
+    var held = worked_out(value)
+    return held.kind != 'unknown' or not makings.has_failed
+}
+
+func look_at_every_local() {
+    _has_looked = true
+    _statements = List<Compiler.Statement>()
+    _declared = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
+    _assigned = Dictionary<String, Boolean>()
+    look_through(function.body)
+}
+
+func look_through(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at)
+}
+
+func look_at(statement: Compiler.Statement) {
+    var is_a_block = statement.class == HighIntermediaryRepresentation.Statements.Block
+    if not is_a_block and statement.class != HighIntermediaryRepresentation.Statements.If {
+        _statements.append(statement)
+    }
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: note_a_declaration(statement)
+        HighIntermediaryRepresentation.Statements.Assign: _assigned[statement.name] = true
+        HighIntermediaryRepresentation.Statements.If: look_through_the_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: look_through(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: look_through(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+func note_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    if _declared.contains(declared.name) {
+        _assigned[declared.name] = true
+        return
+    }
+    _declared[declared.name] = declared
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        _statements.append(current)
+        if not current.only_reports_a_crash {
+            look_through(current.then_branch)
+        }
+        link = current.else_if
+        if not link {
+            look_through(current.else_branch)
+        }
+    }
+}

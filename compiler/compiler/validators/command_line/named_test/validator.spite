@@ -1,0 +1,31 @@
+# ../../../../../documentation/testing.md#run-some-of-the-tests
+func check(wanted: String, named: Testing.NamedTests): Validators.Answer {
+    var answer = Validators.Answer()
+    var places = named.places
+    if places.is_empty {
+        var closest = named.closest()
+        var missing = what_is_missing(wanted, closest)
+        var problem = Diagnostics.Problem("", 0, missing)
+        answer.mistakes.append(problem)
+        return answer
+    }
+    if places.count > 1 {
+        var shown = places.join(", ")
+        var note = Diagnostics.Problem(
+            "",
+            0,
+            "'--test={wanted}' names {places.count} places, and all of them run: {shown}",
+        )
+        note.is_note = true
+        answer.notes.append(note)
+    }
+    return answer
+}
+
+func what_is_missing(wanted: String, closest: List<String>): String {
+    if closest.is_empty {
+        return "'--test={wanted}' names no test, and this program has none: a test is a function whose name starts with 'test_'"
+    }
+    var shown = closest.join(", ")
+    return "'--test={wanted}' names no namespace, class or test of this program: the closest are {shown}"
+}

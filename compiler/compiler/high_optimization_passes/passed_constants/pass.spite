@@ -17,6 +17,8 @@ var roots = Roots()
 var made_classes = Dictionary<String, Boolean>()
 var named_for_their_class = Dictionary<String, List<String>>()
 var side_bodies = List<HighIntermediaryRepresentation.HighFunction>()
+var defaults_written: HighIntermediaryRepresentation.Statements.Block? = null
+var defaults_decided: HighIntermediaryRepresentation.Statements.Block? = null
 
 # ../../../documentation/optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
@@ -68,15 +70,34 @@ func reach_from(
 # ../../../documentation/proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func decided_function(built: HighIntermediaryRepresentation.HighFunction): HighIntermediaryRepresentation.HighFunction {
     known.start_a_function(built)
-    var decided = decided_block(built.body)
+    var leads = built.defaults and not built.runs_only_its_defaults
+    var decided = decided_body_of(built)
     built.take_a_new_body(decided)
+    if leads {
+        built.defaults = defaults_decided
+    }
     return built
 }
 
 func decided_copy(built: HighIntermediaryRepresentation.HighFunction): HighIntermediaryRepresentation.HighFunction {
     known.start_a_function(built)
-    var body = decided_block(built.body)
-    return HighIntermediaryRepresentation.HighFunction(built.function, body)
+    var body = decided_body_of(built)
+    var copy = HighIntermediaryRepresentation.HighFunction(built.function, body)
+    if built.runs_only_its_defaults {
+        copy.defaults = body
+    } else if built.defaults {
+        copy.defaults = defaults_decided
+    }
+    return copy
+}
+
+# ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func decided_body_of(built: HighIntermediaryRepresentation.HighFunction): HighIntermediaryRepresentation.Statements.Block {
+    defaults_written = built.defaults
+    defaults_decided = null
+    var decided = decided_block(built.body)
+    defaults_written = null
+    return decided
 }
 
 func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
@@ -482,7 +503,11 @@ func decided_statement(statement: Compiler.Statement): Compiler.Statement? {
         return decided_while(statement)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        return decided_block(statement)
+        var made = decided_block(statement)
+        if statement === defaults_written {
+            defaults_decided = made
+        }
+        return made
     }
     return statement
 }

@@ -70,8 +70,12 @@ page, with everything they have, are in [the library's page](../standard_library
 A file that doesn't open is not an error yet. Decide with `fallback opened` or `crash opened`. If you call into it anyway, the program stops and names the
 function and the file. So does a call of a function that the library doesn't have.
 
-A name without a folder is looked for beside the program first, so a library that you bring needs no path. On Windows the system's own libraries, such as `user32.dll` and
-`bcrypt.dll`, are always taken from the system's folder, so that a file somebody left beside your program can't take their place.
+A name without a folder is looked for beside the program first, so a library that you bring needs no path. On Windows the system's own libraries, such as `user32.dll`,
+`bcrypt.dll`, `d3d11.dll`, `dxgi.dll` and `opengl32.dll`, are always taken from the system's folder, so that a file somebody left beside your program can't take their
+place. To open your own copy of one of them, name its path.
+
+`d3dcompiler_47.dll` and `vulkan-1.dll` are the exception: programs often bring them, so the one beside your program comes first. If you don't bring one, a file left there
+by somebody else would run in your program.
 
 The library is closed when the object goes. Each function is looked up once, at its first call.
 

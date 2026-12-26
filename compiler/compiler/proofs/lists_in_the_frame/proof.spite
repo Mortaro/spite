@@ -1,12 +1,23 @@
 # ../../../documentation/proofs.md#local-and-variadic-lists-in-the-frame
 
 var kept = Dictionary<String, Integer>()
+var places_what_is_counted: Boolean
+var hands_to_readers: Boolean
+
+func Proof(starting_places_what_is_counted: Boolean, starting_hands_to_readers: Boolean) {
+    places_what_is_counted = starting_places_what_is_counted
+    hands_to_readers = starting_hands_to_readers
+}
 
 func check(high: HighIntermediaryRepresentation.HighProgram) {
+    var readers: Readers? = null
+    if hands_to_readers {
+        readers = Readers(high)
+    }
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        var finding = FoundLists(high.model)
+        var finding = FoundLists(high.model, places_what_is_counted, readers)
         kept = finding.found(built)
         if not kept.is_empty {
             record_in_a_block(built.body)
@@ -50,6 +61,7 @@ func record_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func record_a_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     var count = kept[declare.name]
-    fallback count.class == Integer
+    fallback count.class == Integer and declare.frame_items == 0
     declare.frame_items = count
+    declare.is_a_whole_list = hands_to_readers
 }
