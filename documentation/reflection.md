@@ -666,6 +666,78 @@ func hurt_by(points: Integer) {
 'call.arguments["amount"]' is filled in a branch that may not run, so 'call.call()' can be reached without it: choose the value into a 'var' first, and fill the argument with it before the call, outside the 'if'
 ```
 
+An object held as a `type` is handed to every function it fits, by asking for the class of the argument:
+
+```gdscript title=told_to_a_room/guest.spite
+var name = "Ann"
+var weight = 60
+```
+```gdscript title=told_to_a_room/crate.spite
+var weight = 20
+```
+```gdscript title=told_to_a_room/room.spite
+var console = Console()
+
+func welcome(guest: Guest) {
+    console.print("welcome", guest.name)
+}
+
+func stack(crate: Crate) {
+    console.print("stacked", crate.weight)
+}
+
+func weigh(thing: ToldToARoom.Thing) {
+    console.print("weighed", thing.weight)
+}
+
+func count_to(last: Integer) {
+    console.print("counted to", last)
+}
+```
+```gdscript title=told_to_a_room/told_to_a_room.spite entry
+type Thing {
+    weight: Integer
+}
+
+var room = Room()
+var _held: Thing? = null
+
+func ToldToARoom() {
+    var guest = Guest()
+    tell(guest)
+    var crate = Crate()
+    tell(crate)
+    room.count_to(3)
+}
+
+func tell(thing: Thing) {
+    _held = thing
+    Room.functions.each(hand_over)
+}
+
+func hand_over(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    var argument = function.arguments[0]
+    var held = _held
+    fallback argument and held
+    fallback held.class.satisfies_type(argument.class)
+    var call = Call(function, room)
+    call.arguments[argument.name] = held
+    call.call()
+}
+```
+```output
+welcome Ann
+weighed 60
+stacked 20
+weighed 20
+counted to 3
+```
+
+`satisfies_type` takes the class of an argument, since each copy knows it. In the copy for `count_to` no `Thing` is ever an `Integer`, so the
+`fallback` ends that copy and the call behind it isn't checked. `held.class == argument.class` does the same where the argument takes a class; for one that takes a
+`type`, like `weigh`, the compiler writes `satisfies_type`.
+
 A name known only while running fills nothing, since the compiler can't tell which argument's type to check the value
 against.
 
