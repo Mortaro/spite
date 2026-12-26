@@ -173,6 +173,13 @@ A crash report turns an address into a file, a line and a function with [tables 
 Each library brings its own: where its code starts and ends, its places and its calls. The records are linked from the newest to the oldest, and the
 fault handler looks for the one that holds the address. Such a frame says `at=reload+0x...`.
 
+### The record of fallbacks is there from the start
+
+A crash report ends with [the fallbacks before it](../../documentation/failure.md#what-a-crash-reports), which `Spite.Asserts` holds. A program without a
+`fallback` has none to tell, and its release build leaves the class out. A build that swaps code always has it. Otherwise the save that brings the first `fallback`, or
+takes the last one away, would change every crash in the program and in the library, and a reload that changes the library's own report
+[is refused](#a-reload-is-refused-when).
+
 ### A changed default reaches the objects already made
 
 If you change `var health = 30` to `50`, the objects that still have 30 get 50. After the swap, `_reload_settle` walks through all live objects, which it finds

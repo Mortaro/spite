@@ -14,8 +14,8 @@ func CopyLinks(starting_copy: Path, starting_committed: Dictionary<String, Strin
 func linked_from(names: List<String>): List<String> {
     var index = 0
     while index < names.count {
-        var name = names[index]
-        if name.ends_with(".spite") {
+        var name: Path? = names[index]
+        if name and name.extension == "spite" {
             read_the_links_of(name)
         }
         index = index + 1
@@ -23,14 +23,13 @@ func linked_from(names: List<String>): List<String> {
     return found.keys()
 }
 
-func read_the_links_of(name: String) {
-    var inside: Path? = name
-    fallback inside
-    var file_path = copy.joined(inside)
+func read_the_links_of(name: Path) {
+    var file_path = copy.joined(name)
     var file = File(file_path)
     var text = file.read_as_string()
     fallback text != null
-    var segments = name.split("/")
+    var shown: String = name
+    var segments = shown.split("/")
     crash segments.remove_last() != null
     var folder = segments.join("/")
     var written = text.lines()

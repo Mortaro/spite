@@ -112,8 +112,13 @@ func note_a_crash_site(
     state.context.note_a_crash_site(site)
 }
 
+# ../../../documentation/hot_reload.md#the-record-of-fallbacks-is-there-from-the-start
+func get_has_a_ring(): Boolean {
+    return state.context.resolver.state.symbols.program_asserts or state.context.plan.reports_through_the_rescue
+}
+
 func assert_ring(): Model.ClassModel? {
-    fallback state.context.resolver.state.symbols.program_asserts
+    fallback has_a_ring
     var found = state.context.resolver.state.symbols.find("Spite.Asserts", "")
     fallback found
     var ring = state.context.resolver.monomorphiser.class_model_named("Spite.Asserts")
@@ -235,17 +240,18 @@ func shown_line_of(line: Integer): Integer {
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_a_question_for_absence(condition: Compiler.Expression?) {
-    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression
-    fallback condition.operator == 'not'
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.asked_for_absence(condition)
+    fallback asked
     var statements = Statements(state)
-    fallback statements.is_a_bare_path(condition.operand)
-    crash condition.operand
-    var printer = Printers.Spite.ExpressionPrinter(condition.operand)
+    fallback statements.is_a_bare_path(asked)
+    var printer = Printers.Spite.ExpressionPrinter(asked)
     var written = printer.text()
-    var fact_path = statements.path_of(condition.operand, written)
+    var fact_path = statements.path_of(asked, written)
     var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
     fallback narrowed_type
-    fallback not state.context.can_count_as_false(narrowed_type)
+    var asks_only_for_null = condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback asks_only_for_null or not state.context.can_count_as_false(narrowed_type)
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = null
 }
