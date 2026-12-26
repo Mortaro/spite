@@ -380,13 +380,23 @@ func passes_quietly_to(side: Integer, joined: Integer): Boolean {
     fallback last.class == LowIntermediaryRepresentation.Instructions.Jump and last.block == joined
     var index = 0
     while index < block.instructions.count {
-        operands.read(block.instructions[index])
+        var instruction = block.instructions[index]
+        fallback not may_stop(instruction)
+        operands.read(instruction)
         fallback not operands.defines.any(names_the_object)
         index = index + 1
     }
     visited.append(side)
     joined_at = joined
     return true
+}
+
+func may_stop(instruction: Compiler.Instruction): Boolean {
+    if checks.is_a_check(instruction) {
+        return true
+    }
+    var stops = instruction.class == LowIntermediaryRepresentation.Instructions.Stop
+    return stops or instruction.class == LowIntermediaryRepresentation.Instructions.Exit
 }
 
 func names_the_object(register: Integer): Boolean {
