@@ -2099,8 +2099,8 @@ out its answer when it is [a pure function](#whether-a-function-is-pure) and not
 `crash`, no whole number that may not fit, no conversion that may halt, and no object of a class with a `drop()`. A
 taken `fallback`'s record (`Spite.Asserts.failed` with no stream) is no output, so it is passed over, as in
 [a making that runs to its end](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing). The symbol table
-keeps the declarations it proved (`quiet_conversions`), and the rules for unread names treat every other conversion as
-one that does something, so its line stays as written.
+keeps the declarations it proved (`quiet_conversions`), and with each of the others what it does (`loud_conversions`): the
+rules for unread names keep such a line and refuse it with these words.
 
 ### A function that always calls itself is an error
 

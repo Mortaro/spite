@@ -310,9 +310,10 @@ func is_alive(): Boolean {
 - A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's stored attribute under any name (`lefts.count`; a getter that works its answer out, `name.upper_case`, is not one). An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language knows by name (`drop`, `copy`, `deep_copy`, `get_is_empty`, `equals`, `sum` and the other operators) are allowed; no fix renames one of these either.
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`), and so is one whose value was worked out
-  while compiling when a fix took out all that read it. One whose written type converts its value stays as written with no
-  error when the conversion does more than work out its answer (`var north: Gate? = "north"` runs `Gate(from: String)`, which
-  prints, assigns, may `crash` or holds a number that may not fit); a conversion that only works out its answer goes with the name. Assigning is not reading, and no
+  while compiling when a fix took out all that read it. One whose written type converts its value is an error like
+  any other, and it says what the conversion does when that is more than working out its answer (`var north: Gate? = "north"`:
+  `'north' is never read, but making it runs 'Gate(from: String)', and it calls the system: remove it, or do that in a
+  function and call it`); a conversion that only works out its answer goes with the name. Assigning is not reading, and no
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
   'amount' is never read: remove it, or name it '_amount' if the signature needs it`); a `_name` that is read is
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
@@ -1011,7 +1012,7 @@ its read is the error everywhere.
   `spite.function` (the faulting function, bare when the fault is outside Spite code, `-` in code the compiler wrote for itself; `A or B (they share this code)` where folded functions share it) and `spite.caller` lines (or one `spite.map` line when the `.functions` file beside the program is another build's: copy both files together),
   innermost first (the first is the Spite function that called the faulting code; resumable functions included), and ends; also at exit, after `Console`'s turn (the report makes it again). `-	-	-` in the place means the fault is outside
   Spite: `at=` names the library and offset, `foreign=` the C function the faulting thread is in (each thread its own; in a callback, the call that called back), and `from=` the
-  Spite line that called it (start there). A C++ exception thrown out of a foreign call into a callback and caught further out is
+  Spite line that called it (start there); its `spite.caller` lines begin with that function. A C++ exception thrown out of a foreign call into a callback and caught further out is
   reported as `code=0xe06d7363` with that `foreign=` call: Spite has no exceptions, so catch it on the library's side. `stack-overflow` with `repeated=` on a frame is a recursion that never
   stops (a frame holds only as many slots as values are live at once, however many values its function made; a development build's frames are bigger, so it reserves 1 GiB of stack instead of 64 MiB). The line in `path:line` is where the function starts, not the faulting line
   ([failure.md](https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports)).
