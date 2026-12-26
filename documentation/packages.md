@@ -416,8 +416,8 @@ func Game() {
 - **Nothing leads out of the repository**: not the folder, nor a `load` or `preload` in its files, nor a symbolic link. A pin follows no links; each is
   written as a small text file with the place it leads to.
 - **The first compile fetches it** into `.spite/git/`, using the `git` on your machine. Later ones need no network, and run no git at all.
-- **A repository that was cloned shallow is completed when it lacks the commit.** The copy git keeps is then fetched with its whole history, so a
-  commit the repository has since got is found. A commit that is really missing is still refused with the same words.
+- **A shallow clone may lack the commit you pin.** The compile is then refused and names the commit. Complete the clone with
+  `git fetch --unshallow`, and the next compile finds it. Your clone itself is never changed by a compile.
 - **Nothing that came with a program runs while it compiles.** git keeps its copy of each repository in a folder of your own user
   (`%LOCALAPPDATA%\spite\git` on Windows, `~/.cache/spite/git` elsewhere), never inside a program, and a repository on your disk is fetched
   from as from the internet: git reads its history, and none of its settings, hooks or filters run.
