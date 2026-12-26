@@ -1,7 +1,7 @@
 singleton
 
-var build = Build()
-var disk = Disk()
+uses build = Build()
+uses disk = Disk()
 
 var available_bytes: Long = 0
 var own_identifier: Long = 0
@@ -62,7 +62,7 @@ func _ask_windows() {
     var asking = Process("powershell", ["-NoProfile", "-Command", _question])
     crash asking.run() == 0
     var text = asking.read_output_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.lines()
     lines.each(_read_a_line_of_windows)
 }
@@ -92,7 +92,9 @@ func _read_a_line_of_windows(line: String) {
 }
 
 func _read_what_linux_tells() {
-    var own = disk.text_of("/proc/self/stat").split(" ")
+    var stat_file: Path? = "/proc/self/stat"
+    crash stat_file
+    var own = disk.text_of(stat_file).split(" ")
     own_identifier = _number(own[0])
     available_bytes = _kilobytes_in("/proc/meminfo", "MemAvailable:")
     var folder = Directory("/proc")
@@ -105,7 +107,8 @@ func _read_what_linux_tells() {
 func _read_a_process_of_linux(folder: Directory) {
     var identifier: Long? = folder.folder_name
     fallback identifier.class == Long
-    var command = disk.text_of("{folder}/cmdline")
+    var cmdline_file = folder.joined("cmdline")
+    var command = disk.text_of(cmdline_file)
     fallback not command.is_empty
     var zero = Rune(0)
     var words = command.split(zero)
@@ -150,8 +153,8 @@ func _number_after(path: String, name: String): Long {
 }
 
 func _number(text: String?): Long {
-    fallback text.class == String
+    fallback text != null
     var number: Long? = text.trimmed
-    fallback number.class == Long
+    fallback number != null
     return number
 }

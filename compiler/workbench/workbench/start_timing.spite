@@ -1,9 +1,9 @@
-var console = Console()
-var environment = Environment()
-var disk = Disk()
-var checkout = Checkout()
-var telling = Telling()
-var leftovers = Leftovers()
+uses console = Console()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses leftovers = Leftovers()
 
 var _first_port = 47600
 var _last_port = 47700
@@ -77,11 +77,13 @@ func free_port(): Integer {
     return 0
 }
 
-func edited_path(folder: String): String {
-    return "{folder}/{environment.edit}"
+func edited_path(folder: Path): Path {
+    var edited: Path? = environment.edit
+    crash edited
+    return folder.joined(edited)
 }
 
-func text_to_edit(folder: String): String {
+func text_to_edit(folder: Path): String {
     fallback not environment.edit.is_empty
     var edited = edited_path(folder)
     var original = disk.text_of(edited)
@@ -92,12 +94,14 @@ func text_to_edit(folder: String): String {
 }
 
 # ../../documentation/workbench.md#a-change-between-two-starts
-func change_before(number: Integer, folder: String): String {
+func change_before(number: Integer, folder: Path): String {
     if not environment.touch.is_empty {
-        var path = "{folder}/{environment.touch}"
-        var file = disk.file_at(path)
+        var touched: Path? = environment.touch
+        crash touched
+        var path = folder.joined(touched)
+        var file = File(path)
         var bytes = file.read_as_buffer()
-        crash bytes.class == Buffer
+        crash bytes != null
         crash file.write_buffer(bytes)
         return " after touching {environment.touch}"
     }
@@ -111,12 +115,12 @@ func change_before(number: Integer, folder: String): String {
     }
     var text = disk.text_of(path)
     var place = text.index_of(before)
-    crash place.class == Integer
+    crash place != null
     var start = text.slice(0, place)
     var rest_at = place + before.length
     var end = text.length
     var rest = text.slice(rest_at, end)
-    crash start.class == String and rest.class == String
+    crash start != null and rest != null
     disk.write(path, "{start}{after}{rest}")
     return " after editing {environment.edit}"
 }
@@ -137,9 +141,8 @@ func tell(timed: StartRun, number: Integer, after: String) {
         console.print("  the run ended {closing} after its program was closed")
     }
     timed.answers.each(tell_an_answer)
-    if not timed.stopped.is_empty {
-        console.print("  {timed.stopped}; the compiler wrote {timed.errors_path}")
-    }
+    fallback not timed.stopped.is_empty
+    console.print("  {timed.stopped}; the compiler wrote {timed.errors_path}")
 }
 
 func tell_an_answer(answer: String) {
@@ -147,7 +150,7 @@ func tell_an_answer(answer: String) {
 }
 
 func shown(length: Duration?): String {
-    if not length {
+    if length == null {
         return "-"
     }
     return telling.seconds(length)

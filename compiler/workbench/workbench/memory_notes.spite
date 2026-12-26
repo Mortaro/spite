@@ -1,8 +1,8 @@
-var program = Program()
-var environment = Environment()
-var disk = Disk()
-var processes = RunningProcesses()
-var leftovers = Leftovers()
+uses program = Program()
+uses environment = Environment()
+uses disk = Disk()
+uses processes = RunningProcesses()
+uses leftovers = Leftovers()
 
 var _notes = ""
 var _megabyte: Long = 1048576
@@ -11,8 +11,10 @@ var _megabyte: Long = 1048576
 func start(watched: String, notes: String) {
     _notes = notes
     var own = program.executable_path()
-    crash own.class == String
-    disk.write("{_notes}.watching", "")
+    crash own != null
+    var watching_file: Path? = "{_notes}.watching"
+    crash watching_file
+    disk.write(watching_file, "")
     var watching = Process(
         own,
         ["--task=note_the_memory", "--watched={watched}", "--until={_notes}", "--starter={leftovers.starter}"],
@@ -22,8 +24,12 @@ func start(watched: String, notes: String) {
 }
 
 func stop(): String {
-    var peak = disk.text_of("{_notes}.memory")
-    disk.remove_file("{_notes}.watching")
+    var memory_file: Path? = "{_notes}.memory"
+    crash memory_file
+    var peak = disk.text_of(memory_file)
+    var watching_file: Path? = "{_notes}.watching"
+    crash watching_file
+    disk.remove_file(watching_file)
     if peak.is_empty {
         return "?"
     }
@@ -31,7 +37,9 @@ func stop(): String {
 }
 
 func run(): Boolean {
-    var mark = disk.file_at("{environment.until}.watching")
+    var watching_file: Path? = "{environment.until}.watching"
+    crash watching_file
+    var mark = File(watching_file)
     var a_second = Duration(1, 'seconds')
     var most: Long = 0
     while mark.exists() {
@@ -39,7 +47,9 @@ func run(): Boolean {
         if peak > most {
             most = peak
             var megabytes: String = most / _megabyte
-            disk.write("{environment.until}.memory", megabytes)
+            var memory_file: Path? = "{environment.until}.memory"
+            crash memory_file
+            disk.write(memory_file, megabytes)
         }
         program.sleep(a_second)
     }

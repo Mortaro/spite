@@ -1,12 +1,12 @@
-var console = Console()
-var program = Program()
-var environment = Environment()
-var disk = Disk()
-var checkout = Checkout()
-var telling = Telling()
-var leftovers = Leftovers()
+uses console = Console()
+uses program = Program()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses leftovers = Leftovers()
 
-var _work = ""
+var _work: Path = "."
 var _settle = 30
 var _rounds = 2
 var _most_told = 10
@@ -26,8 +26,10 @@ func run(): Boolean {
     if not environment.new_compiler.is_empty {
         new = checkout.absolute(environment.new_compiler)
     }
-    _work = "{temporary_folder()}/spite_start_comparison"
-    disk.clear_folder("{_work}/results")
+    var temporary = temporary_folder()
+    _work = temporary.joined("spite_start_comparison")
+    var results_folder = _work.joined("results")
+    disk.clear_folder(results_folder)
     leftovers.end_with_this_one()
     var rounds = _rounds
     if environment.rounds > 0 {
@@ -60,12 +62,12 @@ func run(): Boolean {
 }
 
 # ../../documentation/workbench.md#folders-it-makes
-func temporary_folder(): String {
+func temporary_folder(): Path {
     var names = ["TMPDIR", "TEMP", "TMP"]
     var index = 0
     while index < names.count {
         var named = program.environment(names[index])
-        if named.class == String and not named.is_empty {
+        if named != null and not named.is_empty {
             return checkout.absolute(named)
         }
         index = index + 1
@@ -87,19 +89,26 @@ func shorter(first: Duration, second: Duration): Duration {
     return first
 }
 
-func first_output_of(compiler: String, name: String, round: Integer): Duration {
-    var copy = "{_work}/copy"
+func first_output_of(compiler: Path, name: String, round: Integer): Duration {
+    var copy = _work.joined("copy")
     var source = checkout.absolute(environment.source)
     disk.copy_fresh(source, copy)
     var settle = _settle
     if environment.settle > 0 {
         settle = environment.settle
     }
-    var timed = StartRun(compiler, "{copy}/{environment.folder}")
+    var program_folder = copy
+    var below: Path? = environment.folder
+    if below {
+        program_folder = copy.joined(below)
+    }
+    var timed = StartRun(compiler, program_folder)
     timed.run(1, 0, [], settle)
     leftovers.end_what_was_started()
-    disk.copy_file(timed.output_path, "{_work}/results/{name}_{round}.txt")
-    if not timed.first_output or timed.is_silent {
+    var made_file: Path? = "{_work}/results/{name}_{round}.txt"
+    crash made_file
+    disk.copy_file(timed.output_path, made_file)
+    if timed.first_output == null or timed.is_silent {
         console.print("round {round} {name}: it printed nothing. {timed.stopped}")
         if name == "new" {
             _is_good = false
@@ -113,8 +122,12 @@ func first_output_of(compiler: String, name: String, round: Integer): Duration {
 
 # ../../documentation/workbench.md#hold-a-start-to-an-older-compiler
 func compare_the_lines(round: Integer) {
-    var old_lines = whole_lines("{_work}/results/old_{round}.txt")
-    var new_lines = whole_lines("{_work}/results/new_{round}.txt")
+    var old_file: Path? = "{_work}/results/old_{round}.txt"
+    crash old_file
+    var new_file: Path? = "{_work}/results/new_{round}.txt"
+    crash new_file
+    var old_lines = whole_lines(old_file)
+    var new_lines = whole_lines(new_file)
     var told = 0
     var index = 0
     while index < old_lines.count and index < new_lines.count {
@@ -132,7 +145,7 @@ func compare_the_lines(round: Integer) {
     _is_good = false
 }
 
-func whole_lines(path: String): List<String> {
+func whole_lines(path: Path): List<String> {
     var lines = disk.text_of(path).lines()
     var last = lines.count - 1
     lines.truncate(last)

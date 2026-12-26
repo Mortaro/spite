@@ -1,11 +1,11 @@
-var console = Console()
-var clock = Clock()
-var program = Program()
-var environment = Environment()
-var disk = Disk()
-var checkout = Checkout()
-var telling = Telling()
-var leftovers = Leftovers()
+uses console = Console()
+uses clock = Clock()
+uses program = Program()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses leftovers = Leftovers()
 
 var identical = 0
 var different = 0
@@ -13,10 +13,11 @@ var neither = 0
 var left_out = 0
 var first_that_differs = ""
 
-var _work = "{checkout.root}/compiler/.spite/build_comparison"
-var _specification = "{checkout.root}/specification/tests"
+var _work = checkout.root.joined("compiler/.spite/build_comparison")
+var _specification = checkout.root.joined("specification/tests")
 var _development_flags = ["--development", "--hot-reload", "--repl"]
 var _endings = ["", ".exe", ".functions"]
+var _shared_compiler = _work.joined("compiler/spite.exe")
 var _tries_for_a_start = 600
 
 # ../../documentation/workbench.md#compare-what-two-compilers-build
@@ -25,8 +26,11 @@ func run(): Boolean {
     var new = given(environment.new_compiler, "--new-compiler")
     disk.clear_folder(_work)
     leftovers.end_with_this_one()
-    disk.copy_fresh(checkout.library, "{_work}/repositories/standard_library")
-    disk.copy_fresh("{checkout.root}/documentation", "{_work}/repositories/documentation")
+    var standard_library_folder = _work.joined("repositories/standard_library")
+    disk.copy_fresh(checkout.library, standard_library_folder)
+    var documentation_folder = checkout.root.joined("documentation")
+    var another_documentation_folder = _work.joined("repositories/documentation")
+    disk.copy_fresh(documentation_folder, another_documentation_folder)
     var tests = names()
     if not environment.leave_out_the_compiler {
         console.print("building the compiler with both")
@@ -52,12 +56,12 @@ func run(): Boolean {
     return false
 }
 
-func given(compiler: String, name: String): String {
+func given(compiler: String, name: String): Path {
     if compiler.is_empty {
         telling.fail("name both compilers: {name}=<path> is missing")
     }
     var path = checkout.absolute(compiler)
-    var file = disk.file_at(path)
+    var file = File(path)
     if not file.exists() {
         telling.fail("{name} names {path}, and there is no such file")
     }
@@ -65,9 +69,9 @@ func given(compiler: String, name: String): String {
 }
 
 func names(): List<String> {
-    var folder = disk.folder_at(_specification)
+    var folder = Directory(_specification)
     var entries = folder.entries()
-    crash entries.class != Null
+    crash entries != null
     var folders = entries.filter_directories()
     var every = folders.map_folder_names()
     if environment.tests.is_empty {
@@ -89,20 +93,27 @@ func is_asked(name: String): Boolean {
 }
 
 # ../../documentation/workbench.md#one-place-for-both-compilers
-func build_with(compiler: String, side: String) {
+func build_with(compiler: Path, side: String) {
     var started = clock.elapsed()
-    disk.clear_folder("{_work}/compiler")
-    disk.make_folder("{_work}/built/{side}")
-    disk.clear_folder("{_work}/shares")
-    disk.copy_file(compiler, shared_compiler)
+    var compiler_folder = _work.joined("compiler")
+    disk.clear_folder(compiler_folder)
+    var built_folder: Path? = "{_work}/built/{side}"
+    crash built_folder
+    disk.make_folder(built_folder)
+    var shares_folder = _work.joined("shares")
+    disk.clear_folder(shares_folder)
+    disk.copy_file(compiler, _shared_compiler)
     var map = checkout.map_of(compiler)
-    disk.copy_file(map, "{_work}/compiler/spite.functions")
+    var spite_file = _work.joined("compiler/spite.functions")
+    disk.copy_file(map, spite_file)
     if not environment.leave_out_the_compiler {
-        var copy = "{_work}/repositories/compiler"
-        disk.copy_fresh("{checkout.root}/compiler", copy)
+        var copy = _work.joined("repositories/compiler")
+        var another_compiler_folder = checkout.root.joined("compiler")
+        disk.copy_fresh(another_compiler_folder, copy)
         var watching = MemoryNotes()
-        watching.start(shared_compiler, "{_work}/{side}_compiler")
-        build_one("compiler", "{copy}/compiler", "", side)
+        watching.start(_shared_compiler, "{_work}/{side}_compiler")
+        var source = copy.joined("compiler")
+        build_one("compiler", source, "", side)
         var peak = watching.stop()
         console.print("  the compiler took at most {peak} MB")
         disk.remove_folder(copy)
@@ -123,14 +134,10 @@ func build_with(compiler: String, side: String) {
     console.print("  built with the {side} one in {seconds}")
 }
 
-func get_shared_compiler(): String {
-    return "{_work}/compiler/spite.exe"
-}
-
 # ../../documentation/workbench.md#several-builds-at-once
 func start_a_share(share: Integer, side: String) {
     var own = program.executable_path()
-    crash own.class == String
+    crash own != null
     var building = Process(
         own,
         [
@@ -148,26 +155,36 @@ func start_a_share(share: Integer, side: String) {
 # ../../documentation/workbench.md#several-builds-at-once
 func wait_for_a_share(share: Integer) {
     var moment = Duration(100, 'milliseconds')
-    var started = disk.file_at("{_work}/shares/{share}.started")
+    var started_file: Path? = "{_work}/shares/{share}.started"
+    crash started_file
+    var started = File(started_file)
     var tries = 0
     while tries < _tries_for_a_start and not started.exists() {
         program.sleep(moment)
         tries = tries + 1
     }
-    var turn = disk.file_at("{_work}/shares/{share}.lock")
+    var lock_file: Path? = "{_work}/shares/{share}.lock"
+    crash lock_file
+    var turn = File(lock_file)
     var ended = turn.lock()
     crash ended
     ended.unlock()
-    var done = disk.file_at("{_work}/shares/{share}.done")
+    var done_file: Path? = "{_work}/shares/{share}.done"
+    crash done_file
+    var done = File(done_file)
     fallback not done.exists()
     telling.fail("the process that built share {share} of the programs ended before it was done")
 }
 
 func build_a_share(): Boolean {
-    var turn = disk.file_at("{_work}/shares/{environment.share}.lock")
+    var lock_file: Path? = "{_work}/shares/{environment.share}.lock"
+    crash lock_file
+    var turn = File(lock_file)
     var locked = turn.lock()
     crash locked
-    disk.write("{_work}/shares/{environment.share}.started", "")
+    var started_file: Path? = "{_work}/shares/{environment.share}.started"
+    crash started_file
+    disk.write(started_file, "")
     var tests = names()
     var index = environment.share
     while index < tests.count {
@@ -175,7 +192,9 @@ func build_a_share(): Boolean {
         build_a_test(name)
         index = index + environment.jobs
     }
-    disk.write("{_work}/shares/{environment.share}.done", "")
+    var done_file: Path? = "{_work}/shares/{environment.share}.done"
+    crash done_file
+    disk.write(done_file, "")
     locked.unlock()
     return true
 }
@@ -183,22 +202,30 @@ func build_a_share(): Boolean {
 func build_a_test(name: String) {
     var flags = flags_of(name)
     fallback not flags.contains("--validate-unreached")
-    var copy = "{_work}/repositories/specification/tests/{name}"
-    disk.copy_fresh("{_specification}/{name}", copy)
+    var copy: Path? = "{_work}/repositories/specification/tests/{name}"
+    crash copy
+    var test_name: Path? = name
+    crash test_name
+    var test_folder = _specification.joined(test_name)
+    disk.copy_fresh(test_folder, copy)
     var project = copy
-    var deeper = disk.file_at("{copy}/{name}/{name}.spite")
+    var spite_file: Path? = "{copy}/{name}/{name}.spite"
+    crash spite_file
+    var deeper = File(spite_file)
     if deeper.exists() {
-        project = "{copy}/{name}"
+        project = copy.joined(test_name)
     }
     build_one(name, project, flags, environment.side)
     disk.remove_folder(copy)
 }
 
 func flags_of(name: String): String {
-    return disk.text_of("{_specification}/{name}/flags.txt").trimmed
+    var flags_file: Path? = "{_specification}/{name}/flags.txt"
+    crash flags_file
+    return disk.text_of(flags_file).trimmed
 }
 
-func build_one(name: String, project: String, flags: String, side: String) {
+func build_one(name: String, project: Path, flags: String, side: String) {
     var words = flags.split(" ")
     words.remove_where_is_empty()
     if not _development_flags.any(flags.contains) {
@@ -208,21 +235,25 @@ func build_one(name: String, project: String, flags: String, side: String) {
         words.append("--standard-library-path={_work}/repositories/standard_library")
     }
     words.append("--build")
-    var building = Process(shared_compiler, words)
+    var building = Process(_shared_compiler, words)
     building.working_directory = project
     building.with_errors = true
     var code = building.run()
-    var kept = "{_work}/built/{side}/{name}"
+    var kept: Path? = "{_work}/built/{side}/{name}"
+    crash kept
     disk.make_folder(kept)
     var said = building.read_output_as_string()
-    if said.class == String {
-        disk.write("{kept}/log.txt", said)
+    if said != null {
+        var log_file = kept.joined("log.txt")
+        disk.write(log_file, said)
     }
-    disk.write("{kept}/exit_code.txt", "{code}")
-    var built = disk.folder_at("{project}/.spite/build")
-    if built.exists() {
-        disk.move_folder("{project}/.spite/build", "{kept}/build")
-    }
+    var exit_code_file = kept.joined("exit_code.txt")
+    disk.write(exit_code_file, "{code}")
+    var build_folder = project.joined(".spite/build")
+    var built = Directory(build_folder)
+    fallback built.exists()
+    var another_build_folder = kept.joined("build")
+    disk.move_folder(build_folder, another_build_folder)
 }
 
 func judge(name: String) {
@@ -230,8 +261,12 @@ func judge(name: String) {
         left_out = left_out + 1
         return
     }
-    var old_code = disk.text_of("{_work}/built/old/{name}/exit_code.txt")
-    var new_code = disk.text_of("{_work}/built/new/{name}/exit_code.txt")
+    var exit_code_file: Path? = "{_work}/built/old/{name}/exit_code.txt"
+    crash exit_code_file
+    var old_code = disk.text_of(exit_code_file)
+    var another_exit_code_file: Path? = "{_work}/built/new/{name}/exit_code.txt"
+    crash another_exit_code_file
+    var new_code = disk.text_of(another_exit_code_file)
     if old_code != "0" and new_code != "0" and name != "compiler" {
         neither = neither + 1
         return
@@ -256,21 +291,21 @@ func difference_of(name: String): String {
     var index = 0
     while index < _endings.count {
         var file_name = "{name}{_endings[index]}"
-        var old_path = "{_work}/built/old/{name}/build/{file_name}"
-        var new_path = "{_work}/built/new/{name}/build/{file_name}"
-        var old_file = disk.file_at(old_path)
-        var new_file = disk.file_at(new_path)
+        var old_path: Path? = "{_work}/built/old/{name}/build/{file_name}"
+        crash old_path
+        var new_path: Path? = "{_work}/built/new/{name}/build/{file_name}"
+        crash new_path
+        var old_file = File(old_path)
+        var new_file = File(new_path)
         if old_file.exists() or new_file.exists() {
             compared = compared + 1
             var place = disk.first_difference(old_path, new_path)
-            if place.class == Long {
+            if place != null {
                 return "{file_name}, first at byte {place}"
             }
         }
         index = index + 1
     }
-    if compared == 0 {
-        return "it was built, and neither compiler wrote {name} into .spite/build"
-    }
-    return ""
+    fallback compared == 0
+    return "it was built, and neither compiler wrote {name} into .spite/build"
 }

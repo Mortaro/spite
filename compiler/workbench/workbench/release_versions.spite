@@ -5,14 +5,14 @@ var _first = "0.0.1"
 # ../../documentation/workbench.md#the-version-of-a-release
 func problem_of(version: String, tags: List<String>): String {
     var asked = read(version)
-    if not asked {
+    if asked == null {
         return "'{version}' is no version: write three numbers, like {_first}"
     }
     if tags.contains("v{version}") {
         return "the tag v{version} is there already"
     }
     var last = last_of(tags)
-    if not last {
+    if last == null {
         fallback version != _first
         return "there is no release yet, so the first is {_first} and not {version}"
     }
@@ -26,7 +26,7 @@ func last_of(tags: List<String>): ReleaseVersion? {
     var index = 0
     while index < tags.count {
         var version = version_of_a_tag(tags[index])
-        if version and (not last or version.is_after(last)) {
+        if version and (last == null or version.is_after(last)) {
             last = version
         }
         index = index + 1
@@ -37,7 +37,7 @@ func last_of(tags: List<String>): ReleaseVersion? {
 func version_of_a_tag(tag: String): ReleaseVersion? {
     fallback tag.starts_with("v")
     var text = tag.slice(1, tag.length)
-    fallback text.class == String
+    fallback text != null
     return read(text)
 }
 
@@ -47,7 +47,7 @@ func read(text: String): ReleaseVersion? {
     var major: Integer? = parts[0]
     var minor: Integer? = parts[1]
     var patch: Integer? = parts[2]
-    fallback major.class == Integer and minor.class == Integer and patch.class == Integer
+    fallback major != null and minor != null and patch != null
     var version = ReleaseVersion(major, minor, patch)
     fallback version.text == text and major >= 0 and minor >= 0 and patch >= 0
     return version
