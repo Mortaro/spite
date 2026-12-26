@@ -431,6 +431,13 @@ making that leaves out nothing more than its constructor already does, and a bui
 `--repl`), where the making's code would rest on what its constructor's body reads; what each constructor leaves out
 still goes there ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out)).
 
+**A constructor that waits keeps all its defaults.** In a frame loop a call that waits runs in steps, and a trimmed copy has
+none: with it, nothing else would go on while the constructor sleeps or reads a file. `waits_inside` in
+`high_optimization_passes/replaced_defaults/pass.spite` asks for exactly the constructors that run in steps, or that wait
+themselves. A wait in any other place stops nothing: work that was started is finished right after the frame loop, and a
+function that holds a singleton's lock runs nothing beside its wait. The copy is lowered with the same knowledge of locks and
+waits as the constructor it stands for, so it takes the lock of a singleton it writes from outside.
+
 **What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults (of the
 constructor, when it has one), shared by every making that leaves out the same attributes.
 
