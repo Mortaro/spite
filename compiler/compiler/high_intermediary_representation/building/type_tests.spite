@@ -62,7 +62,9 @@ func satisfaction(
 func never_fits_in_this_copy(tested_type: Model.Type, wanted: Model.Type): Boolean {
     fallback context.current_function.is_a_walk_copy
     var present = tested_type.present()
-    fallback present.kind == 'shape' and not wanted.is_nullable and context.has_a_class(wanted)
+    fallback present.kind == 'shape' and not wanted.is_nullable
+    var is_judged = wanted.kind == 'enumeration' or context.has_a_class(wanted)
+    fallback is_judged
     var fitting = Fitting(context, values)
     return not fitting.satisfies(wanted, present)
 }
