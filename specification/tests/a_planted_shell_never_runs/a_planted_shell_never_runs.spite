@@ -38,9 +38,10 @@ func start_everything() {
     var missing = Process("a_program_nobody_has", [])
     missing.keeps_errors_apart = true
     var missing_code = missing.run()
-    var told = missing.read_errors_as_string()
+    var told = missing.read_errors_as_buffer()
     crash told
-    var is_a_spite_program = told.starts_with("error:")
+    var beginning = told.read_string_at(0, 6)
+    var is_a_spite_program = beginning == "error:"
     console.print("a missing program is told by the shell:", missing_code != 0 and not is_a_spite_program)
     var attached = Process("echo", ["attached"])
     var attached_code = attached.run_attached()
