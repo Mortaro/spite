@@ -124,13 +124,13 @@ answer is an error that says what to write. There are no warnings, and style is 
 
 Anything that can go wrong silently is a bug in Spite. There are no exceptions, and a failure has three outcomes
 and no others: a compile error when the compiler can know, `fallback` when a missing answer is fine, and `crash`
-when it is a developer mistake. A value that may be absent is a `T?`, and using it without checking is a compile
+when it is the moron's mistake. A value that may be absent is a `T?`, and using it without checking is a compile
 error; the compiler tracks the proof, so a value it has proven is never checked again ([proofs.md](proofs.md)).
 A `fallback` answers what the answer type builds with no arguments (`0`, `""`, an empty list); a caller who must
 tell a missing answer from a real `0` gets a `T?`, where it answers `null`. A crash carries no
 prose message: it names the file and line, and shows the values there.
 
-```
+```text
 spite: the program stopped at crash_report/crash_report.spite:17 in CrashReport.check, site 8f08ef15 (value=-9, limit=0, scale=2)
 ```
 
@@ -175,7 +175,7 @@ Nobody wrote `filter_alive` or `sum_health`. `List` has templates (`filter_`, `m
 fuses the chain into one loop with no list in between. A hand-written `while` that only does what a template does
 is rewritten to the template, with a line saying so:
 
-```
+```text
 fixed: this 'while' walked every element of 'monsters' only to add up 'health'; wrote 'var total = monsters.sum_health()'
 ```
 
@@ -200,7 +200,7 @@ func check_system(system: Class) {
 `System.nested_classes.each(check_system)`, called once, walks them all. Add a `system/weather.spite` with no `update`
 and the program no longer builds:
 
-```
+```text
 game.spite:10: error: 'crash system.has_function("update")' always halts over Game.System.Weather: its condition is decided while compiling and is false, ... (in Game.check_system)
 ```
 
@@ -330,8 +330,8 @@ written by AI agents under his direction. There is no license file yet.
 
 **How does it compare?** Rust: memory safety by counting, with no borrow checker, no
 lifetimes and no async colouring. Zig: both take C seriously, but Spite chooses for you where Zig hands you the
-allocator. Go: no garbage collector, and generics written out per type. Odin and Jai: aimed at the same game
-programmers, but Spite counts references and enforces one style instead of trusting the programmer.
+allocator. Go: no garbage collector, and generics written out per type. Odin and Jai: aimed at people who make
+games too, but Spite counts references and enforces one style instead of trusting the moron.
 
 **Why the name?** It is named after the things that cause its author spite, listed with what to do instead in
 [What Spite refuses](#what-spite-refuses).

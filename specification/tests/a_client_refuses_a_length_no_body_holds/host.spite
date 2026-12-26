@@ -1,0 +1,47 @@
+var done = false
+
+var _server = Tcp.Server()
+var _port = 47972
+var _held = List<Tcp.Connection>()
+
+func listen(): Boolean {
+    return _server.listen_locally(_port)
+}
+
+func serve() {
+    while not done {
+        var peer = _server.accept()
+        crash peer
+        var first_line = peer.read_line()
+        crash first_line.class == String
+        var line = peer.read_line()
+        while line.class == String and line != "" {
+            line = peer.read_line()
+        }
+        answer(peer, first_line)
+        done = first_line == "GET /last HTTP/1.1"
+    }
+    _held.each(close_one)
+    _server.close()
+}
+
+func answer(peer: Tcp.Connection, first_line: String) {
+    var parts = first_line.split(" ")
+    var path = parts[1]
+    crash path.class == String
+    var shown = path.slice(1, path.length)
+    crash shown.class == String
+    if shown.starts_with("chunk_") {
+        var size = shown.slice(6, shown.length)
+        crash size.class == String
+        crash peer.write_string("HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n{size}\r\nhello\r\n0\r\n\r\n")
+    } else {
+        var length = shown.replace("_", " ")
+        crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: {length}\r\nconnection: close\r\n\r\nhello")
+    }
+    _held.append(peer)
+}
+
+func close_one(peer: Tcp.Connection) {
+    peer.close()
+}

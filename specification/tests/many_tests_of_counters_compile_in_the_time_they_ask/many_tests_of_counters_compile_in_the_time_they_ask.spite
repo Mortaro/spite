@@ -1,0 +1,118 @@
+var clock = Clock()
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+var _more_names = ["thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+var _classes = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"]
+var _lines = List<String>()
+var _most_times_an_empty_program = 3
+
+# ../../../compiler/documentation/proofs.md#a-test-a-dominating-test-already-made-is-answered
+func ManyTestsOfCountersCompileInTheTimeTheyAsk() {
+    _more_names.each(_names.append)
+    var outside = "{build.program}/sizes"
+    make_a_folder(outside)
+    var warming = time_of_a_build(outside, "warm", "Warm", 0)
+    var small = time_of_a_build(outside, "small", "Small", 0)
+    var large = time_of_a_build(outside, "large", "Large", _classes.count)
+    var is_in_time = large < small * _most_times_an_empty_program
+    console.print("many tests of counters take no more than they ask:", is_in_time)
+    if not is_in_time {
+        console.print(warming, small, large)
+    }
+}
+
+func time_of_a_build(outside: String, name: String, entry: String, class_count: Integer): Duration {
+    var folder = "{outside}/{name}"
+    make_a_folder(folder)
+    var lines = ["var program = Program()", "var console = Console()", "", "func {entry}() \{"]
+    lines.append("    var start = 0")
+    lines.append("    if program.live_allocations() < 0 \{")
+    lines.append("        start = 1")
+    lines.append("    }")
+    lines.append("    console.print(start)")
+    var tests = tests_of_counters()
+    var index = 0
+    while index < class_count {
+        var class_name = _classes[index]
+        crash class_name.class == String
+        var file_name = class_name.lower_case
+        write_a_text("{folder}/{file_name}.spite", tests)
+        lines.append("    var found_{file_name} = {class_name}().answer_of(start)")
+        lines.append("    console.print(found_{file_name})")
+        index = index + 1
+    }
+    lines.append("}")
+    var text = lines.join("\n")
+    write_a_text("{folder}/{name}.spite", "{text}\n")
+    var before = clock.elapsed()
+    make_the_build(folder, "{outside}/cache")
+    return clock.elapsed() - before
+}
+
+func tests_of_counters(): String {
+    _lines = ["func answer_of(start: Integer): Integer \{", "    var limit = start"]
+    _names.each(add_a_counter)
+    _lines.append("    while counted_one < 9 \{")
+    _names.each(add_the_tests_of)
+    _names.each(add_a_step)
+    _lines.append("    }")
+    _lines.append("    return -1")
+    _lines.append("}")
+    var text = _lines.join("\n")
+    return "{text}\n"
+}
+
+func add_a_counter(name: String) {
+    _lines.append("    var counted_{name} = start")
+    _lines.append("    var limit_{name} = limit + start")
+    _lines.append("    limit = limit_{name} + start")
+}
+
+func add_the_tests_of(counted: String) {
+    var index = 0
+    while index < _names.count {
+        var limit = _names[index]
+        _lines.append("        if counted_{counted} == limit_{limit} \{")
+        _lines.append("            return counted_one")
+        _lines.append("        }")
+        index = index + 1
+    }
+}
+
+func add_a_step(name: String) {
+    _lines.append("        counted_{name} = counted_{name} + 1")
+}
+
+func make_the_build(folder: String, cache: String) {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var arguments = [
+        "--release"
+        "--build"
+        "--hot-reload=false"
+        "--cache-path={cache}"
+        "--standard-library-path={here}/../standard_library"
+        "--executable-path={folder}/made.exe"
+    ]
+    var building = Process(compiler, arguments)
+    building.working_directory = folder
+    building.with_errors = true
+    var code = building.run()
+    crash code == 0
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    crash Directory(folder_path).create()
+}
+
+func write_a_text(path: String, text: String) {
+    var text_path: Path? = path
+    crash text_path
+    crash File(text_path).write_string(text)
+}

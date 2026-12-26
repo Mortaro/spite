@@ -1,0 +1,73 @@
+var console = Console()
+var program = Program()
+
+var others = List<Track>()
+
+var _scale = 1000000
+var _limit = 5000000
+var _past_an_integer = 3000
+
+# ../../../compiler/documentation/optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken
+func ACheckThatFailsBesideAnUncountedItemStopsAsBefore() {
+    var tracks = List<Track>()
+    var index = 0
+    while index < 10 {
+        var made = Track("track {index}", index)
+        tracks.append(made)
+        others.append(made)
+        index = index + 1
+    }
+    tracks.each(replace)
+    var heavy = tracks.count_where(is_heavy)
+    console.print("heavy:", heavy)
+    var counts = _counts_in("count_where")
+    console.print("an item is counted:", counts)
+    var past = Track("past an integer", _past_an_integer)
+    tracks.append(past)
+    heavy = tracks.count_where(is_heavy)
+    console.print("never shown:", heavy)
+}
+
+func replace(track: Track) {
+    if track.name.length > 3 {
+        others[0] = track
+    }
+}
+
+func is_heavy(track: Track): Boolean {
+    var weight = 0
+    var first = track.marks[0]
+    if first.class == Integer and first > 0 {
+        weight = first * _scale
+    }
+    return weight > _limit
+}
+
+func _counts_in(name: String): Boolean {
+    var functions = _low_ir().split("\nfunction ")
+    var start = "List_of_ACheckThatFailsBesideAnUncountedItemStopsAsBefore_Track.{name}"
+    var found = false
+    var counts = false
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            found = true
+            counts = counts or function.contains(" retain ")
+        }
+        index = index + 1
+    }
+    crash found
+    return counts
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
