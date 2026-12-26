@@ -1135,6 +1135,19 @@ func known_presence(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     return truth(false, true)
 }
 
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-null
+func known_null_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.asked_of(binary)
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var there = known_presence(asked)
+    fallback there
+    if binary.operator == 'not_equal' {
+        return there
+    }
+    return truth(there.is_false, there.is_reflected)
+}
+
 func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
     var operator = binary.operator
     if operator == 'and' {
@@ -1142,6 +1155,9 @@ func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     }
     if operator == 'or' {
         return known_or(binary)
+    }
+    if binary.compares_with_null {
+        return known_null_test(binary)
     }
     var answer_compared = known_answer_compared(binary)
     if answer_compared {

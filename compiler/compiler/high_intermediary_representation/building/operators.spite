@@ -1503,10 +1503,18 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
 }
 
 func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
+    var null_tests = NullTests(context, values)
+    var decided = null_tests.decided_by(binary)
+    if decided {
+        return decided
+    }
     var tested = class_tested_value(binary)
+    var known_null = null_tests.answer_for_a_null_local(binary, tested)
+    if known_null {
+        return known_null
+    }
     var member = values.class_test_type_of(binary)
     var names = Model.LanguageNames()
-    var null_tests = NullTests(context, values)
     if names.is_the_null_class(member) {
         var asked = null_tests.answer_of(binary, tested)
         if asked {
@@ -1717,7 +1725,7 @@ func class_tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.Binary
 func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var left = binary.left
     if binary.compares_with_null and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return values.value_of(left.target, null)
+        return value_asked_for_null(left.target)
     }
     var asked = class_asked_of(left)
     if asked {
@@ -1746,6 +1754,15 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     }
     context.tell(rule_answer)
     return tested
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func value_asked_for_null(asked: Compiler.Expression?): Compiler.Value {
+    var read = values.value_of(asked, null)
+    if read.value_type.kind == 'handle' and read.value_type.is_nullable {
+        return read
+    }
+    return values.result_of_handle(read)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
@@ -2017,6 +2034,7 @@ func folded_with_a_left(
 }
 
 func condition_of(expression: Compiler.Expression?): Compiler.Value {
+    context.asked_type = null
     var lookups = Folded.WalkedLookups(context, values)
     var looked_up = lookups.decided_presence(expression)
     if looked_up {
@@ -2028,6 +2046,7 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     }
     context.asked_condition = expression
     var written_value = values.value_of(expression, null)
+    context.asked_type = null
     var is_a_maybe_handle = written_value.value_type.kind == 'handle' and written_value.value_type.is_nullable
     if is_a_maybe_handle {
         return HighIntermediaryRepresentation.Values.PresenceTest(written_value)
@@ -2036,6 +2055,7 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead and context.null_locals.contains(value.name) {
         return values.boolean_constant(false)
     }
+    context.asked_type = value.value_type
     var present_type = value.value_type.present()
     if present_type.kind == 'union' and context.can_count_as_false(present_type) {
         var held_union = held_in_a_local(value)
@@ -2095,6 +2115,8 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
     var calls = Calls(context, values)
     if unary.operator == 'not' {
         var negated = condition_of(unary.operand)
+        var null_tests = NullTests(context, values)
+        null_tests.note_a_not(unary)
         if negated.class == HighIntermediaryRepresentation.Values.WholeNumber {
             var flipped = 1
             if negated.number != 0 {

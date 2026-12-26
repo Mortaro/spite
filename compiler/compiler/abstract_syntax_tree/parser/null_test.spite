@@ -14,6 +14,24 @@ func is_null(expression: Compiler.Expression?): Boolean {
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func asked_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = binary.left
+    fallback binary.compares_with_null and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return left.target
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func asked_for_absence(condition: Compiler.Expression?): Compiler.Expression? {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        fallback condition.operator == 'not'
+        return condition.operand
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback condition.operator == 'equal_equal'
+    return asked_of(condition)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func of(
     tested: Compiler.Expression,
     operator: AbstractSyntaxTree.Tokens.Token.Kind,

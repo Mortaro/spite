@@ -48,12 +48,23 @@ func are_opposites(first: Compiler.Expression, second: Compiler.Expression): Boo
     if first_text == opposite_text_of(second) or second_text == opposite_text_of(first) {
         return true
     }
+    if asks_for_absence_of(first, second_text) or asks_for_absence_of(second, first_text) {
+        return true
+    }
     fallback first.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback second.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback opposite.is_an_order(first.operator)
     fallback opposite.flipped_comparison(first.operator) == second.operator
     var has_the_same_left = text_of(first.left) == text_of(second.left)
     return has_the_same_left and text_of(first.right) == text_of(second.right)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func asks_for_absence_of(condition: Compiler.Expression, present_text: String): Boolean {
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var absent = null_tests.asked_for_absence(condition)
+    fallback absent
+    return text_of(absent) == present_text
 }
 
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs

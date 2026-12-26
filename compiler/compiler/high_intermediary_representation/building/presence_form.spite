@@ -15,11 +15,8 @@ func of(
     is_present: Boolean,
     is_a_condition: Boolean,
 ): Compiler.Expression {
-    if is_a_condition and is_true_when_present(asked_type) {
-        if is_present {
-            return asked
-        }
-        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', asked)
+    if is_present and is_a_condition and is_true_when_present(asked_type) {
+        return asked
     }
     var null_tests = AbstractSyntaxTree.Parser.NullTest()
     var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
@@ -32,9 +29,5 @@ func of(
 # ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
 func is_true_when_present(asked_type: Model.Type): Boolean {
     var present = asked_type.present()
-    fallback present.kind == 'object'
-    var values = Values(context)
-    var tests = ConditionTests(context, values)
-    var cast = tests.boolean_cast_of(present)
-    return not cast
+    return not context.can_count_as_false(present)
 }

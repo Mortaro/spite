@@ -669,9 +669,9 @@ func note_a_narrowed_copy(fact_path: String) {
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func note_a_tested_copy(condition: Compiler.Expression?) {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not' {
-        note_a_loop_copy(condition.operand)
-    }
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var absent = null_tests.asked_for_absence(condition)
+    note_a_loop_copy(absent)
 }
 
 func note_a_loop_copy(condition: Compiler.Expression?) {
@@ -1175,8 +1175,10 @@ func note_a_check_of_a_proven_value(written: Compiler.Expression?, condition: Co
     fallback not is_a_copy
     var tested_written = written
     var tested_condition = condition
-    if tested_written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and tested_written.operator == 'not' {
-        tested_written = tested_written.operand
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var absent = null_tests.asked_for_absence(written)
+    if absent {
+        tested_written = absent
         if tested_condition.class == HighIntermediaryRepresentation.Values.Negation {
             crash tested_condition.negated
             tested_condition = tested_condition.negated

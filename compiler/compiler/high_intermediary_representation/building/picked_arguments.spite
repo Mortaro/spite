@@ -254,9 +254,10 @@ func decided_presence(written: Compiler.Expression?): Compiler.Value? {
 }
 
 func argument_known_there_after_not(condition: Compiler.Expression?): Compiler.Expression? {
-    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not'
-    fallback is_known_there(condition.operand)
-    return condition.operand
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.asked_for_absence(condition)
+    fallback is_known_there(asked)
+    return asked
 }
 
 func runs_the_owner(written: Compiler.Expression?): Boolean {

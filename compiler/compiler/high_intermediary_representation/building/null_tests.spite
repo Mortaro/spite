@@ -39,6 +39,46 @@ func presence_of(
     return HighIntermediaryRepresentation.Values.PresenceTest(tested.converted)
 }
 
+# ../../../../documentation/reflection.md#a-name-looked-up-in-each-copy-of-a-walk
+func decided_by(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value? {
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.asked_of(binary)
+    fallback asked
+    var lookups = Folded.WalkedLookups(context, values)
+    var there = lookups.decided_presence(asked)
+    if not there {
+        var picked_arguments = PickedArguments(context, values)
+        there = picked_arguments.decided_presence(asked)
+    }
+    fallback there.class == HighIntermediaryRepresentation.Values.WholeNumber
+    var is_there = there.number != 0
+    return values.boolean_constant(is_there == (binary.operator == 'not_equal'))
+}
+
+# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func answer_for_a_null_local(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+): Compiler.Value? {
+    fallback binary.compares_with_null and tested.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback context.null_locals.contains(tested.name)
+    var form = PresenceForm(context)
+    fallback form.is_true_when_present(tested.value_type)
+    return values.boolean_constant(binary.operator == 'equal_equal')
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func note_a_not(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
+    var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
+    var answer = rule.check_a_not(context, unary)
+    fallback answer.is_fixable
+    crash unary.operand
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+    var written_anew = null_tests.of(unary.operand, 'equal_equal', nothing)
+    fixing.fixed_a_presence_test(context, unary, written_anew, answer)
+}
+
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func note_the_form(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
@@ -49,10 +89,10 @@ func note_the_form(
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.target
     fallback not binary.is_a_maybe_comparison
     var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
-    var answer = rule.check(context, values, binary, tested, member)
+    var answer = rule.check(context, binary, tested, member)
     fallback answer.is_fixable
     var is_present = rule.asks_for_presence(binary, member)
-    var is_a_condition = rule.stands_as_a_condition(context, values, binary, member)
+    var is_a_condition = context.asked_condition === binary
     var form = PresenceForm(context)
     var written_anew = form.of(left.target, tested.value_type, is_present, is_a_condition)
     fixing.fixed_a_presence_test(context, binary, written_anew, answer)
