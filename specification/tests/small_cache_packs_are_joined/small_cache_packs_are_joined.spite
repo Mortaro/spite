@@ -4,8 +4,7 @@ var program = Program()
 var folder = ".spite/joined_packs/changing_words"
 var store = ".spite/joined_packs/store"
 
-var _builds = 34
-var _most_packs = 4
+var _copies = 32
 
 # ../../../compiler/documentation/cache.md#small-packs-are-joined
 func SmallCachePacksAreJoined() {
@@ -15,26 +14,35 @@ func SmallCachePacksAreJoined() {
     make_the_folder(".spite")
     make_the_folder(".spite/joined_packs")
     make_the_folder(folder)
-    var all_clean = true
-    var most_seen = 0
-    var build = 0
-    while build < _builds {
-        write_the_program("word {build}")
-        all_clean = all_clean and is_clean(here)
-        var now = packs_in()
-        if now > most_seen {
-            most_seen = now
+    write_the_program("first")
+    var is_first_clean = is_clean(here)
+    var before = packs_in_the_store()
+    write_the_program("second")
+    var is_second_clean = is_clean(here)
+    var after = packs_in_the_store()
+    console.print("a changed word adds a pack:", after.count == before.count + 1)
+    var added = ""
+    var index = 0
+    while index < after.count {
+        var name = after[index]
+        if not before.contains(name) {
+            added = name
         }
-        build = build + 1
+        index = index + 1
     }
-    var left = packs_in()
-    console.print("every check is clean:", all_clean)
-    console.print("each one added a pack until they were joined:", most_seen > left, left <= _most_packs)
-    write_the_program("word 0")
-    var is_the_first_clean = is_clean(here)
-    var after_the_first = packs_in()
-    console.print("the first one's entries are still there:", is_the_first_clean, after_the_first == left)
-    console.print("nothing is left of the joining:", not is_there("joining"))
+    copy_the_pack(added)
+    var copied = packs_in_the_store()
+    write_the_program("third")
+    var is_third_clean = is_clean(here)
+    var joined = packs_in_the_store()
+    console.print("the build that finds many small packs joins them:", copied.count > _copies, joined.count < _copies)
+    write_the_program("second")
+    var is_last_clean = is_clean(here)
+    var at_last = packs_in_the_store()
+    console.print("their entries are still there:", at_last == joined)
+    console.print("every check is clean:", is_first_clean, is_second_clean, is_third_clean, is_last_clean)
+    var is_claimed = is_there("joining")
+    console.print("nothing is left of the joining:", not is_claimed)
 }
 
 func write_the_program(word: String) {
@@ -65,11 +73,28 @@ func tree(): String {
     return "{store}/{name}"
 }
 
-func packs_in(): Integer {
+func packs_in_the_store(): List<String> {
     var place = tree()
     var entries = folder_at("{place}/packs").entries()
     crash entries.class == List<Directory.Entry>
-    return entries.count
+    return entries.filter_files().map_file_names()
+}
+
+func copy_the_pack(name: String) {
+    var place = tree()
+    var bytes = file_at("{place}/packs/{name}").read_as_buffer()
+    crash bytes.class == Buffer
+    var copy = 0
+    while copy < _copies {
+        crash file_at("{place}/packs/{name}{copy}").write_buffer(bytes)
+        copy = copy + 1
+    }
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
 }
 
 func is_there(name: String): Boolean {
