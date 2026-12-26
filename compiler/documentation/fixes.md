@@ -66,6 +66,12 @@ fixed by then, so what it finds there is left out. The holder of a line is the d
 (`copy()`, `==`) stands behind the last declaration, with the line of the first attribute. In a file with tags it is the default that is compared with what is
 written, not the constructor it is built in.
 
+### A fix follows the lines another fix moves
+
+Two fixes can meet in one body: the last `if` of a function becomes a `fallback` and its lines move left, and one of those lines holds a local that only
+exists to be returned. The fixes run from the last found to the first, so the lines have moved when the other fix looks for its own. A fix waiting for a line
+of a body that moved looks for it where the body went (`conformance/an_if_before_the_empty_answer`, `declared_twice`).
+
 ### A union declared twice
 
 Two classes of one folder that declare the same `union` or `type`, with the same name and members, get

@@ -989,6 +989,7 @@ func remove_the_statements() {
         crash change
         change.run()
         if change.was_made {
+            follow_what_moved(change, index)
             var rewriting = Diagnostics.Rewriting(change.path, change.removed_text, change.placed_text)
             later_rewritings.append(rewriting)
         }
@@ -998,6 +999,18 @@ func remove_the_statements() {
         index = index - 1
     }
     rename_every_use()
+}
+
+# ../../documentation/fixes.md#a-fix-follows-the-lines-another-fix-moves
+func follow_what_moved(change: LaterChange, made: Integer) {
+    var index = 0
+    while index < made {
+        var waiting = later_changes[index]
+        if waiting.block === change.moved {
+            waiting.block = change.block
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
