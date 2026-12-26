@@ -68,7 +68,6 @@ var class_skeletons = ClassSkeletons()
 var line_reach = LineReach()
 var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
-var links_spent = ""
 var default_types = RetypedDefaults()
 var unread_files = UnreadFiles()
 
@@ -306,7 +305,7 @@ func answered(address: String): List<String> {
             return full("a default takes another type from the function it calls")
         }
     }
-    if not keeps_the_links() {
+    if not removed_functions.keeps_the_links() {
         return full("with the saved code the program counts other links between its objects")
     }
     if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
@@ -383,7 +382,7 @@ func answered(address: String): List<String> {
     var parsing_milliseconds = parsing.total('milliseconds')
     var building_milliseconds = building.total('milliseconds')
     var writing_milliseconds = writing.total('milliseconds')
-    spent = "parsed {parsing_milliseconds} ms, built {building_milliseconds} ms, {defaults_spent}, {links_spent}, lowered and written {writing_milliseconds} ms ({lowering_spent})"
+    spent = "parsed {parsing_milliseconds} ms, built {building_milliseconds} ms, {defaults_spent}, {removed_functions.spent}, lowered and written {writing_milliseconds} ms ({lowering_spent})"
     if not studies_spent.is_empty {
         spent = "{spent}, studied again ({studies_spent})"
     }
@@ -398,17 +397,6 @@ func answered(address: String): List<String> {
     rebuilt.each(built_texts.keep_a_rebuilt_text)
     refilled.each(built_texts.keep_a_raw_text)
     return answer
-}
-
-# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
-func keeps_the_links(): Boolean {
-    var started = clock.now()
-    var keeps = removed_functions.keeps_the_counted_links()
-    var ended = clock.now()
-    var studying = ended - started
-    var studying_milliseconds = studying.total('milliseconds')
-    links_spent = "links studied again {studying_milliseconds} ms"
-    return keeps
 }
 
 # ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
@@ -578,9 +566,7 @@ func meets_a_save_during_a_compile(host: Model.ReloadHost): Boolean {
     }
     var map = folders_now()
     var came = unread_files.came_during_the_compile(map, host.file_digests)
-    fallback not came.is_empty
-    mismatch = came
-    return true
+    return is_a_mismatch(came)
 }
 
 func changes_a_file_of(host: Model.ReloadHost): Boolean {
@@ -647,9 +633,7 @@ func adds_a_file(): Boolean {
     var used = unread_files.first_use_in(changed_paths)
     gathering.goes_on = false
     checks.forget_what_was_found()
-    fallback not used.is_empty
-    mismatch = used
-    return true
+    return is_a_mismatch(used)
 }
 
 func differs_from(digests: Dictionary<String, String>): Boolean {
@@ -658,9 +642,7 @@ func differs_from(digests: Dictionary<String, String>): Boolean {
     var change = unread_files.change_in(map, digests)
     gathering.goes_on = false
     checks.forget_what_was_found()
-    fallback not change.is_empty
-    mismatch = change
-    return true
+    return is_a_mismatch(change)
 }
 
 # ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
@@ -674,6 +656,12 @@ func folders_now(): Mapping.FolderMap {
     var map = mapping.run()
     checks.forget_what_was_found()
     return map
+}
+
+func is_a_mismatch(told: String): Boolean {
+    fallback not told.is_empty
+    mismatch = told
+    return true
 }
 
 func note_a_change(path: String) {
