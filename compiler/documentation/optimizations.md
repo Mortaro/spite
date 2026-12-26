@@ -6288,6 +6288,10 @@ when nothing else enters it, at the end of the block it leaves when that block g
 small piece of code out of the way that the branch jumps to and that jumps on. All the stores of an edge come before
 its loads, and a value split this way has only the one register, so the moves never overwrite each other.
 
+Which values lie in their slot is a sorted list for each block, made once when all registers are given out. The moves of
+a path are the values that stand in only one of the two lists, so a path costs as much as those lists are long, however
+many values enter the block (`Answers.registers_moved_on`).
+
 It applies when the seven kept registers are taken over the value's life, the value is not a decimal, and the uses
 and writes the register saves weigh more than the moves (each weighed as 32 to the power of the loops that hold it,
 at most 4, a move by the shallower of its two blocks). A loop whose rare path grows a buffer or a list then keeps its
