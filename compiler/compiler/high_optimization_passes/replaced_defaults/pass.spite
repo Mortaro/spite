@@ -5,7 +5,6 @@ var trimmed = List<HighIntermediaryRepresentation.HighFunction>()
 var trimmed_keys = List<String>()
 var skipped_attributes = Dictionary<String, List<String>>()
 var fresh_by_constructor = Dictionary<String, List<String>>()
-var defaults_left = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var left_out_more = false
 var took_one_back = false
 var carrying = List<String>()
@@ -40,7 +39,6 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     var studied = studied_functions(high)
     unread = UnreadAttributes(high, studied)
     trim_until_nothing_more_is_left_out(asked)
-    high.built_functions.each(record_what_is_left)
     note_the_fresh_slots()
     if not trims_each_constructor_alone {
         trim_after_the_makings()
@@ -144,24 +142,17 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
     fallback not made.is_never_made
     var class_key = made.value_type.name
     fallback program.is_an_ordinary_class(class_key) and not unread.keeps_its_declared_layout(class_key)
+    if made.constructor {
+        trim_through_the_constructor(made, written)
+        return
+    }
     var found = defaults[class_key]
     fallback found and defaults_can_be_left_out(found.body)
-    var left_out_by_the_constructor = List<String>()
     replaced = List<String>()
     touched_before = Dictionary<String, List<String>>()
-    if made.constructor {
-        var constructor_key = made.constructor.key
-        var constructor = constructors[constructor_key]
-        fallback constructor and leaves_unread(constructor, written)
-        var known = skipped_attributes[constructor_key]
-        if known.class == List<String> {
-            left_out_by_the_constructor = known
-        }
-    }
     written.each(replaced.append)
     var skipped = attributes_left_out(found.body)
-    fallback skipped.count > left_out_by_the_constructor.count
-    fallback holds_every_one(skipped, left_out_by_the_constructor)
+    fallback not skipped.is_empty
     var joined = skipped.join("$")
     var key = "{class_key}.made_without${joined}"
     if not trimmed_keys.contains(key) {
@@ -172,6 +163,42 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
         trimmed_keys.append(key)
     }
     made.trimmed_defaults_key = key
+}
+
+# ../../../documentation/optimizations.md#a-default-replaced-right-after-its-making-is-never-made
+func trim_through_the_constructor(made: HighIntermediaryRepresentation.Values.MakeObject, written: List<String>) {
+    crash made.constructor
+    var constructor_key = made.constructor.key
+    var constructor = constructors[constructor_key]
+    fallback constructor and not constructor.runs_only_its_defaults and not waits_inside(constructor_key)
+    var leading = constructor.defaults
+    fallback leading and defaults_can_be_left_out(leading)
+    replaced = List<String>()
+    touched_before = Dictionary<String, List<String>>()
+    fallback leaves_unread(constructor, written)
+    written.each(replaced.append)
+    var skipped = attributes_left_out(leading)
+    fallback not skipped.is_empty
+    var joined = skipped.join("$")
+    var key = "{constructor_key}$made_without${joined}"
+    if not trimmed_keys.contains(key) {
+        var left = body_without(leading, skipped)
+        var body = HighIntermediaryRepresentation.Statements.Block(constructor.body.line)
+        body.statements.append(left)
+        var rest = constructor.rest_after_the_defaults()
+        rest.statements.each(body.statements.append)
+        var variant = HighIntermediaryRepresentation.HighFunction(constructor.function, body)
+        variant.defaults = left
+        trimmed.append(variant)
+        trimmed_keys.append(key)
+    }
+    made.trimmed_defaults_key = key
+}
+
+func waits_inside(key: String): Boolean {
+    crash program
+    fallback program.waits
+    return program.waits.is_resumable(key) or program.waits.blocks(key)
 }
 
 func leaves_unread(constructor: HighIntermediaryRepresentation.HighFunction, written: List<String>): Boolean {
@@ -191,6 +218,8 @@ func note_a_default(function: HighIntermediaryRepresentation.HighFunction) {
     if function.function.is_a_constructor {
         var constructor_key = function.function.key
         constructors[constructor_key] = function
+        note_a_constructor_that_reads_too_soon(function)
+        start_from_the_whole_defaults(function)
     }
     if function.runs_only_its_defaults {
         defaults[function.function.owner] = function
@@ -200,9 +229,10 @@ func note_a_default(function: HighIntermediaryRepresentation.HighFunction) {
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func note_the_fresh_slots() {
+    var keys = skipped_attributes.keys()
     var index = 0
-    while index < trimmed_keys.count {
-        var key = trimmed_keys[index]
+    while index < keys.count {
+        var key = keys[index]
         var skipped = skipped_attributes[key]
         if skipped.class == List<String> and is_made_fresh(key) {
             fresh_by_constructor[key] = skipped
@@ -218,39 +248,43 @@ func is_made_fresh(constructor_key: String): Boolean {
     return program.is_an_ordinary_class(constructor.function.owner)
 }
 
-func record_what_is_left(constructor: HighIntermediaryRepresentation.HighFunction) {
-    var key = constructor.function.key
-    var variant = defaults_left[key]
-    fallback variant
-    trimmed.append(variant)
-    trimmed_keys.append(key)
-}
-
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func trim_for_a_constructor(constructor: HighIntermediaryRepresentation.HighFunction) {
     fallback constructor.function.is_a_constructor
-    var class_key = constructor.function.owner
-    var found = defaults[class_key]
-    fallback found
-    fallback defaults_can_be_left_out(found.body)
+    var leading = constructor.defaults
+    fallback leading and defaults_can_be_left_out(leading)
     replaced = List<String>()
     var rest = constructor.rest_after_the_defaults()
     note_the_leading_writes(rest)
     fallback not replaced.is_empty
-    var skipped = attributes_left_out(found.body)
+    var skipped = attributes_left_out(leading)
     fallback not skipped.is_empty
+    var left = body_without(leading, skipped)
+    leading.statements = left.statements
+    skipped.each(constructor.defaults_left_out.append)
     var key = constructor.function.key
-    var known = skipped_attributes[key]
-    if known.class == List<String> {
-        fallback skipped.count > known.count
-    }
-    var body = body_without(found.body, skipped)
-    var variant = HighIntermediaryRepresentation.HighFunction(found.function, body)
-    variant.defaults = body
-    defaults_left[key] = variant
-    skipped_attributes[key] = skipped
-    crash quiet
-    quiet.note_the_defaults_left(key, variant)
+    skipped_attributes[key] = constructor.defaults_left_out.copy()
     left_out_more = true
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out
+func start_from_the_whole_defaults(constructor: HighIntermediaryRepresentation.HighFunction) {
+    var leading = constructor.defaults
+    fallback leading and not constructor.runs_only_its_defaults
+    var whole = constructor.whole_defaults
+    if not whole {
+        constructor.whole_defaults = leading.statements.copy()
+        return
+    }
+    leading.statements = whole.copy()
+    constructor.defaults_left_out = List<String>()
+}
+
+func note_a_constructor_that_reads_too_soon(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback function.defaults and not reads_in_order(function.defaults)
+    crash quiet
+    var key = function.function.key
+    quiet.mark_as_not_quiet(key)
 }
 
 func note_defaults_that_read_too_soon(function: HighIntermediaryRepresentation.HighFunction) {
@@ -452,6 +486,10 @@ func a_making_only_keeps(made: HighIntermediaryRepresentation.Values.MakeObject)
 
 func a_constructor_only_keeps(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
     var assigned = List<String>()
+    return a_block_only_keeps(body, assigned)
+}
+
+func a_block_only_keeps(body: HighIntermediaryRepresentation.Statements.Block, assigned: List<String>): Boolean {
     var index = 0
     while index < body.statements.count {
         var statement = body.statements[index]
@@ -462,6 +500,9 @@ func a_constructor_only_keeps(body: HighIntermediaryRepresentation.Statements.Bl
 }
 
 func a_statement_only_keeps(statement: Compiler.Statement, assigned: List<String>): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return a_block_only_keeps(statement, assigned)
+    }
     if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
         fallback is_only_kept(statement.value)
         fallback lands_on_a_new_object(statement.object, assigned)

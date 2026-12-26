@@ -41,6 +41,7 @@ var shared_offsets = Dictionary<String, Integer>()
 var rebuilt = Dictionary<String, Model.FunctionModel>()
 var folded = Dictionary<String, Compiler.Value>()
 var embedded = Dictionary<String, String>()
+var counts_inside = Dictionary<String, Integer>()
 var lent = List<String>()
 var links_to_a_maker = List<String>()
 var maker_classes = List<String>()
@@ -974,21 +975,51 @@ func embed(found: Dictionary<String, String>) {
         var key = keys[index]
         var held = found[key]
         crash held.class == String
-        var parts = key.split(".")
-        var last = parts.count - 1
-        var name = parts[last]
-        crash name.class == String
-        var whole = key.length
-        var named = name.length
-        var holder = key.slice(0, whole - named - 1)
-        crash holder.class == String
         var room = size_of(held)
-        var start = size_of(holder)
-        offsets[key] = start
-        sizes[holder] = start + room
-        embedded[key] = held
+        place_inside(key, held, room)
         index = index + 1
     }
+}
+
+func place_inside(key: String, held: String, room: Integer) {
+    var parts = key.split(".")
+    var last = parts.count - 1
+    var name = parts[last]
+    crash name.class == String
+    var whole = key.length
+    var named = name.length
+    var holder = key.slice(0, whole - named - 1)
+    crash holder.class == String
+    var start = size_of(holder)
+    offsets[key] = start
+    sizes[holder] = start + room
+    embedded[key] = held
+}
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func hold_items_inside(key: String, list_key: String, count: Integer, item_size: Integer) {
+    var bytes = count * item_size
+    var room = (bytes + slot_size - 1) / slot_size * slot_size
+    place_inside(key, list_key, room)
+    counts_inside[key] = count
+}
+
+func items_inside(attribute: Model.AttributeModel): Integer {
+    var count = counts_inside["{attribute.owner}.{attribute.name}"]
+    if count.class == Integer {
+        return count
+    }
+    return 0
+}
+
+func holds_items_inside(attribute: Model.AttributeModel): Boolean {
+    fallback not counts_inside.is_empty
+    return counts_inside.contains("{attribute.owner}.{attribute.name}")
+}
+
+func lies_in_another(class_key: String): Boolean {
+    var held = embedded.values()
+    return held.contains(class_key)
 }
 
 func is_lent(attribute: Model.AttributeModel): Boolean {
@@ -1007,6 +1038,27 @@ func makes_a_helper(class_key: String): Boolean {
 
 func is_embedded(attribute: Model.AttributeModel): Boolean {
     return embedded.contains(attribute.key)
+}
+
+# ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func classes_laid_inside(): List<String> {
+    var inside = embedded.values()
+    var lists = inline_strides.keys()
+    var index = 0
+    while index < lists.count {
+        var list_key = lists[index]
+        var list = program.class_named(list_key)
+        crash list
+        var held = list.bound_types.values()
+        var held_index = 0
+        while held_index < held.count {
+            var element = held[held_index]
+            inside.append(element.name)
+            held_index = held_index + 1
+        }
+        index = index + 1
+    }
+    return inside
 }
 
 func has_slot_named(key: String): Boolean {

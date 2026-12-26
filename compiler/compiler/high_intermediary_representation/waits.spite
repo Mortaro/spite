@@ -470,7 +470,7 @@ func is_reached(from: String, to: String, reached: Dictionary<String, List<Strin
 # ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
 func locked_while_holding(class_key: String): List<String>? {
     var found = List<String>()
-    var seen = List<String>()
+    var seen = Dictionary<String, Boolean>()
     var waiting = List<String>()
     var keys = callees.keys()
     var index = 0
@@ -485,7 +485,7 @@ func locked_while_holding(class_key: String): List<String>? {
         var next = waiting.remove_last()
         crash next
         if not seen.contains(next) {
-            seen.append(next)
+            seen[next] = true
             var owner_key = owner_of(next)
             if owner_key != class_key and is_locked(next) {
                 note_a_lock(found, owner_key)
@@ -893,10 +893,11 @@ func drops_run_in(key: String): List<String> {
 }
 
 func owner_of(key: String): String {
-    var parts = key.split(".")
-    var last = parts.count - 1
-    parts.remove_at(last)
-    return parts.join(".")
+    var dot = key.last_index_of(".")
+    fallback dot.class == Integer
+    var owner_key = key.slice(0, dot)
+    crash owner_key.class == String
+    return owner_key
 }
 
 func is_a_singleton_function(high: HighProgram, key: String): Boolean {

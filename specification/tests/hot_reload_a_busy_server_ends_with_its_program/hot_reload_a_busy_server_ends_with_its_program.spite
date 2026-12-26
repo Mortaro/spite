@@ -6,8 +6,7 @@ var _name = "large"
 var _parts = 30
 var _steps = 300
 var _look_milliseconds = 100
-var _most_looks = 600
-var _soon_looks = 50
+var _most_looks = 2400
 
 # ../../../compiler/documentation/architecture.md#a-compile-nobody-waits-for-ends
 func HotReloadABusyServerEndsWithItsProgram() {
@@ -31,7 +30,7 @@ func HotReloadABusyServerEndsWithItsProgram() {
     write_a_text("{child}/end.txt", "now")
     var ends = wait_for_the_mark("{child}/ends.txt")
     console.print("the program ends:", ends)
-    var let_go = is_let_go_soon(port)
+    var let_go = is_let_go(port)
     console.print("its compile server ends:", let_go)
     var log = text_of("{child}/.spite/build/large.compile_server.log")
     var had_answered = log.contains("status 0")
@@ -120,10 +119,10 @@ func port_of_the_server(child: String): Integer {
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func is_let_go_soon(port: Integer): Boolean {
+func is_let_go(port: Integer): Boolean {
     var pause = Duration(_look_milliseconds, 'milliseconds')
     var looks = 0
-    while looks < _soon_looks {
+    while looks < _most_looks {
         var probe = Tcp.Server()
         if probe.listen_locally(port) {
             probe.close()

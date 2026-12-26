@@ -1,0 +1,29 @@
+var console = Console()
+var program = Program()
+
+var waiter = Waiter()
+
+var _frames = 40
+var _telling_frame = 10
+
+# ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func AStartedCallSeesAFlagSetAfterItStarted() {
+    var frames = 0
+    while frames < _frames {
+        frames = frames + 1
+        if frames == 1 {
+            waiter.wait_until_told()
+        }
+        if frames == _telling_frame {
+            waiter.told = true
+        }
+        rest()
+    }
+    console.print("told:", waiter.told)
+    console.print("it stopped before its last round:", waiter.rounds < waiter.most_rounds)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

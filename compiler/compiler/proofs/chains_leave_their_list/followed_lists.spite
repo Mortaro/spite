@@ -1,0 +1,157 @@
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+
+var other_reads = List<String>()
+var studied: HighIntermediaryRepresentation.Assignments
+var kept: HighIntermediaryRepresentation.KeptLists
+
+var _groups = List<String>()
+var _touched_keys = List<String>()
+var _waiting = List<String>()
+var _function_key = ""
+var _is_reading = false
+var _is_changed = false
+var _follows_everything = true
+
+func FollowedLists(
+    starting_studied: HighIntermediaryRepresentation.Assignments,
+    starting_kept: HighIntermediaryRepresentation.KeptLists,
+) {
+    studied = starting_studied
+    kept = starting_kept
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func read(values: List<Compiler.Statement>, function_key: String): Boolean {
+    _is_reading = true
+    other_reads = List<String>()
+    _groups = List<String>()
+    _waiting = List<String>()
+    _follows_everything = true
+    walk(values, function_key)
+    var index = 0
+    while index < _waiting.count {
+        var key = _waiting[index]
+        var built = studied.bodies[key]
+        if built {
+            walk(built.body.statements, key)
+        }
+        index = index + 1
+    }
+    _is_reading = false
+    return _follows_everything
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func are_left_alone(asked: List<Compiler.Statement>, function_key: String, keys: List<String>): Boolean {
+    _touched_keys = keys
+    _is_changed = false
+    var called = studied.calls_made_in(asked)
+    walk(asked, function_key)
+    var index = 0
+    while index < studied.keys.count {
+        var key = studied.keys[index]
+        var built = studied.bodies[key]
+        if built and not kept.is_a_collection_class(built.function.owner) and is_reached(called, index) {
+            walk(built.body.statements, built.function.key)
+        }
+        index = index + 1
+    }
+    return not _is_changed
+}
+
+func is_reached(called: List<String>, wanted: Integer): Boolean {
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        if studied.indices.contains(key) {
+            var reached = studied.reach_of(key)
+            if reached.holds(wanted) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func walk(statements: List<Compiler.Statement>, function_key: String) {
+    _function_key = function_key
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    statements.each(rewriting.rewrite_statement)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if _is_reading {
+        note_a_read(value)
+    } else {
+        note_a_change(value)
+    }
+    return value
+}
+
+func note_a_read(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        other_reads.append("{value.attribute.owner}.{value.attribute.name}")
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_read_by_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        if value.constructor {
+            note_a_called(value.constructor.key)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        _follows_everything = false
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        _follows_everything = false
+    }
+}
+
+func note_a_read_by_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    if not kept.is_a_collection_class(call.function.owner) {
+        note_a_called(call.function.key)
+        return
+    }
+    var place = kept.place_of(call.receiver, _function_key)
+    if kept.is_followed(place, _function_key, call.receiver) {
+        var group = kept.leader_of(place)
+        _groups.append(group)
+    } else {
+        _follows_everything = false
+    }
+}
+
+func note_a_called(key: String) {
+    if not _waiting.contains(key) {
+        _waiting.append(key)
+    }
+}
+
+func note_a_change(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        note_a_changed_list(value.receiver)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback kept.is_a_collection_class(value.function.owner) and writes_a_touched_key(value.function.key)
+    note_a_changed_list(value.receiver)
+    value.arguments.each(note_a_changed_list)
+}
+
+func note_a_changed_list(list: Compiler.Value?) {
+    var place = kept.place_of(list, _function_key)
+    fallback not place.is_empty
+    var group = kept.leader_of(place)
+    _is_changed = _is_changed or _groups.contains(group)
+}
+
+func writes_a_touched_key(called: String): Boolean {
+    var index = 0
+    while index < _touched_keys.count {
+        var key = _touched_keys[index]
+        var name = key.split(".").last
+        crash name.class == String
+        if studied.reaches_a_writer(called, key, "?.{name}") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

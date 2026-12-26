@@ -13,6 +13,10 @@ func HighPassList(plan: BuildPlan) {
     whole = not plan.holds
     alone = plan.translates_alone
     keeps_every_header = plan.watches_the_counts
+    if whole {
+        var preloaded_texts = HighOptimizationPasses.PreloadedTexts.Pass()
+        passes.register(preloaded_texts)
+    }
     var fixpoint_loops = Proofs.FixpointLoops.Proof(whole)
     var proving_fixpoint_loops = HighOptimizationPasses.Proving(fixpoint_loops)
     passes.register(proving_fixpoint_loops)
@@ -139,6 +143,11 @@ func HighPassList(plan: BuildPlan) {
         var proving_alone_counts = HighOptimizationPasses.Proving(alone_counts)
         passes.register(proving_alone_counts)
     }
+    if whole and not keeps_every_header {
+        var lists_handed_to_readers = Proofs.ListsInTheFrame.Proof(true, true)
+        var proving_handed_lists = HighOptimizationPasses.Proving(lists_handed_to_readers)
+        passes.register(proving_handed_lists)
+    }
     if whole {
         var constant_text_holders = Proofs.ConstantTextHolders.Proof()
         var proving_constant_text_holders = HighOptimizationPasses.Proving(constant_text_holders)
@@ -215,6 +224,10 @@ func register_what_a_function_alone_cannot_know() {
     if not keeps_every_header {
         var embedded_attributes = HighOptimizationPasses.EmbeddedAttributes.Pass()
         passes.register(embedded_attributes)
+        if whole {
+            var inner_lists = HighOptimizationPasses.InnerLists.Pass()
+            passes.register(inner_lists)
+        }
         var inline_items = HighOptimizationPasses.InlineItems.Pass()
         passes.register(inline_items)
     }

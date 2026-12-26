@@ -1,0 +1,180 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var holder = ".spite/only_what_is_new"
+var cache_folder = ".spite/only_what_is_new_cache"
+
+var _files_at_first = 20
+var _bytes_at_first: Long = 6000000
+var _files_of_a_change = 13
+var _bytes_of_a_change: Long = 900000
+
+# ../../../compiler/documentation/cache.md#only-what-is-new-is-written
+func ABuildWritesOnlyWhatIsNew() {
+    remove_the_folder(holder)
+    remove_the_folder(cache_folder)
+    make_the_folder(holder)
+    make_the_folder(cache_folder)
+    var first = "{holder}/first_words"
+    var second = "{holder}/second_words"
+    write_a_program(first, "first_words", "FirstWords", "one")
+    write_a_program(second, "second_words", "SecondWords", "two")
+    var development = ["--build", "--hot-reload=false"]
+    var release = ["--build", "--release"]
+    tell("a first build", first, development, _files_at_first, _bytes_at_first)
+    tell("the same again", first, development, 0, 0)
+    write_a_program(first, "first_words", "FirstWords", "six")
+    tell("one word changed", first, development, _files_of_a_change, _bytes_of_a_change)
+    tell("another program with the same cache", second, development, _files_of_a_change, _bytes_of_a_change)
+    tell("a first release build", second, release, _files_of_a_change, _bytes_of_a_change)
+    tell("the release again", second, release, 0, 0)
+    tell_a_refused_build(second)
+    tell_a_session()
+}
+
+# ../../../compiler/documentation/cache.md#the-last-program-is-moved-aside
+func tell_a_refused_build(folder: String) {
+    write_a_program(folder, "second_words", "SecondWords", "\" + missing_words + \"")
+    var code = answered(folder, ["--build", "--release"])
+    var there = has_a_program(folder, "second_words")
+    write_a_program(folder, "second_words", "SecondWords", "two")
+    var code_after = answered(folder, ["--build", "--release"])
+    var there_after = has_a_program(folder, "second_words")
+    console.print("a refused build answers {code} and leaves a program: {there}")
+    console.print("the next one answers {code_after} and leaves a program: {there_after}")
+}
+
+func has_a_program(folder: String, name: String): Boolean {
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var path: Path? = "{folder}/.spite/build/{name}{ending}"
+    crash path
+    var file = File(path)
+    return file.exists()
+}
+
+func tell(what: String, folder: String, flags: List<String>, most_files: Integer, most_bytes: Long) {
+    var before = Marks()
+    before.take(holder)
+    before.take(cache_folder)
+    built(folder, flags)
+    var after = Marks()
+    after.take(holder)
+    after.take(cache_folder)
+    var written = after.changed_since(before)
+    var bytes = after.bytes_of(written)
+    if written.count <= most_files and bytes <= most_bytes {
+        console.print("{what}: at most {most_files} files and {most_bytes} bytes")
+        return
+    }
+    var named = written.join(", ")
+    console.print("{what}: {written.count} files and {bytes} bytes, more than {most_files} and {most_bytes}: {named}")
+}
+
+func built(folder: String, flags: List<String>) {
+    var code = answered(folder, flags)
+    crash code == 0
+}
+
+func answered(folder: String, flags: List<String>): Integer {
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--cache-path={here}/{cache_folder}", "--standard-library-path={here}/../standard_library"]
+    flags.each(arguments.append)
+    var building = Process(compiler, arguments)
+    building.working_directory = folder
+    building.with_errors = true
+    var code = building.run()
+    crash code.class == Integer
+    return code
+}
+
+# ../../../compiler/documentation/hot_reload.md#the-manifest
+func tell_a_session() {
+    var child = "{holder}/saved_words"
+    make_the_folder(child)
+    copy_a_text("saved_words.txt", "{child}/saved_words.spite")
+    copy_a_text("sentence.txt", "{child}/sentence.spite")
+    copy_a_text("marks.spite", "{child}/marks.spite")
+    copy_a_text("typed.txt", "{holder}/typed.txt")
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var command = "{compiler} --repl --hot-reload=false --standard-library-path={here}/../standard_library <{typed}"
+    var running = Process(command, no_arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.replace("spite> ", "\n").split("\n")
+    lines.each(print_a_told_line)
+}
+
+func print_a_told_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("a save:") or trimmed.starts_with("the sentence")
+    console.print(trimmed)
+}
+
+func write_a_program(folder: String, name: String, class_name: String, word: String) {
+    make_the_folder(folder)
+    var path: Path? = "{folder}/{name}.spite"
+    crash path
+    var file = File(path)
+    var text = "var console = Console()\n\nfunc {class_name}() \{\n    console.print(\"{word}\")\n}\n"
+    crash file.write_string(text)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    var to_path: Path? = to
+    crash from_path and to_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_the_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func remove_the_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    var entries = folder.entries()
+    fallback entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: remove_the_folder(entry.path)
+            File: remove_the_file(entry)
+        }
+        index = index + 1
+    }
+    crash folder.remove()
+}
+
+func remove_the_file(file: File) {
+    crash file.remove()
+}

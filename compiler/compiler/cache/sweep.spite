@@ -2,32 +2,44 @@
 
 var clock = Clock()
 
-var stored = List<StoredEntry>()
-var links: CommandLine.LinkedPlaces
+var packs: Packs
 var root: String
 var tree: String
 
 var _unused_hours: Long = 720
 var _swept_hours: Long = 24
-var _largest_bytes: Long = 8589934592
-var _kept_bytes: Long = 6442450944
+var _minutes_in_an_hour: Long = 60
+var _largest_bytes: Long = 2147483648
 
-func Sweep(starting_root: String, starting_tree: String, starting_links: CommandLine.LinkedPlaces) {
+func Sweep(starting_root: String, starting_tree: String, starting_packs: Packs) {
     root = starting_root
     tree = starting_tree
-    links = starting_links
+    packs = starting_packs
+}
+
+# ../../documentation/cache.md#only-what-is-new-is-written
+func tell_the_use() {
+    var marker = "{tree}/last_used"
+    fallback is_a_day_old(marker)
+    var folders = Folders()
+    folders.touch(marker)
 }
 
 # ../../documentation/cache.md#many-sessions-at-once
 func run_when_due() {
     var marker = "{root}/swept"
-    var day = Duration(_swept_hours, 'hours')
-    fallback is_older_than(marker, day)
+    fallback is_a_day_old(marker)
     var folders = Folders()
     folders.touch(marker)
     sweep_the_trees()
     sweep_the_folder("{tree}/temporary")
-    sweep_the_objects()
+    sweep_the_packs()
+    sweep_the_folder("{tree}/used")
+}
+
+func is_a_day_old(marker: String): Boolean {
+    var day = Duration(_swept_hours, 'hours')
+    return is_older_than(marker, day)
 }
 
 func is_older_than(path: String, limit: Duration): Boolean {
@@ -100,63 +112,32 @@ func sweep_the_folder(path: String) {
 }
 
 # ../../documentation/cache.md#many-sessions-at-once
-func sweep_the_objects() {
-    stored = List<StoredEntry>()
-    var objects_path: Path? = "{tree}/objects"
-    fallback objects_path
-    var objects = Directory(objects_path)
-    var groups = objects.entries()
-    fallback groups.class == List<Directory.Entry>
-    groups.each(list_a_group)
+func sweep_the_packs() {
+    var listed = packs.listed()
+    var stored = listed.map(stored_pack)
     var total = stored.sum_bytes()
-    fallback total > _largest_bytes
-    var oldest_first = stored.sort_by(written_of)
+    var now = clock.now().since_1970.total('minutes')
+    var oldest_first = stored.sort_by(used_of)
     var place = 0
-    while total > _kept_bytes and place < oldest_first.count {
+    while place < oldest_first.count {
         var oldest = oldest_first[place]
-        if removed_away(oldest.path) {
-            total = total - oldest.bytes
-        }
+        var is_unused = now - oldest.used_minutes > _unused_hours * _minutes_in_an_hour
+        fallback is_unused or total > _largest_bytes
+        packs.remove(oldest.pack)
+        total = total - oldest.bytes
         place = place + 1
     }
 }
 
-func list_a_group(group: Directory.Entry) {
-    fallback group.class == Directory
-    links.check_once(group.path)
-    var found = group.entries()
-    fallback found.class == List<Directory.Entry>
-    found.each(list_an_entry)
-}
-
-func list_an_entry(entry: Directory.Entry) {
-    fallback entry.class == File
-    var counted = entry.byte_count()
-    var written = entry.last_written()
-    fallback counted.class == Long and written
-    var since = written.since_1970
-    var minutes = since.total('minutes')
-    var narrowed: Integer? = minutes
-    crash narrowed.class == Integer
-    var listed = StoredEntry(entry.path, counted, narrowed)
-    stored.append(listed)
+func stored_pack(pack: Pack): StoredPack {
+    var minutes = packs.used_minutes(pack)
+    return StoredPack(pack, minutes)
 }
 
 func remove_a_file(file: File) {
     fallback file.remove()
 }
 
-func written_of(entry: StoredEntry): Integer {
-    return entry.written_minutes
-}
-
-func removed_away(path: String): Boolean {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
-    var name = file.file_name
-    var away: Path? = "{tree}/temporary/swept-{name}"
-    fallback away
-    fallback file.move_to(away)
-    return file.remove()
+func used_of(stored: StoredPack): Integer {
+    return stored.used_minutes
 }
