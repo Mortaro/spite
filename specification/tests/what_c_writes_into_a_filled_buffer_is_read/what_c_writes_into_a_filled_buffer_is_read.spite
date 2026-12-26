@@ -5,6 +5,8 @@ var build = Build()
 
 var library = DynamicLibrary()
 
+var _kept_bytes = 160
+
 func WhatCWritesIntoAFilledBufferIsRead() {
     var name = "msvcrt.dll"
     if build.target_operating_system == "linux" {
@@ -111,7 +113,7 @@ func write_into_a_kept_buffer() {
     if build.target_operating_system == "linux" {
         place = "/dev/null"
     }
-    var kept = sevens(80)
+    var kept = sevens(_kept_bytes)
     var opening = DynamicLibrary.Call(library.declarations["open"])
     opening.arguments["place"] = place
     opening.arguments["mode"] = "w"
@@ -121,7 +123,7 @@ func write_into_a_kept_buffer() {
     keeping.arguments["file"] = file
     keeping.arguments["room"] = kept
     keeping.arguments["mode"] = 0
-    keeping.arguments["size"] = 80
+    keeping.arguments["size"] = _kept_bytes
     var refused: Integer = keeping.call()
     crash refused == 0
     var before = kept.read_long_little_endian_at(8)
