@@ -68,8 +68,8 @@ var class_skeletons = ClassSkeletons()
 var line_reach = LineReach()
 var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
-var links_spent = ""
 var default_types = RetypedDefaults()
+var unread_files = UnreadFiles()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -92,6 +92,7 @@ func keep(built: HighIntermediaryRepresentation.HighProgram) {
         paths.each(keep_a_digest)
         index = index + 1
     }
+    unread_files.keep(outputs.symbols, file_digests)
     keep_the_session()
 }
 
@@ -304,7 +305,7 @@ func answered(address: String): List<String> {
             return full("a default takes another type from the function it calls")
         }
     }
-    if not keeps_the_links() {
+    if not removed_functions.keeps_the_links() {
         return full("with the saved code the program counts other links between its objects")
     }
     if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
@@ -381,7 +382,7 @@ func answered(address: String): List<String> {
     var parsing_milliseconds = parsing.total('milliseconds')
     var building_milliseconds = building.total('milliseconds')
     var writing_milliseconds = writing.total('milliseconds')
-    spent = "parsed {parsing_milliseconds} ms, built {building_milliseconds} ms, {defaults_spent}, {links_spent}, lowered and written {writing_milliseconds} ms ({lowering_spent})"
+    spent = "parsed {parsing_milliseconds} ms, built {building_milliseconds} ms, {defaults_spent}, {removed_functions.spent}, lowered and written {writing_milliseconds} ms ({lowering_spent})"
     if not studies_spent.is_empty {
         spent = "{spent}, studied again ({studies_spent})"
     }
@@ -396,17 +397,6 @@ func answered(address: String): List<String> {
     rebuilt.each(built_texts.keep_a_rebuilt_text)
     refilled.each(built_texts.keep_a_raw_text)
     return answer
-}
-
-# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
-func keeps_the_links(): Boolean {
-    var started = clock.now()
-    var keeps = removed_functions.keeps_the_counted_links()
-    var ended = clock.now()
-    var studying = ended - started
-    var studying_milliseconds = studying.total('milliseconds')
-    links_spent = "links studied again {studying_milliseconds} ms"
-    return keeps
 }
 
 # ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
@@ -566,6 +556,20 @@ func full(reason: String): List<String> {
 
 # ../../../documentation/hot_reload.md#the-content-decides-whether-a-save-is-newer
 func meets_a_save(host: Model.ReloadHost): Boolean {
+    return changes_a_file_of(host) or differs_from(host.file_digests)
+}
+
+# ../../../documentation/hot_reload.md#the-content-decides-whether-a-save-is-newer
+func meets_a_save_during_a_compile(host: Model.ReloadHost): Boolean {
+    if changes_a_file_of(host) {
+        return true
+    }
+    var map = folders_now()
+    var came = unread_files.came_during_the_compile(map, host.file_digests)
+    return is_a_mismatch(came)
+}
+
+func changes_a_file_of(host: Model.ReloadHost): Boolean {
     var index = 0
     while index < host.file_paths.count {
         var path = host.file_paths[index]
@@ -575,7 +579,7 @@ func meets_a_save(host: Model.ReloadHost): Boolean {
         }
         index = index + 1
     }
-    return adds_a_file_to(host.file_digests)
+    return false
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -622,32 +626,42 @@ func runs_what_was_kept(host: Model.ReloadHost): Boolean {
 
 # ../../../documentation/hot_reload.md#a-save-that-brings-a-new-file-is-compiled-whole
 func adds_a_file(): Boolean {
-    return adds_a_file_to(file_digests)
+    if differs_from(file_digests) {
+        return true
+    }
+    gathering.goes_on = true
+    var used = unread_files.first_use_in(changed_paths)
+    gathering.goes_on = false
+    checks.forget_what_was_found()
+    return is_a_mismatch(used)
 }
 
-func adds_a_file_to(digests: Dictionary<String, String>): Boolean {
+func differs_from(digests: Dictionary<String, String>): Boolean {
+    var map = folders_now()
+    gathering.goes_on = true
+    var change = unread_files.change_in(map, digests)
+    gathering.goes_on = false
+    checks.forget_what_was_found()
+    return is_a_mismatch(change)
+}
+
+# ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+func note_the_files_there() {
+    var map = folders_now()
+    unread_files.note_the_files_there(map)
+}
+
+func folders_now(): Mapping.FolderMap {
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     checks.forget_what_was_found()
-    var namespaces = map.classes_by_namespace.keys()
-    var index = 0
-    while index < namespaces.count {
-        var namespace = namespaces[index]
-        var files = map.classes_by_namespace[namespace]
-        crash files.class == List<Compiler.Mapping.ClassFile>
-        var file_index = 0
-        while file_index < files.count {
-            var class_file = files[file_index]
-            var path = class_file.path.replace("\\", "/")
-            if built_texts.is_program_code(path) and not digests.contains(path) {
-                mismatch = "{path} is a new file"
-                return true
-            }
-            file_index = file_index + 1
-        }
-        index = index + 1
-    }
-    return false
+    return map
+}
+
+func is_a_mismatch(told: String): Boolean {
+    fallback not told.is_empty
+    mismatch = told
+    return true
 }
 
 func note_a_change(path: String) {

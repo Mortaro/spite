@@ -478,6 +478,7 @@ func answered_in_full(connection: Tcp.Connection, quick: QuickReload, address: S
     compiling.with_errors = true
     var restarts = Fixes.Restarts()
     compiling.environment_variables[restarts.stopping_name] = awaited.stop_path
+    quick.note_the_files_there()
     var code = compiling.run()
     var printed = compiling.read_output_as_string()
     var told = List<String>()
@@ -519,7 +520,7 @@ func tell_whether_every_save_is_held(told: List<String>, quick: QuickReload, lau
     var looked = clock.elapsed()
     var looked_at = looked.total('nanoseconds')
     var written = command_line.host_in("reload_pending")
-    if quick.meets_a_save(written) {
+    if quick.meets_a_save_during_a_compile(written) {
         var log_path = command_line.beside_the_executable("compile_server.log")
         launch.append_a_line(log_path, "a file was saved while it was compiled in full ({quick.mismatch})")
         return
