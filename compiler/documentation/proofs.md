@@ -4395,7 +4395,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   union that may hold one) orders the loop, and so does a singleton that remembers answers, since its function may read the list.
 - **Buys**: loops over columns of numbers run in bands, and give the numbers they give in order.
 - **Falls back**: the loop in order, listed under "Loops run in order".
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `position_loops.spite`
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `same_list_guards.spite`
   (`guard_the_slot_list`).
 - **Checked by**: tests/a_pass_that_writes_its_number_reads_no_other_slot,
   tests/a_light_loop_over_numbers_runs_in_bands.
@@ -5033,7 +5033,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Missing**: lists held by attributes; appends made by a function the pass calls.
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
-  `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
+  `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
 - **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
   tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
