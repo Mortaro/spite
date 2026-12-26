@@ -470,6 +470,22 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/narrowed_past_a_write_to_an_earlier_attribute,
   conformance/narrowed_past_a_write_to_an_object_handed_on, tests/narrowed_past_filling_a_new_object.
 
+### A list only this function holds
+
+- **Status**: built (mortaro/spite#1272).
+- **Rule**: a check of a member of a list the function made (`crash steps.last`) is not taken back by a call that may
+  write a list of the same class, when the list is not among the shared ones (`context.shared_lists`: a parameter, a name
+  given from another value, a list handed to a call, stored in an attribute or written through a shape) and the logged
+  value doesn't name it (`CallReach.mentions`, which answers that it does for a function value or a foreign call). A
+  path of another form (`holder.items.last`, `steps[0].name`) is asked as before.
+- **Buys**: `fill(others)` leaves `steps.last` proven.
+- **Falls back**: the proof is taken back.
+- **Lives in**: `high_intermediary_representation/building/kept_reads.spite` (`note_the_list_it_reads`),
+  `high_intermediary_representation/narrowed_read.spite` (`is_out_of_reach_of`), asked by
+  `Path.Changes.may_assign_there`.
+- **Checked by**: tests/a_call_filling_a_handed_over_list_keeps_a_proof,
+  conformance/a_call_that_gets_at_the_proven_list_takes_the_proof_back.
+
 ### A call changes only what it can reach
 
 - **Status**: built for a call that may assign an attribute a proof reads (`Path.Changes.may_assign_there`).

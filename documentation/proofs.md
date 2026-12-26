@@ -180,6 +180,33 @@ Check it again after the call, or take the value into a `var` before it. If the 
 A call can only change what it can reach: what you hand it, the object it is called on, and the singletons it uses.
 A call that writes some other list, such as one it makes for itself or a list of another type, leaves your proof alone.
 
+#### A list only this function holds
+
+A list that this function made, and never handed to a call, kept in an attribute or gave another name, is reached by no
+call that doesn't name it. So `crash steps.last` stands across `fill(others)`, although `fill` appends to a list of the
+same type. A call that names the list, a list handed over at any place in the function, and a second name for it
+(`var alias = steps`) all take the proof back as before.
+
+```gdscript title=a_list_no_call_reaches/a_list_no_call_reaches.spite entry
+var console = Console()
+
+func AListNoCallReaches() {
+    var steps = List<Integer>()
+    steps.append(4)
+    var others = List<Integer>()
+    crash steps.last
+    fill(others)
+    console.print(steps.last, others.count)
+}
+
+func fill(numbers: List<Integer>) {
+    numbers.append(9)
+}
+```
+```output
+4 1
+```
+
 ### A getter narrows while it only reads
 
 A getter runs at every read. If it only reads, a check of it holds like that of an attribute. If it changes something, the second read is refused, and you hold the
