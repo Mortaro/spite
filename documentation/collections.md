@@ -20,7 +20,7 @@ takes the form that suits that ([optimizations.md](optimizations.md#a-list-used-
 
 Write a short list with commas, or one entry on each line:
 
-```gdscript
+```gdscript piece
 var primes = [2, 3, 5, 7]
 var names = [
     "ada"
@@ -36,7 +36,7 @@ A line that starts with `[` or `(` is a new statement and doesn't belong to the 
 A list literal takes the type of its place, so in `var totals: List<Long> = [1, 2]` the items are `Long`s. If the place wants something that isn't a list, the
 literal is a list first and is then cast like any other value:
 
-```gdscript
+```gdscript piece
 var json: Json = ["ada", "bo"]
 var bytes: Buffer = ["ada"]
 ```
@@ -518,7 +518,7 @@ You notice it in one way: the first item goes through the whole chain before the
 They are ordinary [templates](metaprogramming.md#templates-when-the-name-says-what-it-is-given) in `list.spite`. This one is `filter_done`, `filter_alive` and every other
 `filter_<member>`:
 
-```gdscript
+```gdscript piece
 func filter_member(member: AttributeDeclaration): List<$element_type> {
     var filtered = List<$element_type>()
     var index = 0

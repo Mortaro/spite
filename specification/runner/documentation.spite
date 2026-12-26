@@ -8,6 +8,7 @@ var expected_folder = ".spite/docs_expected"
 var _spite_languages = ["gdscript", "spite"]
 var _untitled_file = "runner/untitled_blocks.txt"
 var _page = ""
+var _pieces = Pieces()
 var _current = Dictionary<String, DocumentationProgram>()
 var _last: DocumentationProgram? = null
 var _lines = List<String>()
@@ -245,7 +246,7 @@ func take_spite_block(opening: Integer, information: String, text: String) {
         index = index + 1
     }
     if title.is_empty {
-        note_an_untitled_block(opening, words)
+        note_an_untitled_block(opening, words, text)
         return
     }
     var parts = title.split("/")
@@ -276,9 +277,31 @@ func take_spite_block(opening: Integer, information: String, text: String) {
 }
 
 # ../README.md#every-block-is-a-program-or-says-what-it-is
-func note_an_untitled_block(opening: Integer, words: List<String>) {
-    fallback not words.contains("piece") and not words.contains("error")
+func note_an_untitled_block(opening: Integer, words: List<String>, text: String) {
+    fallback not words.contains("error")
+    if words.contains("piece") {
+        add_a_piece(opening, text)
+        return
+    }
     untitled.append("{_path}:{opening + 1}")
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func add_a_piece(opening: Integer, text: String) {
+    var slashless = _page.replace("/", "_")
+    var dotless = slashless.replace(".", "_")
+    var slug = dotless.lower_case
+    var program = DocumentationProgram()
+    program.page = _page
+    program.line = opening + 1
+    program.name = "{slug}_line{program.line}"
+    program.is_piece = true
+    program.source_name = _pieces.source_name(text, program.name)
+    var relative = "{program.source_name}.spite"
+    var wrapped = _pieces.wrapped(text, program.source_name)
+    var span = span_of(opening)
+    program.add_file(relative, wrapped, span)
+    programs.append(program)
 }
 
 # ../README.md#every-block-is-a-program-or-says-what-it-is
@@ -444,6 +467,9 @@ func write_program(program: DocumentationProgram) {
     if not program.beside_names.is_empty {
         folder = "{outer}/{program.name}"
     }
+    if program.is_piece {
+        folder = "{outer}/{program.source_name}"
+    }
     var expected = "{expected_folder}/{program.name}"
     make_folders(folder)
     make_folders(expected)
@@ -469,6 +495,9 @@ func write_program(program: DocumentationProgram) {
     write_text("{expected}/flags.txt", program.flags)
     write_text("{expected}/variables.txt", program.variables)
     write_text("{expected}/clash.txt", program.clash)
+    if program.is_piece {
+        write_text("{expected}/piece.txt", program.source_name)
+    }
     if program.is_error {
         write_text("{expected}/error.txt", "")
     }

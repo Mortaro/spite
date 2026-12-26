@@ -2,7 +2,7 @@
 
 A test is a function whose name starts with `test_`. It does something and uses `crash` to say what has to be true:
 
-```gdscript
+```gdscript piece
 func test_append_and_prepend_keep_order() {
     var numbers = [2, 3]
     numbers.append(4)
@@ -32,7 +32,7 @@ tests/
 spite/
     string.spite            what both change in the library
 ```
-```gdscript
+```gdscript piece
 # tests/tests.spite
 func Tests() {
     load "../spite"
@@ -144,7 +144,7 @@ The test says `pieces.count == 2` and the report says `pieces.count=3`. To look 
 
 A test that ends without a `crash` passes and has checked nothing. So that is an error:
 
-```gdscript
+```gdscript piece
 func test_the_price_is_kept() {
     var price = prices["apple"]
     fallback price
@@ -158,7 +158,7 @@ test always comes by: also in a function that the test always calls, but not in 
 
 **To skip a test on some systems**, start it with a `fallback` that is decided while compiling:
 
-```gdscript
+```gdscript piece
 var build = Build()
 
 func test_only_on_linux() {
@@ -211,7 +211,7 @@ With `spite --test` such a program does what it always does, and then come the t
 
 A number elsewhere in your code [needs a name](style.md#a-number-gets-a-name). In the `crash` of a test it doesn't, since it is the answer that you expect:
 
-```gdscript
+```gdscript piece
 func test_a_thousand_and_one_is_counted() {
     var thousand = 1000
     var counted = thousand + 1

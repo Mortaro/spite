@@ -711,7 +711,7 @@ its read is the error everywhere.
   value attribute the same way. Comparing keeps nothing alive.
 - `enum`, `union` and `type` declarations take no `=`, one entry per line, no commas:
 
-  ```gdscript
+  ```gdscript piece
   enum Job {
       'knight'
       'mage'
@@ -947,7 +947,8 @@ its read is the error everywhere.
   narrowed as usual.
 - Proving what is already proven is a mistake too, also as one side of an `and`, which the compiler takes out: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count` (`'list[index]'
-  was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), and `crash found.class == String` after
+  was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), `if crates[0]` or `if crates.first`
+  after a `crash` of the same place with no change of the list or the index in between, and `crash found.class == String` after
   `if found.class != String { return }`. The compiler deletes such a `crash` or `fallback` line, or
   replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition, or a side of an `and`/`or`, it stays an error. A `while` condition is a new proof when its body may change what it tests (`fallback root` then `while root and steps < 3 { walk(root) }` with a `walk` that may null `root` stands). A
   local nothing reads whose value is a literal or a name is deleted the same way.
@@ -1895,7 +1896,7 @@ in a `cdylib`, Zig `export fn` in a dynamic library, Go `//export` with `-buildm
 - A C status or enum becomes a Spite enum the binding writes, with Spite names, each value mapped to its C number;
   the mapping is `if`s on the number ending in a bare `crash`, so a number it does not list halts at the boundary:
 
-  ```gdscript
+  ```gdscript piece
   func packing_of(code: Integer): Packing {
       if code == 0 {
           return 'packed'

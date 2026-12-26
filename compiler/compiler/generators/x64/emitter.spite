@@ -295,11 +295,14 @@ func write_the_body_once(function: LowIntermediaryRepresentation.LowFunction, al
         block_count = block_count + 1
     }
     block_analysis.find_the_loop_heads(function)
+    block_analysis.find_the_hot_loop_starts(function)
     var position = 0
     while position < state.allocation.state.written.count {
         state.current_block = position
         var block_index = state.allocation.state.written[position]
-        if state.loop_heads[block_index] == true {
+        if state.hot_loop_starts[block_index] == true {
+            encoder.place_on_a_line(state.value_allocation.hot_loop_alignment)
+        } else if state.loop_heads[block_index] == true {
             encoder.align_to(32)
         } else if block_analysis.follows_a_rotating_head(function, position, block_index) {
             encoder.align_to(16)

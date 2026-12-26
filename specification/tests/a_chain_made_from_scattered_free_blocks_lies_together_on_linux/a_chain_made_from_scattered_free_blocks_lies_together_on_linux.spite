@@ -1,0 +1,59 @@
+var console = Console()
+
+var _memory = ProcessMemory()
+var _pieces = 400000
+var _in_the_chain = 100000
+var _stride = 104729
+var _times_as_many_pages_at_most = 2
+var _seen = 0
+
+# ../../../compiler/documentation/optimizations.md#blocks-freed-out-of-their-stretch-wait-grouped-by-chunk
+func AChainMadeFromScatteredFreeBlocksLiesTogetherOnLinux() {
+    var fresh = chain_of(_in_the_chain)
+    var fresh_pages = pages_walked(fresh)
+    var scattered = chain_from_scattered_blocks()
+    var scattered_pages = pages_walked(scattered)
+    var together = scattered_pages < fresh_pages * _times_as_many_pages_at_most
+    console.print("a chain made from scattered free blocks lies together:", together)
+}
+
+func chain_from_scattered_blocks(): Piece {
+    var pieces = List<Piece?>()
+    var made = 0
+    while made < _pieces {
+        var piece = Piece(made)
+        pieces.append(piece)
+        made = made + 1
+    }
+    var place = 0
+    var freed = 0
+    while freed < _pieces {
+        place = (place + _stride) % _pieces
+        pieces[place] = null
+        freed = freed + 1
+    }
+    return chain_of(_in_the_chain)
+}
+
+func chain_of(length: Integer): Piece {
+    var first = Piece(0)
+    var made = 1
+    while made < length {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+
+func pages_walked(chain: Piece): Long {
+    _memory.put_every_page_aside()
+    var before = _memory.pages_touched()
+    var piece: Piece? = chain
+    while piece {
+        _seen = _seen + piece.number % 2
+        piece = piece.next
+    }
+    return _memory.pages_touched() - before
+}

@@ -133,7 +133,7 @@ loop, since the next pass would read the new value. Check inside the loop then.
 
 After an `if`, a value is whatever every way to the next line made it. A way that returns or crashes doesn't count:
 
-```gdscript
+```gdscript piece
 if name.class == Null {
     name = "none"
 }
@@ -144,7 +144,7 @@ Here `name` is a `String` on both ways. If one of them left it open, it would st
 
 A way that only learns more takes nothing away. What you knew before the `if` still holds after it:
 
-```gdscript
+```gdscript piece
 crash fighter
 if fighter.class == Golem {
     console.print(fighter.clay)
@@ -227,6 +227,7 @@ getter decides. The error names the class, and the way out is always a `var`:
 
 A second check of the same thing has no place in a program. Neither has a condition that is
 [always true or always false](failure.md#a-condition-known-while-compiling-asks-nothing), or a copy that you make only to check it.
+The compiler takes such a check out. After `crash crates[0]`, `if crates[0]` goes too, unless the list or the index may have changed in between.
 
 ### Every path ends in a `return`
 

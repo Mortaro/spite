@@ -613,6 +613,8 @@ replaces code and state the build cannot see:
 | `runs_swapped_code` | `lowering.spite` (the fault handler), `statements.spite` ([an item that may be missing](optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted) is counted) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
 | `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | true |
 | `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
+| `keeps_the_call_forms` | `function_lowering.spite` | true: a reload compares how a function is called |
+| `counts_singletons_in_places` | `function_lowering.spite` ([a place that can only hold singletons isn't counted](optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted)) | true: a reload can put another object there |
 
 `checks_the_memory` is not the mode but the `--debug-memory` option: the lowering counts and checks every allocation and
 reports the memory at the end.

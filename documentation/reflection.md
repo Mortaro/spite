@@ -277,7 +277,7 @@ declares one. The value of an attribute is always `troll.attributes[attribute].v
 
 An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
-```gdscript
+```gdscript piece
 func copied(attribute: AttributeDeclaration) {
     copy.attributes[attribute].value = price.attributes[attribute].value
 }
@@ -309,7 +309,7 @@ troll health 10 1
 
 With a class `Rat` that declares a `health` of its own:
 
-```gdscript
+```gdscript piece
 var rat = Rat()
 var bound = rat.attributes[health]
 ```
@@ -394,7 +394,7 @@ text psst
 Calling a function value calls it, as always: `greet("Ann")`, `tick()`. To fill a call's arguments one at a time,
 by name, before running it, make a `Call` from the function's declaration and the instance to run it on:
 
-```gdscript
+```gdscript piece
 var call = Call(MoveSystem.functions["run_each"], system)
 call.arguments["position"] = position
 call.arguments["velocity"] = velocity
@@ -665,6 +665,78 @@ func hurt_by(points: Integer) {
 ```diagnostic
 'call.arguments["amount"]' is filled in a branch that may not run, so 'call.call()' can be reached without it: choose the value into a 'var' first, and fill the argument with it before the call, outside the 'if'
 ```
+
+An object held as a `type` is handed to every function it fits, by asking for the class of the argument:
+
+```gdscript title=told_to_a_room/guest.spite
+var name = "Ann"
+var weight = 60
+```
+```gdscript title=told_to_a_room/crate.spite
+var weight = 20
+```
+```gdscript title=told_to_a_room/room.spite
+var console = Console()
+
+func welcome(guest: Guest) {
+    console.print("welcome", guest.name)
+}
+
+func stack(crate: Crate) {
+    console.print("stacked", crate.weight)
+}
+
+func weigh(thing: ToldToARoom.Thing) {
+    console.print("weighed", thing.weight)
+}
+
+func count_to(last: Integer) {
+    console.print("counted to", last)
+}
+```
+```gdscript title=told_to_a_room/told_to_a_room.spite entry
+type Thing {
+    weight: Integer
+}
+
+var room = Room()
+var _held: Thing? = null
+
+func ToldToARoom() {
+    var guest = Guest()
+    tell(guest)
+    var crate = Crate()
+    tell(crate)
+    room.count_to(3)
+}
+
+func tell(thing: Thing) {
+    _held = thing
+    Room.functions.each(hand_over)
+}
+
+func hand_over(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    var argument = function.arguments[0]
+    var held = _held
+    fallback argument and held
+    fallback held.class.satisfies_type(argument.class)
+    var call = Call(function, room)
+    call.arguments[argument.name] = held
+    call.call()
+}
+```
+```output
+welcome Ann
+weighed 60
+stacked 20
+weighed 20
+counted to 3
+```
+
+`satisfies_type` takes the class of an argument, since each copy knows it. In the copy for `count_to` no `Thing` is ever an `Integer`, so the
+`fallback` ends that copy and the call behind it isn't checked. `held.class == argument.class` does the same where the argument takes a class; for one that takes a
+`type`, like `weigh`, the compiler writes `satisfies_type`.
 
 A name known only while running fills nothing, since the compiler can't tell which argument's type to check the value
 against.
@@ -2070,7 +2142,7 @@ test on it decides which copies are made as the test written inline would. The b
 answering a `Boolean`, `var` locals, `fallback`s (the rest answers only where the test holds) and `if`s with no `else`
 whose one statement returns `true` or `false`, ending in a `return`:
 
-```gdscript
+```gdscript piece
 func read_if_sized(part: Class) {
     if is_sized(part) {
         var reader = Reader<part>()
@@ -2089,7 +2161,7 @@ as `if part.satisfies_type(Sized)` does. The answer may call another such functi
 (`return is_sized(asked) and not asked.name.starts_with("Test")`), eight calls deep at most. So a wrapper's guard
 may ask a function:
 
-```gdscript
+```gdscript piece
 func wrap(function: FunctionDeclaration) {
     fallback crosses(function)
     function.wrappers.append(cross)
@@ -2510,7 +2582,7 @@ package's folder is (`load "../shared"` too), but not the standard library, in t
 `Class.instances.each(bind)`, is one copy of `bind` per class, in which the class is a type, and a library finds
 the classes it serves with no registration line:
 
-```gdscript
+```gdscript piece
 func bind(part: Class) {
     if part.has_function("describe") {
         var describer = Describer<part>()
