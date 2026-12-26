@@ -1,0 +1,109 @@
+var inner_calls = HighIntermediaryRepresentation.Building.InnerCalls()
+var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+var language_names = Model.LanguageNames()
+
+# ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func check_a_removal(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: Compiler.WrittenStatement,
+): Validators.Answer {
+    fallback only_lets_go(context, statement)
+    return every_rule.fix_in_the_writing(context, "take out what only lets go of what the object holds")
+}
+
+func only_lets_go(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: Compiler.WrittenStatement,
+): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+        var held = held_by(context, statement.target)
+        fallback held and not is_set_by_a_function(context, held)
+        return empties(statement.value, held.attribute_type)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        return clears(context, statement.value)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        return only_lets_go_when(context, statement)
+    }
+    return false
+}
+
+func only_lets_go_when(
+    context: HighIntermediaryRepresentation.Building.Context,
+    branch: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): Boolean {
+    fallback branch.then_branch and not inner_calls.holds_a_call(branch.condition)
+    fallback all_let_go(context, branch.then_branch)
+    return not branch.else_branch or all_let_go(context, branch.else_branch)
+}
+
+func all_let_go(
+    context: HighIntermediaryRepresentation.Building.Context,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+): Boolean {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        fallback only_lets_go(context, statement)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func does_nothing(statement: Compiler.WrittenStatement): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement
+    return not inner_calls.holds_a_call(statement.condition)
+}
+
+func held_by(
+    context: HighIntermediaryRepresentation.Building.Context,
+    target: Compiler.Expression?,
+): Model.AttributeModel? {
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return context.current_class.attribute_named(target.name)
+}
+
+func is_set_by_a_function(
+    context: HighIntermediaryRepresentation.Building.Context,
+    held: Model.AttributeModel,
+): Boolean {
+    if context.current_class.function_named("set_{held.name}") {
+        return true
+    }
+    return false
+}
+
+func empties(value: Compiler.Expression?, held: Model.Type): Boolean {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return value.kind == 'keyword_null' and held.kind != 'scalar' and held.kind != 'enumeration'
+    }
+    fallback is_a_collection(held)
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return value.entries.is_empty
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        return value.pairs.is_empty
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return value.arguments.is_empty and not value.generic_arguments.is_empty
+    }
+    return false
+}
+
+func clears(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Expression?): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback value.arguments.is_empty
+    var callee = value.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback callee.name == language_names.clear_name
+    var held = held_by(context, callee.target)
+    fallback held
+    return is_a_collection(held.attribute_type)
+}
+
+func is_a_collection(held: Model.Type): Boolean {
+    var key = held.name
+    return key.starts_with("List<") or key.starts_with("Dictionary<")
+}
