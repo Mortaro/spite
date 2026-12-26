@@ -14,18 +14,23 @@ func AKeeperEndsWhenItsFolderIsTakenAway() {
     make_a_folder(taker.child_folder)
     make_a_folder("{taker.child_folder}/.spite")
     make_a_folder("{taker.child_folder}/.spite/build")
+    make_a_folder("{taker.child_folder}/compiler")
     write_a_text("{taker.child_folder}/kept.spite", "func Kept() \{ }\n")
-    start_the_taker()
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
     crash here.class == String and compiler.class == String
+    var copied = "{taker.child_folder}/compiler/spite.exe"
+    copy_the_compiler(compiler, copied)
+    start_the_taker()
     var words = [
+        "--development"
+        "--hot-reload"
         "--build"
         "--standard-library-path={here}/../standard_library"
         "--executable-path={taker.child_folder}/.spite/build/kept.exe"
         "--keeps-the-compile-server=KEPT"
     ]
-    var keeping = Process(compiler, words)
+    var keeping = Process(copied, words)
     var child_path: Path? = taker.child_folder
     crash child_path
     keeping.working_directory = child_path
@@ -57,4 +62,15 @@ func write_a_text(path: String, text: String) {
     crash file_path
     var file = File(file_path)
     crash file.write_string(text)
+}
+
+func copy_the_compiler(from: String, to: String) {
+    var from_path: Path? = from
+    var to_path: Path? = to
+    crash from_path and to_path
+    var bytes = File(from_path).read_as_buffer()
+    crash bytes.class == Buffer
+    var copied = File(to_path)
+    crash copied.write_buffer(bytes)
+    copied.is_executable = true
 }
