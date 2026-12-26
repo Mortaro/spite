@@ -42,6 +42,7 @@ func look_in_a_block(
     var index = 0
     while index < block.statements.count {
         close_the_lives_at(block, index)
+        crash index < block.statements.count
         var statement = block.statements[index]
         var is_the_defaults = false
         if defaults and statement.class == HighIntermediaryRepresentation.Statements.Block {
@@ -153,9 +154,7 @@ func is_plain(given: Compiler.Value): Boolean {
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 func close_the_life_at(block: HighIntermediaryRepresentation.Statements.Block, first: Integer): Boolean {
     var last = last_mention_after(block, first)
-    if last >= block.statements.count - 1 or takes_the_written_name(block, first, last) {
-        return false
-    }
+    fallback last < block.statements.count - 1 and not takes_the_written_name(block, first, last)
     fallback may_stand_apart(block, first, last)
     var in_front = List<Compiler.Statement>()
     var life = HighIntermediaryRepresentation.Statements.Block(0)
@@ -166,7 +165,8 @@ func close_the_life_at(block: HighIntermediaryRepresentation.Statements.Block, f
         if index < first {
             kept.append(statement)
         } else if index <= last {
-            put_into_the_life(statement, life, in_front, outlives(statement, block, last))
+            var is_kept = outlives(statement, block, last)
+            put_into_the_life(statement, life, in_front, is_kept)
         }
         index = index + 1
     }
@@ -263,7 +263,7 @@ func is_written_again(
     name: String,
 ): Boolean {
     var index = first + 1
-    while index < last {
+    while index < last and index < block.statements.count {
         if uses.in_statement(block.statements[index], name) >= uses.many {
             return true
         }
@@ -280,11 +280,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
-func may_stand_apart(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    first: Integer,
-    last: Integer,
-): Boolean {
+func may_stand_apart(block: HighIntermediaryRepresentation.Statements.Block, first: Integer, last: Integer): Boolean {
     var index = first
     while index <= last and index < block.statements.count {
         var statement = block.statements[index]
@@ -310,6 +306,7 @@ func put_into_the_life(
     }
     var line = statement.line
     var name = statement.name
+    crash statement.value
     var given = statement.value
     var held_type = statement.declared_type
     if held_type.kind == 'object' and not held_type.is_nullable {
