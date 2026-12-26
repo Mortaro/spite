@@ -862,8 +862,8 @@ its read is the error everywhere.
   (`'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it answers, ...: hold it once
   with 'var held = thing.reading' and narrow 'held'`). A member of a `type` (`fighter.life`) narrows as on a class,
   asking every class given to the `type`; where one answers it with a getter, `var life = fighter.life` is never a copy
-  made to narrow and stays. Comparing needs no narrowing: `target.name == "rat"` needs `target` narrowed, but
-  `maybe_name == "rat"` is simply false when it is null. After an `if` (with or without `else`, or a chain) a path is
+  made to narrow and stays. Comparing needs no narrowing: `maybe_name == "rat"` is simply false when it is null,
+  but `target.name == "rat"` needs `target` narrowed, except in the condition of a `fallback` or a `crash`. After an `if` (with or without `else`, or a chain) a path is
   what every way reaching the next line proved, the same type on each, a way that returns or halts left out:
   `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does an assignment proven again in the
   block; a way that only learns more takes nothing away (after `crash fighter`, `if fighter.class == Golem { }` leaves

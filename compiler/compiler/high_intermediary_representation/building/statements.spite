@@ -575,24 +575,7 @@ func note_a_copy(
     var attributes = List<Model.AttributeModel>()
     note_the_attributes_read(value, attributes)
     state.context.scope.copied_attributes[internal_name] = attributes
-    state.context.scope.copied_getters[internal_name] = getter_on_the_way(value)
-}
-
-# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
-func getter_on_the_way(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        return value.function.key
-    }
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return getter_on_the_way(value.object)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        return getter_on_the_way(value.converted)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
-        return getter_on_the_way(value.receiver)
-    }
-    return ""
+    state.context.scope.copied_getters[internal_name] = called_copy.getter_on_the_way(value)
 }
 
 # ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error

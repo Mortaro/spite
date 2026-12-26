@@ -54,10 +54,12 @@ func run(): SymbolTable {
     symbols.read_the_settings()
     symbols.source_texts.let_everything_go()
     var fixing = Fixes.Symbols.EveryFix()
-    starts_over = fixing.fixed_while_reading(symbols)
+    fixing.fixed_while_reading(symbols)
+    starts_over = fixing.starts_over
     if not starts_over {
         gathering.tell_if_reading_broke()
-        starts_over = fixing.fixed(symbols)
+        fixing.fixed(symbols)
+        starts_over = fixing.starts_over
     }
     if starts_over {
         return symbols
@@ -66,7 +68,8 @@ func run(): SymbolTable {
     var tree_declarers = TreeDeclarers(symbols)
     tree_declarers.read_from(0)
     symbols.merge_the_reopenings()
-    starts_over = fixing.fixed_with_the_packages(symbols)
+    fixing.fixed_with_the_packages(symbols)
+    starts_over = fixing.starts_over
     if starts_over {
         return symbols
     }
