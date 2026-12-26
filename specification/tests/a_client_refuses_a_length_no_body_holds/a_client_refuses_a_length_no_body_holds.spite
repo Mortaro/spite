@@ -1,0 +1,31 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var host = Host()
+var visitor = Visitor()
+var frames = 0
+
+var _longest_wait = Duration(20, 'seconds')
+
+# ../../../standard_library/documentation/web.md#httpclient
+func AClientRefusesALengthNoBodyHolds() {
+    crash host.listen()
+    var started = clock.elapsed()
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+        var waited = clock.elapsed() - started
+        crash waited < _longest_wait
+    }
+    visitor.told.each(show)
+}
+
+func show(line: String) {
+    console.print(line)
+}
