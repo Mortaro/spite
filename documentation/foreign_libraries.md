@@ -128,16 +128,37 @@ var call = DynamicLibrary.Call(declared)
 ### What cleans up after a call
 
 Most pointers that a C library makes have to be given back: a file is closed, a window destroyed. The last argument of a declaration names the function that does
-it, and you never call it yourself. A function that makes nothing says `'needs_no_cleanup'`:
+it, and you never call it yourself. If there is nothing to clean up, write `null`:
 
 ```gdscript
 var close_handle = DynamicLibrary.FunctionDeclaration(
     "CloseHandle",
     [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
     Nothing,
-    'needs_no_cleanup',
+    null,
 )
 kernel.declarations["create_file"] = DynamicLibrary.FunctionDeclaration("CreateFileW", [...], DynamicLibrary.CPointer, close_handle)
+```
+
+Hand over the declaration itself, kept in a variable or an attribute. A lookup like `kernel.declarations["close_handle"]` is an error here, because it answers `null` for
+a name that isn't there.
+
+The cleanup may be in another library. Then the class of that library keeps the declaration as an attribute, and you hand over `kernel.close_handle`. It belongs to the
+library whose `declarations` it was written into, and that library stays open until the cleanup has run:
+
+```gdscript
+var close_handle = DynamicLibrary.FunctionDeclaration(
+    "CloseHandle",
+    [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+    DynamicLibrary.CBool,
+    null,
+)
+var _library = DynamicLibrary()
+
+func Kernel() {
+    crash _library.load_file("kernel32.dll")
+    _library.declarations["close_handle"] = close_handle
+}
 ```
 
 The call answers a `CPointer`. When nothing holds it any more, the cleanup runs, at the same moment a `drop()` would: at the end of the block that made it, or
@@ -148,8 +169,8 @@ together with the object that keeps it. To clean up earlier, set what holds it t
 A pointer like this can't be kept as a number, because a number doesn't hold it. Storing it in a `Long`, returning it as one or handing it to a parameter of that
 type is an error: use `DynamicLibrary.CPointer`. You can still compare it as a number, and hand it to C.
 
-A C function that says "failed" with a positive number isn't covered. Neither is a 32-bit answer of a library function declared as a `CPointer`, a cleanup that lives in
-another library, nor a pointer that was turned into a number elsewhere.
+A C function that says "failed" with a positive number isn't covered. Neither is a 32-bit answer of a library function declared as a `CPointer`, nor a
+pointer that was turned into a number elsewhere.
 
 #### What the cleanup gets
 

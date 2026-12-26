@@ -220,7 +220,13 @@ func hang_the_undo_on(
     var earlier = Model.AttributeModel(library_members.foreign_undone_after, model.key, before.value_type, null, false)
     model.declared_attributes.append(earlier)
     kept_values.append(before)
-    var library_slot = keep(model, "library", library)
+    var cleaning_library = library
+    var cleaning_file = file_name
+    if undo.library {
+        cleaning_library = undo.library
+        cleaning_file = undo.file_name
+    }
+    var library_slot = keep(model, "library", cleaning_library)
     var arguments = List<Model.AttributeModel>()
     var index = 0
     while index < undo.function.parameters.count {
@@ -238,7 +244,7 @@ func hang_the_undo_on(
     context.program.add(model)
     context.need_defaults(key)
     context.undo_classes.append(key)
-    write_its_drop(model, undo, library_slot, arguments)
+    write_its_drop(model, undo, cleaning_file, library_slot, arguments)
     var made = made_and_filled(model)
     var fitting = Fitting(context, values)
     var fitted = fitting.fitted(made, slot.attribute_type)
@@ -290,6 +296,7 @@ func made_and_filled(model: Model.ClassModel): Compiler.Value {
 func write_its_drop(
     model: Model.ClassModel,
     undo: UndoneBy,
+    cleaning_file: String,
     library_slot: Model.AttributeModel,
     arguments: List<Model.AttributeModel>,
 ) {
@@ -307,7 +314,7 @@ func write_its_drop(
     var nothing = Model.Type('nothing', "")
     var held_library = HighIntermediaryRepresentation.Values.AttributeRead(own, library_slot)
     var called = HighIntermediaryRepresentation.Values.ForeignCall(nothing, held_library, undo.symbol, passed)
-    called.file_name = file_name
+    called.file_name = cleaning_file
     var is_synthetic = true
     var drop = Model.FunctionModel(
         language_names.drop_name,

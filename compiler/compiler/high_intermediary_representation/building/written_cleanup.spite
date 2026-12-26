@@ -1,0 +1,130 @@
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var made: AbstractSyntaxTree.Shapes.Expressions.CallExpression? = null
+var symbol = ""
+var file_name = ""
+var holder = ""
+var receiver: Compiler.Expression? = null
+var written_in: Model.ClassModel? = null
+
+func WrittenCleanup(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func follow(names: WrittenNames, written: Compiler.Expression) {
+    written_in = names.owner
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        if names.is_a_local(written.name) {
+            var behind = names.value_of_a_local(written.name)
+            note_the_declaration(names, behind)
+            return
+        }
+        fallback names.owner
+        follow_an_attribute(names.owner, written.name)
+        return
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = written.target
+    fallback target
+    var line = context.line
+    var held = values.value_of(target, null)
+    context.line = line
+    fallback held.value_type.kind == 'object' and not held.value_type.is_nullable
+    var owner = context.program.class_named(held.value_type.name)
+    fallback owner
+    receiver = target
+    follow_an_attribute(owner, written.name)
+}
+
+func note_the_declaration(names: WrittenNames, written: Compiler.Expression?) {
+    var declarations = LibraryDeclarations(context, values)
+    var found = declarations.declaration_made_by(written)
+    fallback found
+    made = found
+    symbol = declarations.symbol_known_in(names, found)
+}
+
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func follow_an_attribute(owner: Model.ClassModel, name: String) {
+    var names = WrittenNames(context, owner, null)
+    var behind = names.value_of_an_attribute(name)
+    note_the_declaration(names, behind)
+    fallback made
+    holder = library_that_lists(owner, name)
+    if not holder.is_empty {
+        file_name = file_loaded_into(owner, holder)
+    }
+}
+
+func library_that_lists(owner: Model.ClassModel, name: String): String {
+    var declarations = LibraryDeclarations(context, values)
+    var walk = everything_written_in(owner)
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and declarations.is_the_name(statement.value, name) {
+            var listing = declarations.library_written_into(statement.target)
+            if not listing.is_empty {
+                return listing
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func file_loaded_into(owner: Model.ClassModel, holder_name: String): String {
+    var declarations = LibraryDeclarations(context, values)
+    var walk = everything_written_in(owner)
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement {
+            declarations.note_a_load(statement, holder_name)
+        }
+        index = index + 1
+    }
+    return declarations.loaded_file
+}
+
+func everything_written_in(owner: Model.ClassModel): AbstractSyntaxTree.Walk {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    var index = 0
+    while index < owner.declared_functions.count {
+        var function = owner.declared_functions[index]
+        if function.declaration {
+            walk.read_function(function.declaration)
+        }
+        index = index + 1
+    }
+    return walk
+}
+
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func library_value(): Compiler.Value? {
+    fallback not holder.is_empty
+    var line = context.line
+    if not receiver {
+        var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(holder, [])
+        named.line = line
+        return values.value_of(named, null)
+    }
+    var held = values.value_of(receiver, null)
+    context.line = line
+    var owner = context.program.class_named(held.value_type.name)
+    fallback owner
+    var attribute = owner.attribute_named(holder)
+    fallback attribute
+    return HighIntermediaryRepresentation.Values.AttributeRead(held, attribute)
+}

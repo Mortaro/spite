@@ -1,0 +1,24 @@
+var kernel = Kernel()
+var _library = DynamicLibrary()
+
+func Tokens() {
+    crash _library.load_file("advapi32.dll")
+    _library.declarations["open_token"] = DynamicLibrary.FunctionDeclaration(
+        "OpenProcessToken",
+        [
+            DynamicLibrary.Argument("process", Long),
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("handle", DynamicLibrary.CNewPointer),
+        ],
+        DynamicLibrary.CBool,
+        kernel.close_handle,
+    )
+}
+
+func opened(): DynamicLibrary.CPointer? {
+    var call = DynamicLibrary.Call(_library.declarations["open_token"])
+    call.arguments["process"] = -1
+    call.arguments["access"] = 8
+    fallback call.call()
+    return call.arguments["handle"]
+}

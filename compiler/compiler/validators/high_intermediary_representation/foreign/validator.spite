@@ -1,5 +1,3 @@
-var library_members = Symbols.LibraryMembers()
-
 func check_a_crossing(
     context: HighIntermediaryRepresentation.Building.Context,
     crossing: Model.Type,
@@ -215,7 +213,7 @@ func check_a_missing_cleanup(
 ): Validators.Answer {
     return mistake(
         context,
-        "'{symbol}' does not say how it is cleaned up: end the declaration with the function that gives back what it makes, or with '{library_members.foreign_no_cleanup}'",
+        "'{symbol}' does not say how it is cleaned up: end the declaration with the function that gives back what it makes, or with null",
     )
 }
 
@@ -224,10 +222,43 @@ func check_an_unknown_cleanup(
     context: HighIntermediaryRepresentation.Building.Context,
     symbol: String,
     shown: String,
+    is_a_lookup: Boolean,
 ): Validators.Answer {
+    var reason = "and the compiler cannot follow what that holds"
+    if is_a_lookup {
+        reason = "a lookup that answers null for a name that is not there"
+    }
     return mistake(
         context,
-        "{shown} is not a declaration that cleans up after '{symbol}': name a variable of this function that holds one, or write '{library_members.foreign_no_cleanup}'",
+        "'{symbol}' is cleaned up by '{shown}', {reason}: hand over the declaration itself, kept in a variable or an attribute, or null",
+    )
+}
+
+# ../../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func check_a_cleanup_in_a_library(
+    context: HighIntermediaryRepresentation.Building.Context,
+    is_in_none: Boolean,
+    symbol: String,
+    shown: String,
+): Validators.Answer {
+    fallback is_in_none
+    return mistake(
+        context,
+        "'{symbol}' is cleaned up by '{shown}', which is in the declarations of no library: write it into those of the library that has the function",
+    )
+}
+
+# ../../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func check_a_cleanup_from_afar(
+    context: HighIntermediaryRepresentation.Building.Context,
+    owner: Model.ClassModel?,
+    cleanup: String,
+): Validators.Answer {
+    fallback owner
+    fallback owner.key != context.current_class.key
+    return mistake(
+        context,
+        "'{cleanup}' cleans up after this call, and only '{owner.shown}' knows which library it is in: make the call in a function of '{owner.shown}'",
     )
 }
 

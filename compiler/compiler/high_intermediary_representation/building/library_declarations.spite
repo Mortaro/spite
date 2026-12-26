@@ -7,8 +7,7 @@ var values = Values(context)
 var rule = Validators.HighIntermediaryRepresentation.Foreign.Validator()
 var written_declarations = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
 var written_symbols = List<String>()
-var written_undo: AbstractSyntaxTree.Shapes.Expressions.CallExpression? = null
-var written_undo_symbol = ""
+var written_cleanup: WrittenCleanup? = null
 var is_written_on_every_path = false
 var loaded_file = ""
 
@@ -80,10 +79,18 @@ func made_from(
 # ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func note_the_undo(call_name: String, key: String) {
     context.known_foreign_undos.remove_at(call_name)
-    fallback written_undo
-    var undoing = declared_function("the undo of {key}", written_undo)
-    fallback undoing and not written_undo_symbol.is_empty
-    context.known_foreign_undos[call_name] = UndoneBy(undoing, written_undo_symbol)
+    fallback written_cleanup.made
+    var cleanup = written_cleanup
+    var undoing = declared_function("the undo of {key}", cleanup.made)
+    fallback undoing and not cleanup.symbol.is_empty
+    var undone_by = UndoneBy(undoing, cleanup.symbol)
+    if not cleanup.holder.is_empty {
+        var far_answer = rule.check_a_cleanup_from_afar(context, cleanup.written_in, cleanup.symbol)
+        context.tell(far_answer)
+        undone_by.library = cleanup.library_value()
+        undone_by.file_name = cleanup.file_name
+    }
+    context.known_foreign_undos[call_name] = undone_by
 }
 
 func shown_declarations(): List<String> {
@@ -172,8 +179,7 @@ func an_entry_read(
 func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key: String) {
     written_declarations = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
     written_symbols = List<String>()
-    written_undo = null
-    written_undo_symbol = ""
+    written_cleanup = null
     is_written_on_every_path = false
     loaded_file = ""
     var holder_name = name_of_a_holder(holder)
@@ -329,7 +335,7 @@ func declaration_in(
 ): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
     fallback written
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var behind = names.value_of_a_local(written.name)
+        var behind = names.value_named(written.name)
         return declaration_made_by(behind)
     }
     return declaration_made_by(written)
@@ -339,10 +345,17 @@ func declaration_in(
 func note_what_cleans_up(names: WrittenNames, made: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var cleanup = made.arguments[3]
     fallback cleanup
-    var undoing = declaration_in(names, cleanup)
-    fallback undoing
-    written_undo = undoing
-    written_undo_symbol = symbol_known_in(names, undoing)
+    var followed = WrittenCleanup(context, values)
+    followed.follow(names, cleanup)
+    written_cleanup = followed
+}
+
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func library_written_into(target: Compiler.Expression?): String {
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var listed = an_entry_read(target)
+    fallback listed.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return name_of_a_holder(listed.target.target)
 }
 
 func declaration_made_by(written: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
@@ -526,6 +539,9 @@ func check_the_name(written: Compiler.Expression?) {
 
 # ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func check_the_cleanup(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var place = "{context.path}:{made.line}:{made.column}"
+    fallback not context.told_cleanups.contains(place)
+    context.told_cleanups.append(place)
     var names = WrittenNames(context, context.current_class, context.current_function.declaration)
     var symbol = symbol_known_in(names, made)
     var cleanup = made.arguments[3]
@@ -537,19 +553,20 @@ func check_the_cleanup(made: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
         }
         return
     }
-    var literals = Literals(context, values)
-    var word = literals.symbol_text_of(cleanup)
-    var library_members = Symbols.LibraryMembers()
-    fallback word != library_members.foreign_no_cleanup
-    var cleaning = declaration_in(names, cleanup)
-    if cleaning {
-        var cleaning_symbol = symbol_known_in(names, cleaning)
-        check_what_it_gets(made, symbol, cleaning, cleaning_symbol)
-        return
-    }
     var printer = Printers.Spite.ExpressionPrinter(cleanup)
     var shown = printer.text()
-    var unknown = rule.check_an_unknown_cleanup(context, symbol, shown)
+    fallback shown != "null"
+    var followed = WrittenCleanup(context, values)
+    followed.follow(names, cleanup)
+    if followed.made {
+        check_what_it_gets(made, symbol, followed.made, followed.symbol)
+        var is_elsewhere = followed.receiver and followed.holder.is_empty
+        var listed_answer = rule.check_a_cleanup_in_a_library(context, is_elsewhere, symbol, shown)
+        context.tell_and_go_on(listed_answer)
+        return
+    }
+    var is_a_lookup = cleanup.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var unknown = rule.check_an_unknown_cleanup(context, symbol, shown, is_a_lookup)
     context.tell_and_go_on(unknown)
 }
 
@@ -567,6 +584,14 @@ func check_what_it_gets(
     var undone_by = UndoneBy(cleanup, cleaning_symbol)
     var matched = CleanupArguments(context, values, maker, symbol, undone_by)
     matched.are_right()
+}
+
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func check_a_made_declaration(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var made = declaration_made_by(call)
+    fallback made
+    fallback not call.is_written_by_the_compiler
+    check_the_cleanup(made)
 }
 
 # ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
@@ -588,6 +613,7 @@ func without_its_cleanup(
     var plain = AbstractSyntaxTree.Shapes.Expressions.CallExpression(call.callee, call.generic_arguments, kept)
     plain.line = call.line
     plain.column = call.column
+    plain.is_written_by_the_compiler = true
     return plain
 }
 

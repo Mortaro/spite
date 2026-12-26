@@ -1,20 +1,26 @@
 var library = DynamicLibrary()
+var close_handle = DynamicLibrary.FunctionDeclaration(
+    "CloseHandle",
+    [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+    DynamicLibrary.CBool,
+    null,
+)
 
 func ADeclarationSaysHowItIsCleanedUp() {
     crash library.load_file("kernel32.dll")
-    library.declarations["says_nothing"] = DynamicLibrary.FunctionDeclaration(
-        "CloseHandle",
-        [
-            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
-        ],
-        DynamicLibrary.CBool,
+    library.declarations["close_handle"] = close_handle
+    library.declarations["says_nothing"] = DynamicLibrary.FunctionDeclaration("GetTickCount", [], DynamicLibrary.CInt)
+    library.declarations["looked_up"] = DynamicLibrary.FunctionDeclaration(
+        "CreateFileW",
+        [],
+        DynamicLibrary.CPointer,
+        library.declarations["close_handle"],
     )
-    library.declarations["wrong_word"] = DynamicLibrary.FunctionDeclaration(
-        "FlushFileBuffers",
-        [
-            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
-        ],
-        DynamicLibrary.CBool,
-        'nothing',
+    var chosen = library.declarations["close_handle"]
+    library.declarations["not_followed"] = DynamicLibrary.FunctionDeclaration(
+        "OpenEventW",
+        [],
+        DynamicLibrary.CPointer,
+        chosen,
     )
 }
