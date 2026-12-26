@@ -536,6 +536,17 @@ them, and each later pass, which [asks that its functions are held once](optimiz
 would do its whole work on one thread. `Proving` holds only the proof it runs. Checked by
 tests/compiler_passes_keep_nothing_between_runs.
 
+### A lowered function leads to nothing it shares
+
+A low pass runs in bands only when each function, and all it leads to that the pass may write, is
+[held once](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands).
+The model of the program is shared by nature: every function of a class names the same types. So an attribute of
+`LowFunction`, of its blocks or of what the proofs hang on it is a number, a text, or an object of that function alone,
+never a class of `Model`, `AbstractSyntaxTree` or `HighIntermediaryRepresentation`. What a later stage needs from
+there is read while lowering and kept as a text, as `call_form` is. One such attribute keeps every pass that writes
+lists on one thread, and the whole model in memory until the executable is written. Checked by
+tests/a_lowered_function_leads_to_nothing_shared.
+
 ## The folders
 
 One layout for each kind of folder, so opening one says where its entry is. `folder_layout/` walks the compiler's own
