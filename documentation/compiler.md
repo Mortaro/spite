@@ -310,7 +310,7 @@ and every function in them, constructors and the values variables start with inc
 A class with `generic` values isn't checked until your program gives it a type: with nothing in the place of `$item`, there
 is nothing to check its code against. Its functions are checked where your program calls them.
 
-```gdscript
+```gdscript piece
 func never_called(): Integer {
     return missing_function(2)
 }
@@ -381,7 +381,7 @@ written. What the compiler writes for itself, such as the REPL's prompt, is not 
 
 Add `--desugar` to see [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
 
-```gdscript
+```gdscript piece
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
     crash first.class == Integer

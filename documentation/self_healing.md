@@ -40,7 +40,7 @@ fixed: Spite has no '+='; wrote 'total = total + value'
 
 Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`:
 
-```gdscript
+```gdscript piece
 var console = Console()
 
 func Shop() {

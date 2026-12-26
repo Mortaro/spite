@@ -2,7 +2,7 @@
 
 Any value can become JSON or bytes and come back, with nothing to write for it:
 
-```gdscript
+```gdscript piece
 var json: Json = order
 var bytes: Buffer = order
 var from_json: Order? = json
@@ -383,7 +383,7 @@ one, `"Ada"` a length byte and three, the empty `note` one, and there are no key
 
 Bytes from a `Tcp.Connection` or a `File` are already a `Buffer`, so they are read the same way:
 
-```gdscript
+```gdscript piece
 var received = connection.read_as_buffer()
 crash received.class == Buffer
 var move: Move? = received

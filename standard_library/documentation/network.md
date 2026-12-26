@@ -329,7 +329,7 @@ func MadeDatagram() {
 TCP that nobody in between can read or change, and where the client knows which server it talks to. A `Tls.Client` calls, and the
 [`Tls.Server`](#tlsserver) gets a `Tls.Connection`.
 
-```gdscript
+```gdscript title=secret_greeting/secret_greeting.spite entry
 var console = Console()
 
 var _port = 853
