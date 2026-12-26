@@ -640,7 +640,8 @@ list would otherwise carry the attribute.
 once ([concurrency.md](concurrency.md#no-lock-to-write)).
 
 **At the end, `drop()` runs**, first for your program's and its packages' singletons, then for the library's, and the newest first in each.
-One that uses another as it goes is let go before the other, so a `drop()` may use any singleton. If two use each other while going, the second one stops the program and names the circle.
+One that uses another as it goes is let go before the other, so a `drop()` may call C through any singleton
+([memory.md](memory.md#drop-only-gives-back-what-c-gave)). If two use each other while going, the second one stops the program and names the circle.
 
 **Singletons may know each other.** `Flow` may have `var grid = Grid()` while `Grid` has `var flow = Flow()`, as long as neither uses
 the other while it is being made. That would be a half-made object, so it is an error.

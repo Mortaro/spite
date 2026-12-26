@@ -1,0 +1,46 @@
+singleton
+
+var build = Build()
+
+var _system = DynamicLibrary()
+var _marks = DynamicLibrary.CBuffer(8000)
+
+func Counter() {
+    var name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        name = "kernel32.dll"
+    }
+    var opened = _system.load_file(name)
+    crash opened
+    _system.declarations["add_a_mark"] = DynamicLibrary.FunctionDeclaration(
+        "strcat",
+        [DynamicLibrary.Argument("marks", DynamicLibrary.CBuffer), DynamicLibrary.Argument("mark", DynamicLibrary.CString)],
+        Nothing,
+    )
+    _system.declarations["add_a_mark_on_windows"] = DynamicLibrary.FunctionDeclaration(
+        "lstrcatA",
+        [DynamicLibrary.Argument("marks", DynamicLibrary.CBuffer), DynamicLibrary.Argument("mark", DynamicLibrary.CString)],
+        Nothing,
+    )
+}
+
+# ../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func count_one() {
+    if build.target_operating_system == "windows" {
+        var adding = DynamicLibrary.Call(_system.declarations["add_a_mark_on_windows"])
+        adding.arguments["marks"] = _marks
+        adding.arguments["mark"] = "x"
+        adding.call()
+    } else {
+        var adding = DynamicLibrary.Call(_system.declarations["add_a_mark"])
+        adding.arguments["marks"] = _marks
+        adding.arguments["mark"] = "x"
+        adding.call()
+    }
+}
+
+func counted(): Integer {
+    var marks: String? = _marks
+    crash marks.class == String
+    return marks.length
+}

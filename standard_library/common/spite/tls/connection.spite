@@ -100,13 +100,19 @@ func write_buffer(bytes: Buffer): Boolean {
 
 func close() {
     _handshake_waits = false
-    _end_session(not closed)
+    if not closed and _session_up {
+        _say_goodbye()
+    }
+    _session_up = false
     closed = true
+    _free_the_session()
+    _forget_what_came()
     _transport.close()
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md#read-and-write
 func drop() {
-    close()
+    _free_the_session()
 }
 
 func get_remote_address(): IpAddress {
@@ -245,4 +251,8 @@ func _receive_plain(): Buffer?
 
 func _send_plain(bytes: Buffer): Boolean
 
-func _end_session(notify: Boolean)
+func _say_goodbye()
+
+func _free_the_session()
+
+func _forget_what_came()

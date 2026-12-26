@@ -1253,7 +1253,7 @@ its read is the error everywhere.
   `a.sum(b)` is an error saying `write 'a + b'`, and `person.get_age()` / `person.set_age(3)` say to write
   `person.age` / `person.age = 3`; inside the class a bare `set_turns(3)` or `_set_open(true)` is refused the same
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
-  Functions the compiler calls have fixed shapes: `func drop()`, `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
+  Functions the compiler calls have fixed shapes: `func drop()` (which only gives things back to C), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
   signature is an error that writes the one it must have. A value's text is
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;

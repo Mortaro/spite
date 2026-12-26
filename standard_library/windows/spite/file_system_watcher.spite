@@ -14,7 +14,7 @@ func drop() {
         var handle = handles[index]
         crash handle.class == Long
         if handle != -1 {
-            _close_watch(index)
+            _give_back_a_watch(index)
         }
         index = index + 1
     }
@@ -204,6 +204,11 @@ func _wait_for_event(waiting_at_most: Duration?) {
 }
 
 func _close_watch(watching: Integer) {
+    _give_back_a_watch(watching)
+    handles[watching] = -1
+}
+
+func _give_back_a_watch(watching: Integer) {
     var handle = handles[watching]
     var overlap = overlaps[watching]
     var event = events[watching]
@@ -217,7 +222,6 @@ func _close_watch(watching: Integer) {
     _finish_overlapped(handle, overlap, transferred, 1)
     _close_handle(handle)
     _close_handle(event)
-    handles[watching] = -1
 }
 
 func _create_file(

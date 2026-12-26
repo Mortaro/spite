@@ -191,83 +191,74 @@ a copy: tower 0
 the original: world 1
 ```
 
-## `drop()` runs once, right before the object is freed
+## `drop()` only gives back what C gave
 
-Write `func drop()` to clean up, for example to close a file. It is called for you and never by name:
+When the last reference to an object goes, everything it holds goes with it, in the same line. A file lock shows it: `lock()` waits until nobody
+holds the lock, and here it doesn't have to wait, because the first lock went when `write_first` ended.
 
-```gdscript title=drop_basics/resource.spite
+```gdscript title=a_lock_goes_with_its_name/a_lock_goes_with_its_name.spite entry
+var console = Console()
+var turn = File(".spite/documentation_memory.lock")
+
+func ALockGoesWithItsName() {
+    write_first()
+    var locked = turn.lock()
+    crash locked
+    console.print("second")
+    locked.unlock()
+}
+
+func write_first() {
+    var locked = turn.lock()
+    crash locked
+    console.print("first")
+}
+```
+```output
+first
+second
+```
+
+You write nothing for this, and most classes never need more. Only a class that holds something C gave it, such as a handle, has a `func drop()`
+that gives it back ([foreign_libraries.md](foreign_libraries.md#a-binding-speaks-spite) shows one). It runs once, right before the object is freed.
+It is called for you and never by name.
+
+| In a `drop()` | |
+|---|---|
+| calling C, or a function that does nothing but one such call | yes |
+| reading anything, `if`, `while` and `crash` | yes |
+| writing the object's own numbers, `Boolean`s, enum values and texts | yes |
+| making a value for such a call, and changing that value | yes |
+| a line that only lets go, such as `list = null`, or `list.clear()` of a list nothing else holds | the compiler takes it out, since that happens by itself |
+| anything else, such as printing, counting or closing an object it holds | an error |
+
+```gdscript title=a_drop_that_prints/resource.spite
 var console = Console()
 
 var name: String
 
-func Resource(new_name: String) {
-    name = new_name
+func Resource(starting_name: String) {
+    name = starting_name
 }
 
 func drop() {
     console.print("dropped", name)
 }
 ```
-```gdscript title=drop_basics/drop_basics.spite entry
+```gdscript title=a_drop_that_prints/a_drop_that_prints.spite entry error
 var console = Console()
 
-func DropBasics() {
+func ADropThatPrints() {
     var resource = Resource("first")
     console.print("using", resource.name)
 }
 ```
-```output
-using first
-dropped first
+```diagnostic
+'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes
 ```
 
-The object is freed when `drop()` returns, so `drop()` can't store `this` anywhere. Reading it is fine. If something should survive, keep a copy:
-
-```gdscript title=drop_keeps_a_copy/note.spite
-var keeper = Keeper()
-
-var is_a_copy = false
-var name: String
-
-func Note(starting_name: String) {
-    name = starting_name
-}
-
-func drop() {
-    fallback not is_a_copy
-    var kept = copy()
-    kept.is_a_copy = true
-    keeper.keep(kept)
-}
-```
-```gdscript title=drop_keeps_a_copy/keeper.spite
-singleton
-
-var kept = List<Note>()
-
-func keep(note: Note) {
-    kept.append(note)
-}
-```
-```gdscript title=drop_keeps_a_copy/drop_keeps_a_copy.spite entry
-var console = Console()
-var keeper = Keeper()
-
-func DropKeepsACopy() {
-    make_and_let_go("first")
-    var kept_count = keeper.kept.count
-    console.print("kept", kept_count)
-}
-
-func make_and_let_go(name: String) {
-    var note = Note(name)
-    console.print("made", note.name)
-}
-```
-```output
-made first
-kept 1
-```
+So what your program does never depends on when an object is freed. Something that has to happen, such as saying goodbye to the other side
+of a connection, gets a function with a name, and you call it.
 
 When a whole structure goes, an object's own `drop()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
 the order of the class. When a tree goes with the last hold on any of its objects, a leaf too, they run from the root down, as if the root had been
@@ -340,8 +331,6 @@ Two objects that point at each other would keep each other alive if only referen
 ways:
 
 ```gdscript title=back_reference_family/parent.spite
-var console = Console()
-
 var children = List<Child>()
 var name: String
 
@@ -352,10 +341,6 @@ func Parent(new_name: String) {
 func adopt(child_name: String) {
     var child = Child(child_name, this)
     children.append(child)
-}
-
-func drop() {
-    console.print("{name} is freed")
 }
 ```
 ```gdscript title=back_reference_family/child.spite
@@ -386,7 +371,6 @@ func visit() {
 ```
 ```output
 grace belongs to ada
-ada is freed
 the family is gone
 ```
 
@@ -405,21 +389,11 @@ The same holds for a class that subscribes one of its functions to something it 
 Here neither side is the parent. If both are made in one function and stay there, they are freed at its end:
 
 ```gdscript title=partner_pair_doc/person.spite
-var console = Console()
-
 var partner: Person? = null
 var name: String
 
 func Person(new_name: String) {
     name = new_name
-}
-
-func drop() {
-    if partner {
-        console.print(name, "is freed, still with", partner.name)
-    } else {
-        console.print(name, "is freed alone")
-    }
 }
 ```
 ```gdscript title=partner_pair_doc/partner_pair_doc.spite entry
@@ -440,8 +414,6 @@ func pair_up() {
 ```
 ```output
 ann and bob are partners
-ann is freed, still with bob
-bob is freed alone
 the pair is gone
 ```
 
@@ -450,8 +422,6 @@ the pair is gone
 The reference back may also be a plain `Parent`. That works when no child is used after its parent has gone, which the compiler finds out:
 
 ```gdscript title=parent_without_null_doc/parent.spite
-var console = Console()
-
 var children = List<Child>()
 var name: String
 
@@ -463,14 +433,8 @@ func adopt(child_name: String) {
     var child = Child(child_name, this)
     children.append(child)
 }
-
-func drop() {
-    console.print(name, "is freed")
-}
 ```
 ```gdscript title=parent_without_null_doc/child.spite
-var console = Console()
-
 var parent: Parent
 var name: String
 
@@ -481,10 +445,6 @@ func Child(new_name: String, new_parent: Parent) {
 
 func describe(): String {
     return "{name} of {parent.name}"
-}
-
-func drop() {
-    console.print(name, "is freed")
 }
 ```
 ```gdscript title=parent_without_null_doc/parent_without_null_doc.spite entry
@@ -510,9 +470,6 @@ func introduce(child: Child) {
 ```output
 grace of ada
 linus of ada
-ada is freed
-grace is freed
-linus is freed
 the family is gone
 ```
 
@@ -521,8 +478,6 @@ the family is gone
 Whoever holds a child can reach its parent, even when nothing else holds the parent any more:
 
 ```gdscript title=held_child_doc/team.spite
-var console = Console()
-
 var players = List<Player>()
 var name: String
 
@@ -535,10 +490,6 @@ func sign(player_name: String): Player {
     player.team = this
     players.append(player)
     return player
-}
-
-func drop() {
-    console.print(name, "is freed")
 }
 ```
 ```gdscript title=held_child_doc/player.spite
@@ -570,7 +521,6 @@ func signed(name: String): Player {
 ```
 ```output
 ada plays for reds
-reds is freed
 nobody is left
 ```
 
@@ -658,8 +608,6 @@ When the compiler can't tell who holds whom, it counts, and it looks for cycles 
 outside holds any more is freed. First every `drop()` in it runs, while all the objects are still there, and then the memory goes:
 
 ```gdscript title=joined_pair_doc/person.spite
-var console = Console()
-
 var partner: Person? = null
 var name: String
 
@@ -669,14 +617,6 @@ func Person(new_name: String) {
 
 func join(other: Person) {
     partner = other
-}
-
-func drop() {
-    if partner {
-        console.print(name, "is freed, still with", partner.name)
-    } else {
-        console.print(name, "is freed alone")
-    }
 }
 ```
 ```gdscript title=joined_pair_doc/joined_pair_doc.spite entry
@@ -697,13 +637,13 @@ func pair_up() {
 ```
 ```output
 ann and bob are partners
-ann is freed, still with bob
-bob is freed, still with ann
 the pair is gone
 ```
 
-The search costs about as much as the objects it looks at. A small cycle is freed right away. In a program with a large structure of such objects the
-search runs less often as the structure grows, so at worst three times as much waits to be freed as is in use. At the end of the program everything is
+The search costs about as much as the objects it looks at. In a program that keeps at most three objects of such cycles, a cycle is freed at the end of
+the statement that let it go, before the next one runs, so a `drop()` in it comes when you expect it: after `person = null`, after `people.clear()`, or after
+a call that did one of these. In a program with a larger structure of such objects the search runs less often as the structure grows, so a cycle and its
+`drop()`s wait for a later one, and at worst three times as much waits to be freed as is in use. At the end of the program everything is
 freed.
 
 Objects that can't be part of a cycle pay nothing for this.

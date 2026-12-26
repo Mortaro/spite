@@ -635,12 +635,11 @@ func _names_in_the_machine_key_set(scratch: Long, view: Buffer): List<String> {
 }
 
 func _delete_the_machine_key(name: String) {
-    fallback _advapi32_ready()
+    var declared = _advapi32.declarations["delete_key_set"]
+    fallback declared
     var room = _allocate()
     fallback room != 0
     var flags = _delete_key_set + _machine_key_set + _silent
-    var declared = _advapi32.declarations["delete_key_set"]
-    crash declared
     var call = DynamicLibrary.Call(declared)
     call.arguments["provider"] = room
     call.arguments["container"] = name

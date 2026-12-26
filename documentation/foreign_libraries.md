@@ -612,7 +612,7 @@ The class around a library is called a binding. Nobody who uses it should have t
 - **Spite names**: `open_database` and not `db_open_v2`.
 - **An enum for a status**, with a name for each number. A number that you don't know is a `crash`.
 - **`null` for what isn't there**, and not `0`.
-- **An object for a handle**, which gives it back in its `drop()`.
+- **An object for a handle**, which gives it back in its `drop()`. That is [all a `drop()` does](memory.md#drop-only-gives-back-what-c-gave).
 - **A `String` for text**, and not an address.
 
 This is one for a library that compresses blocks:

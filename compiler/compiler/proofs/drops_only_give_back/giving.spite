@@ -1,0 +1,415 @@
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var single_calls = Dictionary<String, Boolean>()
+var purity: HighIntermediaryRepresentation.Building.Purity? = null
+var values_walk = Proofs.FixpointLoops.ValueWalk()
+var language_names = Model.LanguageNames()
+var followed = List<String>()
+var waiting = List<HighIntermediaryRepresentation.HighFunction>()
+var made_here = List<String>()
+var owner = ""
+var current = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+var line = 0
+var found = List<Found>()
+var high: HighIntermediaryRepresentation.HighProgram
+var alone: HighIntermediaryRepresentation.Building.SoleHolder
+
+var _by_itself = "what an object holds goes by itself, so take this out"
+var _by_name = "do it in a function called by name before the object goes"
+var _of_its_own = "'drop' calls it, and what an object holds goes by itself, so call a function that only gives back"
+
+func Giving(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    alone = HighIntermediaryRepresentation.Building.SoleHolder(starting_high)
+    high.built_functions.each(note_a_body)
+    high.checked_functions.each(note_a_body)
+}
+
+func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key
+    if not bodies.contains(key) {
+        bodies[key] = function
+    }
+}
+
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+func study_the_drop(drop: HighIntermediaryRepresentation.HighFunction) {
+    found = List<Found>()
+    owner = drop.function.owner
+    var key = drop.function.key
+    followed = [key]
+    waiting = [drop]
+    while not waiting.is_empty {
+        var function = waiting.remove_first()
+        crash function
+        study_a_function(function)
+    }
+}
+
+func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    current = function.function
+    var statements = statements_that_go_on(function.body)
+    note_what_is_made(function, statements)
+    statements.each(study_a_statement)
+}
+
+func note_what_is_made(function: HighIntermediaryRepresentation.HighFunction, statements: List<Compiler.Statement>) {
+    made_here = List<String>()
+    var assigned_names = HighIntermediaryRepresentation.AssignedNames()
+    var reassigned = assigned_names.assigned_in(function.body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and not reassigned.contains(statement.name) and is_made_here(statement.value) {
+            made_here.append(statement.name)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-crashs-report-changes-no-proof
+func statements_that_go_on(body: HighIntermediaryRepresentation.Statements.Block?): List<Compiler.Statement> {
+    var reached = List<Compiler.Statement>()
+    add_what_goes_on(reached, body)
+    return reached
+}
+
+func add_what_goes_on(reached: List<Compiler.Statement>, block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block and not block.only_ends_the_program
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        reached.append(statement)
+        if statement.class == HighIntermediaryRepresentation.Statements.If {
+            if not statement.only_reports_a_crash {
+                add_what_goes_on(reached, statement.then_branch)
+            }
+            add_what_goes_on(reached, statement.else_branch)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            add_what_goes_on(reached, statement.body)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            add_what_goes_on(reached, statement)
+        }
+        index = index + 1
+    }
+}
+
+func study_a_statement(statement: Compiler.Statement) {
+    line = statement.line
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        study_a_write(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
+        note("changes '{statement.member}' of another object", _by_name)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited {
+        note("waits", _by_name)
+    }
+    var values = values_walk.values_of(statement)
+    values.each(study_a_value)
+}
+
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    fallback not is_made_here(written.object)
+    var name = written.attribute.name
+    if written.object.class != HighIntermediaryRepresentation.Values.ThisRead {
+        note("changes '{name}' of another object", _by_name)
+        return
+    }
+    fallback not is_a_number_or_text(written.attribute.attribute_type)
+    var way = way_of_letting_go
+    note("lets go of '{name}'", way)
+}
+
+func study_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        study_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        study_a_making(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        note("calls '{value.member.name}' through a type", _by_name)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        study_a_value_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var no_arguments = List<Compiler.Value>()
+        study_a_reached_function(value.function, value.receiver, no_arguments)
+    }
+}
+
+func study_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    fallback call.called.class != HighIntermediaryRepresentation.Values.Function.Value
+    fallback not is_a_parameter(call.called, current)
+    note("calls a function it holds", _by_name)
+}
+
+func is_a_parameter(value: Compiler.Value?, function: Model.FunctionModel): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        if parameter.name == value.name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    study_a_reached_function(call.function, call.receiver, call.arguments)
+}
+
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+func study_a_reached_function(
+    function: Model.FunctionModel,
+    receiver: Compiler.Value?,
+    arguments: List<Compiler.Value>,
+) {
+    var key = function.key
+    var body = bodies[key]
+    if function.owner == owner and receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
+        if body and not followed.contains(key) {
+            followed.append(key)
+            waiting.append(body)
+        }
+        return
+    }
+    if body {
+        fallback not is_one_call_to_c(body)
+        fallback not arguments.any(is_a_function) or not only_calls_what_it_gets(body)
+    }
+    var studied = studied_purity()
+    var known = studied.facts
+    var name = function.name
+    if known.waits(key) {
+        note("waits in '{name}'", _by_name)
+        return
+    }
+    if known.calls_the_system(key) {
+        note_a_call_of_more(receiver, name)
+        return
+    }
+    if known.writes_a_singleton(function) {
+        note("changes a singleton in '{name}'", _by_name)
+        return
+    }
+    if known.writes(function, "this") and not is_made_here(receiver) {
+        note_a_changed_receiver(receiver, name)
+        return
+    }
+    var index = 0
+    while index < function.parameters.count and index < arguments.count {
+        var parameter = function.parameters[index]
+        var argument = arguments[index]
+        if known.writes(function, "p:{parameter.name}") and not is_made_here(argument) {
+            note("changes in '{name}' what it hands over", _by_name)
+            return
+        }
+        index = index + 1
+    }
+}
+
+func is_a_function(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.Function.Value
+}
+
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+func only_calls_what_it_gets(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var made_before = made_here
+    var statements = statements_that_go_on(function.body)
+    note_what_is_made(function, statements)
+    var answer = every_statement_only_calls_what_it_gets(function.function, statements)
+    made_here = made_before
+    return answer
+}
+
+func every_statement_only_calls_what_it_gets(
+    function: Model.FunctionModel,
+    statements: List<Compiler.Statement>,
+): Boolean {
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        fallback statement.class != HighIntermediaryRepresentation.Statements.Assign.Attribute
+        fallback statement.class != HighIntermediaryRepresentation.Statements.Assign.ThroughShape
+        var values = values_walk.values_of(statement)
+        var at = 0
+        while at < values.count {
+            var value = values[at]
+            fallback value.class != HighIntermediaryRepresentation.Values.ForeignCall
+            var is_what_it_gets = value.class == HighIntermediaryRepresentation.Values.Function.ValueCall and is_a_parameter(value.called, function)
+            fallback is_what_it_gets or only_reads(value)
+            at = at + 1
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func note_a_call_of_more(receiver: Compiler.Value?, name: String) {
+    if is_held(receiver) {
+        note("calls '{name}' of an object it holds", _by_itself)
+        return
+    }
+    note("does more in '{name}' than one call to C", _by_name)
+}
+
+func note_a_changed_receiver(receiver: Compiler.Value?, name: String) {
+    if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and is_held(receiver) {
+        var held = receiver.attribute.name
+        if name == language_names.clear_name and not alone.is_held_alone(receiver.attribute) {
+            note("empties '{held}', which another object may hold too", _by_name)
+            return
+        }
+        if name == language_names.clear_name {
+            var way = way_of_letting_go
+            note("lets go of what '{held}' holds", way)
+            return
+        }
+        note("changes '{held}' in '{name}'", _by_itself)
+        return
+    }
+    note("changes another object in '{name}'", _by_name)
+}
+
+func get_way_of_letting_go(): String {
+    if current.name == language_names.drop_name {
+        return _by_itself
+    }
+    return _of_its_own
+}
+
+func is_held(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+        var held = high.model.class_named(value.attribute.attribute_type.name)
+        return not held or not held.is_singleton
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var name = made.value_type.name
+    var made_class = high.model.class_named(name)
+    fallback made_class
+    fallback not made_class.is_singleton and made.constructor
+    var studied = studied_purity()
+    var known = studied.facts
+    var key = made.constructor.key
+    var shown = made_class.shown
+    if known.waits(key) or known.calls_the_system(key) or known.writes_a_singleton(made.constructor) {
+        note("makes a '{shown}', which does more than hold values", _by_name)
+    }
+}
+
+func is_made_here(value: Compiler.Value?): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        var made_class = high.model.class_named(value.value_type.name)
+        return made_class and not made_class.is_singleton
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return made_here.contains(value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return is_made_here(value.converted)
+    }
+    return false
+}
+
+func is_a_number_or_text(of_type: Model.Type): Boolean {
+    return of_type.kind == 'scalar' or of_type.kind == 'enumeration' or of_type.name == "String"
+}
+
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+func is_one_call_to_c(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var key = function.function.key
+    var known = single_calls[key]
+    if known.class == Boolean {
+        return known
+    }
+    var answer = holds_one_call_to_c(function)
+    single_calls[key] = answer
+    return answer
+}
+
+func holds_one_call_to_c(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var made_before = made_here
+    var statements = statements_that_go_on(function.body)
+    note_what_is_made(function, statements)
+    var calls = foreign_calls_among(statements)
+    made_here = made_before
+    return calls == 1
+}
+
+func foreign_calls_among(statements: List<Compiler.Statement>): Integer? {
+    var calls = 0
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        fallback only_prepares_or_calls(statement)
+        var values = values_walk.values_of(statement)
+        var at = 0
+        while at < values.count {
+            var value = values[at]
+            if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+                calls = calls + 1
+            }
+            fallback only_reads(value)
+            at = at + 1
+        }
+        index = index + 1
+    }
+    return calls
+}
+
+func only_prepares_or_calls(statement: Compiler.Statement): Boolean {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: return true
+        HighIntermediaryRepresentation.Statements.Evaluate: return not statement.waited
+        HighIntermediaryRepresentation.Statements.Return: return true
+        HighIntermediaryRepresentation.Statements.Block: return true
+        HighIntermediaryRepresentation.Statements.Stop: return true
+        HighIntermediaryRepresentation.Statements.If: return true
+        HighIntermediaryRepresentation.Statements.Assign: return false
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return false
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return false
+        HighIntermediaryRepresentation.Statements.While: return false
+    }
+}
+
+func only_reads(value: Compiler.Value): Boolean {
+    fallback value.class != HighIntermediaryRepresentation.Values.Function.Value
+    fallback value.class != HighIntermediaryRepresentation.Values.ShapeCall
+    fallback value.class != HighIntermediaryRepresentation.Values.Function.ValueCall
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        var studied = studied_purity()
+        if is_made_here(value.receiver) {
+            return studied.impurity_past_its_object(value.function).is_empty
+        }
+        return studied.impurity_of(value.function).is_empty
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.constructor {
+        var studied = studied_purity()
+        return studied.impurity_past_its_object(value.constructor).is_empty
+    }
+    return true
+}
+
+func studied_purity(): HighIntermediaryRepresentation.Building.Purity {
+    if purity {
+        return purity
+    }
+    var no_exclusions = List<String>()
+    var functions = bodies.values()
+    var facts = HighIntermediaryRepresentation.Building.Facts(high.model, functions, no_exclusions)
+    var made = HighIntermediaryRepresentation.Building.Purity(facts)
+    purity = made
+    return made
+}
+
+func note(how: String, way: String) {
+    var one = Found(current, line, how, way)
+    found.append(one)
+}

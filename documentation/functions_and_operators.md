@@ -122,10 +122,6 @@ var act: Function<Nothing> = rest
 func rest() {
     console.print(name, "rests")
 }
-
-func drop() {
-    console.print(name, "is freed")
-}
 ```
 ```gdscript title=own_function_default_doc/own_function_default_doc.spite entry
 func OwnFunctionDefaultDoc() {
@@ -140,8 +136,6 @@ func OwnFunctionDefaultDoc() {
 ```output
 jay rests
 kim rests
-jay is freed
-kim is freed
 ```
 
 Such an attribute doesn't keep its own object alive ([memory.md](memory.md#cycles-are-freed)).
@@ -1054,7 +1048,7 @@ A few functions are called for you, so they have to look the way the compiler ca
 
 | Function | Called |
 |---|---|
-| `func drop()` | when the last reference to the object goes ([memory.md](memory.md)) |
+| `func drop()` | when the last reference to the object goes, to give back what C gave ([memory.md](memory.md#drop-only-gives-back-what-c-gave)) |
 | `func equals(other: Class): Boolean` | for `==` and `!=` |
 | `func less_than(other: Class): Boolean` | for `<` and `>=` |
 | `func greater_than(other: Class): Boolean` | for `>` and `<=` |
