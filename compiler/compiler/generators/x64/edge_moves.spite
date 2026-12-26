@@ -10,21 +10,15 @@ func EdgeMoves(starting_state: EmitterState) {
 
 # ../../../documentation/optimizations.md#a-value-leaves-a-scratch-register-only-around-a-call
 func emit_the_moves(from_block: Integer, to_block: Integer) {
-    var entering = state.allocation.state.entering_registers.of(to_block)
+    var moved = state.allocation.answers.registers_moved_on(from_block, to_block)
     var index = 0
-    while index < entering.count {
-        var register = entering[index]
-        if state.allocation.answers.differs_on_the_edge(register, from_block, to_block) {
-            store_on_the_edge(register, from_block)
-        }
+    while index < moved.count {
+        store_on_the_edge(moved[index], from_block)
         index = index + 1
     }
     index = 0
-    while index < entering.count {
-        var register = entering[index]
-        if state.allocation.answers.differs_on_the_edge(register, from_block, to_block) {
-            load_on_the_edge(register, to_block)
-        }
+    while index < moved.count {
+        load_on_the_edge(moved[index], to_block)
         index = index + 1
     }
 }

@@ -170,12 +170,19 @@ func split_around(register: Integer, slot_blocks: List<Integer>, kept_starts: Li
     state.work.segment_ends[register] = kept_ends
     state.is_split[register] = true
     state.split_values.append(register)
+    var in_a_slot = List<Integer>()
+    var before = state.work.split_blocks[register]
+    if before.class == List<Integer> {
+        in_a_slot = before
+    }
     var index = 0
     while index < slot_blocks.count {
         var slot_block = slot_blocks[index]
         state.slot_keys[answers.key_of(register, slot_block)] = true
+        in_a_slot.append(slot_block)
         index = index + 1
     }
+    state.work.split_blocks[register] = in_a_slot
 }
 
 func gave_up_a_constant(slot: Integer, register: Integer): Boolean {
