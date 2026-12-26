@@ -397,6 +397,10 @@ The validators the builder calls refuse in every function. The proofs that run a
 they prove facts the executable relies on; `every_attribute_is_read` also counts the reads of the checked ones,
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
+The list of the program's classes (`Context.program_classes`) goes with the models: a held class value is made from each
+class in it, and a walk over `Class.instances` reads it (`tests/a_held_class_is_made_after_a_late_question`,
+`tests/a_held_class_is_made_in_a_check_of_every_function`, `tests/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
+`tests/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
 
 ### A read through a union or a type asks each class
 

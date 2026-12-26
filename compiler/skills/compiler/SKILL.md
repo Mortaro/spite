@@ -88,6 +88,25 @@ checkout or a git worktree needs only the entries of the files that differ, if i
 - Never delete the cache to make a fault go away. A result that changes with the cache is a bug: keep the folder and
   file it.
 
+## Spare the disk
+
+An SSD wears out by what is written to it. On 2026-12-25 agents had written 842 GB in 30 hours to a disk that holds one
+terabyte. Little of it was Spite: 81 running programs, tests included, wrote about 1 MB a second, and one agent that
+counted files wrote 18 to 40.
+
+- **Never walk a large folder tree**: no `du`, `find`, `grep -r`, `ls -R` or `Get-ChildItem -Recurse` over a folder of
+  worktrees, tests or caches. Windows notes on the disk when each folder was last read, so looking writes too. Search
+  with `git grep` and `git ls-files`, and open files by their path.
+- To learn what fills a disk, count once, into a file others can read, and say where it lies.
+- Wait for a file you know by its name, never by listing folders again and again.
+- Don't copy a checkout. Use one worktree for a piece of work, the next piece goes into the same one, and remove it once it is merged.
+- Give every worktree the same `--cache-path`, and never empty it. An empty cache is written again in full.
+- Keep the installed compiler, the one before it and the one you work with. Delete the rest of yours when a landing is through.
+- While you work, run the tests your change can reach. The whole suite runs once, for the landing.
+- Never save memory by putting it on the disk.
+- A change to what the compiler writes is measured like its time: count the files and bytes of a first build, of one
+  with nothing changed, and of one with one word changed, before and after.
+
 ## Changing what the cache keeps
 
 A wrong cache entry gives a wrong build with no message, so ([the cache](../../documentation/cache.md)):
