@@ -1885,7 +1885,7 @@ other difference.
 | changes files that its problem isn't told in | adds to `later_rewritings` |
 
 Two settings are for tests. `SPITE_BREAK_THE_WORDS` names a file whose text takes the place of the printed one, like a fix that loses a word. `SPITE_REPORT_THE_WORDS` names a
-file to which each such mistake is added while the compile goes on, to try the check on many programs. What the author of a program sees is in
+file to which each such mistake is added while the compile goes on, to try the check on many programs. What the moron sees is in
 [style.md](../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says).
 
 ### A file is never written without what it held

@@ -378,7 +378,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `0`, `false`, `""`, an empty list, or a fresh object of a class made with no arguments; an enum or a class whose
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
   caller must tell that from a real answer. `crash condition` halts on
-  a developer mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
+  the moron's mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
   function on the stack, named as you wrote it (an attribute's getter or setter at the attribute's line, a tag, brace
   or attribute default as its constructor at its own line, a compiler-written `Json(from:)` at its class's file and
   line 1); what the compiler needs only for itself is left out.

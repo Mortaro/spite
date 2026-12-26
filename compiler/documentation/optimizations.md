@@ -587,7 +587,7 @@ items, each an `Integer`, which a `Long` always holds.
 When it does not apply: an operand that is an attribute (but [one nothing writes](#a-named-bound-proves-what-its-number-proves)),
 a list item or a call's answer has its type's range, so an operation on two of them keeps its check. A `--repl`,
 `--repl-port` or `--hot-reload` build proves ranges as every build does: a range is about one function's own locals,
-which no REPL command and no reload can write (a call already running finishes on the code it started in). What a user can observe: `--optimization-report` lists every check kept, under
+which no REPL command and no reload can write (a call already running finishes on the code it started in). What a moron can observe: `--optimization-report` lists every check kept, under
 "Overflow checks kept", with the ranges that did not prove it.
 
 ## A named bound proves what its number proves
@@ -616,7 +616,7 @@ func guarded(amount: Integer): Integer? {
 
 Both products are written unchecked: `bounded` runs from 0 to 100, `amount` from 1 to 999. An attribute anything
 writes outside its default keeps its type's range, and so does one in a reload whose running program did not have
-the same number ([proofs.md](proofs.md#a-reload-keeps-only-what-the-running-program-proved)). What a user can observe: `--optimization-report`
+the same number ([proofs.md](proofs.md#a-reload-keeps-only-what-the-running-program-proved)). What a moron can observe: `--optimization-report`
 no longer lists such an operation under "Overflow checks kept".
 
 ## Arithmetic whose operands' bounds prove it fits is not checked
@@ -699,7 +699,7 @@ through a function value would be let go later.
 Checked by: tests/items_of_every_kind_are_read_behind_one_test,
 tests/an_item_of_every_kind_is_held_while_its_list_is_emptied,
 tests/a_function_value_leads_only_to_what_flows_into_it.
-What a user can observe: nothing but the time; the message of a read outside its list is the same.
+What a moron can observe: nothing but the time; the message of a read outside its list is the same.
 
 ## Text joined in one piece
 
@@ -725,7 +725,7 @@ code writes a written text on its own (`"gold"` is one allocation and one copy) 
 [append in place](#text-appended-to-itself-grows-in-place).
 
 When it does not apply: a join written as calls (`first.sum(second)`) is a call, and a program that replaces
-`String.sum` by reopening `String` keeps calling its own. What a user can observe: one allocation for the whole
+`String.sum` by reopening `String` keeps calling its own. What a moron can observe: one allocation for the whole
 join, and the time.
 
 ## A number joined into text is written in place
@@ -746,7 +746,7 @@ A hole is turned into text by a call of that cast constructor, `String(from: ind
 its argument (`lowering/number_texts.spite`, `constant_texts/compared_joins.spite`), since a program cannot declare a
 second `String(from: Integer)`. It applies inside an
 [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
-number that is the whole text (`"{index}"`), which calls the cast constructor, and a number of another type. What a user
+number that is the whole text (`"{index}"`), which calls the cast constructor, and a number of another type. What a moron
 can observe: fewer texts made, and the time.
 
 ## Text appended to itself grows in place
@@ -774,7 +774,7 @@ func words(count: Integer): String {
 ```
 
 When it does not apply: a piece that names the text itself (`text = "{text}{text}"`), which is an ordinary join, a
-`String?` or a symbol, an assignment to an attribute or a list slot, and a program that replaces `String.sum`. What a user can observe: the time, and
+`String?` or a symbol, an assignment to an attribute or a list slot, and a program that replaces `String.sum`. What a moron can observe: the time, and
 the text's room, which can be up to twice its length.
 
 ## Short text lives inside its `String`
@@ -808,7 +808,7 @@ padding (the unused upper bytes of the 32-bit length and count slots) that they 
 When it does not apply: a program whose `String` keeps an attribute other than `_buffer` and `_length` in its
 objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle, makes the `String` and its
 `Buffer` apart (still with the room inside the `Buffer`), and so does a `String()` whose reopened defaults are
-anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a user can observe: one allocation per text, 48
+anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a moron can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
 
 ## A text takes the room its bytes need
@@ -1229,7 +1229,7 @@ func shout(line: String): String {
 }
 ```
 
-When it applies: every call of these functions. What a user can observe: the time.
+When it applies: every call of these functions. What a moron can observe: the time.
 
 ## A number's own value is its register
 
@@ -1244,7 +1244,7 @@ func digits(count: Integer): String {
 }
 ```
 
-What a user can observe: no allocation for `get_this()`, and the time.
+What a moron can observe: no allocation for `get_this()`, and the time.
 
 ## Letting go of an object of a known class is direct
 
@@ -1265,7 +1265,7 @@ func Lists() {
 ```
 
 Freeing `names` takes each text's count down in place and calls `_free_String` for the ones that reach 0. What a
-user can observe: the time.
+moron can observe: the time.
 
 ## A list item read only to test it is not counted
 
@@ -1274,7 +1274,7 @@ user can observe: the time.
 counted and let go. `crash velocities[entity] and healths[entity]` is two such tests, and its report, made only when
 one fails, reads the items as before.
 
-What a user can observe: the time. When it does not apply: a list of nullable items (an item there can be missing
+What a moron can observe: the time. When it does not apply: a list of nullable items (an item there can be missing
 inside the bounds), a `Dictionary`, and any other function than `get_at`.
 
 ## A singleton a function answers is not counted
@@ -1288,7 +1288,7 @@ rebuilt attribute; that read answered the `HitCounter` counted, so four threads 
 atomically on every call (about 180 ms); now it is one load (about 135 ms).
 
 When it does not apply: a function whose declared answer is a union, a shape or a nullable of anything else, even
-when it answers a singleton: its callers count what any member of the type could be. What a user can observe: the
+when it answers a singleton: its callers count what any member of the type could be. What a moron can observe: the
 time.
 
 A local declared from a singleton (`var rules = Rules()`, or from a call answering one) and never assigned again
@@ -1330,7 +1330,7 @@ registers or the answer of such a function, after every other pass and right bef
 
 **When it does not apply:** a constant read back from a list or an attribute, or handed in as a parameter, is
 counted as any text (a list that lets go of it takes its count down, which starts at 2^60 and never reaches zero);
-under `--hot-reload` no function is taken to answer only constants. What a user can observe: the time.
+under `--hot-reload` no function is taken to answer only constants. What a moron can observe: the time.
 
 ## Letting go of an object counts down in place
 
@@ -1341,7 +1341,7 @@ call of `_free_by_class`, which finds the free function from the class number, o
 `_release`, which made the same steps behind a call. The passes before it still see one `_release` call, so it is
 written last, after every other pass (`low_optimization_passes/released_in_place`).
 
-What a user can observe: the time, and a larger executable where releases are many.
+What a moron can observe: the time, and a larger executable where releases are many.
 
 ## Freeing a chain takes no stack per link
 
@@ -1655,7 +1655,7 @@ func Counts() {
 }
 ```
 
-Nothing here starts a thread, so the text's count is taken and let go with plain arithmetic. What a user can
+Nothing here starts a thread, so the text's count is taken and let go with plain arithmetic. What a moron can
 observe: the time. A program with frame work and no pool work runs its tasks on its own thread and counts
 plainly, unless it calls a function that waits, which a thread of the pool may run for it.
 
@@ -1708,7 +1708,7 @@ A count is plain where its object's class is known while compiling: a name's, a 
 attribute's or an item's declared class. A count whose class is not known there (a union, a shape, a function
 value, a count the compiler's own machinery writes, `_release` itself when it is called rather than written in
 place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts atomically only the
-classes [the callback's code can count](proofs.md#a-callback-counts-only-the-classes-it-reaches). What a user can observe: the time
+classes [the callback's code can count](proofs.md#a-callback-counts-only-the-classes-it-reaches). What a moron can observe: the time
 (`plain_reference_counts_where_no_thread_reaches_a_class`, 25.6 ms with every count atomic, against 22.4 ms with
 no thread at all). `tests/plain_counts` and `tests/thread_counted_classes` (a class counted on both threads, beside
 one only the program's thread counts) show it.
@@ -1844,7 +1844,7 @@ byte on any number of threads.
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
 
-**What a user can observe:** the time of a build.
+**What a moron can observe:** the time of a build.
 
 **Lives in:** `generators/x64/emitter.spite`.
 
@@ -1902,7 +1902,7 @@ routines, the list and the report function are written only for `--debug-memory`
 **When it does not apply:** a program that allocates nothing carries none of it; blocks above 1016 bytes come from the
 system heap; a `--debug-memory` build calls its routines for every allocation and free.
 
-**What a user can observe:** only the time and the memory. Memory freed into a class stays with that class until
+**What a moron can observe:** only the time and the memory. Memory freed into a class stays with that class until
 its whole chunk is free ([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
 fault of the compiler that reads freed memory shows at once instead of by luck.
 
@@ -1957,7 +1957,7 @@ pool work ran on ends, its lists go to the next thread with its small ones.
 **When it does not apply:** blocks above 256 KiB, whose pages the system hands out already cleared and takes back at
 once; a thread that keeps 1 MiB already; a build that reloads code, whose large blocks are all on one list it walks.
 
-**What a user can observe:** the time, and up to 1 MiB for each thread that works. The program's own thread, which never sleeps in
+**What a moron can observe:** the time, and up to 1 MiB for each thread that works. The program's own thread, which never sleeps in
 the pool, keeps its share until it ends.
 
 ## A chunk whose blocks are all free goes back to the system
@@ -2004,7 +2004,7 @@ last sweep left. It costs one counter in the thread's state, written by a sweep 
 not taken back, stays; a thread that never asks for a large block never sweeps; a sweep walks the thread's free
 lists once to count and once to keep, so it waits until the thread has asked for an eighth of what it holds again.
 
-**What a user can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
+**What a moron can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
 which is one walk of the free lists. A program that repeats itself keeps what one round needs.
 
 ## A hot-reload build finds its objects in the allocator's chunks
@@ -2040,7 +2040,7 @@ reads its live allocations walk as well and count in each thread's state
 ([below](#a-session-counts-its-memory-in-each-threads-state)). A save that first reads the live allocations is not swapped into a build that does not count them: the
 reload answers that the routines every function shares are compiled differently, and the program starts again.
 
-**What a user can observe:** only the time: a development build allocates and frees as an optimised build does, and a
+**What a moron can observe:** only the time: a development build allocates and frees as an optimised build does, and a
 reload settles the same objects (`tests/hot_reload_settles_objects_in_every_block`).
 
 ## A session counts its memory in each thread's state
@@ -2064,7 +2064,7 @@ thread that allocates or frees, with no lock:
 
 **When it applies:** a hot-reload build with a session or whose code reads its live allocations; `--debug-memory`, a
 release build that reads them and more than 30000 classes keep the live list, and a reload counts as the running
-program does. **What a user can
+program does. **What a moron can
 observe:** only the time: `live_allocations()` and `live_bytes()` answer what the counting allocator answers.
 
 ## The allocator's tag carries the class number
@@ -2080,7 +2080,7 @@ class number the same way. Freeing a block clears its class number, so a release
 class, as reading the freed word found none before. A program with more than 30000 classes reads the class number
 from the object, as before.
 
-What a user can observe: one more store per allocation. It is what lets
+What a moron can observe: one more store per allocation. It is what lets
 [the next optimisation](#a-class-word-nothing-reads-is-left-out) leave the word out.
 
 ## A class word nothing reads is left out
@@ -2116,7 +2116,7 @@ The passes that took the store at offset 0 for the class number (the known heade
 objects) take it from the allocation instead.
 
 **When it does not apply:** a build that keeps every layout (`--repl`, `--hot-reload`, `--development`), and a
-program with more than 30000 classes. What a user can observe: the memory, nothing else; reflection lists every
+program with more than 30000 classes. What a moron can observe: the memory, nothing else; reflection lists every
 declared attribute as before.
 
 ## A class word takes two bytes
@@ -2143,7 +2143,7 @@ evaluation while compiling) follow a store of that width.
 
 **When it does not apply:** the same builds as above, which keep every layout and a word of 8 bytes, the `Spite.`
 classes, whose attributes stay where the runtime reads them, and a member several classes keep at one shared offset,
-which is placed past the count. What a user can observe: the memory.
+which is placed past the count. What a moron can observe: the memory.
 
 ## A singleton still held at exit outlives its turn
 
@@ -2167,7 +2167,7 @@ count to one, so a holder letting go later freed the singleton a second time (`t
 
 **When it does not apply:** a program with no singleton.
 
-**What a user can observe:** nothing but when the memory goes back; `drop()`s run at the same turns, and
+**What a moron can observe:** nothing but when the memory goes back; `drop()`s run at the same turns, and
 `--debug-memory` balances. An object still holding a singleton after its turn reads its number attributes as they
 were and its other attributes as `null`.
 
@@ -2188,7 +2188,7 @@ an attribute that belongs to nobody.
 **When it does not apply:** a build that does not count memory; a block of 8 bytes or less, and a large block,
 which goes back to the system at once; a write after a free whose block is never taken again.
 
-**What a user can observe:** only a program that writes memory it freed, which stops when the block is taken again.
+**What a moron can observe:** only a program that writes memory it freed, which stops when the block is taken again.
 
 ## Maths on constants is worked out while compiling
 
@@ -2207,7 +2207,7 @@ func area(): Integer {
 
 `area` returns 436 with no arithmetic left. When it does not apply: an answer that does not fit its type keeps the
 operation, which halts as it would have. A division, a call and a decimal are left to the lowered program, where
-[calls on constants are run while compiling](#calls-on-constants-are-run-while-compiling). What a user can
+[calls on constants are run while compiling](#calls-on-constants-are-run-while-compiling). What a moron can
 observe: nothing but the time.
 Every optimisation the compiler makes, one section each: what it does, when it applies, when it does not, what a
 user can observe, and a small program that shows it. None of them changes what a program prints, returns or
@@ -2232,7 +2232,7 @@ func describe(): String {
 ```
 
 When it does not apply: a codegen type bound to a number, a text or a `T?`, and the other questions, are read from
-the class object at run time. What a user can observe: nothing but the time, and a branch that could not be built
+the class object at run time. What a moron can observe: nothing but the time, and a branch that could not be built
 for that class is no longer refused (`tests/a_question_on_a_codegen_type_folds`).
 
 ## Layouts by use (the design)
@@ -2314,7 +2314,7 @@ list reads are stored item after item (an array of structures) when the uses rea
 attributes together, and attribute after attribute (one array per attribute) when each walk reads one or two of
 them, as an entity system's systems do. The program's code is the same either way.
 
-### What a user can observe
+### What a moron can observe
 
 Only memory and time: an object is smaller, and a read through a union takes one load. Reflection still lists
 every declared attribute, because it lists the declaration, not the slots. A program built for the REPL, with
@@ -2589,7 +2589,7 @@ the value it was proven from is a `T?`. With no test of the object in the loop, 
 [stay in registers](#an-attribute-a-loop-updates-lives-in-a-register-until-the-loop-ends) through it; the stop when
 no class matches is a way out that only stops the program, and does not keep them in memory.
 
-It does not apply to a `Figure?`, proven present at the call: that one is still tested. What a user can observe:
+It does not apply to a `Figure?`, proven present at the call: that one is still tested. What a moron can observe:
 nothing but the time.
 
 ## `String`'s words cost a text nothing
@@ -2744,7 +2744,7 @@ When it does not apply: an attribute that is a list or a dictionary (`attributes
 fill works out from a late answer (`is_stateful` of a program class), a class object read from a list, an
 attribute something else writes or a parameter of a function that is not a copy for one class, a class object a `drop()` can reach (which may run at exit after the object is let go,
 and must halt as it did, so the object is made where it was: `tests/class_object_read_in_a_drop_at_exit`), and builds that keep everything
-(`--development`, `--repl`, `--hot-reload`). What a user can observe: nothing but the time; `--high-ir` shows the
+(`--development`, `--repl`, `--hot-reload`). What a moron can observe: nothing but the time; `--high-ir` shows the
 constants where the calls were (`tests/class_object_reads_fold`).
 
 ## A class object nothing reads is never filled
@@ -2774,7 +2774,7 @@ func Parts() {
 
 `Parts`'s class object is read, so its fill stays; the fill no longer hands on its attributes' classes once nothing
 reads `attributes`, so `Console`'s fill, and the fills only that one reached, are not compiled. Builds that keep
-everything (`--development`, `--repl`, `--hot-reload`) keep every fill. What a user can observe: a smaller
+everything (`--development`, `--repl`, `--hot-reload`) keep every fill. What a moron can observe: a smaller
 executable (`tests/unread_fills_are_left_out`).
 
 ## A class object is static data
@@ -2863,7 +2863,7 @@ if Mixer.function_waits("blend") {
 ```
 
 keeps only `started_at_once()` when `blend` never waits, and `started_slowly` is not in the executable. When it
-applies: every `if` on a late answer, in every build. What a user can observe: the executable's size; the branch not
+applies: every `if` on a late answer, in every build. What a moron can observe: the executable's size; the branch not
 taken must still compile (`tests/late_answer_branch_dropped`).
 
 ## A test of a class nothing makes is false
@@ -2940,7 +2940,7 @@ crash maybe
 
 is the narrowing alone. In a file the compiler may correct, the simple form of such a check doesn't stay written either
 ([proofs.md](proofs.md#a-check-of-a-number-that-always-fits-is-taken-out)). It is proven on every compilation, per function and per copy of a generic class, and never
-read from the source. When it applies: every build that lowers. What a user can observe: the executable's size; the
+read from the source. When it applies: every build that lowers. What a moron can observe: the executable's size; the
 output is unchanged (`tests/fitted_narrowing_check_is_not_made`).
 
 ## A crash's report is a cold call
@@ -2991,7 +2991,7 @@ when touched. A program that never crashes never reads its crash words, so they 
 among it, and its constants and call table are read only
 ([hot_reload.md](hot_reload.md#what-a-reload-never-writes-is-read-only)).
 
-**What a user can observe:** the executable has three sections instead of two, and the memory. The compiler's own
+**What a moron can observe:** the executable has three sections instead of two, and the memory. The compiler's own
 image committed 265 MB of `.data` at load before; it is now (see `work/batch_mm2_extras/MEASURE.md` while it lands)
 the writable part alone. A write into a read-only label would stop the program with an access violation instead of
 changing a constant, so a mistake here is never silent.
@@ -3025,7 +3025,7 @@ A hot-reload build keeps every label at its own offset: sharing would be safe th
 (a reload copies the constants it reads into its own library), but a debug build stays a plain translation and spends
 no time comparing labels (`hot_reload.md`, mortaro/spite#727).
 
-**What a user can observe:** a smaller executable, and nothing else: the same output and the same crash reports.
+**What a moron can observe:** a smaller executable, and nothing else: the same output and the same crash reports.
 The compiler's own went from 474.6 MB to 205.6 MB (`.rdata` 313.7 MB to 44.6 MB: the place table 13.2 MB, the call
 table 26.1 MB, the crash words 5.2 MB); a benchmark's from about 1.41 MB to 0.91 MB (`.rdata` 635 KB to 133 KB, the
 median of the 85). A label nothing writes cannot tell it shares its bytes; a
@@ -3050,7 +3050,7 @@ func check(seed: Integer) {
 ```
 
 lets go of the `Probe` that `probe(seed)` answers (its `drop()` runs) before `after the check` is printed. When it
-applies: every `crash` whose report holds a call's answer. What a user can observe: a `drop()` runs right after the
+applies: every `crash` whose report holds a call's answer. What a moron can observe: a `drop()` runs right after the
 check, and the memory is free for the rest of the function (`tests/reported_answer_freed`).
 
 ## A failed class test shows nothing present
@@ -3058,7 +3058,7 @@ check, and the memory is free for the rest of the function (`tests/reported_answ
 `crash called.class == List<String>` on a `List<String>?` fails only when `called` is missing, so its report names what is
 missing and writes no code that would show a present value. A condition asking anything else beside presence still
 shows its values. Without it every such crash built the text of its list, and a fixed-point loop holding one was no
-longer proven (`tests/fixpoint_loops_reported`). What a user can observe: a smaller executable.
+longer proven (`tests/fixpoint_loops_reported`). What a moron can observe: a smaller executable.
 
 ## A crash's condition lives beside the executable
 
@@ -3078,7 +3078,7 @@ func half_of(value: Integer): Integer {
 ```
 
 holds no `value >= 0` in the executable; `grep` of the site's number in the `.crashes` file gives it. When it
-applies: every `crash` and `fallback` site, in every build. What a user can observe: the report reads as it would
+applies: every `crash` and `fallback` site, in every build. What a moron can observe: the report reads as it would
 with the text inside, and an executable moved without its `.crashes` file still prints the place and the values.
 
 ## The fault handler is in every program
@@ -3088,7 +3088,7 @@ is a bug, so every program installs the handler `Spite.Fault` at its start, from
 (`spite_standard_library/common/spite/fault.spite`), whatever else it uses. Nothing of it runs until a fault: it is fixed code, not a
 runtime. The names of the functions it reports are not in the executable either: they are in
 `<program>.functions` beside it ([architecture.md](architecture.md#what-the-compiler-writes-itself)), which the
-report reads when the fault happens. What a user can observe: a fault prints a report instead of nothing, and every
+report reads when the fault happens. What a moron can observe: a fault prints a report instead of nothing, and every
 executable carries the handler's code.
 
 
@@ -3125,7 +3125,7 @@ Inlining a callee that calls others is what lets an object
 the callee makes and answers, such as `Offset.scaled`'s result or `Point.copy()`'s copy, be
 [placed](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) in the caller.
 
-What a user can observe: nothing in a program's output. A crash in inlined arithmetic names the function it was
+What a moron can observe: nothing in a program's output. A crash in inlined arithmetic names the function it was
 written in (each copied instruction keeps its owner); a native fault in inlined code reports the inlined
 function's place, because each copied block carries that place and the place table gets an entry where the code
 changes place. The executable holds the callee's body once per call site, and the callee itself too.
@@ -3192,7 +3192,7 @@ A `--hot-reload` build inlines nothing, and neither evaluates calls while compil
 for a call: every call goes through the callee's slot, so a loop that is running when a reload swaps a function
 calls the new code at its next pass ([hot_reload.md](hot_reload.md#the-parts)).
 
-What a user can observe: nothing in the output. The executable holds the callee once per call site.
+What a moron can observe: nothing in the output. The executable holds the callee once per call site.
 
 ```gdscript
 func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
@@ -3258,7 +3258,7 @@ It does not apply when the address can come from more than one function, from a 
 compiler cannot see, nor to a function that waits, or takes or answers a decimal in a register (one handed to
 foreign code).
 
-What a user can observe: nothing; the function value still describes its arguments when asked.
+What a moron can observe: nothing; the function value still describes its arguments when asked.
 
 ```gdscript
 func apply_all(scorer: Scorer, count: Integer): Long {
@@ -3336,7 +3336,7 @@ one, a retain or a release moves a known count). So a field at a block only goes
 to unknown, and the rounds end within (fields + 1) x blocks changes. The compiler needs at most 66
 rounds (`Intrinsics.typed_access`), the spec programs at most 70 (`function_value_in_frame`).
 
-What a user can observe: only time and memory. An object in registers or in the frame is never allocated, so
+What a moron can observe: only time and memory. An object in registers or in the frame is never allocated, so
 `--debug-memory` counts fewer allocations and frees; its `drop`-less class has nothing else to run.
 
 ```gdscript
@@ -4217,7 +4217,7 @@ func add_system(system: Spite.Class) {
 
 It applies when the folder's class or the enum is named directly (or `$type` bound to an enum) and the walker is a
 function of the same class taking one parameter. A list of classes or values reached at run time
-(`thing.class.outer_class.nested_classes`) is walked as an ordinary list of reflection objects. What a user can observe:
+(`thing.class.outer_class.nested_classes`) is walked as an ordinary list of reflection objects. What a moron can observe:
 the order of the calls is the order of the folder's files and of the enum's values, the same as the walk at run
 time would take.
 
@@ -4252,7 +4252,7 @@ func made(argument: Spite.Argument): argument.class {
 }
 ```
 
-What a user can observe: the filter's test still runs at run time, once per function, and the reflection objects
+What a moron can observe: the filter's test still runs at run time, once per function, and the reflection objects
 are made as they would be; a walker that needs nothing known walks the list as an ordinary loop.
 
 ## Calls on constants are run while compiling
@@ -4323,7 +4323,7 @@ once on the same numbers is not tried again. A function is not ruled out ahead o
 that halt or let go of an object could do (a cold crash report, `_release` and the free functions, which may close
 a handle): those are refused when a run reaches them, not because the function could reach them.
 
-What a user can observe: the time, and fewer allocations under `--debug-memory` (a folded call's own work
+What a moron can observe: the time, and fewer allocations under `--debug-memory` (a folded call's own work
 allocates nothing; the objects of its answer are still allocated where it was). A program whose maths is folded
 gets the maths library of the machine that compiles it, which is the one it runs on when both are the same
 Windows; `sqrt`, `floor`, `ceil`, `trunc`, `round` are exact everywhere, so only the transcendental functions can
@@ -4437,7 +4437,7 @@ allocation or a call writes, are kept per block (`registers.spite`); `state.spit
 its objects, sharing each object's words with the states it was copied from until one of them writes it. The
 lowered program's interpreter (`machine.spite`) computes every instruction with the machine's own semantics.
 
-What a user can observe: the time; nothing else, since only instructions whose answer is known while compiling,
+What a moron can observe: the time; nothing else, since only instructions whose answer is known while compiling,
 and that could not halt, are replaced.
 
 ## Short loops on known counts are unrolled
@@ -4473,7 +4473,7 @@ The unrolled function is evaluated again, and the copies are kept only when that
 loop is never reached any more; otherwise the loop is left as written. After a loop is unrolled the loops around
 it are counted again, up to 8 unrollings in a function.
 
-What a user can observe: the time, and a larger executable where a loop was written out.
+What a moron can observe: the time, and a larger executable where a loop was written out.
 
 ## A call given a known closure gets its own copy of the callee
 
@@ -4498,7 +4498,7 @@ func turn_all(points: List<Point>) {
 `points.each(turn)` calls a copy of `List_of_Point.each` in which `turn` is inlined. Measured on
 `maths_on_constants_is_worked_out_while_compiling`: 60 ms before, 21 ms after.
 
-What a user can observe: the time, and the copies, named `<function>$known<n>`, in the executable's function map.
+What a moron can observe: the time, and the copies, named `<function>$known<n>`, in the executable's function map.
 
 ### A closure its copy reads only for its receiver is never made
 
@@ -4510,7 +4510,7 @@ closure is then only made, read and let go in its caller, so it is
 [placed](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) there and never made: a walk
 written as `(0..count - 1).each(visit)` or `items.map(shown)` with a function of the program allocates no more
 than the loop it replaces (mortaro/spite#813). It does not apply to a copy called from more than one place, or to
-a closure the copy hands on, stores, compares or counts. What a user can observe: one allocation less per such walk.
+a closure the copy hands on, stores, compares or counts. What a moron can observe: one allocation less per such walk.
 
 ## A class is split where a constant attribute decides its branches
 
@@ -4553,7 +4553,7 @@ value it replaced (mortaro/spite#309).
 Not yet: the attribute keeps its slot (the layout is decided before the copies are made), and an object kept in a
 list or an attribute is not followed. The proof is [proofs.md](proofs.md#a-split-class-behaves-as-the-class).
 
-What a user can observe: the time, and the copies, named `<function>$split<n>`, in the executable's function map.
+What a moron can observe: the time, and the copies, named `<function>$split<n>`, in the executable's function map.
 
 ## What the evaluation while compiling stops at
 
@@ -5355,7 +5355,7 @@ nothing it or another call of the loop writes; and the loop reads nothing those 
 again nowhere, and calls nothing else ([proofs.md](proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it)).
 A call that builds a text, makes an object, prints or may stop keeps running on every write. `--optimization-report`
 lists each such loop under "Setter calls in loops of writes", folded or not, with what kept it. Not in an inspectable
-build. What a user can observe: the time.
+build. What a moron can observe: the time.
 
 ## An observer nothing subscribes to is never told
 
@@ -5586,7 +5586,7 @@ func half_of(value: Float): Float {
 `get_this()` allocated a `Buffer` of four bytes, stored the number in it and loaded it again, so every library
 function of a number (`sum`, `minimum`, its text, `bits`, the maths) paid an allocation per operand. When it does
 not apply: a read at another offset or of another width, and `Buffer(from: value)`, which still copies the bytes into a
-`Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
+`Buffer` the caller keeps. What a moron can observe: the time, and no allocation under `--debug-memory`.
 
 ## The stack guard is a call of the system
 
@@ -5601,7 +5601,7 @@ What is left of the system is the stack guard a REPL build re-arms after a line 
 `ImportCall` of the family `stack` named `rearm_the_guard`, its name neutral in the shared lowering (D4802, D4810).
 Windows calls the C runtime's `_resetstkoflw` through the import table (`generators/windows_x64/system_names.spite`
 holds the name, so the executable imports the C runtime only when it re-arms the guard); Linux answers it with a
-routine of its own. When it does not apply: a program that is no REPL build never re-arms the guard. What a user
+routine of its own. When it does not apply: a program that is no REPL build never re-arms the guard. What a moron
 can observe: nothing but the time.
 
 ## A call to a system library is an import
@@ -5620,7 +5620,7 @@ gives every library its own import descriptor (`portable_executable.spite`: `lai
 needs nothing new from its host), a Linux build (`Linux.Kernel` already makes its system calls directly), a call
 through an address, and a library that may be missing (`icu.dll`, any other file): that one keeps D4190's lazy
 loading, with no error until its first call. The fault site of the call and the error code it keeps are written as
-before, so a fault inside a system function reports the same. **What a user can observe:** nothing but the time; a
+before, so a fault inside a system function reports the same. **What a moron can observe:** nothing but the time; a
 program whose system library is missing does not start, which Windows never does for these.
 
 ## A count taken and let go with nothing between is never taken
@@ -6109,7 +6109,7 @@ release or a report laid out after the loop does not hold its register through t
   calls.
 - A value spilled and given no scratch register lives in its frame slot for its whole life.
 
-What a user can observe: nothing but time; a crash report reads its numbers from wherever the values live.
+What a moron can observe: nothing but time; a crash report reads its numbers from wherever the values live.
 
 ## Values whose lives do not overlap share a frame slot
 
@@ -6130,7 +6130,7 @@ It applies to every function. A function that inlined much keeps as many slots a
 than one per value it ever made: frames of hundreds of kilobytes become a few kilobytes, so deep recursion needs far
 less stack.
 
-What a user can observe: nothing but time and stack. A program that recursed deep enough to run out of stack may
+What a moron can observe: nothing but time and stack. A program that recursed deep enough to run out of stack may
 now finish.
 
 ## A value leaves a scratch register only around a call
@@ -6166,7 +6166,7 @@ func count_digits(text: String): Integer {
 }
 ```
 
-What a user can observe: nothing but time. A crash report reads each number from where its value lives in the block
+What a moron can observe: nothing but time. A crash report reads each number from where its value lives in the block
 the check was in, and the stack a crash report walks is the same.
 
 ## A number turned into a decimal waits for nothing before it
@@ -6845,7 +6845,7 @@ only the division. A division of 32-bit numbers divides in 32 bits (`cdq` and `i
 not zero is lowered unchecked too, until anything is called, any attribute assigned or a loop's next pass, which
 could change it (`crash count > 0` then `total / count`).
 
-What a user can observe: only time; a divisor the range cannot prove is tested as before and halts with the same
+What a moron can observe: only time; a divisor the range cannot prove is tested as before and halts with the same
 report.
 
 ```gdscript
@@ -6950,7 +6950,7 @@ func count_words(words: List<String>): Dictionary<String, Integer> {
 ```
 
 When it applies: every dictionary. When it does not: the work around it; a read written twice
-(`if counts[word] { total = total + counts[word] }`) still looks the key up twice. What a user can observe: the
+(`if counts[word] { total = total + counts[word] }`) still looks the key up twice. What a moron can observe: the
 time, one more allocation for a dictionary's table once it holds a key, and `remove_at`, which takes time in
 proportion to the table, as the documentation says. `keys()`, `values()` and `console.debug` answer in insertion order
 as before.
@@ -6976,7 +6976,7 @@ func squares(): Dictionary<Integer, Integer> {
 }
 ```
 
-When it applies: every dictionary whose key is not a `String`. What a user can observe: nothing but the time.
+When it applies: every dictionary whose key is not a `String`. What a moron can observe: nothing but the time.
 
 ## A number read from bytes is one load
 
@@ -6993,7 +6993,7 @@ func identity_of(record: Buffer, at: Integer): Integer? {
 ```
 
 When it applies: every big-endian read or write of two bytes or more. When it does not: the public read is still a
-call that tests the bounds and answers `null` outside them. What a user can observe: no allocation for a read,
+call that tests the bounds and answers `null` outside them. What a moron can observe: no allocation for a read,
 under `--debug-memory`, and the time.
 
 ## A dictionary written out and only read by literal keys is folded
@@ -7019,7 +7019,7 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 `null` (the proof `literal_dictionaries`), so a `crash` on it is a compile error, and the dictionary of such a read is
 kept. When it does not apply: a key or a value that is not a literal (`-5` included), any other mention of the local
 (a key in a variable, a write, `count()`, passing it), a dictionary held in an attribute, and the interactive builds (`--repl`,
-`--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a user can
+`--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a moron can
 observe: no dictionary, no allocation and no hashing for the folded ones, and nothing else.
 
 ## A type crosses into C as its struct, in the frame
@@ -7029,7 +7029,7 @@ function's frame (on the heap in a function that waits, freed after the call), w
 alignment; the call passes the room's address, and C's writes are copied back into the object's attributes when it
 returns. A list of numbers passes the address of its own storage, so C reads and writes the elements in place. A
 text answer (`_as_text`) is copied into a new `String`; a null pointer stops the program naming the function. What a
-user can observe: none of it allocates in an ordinary function, and the object C changed holds C's values after the
+moron can observe: none of it allocates in an ordinary function, and the object C changed holds C's values after the
 call.
 
 ## The scheduler is written only for a program that makes work
@@ -7099,7 +7099,7 @@ that look.
 
 **When it does not apply:** a wait for a time, a file, a socket or a condition of the program, which sleeps at once.
 
-**What a user can observe:** the time. A program between two parallel loops keeps its pool's processors for those
+**What a moron can observe:** the time. A program between two parallel loops keeps its pool's processors for those
 microseconds longer. A thread looks once after each work it finished, never again until the next, so a program that only waits for input
 or for its next frame looks at nothing.
 
@@ -9336,7 +9336,7 @@ nothing counted (`_free_Long`, `_free_Integer` and the rest). Two functions that
 call each other do not fold (folding goes by rounds from functions that are equal already). A `--hot-reload` build and
 the REPL fold nothing, since each function there must be replaceable on its own.
 
-**What a user can observe:** nothing a program prints. Two function values of folded functions compare equal, and a
+**What a moron can observe:** nothing a program prints. Two function values of folded functions compare equal, and a
 debugger names the kept function. The `.functions` map still lists every folded function, with the kept one's span
 and a fourth field `folded into <kept>`, and a native fault in shared code names every function sharing it
 (`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB.
@@ -9368,7 +9368,7 @@ on one body where it worked on several, and a caller that inlines it inlines the
 a call's arguments, which class a release frees, and which class an address stands for. Two copies that read an attribute of two classes stay
 apart here, and may be folded at the end.
 
-**What a user can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.
+**What a moron can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.
 **Checked by** `tests/typed_copies_alike_are_one` and `tests/copies_that_read_alike_are_one`.
 
 ## A foreign name is never copied
@@ -9379,7 +9379,7 @@ answers in a slot of its own, looked up once. The library's file name is the byt
 handed to `library_opened` (`LoadLibraryA` on Windows) as they are. Nothing is copied onto the heap to open a library or find a function in it, and
 a missing function stops the program naming it from the same constant text.
 
-**When it applies:** every foreign library a program opens, in every build. **What a user can observe:** nothing
+**When it applies:** every foreign library a program opens, in every build. **What a moron can observe:** nothing
 but the time (`tests/foreign_names`).
 
 ```gdscript
@@ -9405,7 +9405,7 @@ Everything that exists to look inside a running program is compiled only into th
 - `--debug-memory`: the four counts of allocations, frees and live objects and bytes, and the report of what leaked.
   An ordinary build keeps the counts only when the program reads `live_allocations()` or `live_bytes()`.
 
-**When it applies:** always: it is the inspecting itself, present only where it is asked for. **What a user can
+**When it applies:** always: it is the inspecting itself, present only where it is asked for. **What a moron can
 observe:** an ordinary build's executable holds none of it, and runs as if those flags did not exist.
 
 ```gdscript
@@ -9429,7 +9429,7 @@ keeps every accessor a call, so a wrapper appended to it runs.
 A lookup by a name known while compiling (`Watched.functions["set_{name}"]` in a walk) held in a `var` that only an
 `if` and a `Spite.Call` read is never made at run time: the `if` keeps one branch and the call is direct.
 
-**When it applies:** every attribute access with no setter or getter doing more than store or answer. **What a user
+**When it applies:** every attribute access with no setter or getter doing more than store or answer. **What a moron
 can observe:** nothing: the 86 benchmarks compile to executables of the same size as before the rule (mortaro/spite#635).
 
 ```gdscript
@@ -9459,7 +9459,7 @@ program that opens no library doesn't carry the reflection a declaration would b
 **When it applies:** a private `DynamicLibrary` attribute, or a local variable the function makes once and never hands on,
 whose `declarations` are only filled with literal-named declarations and handed to `DynamicLibrary.Call`. For a local
 variable, an `Export` made once in the same function and read only there is as good as a literal name. A guarded read
-(`var declared = _library.declarations["x"]`), any other declaration naming an `Export`, or any other read keeps every write. **What a user can observe:** the allocation
+(`var declared = _library.declarations["x"]`), any other declaration naming an `Export`, or any other read keeps every write. **What a moron can observe:** the allocation
 counts of `--debug-memory`.
 
 ## A filled argument nothing changes is passed itself
@@ -9471,7 +9471,7 @@ compiler keeps no field: `call()` is handed the value itself. Nothing can change
 call gets the same value, and a text is not copied or counted a second time.
 
 **When it applies:** a fill whose `call()` is in the same block, filled with a literal or a local or parameter
-that the statements between leave alone. **What a user can observe:** nothing but the allocation counts of
+that the statements between leave alone. **What a moron can observe:** nothing but the allocation counts of
 `--debug-memory` (`tests/memory_debug_memory_fill`, 40 allocations).
 
 ```gdscript
@@ -9495,7 +9495,7 @@ after it.
 
 **When it applies:** the class whose functions or attributes are walked is named in the code, and the `var` is never assigned
 again. A walk over `.functions` still reads each function's object from the class's list to hand it over; a walk over
-`.attributes` reads nothing. **What a user can observe:** nothing (`tests/a_setter_known_in_a_walk_is_not_looked_up`).
+`.attributes` reads nothing. **What a moron can observe:** nothing (`tests/a_setter_known_in_a_walk_is_not_looked_up`).
 
 ```gdscript
 func raise(attribute: AttributeDeclaration) {

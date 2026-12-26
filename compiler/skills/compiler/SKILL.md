@@ -14,6 +14,9 @@ is changed there too.
 Every code block of a page names its language, or GitHub shows it without colours: `gdscript` for Spite (GitHub doesn't know `spite`),
 `bash` for commands, `text` for messages and folder trees, and `output` or `diagnostic` for what a tested example prints.
 
+Pages call whoever writes Spite "the moron", never the programmer, the developer or the user
+([why](../../../documentation/WHY.md)). "User" is left for an account of Windows or Linux.
+
 ## Where a change goes
 
 - **One path.** Anything that is only a shorter way to write something becomes plain Spite when it is desugared, and every
