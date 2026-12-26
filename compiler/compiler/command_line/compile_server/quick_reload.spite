@@ -68,6 +68,7 @@ var class_skeletons = ClassSkeletons()
 var line_reach = LineReach()
 var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
+var links_spent = ""
 var default_types = RetypedDefaults()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
@@ -209,6 +210,7 @@ func answered(address: String): List<String> {
     changed_paths = List<String>()
     changed_digests = Dictionary<String, String>()
     tree_pairs.forget_what_was_paired(high)
+    removed_functions.note_the_running_links()
     functions_before_the_line = 0
     rebuilt_keys = List<String>()
     changed_default_classes = List<String>()
@@ -301,9 +303,9 @@ func answered(address: String): List<String> {
         if not changed_paths.all(keeps_the_types_of_its_defaults) {
             return full("a default takes another type from the function it calls")
         }
-        if not removed_functions.keeps_the_counted_links() {
-            return full("a function was removed, and without it the program counts other links between its objects")
-        }
+    }
+    if not keeps_the_links() {
+        return full("with the saved code the program counts other links between its objects")
     }
     if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
         return full("the checks refuse the typed line")
@@ -379,7 +381,7 @@ func answered(address: String): List<String> {
     var parsing_milliseconds = parsing.total('milliseconds')
     var building_milliseconds = building.total('milliseconds')
     var writing_milliseconds = writing.total('milliseconds')
-    spent = "parsed {parsing_milliseconds} ms, built {building_milliseconds} ms, {defaults_spent}, lowered and written {writing_milliseconds} ms ({lowering_spent})"
+    spent = "parsed {parsing_milliseconds} ms, built {building_milliseconds} ms, {defaults_spent}, {links_spent}, lowered and written {writing_milliseconds} ms ({lowering_spent})"
     if not studies_spent.is_empty {
         spent = "{spent}, studied again ({studies_spent})"
     }
@@ -394,6 +396,17 @@ func answered(address: String): List<String> {
     rebuilt.each(built_texts.keep_a_rebuilt_text)
     refilled.each(built_texts.keep_a_raw_text)
     return answer
+}
+
+# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+func keeps_the_links(): Boolean {
+    var started = clock.now()
+    var keeps = removed_functions.keeps_the_counted_links()
+    var ended = clock.now()
+    var studying = ended - started
+    var studying_milliseconds = studying.total('milliseconds')
+    links_spent = "links studied again {studying_milliseconds} ms"
+    return keeps
 }
 
 # ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches

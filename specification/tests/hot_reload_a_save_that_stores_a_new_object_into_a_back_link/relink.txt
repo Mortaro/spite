@@ -1,0 +1,69 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _most_waits = 1600
+
+func Relink() {
+    var reds = Team("reds")
+    var ada = Player("ada")
+    reds.sign(ada)
+    ada.move()
+    console.print("{ada.name} plays for '{ada.team_name}'")
+    wait_for_the_server()
+    write_the_player()
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not ada.name.starts_with("new") and not was_refused() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        ada.move()
+        waited = waited + 1
+    }
+    var lost_its_team = ada.name.starts_with("new") and ada.team_name != "blues"
+    console.print("answered in time: {waited < _most_waits}, the new team was lost: {lost_its_team}")
+    console.print("reds still have", reds.players.count)
+}
+
+func write_the_player() {
+    var path: Path? = "{build.program}/player.spite"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text
+    var ending = new_ending()
+    var changed = text.replace("    team = null\n}", ending)
+    crash file.write_string(changed)
+}
+
+func new_ending(): String {
+    var renamed = "    name = \"new\"\n"
+    var stored = "    team = Team(\"blues\")\n}"
+    var path: Path? = "{build.program}/by_a_new_function.txt"
+    crash path
+    var asked = File(path)
+    if asked.exists() {
+        return "{renamed}    _give_a_team()\n}\n\nfunc _give_a_team() \{\n{stored}"
+    }
+    return "{renamed}{stored}"
+}
+
+func was_refused(): Boolean {
+    var path: Path? = "{build.program}/.spite/build/relink.compile_server.log"
+    crash path
+    var file = File(path)
+    var log = file.read_as_string()
+    fallback log
+    return log.contains(": status 1")
+}
+
+func wait_for_the_server() {
+    var path: Path? = "{build.program}/.spite/build/relink.compile_server"
+    crash path
+    var file = File(path)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file.exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}

@@ -133,6 +133,12 @@ func described(model: Model.ClassModel): String {
         var link = link_to_the_kept_parent(model.key)
         parts.append("^keeps@{link.name}")
     }
+    var uncounted = model.declared_attributes.filter(program.holds_no_count)
+    if not uncounted.is_empty {
+        var names = uncounted.map_names()
+        var listed = names.join("+")
+        parts.append("^uncounted@{listed}")
+    }
     var joined = parts.join("|")
     return "{shown_size};{joined}"
 }

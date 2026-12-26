@@ -2,6 +2,8 @@
 
 var no_model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_model)
+var running_answers = Dictionary<String, Boolean>()
+var running_parents = Model.ParentPairs()
 
 func RemovedFunctions(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -56,22 +58,47 @@ func still_called(removed_keys: List<String>, rebuilt: List<HighIntermediaryRepr
     return ""
 }
 
+# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+func note_the_running_links() {
+    running_parents = high.model.kept_parents
+    running_parents.learn(high.model)
+    note_the_answers()
+}
+
+func note_the_answers() {
+    var studied = high.model.back_references
+    studied.back_keys.each(note_held_back)
+    studied.counted_keys.each(note_counted)
+}
+
+func note_held_back(key: String) {
+    note_an_answer(key, true)
+}
+
+func note_counted(key: String) {
+    note_an_answer(key, false)
+}
+
+func note_an_answer(key: String, holds_no_count: Boolean) {
+    fallback not running_answers.contains(key)
+    running_answers[key] = holds_no_count
+}
+
 # ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
 func keeps_the_counted_links(): Boolean {
+    note_the_answers()
     var program = high.model
-    var old_study = program.back_references
-    var old_parents = program.kept_parents
     program.back_references = Model.BackReferences()
     program.kept_parents = Model.ParentPairs()
-    fallback answers_alike(old_study.back_keys, true)
-    fallback answers_alike(old_study.counted_keys, false)
-    var kept = old_parents.children(program)
+    var keys = running_answers.keys()
+    fallback keys.all(is_answered_alike)
+    var kept = running_parents.children(program)
     var now = program.kept_parents.children(program)
     fallback kept.count == now.count
     var index = 0
     while index < kept.count {
         var child = kept[index]
-        var old_link = old_parents.link_of(child)
+        var old_link = running_parents.link_of(child)
         var new_link = program.kept_parents.link_of(child)
         fallback old_link and new_link and old_link.name == new_link.name
         index = index + 1
@@ -79,21 +106,17 @@ func keeps_the_counted_links(): Boolean {
     return true
 }
 
-func answers_alike(keys: List<String>, held_back: Boolean): Boolean {
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        var dot = key.last_index_of(".")
-        fallback dot.class == Integer
-        var owner_key = key.slice(0, dot)
-        var name = key.slice(dot + 1, key.length)
-        fallback owner_key.class == String and name.class == String
-        var owner = high.model.class_named(owner_key)
-        fallback owner
-        var attribute = owner.attribute_named(name)
-        fallback attribute
-        fallback high.model.holds_no_count(attribute) == held_back
-        index = index + 1
-    }
-    return true
+func is_answered_alike(key: String): Boolean {
+    var dot = key.last_index_of(".")
+    fallback dot.class == Integer
+    var owner_key = key.slice(0, dot)
+    var name = key.slice(dot + 1, key.length)
+    fallback owner_key.class == String and name.class == String
+    var owner = high.model.class_named(owner_key)
+    fallback owner
+    var attribute = owner.attribute_named(name)
+    fallback attribute
+    var running = running_answers[key]
+    fallback running.class == Boolean
+    return high.model.holds_no_count(attribute) == running
 }
