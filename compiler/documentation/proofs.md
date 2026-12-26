@@ -1257,7 +1257,8 @@ goes on, and whether it has reached a `crash`.
   program somewhere inside isn't followed: much of what a program tests may do that when something is wrong.
 
 A `fallback` that was false already while compiling is a block marked `is_a_decided_fallback`. When the test always comes to it before its first `crash`, the test
-is skipped. The names and places of all of them are written into the text that `Spite.TestRun` hands to `Test._take_the_notes`. Only a build with `--test` registers this proof.
+is skipped. One that was true already leaves an `If` whose condition never holds, so its branch is no way out: the test goes on as if the line weren't there.
+The names and places of all skipped tests are written into the text that `Spite.TestRun` hands to `Test._take_the_notes`. Only a build with `--test` registers this proof.
 
 ### Every path ends in a `return`
 
