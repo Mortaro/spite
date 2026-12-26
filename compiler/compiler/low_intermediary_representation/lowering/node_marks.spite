@@ -1,0 +1,43 @@
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+
+var no_state = FunctionLoweringState()
+var no_lowering = FunctionLowering(no_state)
+var machine = MachineWriting(no_lowering)
+var layout: HighIntermediaryRepresentation.Layout
+
+var _marked: Long = 144115188075855872
+
+func NodeMarks(starting_lowering: FunctionLowering) {
+    machine = MachineWriting(starting_lowering)
+    layout = starting_lowering.state.layout
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func is_on(node: Integer, tree: String): Integer {
+    var back = layout.back_offset_of(tree)
+    var word = machine.loaded(node, back)
+    var bit = machine.constant_of(_marked)
+    var mark = machine.both(word, bit)
+    return machine.compared_to('not_equal', mark, 0)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func may_be_on(object: Integer): Integer {
+    var answer = machine.variable(0)
+    var class_number = machine.class_number_of(object)
+    var index = 0
+    while index < layout.kept_trees.count {
+        var tree = layout.kept_trees[index]
+        var wanted = layout.class_id_of(tree)
+        var matches = machine.compared_to('equal', class_number, wanted)
+        var asking = machine.opened_when(matches)
+        var asked = matches
+        if not machine.program.uses_threads {
+            asked = is_on(object, tree)
+        }
+        machine.copied(answer, asked)
+        machine.closed(asking)
+        index = index + 1
+    }
+    return answer
+}

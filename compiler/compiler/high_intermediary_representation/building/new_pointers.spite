@@ -1,0 +1,112 @@
+# ../../../../documentation/foreign_libraries.md#a-pointer-that-c-writes
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var library_members = Symbols.LibraryMembers()
+var rooms = Dictionary<String, Compiler.Value>()
+
+func NewPointers(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+func is_a_new_pointer(asked: Model.Type): Boolean {
+    return asked.kind == 'object' and asked.name == "DynamicLibrary.CNewPointer"
+}
+
+func pointer_type(): Model.Type {
+    return Model.Type('object', "DynamicLibrary.CPointer")
+}
+
+# ../../../../documentation/foreign_libraries.md#a-pointer-that-c-writes
+func declare_what_c_fills(call_name: String, declared: Model.FunctionModel) {
+    var index = 0
+    while index < declared.parameters.count {
+        var parameter = declared.parameters[index]
+        if is_a_new_pointer(parameter.parameter_type) {
+            var present = pointer_type()
+            var held = present.nullable()
+            var hidden = context.scope.declare("{call_name}_{parameter.name}", held)
+            context.known_new_pointers["{call_name}.{parameter.name}"] = hidden
+            var nothing = HighIntermediaryRepresentation.Values.NullConstant(held)
+            var declaration = HighIntermediaryRepresentation.Statements.Declare(hidden, held, nothing, context.line, "")
+            context.pending.append(declaration)
+        }
+        index = index + 1
+    }
+}
+
+func made_room(parameter: Model.ParameterModel): Compiler.Value {
+    var operators = Operators(context, values)
+    var model = context.class_of(parameter.parameter_type)
+    context.need_defaults(model.key)
+    var constructor = values.constructor_of(model)
+    crash constructor
+    context.need(constructor)
+    var no_arguments = List<Compiler.Value>()
+    var made = HighIntermediaryRepresentation.Values.MakeObject(
+        parameter.parameter_type,
+        constructor,
+        no_arguments,
+        "",
+        false,
+    )
+    var room = operators.held_in_a_local(made)
+    rooms[parameter.name] = room
+    return room
+}
+
+func written_into(name: String): Compiler.Value? {
+    var room = rooms[name]
+    fallback room
+    var calls = Calls(context, values)
+    var operators = Operators(context, values)
+    var no_arguments = List<Compiler.Value>()
+    var written = calls.method_call(room, library_members.foreign_written_pointer, no_arguments)
+    return operators.held_in_a_local(written)
+}
+
+func forget(call_name: String) {
+    var names = rooms.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var hidden = context.known_new_pointers["{call_name}.{name}"]
+        crash hidden.class == String
+        var present = pointer_type()
+        var held = present.nullable()
+        var nothing = HighIntermediaryRepresentation.Values.NullConstant(held)
+        var emptied = HighIntermediaryRepresentation.Statements.Assign(hidden, nothing, context.line)
+        context.pending.append(emptied)
+        index = index + 1
+    }
+}
+
+func kept(call_name: String, name: String, pointer: Compiler.Value) {
+    var hidden = context.known_new_pointers["{call_name}.{name}"]
+    crash hidden.class == String
+    var held = pointer.value_type.nullable()
+    var shown = HighIntermediaryRepresentation.Values.Conversion(held, 'nullable', pointer, "")
+    var assigned = HighIntermediaryRepresentation.Statements.Assign(hidden, shown, context.line)
+    context.pending.append(assigned)
+}
+
+# ../../../../documentation/foreign_libraries.md#a-pointer-that-c-writes
+func read_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value? {
+    var listed = index.target
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback listed.name == library_members.written(library_members.declaration_get_arguments)
+    var named = listed.target
+    fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var name = values.known_key_name_of(index.index)
+    fallback name.class == String
+    var hidden = context.known_new_pointers["{named.name}.{name}"]
+    fallback hidden.class == String
+    var present = pointer_type()
+    var held = present.nullable()
+    return HighIntermediaryRepresentation.Values.LocalRead(held, hidden)
+}

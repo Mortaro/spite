@@ -10,7 +10,7 @@ These pages are for someone who wants to understand it. Knowing a little Spite h
 
 Take a program of two files:
 
-```gdscript
+```gdscript piece
 var name: String
 var price: Integer
 
@@ -20,7 +20,7 @@ func Item(new_name: String, new_price: Integer) {
 }
 ```
 
-```gdscript
+```gdscript piece
 var console = Console()
 
 func Shop() {

@@ -28,6 +28,9 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         state.gathers_for_the_statement = false
         state.statement_index = state.statement_index + 1
         release_at_the_statement_end(statement)
+        if state.statement_releases.is_empty {
+            counting.let_the_goodbye_come()
+        }
     }
     state.statement_releases = outer_releases
     state.gathers_for_the_statement = outer_gathering
@@ -35,6 +38,7 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     state.statement_index = outer_index
     if not state.terminated {
         held.each(counting.release_held)
+        counting.let_the_goodbye_come()
     }
     var last = state.scopes.count - 1
     state.scopes.remove_at(last)
@@ -132,7 +136,7 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     state.register_names[register] = declare.name
     var borrowed = is_a_borrowed_local(declare, value)
     if not borrowed {
-        counting.kept(value, declare.declared_type)
+        counting.keep_in_a_local(register, value, declare.declared_type)
     }
     if borrowed and declare.value {
         state.borrowed_sources.append(declare.value)
@@ -148,7 +152,7 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
             state.class_words[register] = presence
         }
     }
-    if lowering.may_point(declare.declared_type) and not borrowed {
+    if lowering.counts_in_a_place(declare.declared_type) and not borrowed {
         counting.hold(register)
         state.held_types[register] = declare.declared_type
         if declare.holds_only_frames {
@@ -610,7 +614,12 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     var lowered_value = counting.lower_a_kept_value(assign.value)
     var value = two_words.in_its_form(lowered_value, assigned_type)
     var presence = state.local_presences[assign.name]
-    counting.kept(value, assigned_type)
+    var is_uncounted = state.uncounted_registers.contains(register)
+    if is_uncounted {
+        counting.discard(value, assigned_type)
+    } else {
+        counting.kept(value, assigned_type)
+    }
     var old = lowering.new_register()
     var saved = LowIntermediaryRepresentation.Instructions.Copy(old, register)
     lowering.emit(saved)
@@ -622,7 +631,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(register, value.value)
     lowering.emit(copied)
-    if lowering.may_point(assigned_type) {
+    if lowering.may_point(assigned_type) and not is_uncounted {
         counting.settle_before_letting_go(old, assigned_type)
         counting.follow_the_new_node(old, value.value, assigned_type)
         counting.release_overwritten(old, assigned_type, "`{assign.name}`")
@@ -704,7 +713,8 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     } else {
         store_an_attribute(object.value, assign.attribute, kept_value, region)
     }
-    if not fresh and closes_a_cycle(assign) {
+    var may_be_held = not fresh or assign.may_hold_its_object
+    if may_be_held and closes_a_cycle(assign) {
         suspect_the_holder(object.value)
     }
     if not fresh and assign.closes_no_cycle and state.program.collects_cycles {
@@ -958,6 +968,10 @@ func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: 
     var old = lowering.new_register()
     var is_made_here = state.lowers_the_defaults
     if state.layout.keeps_a_parent(attribute) and not is_made_here {
+        var is_a_node = state.layout.kept_trees.contains(attribute.owner)
+        if is_a_node and not state.program.uses_threads {
+            return moved_when_marked(object, attribute, value.value)
+        }
         var arguments = List<Integer>()
         arguments.append(object)
         arguments.append(value.value)
@@ -971,6 +985,27 @@ func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: 
     lowering.emit(loaded_old)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', "", false)
     lowering.emit(stored)
+    return old
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func moved_when_marked(object: Integer, attribute: Model.AttributeModel, parent: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var marks = NodeMarks(lowering)
+    var offset = state.layout.offset_of(attribute)
+    var before = machine.loaded(object, offset)
+    var old = machine.kept(before)
+    var is_marked = marks.is_on(object, attribute.owner)
+    var is_unmarked = machine.is_zero(is_marked)
+    var moving = machine.opened_when(is_marked)
+    var passed = machine.two_listed(object, parent)
+    var moved = machine.called("_family_move_{attribute.owner}", passed)
+    machine.copied(old, moved)
+    machine.closed(moving)
+    var writing = machine.opened_when(is_unmarked)
+    machine.stored(object, offset, parent)
+    machine.closed(writing)
     return old
 }
 
@@ -1132,6 +1167,22 @@ func lower_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate
     var value = lowering.lower_value(evaluate.value)
     crash evaluate.value
     counting.discard(value, evaluate.value.value_type)
+    await_what_a_list_let_go(evaluate.value)
+}
+
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func await_what_a_list_let_go(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.receiver
+    var held_type = value.receiver.value_type
+    var library_members = Symbols.LibraryMembers()
+    var name = value.function.name
+    fallback name != library_members.list_append and name != library_members.list_prepend and name != library_members.list_insert
+    var holder = state.layout.program.class_named(held_type.name)
+    fallback holder
+    var calls = Calls(state)
+    fallback calls.holds_items(holder)
+    var counting = Counting(state)
+    counting.await_a_goodbye(-1, held_type)
 }
 
 func lower_if(branch: HighIntermediaryRepresentation.Statements.If) {
@@ -1354,6 +1405,8 @@ func lower_return(returned: HighIntermediaryRepresentation.Statements.Return) {
     var returned_type = returned.value.value_type
     if state.counts_the_answer {
         counting.kept(value, returned_type)
+    } else {
+        counting.release_later(value, returned_type)
     }
     counting.release_the_pending()
     counting.release_every_scope()
@@ -1443,8 +1496,8 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func closes_a_cycle(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
-    fallback state.program.collects_cycles and not state.lowers_the_defaults
-    fallback not assign.closes_no_cycle
+    fallback state.program.collects_cycles and not assign.closes_no_cycle
+    fallback not state.lowers_the_defaults or assign.may_hold_its_object
     var lowering = FunctionLowering(state)
     fallback lowering.may_point(assign.attribute.attribute_type)
     fallback assign.value

@@ -1,3 +1,5 @@
+var library_members = Symbols.LibraryMembers()
+
 func check_a_crossing(
     context: HighIntermediaryRepresentation.Building.Context,
     crossing: Model.Type,
@@ -195,18 +197,41 @@ func check_a_name_known_while_running(
     )
 }
 
-# ../../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# ../../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func check_a_handle_as_a_number(
     context: HighIntermediaryRepresentation.Building.Context,
     shown: String,
 ): Validators.Answer {
     return mistake(
         context,
-        "this handle is given back once nothing holds it, and a number does not hold it: type {shown} as DynamicLibrary.CPointer",
+        "this pointer is cleaned up once nothing holds it, and a number does not hold it: type {shown} as DynamicLibrary.CPointer",
     )
 }
 
-# ../../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# ../../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func check_a_missing_cleanup(
+    context: HighIntermediaryRepresentation.Building.Context,
+    symbol: String,
+): Validators.Answer {
+    return mistake(
+        context,
+        "'{symbol}' does not say how it is cleaned up: end the declaration with the function that gives back what it makes, or with '{library_members.foreign_no_cleanup}'",
+    )
+}
+
+# ../../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func check_an_unknown_cleanup(
+    context: HighIntermediaryRepresentation.Building.Context,
+    symbol: String,
+    shown: String,
+): Validators.Answer {
+    return mistake(
+        context,
+        "{shown} is not a declaration that cleans up after '{symbol}': name a variable of this function that holds one, or write '{library_members.foreign_no_cleanup}'",
+    )
+}
+
+# ../../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func check_an_undo(
     context: HighIntermediaryRepresentation.Building.Context,
     has_a_handle: Boolean,
@@ -217,13 +242,13 @@ func check_an_undo(
     if not has_a_handle {
         return mistake(
             context,
-            "'{undo}' gives back what '{maker}' makes, but no handle ties them: '{maker}' answers no DynamicLibrary.CPointer, or '{undo}' has no argument of that type for it",
+            "'{undo}' cleans up after '{maker}', but no pointer ties them: '{undo}' needs a DynamicLibrary.CPointer argument for what '{maker}' answers, or one named like the DynamicLibrary.CNewPointer it fills",
         )
     }
     fallback not missing.is_empty
     return mistake(
         context,
-        "'{undo}' gives back what '{maker}' makes and needs '{missing}', and '{maker}' has no argument of that name: an undo gets its arguments by name from the call that made the handle",
+        "'{undo}' cleans up after '{maker}' and needs '{missing}', and '{maker}' has no argument of that name: a cleanup gets its arguments by name from the call that made the pointer",
     )
 }
 

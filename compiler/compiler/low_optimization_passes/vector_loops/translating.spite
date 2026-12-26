@@ -80,7 +80,7 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
     var lanes = Lanes(state)
     var guard_translating = GuardTranslating(state)
     var target = selecting.target
-    if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 {
+    if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 or state.looping.body.any(is_a_decimal_compare) {
         state.failed = true
         return
     }
@@ -102,6 +102,11 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
         var chosen = whole_step('bits_xor', format, kept, masked)
         lanes.set_lane(target, chosen)
     }
+}
+
+# ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func is_a_decimal_compare(step: LowIntermediaryRepresentation.Vector.Step): Boolean {
+    return step.operation == 'decimal_compare'
 }
 
 func whole_step(

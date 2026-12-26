@@ -1,0 +1,79 @@
+# ../../../compiler/documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+
+var console = Console()
+var program = Program()
+
+var knot: Knot? = null
+var guest: Guest? = null
+
+func ACycleWithoutAGoodbyeAsksNothing() {
+    knot = tied(3)
+    console.print("a knot of", size_of_the_knot)
+    let_the_knot_go()
+    console.print("after the knot")
+    guest = met("ann", "bob")
+    console.print("a friend called", name_of_the_friend)
+    let_the_guest_go()
+    console.print("after the guest")
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var searches = text.split("\n").filter(searches_for_a_cycle)
+    var for_the_guest = searches.filter(names_the_guest)
+    var for_the_knot = searches.filter(names_the_knot)
+    console.print("asks for a goodbye:", not for_the_guest.is_empty)
+    console.print("asks for one of a knot:", for_the_knot.count)
+}
+
+func let_the_knot_go() {
+    knot = null
+}
+
+func let_the_guest_go() {
+    guest = null
+}
+
+func searches_for_a_cycle(line: String): Boolean {
+    return line.contains("_cycle_when_due()")
+}
+
+func names_the_guest(line: String): Boolean {
+    return line.contains("let_the_guest_go")
+}
+
+func names_the_knot(line: String): Boolean {
+    return line.contains("let_the_knot_go")
+}
+
+func get_size_of_the_knot(): Integer {
+    crash knot
+    crash knot.other
+    return knot.other.size
+}
+
+func get_name_of_the_friend(): String {
+    crash guest
+    crash guest.friend
+    return guest.friend.name
+}
+
+func tied(size: Integer): Knot {
+    var left = Knot()
+    var right = Knot()
+    left.other = right
+    right.other = left
+    right.size = size
+    return left
+}
+
+func met(name: String, friend_name: String): Guest {
+    var made = Guest(name)
+    var friend = Guest(friend_name)
+    made.friend = friend
+    friend.friend = made
+    return made
+}

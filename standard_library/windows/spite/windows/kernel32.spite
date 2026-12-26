@@ -41,8 +41,8 @@ func Kernel32() {
             DynamicLibrary.Argument("template", DynamicLibrary.CPointer),
         ],
         DynamicLibrary.CPointer,
+        give_the_file_back,
     )
-    lockable_file.given_back_by = give_the_file_back
     _library.declarations["open_to_lock"] = lockable_file
     var give_the_lock_back = DynamicLibrary.FunctionDeclaration(
         "UnlockFileEx",
@@ -66,8 +66,8 @@ func Kernel32() {
             DynamicLibrary.Argument("overlapped", Buffer),
         ],
         DynamicLibrary.CBool,
+        give_the_lock_back,
     )
-    held_lock.given_back_by = give_the_lock_back
     _library.declarations["hold_a_lock"] = held_lock
     _library.declarations["close_handle"] = DynamicLibrary.FunctionDeclaration(
         "CloseHandle",
@@ -1198,7 +1198,7 @@ func _load_a_system_library(name: String): Long {
     return call.call()
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func open_to_lock(
     path: Buffer,
     access: Integer,
@@ -1221,7 +1221,7 @@ func open_to_lock(
     return handle
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func hold_a_lock(handle: DynamicLibrary.CPointer, flags: Integer, overlapped: Buffer): Boolean {
     var every_byte = -1
     var call = DynamicLibrary.Call(_library.declarations["hold_a_lock"])

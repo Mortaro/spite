@@ -345,7 +345,7 @@ func check_after_building(
 ) {
     var number_rules = Validators.AbstractSyntaxTree.EveryRule()
     number_rules.check_the_numbers(walks, walked_classes, decimal_places, this)
-    var built_holes = Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles(lone_holes)
+    var built_holes = AbstractSyntaxTree.BuiltHoles(lone_holes)
     var index = 0
     while index < walks.count {
         var walk = walks[index]
@@ -950,19 +950,8 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
     var text = source_texts.text_of(class_file.path)
-    fallback text.class == String and load_word.may_be_written_in(text)
-    var first_line = 1
-    var lexer = AbstractSyntaxTree.Lexer(text, first_line)
-    var tokens = lexer.tokens_of()
-    var index = 0
-    while index < tokens.count {
-        var token = tokens[index]
-        if token.kind == 'keyword_load' or token.kind == 'keyword_preload' {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    fallback text.class == String
+    return load_word.loads_in(text)
 }
 
 func note_a_library(

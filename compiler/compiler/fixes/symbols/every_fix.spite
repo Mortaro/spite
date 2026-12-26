@@ -1,26 +1,27 @@
 var writer = Fixes()
 
+var starts_over = false
+
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func fixed_while_reading(table: Symbols.SymbolTable): Boolean {
+func fixed_while_reading(table: Symbols.SymbolTable) {
     var members = MisnamedMember.Fix()
     members.fixed(table)
-    return writer.wrote_what_was_found()
+    starts_over = writer.wrote_what_was_found()
 }
 
 # ../../../../documentation/packages.md#replacing-a-loaded-class
-func fixed_with_the_packages(table: Symbols.SymbolTable): Boolean {
+func fixed_with_the_packages(table: Symbols.SymbolTable) {
     var reopened = ReopenedRootClass.Fix()
     reopened.fixed(table)
     follow_the_moves(table)
-    return writer.wrote_what_was_found()
+    starts_over = writer.wrote_what_was_found()
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func fixed(table: Symbols.SymbolTable): Boolean {
-    if fixed_the_doubled_paths(table, table.paths_read) {
-        return true
-    }
+func fixed(table: Symbols.SymbolTable) {
+    fix_the_doubled_paths(table, table.paths_read)
+    fallback not starts_over
     var paths = MisnamedPath.Fix()
     paths.fixed(table)
     var settings_files = RootSettingsFile.Fix()
@@ -47,7 +48,7 @@ func fixed(table: Symbols.SymbolTable): Boolean {
     }
     fix_the_passed_singletons(table, table.paths_read)
     follow_the_moves(table)
-    return writer.wrote_what_was_found()
+    starts_over = writer.wrote_what_was_found()
 }
 
 # ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
@@ -66,7 +67,8 @@ func follow_the_moves(table: Symbols.SymbolTable) {
 }
 
 # ../../../../documentation/classes_and_files.md#a-folder-is-a-class
-func fixed_the_doubled_paths(table: Symbols.SymbolTable, paths: List<String>): Boolean {
+func fix_the_doubled_paths(table: Symbols.SymbolTable, paths: List<String>) {
+    starts_over = false
     var problems = List<Diagnostics.Problem>()
     var index = 0
     while index < paths.count {
@@ -81,12 +83,13 @@ func fixed_the_doubled_paths(table: Symbols.SymbolTable, paths: List<String>): B
     writer.tell(problems)
     crash problems.first
     writer.restart_cause = problems.first.text
-    return true
+    starts_over = true
 }
 
 # ../../../../documentation/compiler.md#every-function-is-checked
 func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<Symbols.Repetition>) {
-    if fixed_the_doubled_paths(table, paths) {
+    fix_the_doubled_paths(table, paths)
+    if starts_over {
         writer.start_over()
     }
     var moving = RepeatedDeclaration.Fix(table)

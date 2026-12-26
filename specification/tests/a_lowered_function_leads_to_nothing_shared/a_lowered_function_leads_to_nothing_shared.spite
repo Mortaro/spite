@@ -1,0 +1,44 @@
+# ../../../compiler/documentation/architecture.md#a-lowered-function-leads-to-nothing-it-shares
+
+var console = Console()
+
+var broken = 0
+var folder = "../compiler/compiler/low_intermediary_representation"
+var parts_of_a_function = [
+    "low_function"
+    "low_block"
+    "drop_site"
+    "made_site"
+    "placed_objects"
+    "proven_tests"
+    "register_ranges"
+    "instructions/join"
+]
+var shared_by_every_function = ["Model.", "AbstractSyntaxTree.", "HighIntermediaryRepresentation.", "Mapping."]
+
+# ../../../compiler/documentation/architecture.md#a-lowered-function-leads-to-nothing-it-shares
+func ALoweredFunctionLeadsToNothingShared() {
+    parts_of_a_function.each(read_a_part)
+    if broken == 0 {
+        console.print("no attribute of a lowered function leads to the model of the program")
+    }
+}
+
+func read_a_part(name: String) {
+    var path: Path? = "{folder}/{name}.spite"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    var leading = text.split("\n").filter(leads_to_the_model)
+    broken = broken + leading.count
+    var index = 0
+    while index < leading.count {
+        console.print("{name}: {leading[index]}")
+        index = index + 1
+    }
+}
+
+func leads_to_the_model(line: String): Boolean {
+    return line.starts_with("var ") and shared_by_every_function.any(line.contains)
+}

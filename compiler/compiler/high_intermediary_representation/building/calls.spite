@@ -352,6 +352,11 @@ func constructed(
     class_path: List<String>,
     expected: Model.Type?,
 ): Compiler.Value {
+    var declarations = LibraryDeclarations(context, values)
+    var plain = declarations.without_its_cleanup(call)
+    if plain {
+        return constructed(plain, class_path, expected)
+    }
     var unknown_generic_class = Validators.HighIntermediaryRepresentation.UnknownGenericClass.Validator()
     var unknown_generic_class_answer = unknown_generic_class.check(context, call, class_path)
     context.tell(unknown_generic_class_answer)

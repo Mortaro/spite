@@ -52,8 +52,8 @@ func Kernel() {
             DynamicLibrary.Argument("mode", DynamicLibrary.CInt),
         ],
         DynamicLibrary.CPointer,
+        give_the_file_back,
     )
-    lockable_file.given_back_by = give_the_file_back
     _library.declarations["open_to_lock"] = lockable_file
     _library.declarations["hold_a_lock"] = DynamicLibrary.FunctionDeclaration(
         "flock",
@@ -675,7 +675,7 @@ func listen(socket_file: Integer, backlog: Integer): Integer {
     return call.call()
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func open_to_lock(path: String, flags: Integer, mode: Integer): DynamicLibrary.CPointer? {
     var call = DynamicLibrary.Call(_library.declarations["open_to_lock"])
     call.arguments["path"] = path

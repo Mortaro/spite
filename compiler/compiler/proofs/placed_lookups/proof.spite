@@ -39,6 +39,7 @@ var forwarders = Dictionary<String, List<Placement>>()
 var region_owners = Dictionary<String, Placement>()
 var loose = List<String>()
 var any_loose = false
+var kept_children = Dictionary<String, String>()
 var braces = Dictionary<String, List<Placement>>()
 
 var _list_mark = "_children"
@@ -315,6 +316,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     var function = built.function
     reading_class = function.owner
     reading_key = function.key
+    kept_children.clear()
     if function.is_a_constructor or function.name == "_attribute_defaults" {
         construction_starts.append(reading_key)
         add_once(starts_of, reading_class, reading_key)
@@ -356,7 +358,7 @@ func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 
 func read_a_statement(statement: Compiler.Statement) {
     switch statement {
-        HighIntermediaryRepresentation.Statements.Declare: read_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Declare: read_a_declared(statement)
         HighIntermediaryRepresentation.Statements.Assign: read_a_value(statement.value)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: read_both(statement.object, statement.value)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_both(statement.object, statement.value)
@@ -367,6 +369,33 @@ func read_a_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
         HighIntermediaryRepresentation.Statements.Stop: read_a_stop(statement)
     }
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func read_a_declared(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    var kept = declared.value
+    if kept.class == HighIntermediaryRepresentation.Values.AttributeRead and kept.attribute.name == "children" {
+        var owner = class_key_of(kept.object)
+        if not owner.is_empty {
+            kept_children[declared.name] = owner
+            read_a_value(kept.object)
+            return
+        }
+    }
+    kept_children.remove_at(declared.name)
+    read_a_value(kept)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func read_a_local(read: HighIntermediaryRepresentation.Values.LocalRead) {
+    var owner = kept_children[read.name]
+    fallback owner
+    note_a_loose(owner)
+}
+
+func read_a_presence(asked: HighIntermediaryRepresentation.Values.PresenceTest) {
+    fallback asked.tested.class != HighIntermediaryRepresentation.Values.LocalRead
+    read_a_value(asked.tested)
 }
 
 func read_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
@@ -423,12 +452,12 @@ func read_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.MakeObject: read_a_making(value)
         HighIntermediaryRepresentation.Values.Negation: read_a_value(value.negated)
         HighIntermediaryRepresentation.Values.NumberRoom: read_both(value.made, value.number)
-        HighIntermediaryRepresentation.Values.PresenceTest: read_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.PresenceTest: read_a_presence(value)
         HighIntermediaryRepresentation.Values.WholeNumber: return
         HighIntermediaryRepresentation.Values.DecimalNumber: return
         HighIntermediaryRepresentation.Values.TextConstant: return
         HighIntermediaryRepresentation.Values.NullConstant: return
-        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.LocalRead: read_a_local(value)
         HighIntermediaryRepresentation.Values.ThisRead: return
         HighIntermediaryRepresentation.Values.Class.Object: return
         HighIntermediaryRepresentation.Values.Function.Fact: return
@@ -540,6 +569,7 @@ func read_a_receiver(call: HighIntermediaryRepresentation.Values.Call) {
         read_a_value(receiver.object)
         return
     }
+    fallback not only_looks or receiver.class != HighIntermediaryRepresentation.Values.LocalRead
     read_a_value(receiver)
 }
 
@@ -581,8 +611,13 @@ func read_a_handed_back(value: Compiler.Value) {
 func read_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     read_a_value(read.object)
     fallback read.attribute.name == "children" and not read.only_compares
-    fallback not only_compares and not only_follows_a_change
     var owner = class_key_of(read.object)
+    note_a_loose(owner)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func note_a_loose(owner: String) {
+    fallback not only_compares and not only_follows_a_change
     if owner.is_empty {
         any_loose = true
         return

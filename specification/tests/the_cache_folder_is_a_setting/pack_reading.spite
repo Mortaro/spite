@@ -1,0 +1,23 @@
+var _name_bytes = 72
+var _row_bytes = 84
+var _length_bytes = 8
+
+# ../../../compiler/documentation/cache.md#packs
+func names_in(file: File): List<String> {
+    var names = List<String>()
+    var bytes = file.read_as_buffer()
+    crash bytes.class == Buffer
+    var length = bytes.read_long_little_endian_at(bytes.filled_bytes - _length_bytes)
+    crash length.class == Long
+    var index_bytes: Integer? = length
+    crash index_bytes.class == Integer
+    var start = bytes.filled_bytes - _length_bytes - index_bytes
+    var row = 0
+    while row < index_bytes / _row_bytes {
+        var name = bytes.read_string_at(start + row * _row_bytes, _name_bytes)
+        crash name.class == String
+        names.append(name)
+        row = row + 1
+    }
+    return names
+}

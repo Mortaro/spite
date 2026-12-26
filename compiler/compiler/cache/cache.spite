@@ -11,11 +11,10 @@ var file_digests = FileDigests()
 var sources = SourceDigest()
 var seal = Seal()
 var links = CommandLine.LinkedPlaces("")
+var packs: Packs? = null
 
 var _tree = ""
 var _is_looked_for = false
-var _session = ""
-var _written_count = 0
 var _session_bytes = 8
 
 # ../../documentation/cache.md#where-it-lives
@@ -43,64 +42,52 @@ func is_on(): Boolean {
 
 # ../../documentation/cache.md#many-sessions-at-once
 func entry(key: String): Buffer? {
-    var tree = tree_folder()
-    fallback not tree.is_empty
-    var path = place_of("objects", key)
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
-    var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
-    var opened = seal.opened(bytes, "objects/{key}")
-    if opened.class != Buffer {
-        aside = file
-    }
-    return opened
+    fallback is_on() and packs
+    return packs.entry("objects/{key}")
 }
 
 # ../../documentation/cache.md#many-sessions-at-once
 func keep(key: String, bytes: Buffer) {
-    var tree = tree_folder()
-    fallback not tree.is_empty
     var name = "objects/{key}"
+    keep_sealed(name, bytes)
+}
+
+func keep_sealed(name: String, bytes: Buffer) {
+    fallback is_on() and packs
     var sealed = seal.sealed(bytes, name)
     fallback sealed.class == Buffer
-    var path = place_of("objects", key)
-    write_once(path, name, sealed)
+    packs.keep(name, sealed)
+}
+
+# ../../documentation/cache.md#packs
+func write_what_waits() {
+    fallback packs
+    packs.write_what_waits()
+}
+
+# ../../documentation/cache.md#packs
+func write_what_waited_long() {
+    fallback packs
+    packs.write_what_waited_long()
 }
 
 # ../../documentation/cache.md#keys
 func record_of(early_key: String): Record? {
-    var tree = tree_folder()
-    fallback not tree.is_empty
-    var path = place_of("records", early_key)
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
-    var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
-    var opened = seal.opened(bytes, "records/{early_key}")
-    if opened.class != Buffer {
-        aside = file
-    }
+    fallback is_on() and packs
+    var name = "records/{early_key}"
+    var opened = packs.entry(name)
     fallback opened.class == Buffer
     var read: Record? = opened
     if not read {
-        aside = file
+        packs.pass_over(name)
     }
     return read
 }
 
 # ../../documentation/cache.md#keys
 func keep_record(early_key: String, record: Record) {
-    var tree = tree_folder()
-    fallback not tree.is_empty
     var bytes = record.written()
-    var name = "records/{early_key}"
-    var sealed = seal.sealed(bytes, name)
-    fallback sealed.class == Buffer
-    var path = place_of("records", early_key)
-    write_once(path, name, sealed)
+    keep_sealed("records/{early_key}", bytes)
 }
 
 # ../../documentation/cache.md#where-it-lives
@@ -108,72 +95,10 @@ func keep_the_file_digests() {
     file_digests.write_into(program_folder)
 }
 
-func place_of(kind: String, key: String): String {
-    var tree = tree_folder()
-    var first = key.slice(0, 2)
-    crash first.class == String
-    return "{tree}/{kind}/{first}/{key}"
-}
-
-# ../../documentation/cache.md#many-sessions-at-once
-func write_once(path: String, name: String, bytes: Buffer) {
-    var file_path: Path? = path
-    crash file_path
-    var holder_path = file_path.parent()
-    var holder = Directory(holder_path)
-    fallback holder.exists() or holder.create()
-    links.check_once(holder.path)
-    var written_path: Path? = temporary_path()
-    crash written_path
-    var written = File(written_path)
-    fallback written.write_buffer(bytes)
-    fallback not written.move_to(file_path)
-    var there = File(file_path)
-    if not is_sealed(there, name) {
-        aside = there
-        fallback not written.move_to(file_path)
-    }
-    fallback written.remove()
-}
-
-# ../../documentation/cache.md#sealed-by-this-machine
-func is_sealed(file: File, name: String): Boolean {
-    var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
-    var opened = seal.opened(bytes, name)
-    return opened.class == Buffer
-}
-
 # ../../documentation/cache.md#a-damaged-entry-counts-as-missing
 func put_aside(key: String) {
-    var path = place_of("objects", key)
-    var file_path: Path? = path
-    fallback file_path
-    aside = File(file_path)
-}
-
-# ../../documentation/cache.md
-func set_aside(file: File) {
-    var away_path: Path? = temporary_path()
-    crash away_path
-    var file_path: Path? = file.path
-    crash file_path
-    var holder = file_path.parent()
-    links.check_once(holder.written)
-    var moved = file.move_to(away_path)
-    fallback moved
-    var away = File(away_path)
-    var removed = away.remove()
-    fallback removed
-}
-
-func temporary_path(): String {
-    if _session.is_empty {
-        _session = session_name()
-    }
-    _written_count = _written_count + 1
-    var tree = tree_folder()
-    return "{tree}/temporary/{_session}-{_written_count}"
+    fallback packs
+    packs.pass_over("objects/{key}")
 }
 
 func session_name(): String {
@@ -202,7 +127,7 @@ func opened_tree(): String {
         tree = "{tree}_sealed"
     }
     var made = Folders()
-    var folders = [tree, "{tree}/objects", "{tree}/records", "{tree}/temporary"]
+    var folders = [tree, "{tree}/packs", "{tree}/used", "{tree}/temporary"]
     var index = 0
     while index < folders.count {
         var needed = folders[index]
@@ -212,8 +137,11 @@ func opened_tree(): String {
     }
     links.check_once("{tree}/last_used")
     links.check_once("{root}/swept")
-    var sweep = Sweep(root, tree, links)
+    var session = session_name()
+    var opened = Packs(tree, session, seal, links)
+    var sweep = Sweep(root, tree, opened)
     sweep.tell_the_use()
     sweep.run_when_due()
+    packs = opened
     return tree
 }

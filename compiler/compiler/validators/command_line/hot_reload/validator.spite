@@ -135,6 +135,12 @@ func check_literal_counts(before: Integer?, after: Integer?): Validators.Answer 
 
 func check_a_layout(model: Model.ClassModel, running: String, now: String): Validators.Answer {
     fallback running != now
+    var newly_counted = newly_counted_link(running, now)
+    if not newly_counted.is_empty {
+        return mistake(
+            "with this change '{newly_counted}' of {model.shown} has to hold its object, and the running program stored objects there without holding them: start the program again",
+        )
+    }
     var kept = kept_link_in(running)
     if not kept.is_empty and kept != kept_link_in(now) {
         return mistake(
@@ -173,9 +179,35 @@ func check_a_layout(model: Model.ClassModel, running: String, now: String): Vali
 # ../../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func kept_link_in(described: String): String {
     var parts = described.split("^keeps@")
-    var link = parts[1]
+    var rest = parts[1]
+    fallback rest.class == String
+    var entries = rest.split("|")
+    var link = entries[0]
     fallback link.class == String
     return link
+}
+
+# ../../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+func newly_counted_link(running: String, now: String): String {
+    var before = uncounted_links_in(running)
+    var after = uncounted_links_in(now)
+    var names = attribute_names(now)
+    var index = 0
+    while index < before.count {
+        var name = before[index]
+        if names.contains(name) and not after.contains(name) {
+            return name
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func uncounted_links_in(described: String): List<String> {
+    var parts = described.split("^uncounted@")
+    var listed = parts[1]
+    fallback listed.class == String
+    return listed.split("+")
 }
 
 func names_tag_state(change: String): Boolean {

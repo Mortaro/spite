@@ -3,13 +3,21 @@ var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 # ../../../../../documentation/classes_and_files.md#a-cast-constructor-taking-a-type
 func check(
     context: HighIntermediaryRepresentation.Building.Context,
-    target: String,
-    given: String,
-    first: String,
-    second: String,
+    target: Model.ClassModel,
+    given: Model.Type,
+    takers: List<Model.FunctionModel>,
 ): Validators.Answer {
+    fallback takers.count > 1
+    var shown = context.shown(given)
+    var first = shown_taken_by(context, takers[0])
+    var second = shown_taken_by(context, takers[1])
     return every_rule.mistake(
         context,
-        "'{given}' meets both '{first}' and '{second}', and each has a {target}(from:), so neither is the one: write {target}(from: {given}) for it",
+        "'{shown}' meets both '{first}' and '{second}', and each has a {target.shown}(from:), so neither is the one: write {target.shown}(from: {shown}) for it",
     )
+}
+
+func shown_taken_by(context: HighIntermediaryRepresentation.Building.Context, taker: Model.FunctionModel?): String {
+    crash taker and taker.parameters.first
+    return context.shown(taker.parameters.first.parameter_type)
 }

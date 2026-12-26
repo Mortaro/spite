@@ -3,7 +3,7 @@
 After reading, the compiler has trees full of names. Name resolution gives each of them its meaning: which class, which
 attribute, which parameter it stands for.
 
-```gdscript
+```gdscript piece
 var items = [Item("rope", 12)]
 var total = items.sum_price()
 ```

@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+
+var _holder_count = 64
+var _item_count = 32000
+
+# ../../../compiler/documentation/proofs.md#a-list-used-only-as-a-queue
+func TwoPassesSharingOneListRunInOrderAsAQueue() {
+    var waiting = List<Integer>()
+    var index = 0
+    while index < _item_count {
+        waiting.append(index)
+        index = index + 1
+    }
+    var holders = List<Holder>()
+    var made = 0
+    while made < _holder_count {
+        var holder = Holder()
+        holder.waiting = waiting
+        holders.append(holder)
+        made = made + 1
+    }
+    holders.each_drain_some()
+    var taken = holders.sum_taken()
+    console.print(taken, waiting.count)
+    var functions = _low_ir().split("\nfunction ")
+    var draining = functions.filter(_is_the_draining)
+    crash draining.count > 0
+    var takes_as_a_queue = draining.any(_takes_as_a_queue)
+    console.print("takes from the front without moving the rest:", takes_as_a_queue)
+    var checked = functions.any(_checks_that_each_is_alone)
+    console.print("its passes are checked to be alone:", checked)
+}
+
+func _is_the_draining(function: String): Boolean {
+    return function.contains("Holder.drain_some: ")
+}
+
+func _takes_as_a_queue(function: String): Boolean {
+    return function.contains("remove_first$queue")
+}
+
+func _checks_that_each_is_alone(function: String): Boolean {
+    return function.contains("_each_range_drain_some$bands") and function.contains("$held_alone")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

@@ -5,6 +5,8 @@ var holders_of = Dictionary<String, List<String>>()
 var through_singletons_of = Dictionary<String, List<String>>()
 var met = List<Model.Type>()
 var is_open = false
+var looked_for = ""
+var is_found = false
 var untold_observers: List<String>
 
 func CallReach(starting_model: Model.ProgramModel, starting_untold: List<String>) {
@@ -22,6 +24,17 @@ func may_reach(value: Compiler.Value, owner: String, assignments: Assignments): 
         return true
     }
     return reaches_a_holding_singleton(assignments, holders)
+}
+
+# ../../documentation/proofs.md#a-list-only-this-function-holds
+func mentions(value: Compiler.Value, local_name: String): Boolean {
+    met = List<Model.Type>()
+    is_open = false
+    looked_for = local_name
+    is_found = false
+    meet(value)
+    looked_for = ""
+    return is_open or is_found
 }
 
 func meet(value: Compiler.Value) {
@@ -55,10 +68,16 @@ func meet_one(value: Compiler.Value?, pending: List<Compiler.Value?>) {
         Values.DecimalNumber: return
         Values.TextConstant: return
         Values.NullConstant: return
-        Values.LocalRead: return
+        Values.LocalRead: look_at(value.name)
         Values.ThisRead: return
         Values.Class.Object: return
         Values.Function.Fact: return
+    }
+}
+
+func look_at(name: String) {
+    if name == looked_for {
+        is_found = true
     }
 }
 

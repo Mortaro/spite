@@ -1,0 +1,123 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/joined_packs/changing_words"
+var store = ".spite/joined_packs/store"
+
+var _copies = 32
+
+# ../../../compiler/documentation/cache.md#small-packs-are-joined
+func SmallCachePacksAreJoined() {
+    var here = program.working_directory()
+    crash here.class == String
+    remove_the_folder(".spite/joined_packs")
+    make_the_folder(".spite")
+    make_the_folder(".spite/joined_packs")
+    make_the_folder(folder)
+    write_the_program("first")
+    var is_first_clean = is_clean(here)
+    var before = packs_in_the_store()
+    write_the_program("second")
+    var is_second_clean = is_clean(here)
+    var after = packs_in_the_store()
+    console.print("a changed word adds a pack:", after.count == before.count + 1)
+    var added = ""
+    var index = 0
+    while index < after.count {
+        var name = after[index]
+        if not before.contains(name) {
+            added = name
+        }
+        index = index + 1
+    }
+    copy_the_pack(added)
+    var copied = packs_in_the_store()
+    write_the_program("third")
+    var is_third_clean = is_clean(here)
+    var joined = packs_in_the_store()
+    console.print("the build that finds many small packs joins them:", copied.count > _copies, joined.count < _copies)
+    write_the_program("second")
+    var is_last_clean = is_clean(here)
+    var at_last = packs_in_the_store()
+    console.print("their entries are still there:", at_last == joined)
+    console.print("every check is clean:", is_first_clean, is_second_clean, is_third_clean, is_last_clean)
+    var is_claimed = is_there("joining")
+    console.print("nothing is left of the joining:", not is_claimed)
+}
+
+func write_the_program(word: String) {
+    var path: Path? = "{folder}/changing_words.spite"
+    crash path
+    var file = File(path)
+    crash file.write_string("var console = Console()\n\nfunc ChangingWords() \{\n    console.print(\"{word}\")\n}\n")
+}
+
+func is_clean(here: String): Boolean {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var checking = Process(compiler, ["--validate-unreached", "--release"])
+    checking.working_directory = folder
+    checking.with_errors = true
+    checking.environment_variables["CACHE_PATH"] = "{here}/{store}"
+    var code = checking.run()
+    var said = checking.read_output_as_string()
+    crash said.class == String
+    return code == 0 and said.is_empty
+}
+
+func tree(): String {
+    var entries = folder_at(store).entries()
+    crash entries.class == List<Directory.Entry>
+    var name = entries.filter_directories().map_folder_names().first
+    crash name.class == String
+    return "{store}/{name}"
+}
+
+func packs_in_the_store(): List<String> {
+    var place = tree()
+    var entries = folder_at("{place}/packs").entries()
+    crash entries.class == List<Directory.Entry>
+    return entries.filter_files().map_file_names()
+}
+
+func copy_the_pack(name: String) {
+    var place = tree()
+    var bytes = file_at("{place}/packs/{name}").read_as_buffer()
+    crash bytes.class == Buffer
+    var copy = 0
+    while copy < _copies {
+        crash file_at("{place}/packs/{name}{copy}").write_buffer(bytes)
+        copy = copy + 1
+    }
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func is_there(name: String): Boolean {
+    var place = tree()
+    return folder_at("{place}/{name}").exists()
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}
+
+func make_the_folder(path: String) {
+    var made = folder_at(path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed = folder_at(path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}

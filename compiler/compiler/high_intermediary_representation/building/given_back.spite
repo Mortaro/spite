@@ -1,4 +1,4 @@
-# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -26,64 +26,147 @@ func GivenBack(
     file_name = starting_file_name
 }
 
-# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func tracked(
     answered: Compiler.Value,
+    undo: UndoneBy?,
+    maker: Model.FunctionModel,
+    given: List<Compiler.Value>,
+    new_pointers: NewPointers,
+    call_name: String,
+): Compiler.Value {
+    var held = held_answer(answered)
+    var written = new_pointers.rooms.keys()
+    var place = -1
+    if undo {
+        var is_answered = is_a_handle(held.value_type)
+        place = place_of_the_handle(undo.function, maker, is_answered, written)
+        var missing = missing_argument(undo.function, maker, place)
+        var undo_answer = rule.check_an_undo(context, place >= 0, missing, undo.symbol, maker.name)
+        context.tell(undo_answer)
+        if undo_answer.is_a_mistake {
+            return values.unbuilt()
+        }
+    }
+    new_pointers.forget(call_name)
+    if undo and written.is_empty {
+        var handle = handle_of(held, undo, maker, given, place)
+        note_a_tracked_one(handle)
+        var hanging = started_body()
+        hang_the_undo_on(handle, undo, maker, given, place)
+        var call_went_well = went_well(held)
+        run_when(call_went_well, hanging)
+        return held
+    }
+    var index = 0
+    while index < written.count {
+        var name = written[index]
+        keep_a_new_pointer(name, held, undo, maker, given, place, new_pointers, call_name)
+        index = index + 1
+    }
+    return held
+}
+
+func held_answer(answered: Compiler.Value): Compiler.Value {
+    if not answered.value_type.is_nothing {
+        var operators = Operators(context, values)
+        return operators.held_in_a_local(answered)
+    }
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(answered, context.line)
+    context.pending.append(evaluated)
+    return HighIntermediaryRepresentation.Values.WholeNumber(answered.value_type, 0, false)
+}
+
+func handle_of(
+    held: Compiler.Value,
     undo: UndoneBy,
     maker: Model.FunctionModel,
     given: List<Compiler.Value>,
+    place: Integer,
 ): Compiler.Value {
-    var operators = Operators(context, values)
-    var held = answered
-    if not answered.value_type.is_nothing {
-        held = operators.held_in_a_local(answered)
+    if is_a_handle(held.value_type) {
+        return held
     }
-    var is_answered = is_a_handle(held.value_type)
-    var place = place_of_the_handle(undo.function, maker, is_answered)
-    var missing = missing_argument(undo.function, maker, place)
-    var undo_answer = rule.check_an_undo(context, place >= 0, missing, undo.symbol, maker.name)
-    context.tell(undo_answer)
-    if undo_answer.is_a_mistake {
-        return values.unbuilt()
-    }
-    var handle = held
-    if not is_a_handle(held.value_type) {
-        var tying = undo.function.parameters[place]
-        crash tying
-        handle = given_as(tying.name, maker, given)
-    }
-    if handle.class == HighIntermediaryRepresentation.Values.LocalRead {
-        context.tracked_handles.append("{context.current_function.key}|{handle.name}")
-    }
-    var pending_before = context.pending
-    var kept = List<Compiler.Statement>()
-    context.pending = kept
-    hang_the_undo_on(handle, undo, maker, given, place)
-    context.pending = pending_before
+    var tying = undo.function.parameters[place]
+    crash tying
+    return given_as(tying.name, maker, given)
+}
+
+func note_a_tracked_one(handle: Compiler.Value) {
+    fallback handle.class == HighIntermediaryRepresentation.Values.LocalRead
+    context.tracked_handles.append("{context.current_function.key}|{handle.name}")
+}
+
+func started_body(): List<Compiler.Statement> {
+    var outer = context.pending
+    context.pending = List<Compiler.Statement>()
+    return outer
+}
+
+func run_when(condition: Compiler.Value?, outer: List<Compiler.Statement>) {
     var line = context.line
     var body = HighIntermediaryRepresentation.Statements.Block(line)
-    kept.each(body.statements.append)
-    var condition = went_well(held)
+    context.pending.each(body.statements.append)
+    context.pending = outer
     if not condition {
         context.pending.append(body)
-        return held
+        return
     }
     var checked = HighIntermediaryRepresentation.Statements.If(condition, body, null, line, "")
     context.pending.append(checked)
-    return held
+}
+
+# ../../../../documentation/foreign_libraries.md#a-pointer-that-c-writes
+func keep_a_new_pointer(
+    name: String,
+    held: Compiler.Value,
+    undo: UndoneBy?,
+    maker: Model.FunctionModel,
+    given: List<Compiler.Value>,
+    place: Integer,
+    new_pointers: NewPointers,
+    call_name: String,
+) {
+    var pointer = new_pointers.written_into(name)
+    fallback pointer
+    var is_there = names_something(pointer)
+    var call_went_well = went_well(held)
+    if call_went_well {
+        is_there = both(call_went_well, is_there)
+    }
+    var hanging = started_body()
+    if undo {
+        var cleaned = undo.function.parameters[place]
+        crash cleaned
+        if cleaned.name == name {
+            note_a_tracked_one(pointer)
+            hang_the_undo_on(pointer, undo, maker, given, place)
+        }
+    }
+    new_pointers.kept(call_name, name, pointer)
+    run_when(is_there, hanging)
 }
 
 func is_a_handle(held: Model.Type): Boolean {
     return held.kind == 'object' and held.name == "DynamicLibrary.CPointer"
 }
 
-# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
-func place_of_the_handle(undoing: Model.FunctionModel, maker: Model.FunctionModel, is_answered: Boolean): Integer {
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
+func place_of_the_handle(
+    undoing: Model.FunctionModel,
+    maker: Model.FunctionModel,
+    is_answered: Boolean,
+    written: List<String>,
+): Integer {
     var index = 0
     while index < undoing.parameters.count {
         var parameter = undoing.parameters[index]
         var is_handed_in = has_a_parameter(maker, parameter.name)
-        if is_a_handle(parameter.parameter_type) and is_handed_in != is_answered {
+        var is_the_one = is_handed_in != is_answered
+        if not written.is_empty {
+            is_the_one = written.contains(parameter.name)
+        }
+        if is_a_handle(parameter.parameter_type) and is_the_one {
             return index
         }
         index = index + 1
@@ -123,7 +206,7 @@ func given_as(name: String, maker: Model.FunctionModel, given: List<Compiler.Val
     return found
 }
 
-# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func went_well(held: Compiler.Value): Compiler.Value? {
     fallback not held.value_type.is_nothing
     var crossing = ForeignCrossing(context, values)
@@ -136,13 +219,22 @@ func went_well(held: Compiler.Value): Compiler.Value? {
         return tested('not_equal', number, 0)
     }
     if is_a_handle(held.value_type) and not is_from_the_kernel {
-        var number_again = crossing.crossed(held)
-        var is_there = tested('not_equal', number, 0)
-        var is_real = tested('not_equal', number_again, -1)
-        var boolean = context.boolean()
-        return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', is_there, is_real, null)
+        return names_something(held)
     }
     return tested('greater_or_equal', number, 0)
+}
+
+func names_something(handle: Compiler.Value): Compiler.Value {
+    var number = number_of(handle)
+    var number_again = number_of(handle)
+    var is_there = tested('not_equal', number, 0)
+    var is_real = tested('not_equal', number_again, -1)
+    return both(is_there, is_real)
+}
+
+func both(first: Compiler.Value, second: Compiler.Value): Compiler.Value {
+    var boolean = context.boolean()
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', first, second, null)
 }
 
 func tested(
@@ -155,7 +247,7 @@ func tested(
     return HighIntermediaryRepresentation.Values.MachineOperation(boolean, operator, number, wanted, null)
 }
 
-# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func hang_the_undo_on(
     handle: Compiler.Value,
     undo: UndoneBy,
@@ -239,7 +331,7 @@ func made_and_filled(model: Model.ClassModel): Compiler.Value {
     return local
 }
 
-# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
 func write_its_drop(
     model: Model.ClassModel,
     undo: UndoneBy,

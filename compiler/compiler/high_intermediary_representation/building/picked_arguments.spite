@@ -346,7 +346,13 @@ func classes_compared_in(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExp
 func types_asked_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Integer {
     var callee = call.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback callee.name == library_members.class_satisfies_type and asks_its_class(callee.target, name)
+    fallback callee.name == library_members.class_satisfies_type
+    if asks_its_class(callee.target, name) {
+        return 1
+    }
+    var asked = callee.target
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
+    fallback asks_its_class(call.arguments.first, name)
     return 1
 }
 

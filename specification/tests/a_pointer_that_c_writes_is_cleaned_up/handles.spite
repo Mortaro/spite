@@ -1,0 +1,76 @@
+var _library = DynamicLibrary()
+
+func Handles() {
+    crash _library.load_file("kernel32.dll")
+    var close = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [DynamicLibrary.Argument("copy", DynamicLibrary.CPointer)],
+        DynamicLibrary.CBool,
+        'needs_no_cleanup',
+    )
+    _library.declarations["copy"] = DynamicLibrary.FunctionDeclaration(
+        "DuplicateHandle",
+        [
+            DynamicLibrary.Argument("from", Long),
+            DynamicLibrary.Argument("handle", Long),
+            DynamicLibrary.Argument("into", Long),
+            DynamicLibrary.Argument("copy", DynamicLibrary.CNewPointer),
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("is_inherited", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("options", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CBool,
+        close,
+    )
+    _library.declarations["count"] = DynamicLibrary.FunctionDeclaration(
+        "GetProcessHandleCount",
+        [DynamicLibrary.Argument("process", Long), DynamicLibrary.Argument("count", Buffer)],
+        DynamicLibrary.CBool,
+        'needs_no_cleanup',
+    )
+}
+
+func copied(): DynamicLibrary.CPointer? {
+    return _copied_from(-1)
+}
+
+func copied_from_nothing(): DynamicLibrary.CPointer? {
+    return _copied_from(0)
+}
+
+func copies_and_reads_nothing(): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["copy"])
+    call.arguments["from"] = -1
+    call.arguments["handle"] = -1
+    call.arguments["into"] = -1
+    call.arguments["access"] = 0
+    call.arguments["is_inherited"] = 0
+    call.arguments["options"] = 2
+    return call.call()
+}
+
+func count(): Integer {
+    var empty: Long = 0
+    var room = Buffer(8)
+    room.append_long_little_endian(empty)
+    var call = DynamicLibrary.Call(_library.declarations["count"])
+    call.arguments["process"] = -1
+    call.arguments["count"] = room
+    crash call.call()
+    var counted = room.read_integer_little_endian_at(0)
+    crash counted.class == Integer
+    return counted
+}
+
+func _copied_from(handle: Long): DynamicLibrary.CPointer? {
+    var call = DynamicLibrary.Call(_library.declarations["copy"])
+    call.arguments["from"] = -1
+    call.arguments["handle"] = handle
+    call.arguments["into"] = -1
+    call.arguments["access"] = 0
+    call.arguments["is_inherited"] = 0
+    call.arguments["options"] = 2
+    var worked = call.call()
+    fallback worked
+    return call.arguments["copy"]
+}

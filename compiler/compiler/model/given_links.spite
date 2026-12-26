@@ -1,0 +1,154 @@
+var counted_since = Dictionary<String, String>()
+var open_stores = List<OpenStore>()
+var followed_calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
+var written_calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
+var names_taken_as_values = Dictionary<String, Boolean>()
+var is_walked = false
+
+var _any_class = "*"
+
+# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+func count(slot: String, function_key: String) {
+    fallback not counted_since.contains(slot)
+    counted_since[slot] = function_key
+}
+
+func ask_the_callers(store: OpenStore) {
+    var index = 0
+    while index < open_stores.count {
+        var known = open_stores[index]
+        var is_the_same = known.function_key == store.function_key and known.slot == store.slot
+        fallback not is_the_same or known.constructor_position != store.constructor_position
+        index = index + 1
+    }
+    open_stores.append(store)
+}
+
+func note_a_followed_call(name: String, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    add_a_call(followed_calls, name, call)
+}
+
+func add_a_call(
+    calls: Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>,
+    name: String,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    var known = calls[name]
+    if known {
+        known.append(call)
+        return
+    }
+    calls[name] = [call]
+}
+
+# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+func reason_to_count(study: BackReferences, attribute: AttributeModel): String {
+    if attribute.declaration and attribute.declaration.value and not is_nothing(attribute.declaration.value) {
+        return "its default"
+    }
+    var holder = study.known_classes[attribute.owner]
+    if holder and holder.is_copied {
+        return "its `copy()`"
+    }
+    var own = counted_since[attribute.key]
+    if own.class == String {
+        return "`{own}`"
+    }
+    var unknown = "{_any_class}.{attribute.name}"
+    var any = counted_since[unknown]
+    if any.class == String {
+        return "`{any}`"
+    }
+    var index = 0
+    while index < open_stores.count {
+        var store = open_stores[index]
+        var is_its_own = store.slot == attribute.key or store.slot == unknown
+        if is_its_own and not every_call_answers(study, store) {
+            count(store.slot, store.function_key)
+            return "`{store.function_key}`"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_nothing(value: Compiler.Expression): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.kind == 'keyword_null'
+}
+
+func every_call_answers(study: BackReferences, store: OpenStore): Boolean {
+    walk_the_program(study)
+    var is_made = store.constructor_position >= 0
+    if not is_made {
+        fallback store.is_a_setter or not study.may_be_called_unseen(store.function_name)
+        fallback not names_taken_as_values.contains(store.function_name)
+    }
+    var calls = written_calls[store.function_name]
+    if not calls {
+        return true
+    }
+    var index = 0
+    while index < calls.count {
+        var call = calls[index]
+        if not is_followed(store.function_name, call) {
+            fallback is_made and gives_nothing(call, store.constructor_position)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func is_followed(name: String, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    var followed = followed_calls[name]
+    fallback followed
+    var index = 0
+    while index < followed.count {
+        var known = followed[index]
+        if known === call {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func gives_nothing(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, position: Integer): Boolean {
+    var argument = call.arguments[position]
+    if argument {
+        return is_nothing(argument)
+    }
+    return true
+}
+
+func walk_the_program(study: BackReferences) {
+    fallback not is_walked
+    is_walked = true
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    var index = 0
+    while index < study.program_order.count {
+        var model = study.program_order[index]
+        study.walk_the_class(walk, model)
+        index = index + 1
+    }
+    index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        note_an_expression(study, found)
+        index = index + 1
+    }
+}
+
+func note_an_expression(study: BackReferences, found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var called = study.mentioned_name(expression.callee)
+        add_a_call(written_calls, called, expression)
+        return
+    }
+    fallback not found.is_called
+    var name = study.mentioned_name(expression)
+    fallback not name.is_empty
+    names_taken_as_values[name] = true
+}

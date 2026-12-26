@@ -142,19 +142,27 @@ func note_the_decimals(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.Exit: rule_out_every_operand(instruction)
         LowIntermediaryRepresentation.Instructions.Arithmetic: rule_out_every_operand(instruction)
         LowIntermediaryRepresentation.Instructions.Compare: rule_out_every_operand(instruction)
-        LowIntermediaryRepresentation.Instructions.Select: rule_out_every_operand(instruction)
+        LowIntermediaryRepresentation.Instructions.Select: rule_out_a_decimal(instruction.condition)
     }
 }
 
 func spread_through_a_copy(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        spread_between(instruction.target, instruction.when_true)
+        spread_between(instruction.target, instruction.when_false)
+    }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    var target_size = answers.decimal_size_of(instruction.target)
-    var source_size = answers.decimal_size_of(instruction.source)
+    spread_between(instruction.target, instruction.source)
+}
+
+func spread_between(target: Integer, source: Integer) {
+    var target_size = answers.decimal_size_of(target)
+    var source_size = answers.decimal_size_of(source)
     if target_size > 0 and source_size == 0 {
-        spread_a_size(instruction.source, target_size)
+        spread_a_size(source, target_size)
     }
     if source_size > 0 and target_size == 0 {
-        spread_a_size(instruction.target, source_size)
+        spread_a_size(target, source_size)
     }
 }
 

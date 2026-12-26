@@ -1,0 +1,26 @@
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+
+var links = List<Compiler.Expression>()
+var link_types = List<Model.Type>()
+var asks_a_getter = false
+
+func add(link: Compiler.Expression, read: Compiler.Value) {
+    var called_copy = CalledCopy()
+    links.append(link)
+    link_types.append(read.value_type)
+    if called_copy.getter_on_the_way(read) != "" {
+        asks_a_getter = true
+    }
+}
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func tests(presence: Presence, is_present: Boolean): List<Compiler.Expression> {
+    var written = List<Compiler.Expression>()
+    var index = 0
+    while index < links.count and index < link_types.count {
+        var test = presence.test_of(links[index], link_types[index], is_present)
+        written.append(test)
+        index = index + 1
+    }
+    return written
+}

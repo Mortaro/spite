@@ -34,7 +34,7 @@ system in the same way, so before you call the system yourself, look whether `Fi
 
 The usual way is to give the library a class of its own that opens it and declares its functions. The rest of your program then sees only Spite:
 
-```gdscript
+```gdscript title=kernel32/kernel32.spite entry
 singleton
 
 var _library = DynamicLibrary()
@@ -85,7 +85,7 @@ The library is closed when the object goes. Each function is looked up once, at 
 
 ## Declaring a foreign function
 
-```gdscript
+```gdscript piece
 library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Long)
 ```
 
@@ -102,7 +102,7 @@ If you need one C function with different arguments, declare it twice under two 
 
 The name of the C function, or the whole declaration, may stand in a variable first:
 
-```gdscript
+```gdscript piece
 var _prefix = "Get"
 
 func Kernel() {
@@ -125,32 +125,59 @@ fallback declared
 var call = DynamicLibrary.Call(declared)
 ```
 
-### A handle that is given back by itself
+### What cleans up after a call
 
-Most handles of a C library have to be given back: a file is closed, a window destroyed. Name the function that does it, and you never call it yourself:
+Most pointers that a C library makes have to be given back: a file is closed, a window destroyed. The last argument of a declaration names the function that does
+it, and you never call it yourself. A function that makes nothing says `'needs_no_cleanup'`:
 
 ```gdscript
 var close_handle = DynamicLibrary.FunctionDeclaration(
     "CloseHandle",
     [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
     Nothing,
+    'needs_no_cleanup',
 )
-var create_file = DynamicLibrary.FunctionDeclaration("CreateFileW", [...], DynamicLibrary.CPointer)
-create_file.given_back_by = close_handle
-kernel.declarations["create_file"] = create_file
+kernel.declarations["create_file"] = DynamicLibrary.FunctionDeclaration("CreateFileW", [...], DynamicLibrary.CPointer, close_handle)
 ```
 
-The call answers a `CPointer`. When nothing holds it any more, the handle is given back, at the same moment a `drop()` would run: at the end of the block
-that made it, or together with the object that keeps it. To give it back earlier, set what holds it to `null`.
+The call answers a `CPointer`. When nothing holds it any more, the cleanup runs, at the same moment a `drop()` would: at the end of the block that made it, or
+together with the object that keeps it. To clean up earlier, set what holds it to `null`.
 
-- **The other arguments** come by name from the call that made the handle: an undo with `device` and `sampler` gets the `device` you passed. It stays alive until then.
-- **A call that answers no handle**, like one that locks a file, ties its undo to the handle that it was given under the undo's name for it. The newest undo runs first: unlock, then close.
-- **A call that failed** gives nothing back. For a `CPointer` that is 0 or -1 (a call of Linux itself: below 0), for a `CBool` it is false, for a number it is below 0.
+- **The other arguments** come by name from the call that made the pointer: a cleanup with `device` and `sampler` gets the `device` you passed. It stays alive until then.
+- **A call that answers no pointer**, like one that locks a file, ties its cleanup to the pointer that it was given under the cleanup's name for it. The newest cleanup runs first: unlock, then close.
+- **A call that failed** cleans nothing up. For a `CPointer` that is 0 or -1 (a call of Linux itself: below 0), for a `CBool` it is false, for a number it is below 0.
 
-A handle like this can't be kept as a number, because a number doesn't hold it. Storing it in a `Long`, returning it as one or handing it to a parameter of that
+A pointer like this can't be kept as a number, because a number doesn't hold it. Storing it in a `Long`, returning it as one or handing it to a parameter of that
 type is an error: use `DynamicLibrary.CPointer`. You can still compare it as a number, and hand it to C.
 
-A C function that says "failed" with a positive number isn't covered. Neither is a 32-bit answer of a library function declared as a `CPointer`, nor a handle that was turned into a number elsewhere.
+A C function that says "failed" with a positive number isn't covered. Neither is a 32-bit answer of a library function declared as a `CPointer`, a cleanup that lives in
+another library, nor a pointer that was turned into a number elsewhere.
+
+### A pointer that C writes
+
+Many C functions answer only whether they worked, and write the new pointer into memory. Declare that argument as a `CNewPointer`. You don't fill it: you read it after
+the call, as a `CPointer?` that is null when the call failed.
+
+```gdscript
+kernel.declarations["open_token"] = DynamicLibrary.FunctionDeclaration(
+    "OpenProcessToken",
+    [
+        DynamicLibrary.Argument("process", DynamicLibrary.CPointer),
+        DynamicLibrary.Argument("access", DynamicLibrary.CInt),
+        DynamicLibrary.Argument("handle", DynamicLibrary.CNewPointer),
+    ],
+    DynamicLibrary.CBool,
+    close_handle,
+)
+
+var call = DynamicLibrary.Call(kernel.declarations["open_token"])
+call.arguments["process"] = process
+call.arguments["access"] = 8
+var opened = call.call()
+var token = call.arguments["handle"]
+```
+
+A pointer that nobody reads is cleaned up when `call` goes.
 
 ### A function at an address
 
@@ -254,7 +281,7 @@ func wide_length(text: String): Integer {
 
 A `type` that holds only numbers is a struct with the same fields in the same order. The names don't matter. The order and the widths do.
 
-```gdscript
+```gdscript title=pointer/pointer.spite entry
 type Point {
     x: Integer
     y: Integer
@@ -297,7 +324,7 @@ If C wants to know how large a struct is, `Rectangle.size` is its size in bytes.
 | `String`, `DynamicLibrary.CWideString` | a pointer to the text |
 | `Buffer`, a list of numbers | a pointer to the contents |
 
-```gdscript
+```gdscript piece
 type UnicodeText {
     length: UnsignedShort
     room: UnsignedShort
@@ -370,7 +397,7 @@ true
 Other C functions give you memory of their own, such as a buffer of a graphics card. `DynamicLibrary.CMemory` stands for it, and becomes a `Buffer` that
 reads and writes right there:
 
-```gdscript
+```gdscript piece
 func fill(device: Long, memory: Long, vertices: List<Float>) {
     var size = vertices.count * 4
     var mapped = DynamicLibrary.CMemory(size)
@@ -402,7 +429,7 @@ Some C functions take a function, to compare two things or to tell you that some
 
 If C only calls it while the call runs, pass it like any other argument:
 
-```gdscript
+```gdscript piece
 var numbers = DynamicLibrary()
 var scale = 3
 
@@ -435,7 +462,7 @@ If C keeps it and calls it later, or from another thread, the program stops with
 
 `ForeignCallback(function, where_context)` makes a function that C can keep. Give C its `.address`:
 
-```gdscript
+```gdscript title=device/device.spite entry
 var vulkan = DynamicLibrary()
 var _messenger: ForeignCallback? = null
 
@@ -624,7 +651,7 @@ pub extern "C" fn sum_of(values: *const i32, count: i64) -> i64 {
 
 is called like any other:
 
-```gdscript
+```gdscript title=measure/measure.spite entry
 var measure = DynamicLibrary()
 
 func Measure() {
@@ -660,7 +687,7 @@ The class around a library is called a binding. Nobody who uses it should have t
 
 This is one for a library that compresses blocks:
 
-```gdscript
+```gdscript piece
 enum Packing {
     'packed'
     'output_too_small'

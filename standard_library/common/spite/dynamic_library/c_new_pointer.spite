@@ -1,0 +1,16 @@
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-pointer-that-c-writes
+var _room: Buffer
+
+func CNewPointer() {
+    var empty: Long = 0
+    _room = Buffer(8)
+    _room.append_long_little_endian(empty)
+}
+
+func _written_pointer(): DynamicLibrary.CPointer {
+    var address = _room.read_long_little_endian_at(0)
+    crash address.class == Long
+    var pointer = DynamicLibrary.CPointer()
+    pointer._address = address
+    return pointer
+}

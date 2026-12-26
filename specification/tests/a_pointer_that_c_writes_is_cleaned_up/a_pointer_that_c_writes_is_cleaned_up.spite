@@ -1,0 +1,32 @@
+var console = Console()
+
+func APointerThatCWritesIsCleanedUp() {
+    var handles = Handles()
+    var warm = handles.copied()
+    crash warm
+    warm = null
+    var before = handles.count()
+    var kept = handles.copied()
+    crash kept
+    var during = handles.count()
+    console.print("read and kept", during - before)
+    kept = null
+    var after = handles.count()
+    console.print("let go", after - before)
+    var worked = handles.copies_and_reads_nothing()
+    var unread = handles.count()
+    console.print("never read", worked, unread - before)
+    var failed = handles.copied_from_nothing()
+    console.print("a failed call", failed == null)
+    copy_in_a_walk(handles)
+    var walked = handles.count()
+    console.print("after a walk", walked - before)
+}
+
+func copy_in_a_walk(handles: Handles) {
+    var index = 0
+    while index < 100 {
+        crash handles.copied()
+        index = index + 1
+    }
+}

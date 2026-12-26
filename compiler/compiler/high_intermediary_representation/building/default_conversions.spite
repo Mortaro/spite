@@ -62,7 +62,7 @@ func declared_conversion_of(target: Model.ClassModel, source: Model.Type): Model
         var function = target.declared_functions[index]
         if takes_what_it_meets(target, function, given) {
             if found {
-                refuse_both(target, given, found, function)
+                judge_the_takers(target, given, [found, function])
                 return found
             }
             found = function
@@ -110,15 +110,9 @@ func surely_converts(target: Model.ClassModel, source: Model.Type): Boolean {
     return false
 }
 
-func refuse_both(target: Model.ClassModel, given: Model.Type, first: Model.FunctionModel, second: Model.FunctionModel) {
-    var first_taken = first.parameters[0]
-    var second_taken = second.parameters[0]
-    crash first_taken and second_taken
+func judge_the_takers(target: Model.ClassModel, given: Model.Type, takers: List<Model.FunctionModel>) {
     var rule = Validators.HighIntermediaryRepresentation.AmbiguousConversion.Validator()
-    var shown_given = context.shown(given)
-    var shown_first = context.shown(first_taken.parameter_type)
-    var shown_second = context.shown(second_taken.parameter_type)
-    var answer = rule.check(context, target.shown, shown_given, shown_first, shown_second)
+    var answer = rule.check(context, target, given, takers)
     context.tell(answer)
 }
 

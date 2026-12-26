@@ -6,6 +6,7 @@ func Heaps() {
         "HeapDestroy",
         [DynamicLibrary.Argument("heap", DynamicLibrary.CPointer)],
         Nothing,
+        'needs_no_cleanup',
     )
     var create = DynamicLibrary.FunctionDeclaration(
         "HeapCreate",
@@ -15,8 +16,8 @@ func Heaps() {
             DynamicLibrary.Argument("largest_size", Long)
         ],
         DynamicLibrary.CPointer,
+        destroy,
     )
-    create.given_back_by = destroy
     _library.declarations["create"] = create
     var give_back = DynamicLibrary.FunctionDeclaration(
         "HeapFree",
@@ -26,6 +27,7 @@ func Heaps() {
             DynamicLibrary.Argument("memory", DynamicLibrary.CPointer)
         ],
         Nothing,
+        'needs_no_cleanup',
     )
     var allocate = DynamicLibrary.FunctionDeclaration(
         "HeapAlloc",
@@ -35,13 +37,14 @@ func Heaps() {
             DynamicLibrary.Argument("size", Long)
         ],
         DynamicLibrary.CPointer,
+        give_back,
     )
-    allocate.given_back_by = give_back
     _library.declarations["allocate"] = allocate
     _library.declarations["heap_count"] = DynamicLibrary.FunctionDeclaration(
         "GetProcessHeaps",
         [DynamicLibrary.Argument("room", DynamicLibrary.CInt), DynamicLibrary.Argument("heaps", Long)],
         DynamicLibrary.CInt,
+        'needs_no_cleanup',
     )
 }
 
