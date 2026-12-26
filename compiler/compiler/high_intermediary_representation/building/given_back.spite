@@ -1,4 +1,5 @@
 # ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -28,7 +29,7 @@ func GivenBack(
 # ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
 func tracked(
     answered: Compiler.Value,
-    undo: DeclaredUndo,
+    undo: UndoneBy,
     maker: Model.FunctionModel,
     given: List<Compiler.Value>,
 ): Compiler.Value {
@@ -156,7 +157,7 @@ func tested(
 # ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
 func hang_the_undo_on(
     handle: Compiler.Value,
-    undo: DeclaredUndo,
+    undo: UndoneBy,
     maker: Model.FunctionModel,
     given: List<Compiler.Value>,
     place: Integer,
@@ -168,7 +169,9 @@ func hang_the_undo_on(
     kept_values = List<Compiler.Value>()
     passed = List<Compiler.Value>()
     var before = HighIntermediaryRepresentation.Values.AttributeRead(handle, slot)
-    keep(model, library_members.foreign_undone_after, before)
+    var earlier = Model.AttributeModel(library_members.foreign_undone_after, model.key, before.value_type, null, false)
+    model.declared_attributes.append(earlier)
+    kept_values.append(before)
     var library_slot = keep(model, "library", library)
     var arguments = List<Model.AttributeModel>()
     var index = 0
@@ -238,7 +241,7 @@ func made_and_filled(model: Model.ClassModel): Compiler.Value {
 # ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
 func write_its_drop(
     model: Model.ClassModel,
-    undo: DeclaredUndo,
+    undo: UndoneBy,
     library_slot: Model.AttributeModel,
     arguments: List<Model.AttributeModel>,
 ) {

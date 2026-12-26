@@ -79,7 +79,7 @@ func note_the_undo(call_name: String, key: String) {
     fallback written_undo
     var undoing = declared_function("the undo of {key}", written_undo)
     fallback undoing and not written_undo_symbol.is_empty
-    context.known_foreign_undos[call_name] = DeclaredUndo(undoing, written_undo_symbol)
+    context.known_foreign_undos[call_name] = UndoneBy(undoing, written_undo_symbol)
 }
 
 func shown_declarations(): List<String> {
@@ -303,7 +303,6 @@ func declaration_written_by(
     statement: Compiler.WrittenStatement,
     holder_name: String,
     key: String,
-    body: AbstractSyntaxTree.Shapes.Statements.Block,
 ): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
     fallback statement.target
@@ -480,7 +479,14 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
     var undo = context.known_foreign_undos[call_name]
     if undo {
         var operators = Operators(context, values)
-        arguments = arguments.map(operators.held_in_a_local)
+        var held_arguments = List<Compiler.Value>()
+        var held_index = 0
+        while held_index < arguments.count {
+            var held = operators.held_in_a_local(arguments[held_index])
+            held_arguments.append(held)
+            held_index = held_index + 1
+        }
+        arguments = held_arguments
     }
     context.line = line
     var answered = collections.declared_foreign_call(library, symbol, file_name, arguments, declared.answer, call)

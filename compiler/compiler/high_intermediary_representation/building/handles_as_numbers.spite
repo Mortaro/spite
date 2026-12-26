@@ -1,4 +1,11 @@
 # ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+
+enum Carried {
+    'plain'
+    'handle'
+    'number'
+}
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -10,12 +17,6 @@ var rule = Validators.HighIntermediaryRepresentation.Foreign.Validator()
 var kinds = Dictionary<String, Carried>()
 var has_learned = false
 var tells = false
-
-enum Carried {
-    'plain'
-    'handle'
-    'number'
-}
 
 func HandlesAsNumbers(starting_context: Context, starting_program: HighIntermediaryRepresentation.HighProgram) {
     context = starting_context
@@ -59,11 +60,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     context.current_class = model
     context.current_function = built.function
     var statements = walk.statements_in(built.body)
-    var index = 0
-    while index < statements.count {
-        read_a_statement(statements[index])
-        index = index + 1
-    }
+    statements.each(read_a_statement)
 }
 
 func read_a_statement(statement: Compiler.Statement) {
@@ -139,10 +136,8 @@ func carried_by(value: Compiler.Value?): Carried {
         }
         return known("{value.attribute.owner}.{value.attribute.name}")
     }
-    if value.class == HighIntermediaryRepresentation.Values.MachineOperation and value.value_type.name != "Boolean" {
-        if carried_by(value.left) == 'number' or carried_by(value.right) == 'number' {
-            return 'number'
-        }
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation and value.value_type.name != "Boolean" and (carried_by(value.left) == 'number' or carried_by(value.right) == 'number') {
+        return 'number'
     }
     return 'plain'
 }
