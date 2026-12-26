@@ -83,7 +83,7 @@ compiler may leave one choice to the run, a branch between two forms it compiled
 
 Write the obvious thing, and let each piece of state belong to the thing that owns it.
 
-```gdscript
+```gdscript piece
 var particles = List<Particle>()
 
 func step() {
