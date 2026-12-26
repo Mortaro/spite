@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _together = 6
+var _most_waits = 3000
+
+func ProgramsStartedTogetherEachHoldAPort() {
+    var number = program.environment("RUNS_APART")
+    if number.class == String {
+        write_a_file(number)
+        return
+    }
+    var path = program.executable_path()
+    crash path.class == String
+    start_them(path)
+    wait_for_them()
+    var answered = files_there()
+    console.print("started", _together, "ran", answered)
+}
+
+func start_them(path: String) {
+    var number = 0
+    while number < _together {
+        var no_arguments = List<String>()
+        var process = Process(path, no_arguments)
+        process.environment_variables["RUNS_APART"] = "{number}"
+        crash process.start()
+        number = number + 1
+    }
+}
+
+func wait_for_them() {
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var waits = 0
+    while files_there() < _together and waits < _most_waits {
+        program.sleep(ten_milliseconds)
+        waits = waits + 1
+    }
+}
+
+func files_there(): Integer {
+    var found = 0
+    var number = 0
+    while number < _together {
+        var file = file_of("{number}")
+        if file.exists() {
+            found = found + 1
+        }
+        number = number + 1
+    }
+    return found
+}
+
+func write_a_file(number: String) {
+    var file = file_of(number)
+    crash file.write_string("ran")
+}
+
+func file_of(number: String): File {
+    var path: Path? = "{build.program}/ran_{number}.txt"
+    crash path
+    return File(path)
+}

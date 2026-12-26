@@ -1022,7 +1022,7 @@ one line instead, at the place that breaks it or at the entry
 
 ## A text read from a preloaded file is a constant
 
-```spite
+```gdscript
 var console = Console()
 var shaders = Volume("shaders")
 
@@ -4294,7 +4294,7 @@ func largest_remainder(round: Integer): Integer {
 Both lists live in the frame: four stores each, a count of 4 and loads at fixed offsets
 (`a_local_list_of_known_size_lives_in_the_frame`: 695 ms before, 98 ms after).
 
-```spite
+```gdscript
 func sum_from(numbers: List<Integer>, at: Integer): Integer {
     fallback at < numbers.count
     return numbers[at] + sum_from(numbers, at + 1)
@@ -5793,7 +5793,12 @@ the register that holds it) with nothing in between that can let any object go i
 release: the count would only have gone up by one and down by one. Nothing in between may call a function, free
 memory, release another object, or read or write a count (offset 8 of an object). The path may leave its block
 through jumps and through branches whose other side can only stop the program (a failed `crash` or a halted
-arithmetic check, with no release on the way), as long as every block it enters has no other way in. The pairs are
+arithmetic check, with no release on the way), as long as every block it enters has no other way in. A branch whose
+one side only computes and jumps to the other side (`if test(item) { counted = counted + 1 }` in `count_where`) is
+crossed too: the block they meet in has those two ways in and no other, and the side writes nothing, calls nothing,
+holds no stop or exit that would end the program there instead of at the meeting block, and gives no new value to
+the register that holds the object. An arithmetic check may stand in it, as on the path itself: a failed check halts
+the program, and no count matters after that. The pairs are
 found from the last `retain` of a block backwards, again and again, so a count taken twice and let go twice goes
 in two rounds, and a pair inside another pair is removed before the outer one.
 
@@ -5804,8 +5809,8 @@ the row's attributes are let go where its count reaches zero, so the item's coun
 and both go.
 
 **When it does not apply:** across any call that is not inlined, across a release of another object (that one could
-be the same object, and its release the last but for ours), across a loop's head or any block two paths enter, and
-in a function that waits.
+be the same object, and its release the last but for ours), across a loop's head or any other block two paths
+enter, and in a function that waits.
 
 **What a program can observe:** nothing but time. `drop()` runs at the same moment, since the count removed was
 never the one that reached zero.
@@ -6259,7 +6264,7 @@ and asking whether a value lives there is a binary search. The room is four byte
 where it lives. A dictionary with a key for each value in each block needs many times that, and it needs it at
 once for every function whose registers are being given, which in a large program is many functions.
 
-```
+```gdscript
 var entering = BlockRegisters()
 
 entering.note(register, block_index)
@@ -6634,7 +6639,7 @@ A register written more than once, such as a loop's counter, counts too when the
 block of its own branch and nothing writes the register on any way from there to the later comparison. So a function
 copied into a loop does not repeat the loop's own test:
 
-```spite
+```gdscript
 while index < limit {
     total = total + weight_below(index, limit)
     index = index + 1
@@ -6726,7 +6731,7 @@ change is looked for once more right after it (`loop_invariants/settled_loads.sp
 only: a constant or a sum that left its loop this late would hold a register that is given out already. Only a function
 that just lost a branch is looked at (`LowFunction.has_lost_a_branch`).
 
-```spite
+```gdscript
 while index < cells.count {
     total = total + weight_of(index)
     index = index + 1
@@ -8786,13 +8791,13 @@ wrote, so it may join only when a changed order cannot be noticed, and there is 
 [runs in bands](#a-walk-given-a-named-function-runs-in-bands) when `kept` is long and `mixed` is heavy enough. So where the
 map would run in bands, the program holds both and asks the length of the first list each time:
 
-```spite
+```gdscript
 var answers = numbers.filter(is_prime).map(mixed)
 ```
 
 is built as if this were written, with 134 worked out by the compiler:
 
-```spite
+```gdscript
 if numbers.count > 134 {
     var kept = numbers.filter(is_prime)
     var answers = kept.map(mixed)
@@ -9125,7 +9130,9 @@ union, a shape, a nullable value. Then the place counts what it keeps, as before
 A class frees quietly when it is no singleton, has no `drop()`, and every attribute and bound type it holds frees
 quietly: a number, a `Boolean`, an enum, an object of a class that frees quietly, or a union whose every member
 does (#716: a `Box` whose `parent: Holder?` is `union Holder { Box; Shelf }` frees as quietly as one whose parent is
-`Shelf?`). A shape, a function value or a handle may hold anything, so a class holding one does not. Moving a `Box`
+`Shelf?`). A shape, a function value or a handle may hold anything, so a class holding one does not. Classes that hold
+each other are asked as one question: what is answered while an outer class is still asked trusts that one to be quiet,
+so it is forgotten when the outer one isn't (`tests/a_guest_stays_until_its_block_ends`). Moving a `Box`
 with `remove_at(0)` and `append` 2,000 times took 11.0 ms with the union attribute and 0.4 ms with `Shelf?`: the
 union one counted the name, counted it again in `append`, and let it go through the cycle collector's due count.
 Both now take 0.4 ms.
@@ -9405,7 +9412,7 @@ made on the heap, and those alone are placed and cleaned once more.
 
 ## A list of fixed size lies inside its object
 
-```spite
+```gdscript
 var margins = List<Float>()
 
 func Box(start: Integer) {

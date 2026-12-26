@@ -6,6 +6,7 @@ var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
+var own_classes = Model.ProgramClasses()
 var context = Context(no_program, no_resolver)
 var lines = List<String>()
 var watches = List<String>()
@@ -82,12 +83,12 @@ func add_the_start_from_the_build() {
     lines.append("    crash built_path")
     lines.append("    var built_file = File(built_path)")
     lines.append("    fallback built_file.exists()")
-    lines.append("    var built = built_file.read_as_string()")
-    lines.append("    fallback built.class == String")
     lines.append("    var host_path: Path? = \"\{stem}.reload_host\"")
     lines.append("    crash host_path")
     lines.append("    var host = File(host_path)")
-    lines.append("    if not host.write_string(built) \{")
+    var changes = Model.ManifestChanges()
+    var unchanged = changes.unchanged.replace("\n", "\\n")
+    lines.append("    if not host.write_string(\"{unchanged}\") \{")
     lines.append("        var said = Console()")
     lines.append(
         "        said.error(\"spite: '\{stem}.reload_host' could not take back the build's manifest, so a reload would compile against code this run does not have: start the program again\")",
@@ -214,12 +215,12 @@ func choose_the_watches() {
     var given = context.build_constants["program"]
     var folder = absolute_of(given)
     add_the_folder(folder)
+    var models = own_classes.of(context.program)
     var index = 0
-    while index < context.program.order.count {
-        var model = context.program.order[index]
+    while index < models.count {
+        var model = models[index]
         var path = model.file.path.replace("\\", "/")
-        var is_program_code = not path.is_empty and not context.resolver.state.symbols.is_library_path(path)
-        if is_program_code and not path.starts_with("{folder}/") {
+        if not path.is_empty and not path.starts_with("{folder}/") {
             var cut = path.length
             var found = false
             while cut > 0 and not found {

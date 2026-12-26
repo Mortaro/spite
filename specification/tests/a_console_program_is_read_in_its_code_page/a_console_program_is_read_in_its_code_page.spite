@@ -1,0 +1,126 @@
+var console = Console()
+var program = Program()
+var kernel = Windows.Kernel32()
+
+var _a_acute_in_437_and_850: Byte = 160
+var _a_diaeresis_in_437_and_850: Byte = 132
+var _e_acute_in_437_and_850: Byte = 130
+var _c_cedilla_in_437_and_850: Byte = 135
+var _utf8_e_acute_first: Byte = 195
+var _utf8_e_acute_second: Byte = 169
+var _never_utf8: Byte = 255
+var _zero: Byte = 0
+var _output_handle = -11
+var _errors_handle = -12
+var _pause_milliseconds = 200
+
+# ../../../standard_library/documentation/processes.md#the-consoles-text
+func AConsoleProgramIsReadInItsCodePage() {
+    var writes = program.environment("WRITES")
+    if writes.class == String {
+        write_as(writes)
+        return
+    }
+    var own_path = program.executable_path()
+    crash own_path
+    show_output(own_path, "code page")
+    show_output(own_path, "code page lines")
+    show_output(own_path, "cut letter")
+    show_output(own_path, "neither")
+    var errors = Process(own_path, [])
+    errors.environment_variables["WRITES"] = "code page errors"
+    errors.keeps_errors_apart = true
+    crash errors.run() == 0
+    var told = errors.read_errors_as_string()
+    crash told.class == String
+    var output = errors.read_output_as_string()
+    crash output.class == String
+    console.print("errors:", told.trimmed, "output:", output.length)
+}
+
+func show_output(own_path: String, writes: String) {
+    var process = Process(own_path, [])
+    process.environment_variables["WRITES"] = writes
+    crash process.run() == 0
+    var output = process.read_output_as_string()
+    if output.class != String {
+        console.print("{writes}:", output)
+        return
+    }
+    var lines = output.trimmed.lines()
+    var shown = ""
+    var index = 0
+    while index < lines.count {
+        shown = "{shown}[{lines[index]}]"
+        index = index + 1
+    }
+    console.print("{writes}:", shown)
+}
+
+func write_as(writes: String) {
+    var output = kernel.standard_handle(_output_handle)
+    if writes == "code page" {
+        var first = Buffer()
+        first.append_string("Ol")
+        first.append(_a_acute_in_437_and_850)
+        first.append_string(" n")
+        first.append(_a_diaeresis_in_437_and_850)
+        first.append_string("o")
+        send(output, first)
+        pause()
+        var second = Buffer()
+        second.append_string(" ")
+        second.append(_e_acute_in_437_and_850)
+        second.append_string(" ")
+        second.append(_c_cedilla_in_437_and_850)
+        second.append_string("a\r\n")
+        send(output, second)
+    } else if writes == "code page lines" {
+        var lines = Buffer()
+        lines.append_string("Ol")
+        lines.append(_a_acute_in_437_and_850)
+        lines.append_string("\r\n")
+        lines.append(_e_acute_in_437_and_850)
+        lines.append_string("\r\n")
+        send(output, lines)
+    } else if writes == "cut letter" {
+        var first = Buffer()
+        first.append(_utf8_e_acute_first)
+        send(output, first)
+        pause()
+        var second = Buffer()
+        second.append(_utf8_e_acute_second)
+        second.append_string("t")
+        second.append(_utf8_e_acute_first)
+        second.append(_utf8_e_acute_second)
+        second.append_string("\r\n")
+        send(output, second)
+    } else if writes == "neither" {
+        var neither = Buffer()
+        neither.append(_never_utf8)
+        neither.append(_zero)
+        neither.append(_never_utf8)
+        send(output, neither)
+    } else if writes == "code page errors" {
+        var errors = kernel.standard_handle(_errors_handle)
+        var told = Buffer()
+        told.append_string("n")
+        told.append(_a_diaeresis_in_437_and_850)
+        told.append_string("o ")
+        told.append(_e_acute_in_437_and_850)
+        told.append_string("\r\n")
+        send(errors, told)
+    }
+}
+
+func send(handle: Long, bytes: Buffer) {
+    var written = Buffer()
+    written.append_integer_little_endian(0)
+    var sent = kernel.write_bytes(handle, bytes, bytes.filled_bytes, written, 0)
+    crash sent != 0
+}
+
+func pause() {
+    var duration = Duration(_pause_milliseconds, 'milliseconds')
+    program.sleep(duration)
+}
