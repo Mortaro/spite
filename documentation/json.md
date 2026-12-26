@@ -486,6 +486,9 @@ read by hand 300 5
   so the two ends agree on where it ends.
 - Its attributes aren't walked for the way it writes or reads itself, so it may hold what has no form of its own.
 
+Reading a class from bytes reads all its public attributes, so none of them is unused, even when the program asks for one only. They are the format: without `total` in its class,
+the bytes above are no `Order`.
+
 ## Values that cross between programs
 
 A message or a save holds more than numbers and text: which way a character faces, which buff it wears, what it is

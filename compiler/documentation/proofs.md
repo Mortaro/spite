@@ -4741,7 +4741,9 @@ everywhere, each for a reason:
 - **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
   lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
   the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
-  attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
+  attribute is a read of that attribute on the receiver. When the pass made the receiver, only the classes the pass
+  itself turns into a shape can stand there, so no other class is studied (`owned/shaped_classes.spite`,
+  mortaro/spite#1314). An own attribute counts too: a pass that may read it before writing it is refused. It is refused when no class fills the shape, a class fills it
   with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
   into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh), and so does turning a number, a
   Boolean or an enum value into one, as a text does with a value that may be null: nothing else holds it. An object the
@@ -4752,7 +4754,24 @@ everywhere, each for a reason:
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
-- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing.
+- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing,
+  tests/bands_hold_beside_another_class_that_fills_their_shape.
+
+### Calls a proof follows only because a class exists
+
+Asked in mortaro/spite#1314. A call by name is followed because the pass makes it. These are followed because some class of the program could stand there:
+
+| Where | What it follows | With one more class in the program |
+|---|---|---|
+| a `notify` of an object the pass made | [nothing](#an-observer-the-pass-made-tells-no-one) | the loop keeps its bands |
+| a call through a shape the pass made | [the classes the pass turns into a shape](#a-shape-is-a-call-to-each-class-that-fills-it) | the loop keeps its bands |
+| a call through a shape the pass was handed | every class that fills the shape | it runs in order if one of them prints or writes what is shared |
+| a call through a shape in what waits for the join | nothing: the loop runs in order, whichever classes there are | nothing changes |
+
+The third is left. Its smallest program is a `Scorer` with `var weighing: Weighing = Halved()`, whose loop appends
+`weighing.weight(number)` to a list of its own, beside a class `Loud` that prints in `weight` and is held as a `Weighing` somewhere
+else. To repair it, a proof has to note which classes each attribute of a shape is given. A loop that writes its items runs
+in order there without `Loud` as well, since the shape could be another pass's item.
 
 ### An observer the pass made tells no one
 
@@ -5264,6 +5283,39 @@ everywhere, each for a reason:
   attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
   attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
+
+#### An attribute that is only listed is an error
+
+A walk that shows the names of a class's attributes shows less when one is taken away. So an attribute whose value nothing reads stays in its file
+when something lists it, and is an error that names the function that lists it. The proof mostly asks the built functions
+(`proofs/every_attribute_is_read/listed_reads.spite`), in four forms:
+
+- **A copy made for one attribute** (`show_over_Monster_health`, or a member template's copy) lists that attribute when
+  its body does something: calls, prints, writes something else. A copy whose guard was folded to nothing, one that only
+  writes the walked attribute, and a walk that skips the attribute because its class doesn't fit
+  (`Attribute<Integer>`) list nothing, so that attribute is removed like any other that nothing reads.
+- **A list that exists while the program runs** (`Monster.attributes.keys()`, a filter, a stored list) is a call of the
+  getter `attributes` of a class object. On a class named in the code it lists every attribute of that class,
+  and with a name in `[]` that one only. On a class known only at run time it lists those of every class described.
+- **A count folded while compiling** (`Monster.attributes.count`) leaves no call, so the builder notes the counted
+  attributes and the function that counts them in `Context.counted_attributes`.
+- **A walk in a function nobody calls** isn't built, so it is read from its syntax tree: `Monster.attributes` there, or an
+  object of a known class with `.attributes`, lists every attribute, whatever the walked function leaves out.
+
+A line that only binds a singleton is in no list
+([a walk skips it](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute)).
+
+- **Checked by**: conformance/a_listed_attribute_nobody_reads, conformance/a_listed_attribute_nobody_reads_in_development,
+  conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_lists_its_attributes,
+  conformance/unused_marker, tests/a_listed_attribute_that_is_read_stays.
+
+#### A class made from bytes reads every attribute
+
+The attributes of a class are the format of its bytes. A program that makes a `Message` from a `Buffer` and reads only its name can't
+leave out `score`: without it the bytes no longer fit. So the function the compiler writes to fill an object from bytes (`fill_Message`)
+reads every attribute it fills, in every class it reaches. A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
+
+- **Checked by**: tests/a_class_made_from_bytes_keeps_every_attribute, tests/a_class_made_from_bytes_keeps_every_attribute_in_development.
 
 ### A constructed object must be kept and used
 

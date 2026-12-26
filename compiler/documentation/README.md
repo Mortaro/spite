@@ -75,7 +75,7 @@ explains how it starts quickly, [hot_reload.md](hot_reload.md) how new code gets
 
 [architecture.md](architecture.md), [proofs.md](proofs.md) and [optimizations.md](optimizations.md) hold the details: every rule
 of how the code is put together, every fact the compiler proves, every step that makes a program faster. They are for
-looking something up. What a program's author can notice of the proofs and optimisations is told more briefly in
+looking something up. [systems.md](systems.md) lists what the standard library asks of Windows and Linux, and what each answer means. What a program's author can notice of the proofs and optimisations is told more briefly in
 [the language's pages](../../documentation/optimizations.md).
 
 ## Build it

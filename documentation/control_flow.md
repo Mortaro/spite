@@ -72,6 +72,23 @@ What decides is the cast constructor `Boolean(from: value)`. It works for your o
 class, write one in `spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`. It may only read
 ([classes_and_files.md](classes_and_files.md#a-cast-constructor-taking-a-type)).
 
+### A condition on a union asks the member it holds
+
+A value of a union is asked the way a value of the member it holds would be: `0` and `""` count as false in a union of `Integer` and
+`String`, and so does `null` in a `Mixed?`. A member that can never be false, an ordinary object, counts as true. A union whose
+members can never be false only asks whether the value is there, and costs nothing more.
+
+```gdscript
+union Mixed {
+    Integer
+    String
+}
+
+func show(value: Mixed?) {
+    if value { }  # false for null, 0 and ""
+}
+```
+
 ### The left of `and` is there for the right
 
 Whatever the left side of an `and` has checked is known on its right, in every condition, however long it is:
