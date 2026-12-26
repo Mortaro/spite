@@ -322,9 +322,10 @@ func is_alive(): Boolean {
   Assigning it is not reading it, and a read counts only for its own class: `tag.label` reads `Tag.label`, not
   the entry's `label`, in a function nobody calls too, and the standard library's `x.filled_bytes` reads no program class's `filled_bytes`. In a generic class's function nobody calls, `first.label` reads `label` only of the classes that template can reach: the classes its copies are made for (`Shelf<Box>`), the classes its file names, and the classes those hold or answer. A public attribute of a folder the program `load`s is not checked, since
   code the program does not load may read it, except a singleton binding (`var world = World()`), which is an
-  error unread anywhere: a class that needs the singleton binds it itself (`the attribute 'world' is never read: remove it, or read something of it if what making it does must stay`: removing it also removes what its making does, adding wrappers for one). A template over a `Attribute` counts only when it reads the value
-  (`x.attributes[attribute].value`). An attribute kept as a marker that a walk inspects through `attribute.name` or
-  `attribute.class` is unused, so say what the marker means some other way. A function nobody calls still
+  error unread anywhere: a class that needs the singleton binds it itself (`the attribute 'world' is never read: remove it, or read something of it if what making it does must stay`: removing it also removes what its making does, adding wrappers for one). Listing an attribute (a walk that asks only for
+  `attribute.name` or `attribute.class`, `.keys()`, `.count`, a filter, a stored list) does not read it: if nothing reads its value, it is an error that names the function that lists it
+  (`nothing reads the value of the attribute 'health', which 'show' in game.spite only lists: read its value, or remove it`). For names alone, write an `enum`. What a walk leaves out while compiling
+  (`Attribute<Integer>`, a `fallback` or `if` on its name or class) and nothing reads is removed. A class made from a `Buffer` reads all its attributes. A function nobody calls still
   reads what it names, except one of the standard library's: `other.red` in an uncalled `Color.equals` reads no `red` of yours.
   A call `chore.job()` is never a read of an attribute `job` holding a value, only of an attribute holding a function, and `names.count` reads the computed attribute `count`.
 - A write to an object only this function holds, never read after it, is an error (`'made.count' is written here
@@ -1121,6 +1122,12 @@ its read is the error everywhere.
   function's declared type. With a declaration known only while running (`value.class.functions[name]`) the call fills
   no arguments: `call.call()` runs a function taking none on an instance of its class (halting otherwise) and drops its
   answer, and `call.arguments` on it is refused.
+  The function a walk hands over is known in each copy of the walker, so `Monster.functions.each(call_it)` with
+  `var call = Call(function, troll)` fills it like a written one: `call.arguments[parameter.name] = 3` after
+  `var parameter = function.arguments[0]` and a `fallback parameter and parameter.class == Integer`, a written name, or a
+  name built from known texts. A copy whose value does not fit is a compile error naming the function, so put the
+  `fallback` first (`.functions` lists setters too: `fallback not function.name.starts_with("set_")`). Fill outside a
+  run-time `if`: a fill in a branch that may not run is refused, so choose the value into a `var` first.
   There is no `call_with`. A name built from holes whose values are known while compiling is a name written in the
   code: in a walk over attributes, `var setter = Watched.functions["set_{attribute.name}"]`, `if setter` keeps its
   branch and `Call(setter, kept)` is the direct `kept.set_label(...)`. Every attribute has a `set_` (the
@@ -1694,11 +1701,11 @@ with the answer, and finishes in a later frame. A wait with no such call around 
 (`var answer = server.ask(question)` in the loop, a library call, an answer nobody reads) makes the rest of its
 block, up to the frame's sleep, the piece.
 There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
-finish), and all of them finish before the program ends. What follows a call, in its function and in every
+finish), and all of them finish before the program ends. Each holds its object and its arguments until it ends (`var request = Request(url)`, `request.send()`, nothing kept), and a `drop()` runs then. What follows a call, in its function and in every
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
 then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Two started calls of one frame overlap when they share nothing or
 only read the same things; when the second reads or writes what the first changes after a wait (`writer.write(letter)`, then
-`reader.read(letter)`), it starts after the first is done while the frames go on. A line after the frame loop, in its
+`reader.read(letter)`), or changes what the first still reads (`keeper.keep(letter)`, then `eraser.erase(letter)`), it starts after the first is done while the frames go on. What a server (it waits for a client, or runs until told) only reads holds nobody. A line after a call to an own function (`start()`, which starts `writer.write(note)`, then `note.words`) follows that call too. A line after the frame loop, in its
 function or in a caller, that needs what a started call changes waits for it; one that doesn't runs at once, and a line that
 writes the flag a call's waiting loop asks (`server.close()`) never waits. No started call
 waits for one that runs until such a flag changes, nor a server for a client of the same frame or the other way round. Nothing waits for a call that can't end (its loop asks a flag nothing sets, or `while visitors >= 0`): the line reads what is there now. Only the body of the frame loop itself

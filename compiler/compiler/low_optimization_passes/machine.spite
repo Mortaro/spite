@@ -10,7 +10,8 @@ var class_ids = List<Integer>()
 var making = Dictionary<Integer, LowIntermediaryRepresentation.MadeSite>()
 var text_labels = Dictionary<Integer, Integer>()
 var text_words = Dictionary<Integer, List<Long>>()
-var text_count_slots = Dictionary<Integer, Integer>()
+var text_count_slots = Dictionary<Integer, List<Integer>>()
+var table_objects = Dictionary<Integer, Integer>()
 var fresh_pattern: Long = -6510615555426900571
 var memory_words = 0
 var watermark = 0
@@ -36,6 +37,7 @@ var most_memory_words = 4194304
 var deepest = 200
 
 var _function_tag_limit = 2999999
+var _word_size = 8
 var _fresh_pattern_byte: Long = 165
 var _byte_mask: Long = 255
 var _largest_long: Long = 9223372036854775807
@@ -87,6 +89,7 @@ func reset() {
     text_labels.clear()
     text_words.clear()
     text_count_slots.clear()
+    table_objects.clear()
     word_tags.clear()
     sizes.clear()
     freed.clear()
@@ -102,6 +105,7 @@ func reset() {
 
 func begin_watch() {
     watermark = words.count
+    table_objects.clear()
     saved_objects.clear()
     saved_words.clear()
     saved_tags.clear()
@@ -1238,69 +1242,115 @@ func data_bytes(label: Integer, base: Long, count: Integer): List<Long> {
 }
 
 func data_address(address: LowIntermediaryRepresentation.Instructions.DataAddress, frame: Frame): Integer {
-    var text_buffer = program.constant_text_buffers[address.label]
-    if text_buffer.class == Integer {
-        return constant_text(address, frame)
-    }
-    var tag = data_tag(address.label)
-    frame.set(address.target, 0, tag)
-    return 0
-}
-
-# ../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
-func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddress, frame: Frame): Integer {
     var label = address.label
-    var held = program.data[label]
-    var buffer_at = program.constant_text_buffers[label]
-    crash held.class == Buffer
-    crash buffer_at.class == Integer
-    var size = held.filled_bytes
-    var object = allocated(size)
+    var object = -1
+    if program.constant_text_buffers.contains(label) {
+        object = constant_text(label)
+    } else if depth > 0 and known_program.is_a_constant_table(label) {
+        object = constant_table(label)
+    } else {
+        var tag = data_tag(label)
+        frame.set(address.target, 0, tag)
+        return 0
+    }
     if object < 0 {
         return failure()
     }
-    class_ids[object] = program.text_class_id
-    var word_size = 8
-    var slot = 0
-    while slot * word_size < held.filled_bytes {
-        var word = held.read_long_little_endian_at(slot * word_size)
-        crash word.class == Long
-        put_word(object, slot, word, -1)
-        slot = slot + 1
-    }
-    var buffer_count_slot = buffer_at / word_size + 1
-    var pointers = known_program.pointers_in(label)
-    var index = 0
-    while index < pointers.count {
-        var pointer = pointers[index]
-        var place = program.pointer_places[pointer]
-        var pointed = program.pointer_targets[pointer]
-        crash place.class == Integer
-        crash pointed.class == Integer
-        var target: Long = pointed
-        put_word(object, place / word_size, target, object)
-        index = index + 1
-    }
-    note_a_constant_text(object, label, buffer_count_slot)
     frame.set(address.target, 0, object)
     return 0
 }
 
+# ../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func constant_text(label: Integer): Integer {
+    var buffer_at = program.constant_text_buffers[label]
+    crash buffer_at.class == Integer
+    var object = object_of_the_data(label)
+    fallback object >= 0
+    class_ids[object] = program.text_class_id
+    var count_slots = [1, buffer_at / _word_size + 1]
+    note_a_constant_object(object, label, count_slots)
+    return object
+}
+
+# ../../documentation/optimizations.md#a-call-reads-a-constant-table-while-compiling
+func constant_table(label: Integer): Integer {
+    var known = table_objects[label]
+    if known.class == Integer {
+        return known
+    }
+    var object = object_of_the_data(label)
+    fallback object >= 0
+    var places = program.table_counts[label]
+    crash places.class == List<Integer>
+    var count_slots = List<Integer>()
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        count_slots.append(place / _word_size)
+        index = index + 1
+    }
+    note_a_constant_object(object, label, count_slots)
+    table_objects[label] = object
+    return object
+}
+
+func object_of_the_data(label: Integer): Integer {
+    var held = program.data[label]
+    crash held.class == Buffer
+    var object = allocated(held.filled_bytes)
+    fallback object >= 0
+    var slot = 0
+    while slot * _word_size < held.filled_bytes {
+        var word = held.read_long_little_endian_at(slot * _word_size)
+        crash word.class == Long
+        put_word(object, slot, word, -1)
+        slot = slot + 1
+    }
+    var pointers = known_program.pointers_in(label)
+    var index = 0
+    while index < pointers.count {
+        var pointer = pointers[index]
+        var tag = tag_of_the_pointed(pointer, label, object)
+        if not is_object(tag) and not is_data(tag) {
+            return -1
+        }
+        var place = program.pointer_places[pointer]
+        var pointed = program.pointer_targets[pointer]
+        crash place.class == Integer
+        crash pointed.class == Integer
+        put_word(object, place / _word_size, pointed, tag)
+        index = index + 1
+    }
+    return object
+}
+
+func tag_of_the_pointed(pointer: Integer, label: Integer, object: Integer): Integer {
+    var target_label = program.pointer_target_labels[pointer]
+    crash target_label.class == Integer
+    if target_label == label {
+        return object
+    }
+    if program.constant_text_buffers.contains(target_label) {
+        return constant_text(target_label)
+    }
+    return data_tag(target_label)
+}
+
 # ../../documentation/optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
-func note_a_constant_text(object: Integer, label: Integer, buffer_count_slot: Integer) {
+func note_a_constant_object(object: Integer, label: Integer, count_slots: List<Integer>) {
     var held = words[object]
     crash held.class == List<Long>
     text_labels[object] = label
     text_words[object] = held.copy()
-    text_count_slots[object] = buffer_count_slot
+    text_count_slots[object] = count_slots
 }
 
 # ../../documentation/optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func untouched_text_label(object: Integer): Integer {
     var label = text_labels[object]
     var made = text_words[object]
-    var buffer_count_slot = text_count_slots[object]
-    if label.class != Integer or made.class != List<Long> or buffer_count_slot.class != Integer or not is_live(object) {
+    var count_slots = text_count_slots[object]
+    if label.class != Integer or made.class != List<Long> or count_slots.class != List<Integer> or not is_live(object) {
         return -1
     }
     var held = words[object]
@@ -1310,11 +1360,10 @@ func untouched_text_label(object: Integer): Integer {
     }
     var slot = 0
     while slot < held.count {
-        var is_a_count = slot == 1 or slot == buffer_count_slot
         var word = held[slot]
         var first = made[slot]
         crash first.class == Long
-        if not is_a_count and word != first {
+        if word != first and not count_slots.contains(slot) {
             return -1
         }
         slot = slot + 1

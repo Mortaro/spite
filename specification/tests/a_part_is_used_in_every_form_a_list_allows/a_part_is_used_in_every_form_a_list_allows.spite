@@ -1,0 +1,147 @@
+var console = Console()
+
+var call_items = List<CallItem>()
+var named_call_items = List<NamedCallItem>()
+var change_items = List<ChangeItem>()
+var replace_items = List<ReplaceItem>()
+var named_replace_items = List<NamedReplaceItem>()
+
+# ../../../compiler/documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+func APartIsUsedInEveryFormAListAllows() {
+    held_it()
+    write_it()
+    call_it()
+    named_call_it()
+    change_it()
+    replace_it()
+    named_replace_it()
+}
+
+func held_it() {
+    var items = List<HeldItem>()
+    var index = 0
+    while index < 9 {
+        var owner = Owner(index)
+        var made = HeldItem(index, owner)
+        items.append(made)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < items.count {
+        var held = items[index].owner
+        total = total + held.age + items[index].price
+        index = index + 1
+    }
+    console.print("read through a name, in a local list:", total)
+}
+
+func write_it() {
+    var items = List<WriteItem>()
+    var index = 0
+    while index < 9 {
+        var owner = Owner(index)
+        var made = WriteItem(index, owner)
+        items.append(made)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < items.count {
+        items[index].owner.age = items[index].owner.age + 3
+        total = total + items[index].owner.age + items[index].price
+        index = index + 1
+    }
+    console.print("written, in a local list:", total)
+}
+
+func call_it() {
+    var index = 0
+    while index < 9 {
+        var owner = Owner(index)
+        var made = CallItem(index, owner)
+        call_items.append(made)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < call_items.count {
+        total = total + call_items[index].owner.doubled_with(index) + call_items[index].price
+        index = index + 1
+    }
+    console.print("asked, in an attribute:", total)
+}
+
+func named_call_it() {
+    var index = 0
+    while index < 9 {
+        var owner = Owner(index)
+        var made = NamedCallItem(index, owner)
+        named_call_items.append(made)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < named_call_items.count {
+        var item = named_call_items[index]
+        var held = item.owner
+        total = total + held.doubled_with(index) + item.price
+        index = index + 1
+    }
+    console.print("asked through a name, in an attribute:", total)
+}
+
+func change_it() {
+    var index = 0
+    while index < 9 {
+        var owner = Owner(index)
+        var made = ChangeItem(index, owner)
+        change_items.append(made)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < change_items.count {
+        change_items[index].owner.grow(4)
+        total = total + change_items[index].owner.age + change_items[index].price
+        index = index + 1
+    }
+    console.print("changed by a function, in an attribute:", total)
+}
+
+func replace_it() {
+    var index = 0
+    while index < 9 {
+        var owner = Owner(index)
+        var made = ReplaceItem(index, owner)
+        replace_items.append(made)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < replace_items.count {
+        replace_items[index].owner = Owner(index + 9)
+        total = total + replace_items[index].owner.age + replace_items[index].price
+        index = index + 1
+    }
+    console.print("replaced, in an attribute:", total)
+}
+
+func named_replace_it() {
+    var index = 0
+    while index < 9 {
+        var owner = Owner(index)
+        var made = NamedReplaceItem(index, owner)
+        named_replace_items.append(made)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < named_replace_items.count {
+        var item = named_replace_items[index]
+        item.owner = Owner(index + 9)
+        total = total + item.owner.age + item.price
+        index = index + 1
+    }
+    console.print("replaced through a name, in an attribute:", total)
+}

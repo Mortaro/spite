@@ -386,6 +386,11 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         add(known_call)
         return
     }
+    var arguments = PickedArguments(state.context, state.values)
+    if arguments.declared_by(statement) {
+        flush_the_pending()
+        return
+    }
     fallback known.is_built_after_remembering(statement)
     var declared: Model.Type? = null
     if statement.declared_type {
@@ -760,8 +765,8 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     fallback state.context.scope.frame_of(fact_path) >= since
     var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
     fallback narrowed_type
-    var is_a_boolean = state.context.is_a_truth_value(narrowed_type)
-    fallback not narrowed_type.is_nullable and not is_a_boolean
+    var asks_its_truth = state.context.can_count_as_false(narrowed_type)
+    fallback not narrowed_type.is_nullable and not asks_its_truth
     var check = state.context.scope.check_of(fact_path)
     fallback check.class == String
     var site = CheckSite("proven check", state.context)
@@ -856,20 +861,26 @@ func proof_inside_the_loop(path: String): String? {
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
-func note_a_check_that_always_holds(condition: Compiler.Value, keyword: String, written: Compiler.Expression?) {
+func note_a_check_that_always_holds(
+    condition: Compiler.Value,
+    keyword: String,
+    written: Compiler.Expression?,
+    build_reads_before: Integer,
+) {
     var holds = false
     if condition.class == HighIntermediaryRepresentation.Values.WholeNumber {
         holds = condition.number != 0
     }
     var is_a_copy = state.context.builds_one_of_many_copies
-    fallback holds and not is_a_copy
+    var reads_a_setting = state.context.reads_the_build_since(build_reads_before)
+    fallback holds and not is_a_copy and not reads_a_setting
     var path = state.context.path
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(path) and not library.holds(path)
     crash written
     var printer = Printers.Spite.ExpressionPrinter(written)
     var written_text = printer.text()
-    fallback holds_a_call(written) or written_text.contains("Build.") or not is_a_bare_path(written)
+    fallback holds_a_call(written) or not is_a_bare_path(written)
     var site = CheckSite("always holds", state.context)
     site.written = written_text
     site.keyword = keyword
@@ -883,13 +894,18 @@ func note_a_proven_check(condition: Compiler.Expression?) {
     var printer = Printers.Spite.ExpressionPrinter(condition)
     var written = printer.text()
     var fact_path = path_of(condition, written)
+    var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
+    if narrowed_type and state.context.can_count_as_false(narrowed_type) {
+        state.context.rechecked_path = fact_path
+        state.context.rechecked_site = null
+        return
+    }
     var site = CheckSite("proven check", state.context)
     site.written = written
     site.check = state.context.scope.check_of(fact_path)
     state.context.note_a_check_site(site)
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = site
-    var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
     fallback narrowed_type
     var loop_tests = LoopTests(state.context)
     loop_tests.note(site, fact_path, narrowed_type)
@@ -1079,12 +1095,8 @@ func built_up_to_its_else_if(
     statement.condition = condition_links.written_form(statement.condition)
     statement.condition = fixing.fixed_a_type_test(state.values.context, state.values, statement.condition)
     var written = statement.condition
-    crash statement.condition
-    var known = KnownCalls(state.context, state.values)
-    if known.names_a_known_declaration(written) {
-        ifs.build_a_decided_if(statement, true)
-        return null
-    }
+    crash written
+    fallback not ifs.built_for_what_is_known(statement, written)
     var printer = Printers.Spite.ExpressionPrinter(statement.condition)
     var written_condition = printer.text()
     note_a_proven_condition(written)
@@ -1437,20 +1449,24 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var crashes = Crashes(state)
     statement.condition = condition_links.written_form(statement.condition)
     var written_condition = statement.condition
+    crash written_condition
+    if PickedArguments(state.context, state.values).is_known_there(written_condition) {
+        crashes.prove_a_known_argument(written_condition, "fallback", statement.line)
+        return true
+    }
     statement.condition = condition_links.with_its_links(statement.condition)
     var build_reads_before = state.context.folded_build_reads
     var notes_the_orders = crashes.started_noting_the_orders(written_condition, is_whole)
     var condition = operators.condition_of(statement.condition)
     state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     if notes_the_orders {
-        crash written_condition
         var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(written_condition)
         guard.line = statement.line
         guard.column = statement.column
         crashes.judge_a_negated_order(guard, condition)
     }
     if is_whole {
-        note_a_check_that_always_holds(condition, "fallback", written_condition)
+        note_a_check_that_always_holds(condition, "fallback", written_condition, build_reads_before)
         note_a_check_of_a_proven_value(written_condition, condition, "fallback")
         var decided_conditions = DecidedConditions(state)
         decided_conditions.note_a_decided_condition(condition, "fallback", written_condition, build_reads_before)
@@ -1469,7 +1485,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     }
     var failed = HighIntermediaryRepresentation.Statements.Block(failed_line)
     var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
-    var is_decided_by_the_build = is_folded_away and state.context.folded_build_reads > build_reads_before
+    var is_decided_by_the_build = is_folded_away and state.context.reads_the_build_since(build_reads_before)
     var notes_the_failure = not is_decided_by_the_build and not leaves_a_walk_copy(condition)
     var plain = fallbacks.failure_branch(statement, notes_the_failure)
     var noting = fallbacks.notes

@@ -1,0 +1,70 @@
+var program_folder: String
+
+var _source = "../compiler"
+var _last_setting = "var command = \"\"\n"
+var _program = "var console = Console()\nvar environment = Environment()\n\nfunc Reading() \{\n    load \"../spite\"\n    var settings = Settings()\n    var kept = settings.build_values.keys().join(\", \")\n    var texts = environment.setting_texts()\n    var value = texts[\"spare_flag\"]\n    if value.class != String \{\n        value = \"not given\"\n    }\n    var others = [settings.writes_high_ir, settings.writes_low_ir, settings.writes_machine_code]\n    crash not others.contains(true) and settings.folder == \".\" and settings.written_flags.count >= settings.bare_flags.count\n    console.print(\"spare_flag is \{value}, words that are no flag of the compiler: [\{kept}]\")\n}\n"
+var _folder: String
+
+# ../../../compiler/documentation/settings_and_plan.md#the-settings
+func MadeSettings(folder: String) {
+    _folder = folder
+    program_folder = "{folder}/reading"
+}
+
+func write(line: String) {
+    var old = folder_at(_folder)
+    if old.exists() {
+        crash old.remove_all()
+    }
+    make_folder(".spite")
+    make_folder(_folder)
+    make_folder(program_folder)
+    make_folder("{_folder}/spite")
+    var settings = without_links("{_source}/spite/environment.spite")
+    crash settings.contains(_last_setting)
+    var longer = settings.replace(_last_setting, "{line}{_last_setting}")
+    write_file("{_folder}/spite/environment.spite", longer)
+    var reader = without_links("{_source}/compiler/command_line/settings.spite")
+    write_file("{program_folder}/settings.spite", reader)
+    write_file("{program_folder}/reading.spite", _program)
+}
+
+func without_links(path: String): String {
+    var file = file_at(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    var lines = text.lines()
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        if not lines[index].starts_with("# ") {
+            kept.append(lines[index])
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+func write_file(path: String, text: String) {
+    var file = file_at(path)
+    crash file.write_string(text)
+}
+
+func make_folder(path: String) {
+    var folder = folder_at(path)
+    if not folder.exists() {
+        crash folder.create()
+    }
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}

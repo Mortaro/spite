@@ -1,0 +1,48 @@
+var console = Console()
+
+var _branches = 100
+var _leaves = 1000
+var _jumps = 200_000
+var _far_apart = 7919
+
+func AFarJumpInALargeTreeLooksForNothing() {
+    var held = a_leaf()
+    var total = 0
+    var jump = 0
+    while jump < _jumps {
+        held = a_far_leaf(held, jump)
+        total = total + held.number % 2
+        jump = jump + 1
+    }
+    console.print("jumped", _jumps, "times, over", total, "odd leaves")
+    crash held.parent and held.parent.parent
+    console.print("the root still holds", held.parent.parent.children.count, "branches")
+}
+
+func a_leaf(): Node {
+    var root = Node(0)
+    var last = root
+    var index = 0
+    while index < _branches {
+        var branch = root.grow(index)
+        var below = 0
+        while below < _leaves {
+            last = branch.grow(below)
+            below = below + 1
+        }
+        index = index + 1
+    }
+    return last
+}
+
+func a_far_leaf(leaf: Node, jump: Integer): Node {
+    crash leaf.parent and leaf.parent.parent
+    var branch = one_below(leaf.parent.parent, jump * _far_apart)
+    return one_below(branch, jump)
+}
+
+func one_below(node: Node, place: Integer): Node {
+    var child = node.children[place % node.children.count]
+    crash child
+    return child
+}

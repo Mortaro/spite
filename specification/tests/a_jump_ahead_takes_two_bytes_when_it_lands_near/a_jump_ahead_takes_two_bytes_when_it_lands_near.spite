@@ -1,0 +1,65 @@
+var console = Console()
+var program = Program()
+
+var _steps = 40000
+var _largest_with_short_jumps = 1270
+
+# ../../../compiler/documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
+func AJumpAheadTakesTwoBytesWhenItLandsNear() {
+    var walker = Walker()
+    var takers = [walker.take, walker.turn_back]
+    var total = 0
+    var step = 0
+    while step < _steps {
+        var taker = takers[step % 2]
+        crash taker
+        total = total + taker(step % 11)
+        step = step + 1
+    }
+    console.print(walker.shown, total)
+    var bytes = bytes_of("Walker.take")
+    console.print("the short jumps are taken:", bytes > 0 and bytes < _largest_with_short_jumps)
+}
+
+func bytes_of(function_name: String): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var map_path: Path? = "{stem}.functions"
+    crash map_path
+    var map = File(map_path).read_as_string()
+    crash map.class == String
+    var lines = map.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.ends_with(function_name) {
+            return size_in(line)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func size_in(line: String): Integer {
+    var parts = line.split("\t")
+    var start = parts[0]
+    var end = parts[1]
+    crash start and end
+    return number_in(end) - number_in(start)
+}
+
+func number_in(digits: String): Integer {
+    var number = 0
+    var index = 0
+    while index < digits.length {
+        var code = digits.byte_at(index)
+        var digit = code - 48
+        if code > 57 {
+            digit = code - 87
+        }
+        number = number * 16 + digit
+        index = index + 1
+    }
+    return number
+}

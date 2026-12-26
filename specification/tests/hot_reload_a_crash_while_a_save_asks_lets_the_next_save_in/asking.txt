@@ -1,0 +1,73 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var piece = Piece()
+
+var _most_rounds = 6000
+
+func Asking() {
+    say()
+    save("second_piece.txt")
+    var pause = Duration(10, 'milliseconds')
+    var rounds = 0
+    while not is_there("inside") and rounds < _most_rounds {
+        rounds = rounds + 1
+        crash piece.said("it says") != ""
+        program.sleep(pause)
+    }
+    say()
+    let_the_program_ask()
+    save("third_piece.txt")
+    rounds = 0
+    while piece.said("it says") != "it says third" and rounds < _most_rounds {
+        rounds = rounds + 1
+        program.sleep(pause)
+    }
+    say()
+}
+
+func say() {
+    var said = piece.said("it says")
+    console.print(said)
+}
+
+func let_the_program_ask() {
+    var folder_path: Path? = "{build.program}/.spite/build/asking.compile_server_asks"
+    crash folder_path
+    var in_the_way = Directory(folder_path)
+    if in_the_way.exists() {
+        crash in_the_way.remove_all()
+    }
+}
+
+func save(name: String) {
+    var text = file_text(name)
+    write_a_file("piece.spite", text)
+}
+
+func is_there(name: String): Boolean {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}
+
+func file_text(name: String): String {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}

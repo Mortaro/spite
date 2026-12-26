@@ -270,7 +270,8 @@ kept 1
 ```
 
 When a whole structure goes, an object's own `drop()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
-the order of the class.
+the order of the class. When a tree goes with the last hold on any of its objects, a leaf too, they run from the root down, as if the root had been
+let go.
 
 The `drop()` of a singleton runs at the end of the program, in [an order](classes_and_files.md#singletons) that lets it use any other singleton.
 
@@ -582,11 +583,53 @@ So a loop that holds only the child it stands on (`current = current.next()`) ma
 parent that keeps its children in one list, a step to a neighbour looks at a few of them, and a jump to a far one may
 look at all. Hold the parent during the loop (`var team = player.team`), and neither looks at any.
 
-The compiler does this when it knows every place where the parent holds the child: attributes, `List`s and
+In a tree of one class a held node keeps the whole way up to its root, and the root keeps every other node:
+
+```gdscript title=held_node_doc/panel.spite
+var parent: Panel? = null
+var children = List<Panel>()
+var name: String
+
+func Panel(starting_name: String) {
+    name = starting_name
+}
+
+func grow(child_name: String): Panel {
+    var child = Panel(child_name)
+    child.parent = this
+    children.append(child)
+    return child
+}
+```
+```gdscript title=held_node_doc/held_node_doc.spite entry
+var console = Console()
+
+func HeldNodeDoc() {
+    var button = made()
+    crash button.parent and button.parent.parent
+    console.print(button.name, "in", button.parent.name, "in", button.parent.parent.name)
+}
+
+func made(): Panel {
+    var window = Panel("window")
+    var row = window.grow("row")
+    return row.grow("button")
+}
+```
+```output
+button in row in window
+```
+
+When the last held node is let go, the whole tree is freed at once. A loop that walks such a tree and holds only the
+node it stands on is fine: `held = other` costs the steps between the two nodes, whatever the size of the tree. Only a hold
+that is let go in a step of its own, such as `held.append(other)` followed by `held.remove_at(0)`, makes the root look
+through its tree when nothing else holds a node of it: 24 µs a time with 1,000 nodes, 2.2 ms with 100,000. Hold the root
+during a loop that does this.
+
+Between two classes, the compiler does this when it knows every place where the parent holds the child: attributes, `List`s and
 `Dictionary`s of the parent itself, as many as you like. In these cases a back reference still reads `null` once its
 parent is freed, so hold the parent as well where you need it:
 
-- parent and child are one class, unless the count that knows the cycle frees them;
 - the child, or anything else the parent holds, may hold a child or the parent too: `player.partner`, or
   `team.formation.keeper`;
 - the child has a second attribute that points back without a count, or its back attribute holds a union or a `type`;

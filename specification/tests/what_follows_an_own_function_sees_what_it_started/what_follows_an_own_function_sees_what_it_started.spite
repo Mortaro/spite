@@ -1,0 +1,92 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+
+var console = Console()
+var program = Program()
+
+var writer = Writer()
+var note = Note()
+var far_note = Note()
+var answered_note = Note()
+var loop_note = Note()
+var shown = ""
+var shown_from_afar = ""
+var shown_after_an_answer = ""
+var shown_in_the_loop = ""
+var frames = 0
+var frames_before_it_was_shown = 0
+
+var _frames_at_most = 120
+
+func WhatFollowsAnOwnFunctionSeesWhatItStarted() {
+    while frames < _frames_at_most {
+        frames = frames + 1
+        if frames == 1 {
+            step()
+        }
+        if frames == 30 {
+            step_from_afar()
+        }
+        if frames == 60 {
+            step_with_an_answer()
+        }
+        if frames == 90 {
+            start_for_the_loop()
+            shown_in_the_loop = loop_note.words
+        }
+        if shown.is_empty {
+            frames_before_it_was_shown = frames_before_it_was_shown + 1
+        }
+        rest()
+    }
+    console.print("one function between:", shown)
+    console.print("three functions between:", shown_from_afar)
+    console.print("a function that answers:", shown_after_an_answer)
+    console.print("a line of the loop:", shown_in_the_loop)
+    console.print("the frames went on:", frames_before_it_was_shown > 3)
+}
+
+func step() {
+    start()
+    shown = note.words
+}
+
+func start() {
+    writer.write(note)
+}
+
+func step_from_afar() {
+    first()
+    shown_from_afar = far_note.words
+}
+
+func first() {
+    second()
+}
+
+func second() {
+    third()
+}
+
+func third() {
+    writer.write(far_note)
+}
+
+func step_with_an_answer() {
+    var is_started = starts_and_answers()
+    crash is_started
+    shown_after_an_answer = answered_note.words
+}
+
+func starts_and_answers(): Boolean {
+    writer.write(answered_note)
+    return true
+}
+
+func start_for_the_loop() {
+    writer.write(loop_note)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

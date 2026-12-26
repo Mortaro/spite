@@ -529,6 +529,11 @@ func class_test_type_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 # ../../../../documentation/reflection.md#known-while-compiling
 func walked_class_type_of(target: Compiler.Expression?): Model.Type? {
     var function = context.current_function
+    var arguments = PickedArguments(context, this)
+    var asked = arguments.proven_parameter_asked_its_class(target)
+    if asked {
+        return asked.parameter_type
+    }
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var binding = function.binding_or_empty()
     var bound_pattern = binding.pattern_or_empty()

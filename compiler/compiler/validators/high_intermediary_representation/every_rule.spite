@@ -76,10 +76,29 @@ func fix_in_the_writing(context: HighIntermediaryRepresentation.Building.Context
 # ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func text_in_its_copy(context: HighIntermediaryRepresentation.Building.Context, text: String): String {
     var told = text_under_its_test(context, text)
-    if not context.current_function.typed_copy {
+    if context.current_function.typed_copy {
+        return text_in_the_copy(told, context.current_function.typed_copy)
+    }
+    var walked = walked_function_shown(context)
+    if walked.is_empty {
         return told
     }
-    return text_in_the_copy(told, context.current_function.typed_copy)
+    return "{told}, in the copy the walk makes for '{walked}'"
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func walked_function_shown(context: HighIntermediaryRepresentation.Building.Context): String {
+    var filled = context.known_calls.keys()
+    fallback not filled.is_empty
+    var walk_copy = context.current_function.walk_copy_or_empty()
+    var descriptions = walk_copy.known_reflections.values()
+    fallback descriptions.first.class == String
+    var parts = descriptions.first.split("|")
+    fallback parts.count == 2
+    var owner = context.program.class_named(parts[0])
+    fallback owner
+    var shown_owner = plain_class_name(owner.shown)
+    return "{shown_owner}.{parts[1]}"
 }
 
 # ../../../../documentation/reflection.md#a-test-the-compiler-cannot-decide

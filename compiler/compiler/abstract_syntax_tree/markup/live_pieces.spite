@@ -56,6 +56,8 @@ var region_locals = Dictionary<String, String>()
 var region_indexes = List<Integer>()
 var region_owners = List<String>()
 var children_regions = List<Integer>()
+var followed_regions = List<Integer>()
+var followed_items = List<String>()
 var brace_types = Dictionary<String, String>()
 var reads_a_list = false
 var region_bodies = List<List<Compiler.WrittenStatement>>()
@@ -1004,7 +1006,7 @@ func add_a_region(index: Integer, spot: Integer, lowered: List<Compiler.WrittenS
     lines.append("func _live_in_{index}(live_owner_{index}: {own_type}) \{")
     var gathering = "Spite.Tree.Gathering(live_owner_{index}.{tree_names.place}, {spot})"
     add_the_region_body(lines, index, gathering)
-    lines.append("    live_put_{index}.put()")
+    lines.append("    fallback live_put_{index}.put(-1, -1)")
     lines.append("}")
     var text = lines.join("\n")
     pieces[index] = text
@@ -1086,6 +1088,29 @@ func learn_a_children_region(index: Integer) {
     children_regions.append(index)
 }
 
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func learn_a_followed_list(index: Integer, value: Compiler.Expression?): Boolean {
+    var item = item_of_a_list(value)
+    fallback not item.is_empty
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var printed = printer.text()
+    var opening = "{index}|{printed}|"
+    var is_heard = false
+    var place = 0
+    while place < file.live_watches.count {
+        var entry = file.live_watches[place]
+        if entry.starts_with(opening) {
+            file.live_watches[place] = "{entry}|followed"
+            is_heard = true
+        }
+        place = place + 1
+    }
+    fallback is_heard
+    followed_regions.append(index)
+    followed_items.append(item)
+    return true
+}
+
 func add_the_rotations(lines: List<String>, index: Integer) {
     var place = 0
     while place < region_sites.count {
@@ -1114,6 +1139,10 @@ func add_the_region_members(lines: List<String>) {
             lines.append("var _live_fixed_{index} = 0")
         }
         lines.append("var _live_run_{index} = 0")
+        var followed = followed_regions.index_of(index)
+        if followed.class == Integer {
+            lines.append("var _live_moved_{index}: {library.list_change}<{followed_items[followed]}>? = null")
+        }
         if written_calls.is_told(index) {
             lines.append("var _live_waits_{index} = false")
         }

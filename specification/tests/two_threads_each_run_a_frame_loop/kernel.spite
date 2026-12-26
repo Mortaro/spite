@@ -1,0 +1,52 @@
+var _library = DynamicLibrary()
+
+func Kernel() {
+    var opened = _library.load_file("kernel32.dll")
+    crash opened
+    _library.declarations["start"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack", Long)
+            DynamicLibrary.Argument("routine", Long)
+            DynamicLibrary.Argument("context", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identifier", Long)
+        ],
+        Long,
+    )
+    _library.declarations["wait"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("handle", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    _library.declarations["sleep"] = DynamicLibrary.FunctionDeclaration(
+        "Sleep",
+        [DynamicLibrary.Argument("milliseconds", Integer)],
+        Nothing,
+    )
+}
+
+func stand_still(milliseconds: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["sleep"])
+    call.arguments["milliseconds"] = milliseconds
+    call.call()
+}
+
+func start(routine: Long, context: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["start"])
+    call.arguments["attributes"] = 0
+    call.arguments["stack"] = 0
+    call.arguments["routine"] = routine
+    call.arguments["context"] = context
+    call.arguments["flags"] = 0
+    call.arguments["identifier"] = 0
+    return call.call()
+}
+
+func wait(handle: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["wait"])
+    call.arguments["handle"] = handle
+    call.arguments["milliseconds"] = -1
+    return call.call()
+}

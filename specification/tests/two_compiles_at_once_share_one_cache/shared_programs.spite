@@ -1,0 +1,97 @@
+var program = Program()
+var clock = Clock()
+
+var _files = Files()
+var _place = ""
+var _folder = ".spite/shared_by_two"
+var _longest_wait = Duration(120, 'seconds')
+
+# ../../../compiler/documentation/cache.md#many-sessions-at-once
+func SharedPrograms() {
+    var working = program.working_directory()
+    crash working.class == String
+    _place = "{working}/{_folder}"
+}
+
+func write() {
+    _files.remove_folder(_place)
+    _files.write(
+        "{_place}/shapes/square.spite",
+        "var side: Integer\n\nfunc Square(its_side: Integer) \{\n    side = its_side\n}\n\nfunc get_area(): Integer \{\n    return side * side\n}\n",
+    )
+    _files.write(
+        "{_place}/first/first.spite",
+        "var console = Console()\n\nfunc First() \{\n    load \"../shapes\"\n    var shapes = [Shapes.Square(2), Shapes.Square(3)]\n    var area = shapes.sum_area()\n    console.print(area)\n}\n",
+    )
+    _files.write(
+        "{_place}/second/second.spite",
+        "var console = Console()\n\nfunc Second() \{\n    load \"../shapes\"\n    var square = Shapes.Square(4)\n    var named = Named(\"square\", square.area)\n    console.print(named.name, named.area)\n}\n",
+    )
+    _files.write(
+        "{_place}/second/named.spite",
+        "var name: String\nvar area: Integer\n\nfunc Named(its_name: String, its_area: Integer) \{\n    name = its_name\n    area = its_area\n}\n",
+    )
+}
+
+func checked(name: String, cache: String): String {
+    var checking = _check_of(name, cache)
+    var code = checking.run()
+    crash code.class == Integer
+    return _answer_of(name)
+}
+
+func checked_at_once(first: String, second: String, cache: String): List<String> {
+    var beside = _check_of(first, cache)
+    crash beside.start()
+    var second_answer = checked(second, cache)
+    return [_answer_of(first), second_answer]
+}
+
+func entries(cache: String): List<String> {
+    return _paths_with(cache, "/objects/")
+}
+
+func temporary_files(cache: String): List<String> {
+    return _paths_with(cache, "/temporary/")
+}
+
+func _paths_with(cache: String, part: String): List<String> {
+    var found = List<String>()
+    var paths = _files.below("{_place}/{cache}")
+    var index = 0
+    while index < paths.count {
+        if paths[index].contains(part) {
+            var name = paths[index].replace("{_place}/{cache}/", "")
+            found.append(name)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func _check_of(name: String, cache: String): Process {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var said = "{_place}/{name}.txt"
+    var ended = "{_place}/{name}.ended"
+    _files.remove(ended)
+    var checking = Process(
+        "(\"{compiler}\" --validate-unreached > \"{said}\" 2>&1 && echo 0 > \"{ended}\" || echo 1 > \"{ended}\")",
+        [],
+    )
+    checking.working_directory = "{_place}/{name}"
+    checking.environment_variables["CACHE_PATH"] = "{_place}/{cache}"
+    return checking
+}
+
+func _answer_of(name: String): String {
+    var started = clock.elapsed()
+    var a_moment = Duration(50, 'milliseconds')
+    var code = _files.text_of("{_place}/{name}.ended").trimmed
+    while code.is_empty and clock.elapsed() - started < _longest_wait {
+        program.sleep(a_moment)
+        code = _files.text_of("{_place}/{name}.ended").trimmed
+    }
+    var said = _files.text_of("{_place}/{name}.txt").trimmed
+    return "{code}:{said}"
+}

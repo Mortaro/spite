@@ -162,7 +162,7 @@ Answer each request once, also when something went wrong: otherwise the visitor 
 | `server.idle_limit = Duration(20, 'seconds')` | how long a visitor may send nothing, or take nothing of your answer. It starts at 5 seconds |
 | `server.largest_waiting = 200` | how many such connections it keeps. It starts at 64 |
 
-```gdscript title=strict_server/strict_server.spite entry
+```gdscript title=strict_server/strict_server.spite entry network
 var console = Console()
 
 var _port = 47448

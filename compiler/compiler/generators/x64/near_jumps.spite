@@ -1,0 +1,81 @@
+# ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
+
+var places = List<Integer>()
+var lands_near = List<Boolean>()
+var near = List<Boolean>()
+var follows_a_plan = false
+var has_missed = false
+
+func begin_a_function() {
+    near = List<Boolean>()
+    follows_a_plan = false
+    begin_a_writing()
+}
+
+func begin_a_writing() {
+    places.clear()
+    lands_near.clear()
+    has_missed = false
+}
+
+func get_is_worth_another_writing(): Boolean {
+    return has_missed or not follows_a_plan and lands_near.contains(true)
+}
+
+# ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
+func plan_the_next_writing() {
+    if not follows_a_plan {
+        near = lands_near.copy()
+        follows_a_plan = true
+    }
+    begin_a_writing()
+}
+
+func give_the_plan_up() {
+    near = List<Boolean>()
+    begin_a_writing()
+}
+
+func get_is_near_next(): Boolean {
+    fallback follows_a_plan
+    return is_near(places.count)
+}
+
+func is_near(number: Integer): Boolean {
+    return near[number] == true
+}
+
+func note_a_jump(at: Integer) {
+    places.append(at)
+    lands_near.append(false)
+}
+
+func note_the_distance(number: Integer, is_short: Boolean) {
+    if number >= 0 and is_short {
+        lands_near[number] = true
+    }
+}
+
+func take_the_far_form(number: Integer) {
+    near[number] = false
+    has_missed = true
+}
+
+func number_of(at: Integer): Integer {
+    var low = 0
+    var high = places.count - 1
+    while low <= high {
+        var middle = (low + high) / 2
+        var place = places[middle]
+        crash place.class == Integer
+        if place == at {
+            return middle
+        }
+        if place < at {
+            low = middle + 1
+        } else {
+            high = middle - 1
+        }
+    }
+    return -1
+}

@@ -9,6 +9,7 @@ var r11 = 11
 var indexing = -1
 var scaling = 0
 var call_end = -1
+var near_jumps = NearJumps()
 
 var _no_operation_opcode = 144
 var _operand_size_prefix = 102
@@ -612,18 +613,56 @@ func sign_extend_eax_into_rax() {
 }
 
 func jump(): Integer {
+    if near_jumps.is_near_next {
+        byte(_short_jump_opcode)
+        return near_place()
+    }
     byte(_jump_relative_opcode)
-    var at = position
-    dword(0)
-    return at
+    return far_place()
 }
 
 func jump_if(condition_code: Integer): Integer {
+    if near_jumps.is_near_next {
+        byte(condition_code - _short_condition_below_near)
+        return near_place()
+    }
     byte(15)
     byte(condition_code)
+    return far_place()
+}
+
+func near_place(): Integer {
+    var at = position
+    byte(0)
+    near_jumps.note_a_jump(at)
+    return at
+}
+
+func far_place(): Integer {
     var at = position
     dword(0)
+    near_jumps.note_a_jump(at)
     return at
+}
+
+# ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
+func land_at(at: Integer, target: Integer) {
+    var number = near_jumps.number_of(at)
+    if not near_jumps.is_near(number) {
+        var distance = target - (at + 4)
+        patch_dword(at, distance)
+        var is_short = fits_a_byte(distance)
+        near_jumps.note_the_distance(number, is_short)
+        return
+    }
+    var short_distance = target - (at + 1)
+    if fits_a_byte(short_distance) {
+        var written: Byte? = byte_of(short_distance)
+        crash written.class == Byte
+        code[at] = written
+    } else {
+        near_jumps.take_the_far_form(number)
+    }
 }
 
 # ../../../documentation/optimizations.md#a-jump-to-a-place-already-written-takes-two-bytes-when-it-is-near
@@ -635,8 +674,8 @@ func jump_to(target: Integer) {
         byte(distance_byte)
         return
     }
-    var at = jump()
-    patch_dword(at, target - (at + 4))
+    byte(_jump_relative_opcode)
+    dword(target - (position + 4))
 }
 
 # ../../../documentation/optimizations.md#a-jump-to-a-place-already-written-takes-two-bytes-when-it-is-near
@@ -648,8 +687,9 @@ func jump_if_to(condition_code: Integer, target: Integer) {
         byte(distance_byte)
         return
     }
-    var at = jump_if(condition_code)
-    patch_dword(at, target - (at + 4))
+    byte(15)
+    byte(condition_code)
+    dword(target - (position + 4))
 }
 
 func fits_a_byte(distance: Integer): Boolean {

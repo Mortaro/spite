@@ -212,6 +212,7 @@ What to know about it:
 - **The work itself is done in the order you wrote.** It only ends in a later frame.
 - **It may be started more than once.** If a frame gets to the line again before the last one has finished, a second one starts. The program doesn't end
   before all have finished.
+- **It keeps what it needs.** Make a request, call `request.send()` and forget it: the object lives until the call is done, and its `drop()` runs then.
 - **A flag you set after the wait still works.** With `if not started { step() }` and `started = true` at the end of `step()`, the frame waits for the
   call, so it's started once. Set the flag before the wait, and the frames go on.
 - **A pass that counts itself is one pass.** `while rounds < 3` with `rounds = rounds + 1` after a wait whose answer the pass reads calls three times:
@@ -220,8 +221,9 @@ What to know about it:
   loop is there on the next line.
 - **What stands after the loop sees what the loop started.** A line that needs what a call changes waits until that call is done. Every other line runs at once.
   A call that can't end, like a server whose flag nothing sets, is never waited for: the line reads what is there now. `server.close()` runs at once, so you can stop a call that waits for it.
-- **Two calls next to each other run at the same time, unless the second needs what the first changes.** `writer.write(letter)` and then
-  `reader.read(letter)`: the reader begins when the writer is done, and the frames go on meanwhile. Two calls that share nothing, or only read the same thing, overlap.
+- **Two calls next to each other run at the same time, unless one changes what the other needs.** `writer.write(letter)` and then
+  `reader.read(letter)`: the reader begins when the writer is done, and the frames go on meanwhile. `keeper.keep(letter)` and then `eraser.erase(letter)`: the keeper still
+  gets the old text. Two calls that share nothing, or only read the same thing, overlap.
   Nothing waits for a call that runs until you tell it to stop, and a server and a client of one frame never wait for each other.
 - **What follows still sees what it needs.** `save()` and then `load()` means that the load sees the save, and what a call answers or was handed is finished
   when you read it: `store.begin(job)` and then `job.loans.count`. The caller can be any function of any object. The lines that need the wait move to a later
@@ -229,7 +231,7 @@ What to know about it:
   that only read files never wait for each other. As soon as one of them writes, moves or removes a file or a folder, they do.
 - **The loop itself looks again each frame.** After `report.fetch()` in the body of the loop, the loop's own lines run on and see the text in a later frame, as in
   the first example. Only a line that reads what the call was handed waits for it. In a function the loop calls, such as `step()`, every line after the call
-  that needs what it changes does.
+  that needs what it changes does. It makes no difference if `step()` makes the call itself or calls `start()`, which does.
 - **No change is lost.** If you read a value before the wait and write it back after, as in `var seen = count`, a wait, `count = seen + 1`, a frame could
   change it in between. So this waits in place too. Read it again after the wait, and it doesn't have to.
 - **A crash in it** stops the program, as anywhere.

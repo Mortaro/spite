@@ -11,6 +11,7 @@ var at = Standing("", "")
 var told_apart: Compiler.Value? = null
 var is_told_apart = false
 var stops_at_a_frame_loop = false
+var leaves_out_the_started = false
 var has_met_a_loop = false
 var named_in = Dictionary<String, Dictionary<String, String>>()
 var waiting_loops = Dictionary<String, Boolean>()
@@ -25,6 +26,8 @@ var drops: Drops
 var _own = "this"
 var _somewhere = "any"
 var _the_receiver = "receiver"
+var _handed = "handed"
+var _the_handed_receiver = "handed receiver"
 var _new = "new"
 var _inside_the_library = "inside"
 var _far_down = "deep"
@@ -55,6 +58,15 @@ func of_a_statement(statement: Compiler.Statement, holder: String, receiver: Com
     return touched
 }
 
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func of_the_lines_of(statement: Compiler.Statement, holder: String): Touched {
+    begin_in(holder)
+    leaves_out_the_started = true
+    walk_a_statement(statement)
+    leaves_out_the_started = false
+    return touched
+}
+
 func of_a_value(value: Compiler.Value?, holder: String): Touched {
     begin_in(holder)
     walk(value)
@@ -68,6 +80,7 @@ func begin_in(holder: String) {
     is_told_apart = false
     has_met_a_loop = false
     at = Standing(holder, _own)
+    at.begins_here = true
     at.in_the_library = is_of_the_library(holder)
     at.names = names_of(holder)
     at.is_named = true
@@ -189,8 +202,44 @@ func place_of(value: Compiler.Value?): String {
 
 func place_of_a_local(name: String): String {
     var place = at.names[name]
-    if place.class != String or handings.is_renamed(at.key, name) {
+    if handings.is_renamed(at.key, name) {
         return unknown_place
+    }
+    if place.class != String {
+        if at.begins_here and not at.in_the_library and is_a_parameter(name) {
+            return _handed
+        }
+        return unknown_place
+    }
+    return place
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func is_a_parameter(name: String): Boolean {
+    var high = bodies[at.key]
+    fallback high
+    var index = 0
+    while index < high.function.parameters.count {
+        if high.function.parameters[index].name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func told_place(place: String, receiver: Compiler.Value?): String {
+    if not told_apart or receiver !== told_apart {
+        return place
+    }
+    if place == _somewhere {
+        is_told_apart = true
+        return _the_receiver
+    }
+    if place == _handed {
+        is_told_apart = true
+        return _the_handed_receiver
     }
     return place
 }
@@ -203,8 +252,17 @@ func is_a_library_singleton(of_type: Model.Type): Boolean {
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func place_of_the_holder(object: Compiler.Value?, attribute: Model.AttributeModel): String {
+    var place = place_of(object)
+    if place == _inside_the_library and not is_a_library_class(attribute.owner) {
+        return _somewhere
+    }
+    return place
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 func place_of_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead): String {
-    var place = place_of(read.object)
+    var place = place_of_the_holder(read.object, read.attribute)
     var name = handings.attribute_name_of(read.attribute)
     if place == _inside_the_library or place == _far_down {
         return place
@@ -230,6 +288,9 @@ func note_a_read(place: String, name: String, may_end_a_loop: Boolean) {
     fallback not has_met_a_loop
     fallback place != _new and place != _inside_the_library
     touched.note(touched.reads, name, place)
+    if at.stage == 'after_its_wait' {
+        touched.note(touched.late_reads, name, place)
+    }
     fallback at.stage != 'not_started'
     if at.in_a_waiting_loop and (at.in_a_condition or may_end_a_loop) {
         touched.note(touched.asked, name, place)
@@ -307,6 +368,7 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
         walk(evaluated.value)
         return
     }
+    fallback not leaves_out_the_started
     var was_endless = touched.never_ends
     touched.never_ends = false
     walk_a_started_call(evaluated, number)
@@ -392,7 +454,7 @@ func note_a_site(into: List<Integer>, number: Integer) {
 func walk_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     walk(write.value)
     walk(write.object)
-    var place = place_of(write.object)
+    var place = place_of_the_holder(write.object, write.attribute)
     var name = handings.attribute_name_of(write.attribute)
     note_a_write(place, name)
     let_go_of_what_was_there(write)
@@ -458,7 +520,7 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     }
     var was_in_one = at.in_a_waiting_loop
     var before = at.stage
-    if before != 'not_started' and waits_in(loop) {
+    if before != 'not_started' and not reach.is_counted(loop) and waits_in(loop) {
         at.in_a_waiting_loop = true
         if endless_loops.is_endless(loop, at.key) {
             touched.never_ends = true
@@ -532,7 +594,7 @@ func walk_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperat
 
 func walk_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     walk(read.object)
-    var place = place_of(read.object)
+    var place = place_of_the_holder(read.object, read.attribute)
     var name = handings.attribute_name_of(read.attribute)
     var may_end_a_loop = read.attribute.attribute_type.name == "Boolean"
     note_a_read(place, name, may_end_a_loop)
@@ -554,11 +616,8 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         return
     }
     walk(call.receiver)
-    var place = place_of(call.receiver)
-    if place == _somewhere and told_apart and call.receiver === told_apart {
-        place = _the_receiver
-        is_told_apart = true
-    }
+    var written_place = place_of(call.receiver)
+    var place = told_place(written_place, call.receiver)
     note_a_file_use(key)
     note_a_network_use(key)
     if not bodies.contains(key) {
@@ -656,11 +715,8 @@ func enter_the_functions_of(handed: Compiler.Value) {
 func walk_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     call.arguments.each(walk_a_present)
     walk(call.receiver)
-    var place = place_of(call.receiver)
-    if place == _somewhere and told_apart and call.receiver === told_apart {
-        place = _the_receiver
-        is_told_apart = true
-    }
+    var written_place = place_of(call.receiver)
+    var place = told_place(written_place, call.receiver)
     var filling = program.functions_filling(call.shape.key, call.member.name)
     var index = 0
     while index < filling.count {
@@ -744,7 +800,7 @@ func enter(key: String, place: String, places: List<String>) {
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 func likeness_of(first: String, second: String, is_seen_from_elsewhere: Boolean): Integer {
     if first == second {
-        if first.starts_with(_the_receiver) {
+        if first.starts_with(_the_receiver) or first.starts_with(_the_handed_receiver) {
             return 1
         }
         return 2
@@ -766,6 +822,9 @@ func likeness_of(first: String, second: String, is_seen_from_elsewhere: Boolean)
     if first_steps.is_empty and second_steps.is_empty {
         return likeness_of_the_roots(first_root, second_root)
     }
+    if first_steps.is_empty and is_handed(first_root) or second_steps.is_empty and is_handed(second_root) {
+        return 2
+    }
     var is_on_a_local = first_root.starts_with("local ") or second_root.starts_with("local ")
     if is_seen_from_elsewhere and not is_on_a_local {
         return 2
@@ -773,15 +832,27 @@ func likeness_of(first: String, second: String, is_seen_from_elsewhere: Boolean)
     return 0
 }
 
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func is_handed(root: String): Boolean {
+    return root == _handed or root == _the_handed_receiver
+}
+
+func is_a_receiver(root: String): Boolean {
+    return root == _the_receiver or root == _the_handed_receiver
+}
+
 func likeness_of_the_roots(first: String, second: String): Integer {
+    if is_a_receiver(first) and is_a_receiver(second) {
+        return 1
+    }
+    if is_handed(first) or is_handed(second) {
+        return 2
+    }
     if first.starts_with("local ") or second.starts_with("local ") {
         if first == second {
             return 2
         }
         return 0
-    }
-    if first == _the_receiver and second == _the_receiver {
-        return 1
     }
     return 2
 }
@@ -838,10 +909,22 @@ func shared_between(running: Touched, later: Touched, from_elsewhere: Boolean): 
     fallback not lets_it_end(running, later, from_elsewhere)
     var written = strongest_between(running.late_writes, later.writes, from_elsewhere)
     var read = strongest_between(running.late_writes, later.reads, from_elsewhere)
-    if read > written {
-        return read
+    var strongest = written
+    if read > strongest {
+        strongest = read
     }
-    return written
+    if not may_be_changed_beside(running) {
+        var changed = strongest_between(running.late_reads, later.writes, from_elsewhere)
+        if changed > strongest {
+            strongest = changed
+        }
+    }
+    return strongest
+}
+
+# ../../../../documentation/optimizations.md#what-the-earlier-call-still-reads-counts-too
+func may_be_changed_beside(running: Touched): Boolean {
+    return running.waits_for_a_client or runs_until_it_is_told(running)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with

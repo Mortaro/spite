@@ -1,0 +1,772 @@
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+
+var tree = ""
+var back = 0
+var link_offset = 0
+var family: FamilyWriting
+var links: DeepLinks
+var cycles: ClosingStores
+var threads: CycleThreads
+var machine: MachineWriting
+var layout: HighIntermediaryRepresentation.Layout
+var program: LowIntermediaryRepresentation.LoweredProgram
+var shares_with_threads: Boolean
+
+var _count = 8
+var _word = 8
+var _count_mask: Long = 2305843009213693951
+var _lasting: Long = 288230376151711744
+var _collected: Long = 576460752303423488
+var _own: Long = 4294967296
+var _own_counts: Long = 72057589742960640
+var _going: Long = 72057594037927936
+var _marked: Long = 144115188075855872
+var _pending: Long = 288230376151711744
+var _member: Long = 576460752303423488
+var _walked: Long = 1152921504606846976
+var _suspected_by_the_mark: Long = 2305843009213693952
+var _of_a_look: Long = 1729382256910270464
+var _of_an_earlier_look: Long = 1297036688387735552
+var _members = 272
+var _foreign = 296
+var _waiting = 328
+var _marks = 352
+var _leads_elsewhere = 360
+
+func OneClassFamilies(starting_family: FamilyWriting, starting_links: DeepLinks) {
+    family = starting_family
+    links = starting_links
+    machine = starting_family.machine
+    layout = starting_family.layout
+    program = machine.program
+    cycles = ClosingStores(layout, machine.writing)
+    threads = CycleThreads(machine)
+    shares_with_threads = program.uses_threads
+}
+
+func write() {
+    fallback not layout.kept_trees.is_empty
+    layout.kept_trees.each(write_a_tree)
+    write_by_class("_tree_let_go")
+    write_the_checked_let_go()
+    write_by_class("_tree_suspected")
+    write_by_class("_tree_survived")
+}
+
+func write_a_tree(key: String) {
+    tree = key
+    back = layout.back_offset_of(key)
+    var link = layout.link_to_the_kept_parent(key)
+    link_offset = layout.offset_of(link)
+    write_the_taking()
+    write_the_meeting()
+    write_the_walk()
+    write_the_marking()
+    write_the_adopting()
+    write_the_unmarking()
+    var nearby = NearbyNodes(this)
+    nearby.write_the_search()
+    var followed = FollowedHolds(this, nearby)
+    followed.write()
+    write_the_climb()
+    write_the_judging()
+    write_the_look()
+    write_the_settling()
+    write_the_move()
+    write_the_suspicion_of_a_node()
+    write_the_survival_of_a_node()
+    write_the_fresh_start()
+}
+
+func record(): Integer {
+    return machine.data_at(program.cycle_record)
+}
+
+func lock() {
+    fallback shares_with_threads
+    threads.locked()
+}
+
+func unlock() {
+    fallback shares_with_threads
+    threads.unlocked()
+}
+
+func called_on(key: String, node: Integer): Integer {
+    var passed = machine.one_listed(node)
+    return machine.called("{key}_{tree}", passed)
+}
+
+func call_on(key: String, node: Integer) {
+    var passed = machine.one_listed(node)
+    machine.called_for_nothing("{key}_{tree}", passed)
+}
+
+func pushed(list: Integer, node: Integer) {
+    var offset = machine.constant_of(list)
+    var passed = machine.two_listed(offset, node)
+    machine.called_for_nothing("_cycle_push", passed)
+}
+
+func item_at(base: Integer, list: Integer, position: Integer): Integer {
+    var block = machine.loaded(base, list)
+    var word = machine.constant_of(_word)
+    var scaled = machine.product_of(position, word)
+    var place = machine.sum_of(block, scaled)
+    return machine.loaded(place, 0)
+}
+
+func holds_on(node: Integer): Integer {
+    var word = machine.loaded(node, _count)
+    var mask = machine.constant_of(_count_mask)
+    return machine.both(word, mask)
+}
+
+func own_holds_on(node: Integer): Integer {
+    var word = machine.loaded(node, back)
+    return family.own_counts_in(word)
+}
+
+func is_noted(node: Integer, note: Long): Integer {
+    return family.has_the_bit(node, back, note)
+}
+
+func answer_nothing_when(condition: Integer) {
+    var staying = machine.opened_when(condition)
+    machine.answered_nothing()
+    machine.closed(staying)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func take_off(node: Integer, notes: Long) {
+    var word = machine.loaded(node, back)
+    var mask = machine.constant_of(notes)
+    var noted = machine.both(word, mask)
+    if shares_with_threads {
+        var amount = family.negated(noted)
+        family.add_register(node, back, amount)
+        return
+    }
+    var left = machine.difference_of(word, noted)
+    machine.stored(node, back, left)
+}
+
+func raise(object: Integer, offset: Integer, amount: Long) {
+    if shares_with_threads {
+        family.add_number(object, offset, amount)
+        return
+    }
+    var word = machine.loaded(object, offset)
+    var raised = machine.plus_number(word, amount)
+    machine.stored(object, offset, raised)
+}
+
+func raise_by(object: Integer, offset: Integer, amount: Integer) {
+    if shares_with_threads {
+        family.add_register(object, offset, amount)
+        return
+    }
+    var word = machine.loaded(object, offset)
+    var raised = machine.sum_of(word, amount)
+    machine.stored(object, offset, raised)
+}
+
+func write_the_taking() {
+    fallback shares_with_threads
+    machine.begin("_tree_take_{tree}", 1)
+    var is_walked = is_noted(0, _walked)
+    answer_nothing_when(is_walked)
+    var is_marked = is_noted(0, _marked)
+    answer_nothing_when(is_marked)
+    var word = machine.loaded(0, _count)
+    var mask = machine.constant_of(_count_mask)
+    var held = machine.both(word, mask)
+    var own = own_holds_on(0)
+    var is_held_elsewhere = machine.compared('not_equal', held, own)
+    answer_nothing_when(is_held_elsewhere)
+    var hidden = machine.difference_of(word, own)
+    var before = threads.exchanged(0, _count, word, hidden)
+    var is_missed = machine.compared('not_equal', before, word)
+    answer_nothing_when(is_missed)
+    raise(0, back, _walked)
+    pushed(_waiting, 0)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_the_meeting() {
+    machine.begin("_tree_meet_{tree}", 3)
+    var missing = machine.is_zero(0)
+    answer_nothing_when(missing)
+    var held = holds_on(0)
+    var is_lasting = machine.compared_to('greater_or_equal', held, _lasting)
+    answer_nothing_when(is_lasting)
+    var is_shared = machine.compared_to('not_equal', 2, 0)
+    var is_known = is_noted(0, _member)
+    var known = machine.opened_when(is_known)
+    count_a_hold(0, is_shared)
+    machine.answered_nothing()
+    machine.closed(known)
+    var parent = machine.loaded(0, link_offset)
+    var is_its_child = machine.compared('equal', parent, 1)
+    var joining = machine.opened_when(is_its_child)
+    take_off(0, _of_an_earlier_look)
+    raise(0, back, _member)
+    pushed(_members, 0)
+    count_a_hold(0, is_shared)
+    machine.answered_nothing()
+    machine.closed(joining)
+    answer_nothing_when(is_shared)
+    pushed(_foreign, 0)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func count_a_hold(node: Integer, is_shared: Integer) {
+    var counting = machine.opened_unless(is_shared)
+    raise(node, back, _own)
+    if shares_with_threads {
+        call_on("_tree_take", node)
+    }
+    machine.closed(counting)
+}
+
+func write_the_walk() {
+    machine.begin("_tree_walk_{tree}", 1)
+    var model = layout.program.class_named(tree)
+    crash model
+    model.declared_attributes.each(walk_an_attribute)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func walk_an_attribute(attribute: Model.AttributeModel) {
+    fallback links.releases_an_attribute(attribute)
+    var study = layout.program.kept_parents
+    if study.is_a_place_of(layout.program, attribute.attribute_type, tree) {
+        walk_a_place(attribute)
+        return
+    }
+    fallback cycles.reaches_a_capable(program.cycle_capable, attribute.attribute_type)
+    var offset = layout.offset_of(attribute)
+    var held = machine.loaded(0, offset)
+    var missing = machine.is_zero(held)
+    var leading = machine.opened_unless(missing)
+    note_a_way_elsewhere()
+    machine.closed(leading)
+}
+
+func walk_a_place(attribute: Model.AttributeModel) {
+    var offset = layout.offset_of(attribute)
+    var held = machine.loaded(0, offset)
+    var is_shared = machine.variable(0)
+    if attribute.attribute_type.name == tree {
+        meet(held, is_shared)
+        return
+    }
+    walk_a_collection(held, attribute.attribute_type.name, is_shared)
+}
+
+func note_a_way_elsewhere() {
+    var base = record()
+    machine.stored_number(base, _leads_elsewhere, 1)
+}
+
+func meet(held: Integer, is_shared: Integer) {
+    var passed = machine.three_listed(held, 0, is_shared)
+    machine.called_for_nothing("_tree_meet_{tree}", passed)
+}
+
+func walk_a_collection(collection: Integer, class_key: String, is_shared: Integer) {
+    var model = layout.program.class_named(class_key)
+    crash model
+    var missing = machine.is_zero(collection)
+    var present = machine.opened_unless(missing)
+    var held = holds_on(collection)
+    var is_held_elsewhere = machine.compared_to('not_equal', held, 1)
+    var sharing = machine.opened_when(is_held_elsewhere)
+    var yes = machine.constant_of(1)
+    machine.copied(is_shared, yes)
+    note_a_way_elsewhere()
+    machine.closed(sharing)
+    var values = model.attribute_named("_values")
+    if values {
+        var values_offset = layout.offset_of(values)
+        var listed = machine.loaded(collection, values_offset)
+        walk_a_collection(listed, values.attribute_type.name, is_shared)
+    } else {
+        walk_the_items(collection, model, is_shared)
+    }
+    machine.closed(present)
+}
+
+func walk_the_items(list: Integer, model: Model.ClassModel, is_shared: Integer) {
+    crash layout.inline_stride_of(model.key) == 0 and not layout.columnar.contains(model.key)
+    var storage = family.storage_of(list, model)
+    var length = family.length_of(list, model)
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var more = machine.compared('less', position, length)
+    var done = machine.loop_while(more)
+    var word = machine.constant_of(_word)
+    var scaled = machine.product_of(position, word)
+    var address = machine.sum_of(storage, scaled)
+    var item = machine.loaded(address, 0)
+    meet(item, is_shared)
+    machine.step_by(position, 1)
+    machine.loop_back(top, done)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_marking() {
+    machine.begin("_tree_mark_{tree}", 1)
+    var base = record()
+    var parent = machine.loaded(0, link_offset)
+    raise(parent, _count, 1)
+    raise(0, back, _marked)
+    raise(base, _marks, 1)
+    note_the_suspect()
+    var passed = machine.one_listed(0)
+    if shares_with_threads {
+        machine.called_for_nothing("_cycle_add", passed)
+    } else {
+        var leads_elsewhere = machine.loaded(base, _leads_elsewhere)
+        var may_close = machine.compared_to('not_equal', leads_elsewhere, 0)
+        var handing = machine.opened_when(may_close)
+        machine.called_for_nothing("_cycle_add", passed)
+        machine.closed(handing)
+    }
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_adopting() {
+    machine.begin("_tree_adopt_{tree}", 1)
+    var base = record()
+    take_off(0, _own_counts)
+    var parent = machine.loaded(0, link_offset)
+    var both = machine.two_listed(0, parent)
+    var places = machine.called("_tree_places_{tree}", both)
+    var one = machine.constant_of(_own)
+    var own = machine.product_of(places, one)
+    raise_by(0, back, own)
+    raise(0, back, _marked)
+    raise(base, _marks, 1)
+    note_the_suspect()
+    var passed = machine.one_listed(0)
+    machine.called_for_nothing("_cycle_add", passed)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func note_the_suspect() {
+    var word = machine.loaded(0, _count)
+    var is_plain = machine.compared_to('greater_or_equal', word, 0)
+    var noting = machine.opened_when(is_plain)
+    raise(0, back, _suspected_by_the_mark)
+    var bit = suspect_bit()
+    if shares_with_threads {
+        threads.set_the_suspect_bit(0, bit)
+    } else {
+        var suspected = machine.either(word, bit)
+        machine.stored(0, _count, suspected)
+    }
+    machine.closed(noting)
+}
+
+func suspect_bit(): Integer {
+    var largest = Long.Largest()
+    var negated = 0 - largest
+    var top = negated - 1
+    return machine.constant_of(top)
+}
+
+func write_the_unmarking() {
+    machine.begin("_tree_unmark_{tree}", 1)
+    var base = record()
+    raise(base, _marks, -1)
+    var was_plain = is_noted(0, _suspected_by_the_mark)
+    take_off(0, _marked + _suspected_by_the_mark)
+    var clearing = machine.opened_when(was_plain)
+    var passed = machine.one_listed(0)
+    machine.called_for_nothing("_cycle_remove", passed)
+    var word = machine.loaded(0, _count)
+    var is_suspect = machine.compared_to('less', word, 0)
+    var plain = machine.opened_when(is_suspect)
+    var bit = suspect_bit()
+    family.add_register(0, _count, bit)
+    machine.closed(plain)
+    machine.closed(clearing)
+    var parent = machine.loaded(0, link_offset)
+    machine.answered(parent)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_climb() {
+    machine.begin("_tree_let_go_{tree}", 1)
+    var node = machine.kept(0)
+    var top = machine.loop_top()
+    var is_marked = is_noted(node, _marked)
+    var held = holds_on(node)
+    var own = own_holds_on(node)
+    var is_let_go = machine.compared('less_or_equal', held, own)
+    var is_leaving = machine.both(is_marked, is_let_go)
+    var done = machine.loop_while(is_leaving)
+    stay_for_a_neighbour(node, held)
+    var parent = called_on("_tree_unmark", node)
+    var left = family.added_number(parent, _count, -1)
+    var mask = machine.constant_of(_count_mask)
+    var still_held = machine.both(left, mask)
+    var is_gone = machine.is_zero(still_held)
+    var freeing = machine.opened_when(is_gone)
+    var found = called_on("_tree_nearby", parent)
+    family.answer_when(found, 0)
+    var was_suspect = machine.compared_to('less', left, 0)
+    var removing = machine.opened_when(was_suspect)
+    var passed = machine.one_listed(parent)
+    machine.called_for_nothing("_cycle_remove", passed)
+    machine.stored_number(parent, _count, 0)
+    machine.closed(removing)
+    take_off(parent, _going)
+    machine.answered(parent)
+    machine.closed(freeing)
+    machine.copied(node, parent)
+    machine.loop_back(top, done)
+    family.answer_number(0)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func stay_for_a_neighbour(node: Integer, held: Integer) {
+    if not shares_with_threads {
+        var found = called_on("_tree_nearby", node)
+        family.answer_when(found, 0)
+        return
+    }
+    var word = machine.loaded(node, _count)
+    var hidden = machine.difference_of(word, held)
+    var before = threads.exchanged(node, _count, word, hidden)
+    var is_hidden = machine.compared('equal', before, word)
+    var looking = machine.opened_when(is_hidden)
+    var found = called_on("_tree_nearby", node)
+    family.add_register(node, _count, held)
+    family.answer_when(found, 0)
+    machine.closed(looking)
+}
+
+func write_the_judging() {
+    machine.begin("_tree_judge_{tree}", 1)
+    if shares_with_threads {
+        var is_walked = is_noted(0, _walked)
+        var restoring = machine.opened_when(is_walked)
+        var hidden = own_holds_on(0)
+        family.add_register(0, _count, hidden)
+        machine.closed(restoring)
+    }
+    take_off(0, _of_a_look)
+    var held = holds_on(0)
+    var own = own_holds_on(0)
+    var is_held = machine.compared('greater', held, own)
+    var is_marked = is_noted(0, _marked)
+    var staying = machine.opened_when(is_held)
+    var marking = machine.opened_unless(is_marked)
+    call_on("_tree_mark", 0)
+    machine.closed(marking)
+    machine.answered_nothing()
+    machine.closed(staying)
+    var leaving = machine.opened_when(is_marked)
+    var parent = called_on("_tree_unmark", 0)
+    raise(parent, _count, -1)
+    machine.closed(leaving)
+    raise(0, back, _going)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_look() {
+    machine.begin("_tree_look_{tree}", 1)
+    var base = record()
+    machine.stored_number(base, _members + 8, 0)
+    machine.stored_number(base, _foreign + 8, 0)
+    machine.stored_number(base, _leads_elsewhere, 0)
+    take_off(0, _of_an_earlier_look)
+    raise(0, back, _member)
+    if shares_with_threads {
+        machine.stored_number(base, _waiting + 8, 0)
+        call_on("_tree_walk", 0)
+        walk_among_threads(base)
+    } else {
+        pushed(_members, 0)
+        walk_every_member(base)
+        count_the_foreign(base)
+    }
+    judge_the_members(base)
+    take_off(0, _of_a_look)
+    var held = holds_on(0)
+    var is_kept = machine.compared_to('not_equal', held, 0)
+    var staying = machine.opened_when(is_kept)
+    let_the_members_stay(base)
+    machine.closed(staying)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func walk_every_member(base: Integer) {
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var count = machine.loaded(base, _members + 8)
+    var more = machine.compared('less', position, count)
+    var done = machine.loop_while(more)
+    var node = item_at(base, _members, position)
+    call_on("_tree_walk", node)
+    machine.step_by(position, 1)
+    machine.loop_back(top, done)
+}
+
+func count_the_foreign(base: Integer) {
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var count = machine.loaded(base, _foreign + 8)
+    var more = machine.compared('less', position, count)
+    var done = machine.loop_while(more)
+    var node = item_at(base, _foreign, position)
+    var is_known = is_noted(node, _member)
+    var counting = machine.opened_when(is_known)
+    var alone = machine.constant_of(0)
+    count_a_hold(node, alone)
+    machine.closed(counting)
+    var leading = machine.opened_unless(is_known)
+    note_a_way_elsewhere()
+    machine.closed(leading)
+    machine.step_by(position, 1)
+    machine.loop_back(top, done)
+    machine.stored_number(base, _foreign + 8, 0)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func walk_among_threads(base: Integer) {
+    var top = machine.loop_top()
+    walk_the_waiting(base)
+    count_the_foreign(base)
+    var found = machine.loaded(base, _waiting + 8)
+    var found_none = machine.is_zero(found)
+    var marking = machine.opened_when(found_none)
+    mark_the_doubtful(base)
+    machine.closed(marking)
+    var waiting = machine.loaded(base, _waiting + 8)
+    var again = machine.compared_to('greater', waiting, 0)
+    var done = machine.loop_while(again)
+    machine.loop_back(top, done)
+}
+
+func walk_the_waiting(base: Integer) {
+    var top = machine.loop_top()
+    var count = machine.loaded(base, _waiting + 8)
+    var any = machine.compared_to('greater', count, 0)
+    var done = machine.loop_while(any)
+    var last = machine.plus_number(count, -1)
+    machine.stored(base, _waiting + 8, last)
+    var node = item_at(base, _waiting, last)
+    call_on("_tree_walk", node)
+    machine.loop_back(top, done)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func mark_the_doubtful(base: Integer) {
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var count = machine.loaded(base, _members + 8)
+    var more = machine.compared('less', position, count)
+    var done = machine.loop_while(more)
+    var node = item_at(base, _members, position)
+    var is_walked = is_noted(node, _walked)
+    var judging = machine.opened_unless(is_walked)
+    var is_marked = is_noted(node, _marked)
+    var marking = machine.opened_unless(is_marked)
+    call_on("_tree_mark", node)
+    machine.closed(marking)
+    var held = holds_on(node)
+    var own = own_holds_on(node)
+    var is_let_go = machine.compared('less_or_equal', held, own)
+    var taking = machine.opened_when(is_let_go)
+    var parent = called_on("_tree_unmark", node)
+    raise(parent, _count, -1)
+    call_on("_tree_take", node)
+    machine.closed(taking)
+    machine.closed(judging)
+    machine.step_by(position, 1)
+    machine.loop_back(top, done)
+}
+
+func judge_the_members(base: Integer) {
+    var first = 1
+    if shares_with_threads {
+        first = 0
+    }
+    var count = machine.loaded(base, _members + 8)
+    var position = machine.plus_number(count, -1)
+    var top = machine.loop_top()
+    var more = machine.compared_to('greater_or_equal', position, first)
+    var done = machine.loop_while(more)
+    var node = item_at(base, _members, position)
+    call_on("_tree_judge", node)
+    machine.step_by(position, -1)
+    machine.loop_back(top, done)
+}
+
+func let_the_members_stay(base: Integer) {
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var count = machine.loaded(base, _members + 8)
+    var more = machine.compared('less', position, count)
+    var done = machine.loop_while(more)
+    var node = item_at(base, _members, position)
+    take_off(node, _going)
+    machine.step_by(position, 1)
+    machine.loop_back(top, done)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_settling() {
+    machine.begin("_tree_settle_{tree}", 1)
+    var above = machine.variable(0)
+    var held = holds_on(0)
+    var is_collected = machine.compared_to('greater_or_equal', held, _collected)
+    var collecting = machine.opened_when(is_collected)
+    lock()
+    unmark_into(above)
+    unlock()
+    family.let_go_of(above)
+    family.answer_number(1)
+    machine.closed(collecting)
+    lock()
+    unmark_into(above)
+    settle_a_waiting_read(above)
+    call_on("_tree_look", 0)
+    var left = holds_on(0)
+    var is_gone = machine.is_zero(left)
+    var staying = machine.opened_unless(is_gone)
+    unlock()
+    family.let_go_of(above)
+    family.answer_number(0)
+    machine.closed(staying)
+    raise(0, back, _going)
+    unlock()
+    family.let_go_of(above)
+    family.answer_number(1)
+    machine.finish()
+}
+
+func unmark_into(above: Integer) {
+    var is_marked = is_noted(0, _marked)
+    var leaving = machine.opened_when(is_marked)
+    var parent = called_on("_tree_unmark", 0)
+    machine.copied(above, parent)
+    machine.closed(leaving)
+}
+
+func settle_a_waiting_read(above: Integer) {
+    fallback shares_with_threads
+    var is_waited_for = is_noted(0, _pending)
+    var settling = machine.opened_when(is_waited_for)
+    take_off(0, _pending)
+    unlock()
+    family.let_go_of(above)
+    family.let_go_of(0)
+    family.answer_number(0)
+    machine.closed(settling)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_move() {
+    machine.begin("_family_move_{tree}", 2)
+    lock()
+    var old = machine.loaded(0, link_offset)
+    var is_the_same = machine.compared('equal', old, 1)
+    var staying = machine.opened_when(is_the_same)
+    unlock()
+    machine.answered(old)
+    machine.closed(staying)
+    var above = machine.variable(0)
+    unmark_into(above)
+    machine.stored(0, link_offset, 1)
+    unlock()
+    family.let_go_of(above)
+    machine.answered(old)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_suspicion_of_a_node() {
+    machine.begin("_tree_suspected_{tree}", 1)
+    var is_noted_by_the_mark = is_noted(0, _suspected_by_the_mark)
+    var noting = machine.opened_when(is_noted_by_the_mark)
+    take_off(0, _suspected_by_the_mark)
+    var passed = machine.one_listed(0)
+    machine.called_for_nothing("_cycle_add", passed)
+    machine.closed(noting)
+    family.answer_number(0)
+    machine.finish()
+}
+
+func write_the_survival_of_a_node() {
+    machine.begin("_tree_survived_{tree}", 1)
+    take_off(0, _going)
+    family.answer_number(0)
+    machine.finish()
+}
+
+func write_the_fresh_start() {
+    machine.begin("_tree_fresh_{tree}", 1)
+    take_off(0, _going)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_by_class(name: String) {
+    machine.begin(name, 1)
+    var class_number = machine.class_number_of(0)
+    var index = 0
+    while index < layout.kept_trees.count {
+        tree = layout.kept_trees[index]
+        var wanted = layout.class_id_of(tree)
+        var matches = machine.compared_to('equal', class_number, wanted)
+        var telling = machine.opened_when(matches)
+        var told = called_on(name, 0)
+        machine.answered(told)
+        machine.closed(telling)
+        index = index + 1
+    }
+    family.answer_number(0)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_checked_let_go() {
+    machine.begin("_tree_root_let_go", 1)
+    var passed = machine.one_listed(0)
+    if not shares_with_threads {
+        var root = machine.called("_tree_let_go", passed)
+        machine.answered(root)
+        machine.finish()
+        return
+    }
+    var base = record()
+    var marks = machine.loaded(base, _marks)
+    var holds_no_mark = machine.is_zero(marks)
+    family.answer_when(holds_no_mark, 0)
+    lock()
+    var place = machine.called("_cycle_find", passed)
+    var is_freed = machine.is_zero(place)
+    var gone = machine.opened_when(is_freed)
+    unlock()
+    family.answer_number(0)
+    machine.closed(gone)
+    var root = machine.called("_tree_let_go", passed)
+    unlock()
+    machine.answered(root)
+    machine.finish()
+}

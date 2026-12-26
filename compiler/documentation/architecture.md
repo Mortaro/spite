@@ -388,6 +388,10 @@ The validators the builder calls refuse in every function. The proofs that run a
 they prove facts the executable relies on; `every_attribute_is_read` also counts the reads of the checked ones,
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
+The list of the program's classes (`Context.program_classes`) goes with the models: a held class value is made from each
+class in it, and a walk over `Class.instances` reads it (`tests/a_held_class_is_made_after_a_late_question`,
+`tests/a_held_class_is_made_in_a_check_of_every_function`, `tests/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
+`tests/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
 
 ### A read through a union or a type asks each class
 
@@ -1268,12 +1272,11 @@ Everything else, the low IR's translation to x64, the generator, the emitter, th
 rescues, the first-call stub, the data layout and the executable's bytes, the spans and prologues the unwind data
 describes, the hot-reload manifest and reload library, lives in `generators/x64` and is written once.
 
-`compiler/scripts/one_copy_per_system.py` keeps it that way: it fails when a file of `windows_x64` and one of
-`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more)
-than the most it keeps, and it checks the standard library's `windows/` and `linux/` the same way. The commit hook
-(`compiler/scripts/hooks/pre-commit`) runs it before every commit: past the most, the commit is refused with every shared
-run named by file and line; below it, the lower count is written back into the script and goes into the commit, so the
-most only goes down.
+The test `code_is_written_once_for_every_system` keeps it that way. It fails when a file of `windows_x64` and one of
+`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more) than the
+number it keeps, and it names every shared run by file and line. It checks the standard library's `windows/` and `linux/` the
+same way. When a change makes a number lower, the test says to lower the one it keeps, so it only goes down. The commit hook
+(`compiler/scripts/hooks/pre-commit`) runs it before a commit that changes one of these folders.
 
 ### What each system primitive answers
 
@@ -1578,13 +1581,21 @@ keeps the same account as the small chunks: no sweep runs while sixteen times wh
 that was let go. Checked by: tests/lists_let_go_give_their_memory_back_on_linux,
 tests/what_a_program_rebuilds_every_round_stays_on_linux.
 
+### An executable that grows too large
+
+A place in an executable is a number of 31 bits on both systems, and a jump or a read reaches 2 GB. The emitter counts the
+data once and looks at the code after each function (`Emitter.check_the_size`). Past 2,000,000,000 bytes together, the rule
+`validators/command_line/executable_size` ends the build and says what helps. The rest up to 2 GB is room for the tables
+and the filling between the sections. `SPITE_COMPILER_CHECKS=small_executables` lowers the limit to 100,000 bytes, so
+`tests/an_executable_that_grows_too_large_is_refused` meets it with a small program.
+
 ## What the compiler writes itself
 
 A program never writes that a call runs beside another: the compiler starts such work itself. **Pool work** runs on a thread
 of the pool, and **frame work** takes turns with a frame loop on the program's own thread. In the source their handles have
 the kinds `Parallel` and `Concurrent`. Neither they nor their scheduler are Spite classes: the lowering writes them as low functions
 (`low_intermediary_representation/lowering/machine_writing.spite` is the kit). `scheduling.spite` writes the
-scheduler (`_scheduler_*`: the frames each thread steps, joins, sleeps, the poll limit and the circle of joins),
+scheduler (`_scheduler_*`: the frames each thread steps, joins, sleeps and the circle of waits),
 `work_writing.spite` the functions of each handle and the table of calls in a row, and `cycle_guard_writing.spite`
 the guard that cuts a cycle of generated `equals` calls. A handle is a block the compiler lays out (`Spite.Work_of_<T>`: the frame
 it waits for, its answer and its presence); the resolver makes its class model with no source, and its functions
@@ -1701,7 +1712,7 @@ preloads (carried in the executable as `spite_standard_library://`, or `--standa
 rule the programs of the [specification](../../specification/README.md) check holds in it.
 Nothing else is needed: no link, no copied file, no chain of older compilers. Two compilers matter, the installed
 one and the one it builds, which becomes the installed one (D1887: "we just need the installed, and the new one we
-generate which becomes the installed, if you need history go to git"). `bash scripts/bootstrap.sh` does it:
+generate which becomes the installed, if you need history go to git"). [The workbench](workbench.md#build-the-compiler-with-itself) does it:
 
 1. **The installed compiler** is `.spite/spite.exe` with its `.functions` file: the latest release's, in a fresh
    clone.
@@ -1912,7 +1923,7 @@ Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 The compiler you start may be ended alone: by its process id, or because its terminal closes. What it started ends too,
 the same way on every system (`Diagnostics.Awaited`). No process has to look after another for it:
 
-- **The first compiler listens at a port of this machine** while a compile runs, and gives the compile its number in
+- **The first compiler listens at a port of this machine**, one the system chooses, while a compile runs, and gives the compile its number in
   `SPITE_WAITING_COMPILER`. Nobody ever connects there. A compile that can listen at that port itself knows that the first
   one is gone, since the system lets go of a port with its program, and since a started program gets no socket of its starter.
 - **A compile server looks for its stop file**, which [the watcher](hot_reload.md#a-compile-server-ends-with-its-program)
@@ -2172,7 +2183,8 @@ says what becomes of the link today:
   The line names the attribute that stops a held child from keeping its parent
   ([proofs.md](proofs.md#a-held-child-keeps-its-parent)).
 - **It is kept without a count:** a held child keeps its parent. Where an attribute of the parent takes a child that no
-  function links in the same way, the line says that it may hold a child of another parent.
+  function links in the same way, the line says that it may hold a child of another parent. In a tree of one class it
+  keeps every node above as well ([proofs.md](proofs.md#a-held-node-keeps-the-whole-way-up)).
 - **It is kept:** it is counted. A build says whether the count for cycles frees the two (both in one component of
   `LoweredProgram.cycle_capable`); `--validate-unreached` lowers nothing, so there the line says only that it is counted.
 

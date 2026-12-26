@@ -79,7 +79,7 @@ func study_a_link(child: ClassModel, attribute: AttributeModel) {
 # ../../documentation/proofs.md#a-held-child-keeps-its-parent
 func refusal_between(child: ClassModel, attribute: AttributeModel, parent: ClassModel): String {
     if child.key == parent.key {
-        return "both ends are one class"
+        return refusal_in_a_tree(child, attribute)
     }
     var below = child_kept_by(child.key)
     if not below.is_empty {
@@ -115,6 +115,21 @@ func refusal_between(child: ClassModel, attribute: AttributeModel, parent: Class
         index = index + 1
     }
     return ""
+}
+
+# ../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func refusal_in_a_tree(node: ClassModel, attribute: AttributeModel): String {
+    var second = second_link_of(node, attribute)
+    if second {
+        return "`{node.shown}.{second.name}` is a second link without a count"
+    }
+    var index = 0
+    while index < node.declared_attributes.count {
+        var keeping = node.declared_attributes[index]
+        fallback not is_a_place(keeping.attribute_type) or program.holds_no_count(keeping)
+        index = index + 1
+    }
+    return "`{node.shown}` keeps its `{node.shown}` in no attribute, list or dictionary of its own"
 }
 
 func child_kept_by(parent: String): String {

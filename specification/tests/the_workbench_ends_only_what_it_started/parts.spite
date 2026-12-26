@@ -1,0 +1,94 @@
+var program = Program()
+var environment = Environment()
+var leftovers = Workbench.Leftovers()
+var processes = Workbench.RunningProcesses()
+
+var _most_looks = 60
+var _pause_milliseconds = 500
+var _longest_stay = 120
+var _seconds_as_the_workbench = 4
+
+# ../../../compiler/documentation/workbench.md#nothing-is-left-running
+func start(side: String, folder: String) {
+    var own = program.executable_path()
+    crash own.class == String
+    var starting = Process(own, ["--side={side}", "--folder={folder}"])
+    crash starting.start()
+}
+
+func start_a_helper_and_stop() {
+    leftovers.end_with_this_one()
+    start("helper", environment.folder)
+    leftovers.note_what_was_started()
+    write_down_a_number_that_was_taken_over()
+    var duration = Duration(_seconds_as_the_workbench, 'seconds')
+    program.sleep(duration)
+}
+
+# ../../../compiler/documentation/workbench.md#nothing-is-left-running
+func write_down_a_number_that_was_taken_over() {
+    var stranger = found("stranger")
+    crash stranger
+    var path: Path? = leftovers.notes
+    crash path
+    var notes = File(path)
+    crash notes.append_string("{stranger.identifier}|1\n")
+}
+
+func wait_and_end() {
+    crash leftovers.run()
+}
+
+func stay() {
+    var duration = Duration(_longest_stay, 'seconds')
+    program.sleep(duration)
+}
+
+func found(part: String): Workbench.RunningProcess? {
+    var every = processes.listed()
+    var index = 0
+    while index < every.count {
+        var process = every[index]
+        if is_a(process, part) {
+            return process
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_a(process: Workbench.RunningProcess, part: String): Boolean {
+    var is_the_part = process.command.contains("--side={part}") or process.command.contains("--task={part}")
+    return is_the_part and process.executable.contains("the_workbench_ends_only_what_it_started")
+}
+
+func runs(part: String): Boolean {
+    return found(part).class == Workbench.RunningProcess
+}
+
+func comes_up(part: String): Boolean {
+    return becomes(part, true)
+}
+
+func goes_away(part: String): Boolean {
+    return becomes(part, false)
+}
+
+func becomes(part: String, wanted: Boolean): Boolean {
+    var a_moment = Duration(_pause_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks {
+        if runs(part) == wanted {
+            return true
+        }
+        program.sleep(a_moment)
+        looks = looks + 1
+    }
+    return false
+}
+
+func end(part: String) {
+    var process = found(part)
+    crash process
+    processes.stop(process)
+}

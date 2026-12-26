@@ -1019,8 +1019,11 @@ long chain still reads each left side once, as below. The building itself reads 
   path was narrowed in is compared with the loop's), since an assignment later in the loop would leave the next
   pass unproven. A narrowed local tested again is the presence test its attribute would be
   (`ConditionTests.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
-  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
-  `fallback` is one that asks a compile-time question (a call such as `has_function`, or a `Build` field); a presence
+  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value, and
+  neither is any value of a class `Boolean` converts from (a number, a `String`, a list, a `Buffer`: `Context.can_count_as_false`),
+  in an `if`, a `while`, a `fallback`, a `crash` or one side of `and`, `or` and `not`: knowing its class says that it is there,
+  not that it isn't `0` or empty (mortaro/spite#1500). A folded
+  `fallback` is one that asks a compile-time question (a call such as `has_function`); a presence
   check that folds is judged as a plain value or a proven read instead; any other folded condition that is not a
   bare name is refused too (D1746). The
   class test and the folded `fallback` are refused only outside a generic class and a walk, where they fold per
@@ -1033,6 +1036,11 @@ long chain still reads each left side once, as below. The building itself reads 
   emptiness or zero, not presence, so it stays.
 - **Falls back**: the redundant check is refused; a check the compiler cannot prove redundant (two equal checks
   with a statement between, a condition with a call, a stronger check after a weaker one) stays.
+- **Kept**: a `fallback` or `crash` whose answer read a `Build` setting while it was built (the target system, the kind of
+  build, a setting the program declares), also through `not`, `and`, `or`, a local or a function, stays as written: it holds
+  only in this build, and another build answers it otherwise. The builder counts each setting it folds
+  (`Context.reads_the_build_since`), the same count that keeps an `if` on a setting (mortaro/spite#1496,
+  `conformance/a_check_on_a_build_setting_stays_in_the_file`, `conformance/a_check_on_a_build_setting_stays_in_development`).
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
   (`note_a_proven_check`, `note_a_proven_condition`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`,
   `note_a_repeated_check`, `note_a_proven_divisor`, `note_a_check_that_always_holds`, `note_the_checks`,
@@ -2760,7 +2768,9 @@ every build.
   a function makes `t` and links it this way (`leaf = Leaf(this)`), the made object is the one that points back, so
   `a` keeps its count whatever `f` is: a `f` that cannot be null (`var tree: Tree`) keeps its count too, and the
   cycle is freed by the count that knows it (D2746, #678; before, `a` was picked and the made object, held by
-  nothing else, was freed at once, so `a` read `null`). A
+  nothing else, was freed at once, so `a` read `null`). An attribute that is given an object in the assignment that
+  makes it (`badge = Badge(worn_by)`) holds that object, often as the only one, so it keeps its count wherever it is
+  written that way, also when its own object was made beside it (`var panel = Panel()`, `panel.wear(panel)`). A
   collection `f` holds a `C` when its items are `C`, a union with `C` among its members, or a `type` every member of
   which `C` declares (D2525). An attribute `a: U?` holding a union, or `a: S?` holding a `type`, holds no count when
   every class it may hold links back that way: each class member of the union, or each class of the program that
@@ -3003,7 +3013,8 @@ every build.
 
 ### A held child keeps its parent
 
-- **Status**: built for a parent and a child of two classes.
+- **Status**: built for a parent and a child of two classes; a tree of one class has
+  [its own way](#a-held-node-keeps-the-whole-way-up) (#1459).
 - **Rule**: a back reference `c.a: P?` keeps its `P` while something outside `P` holds `c`, when every hold `P` itself
   can have on a `C` is in a place of `P`: an attribute of class `C`, a library `List<C>` or a library
   `Dictionary<K, C>` with a scalar or `String` key. Nothing else `P` or `C` holds, followed through its attributes,
@@ -3056,6 +3067,77 @@ every build.
   tests/a_child_held_beside_its_parents_list_stays_as_it_was,
   tests/a_walk_over_held_children_finds_the_next_one_nearby, tests/hot_reload_refuses_to_let_a_kept_parent_go,
   tests/links_to_a_parent_are_reported.
+
+### A held node keeps the whole way up
+
+- **Status**: built (#1459, D5295 to D5297).
+- **Rule**: a back reference `n.a: N?` of a class `N` to itself keeps its `N` while something outside the family holds
+  `n`, and with it every node above, when `N` keeps other `N` in an attribute, a library `List<N>` or a library
+  `Dictionary<K, N>` with a scalar or `String` key, and has no second attribute without a count. The members of a
+  family are the nodes found from its root through those places, each naming the node that holds it as its parent.
+- **How**: a program pays nothing while the root is held. When the count of a node reaches zero, `_tree_settle_N` asks
+  before anything of it is freed, its `drop()` included. `_tree_look_N` lists the members with a list of its own, so a
+  deep tree takes no stack, and adds up in each member's back word how many places of the family hold it. Then it goes
+  through them from the last to the first: a node with more counts than that is held from outside. It is marked, which
+  gives its parent one count, so the parent has more than its places as well and is marked in turn: the whole way up is
+  kept, up to the root. With no mark on the root the family is going, which is written into each member, so none of
+  them is looked at a second time while the family is freed.
+- **Letting go**: a marked node carries the bit a suspect carries, so its let-go comes by `_cycle_let_go`. When its
+  count falls to what its places hold, the mark goes, its parent gives the count up, and so on up, in a loop. A root
+  that comes to zero on the way is freed at once. A node taken out of its parent's places that still names it comes to
+  the same point and lets the parent go. Storing another parent takes the mark off.
+- **From one node to its neighbour**: `current = current.next` and `current = current.grow()` let go of one node while its
+  neighbour is held. Before a mark goes, `_tree_nearby_N` looks at the nodes directly below, and does so at each node on
+  the way up, in a list from the place where it found the last one, to both sides. A step down, up or to the side
+  costs a few looks at single nodes. A variable or an attribute that takes another node never needs either look:
+  [the hold is followed](#a-hold-that-moves-is-followed).
+- **Why nothing is left over**: a mark is a count that an object holds, so a ring can run through it: two trees that hold
+  each other's nodes. The count that knows a cycle therefore walks from a marked node to its parent as along any other
+  attribute. A marked node is handed to it only where a ring is possible: where a member holds something outside the
+  family, where somebody else holds one of the lists, and where a neighbour was marked without a full look. `N` holds `N`,
+  so that count is there for it anyway; no class joins it for the link. When that count frees a ring whose nodes are
+  still held from outside through a node without a mark, the node is marked on the way, and the ring stays. Its places
+  are counted there as well (`_tree_places_N`), so the mark goes with the last hold and the tree is freed at once. A node
+  that stands in an attribute, in a class that has a list of nodes too, may stand in both: its mark waits for that count.
+- **Costs**: a node freed by itself is asked for the nodes below it. A family that goes is walked twice before it is
+  freed, once down and once up; no program code runs in between. A back word is written, nothing is allocated per node.
+- **Threads**: the looks, the marks and a link read on a node whose count is zero take the lock of the cycles. A node is
+  only looked into while nobody else can reach it: its count is hidden first, in one step that fails when somebody holds
+  it. A node held elsewhere is marked without looking below it, and handed to the count that knows a cycle.
+- **Reload**: a reload that would stop keeping such a link is refused, as for two classes.
+- **Falls back**: a node that a `drop()` of its family stores away while the family goes keeps what it holds, and its
+  link reads `null`, as does the link of a node of which another class keeps its parent.
+- **Lives in**: `model/parent_pair_study.spite` (`refusal_in_a_tree`), `Layout.kept_trees`, and in
+  `low_intermediary_representation/lowering`: `one_class_families.spite` (the functions `_tree_*`),
+  `nearby_nodes.spite`, `tree_reads.spite` (reads beside threads), `suspect_walks.spite` (the link in the cycle's walk).
+- **Checked by**: tests/a_held_node_keeps_the_whole_way_up, tests/a_leaf_far_below_keeps_its_root,
+  tests/a_held_node_lets_its_tree_go_at_once_after_a_jump, tests/trees_holding_each_others_nodes_are_freed,
+  tests/held_nodes_keep_their_trees_beside_threads,
+  tests/hot_reload_refuses_to_let_a_kept_root_go, tests/links_to_a_parent_are_reported.
+
+### A hold that moves is followed
+
+- **Status**: built (#1459, D5297).
+- **Rule**: where a local or an attribute that holds a node of [a tree of one class](#a-held-node-keeps-the-whole-way-up)
+  takes another node (`held = other`), the marks move from the old way up to the new one, and no node is looked for.
+- **How**: both nodes are known there, and the new one is counted already. `_tree_follow_N(old, new)` runs before the old
+  one is let go, and only does something when the old node is marked and this is its last hold from outside. It marks the
+  new node and every node above it, up to the first one marked already (`_tree_keep_N`). When the old node is on that way,
+  it keeps its mark and nothing more happens. Otherwise the marks go off the old way, up to the first node something else
+  holds, and the old node, now without a mark, is let go like any other.
+- **When the old tree goes**: when nothing would be left on its root (the new node is in another tree, or stands alone),
+  the old way keeps its marks and the ordinary letting go frees the tree.
+- **Threads**: all of it runs in the lock of the cycles. The last hold on a root can still go on another thread meanwhile;
+  the step that takes it to zero sees that and frees the tree.
+- **What it counts**: a node's places are read from the attributes of its parent; a node in none of them is taken to be
+  in one list or dictionary once. Where that may be wrong the node isn't marked, and a mark with a count that was too low
+  is taken off by the count that knows a cycle, which is handed every node marked here.
+- **Costs**: one test of the old node's mark; else the steps between the two nodes in the tree, not its size. A hold that
+  goes back and forth between the ends of one long line walks the line each time.
+- **Falls back**: a hold let go in a step of its own (`held.append(other)`, then `held.remove_at(0)`), and a store into a
+  list or into an attribute of the tree itself, aren't followed: there the look at the neighbours and at the family runs.
+- **Lives in**: `low_intermediary_representation/lowering/followed_holds.spite`, `Counting.follow_the_new_node`.
+- **Checked by**: tests/a_hold_that_moves_keeps_its_tree, tests/holds_that_move_beside_threads_keep_their_trees.
 
 ### Children that never outlive their owner point back without a count
 
@@ -4713,7 +4795,9 @@ everywhere, each for a reason:
 - **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
   lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
   the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
-  attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
+  attribute is a read of that attribute on the receiver. When the pass made the receiver, only the classes the pass
+  itself turns into a shape can stand there, so no other class is studied (`owned/shaped_classes.spite`,
+  mortaro/spite#1314). An own attribute counts too: a pass that may read it before writing it is refused. It is refused when no class fills the shape, a class fills it
   with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
   into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh), and so does turning a number, a
   Boolean or an enum value into one, as a text does with a value that may be null: nothing else holds it. An object the
@@ -4724,7 +4808,24 @@ everywhere, each for a reason:
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
-- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing.
+- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing,
+  tests/bands_hold_beside_another_class_that_fills_their_shape.
+
+### Calls a proof follows only because a class exists
+
+Asked in mortaro/spite#1314. A call by name is followed because the pass makes it. These are followed because some class of the program could stand there:
+
+| Where | What it follows | With one more class in the program |
+|---|---|---|
+| a `notify` of an object the pass made | [nothing](#an-observer-the-pass-made-tells-no-one) | the loop keeps its bands |
+| a call through a shape the pass made | [the classes the pass turns into a shape](#a-shape-is-a-call-to-each-class-that-fills-it) | the loop keeps its bands |
+| a call through a shape the pass was handed | every class that fills the shape | it runs in order if one of them prints or writes what is shared |
+| a call through a shape in what waits for the join | nothing: the loop runs in order, whichever classes there are | nothing changes |
+
+The third is left. Its smallest program is a `Scorer` with `var weighing: Weighing = Halved()`, whose loop appends
+`weighing.weight(number)` to a list of its own, beside a class `Loud` that prints in `weight` and is held as a `Weighing` somewhere
+else. To repair it, a proof has to note which classes each attribute of a shape is given. A loop that writes its items runs
+in order there without `Loud` as well, since the shape could be another pass's item.
 
 ### An observer the pass made tells no one
 
@@ -4995,9 +5096,13 @@ everywhere, each for a reason:
 ### Reading functions share the lock
 
 - **Status**: partly built (D988): only for a counted loop that holds the lock.
+- **Rule**: neither the loop, its condition included, nor anything it calls or makes writes the singleton's state or
+  asks for a lock, a read of a locked attribute from another class included. Taking the lock waits until every reader
+  is gone, so a thread that shares it and asks for it waits for itself.
 - **Falls back**: the lock alone.
-- **Lives in**: `high_intermediary_representation/waits.spite` and `coarse_loops.spite`.
-- **Checked by**: tests/singleton_reads.
+- **Lives in**: `high_intermediary_representation/waits.spite`, `coarse_loops.spite` and `locks_inside_a_share.spite`.
+- **Checked by**: tests/singleton_reads, tests/a_loop_that_shares_a_lock_never_asks_for_it_again,
+  tests/a_loop_whose_condition_fills_a_dictionary_locks_alone, tests/a_loop_that_only_reads_shares_its_lock.
 
 ### A counted loop takes a singleton's lock once
 
@@ -5060,7 +5165,7 @@ everywhere, each for a reason:
 
 ### No attribute is read past the lock
 
-- **Status**: partly built (D1138, D1254).
+- **Status**: built (D1138, D1254).
 - **Rule**: no attribute of a locked singleton is read or written directly from another class, except a lone atomic
   one, without its lock.
 - **How**: the lowering takes the singleton's lock (re-entered by the thread that holds it) around a load of a
@@ -5069,7 +5174,6 @@ everywhere, each for a reason:
   made (outside its constructor and defaults) is read with no lock, since it holds the same value for the rest of
   the program. A counted attribute (an object, a list, a text) read this way is counted before the lock is let go,
   so a write on another thread cannot let it go between the load and the count (D1254).
-- **Missing**: the old compiler's plain attributes under the lock and atomic attributes are not built.
 - **Lives in**: `low_intermediary_representation/lowering/singletons.spite` (`locks_from_outside`), reading
   `waits.spite` (`is_a_locked_class`).
 - **Checked by**: tests/singleton_outside_writes.
@@ -5233,6 +5337,39 @@ everywhere, each for a reason:
   attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
   attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
+
+#### An attribute that is only listed is an error
+
+A walk that shows the names of a class's attributes shows less when one is taken away. So an attribute whose value nothing reads stays in its file
+when something lists it, and is an error that names the function that lists it. The proof mostly asks the built functions
+(`proofs/every_attribute_is_read/listed_reads.spite`), in four forms:
+
+- **A copy made for one attribute** (`show_over_Monster_health`, or a member template's copy) lists that attribute when
+  its body does something: calls, prints, writes something else. A copy whose guard was folded to nothing, one that only
+  writes the walked attribute, and a walk that skips the attribute because its class doesn't fit
+  (`Attribute<Integer>`) list nothing, so that attribute is removed like any other that nothing reads.
+- **A list that exists while the program runs** (`Monster.attributes.keys()`, a filter, a stored list) is a call of the
+  getter `attributes` of a class object. On a class named in the code it lists every attribute of that class,
+  and with a name in `[]` that one only. On a class known only at run time it lists those of every class described.
+- **A count folded while compiling** (`Monster.attributes.count`) leaves no call, so the builder notes the counted
+  attributes and the function that counts them in `Context.counted_attributes`.
+- **A walk in a function nobody calls** isn't built, so it is read from its syntax tree: `Monster.attributes` there, or an
+  object of a known class with `.attributes`, lists every attribute, whatever the walked function leaves out.
+
+A line that only binds a singleton is in no list
+([a walk skips it](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute)).
+
+- **Checked by**: conformance/a_listed_attribute_nobody_reads, conformance/a_listed_attribute_nobody_reads_in_development,
+  conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_lists_its_attributes,
+  conformance/unused_marker, tests/a_listed_attribute_that_is_read_stays.
+
+#### A class made from bytes reads every attribute
+
+The attributes of a class are the format of its bytes. A program that makes a `Message` from a `Buffer` and reads only its name can't
+leave out `score`: without it the bytes no longer fit. So the function the compiler writes to fill an object from bytes (`fill_Message`)
+reads every attribute it fills, in every class it reaches. A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
+
+- **Checked by**: tests/a_class_made_from_bytes_keeps_every_attribute, tests/a_class_made_from_bytes_keeps_every_attribute_in_development.
 
 ### A constructed object must be kept and used
 
