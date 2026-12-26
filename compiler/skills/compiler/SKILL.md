@@ -11,6 +11,9 @@ page adds what only the compiler's source follows. How it works is explained for
 the files and folders of the code, and the test `compiler_pages_are_true` fails when one of them is gone: a file you move or rename
 is changed there too.
 
+Every code block of a page names its language, or GitHub shows it without colours: `gdscript` for Spite (GitHub doesn't know `spite`),
+`bash` for commands, `text` for messages and folder trees, and `output` or `diagnostic` for what a tested example prints.
+
 ## Where a change goes
 
 - **One path.** Anything that is only a shorter way to write something becomes plain Spite when it is desugared, and every
@@ -117,7 +120,7 @@ Most of them had landed long ago, and between them lay forgotten repairs of two 
 - **Ask by content, not by commit.** A landing may give commits new numbers, and then `git branch -d` refuses although
   everything has landed. No line of `git cherry` that begins with `+` means that everything is there:
 
-  ```
+  ```bash
   git fetch origin
   git cherry origin/master the_branch
   git worktree remove path/of/its/worktree

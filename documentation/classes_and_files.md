@@ -301,7 +301,7 @@ There is no `new`. A constructor is for setting up: `fallback` isn't allowed in 
 
 If the constructor always gives an attribute its value, write its type and no default:
 
-```spite
+```gdscript
 var score = 0
 var target: Pet
 

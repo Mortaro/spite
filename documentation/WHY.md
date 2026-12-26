@@ -130,7 +130,7 @@ A `fallback` answers what the answer type builds with no arguments (`0`, `""`, a
 tell a missing answer from a real `0` gets a `T?`, where it answers `null`. A crash carries no
 prose message: it names the file and line, and shows the values there.
 
-```
+```text
 spite: the program stopped at crash_report/crash_report.spite:17 in CrashReport.check, site 8f08ef15 (value=-9, limit=0, scale=2)
 ```
 
@@ -175,7 +175,7 @@ Nobody wrote `filter_alive` or `sum_health`. `List` has templates (`filter_`, `m
 fuses the chain into one loop with no list in between. A hand-written `while` that only does what a template does
 is rewritten to the template, with a line saying so:
 
-```
+```text
 fixed: this 'while' walked every element of 'monsters' only to add up 'health'; wrote 'var total = monsters.sum_health()'
 ```
 
@@ -200,7 +200,7 @@ func check_system(system: Class) {
 `System.nested_classes.each(check_system)`, called once, walks them all. Add a `system/weather.spite` with no `update`
 and the program no longer builds:
 
-```
+```text
 game.spite:10: error: 'crash system.has_function("update")' always halts over Game.System.Weather: its condition is decided while compiling and is false, ... (in Game.check_system)
 ```
 

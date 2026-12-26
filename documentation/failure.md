@@ -818,7 +818,7 @@ A walk that drops what it gets is an error too. Use `speeds.map_described()` and
 
 ### What a crash reports
 
-```
+```text
 spite: the program stopped at crash_report/crash_report.spite:14 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
 spite.fallback	31e75702	crash_report/crash_report.spite:18	CrashReport	announce	returned=nothing	repeated=2
 spite.frame	crash_report/crash_report.spite:14	CrashReport	check
@@ -891,7 +891,7 @@ want to warn someone who changes the code later, write a test or a `crash` that 
 Some failures happen below Spite. A C library reads through a bad pointer, or a function calls itself until there is no more room. The program
 can't go on, but it still tells you:
 
-```
+```text
 spite.fault	stack-overflow	native_fault_stack/native_fault_stack.spite:10	NativeFaultStack	descend	code=0xc00000fd	at=native_fault_stack.exe+0x1029
 spite.function	NativeFaultStack.descend
 spite.caller	NativeFaultStack.descend	repeated=2931

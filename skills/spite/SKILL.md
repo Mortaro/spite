@@ -57,7 +57,7 @@ the command, the time and the memory, then use the slower way only until it is f
 Do not compile the whole program after every change. Start it once, and let every save swap into the running
 program:
 
-```
+```bash
 cd game
 spite
 ```

@@ -129,7 +129,7 @@ class test the value's type answers, and `not`, `and` and `or` over them. The br
 and in a generic class it is not even required to compile for that class: in `Store<String>` the
 `value * 2` below is never built, so it is never refused.
 
-```spite
+```gdscript
 generic $value_type
 
 func doubled(value: $value_type): String {
@@ -153,7 +153,7 @@ for each member it ranges over, and a walk over a function's `arguments` is unro
 known. Nothing of a walk is left at run time: no reflection object is made, no list of classes or values is kept,
 and a walker nobody walks is not compiled.
 
-```spite
+```gdscript
 func Schedule() {
     System.nested_classes.each(add_system)
 }
@@ -177,7 +177,7 @@ the value written for that key. The read keeps its type, a `T?`, so `crash point
 would, and after the `crash` the read is the value itself. A read of a key the literal does not have is known to be
 `null`, so a `crash` on it is a compile error.
 
-```spite
+```gdscript
 func points_for(golds: Integer, silvers: Integer): Integer {
     var points = {"gold": 50, "silver": 20}
     crash points["gold"]
@@ -199,7 +199,7 @@ only the other branch called is not compiled. A Linux program opens the kernel t
 reports, and `DynamicLibrary` then holds no other handle, so none of the loader a shared object needs is in the
 program until a `load_file` names one.
 
-```spite
+```gdscript
 func greet(kind: String) {
     if kind == "plain" {
         console.print("hello")
@@ -271,7 +271,7 @@ nothing the call can run assigns any attribute along the path. The compiler work
 attributes it assigns and the functions it calls, and follows the calls to the end, so the question is answered for
 everything the call can reach.
 
-```spite
+```gdscript
 var readings = List<Integer>()
 var settings = Settings()
 
@@ -315,7 +315,7 @@ that class or reach a `drop()` that does, to a call through a function value, or
 Writing an object into a list's slot compares it with what the slot holds. When it is the same object, nothing is
 counted and nothing is written.
 
-```spite
+```gdscript
 var held = names[at]
 crash held
 names[at] = held
@@ -323,7 +323,7 @@ names[at] = held
 
 ### An item written back to the slot it came from is not written
 
-```spite
+```gdscript
 func step() {
     var index = 0
     while index < particles.count {
@@ -374,7 +374,7 @@ another function keeps). Its class must free quietly: no `drop()` in it or in an
 function hands it the count: an object the caller just made goes in as it is and is not let go after the call, and
 the place that keeps it does not count it again.
 
-```spite
+```gdscript
 var _item_count = 50000
 
 func one_round(round: Integer): Integer {
@@ -416,7 +416,7 @@ program holds: a default whose constructor calls a function on an object it is h
 the list to be an `append` or the matching write-back, and it does not apply to a program that makes work on other
 threads.
 
-```spite
+```gdscript
 singleton
 
 var pages = List<Page>()
@@ -476,7 +476,7 @@ the frame, which has an address no other object has, so the question in a loop m
 An object answered by `return` is made at the return from the registers, so a function that builds its answer through
 a loop of temporary objects makes one object, not one per pass.
 
-```spite
+```gdscript
 func simulate(steps: Integer): Offset {
     var position = Offset(0.0, 0.0, 0.0)
     var velocity = Offset(1.0, 0.5, 0.25)
@@ -508,7 +508,7 @@ never made, when its class frees nothing but its own memory.
 A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only counts and reads by index is
 never made: its items are written into room in the function's frame. No list, no buffer and no count is allocated.
 
-```spite
+```gdscript
 func largest_remainder(round: Integer): Integer {
     var remainders = [round % 10, round % 7, round % 13, round % 3]
     var weights = [4, 3, 2, 1]
@@ -538,7 +538,7 @@ the function that takes the items one by one. A function walks a list when its w
 `items.each(walker)`, with `walker` a function of its own class; the compiler reads that from the function on every
 build. So `shelf.add_all([face])`, with this `add_all`, costs what the call `add(face)` costs:
 
-```spite
+```gdscript
 func add_all(items: List<Face>) {
     items.each(add)
 }
@@ -562,7 +562,7 @@ a back reference, holds only numbers, `Boolean`s, enums or objects it holds insi
 `append` of a freshly made object, `count`, a read for an attribute or a call of the class, or a template over its
 attributes.
 
-```spite
+```gdscript
 func sum_points(): Long {
     var total: Long = 0
     var position = 0
@@ -589,7 +589,7 @@ holder. `Item` grows by the size of an `Owner`, `item.owner` is the address of t
 numbers of the new `Owner` into the room. An `Owner` made only to be handed to `Item` is then made in registers, so
 making an item is one allocation instead of two.
 
-```spite
+```gdscript
 var price = 0
 var owner = Owner(0)
 
@@ -632,7 +632,7 @@ attributes; the compiler lays out each object with what the program uses.
   class of the union holds that member with the same type, it sits at the same offset in every one of them, so the
   read is one load with no test of the object's class.
 
-```spite
+```gdscript
 union Combatant {
     Player
     Monster
@@ -799,7 +799,7 @@ So a program that asks for `Class.instances` stays a few megabytes, and a class 
 A constructor that assigns an attribute before anything can read it makes its objects with a copy of the class's
 defaults that leaves that attribute out, so the default is never made.
 
-```spite
+```gdscript
 var values = List<Integer>()
 var label = "none"
 
@@ -826,7 +826,7 @@ reaches, output, a foreign call, a wait or a singleton called. What you can obse
 
 ### A default replaced right after its making is never made
 
-```spite
+```gdscript
 func built(): Panel {
     var panel = Panel()
     panel.title = "outer"
@@ -856,7 +856,7 @@ class that declares its own `deep_copy()` is copied through it, once per object.
 
 ### A list of lists cleared and filled with new lists keeps their room
 
-```spite
+```gdscript
 func group() {
     buckets.clear()
     var made = 0
@@ -1029,7 +1029,7 @@ once if they do not fit (at least doubled, so a loop of appends copies each byte
 something else holds the text too, it is copied first and the name is given the copy, so what the other holder sees
 never changes.
 
-```spite
+```gdscript
 func words(count: Integer): String {
     var text = ""
     var index = 0
@@ -1082,7 +1082,7 @@ only ever hold literals, the comparison is one compare of two addresses instead 
 a text through names, parameters every caller hands such a text, answers, attributes, the items of a list and the
 values of a dictionary, so a site recorded in a list and compared with the next one is written plainly:
 
-```spite
+```gdscript
 var seen = List<String>()
 
 func noted(site: String): Boolean {
@@ -1169,7 +1169,7 @@ one machine instruction. The proof is a range for each operand
 - a total assigned once in a loop (`total = total + term`) holds at most as many terms as the loop has passes. So a
   `Long` total of `Integer` terms over a list's items keeps no check.
 
-```spite
+```gdscript
 func total(values: List<Integer>): Long {
     var sum: Long = 0
     var index = 0
@@ -1194,7 +1194,7 @@ remainder by a positive constant `k` from `-(k - 1)` to `k - 1`, a mask with a c
 sum, difference or product of bounded operands. Arithmetic a function receives from an inlined callee is checked
 again in the caller, and this removes the check there when the bounds fit.
 
-```spite
+```gdscript
 func score(value: Integer): Integer {
     return value * 2 + bonus
 }
@@ -1209,7 +1209,7 @@ other such operations, is worked out while compiling and written as its answer. 
 keeps the operation, which halts as it would have. After inlining, the same holds for every operation left with
 constant operands, and a branch on a constant becomes a jump.
 
-```spite
+```gdscript
 func area(): Integer {
     var width = 12
     var height = width * 3
@@ -1242,7 +1242,7 @@ in between, and the index is never negative, the test is always true and is left
 item. The same holds after an unsigned test that already passed, so `crash values[pick]` then `values[pick]` tests the
 index once.
 
-```spite
+```gdscript
 func add_up_doubled(values: List<Float>): Float {
     var total = 0.0
     var index = 0
@@ -1259,7 +1259,7 @@ cannot prove is still tested and still halts with the same report.
 
 One check before the loop proves the records of a buffer as well. Each pass of this loop only loads and adds:
 
-```spite
+```gdscript
 func total_of(bytes: Buffer, count: Integer): Long {
     crash count * 16 <= bytes.filled_bytes
     var total: Long = 0
@@ -1275,7 +1275,7 @@ func total_of(bytes: Buffer, count: Integer): Long {
 Writing the bytes of a `Buffer` works the same way. Writing a byte changes no attribute, so the size and the place of
 the bytes are read once before the loop, and each pass only writes:
 
-```spite
+```gdscript
 func clear(pixels: Buffer) {
     var index = 0
     while index < pixels.filled_bytes {
@@ -1292,7 +1292,7 @@ A loop that shrinks the buffer while it writes is still tested on every pass.
 A loop that adds to a list or a `Buffer` on every pass says before it starts how much it will add. The room for all of
 it is set aside once, so nothing is copied on the way and no room is left over:
 
-```spite
+```gdscript
 func squares(count: Integer): List<Integer> {
     var made = List<Integer>()
     var index = 0
@@ -1317,7 +1317,7 @@ faster than 64, whether it is checked or not. A divisor the range cannot prove i
 same report. A divisor tested `!= 0` (`crash parts != 0`, or an `if parts == 0 { return }` before it) is proven too: a
 range cannot leave out a middle value, so the fact is kept beside the range until the divisor is assigned.
 
-```spite
+```gdscript
 func shares(amounts: List<Integer>, parts: Integer): Long {
     crash parts > 0
     var total: Long = 0
@@ -1338,7 +1338,7 @@ of two it is a shift or a mask (with the rounding toward zero that `/` has); by 
 multiplication by a number worked out while compiling, a shift and a correction, exact for every value. A
 multiplication by a power of two that is not checked is a shift.
 
-```spite
+```gdscript
 func sum_of_remainders(): Long {
     var total: Long = 0
     var index: Long = 0
@@ -1358,7 +1358,7 @@ A division followed at once by the remainder of the same two numbers (or the rev
 constant, is one division: the processor answers both together. A checked divisor is tested once, and the one that
 stops names the one written first, which is the one that would have stopped first.
 
-```spite
+```gdscript
 func digits(value: Integer, base: Integer): Integer {
     crash base > 1
     var rest = value
@@ -1403,7 +1403,7 @@ answers (a `Matrix4` product, a transformed `Vector3`) is
 [kept in registers](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) instead of on the heap.
 A singleton's function, whose body claims and lets go of the singleton's lock, is copied with that lock.
 
-```spite
+```gdscript
 func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
     var total = 0.0
     var step = 0
@@ -1430,7 +1430,7 @@ A number narrowed into a `T?` is `null` when it does not fit, so code checks the
 `fallback` or `if`. Where the ranges show the value always fits, and every `var` and assignment of that local in its
 function is such a narrowing, the check, its report and its cold path are left out of the executable:
 
-```spite
+```gdscript
 var masked = value.bits_and(15)
 var maybe: Tiny? = masked
 crash maybe.class == Tiny
@@ -1461,7 +1461,7 @@ class) is decided while compiling and the other sides are gone before objects ar
 is compiled for the classes it is given, and a number, `Boolean` or enum value is never boxed except where it
 travels as a shape.
 
-```spite
+```gdscript
 func measure_all(steps: Integer): Double {
     var total: Double = 0.0
     var crate = Crate(1.0, 2.0, 3.0)
@@ -1496,7 +1496,7 @@ place that reads the closure only for the object its function is bound to is han
 closure is never made: `(0..count - 1).each(visit)` and `items.map(shown)` allocate no more than the loop they
 replace.
 
-```spite
+```gdscript
 var _rounds = 200
 
 func turn_all(points: List<Point>) {
@@ -1517,7 +1517,7 @@ those objects in that order; a loop over that list that calls a function through
 written as one direct call per item, with no test of its class. This is how a stage runs its passes: its setup
 registers them, and its `run` calls them.
 
-```spite
+```gdscript
 type Step {
     applied: Function<Integer, Integer>
 }
@@ -1564,7 +1564,7 @@ owner in the loop, with no list of owners made. The compiler reads what a templa
 template of your own on `List` joins a chain too when it is one loop over every item that asks nothing else of the
 list.
 
-```spite
+```gdscript
 var total = lamps.filter_is_lit().sum_brightness()
 ```
 
@@ -1581,7 +1581,7 @@ hold at most 1024 instructions. Each copy then knows the counter's value, so the
 over a list of three known items becomes three straight pieces of code, each with its item known. A loop that ends
 early on a value only the run knows is still unrolled, each copy keeping that test.
 
-```spite
+```gdscript
 func match_into(entity: Integer, found: List<Integer>): Boolean {
     var index = 0
     var all = true
@@ -1614,7 +1614,7 @@ attribute is loaded once before, each read is the register, and it is stored onc
 never share memory, so a store to one cannot change what a read of another reads. In a program with threads this
 applies to the attributes of a singleton that takes its lock and to classes no other thread touches.
 
-```spite
+```gdscript
 func advance() {
     var step = 0
     while step < 1000 {
@@ -1640,7 +1640,7 @@ attribute), runs most of its passes in the processor's vector registers: eight 3
 per instruction. A vector loop is put in front of the loop, and the loop itself is left to run whatever passes
 remain.
 
-```spite
+```gdscript
 func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     var index = 0
     while index < from.count {
@@ -1674,7 +1674,7 @@ read from a file) keeps the loop's order, so the answer is always the same to th
 Outside such a loop, two `Float` attributes that lie side by side in an object and get the same calculation share their
 instructions:
 
-```spite
+```gdscript
 func move(speed: Spot, time: Float) {
     across = across + speed.across * time
     along = along + speed.along * time
@@ -1693,7 +1693,7 @@ An `if` with no `else` whose body only adds to a running number, or sets a varia
 jump: the test becomes a mask and the amount is cut by the mask, and a value picked is one conditional move. A test the
 processor cannot guess (`if point.down >= round` over points in no order) then costs nothing when it is wrong.
 
-```spite
+```gdscript
 var biggest = 0
 var index = 0
 while index < 4 {
@@ -1718,7 +1718,7 @@ number attributes of the element, its locals and literals, and calls only functi
 numbers. There is no parallel form to write: the program writes `each_advance()`, and when the compiler cannot prove
 the pass, the loop is the loop as written.
 
-```spite
+```gdscript
 var angle = 0.0
 var turns = 0
 var speed: Float
@@ -1771,7 +1771,7 @@ one reported may be another than the first in the list's order. Not in an inspec
 
 ### A loop over a list's positions runs in bands
 
-```spite
+```gdscript
 func reshape(shapes: List<Shape>) {
     var index = 0
     while index < shapes.count {
@@ -1846,7 +1846,7 @@ What you can observe: the time and the same output.
 
 ### A call that only changes a singleton waits for the join
 
-```spite
+```gdscript
 func settle() {
     var corner = corners.first
     fallback corner
@@ -1878,7 +1878,7 @@ positions before it, as a banded crash may already be a later position's.
 
 ### A pass may ask a singleton that remembers answers, and read files
 
-```spite
+```gdscript
 singleton
 
 var known = Dictionary<String, Integer>()
@@ -1916,7 +1916,7 @@ What you can observe: the time and the same output. Not in `--hot-reload`, `--re
 
 ### A pass may append to a list its function made
 
-```spite
+```gdscript
 func gather(items: List<Item>) {
     var texts = List<String>()
     var index = 0
@@ -1946,7 +1946,7 @@ What you can observe: the time and the same output. Not in `--hot-reload`, `--re
 
 ### A loop in a locked singleton runs in bands under its lock
 
-```spite
+```gdscript
 singleton
 
 var names = List<String>()
@@ -1986,7 +1986,7 @@ holds``.
 
 ### Calls in a row that only compute a number run at once
 
-```spite
+```gdscript
 var left = mixer.blend(3)
 var right = mixer.blend(5)
 console.print(left, right)
@@ -2035,7 +2035,7 @@ decimal comparison read only by the branch after it is the branch, with a NaN co
 Turning a whole number into a decimal clears the destination first, so a loop that turns its counter into decimals
 several times does not run its conversions one after another.
 
-```spite
+```gdscript
 func scaled_sum(values: List<Float>, shift: Float): Float {
     var total = 0.0
     var index = 0
@@ -2085,7 +2085,7 @@ any graph of objects the call made) becomes the instructions that allocate it an
 gets exactly the object the call would have made, without running the call. A maths function on known operands is
 answered the same way.
 
-```spite
+```gdscript
 func label(count: Integer): String {
     var plural = "cactus".plural
     return "{count} {plural}"
@@ -2116,7 +2116,7 @@ the contents of every object it made or that a folded call made. Where two paths
 So a list filled before a loop is still known inside it as long as nothing in the loop can write it, a read from a
 known object is the number it holds, a test on known values is a jump, and a call on known values is run as above.
 
-```spite
+```gdscript
 var steps = List<Step>()
 
 func Checkout() {
@@ -2169,7 +2169,7 @@ A singleton class of the program with no attributes, no `drop()`, no back refere
 that take nothing and do nothing is one object written into the executable's data. A read of it is the address of
 that object: no slot to load, no test that it is made, no allocation and nothing let go at exit.
 
-```spite
+```gdscript
 singleton
 
 func doubled(value: Integer): Integer {
@@ -2203,7 +2203,7 @@ compiler runs at once shares no singleton one of them writes, so it never needs 
 What you can observe: only the time. A reader sees a value from before or after a call, never one half-way through it,
 and every update counts.
 
-```spite
+```gdscript
 var counter = HitCounter()
 var settings = Settings()
 
@@ -2230,7 +2230,7 @@ local `var`s, `if`s, plain `crash`es and arithmetic. Each call inside goes to th
 the lock, which is small enough to be inlined. It cannot hang: the loop ends on its own, it takes no other lock while
 it holds this one, and it holds it across no wait.
 
-```spite
+```gdscript
 var tally = Tally()
 var rounds = 0
 

@@ -106,7 +106,7 @@ func PkgCheck() {
 Every test runs in a process of its own. No test sees what another one did, not even in a singleton, and the others go on when one fails. What a test prints is
 shown under its line. When you expect two pieces where there are three:
 
-```
+```text
 pass TestPackage.Checks.TextTests.test_trim_removes_the_spaces_around_text
 fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
     spite: the program stopped at test_package/checks/text_tests.spite:8 in TestPackage.Checks.TextTests.test_split_keeps_empty_pieces, site 4205b4ca (pieces.count=3)
