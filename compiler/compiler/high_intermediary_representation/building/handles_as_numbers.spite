@@ -71,13 +71,16 @@ func read_a_statement(statement: Compiler.Statement) {
     inside.each(read_what_is_handed)
     var here = context.current_function.key
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        learn("{here}|{statement.name}", carried_by(statement.value))
+        var carried = carried_by(statement.value)
+        learn("{here}|{statement.name}", carried)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Assign {
-        learn("{here}|{statement.name}", carried_by(statement.value))
+        var carried = carried_by(statement.value)
+        learn("{here}|{statement.name}", carried)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Return {
-        keep("{here}|", "the answer of '{context.current_function.name}'", carried_by(statement.value))
+        var answered = carried_by(statement.value)
+        keep("{here}|", "the answer of '{context.current_function.name}'", answered)
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback not context.undo_classes.contains(statement.attribute.owner)
@@ -99,7 +102,8 @@ func hand_to(called: Model.FunctionModel, arguments: List<Compiler.Value>) {
     var index = 0
     while index < arguments.count and index < called.parameters.count {
         var name = called.parameters[index].name
-        keep("{called.key}|{name}", "'{name}' of '{called.name}'", carried_by(arguments[index]))
+        var handed = carried_by(arguments[index])
+        keep("{called.key}|{name}", "'{name}' of '{called.name}'", handed)
         index = index + 1
     }
 }
@@ -107,11 +111,10 @@ func hand_to(called: Model.FunctionModel, arguments: List<Compiler.Value>) {
 # ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
 func is_a_cast_of_a_handle(value: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback value.arguments.count == 1
-    var declared = value.function.declared
-    fallback declared
+    fallback value.function.declared
     var given = value.arguments[0]
     fallback given
-    return declared.is_a_conversion and value.value_type.kind == 'scalar' and carried_by(given) == 'handle'
+    return value.function.declared.is_a_conversion and value.value_type.kind == 'scalar' and carried_by(given) == 'handle'
 }
 
 func carried_by(value: Compiler.Value?): Carried {
