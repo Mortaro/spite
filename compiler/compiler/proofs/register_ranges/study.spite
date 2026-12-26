@@ -23,6 +23,8 @@ var pending_deltas = List<Long>()
 var current_block = 0
 var reading_at = 0
 var learned = false
+var waiting: WaitingPlaces? = null
+var readers = Readers(0)
 var computed_low: Long = 0
 var computed_high: Long = 0
 var largest_bound: Long = 4611686018427387904
@@ -32,6 +34,8 @@ var float_bits: Long = 4294967295
 var upper_bound = 0
 var lower_bound = 1
 var unsigned_upper_bound = 2
+
+var _rounds_over_everything = 4
 
 func Study(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
@@ -60,16 +64,94 @@ func ranges_proven(): LowIntermediaryRepresentation.RegisterRanges? {
         record_the_facts_of(block_index)
         block_index = block_index + 1
     }
+    var areas = Areas(function, ranges, definitions, defined_in, defined_at)
+    areas.settle_the_cells(flow)
     return ranges
 }
 
 # ../../../documentation/proofs.md#every-loop-in-a-proof-settles-with-no-round-limit
 func learn_in_rounds() {
+    var round = 0
     learned = true
-    while learned {
+    while learned and round < _rounds_over_everything {
         learned = false
         learn_the_single_definitions()
         learn_the_shared_definitions()
+        round = round + 1
+    }
+    if learned {
+        learn_where_something_was_learned()
+    }
+}
+
+# ../../../documentation/proofs.md#a-round-looks-only-where-something-was-learned
+func learn_where_something_was_learned() {
+    find_the_readers()
+    var places = WaitingPlaces(site_registers.count + register_total)
+    waiting = places
+    while not places.is_empty {
+        var place = places.take()
+        learn_at(place)
+    }
+    waiting = null
+}
+
+func learn_at(place: Integer) {
+    if place < site_registers.count {
+        learn_a_single(place)
+        return
+    }
+    learn_if_shared(place - site_registers.count)
+}
+
+func find_the_readers() {
+    fallback readers.firsts.is_empty
+    readers = Readers(register_total)
+    var index = 0
+    while index < site_registers.count {
+        note_what_a_site_reads(index)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-round-looks-only-where-something-was-learned
+func note_what_a_site_reads(index: Integer) {
+    var register = site_registers[index]
+    var block_index = site_blocks[index]
+    var at = site_indexes[index]
+    crash register.class == Integer
+    crash block_index.class == Integer
+    crash at.class == Integer
+    var place = index
+    if definitions[register] != 1 {
+        place = site_registers.count + register
+    }
+    var block = function.blocks[block_index]
+    crash block
+    var instruction = block.instructions[at]
+    crash instruction
+    operands.read(instruction)
+    var used = 0
+    while used < operands.uses.count {
+        note_a_read(block_index, operands.uses[used], place)
+        used = used + 1
+    }
+}
+
+func note_a_read(block_index: Integer, register: Integer, place: Integer) {
+    readers.add(register, place)
+    var first = first_pending[block_index]
+    var count = pending_counts[block_index]
+    crash first.class == Integer
+    crash count.class == Integer
+    var index = first
+    while index < first + count {
+        if pending_registers[index] == register {
+            var other = pending_others[index]
+            crash other.class == Integer
+            readers.add(other, place)
+        }
+        index = index + 1
     }
 }
 
@@ -507,6 +589,10 @@ func bound_of(index: Integer, is_low: Boolean): Long {
     crash delta.class == Long
     var smallest = ranges.low_of(-1)
     var largest = ranges.high_of(-1)
+    var floor = ranges.low_of(other)
+    if kind == lower_bound and is_low and floor >= 0 - largest_bound {
+        return floor + delta
+    }
     if not ranges.is_known(other) {
         if is_low {
             return smallest
@@ -527,9 +613,6 @@ func bound_of(index: Integer, is_low: Boolean): Long {
     }
     if kind == upper_bound and not is_low {
         return other_high + delta
-    }
-    if kind == lower_bound and is_low {
-        return other_low + delta
     }
     if is_low {
         return smallest
@@ -575,30 +658,36 @@ func range_at(block_index: Integer, register: Integer): Boolean {
 func learn_the_single_definitions() {
     var index = 0
     while index < site_registers.count {
-        var register = site_registers[index]
-        if is_learnable(register) and definitions[register] == 1 {
-            var block_index = site_blocks[index]
-            var at = site_indexes[index]
-            crash block_index.class == Integer
-            crash at.class == Integer
-            if site_range(block_index, at) {
-                learn(register, computed_low, computed_high)
-            }
-        }
+        learn_a_single(index)
         index = index + 1
     }
+}
+
+func learn_a_single(index: Integer) {
+    var register = site_registers[index]
+    crash register.class == Integer
+    fallback is_learnable(register) and definitions[register] == 1
+    var block_index = site_blocks[index]
+    var at = site_indexes[index]
+    crash block_index.class == Integer
+    crash at.class == Integer
+    fallback site_range(block_index, at)
+    learn(register, computed_low, computed_high)
 }
 
 func learn_the_shared_definitions() {
     var register = function.parameter_count
     while register < register_total {
-        var count = definitions[register]
-        crash count.class == Integer
-        if count > 1 and is_learnable(register) {
-            learn_a_shared(register)
-        }
+        learn_if_shared(register)
         register = register + 1
     }
+}
+
+func learn_if_shared(register: Integer) {
+    var count = definitions[register]
+    crash count.class == Integer
+    fallback count > 1 and is_learnable(register)
+    learn_a_shared(register)
 }
 
 # ../../../documentation/proofs.md#the-range-of-a-register
@@ -631,6 +720,8 @@ func learn(register: Integer, low: Long, high: Long) {
     fallback low >= 0 - largest_bound and high <= largest_bound and low <= high
     ranges.learn(register, low, high)
     learned = true
+    fallback waiting
+    readers.wake(register, waiting)
 }
 
 func site_range(block_index: Integer, at: Integer): Boolean {

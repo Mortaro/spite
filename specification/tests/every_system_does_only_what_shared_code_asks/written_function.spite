@@ -1,0 +1,56 @@
+var has_a_body = false
+var lines = List<String>()
+var name: String
+var signature: String
+var place: String
+
+func WrittenFunction(starting_name: String, starting_signature: String, starting_place: String) {
+    name = starting_name
+    signature = starting_signature
+    place = starting_place
+}
+
+func get_is_private(): Boolean {
+    return name.starts_with("_")
+}
+
+func get_asked_name(): String {
+    if name.starts_with("get_") or name.starts_with("set_") {
+        return name.replace("get_", "").replace("set_", "")
+    }
+    return name
+}
+
+# ../../../compiler/documentation/systems.md
+func get_with_plain_names(): String {
+    return signature.replace("(_", "(").replace(", _", ", ")
+}
+
+func get_as_listed(): String {
+    var parts = signature.split("): ")
+    var asked = "{parts[0]}"
+    var listed = List<String>()
+    var pieces = asked.split(": ")
+    var index = 0
+    while index < pieces.count {
+        var kept = _after_the_type("{pieces[index]}", index)
+        listed.append(kept)
+        index = index + 1
+    }
+    var joined = listed.join("")
+    if joined.ends_with(")") {
+        return joined
+    }
+    return "{joined})"
+}
+
+func _after_the_type(piece: String, index: Integer): String {
+    if index == 0 {
+        return piece
+    }
+    var comma = piece.last_index_of(", ")
+    fallback comma.class == Integer
+    var rest = piece.slice(comma, piece.length)
+    crash rest.class == String
+    return rest
+}

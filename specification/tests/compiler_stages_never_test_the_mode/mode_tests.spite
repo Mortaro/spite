@@ -1,0 +1,160 @@
+var _places_of_the_plan = ["build_plan/", "command_line/", "validators/command_line/", "compiler.spite"]
+var _names = [
+    "Inspection"
+    "inspection"
+    "translates_alone"
+    "hot_reload"
+    "repl"
+    "repl_port"
+    "development"
+    "swaps"
+    "is_inspected"
+    "is_interactive"
+    "by_shape_only"
+    "has_a_console"
+    "has_a_session"
+    "serves_a_port"
+    "starts_a_development_program"
+    "reads_every_file"
+    "pings_on_reload"
+    "prompt"
+    "prompt_runs_the_console"
+    "prompt_sleeps"
+    "prompt_flag_label"
+    "reload_start"
+    "reload_check_point"
+    "rescue_line_label"
+    "rescue_swap_label"
+    "walks_the_blocks"
+    "reload_host"
+    "has_a_reload_host"
+    "reload_running"
+    "compile_server"
+    "counts_memory"
+    "counts_the_memory"
+    "debug_memory"
+    "trace_fallbacks"
+    "keeps_a_read_only_section"
+    "keeps_a_read_only_segment"
+    "keeps_each_value_in_its_slot"
+    "splits_values"
+]
+var _names_in_one_file = {
+    "small_blocks.spite": "walks"
+    "build_setting_reads.spite": "is_live"
+    "crashes.spite": "asked"
+    "fixes.spite": "reloads"
+    "outputs.spite": "reloads"
+    "builder.spite": "reloads"
+    "unread_attributes.spite": "interactive"
+    "crash_rescues.spite": "rescues"
+    "emitter.spite": "rescues"
+    "unreached_holders.spite": "hot"
+}
+var _starts_of_a_test = ["if", "fallback", "while", "return"]
+var _joining_words = ["and", "or", "not"]
+var _plain_defaults = ["true", "false", "0", "-1", "\"\"", "null"]
+var _signs = ".,:;()[]\{\}<>=!?+-*/%&|^~@#$'\"\\"
+var _found = List<String>()
+
+# ../../../compiler/documentation/settings_and_plan.md#no-stage-tests-the-mode
+func found_in(root: String): List<String> {
+    var path: Path? = root
+    crash path
+    var top = Directory(path)
+    _read_a_folder(top, "")
+    return _found
+}
+
+# ../../../compiler/documentation/settings_and_plan.md#no-stage-tests-the-mode
+func tests_one(line: String, names: List<String>): Boolean {
+    fallback not line.trimmed.starts_with("#") and not _only_declares(line)
+    var code = _without_prose(line)
+    var words = _words_of(code)
+    fallback words.any(names.contains)
+    var is_a_test = not words.is_empty and _starts_of_a_test.contains(words[0])
+    is_a_test = is_a_test or code.trimmed.starts_with("} else if ")
+    return is_a_test or words.any(_joining_words.contains) or code.contains("==") or code.contains("!=")
+}
+
+func _read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: _read_a_subfolder(entry, relative)
+            File: _read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func _read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    var path = "{relative}{name}/"
+    fallback not _places_of_the_plan.contains(path)
+    _read_a_folder(folder, path)
+}
+
+func _read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    var path = "{relative}{name}"
+    fallback name.ends_with(".spite") and not _places_of_the_plan.contains(path)
+    var names = _names.copy()
+    var name_here = _names_in_one_file[name]
+    if name_here.class == String {
+        names.append(name_here)
+    }
+    var text = file.read_as_string()
+    crash text.class == String
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if names.any(line.contains) and tests_one(line, names) {
+            _found.append("{path}: {line.trimmed}")
+        }
+        index = index + 1
+    }
+}
+
+func _only_declares(line: String): Boolean {
+    if line.starts_with("func ") {
+        return true
+    }
+    fallback line.starts_with("var ")
+    var parts = line.split(" = ")
+    fallback parts.count == 2
+    var value = parts[1].trimmed
+    return _plain_defaults.contains(value)
+}
+
+func _without_prose(line: String): String {
+    var plain = line.replace("\\\\", "").replace("\\\"", "")
+    var parts = plain.split("\"")
+    var index = 1
+    while index < parts.count {
+        if parts[index].contains(" ") {
+            parts[index] = ""
+        }
+        index = index + 2
+    }
+    return parts.join("\"")
+}
+
+func _words_of(code: String): List<String> {
+    var spaced = code
+    var index = 0
+    while index < _signs.length {
+        var sign: String? = _signs.slice(index, index + 1)
+        crash sign.class == String
+        spaced = spaced.replace(sign, " ")
+        index = index + 1
+    }
+    var words = spaced.split(" ")
+    words.remove_where_is_empty()
+    return words
+}

@@ -32,11 +32,15 @@ func reason_for(
     block: HighIntermediaryRepresentation.Statements.Block,
     first: Integer,
     last: Integer,
+    moves_the_first: Boolean,
 ): String {
     var key = high.function.key
     var moved = Accesses(program)
     moved.function_key = key
-    var index = first + 1
+    var index = first
+    if not moves_the_first {
+        index = first + 1
+    }
     while index <= last {
         var statement = block.statements[index]
         crash statement
@@ -45,8 +49,10 @@ func reason_for(
     }
     var waiting_statement = block.statements[first]
     crash waiting_statement
-    var waiting = work.own_values_of(waiting_statement, key)
-    moved.join_names(waiting.writes, moved.writes)
+    if not moves_the_first {
+        var waiting = work.own_values_of(waiting_statement, key)
+        moved.join_names(waiting.writes, moved.writes)
+    }
     var kept = work.kept_of(moved, key, false)
     fallback writes_something(kept)
     var routes = Routes(program, reach, order, work, steps, high)

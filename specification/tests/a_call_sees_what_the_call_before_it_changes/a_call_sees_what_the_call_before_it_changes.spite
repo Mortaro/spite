@@ -1,0 +1,77 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+
+var five = Writer(5)
+var three = Writer(3)
+var first_reader = Reader()
+var second_reader = Reader()
+var third_reader = Reader()
+var letter = Letter()
+var own_letter = Letter()
+var shared_letter = Letter()
+var counted_letter = Letter()
+var writing_desk = Desk(shared_letter)
+var reading_desk = Desk(shared_letter)
+var writers = List<Writer>()
+var frames = 0
+
+var _frames_to_run = 200
+
+func ACallSeesWhatTheCallBeforeItChanges() {
+    writers.append(five)
+    writers.append(three)
+    while frames < _frames_to_run {
+        frames = frames + 1
+        if frames == 1 {
+            var handed = Letter()
+            five.write(handed)
+            first_reader.read(handed)
+        }
+        if frames == 1 {
+            five.write(letter)
+            second_reader.hand_on(letter)
+        }
+        if frames == 1 {
+            writing_desk.write()
+        }
+        if frames == 1 {
+            reading_desk.read()
+        }
+        if frames == 1 {
+            write_it()
+            read_it()
+        }
+        if frames == 1 {
+            write_with_all()
+        }
+        rest()
+    }
+    console.print("handed:", first_reader.seen)
+    console.print("handed on:", second_reader.seen)
+    console.print("held by both, in another block:", reading_desk.seen)
+    console.print("through functions:", third_reader.seen)
+    console.print("one after another:", counted_letter.words)
+}
+
+func write_it() {
+    five.write(own_letter)
+}
+
+func read_it() {
+    third_reader.read(own_letter)
+}
+
+func write_with_all() {
+    var index = 0
+    while index < writers.count {
+        writers[index].rewrite(counted_letter)
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

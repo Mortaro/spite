@@ -70,6 +70,9 @@ page, with everything they have, are in [the library's page](../standard_library
 A file that doesn't open is not an error yet. Decide with `fallback opened` or `crash opened`. If you call into it anyway, the program stops and names the
 function and the file. So does a call of a function that the library doesn't have.
 
+A name without a folder is looked for beside the program first, so a library that you bring needs no path. On Windows the system's own libraries, such as `user32.dll` and
+`bcrypt.dll`, are always taken from the system's folder, so that a file somebody left beside your program can't take their place.
+
 The library is closed when the object goes. Each function is looked up once, at its first call.
 
 ### What a library exports

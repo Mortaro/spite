@@ -178,8 +178,7 @@ func Compiler() {
         var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
         kept_build.run_if_kept()
     }
-    var asked = command_line.build_constants()
-    var starting = BuildPlan(asked)
+    var starting = BuildPlan()
     starting.ask_for_the_checks()
     if is_the_first {
         var handed = CommandLine.CompileServer.Launch(command_line)
@@ -243,7 +242,6 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     progress.showing.reached("reading the program")
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
-    gathering.map = map
     var constants = command_line.build_constants()
     var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
     var symbols = symbol_stage.run()
@@ -253,7 +251,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
-        constants,
+        command_line.build_values,
         command_line.written_flags,
         command_line.bare_flags,
     )

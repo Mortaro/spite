@@ -42,7 +42,7 @@ func after_an_item_is_written(list: Integer, element: Model.Type, value: Integer
 
 func holds_a_place(attribute: Model.AttributeModel): Boolean {
     fallback state.layout.kept_owners.contains(attribute.owner)
-    fallback state.lowering_name != "_attribute_defaults" and not state.lowering_name.ends_with("$defaults")
+    fallback not state.lowers_the_defaults
     var index = 0
     while index < state.layout.kept_children.count {
         var child = state.layout.kept_children[index]
@@ -115,7 +115,8 @@ func holds_of(object: Integer, held: Model.Type, count: Integer): Integer {
 
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func unless_it_is_looked_at(object: Integer, is_freed: Integer): Integer {
-    if not state.program.uses_threads or state.layout.kept_children.is_empty {
+    var keeps_none = state.layout.kept_children.is_empty and state.layout.kept_trees.is_empty
+    if not state.program.uses_threads or keeps_none {
         return is_freed
     }
     var lowering = FunctionLowering(state)

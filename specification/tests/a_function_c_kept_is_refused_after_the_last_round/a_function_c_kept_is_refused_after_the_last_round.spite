@@ -1,0 +1,42 @@
+var console = Console()
+
+var plain = DynamicLibrary()
+
+# ../../../standard_library/documentation/foreign_libraries.md
+func AFunctionCKeptIsRefusedAfterTheLastRound() {
+    var plain_opened = plain.load_file("tests/a_function_c_kept_is_refused_after_the_last_round/fixture.dll")
+    crash plain_opened
+    plain.declarations["keep_click"] = DynamicLibrary.FunctionDeclaration(
+        "keep_click",
+        [DynamicLibrary.Argument("clicking", Function<Integer, Nothing>)],
+        Nothing,
+    )
+    plain.declarations["click"] = DynamicLibrary.FunctionDeclaration(
+        "click",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    var round = 1
+    while round < 4 {
+        keep(clicked)
+        console.print("round {round} has returned")
+        round = round + 1
+    }
+    click(2)
+}
+
+func keep(clicking: Function<Integer, Nothing>) {
+    var keeping = DynamicLibrary.Call(plain.declarations["keep_click"])
+    keeping.arguments["clicking"] = clicking
+    keeping.call()
+}
+
+func clicked(count: Integer) {
+    console.print("clicked", count)
+}
+
+func click(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["click"])
+    call.arguments["count"] = count
+    call.call()
+}

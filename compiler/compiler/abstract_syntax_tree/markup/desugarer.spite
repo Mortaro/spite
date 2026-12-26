@@ -643,13 +643,17 @@ func fresh_name(base: String, line: Integer): String {
 }
 
 # ../../../../documentation/markup.md#a-reload-runs-the-pieces-again
-func tag_name(base: String, line: Integer): String {
+func tag_name(base: String, element: AbstractSyntaxTree.Shapes.Markup.Element): String {
     if not live_settings.names_tags_by_place {
-        return fresh_name(base, line)
+        return fresh_name(base, element.line)
     }
     var parent = ""
     if tag_paths.last.class == String {
         parent = "{tag_paths.last}_"
+    }
+    var key = element.written_attributes.find_by_name("key")
+    if key and assembling and live.depth == 0 and live_region < 0 and not element.calls_a_function {
+        return keyed_name(parent, base, key)
     }
     var counted = "{parent}{base}"
     var earlier = tags_named[counted]
@@ -663,6 +667,23 @@ func tag_name(base: String, line: Integer): String {
         count = count + 1
         tags_named[counted] = count
         name = path_name(parent, base, count)
+    }
+    types.taken.append(name)
+    return name
+}
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func keyed_name(parent: String, base: String, key: AbstractSyntaxTree.Shapes.Markup.Attribute): String {
+    var value = value_of(key)
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var printed = printer.text()
+    var tag_names = TagNames()
+    var written = tag_names.keyed("{parent}{base}", printed)
+    var name = written
+    var count = 2
+    while types.taken.contains(name) {
+        name = "{written}_{count}"
+        count = count + 1
     }
     types.taken.append(name)
     return name
@@ -683,7 +704,7 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element, owner: String): St
         var last = element.last_segment
         base = last.snake_case
     }
-    var name = tag_name(base, element.line)
+    var name = tag_name(base, element)
     if live_region >= 0 and not element.calls_a_function {
         take(element, name, above)
         fill_on_its_path(element, name)
@@ -795,7 +816,7 @@ func takes_back(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
 func take_back(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
     var last = element.last_segment
     var base = last.snake_case
-    var named_site = tag_name(base, element.line)
+    var named_site = tag_name(base, element)
     var site = taking_site(named_site)
     take_back_as(element, site, "")
     return site
@@ -1005,19 +1026,75 @@ func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree
     var holder = owner_held_by(owner)
     var item = item_held_by(holder)
     var is_shown = library.is_named(item, "String") and live.holds_numbers(child.expression)
+    var is_followed = follows_its_list(holder, child)
     if not live.may_be_missing(child.expression) {
-        attach_each(list_name, owner, is_shown, child.line)
+        attach_all_or_the_change(list_name, owner, is_shown, is_followed, child.line)
         return
     }
     var outer = held
     held = List<Compiler.WrittenStatement>()
-    attach_each(list_name, owner, is_shown, child.line)
-    var body = AbstractSyntaxTree.Shapes.Statements.Block(held)
-    body.line = child.line
+    attach_all_or_the_change(list_name, owner, is_shown, is_followed, child.line)
+    var present = held
     held = outer
-    var condition = parsed_value("{list_name}.class != Null", child.line)
+    place_when("{list_name}.class != Null", present, child.line)
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func follows_its_list(holder: String, child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
+    fallback placing_in_place and live_region >= 0 and not list_holders.contains(holder)
+    fallback live.learn_a_followed_list(live_region, child.expression)
+    var region = live_region
+    place_a_line("var live_change_{region} = _live_moved_{region}", child.line)
+    place_a_line("_live_moved_{region} = null", child.line)
+    return true
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func attach_all_or_the_change(
+    list_name: String,
+    owner: String,
+    is_shown: Boolean,
+    is_followed: Boolean,
+    line: Integer,
+) {
+    if not is_followed {
+        attach_each(list_name, owner, is_shown, line)
+        return
+    }
+    var region = live_region
+    var moved_place = tree_names.place_of("live_item_{region}")
+    place_a_line("var live_index_{region} = -1", line)
+    var outer = held
+    held = List<Compiler.WrittenStatement>()
+    place_a_line("live_index_{region} = live_change_{region}.index", line)
+    place_a_line("live_put_{region}.add_child({moved_place})", line)
+    var moving = held
+    held = List<Compiler.WrittenStatement>()
+    place_a_line("var live_item_{region} = live_change_{region}.item", line)
+    place_when("live_item_{region}", moving, line)
+    var changing = held
+    held = outer
+    place_when("live_change_{region}", changing, line)
+    place_a_line("var live_follows_{region} = live_put_{region}.put(live_index_{region}, {list_name}.count)", line)
+    held = List<Compiler.WrittenStatement>()
+    attach_each(list_name, owner, is_shown, line)
+    var every = held
+    held = outer
+    place_when("not live_follows_{region}", every, line)
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func place_a_line(written: String, line: Integer) {
+    var statements = parsed_statements([written], line)
+    statements.each(place)
+}
+
+func place_when(written: String, statements: List<Compiler.WrittenStatement>, line: Integer) {
+    var body = AbstractSyntaxTree.Shapes.Statements.Block(statements)
+    body.line = line
+    var condition = parsed_value(written, line)
     var given = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, body, null)
-    given.line = child.line
+    given.line = line
     place(given)
 }
 

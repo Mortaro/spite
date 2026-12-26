@@ -11,7 +11,7 @@ var walked_made = List<String>()
 var walked_escapes = List<String>()
 var walked_starts = List<String>()
 var walked_locals = Dictionary<String, List<String>>()
-var walked_name = ""
+var walks_the_defaults = false
 var kept_into = Dictionary<String, List<String>>()
 var made_otherwise = List<String>()
 var written_attributes = List<String>()
@@ -176,7 +176,6 @@ func walk_a_function(function: HighFunction) {
     var language_names = Model.LanguageNames()
     var key = function.function.key
     walked_owner = function.function.owner
-    walked_name = function.function.name
     walked_made = List<String>()
     walked_escapes = List<String>()
     walked_starts = List<String>()
@@ -184,7 +183,11 @@ func walk_a_function(function: HighFunction) {
     if function.function.name == language_names.drop_name {
         drop_by_class[walked_owner] = key
     }
-    walk_a_block(function.body)
+    walks_the_defaults = true
+    walk_a_block(function.defaults)
+    walks_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    walk_a_block(rest)
     made_by[key] = walked_made
     escaped_by[key] = walked_escapes
     started_by[key] = walked_starts
@@ -232,7 +235,7 @@ func walk_a_kept_value(name: String, value: Compiler.Value?) {
 
 # ../../documentation/proofs.md#a-drop-of-an-object-a-singleton-keeps-never-runs
 func walk_an_attribute_write(write: Statements.Assign.Attribute) {
-    var attribute_key = "{write.attribute.owner}.{write.attribute.name}"
+    var attribute_key = write.attribute.key
     var made = kept_making(write)
     if made.class == Values.MakeObject {
         var class_key = made.value_type.name
@@ -252,7 +255,7 @@ func walk_an_attribute_write(write: Statements.Assign.Attribute) {
 
 # ../../documentation/proofs.md#a-drop-of-an-object-a-singleton-keeps-never-runs
 func kept_making(write: Statements.Assign.Attribute): Values.MakeObject? {
-    fallback walked_name == "_attribute_defaults"
+    fallback walks_the_defaults
     fallback write.object and write.object.class == Values.ThisRead
     var model = program_model.class_named(walked_owner)
     fallback model and model.is_singleton

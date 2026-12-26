@@ -1,0 +1,63 @@
+var console = Console()
+
+var _root = "../compiler/compiler"
+var _makers = ["zeroed_label(", "zeroed_room(", "zeroed_count("]
+var _found = 0
+var _unnamed = 0
+
+# ../../../compiler/documentation/hot_reload.md#the-manifest
+func CompilerNamesEveryStateItWrites() {
+    var top_path: Path? = _root
+    crash top_path
+    var top = Directory(top_path)
+    read_a_folder(top, "")
+    var all_named = _found > 0 and _unnamed == 0
+    console.print("every state the compiler writes itself has a name: {all_named}")
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    read_a_folder(folder, "{relative}{name}/")
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    var before = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        judge("{relative}{name}:{index}", before, line)
+        before = line
+        index = index + 1
+    }
+}
+
+func judge(place: String, line: String, next: String) {
+    fallback _makers.any(line.contains) and line.contains(" = ")
+    _found = _found + 1
+    var label = line.split(" = ")[0]
+    crash label
+    var made = label.trimmed
+    fallback not next.contains("name_state({made}, \"")
+    _unnamed = _unnamed + 1
+    console.print("{place}: '{made}' is state without a name, so a reload that brings it is refused: name it on the next line")
+}

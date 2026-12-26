@@ -82,8 +82,8 @@ func is_the_way_back(attribute: Model.AttributeModel, keeping: Model.AttributeMo
     if can_be_lost != can_the_other_be_lost {
         return can_the_other_be_lost
     }
-    var own_key = "{attribute.owner}.{attribute.name}"
-    var other_key = "{keeping.owner}.{keeping.name}"
+    var own_key = attribute.key
+    var other_key = keeping.key
     return other_key < own_key
 }
 
@@ -114,7 +114,7 @@ func described(link: ParentLink): String {
 func how_it_is_counted(link: ParentLink): String {
     if model.keeps_its_parent(link.attribute) {
         var kept = "the link is kept: it holds no count, and a `{link.holder.shown}` held from elsewhere keeps its `{link.parent.shown}`"
-        if link.unlinked.is_empty {
+        if link.unlinked.is_empty or link.holder.key == link.parent.key {
             return kept
         }
         var strangers = link.unlinked.join(" and ")

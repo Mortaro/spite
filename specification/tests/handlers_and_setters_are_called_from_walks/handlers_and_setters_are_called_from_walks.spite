@@ -1,0 +1,47 @@
+type Keyed {
+    key: String
+}
+
+var console = Console()
+
+func HandlersAndSettersAreCalledFromWalks() {
+    var troll = Troll()
+    var axe = Axe()
+    axe.weight = 7
+    var coin = Coin()
+    var holder = Holder<Troll>()
+    var fingerprint = fingerprint_named("take")
+    holder.call_handler(troll, fingerprint, axe)
+    holder.call_handler(troll, fingerprint, coin)
+    var earned = fingerprint_named("earn")
+    holder.call_handler(troll, earned, coin)
+    console.print(troll.health, troll.coins)
+    var schema = Schema<Troll>()
+    var number = "55"
+    var taken = schema.take_state(troll, "health", number, null)
+    console.print(taken)
+    var text = "Olga"
+    var took = schema.take_state(troll, "title", text, null)
+    console.print(took, troll.health, troll.title, troll.told)
+    var held = schema.take_state(troll, "held", number, axe)
+    var kept = weight_held(troll)
+    console.print(held, kept, axe.key, coin.key, troll.key)
+    var lost = schema.take_state(troll, "held", number, coin)
+    var none = weight_held(troll)
+    console.print(lost, none)
+    var session = Session()
+    var healthy = schema.reaches(troll, "health", session)
+    var titled = schema.reaches(troll, "title", session)
+    console.print(healthy, titled)
+}
+
+func fingerprint_named(name: String): Long {
+    var function = Troll.functions[name]
+    crash function
+    return function.fingerprint
+}
+
+func weight_held(troll: Troll): Integer {
+    fallback troll.held
+    return troll.held.weight
+}

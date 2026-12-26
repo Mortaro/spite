@@ -19,10 +19,12 @@ var singleton_slots: Dictionary<String, Integer>
 
 var _nothing_pending = -1
 var _items_are_last = -2
+var _receiver_offset = 24
 var _count_mask: Long = 2305843009213693951
 var _collected_mark: Long = 288230376151711744
 var _unmarked: Long = 4294967295
 var _pointed_from_nowhere: Long = 1
+var _going: Long = 72057594037927936
 
 func Freeing(
     starting_high: HighIntermediaryRepresentation.HighProgram,
@@ -143,6 +145,8 @@ func lower_the_release() {
     write_the_cycle_collector(was_collecting)
     var families = FamilyWriting(lowering)
     families.write()
+    var trees = OneClassFamilies(families, links)
+    trees.write()
     fallback layout.holds_anything_back
     lower_the_back_counted()
     lower_the_back_count("_point_back", 1)
@@ -238,8 +242,12 @@ func lower_the_back_counted() {
 
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func ask_a_parent_going(object: Integer, count: Integer) {
-    fallback program.uses_threads and not layout.kept_owners.is_empty
+    var keeps_trees = not layout.kept_trees.is_empty
+    fallback program.uses_threads and (keeps_trees or not layout.kept_owners.is_empty)
     var zero = lowering.constant(0)
+    if keeps_trees {
+        count = holds_in(count)
+    }
     var is_held = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(is_held, 'not_equal', count, zero, true)
     lowering.emit(compared)
@@ -258,8 +266,56 @@ func ask_a_parent_going(object: Integer, count: Integer) {
     lowering.switch_to(plain)
 }
 
+func holds_in(word: Integer): Integer {
+    var mask = lowering.constant(_count_mask)
+    var holds = lowering.new_register()
+    var masked = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        holds,
+        'bits_and',
+        word,
+        mask,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(masked)
+    return holds
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func stay_for_a_held_node(key: String, object: Integer) {
+    fallback layout.kept_trees.contains(key)
+    var going = lowering.constant(_going)
+    var back = layout.back_offset_of(key)
+    var word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(word, object, back, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var noted = lowering.new_register()
+    var masked = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        noted,
+        'bits_and',
+        word,
+        going,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(masked)
+    var zero = lowering.constant(0)
+    var is_going = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_going, 'not_equal', noted, zero, true)
+    lowering.emit(compared)
+    var settling = lowering.new_block()
+    var freeing = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_going, freeing, settling)
+    lowering.emit(test)
+    lowering.switch_to(settling)
+    stay_when_settled("_tree_settle_{key}", object, freeing)
+}
+
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func stay_for_a_held_child(key: String, object: Integer) {
+    stay_for_a_held_node(key, object)
     fallback layout.is_in_a_family(key)
     var back = layout.back_offset_of(key)
     var word = lowering.new_register()
@@ -274,15 +330,19 @@ func stay_for_a_held_child(key: String, object: Integer) {
     var compared = LowIntermediaryRepresentation.Instructions.Compare(is_free, 'less_or_equal', word, bound, true)
     lowering.emit(compared)
     var settling = lowering.new_block()
-    var staying = lowering.new_block()
     var freeing = lowering.new_block()
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_free, freeing, settling)
     lowering.emit(test)
     lowering.switch_to(settling)
+    stay_when_settled("_family_settle_{key}", object, freeing)
+}
+
+func stay_when_settled(settling_key: String, object: Integer, freeing: Integer) {
+    var staying = lowering.new_block()
     var arguments = List<Integer>()
     arguments.append(object)
     var answer = lowering.new_register()
-    var settled = LowIntermediaryRepresentation.Instructions.Call(answer, "_family_settle_{key}", arguments, -1, false)
+    var settled = LowIntermediaryRepresentation.Instructions.Call(answer, settling_key, arguments, -1, false)
     lowering.emit(settled)
     var zero = lowering.constant(0)
     var is_kept = lowering.new_register()
@@ -350,7 +410,7 @@ func lower_the_back_count(key: String, amount: Long) {
 
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func links_counted_in(word: Integer): Integer {
-    if layout.kept_children.is_empty {
+    if layout.kept_children.is_empty and layout.kept_trees.is_empty {
         return word
     }
     var mask = lowering.constant(_unmarked)
@@ -556,7 +616,7 @@ func free_when(key: String, object: Integer, class_id: Integer, done: Integer) {
     var test = LowIntermediaryRepresentation.Instructions.Branch(matches, freeing, next)
     lowering.emit(test)
     lowering.switch_to(freeing)
-    if pending != _nothing_pending and links.is_deep(key) {
+    if pending != _nothing_pending and links.frees_onto_pending(key) {
         free_onto_pending(key, object)
     } else {
         var arguments = List<Integer>()
@@ -603,11 +663,9 @@ func lower_a_free(key: String) {
         lowering.emit(loaded_symbol)
         lowering_counting.release(symbol)
     }
-    if key == "Spite.FunctionValue" {
-        var receiver = lowering.new_register()
-        var loaded = LowIntermediaryRepresentation.Instructions.Load(receiver, object, 24, 'bits_64', true, "", false)
-        lowering.emit(loaded)
-        lowering_counting.release(receiver)
+    var receiver = -1
+    if key == links.function_value {
+        receiver = receiver_of(object)
     }
     if key == "Spite.FunctionValueHoldingItsOwnerBack" {
         let_the_owner_go_back(object)
@@ -632,9 +690,27 @@ func lower_a_free(key: String) {
         lowering.emit(freed)
     }
     release_the_last_link()
+    if receiver >= 0 {
+        lowering_counting.release(receiver)
+    }
     var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
     lowering.emit(nothing)
     program.lowered_functions.append(lowering.state.function)
+}
+
+func receiver_of(object: Integer): Integer {
+    var receiver = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(
+        receiver,
+        object,
+        _receiver_offset,
+        'bits_64',
+        true,
+        "",
+        false,
+    )
+    lowering.emit(loaded)
+    return receiver
 }
 
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
@@ -1295,6 +1371,12 @@ func lower_a_deep_free(key: String) {
     lowering.start("_free_{key}")
     var object = lowering.new_register()
     lowering.state.function.parameter_count = 1
+    if layout.kept_trees.contains(key) {
+        var freshened = List<Integer>()
+        freshened.append(object)
+        var fresh = LowIntermediaryRepresentation.Instructions.Call(-1, "_tree_fresh_{key}", freshened, -1, false)
+        lowering.emit(fresh)
+    }
     var pending_frees = PendingFrees(lowering)
     var nothing_yet = pending_frees.started()
     var left_pending = lowering.new_register()
@@ -1321,6 +1403,7 @@ func lower_a_deep_free(key: String) {
 func lower_what_frees_onto_pending(keys: List<String>) {
     fallback links.any_deep()
     keys.each(lower_a_free_onto)
+    lower_the_function_value_onto()
     lower_the_free_onto_by_class(keys)
     var pending_frees = PendingFrees(lowering)
     pending_frees.write()
@@ -1350,6 +1433,21 @@ func lower_a_free_onto(key: String) {
     }
     model.declared_attributes.each(let_go_at_once)
     give_the_memory_back(key, object)
+    var answered = LowIntermediaryRepresentation.Instructions.Return(pending, -1, false)
+    lowering.emit(answered)
+    program.lowered_functions.append(lowering.state.function)
+    pending = _nothing_pending
+}
+
+# ../../../documentation/optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level
+func lower_the_function_value_onto() {
+    lowering.start("_free_onto_{links.function_value}")
+    var object = lowering.new_register()
+    pending = lowering.new_register()
+    lowering.state.function.parameter_count = 2
+    var receiver = receiver_of(object)
+    leave_pending(receiver)
+    give_the_memory_back(links.function_value, object)
     var answered = LowIntermediaryRepresentation.Instructions.Return(pending, -1, false)
     lowering.emit(answered)
     program.lowered_functions.append(lowering.state.function)

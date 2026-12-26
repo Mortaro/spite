@@ -24,6 +24,7 @@ var made_with = Dictionary<String, List<List<Compiler.Value>>>()
 var names_read = List<String>()
 var rewriting_a_constructor = false
 var quiet_values = HighIntermediaryRepresentation.QuietValues(program)
+var taken_from: HighIntermediaryRepresentation.HighFunction? = null
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
@@ -64,7 +65,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func note_a_read(value: Compiler.Value) {
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
-    read["{value.attribute.owner}.{value.attribute.name}"] = true
+    read[value.attribute.key] = true
 }
 
 func note_a_making(value: Compiler.Value) {
@@ -101,7 +102,7 @@ func leave_out_what_is_unread(class_key: String) {
 }
 
 func leave_out_when_unread(attribute: Model.AttributeModel) {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     fallback not read.contains(key) and not shape_members.contains(attribute.name)
     fallback not program.model.keeps_its_parent(attribute)
     unread[key] = true
@@ -109,8 +110,10 @@ func leave_out_when_unread(attribute: Model.AttributeModel) {
 }
 
 func take_out_the_writes(function: HighIntermediaryRepresentation.HighFunction) {
-    fallback function.function.name != "_attribute_defaults"
+    fallback not function.runs_only_its_defaults
+    taken_from = function
     take_out_of_a_block(function.body)
+    taken_from = null
 }
 
 func take_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -150,9 +153,15 @@ func take_out_of_a_statement(statement: Compiler.Statement) {
         take_out_of_an_if(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {
         take_out_of_a_block(statement.body)
-    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block and not is_the_defaults(statement) {
         take_out_of_a_block(statement)
     }
+}
+
+# ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func is_the_defaults(statement: Compiler.Statement): Boolean {
+    fallback taken_from
+    return taken_from.is_its_defaults(statement)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -172,7 +181,7 @@ func take_out_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func is_unread(attribute: Model.AttributeModel): Boolean {
-    return unread.contains("{attribute.owner}.{attribute.name}")
+    return unread.contains(attribute.key)
 }
 
 func note_a_name_read(value: Compiler.Value) {

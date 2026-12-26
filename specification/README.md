@@ -48,7 +48,9 @@ The first run takes the two tests named. The second takes them all, the programs
 | `--time-limit=60` | gives each test 60 seconds to compile and run instead of 300. A test that takes longer is stopped and fails |
 | `--documentation=<folder>` | runs only the programs in the pages of that folder |
 | `--linux` | builds for Linux ([below](#the-suite-on-linux)) |
+| `--network` | also runs the tests that listen on the whole network ([below](#a-test-on-the-whole-network-says-so)) |
 | `--both` | compares development and release builds ([below](#the-same-answers-in-both-builds)) |
+| `--without-hot-reload` | compares release builds with development builds that can't reload ([below](#a-development-build-without-hot-reload)) |
 
 You can also run one by hand, like any program:
 
@@ -76,6 +78,7 @@ These files may stand in a test's folder:
 | `arguments.txt` | what it is started with |
 | `flags.txt` | flags for the compiler |
 | `runs_on.txt` | `windows` or `linux`, for a test of one system only |
+| `listens_on_the_network.txt` | [why it must listen on every address](#a-test-on-the-whole-network-says-so) |
 | `runs_alone.txt` | empty. [It runs after all others, one at a time](#a-test-that-compares-times-runs-alone) |
 | `expected_output_on_linux.txt` | what it prints on Linux, where that differs |
 | `same_bytes_in_another_folder.txt` | empty. It asks that a build in another folder gives the same bytes |
@@ -134,17 +137,26 @@ A test that runs the compiler asks for it by the variable the runner sets:
 It makes and removes files with `Directory` and `File`, never with a command of one system, so it runs on Windows and on
 Linux alike.
 
-### A test on Windows listens only on loopback
+### A test on the whole network says so
 
-Listen on `127.0.0.1` or `::1`. Windows asks the person at the computer for permission when a new program listens on every
-address, and every run builds a new program. A test that needs every address runs on Linux only, like
-`tests/a_linux_server_listens_on_both_ip_versions`.
+Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, and every run builds
+new programs.
+
+A test that is about `listen_everywhere` or `open_everywhere` says why in its `listens_on_the_network.txt`, like
+`tests/a_linux_server_listens_on_both_ip_versions`. A program in the documentation has the word `network` beside `entry`. Without the mark such a test
+fails. With it, the runner names the test as `NOT RUN` and counts it at the end, also when `--tests` asks for it or two builds are compared. `--network`
+runs it. On Linux nobody is asked, so it runs there every time.
+
+### A test's port is outside 47400 to 47799
+
+The compiler listens there itself while a build waits for the program it started. A test that listens on one of these ports
+fails now and then when another test is built at the same moment.
 
 ### A program for another system is built and not run
 
 On Windows, a test whose `runs_on.txt` says `linux` passes when its executable is built. The suite on Linux runs it. A test that
 says `windows` is left out there. The runner names the other system to the compiler, so `flags.txt` doesn't have to, and a test that
-reloads is left out, since a build for another system can't. When something must be shown on both systems and can't be the same
+reloads or uses the REPL is left out, since a build for another system can't. When something must be shown on both systems and can't be the same
 program, there are two tests, one for each. A `conformance/` test is left out on the other system, since nothing of it is built.
 
 ## How a test is built
@@ -153,7 +165,7 @@ program, there are two tests, one for each. A `conformance/` test is left out on
 
 A test is built with `--release`, as a program is shipped. A test of the development build asks for it in its `flags.txt` with
 `--development`, `--hot-reload`, `--repl` or `--repl-port`. The line such a program prints about the port it listens on is
-not compared.
+not compared, also when it stands behind a prompt.
 
 ### A rule is checked in every function
 
@@ -180,7 +192,15 @@ Then it starts the test a third time as a hot-reload run, in which functions are
 program must be refused both ways with the same words. A test that is itself about the development build is compared with a release build too.
 
 Without `--tests` it takes the programs listed in `runner/same_in_both_builds.txt`, chosen where the two could differ most:
-reflection, singletons and the order they are made in, crash reports.
+reflection, singletons and the order they are made in, crash reports. A name in that list without a test of that name fails the run.
+
+### A development build without hot reload
+
+A build with `--development --hot-reload=false` runs some of a release's passes without the ones that follow them
+([where the passes are chosen](../compiler/documentation/settings_and_plan.md)), so it can be wrong where a release build and a
+hot-reload build are right. `runner.exe --without-hot-reload` compares it with a release build. Without `--tests` it takes the few
+programs in `runner/same_without_hot_reload.txt`: loops that run in bands, attributes and list items stored inside their holder,
+and attributes lent to a function.
 
 ### A program prints its lines in order
 
@@ -189,7 +209,7 @@ third line. Only the errors of a compile may come in any order.
 
 ### What a test may answer differently
 
-`--both` compares every line, with three exceptions:
+`--both` and `--without-hot-reload` compare every line, with three exceptions:
 
 - How many allocations `--debug-memory` counts. That as many were freed is compared.
 - A line that `expected_output.txt` writes with `...`.
@@ -256,6 +276,11 @@ A program the compiler can't build for Linux, because it uses something only Win
 fail. Two things are compared differently there. An exit code is cut to its last 8 bits, as Linux does. And where a test
 expects `allocations: 12 frees: 12`, any other two equal numbers will do, since the library makes different objects there.
 
+### A test says what it expects
+
+A program under `tests/` without `expected_exit_code.txt`, or one under `conformance/` without `expected_errors.txt`, fails, on Linux as
+on Windows. A folder that holds only what an earlier run built is no test.
+
 ## The documentation's programs
 
 Many code blocks in the documentation, the [library's pages](../standard_library/documentation/README.md) and the skills are
@@ -266,7 +291,7 @@ doesn't work. A block takes part when it has a title:
   blocks after it with the same program name are its other files. A block without a title is only shown.
 - A block titled `spite/<file>` belongs to the `spite` folder beside the next program on the page.
 - An `output` block right after the program's last file is what it prints. A `diagnostic` block there is what the compiler says.
-- On the `entry` block, `error` means the program must be refused, `build=key:value` gives the compiler `--key=value`,
+- On the `entry` block, `error` means the program must be refused, `network` that it [listens on every address](#a-test-on-the-whole-network-says-so), `build=key:value` gives the compiler `--key=value`,
   and `vars=key:value` sets a variable for it.
 
 Such a program is `docs/<program>` in `--tests` and in the failures. It is written to `.spite/docs/<program>/` and built

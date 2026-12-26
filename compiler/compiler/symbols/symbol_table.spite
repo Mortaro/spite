@@ -35,7 +35,7 @@ var unknown_names = List<String>()
 var paths_read = List<String>()
 var class_files = Dictionary<String, Mapping.ClassFile>()
 var build_constants = Dictionary<String, String>()
-var plan = BuildPlan(build_constants)
+var plan = BuildPlan()
 var entry_path = ""
 var judges_the_loads = false
 var mentioned_from = Dictionary<String, List<String>>()
@@ -298,7 +298,7 @@ func text_of_the_class(path: String): String {
     if bytes.class == Buffer {
         text = bytes.read_as_string()
         if plan.swaps {
-            read_digests.note(path, bytes)
+            read_digests.note_the_first(path, bytes)
         }
     }
     var readable_answer = Validators.Mapping.ReadableFile.Validator().check(path, bytes, text)
@@ -417,6 +417,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     fallback not gathering.has_failed(reading_check)
     var text = source_texts.text_of(class_file.path)
     fallback text.class == String
+    note_the_asked(class_file.path)
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var is_generated = generated_texts.contains(class_file.path) or class_file.is_implicit
     if may_rewrite(class_file.path, is_generated) {
@@ -933,6 +934,14 @@ func follow_a_files_loads(class_file: Mapping.ClassFile) {
     read_the_loads(class_file, tree)
 }
 
+# ../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func note_the_asked(path: String) {
+    fallback plan.swaps and not standard_library.holds(path)
+    var bytes = source_texts.bytes_of(path)
+    fallback bytes.class == Buffer
+    read_digests.note_the_first(path, bytes)
+}
+
 # ../../documentation/architecture.md#mentioned-classes-are-read-from-a-stack
 func may_load(class_file: Mapping.ClassFile): Boolean {
     var reading_check = gathering.reading_check_of(class_file.path)
@@ -1304,18 +1313,6 @@ func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration:
         note_an_added_function(declaration)
     } else {
         note_a_reopening(replaced, declaration)
-    }
-}
-
-func line_of(declaration: Compiler.Declaration): Integer {
-    switch declaration {
-        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return declaration.line
-        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return declaration.line
-        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: return declaration.line
-        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: return declaration.line
-        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: return declaration.line
-        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return declaration.line
-        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return declaration.line
     }
 }
 

@@ -31,23 +31,30 @@ func is_a_setter_with_calls(function: Model.FunctionModel): Boolean {
     fallback built and function.parameters.count == 1
     var parameter = function.parameters[0]
     var statements = built.body.statements
-    fallback statements.count >= 2
-    var first = statements[0]
-    fallback first.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
-    fallback first.object and first.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    fallback first.value and first.value.class == HighIntermediaryRepresentation.Values.LocalRead
-    fallback first.value.name == parameter.name
-    var index = 1
-    while index < statements.count {
-        var statement = statements[index]
-        fallback is_a_call_on_this(statement)
-        index = index + 1
-    }
-    return true
+    fallback statements.count == 3
+    var stored = statements[1]
+    fallback stored.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback stored.object and stored.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback stored.value and stored.value.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback stored.value.name == parameter.name
+    fallback asks_what_was_kept(statements[0], statements[2])
+    var renewing = statements[2]
+    fallback renewing.class == HighIntermediaryRepresentation.Statements.If
+    return renewing.then_branch.statements.all(is_a_call_on_this)
 }
 
-func is_a_call_on_this(statement: Compiler.Statement?): Boolean {
-    fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+# ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+func asks_what_was_kept(kept: Compiler.Statement?, renewing: Compiler.Statement?): Boolean {
+    fallback kept.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback renewing.class == HighIntermediaryRepresentation.Statements.If and not renewing.else_branch
+    fallback renewing.condition.class == HighIntermediaryRepresentation.Values.Negation
+    var asked = renewing.condition.negated
+    fallback asked.class == HighIntermediaryRepresentation.Values.LocalRead
+    return asked.name == kept.name
+}
+
+func is_a_call_on_this(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var call = statement.value
@@ -59,20 +66,24 @@ func store_of(setter: Model.FunctionModel): HighIntermediaryRepresentation.State
     var key = setter.key
     var built = bodies[key]
     crash built
-    var first = built.body.statements[0]
-    crash first
-    crash first.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
-    return first
+    var stored = built.body.statements[1]
+    crash stored
+    crash stored.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return stored
 }
 
 func calls_of(setter: Model.FunctionModel): List<HighIntermediaryRepresentation.Values.Call> {
     var key = setter.key
     var built = bodies[key]
     crash built
+    var renewing = built.body.statements[2]
+    crash renewing
+    crash renewing.class == HighIntermediaryRepresentation.Statements.If
+    var told = renewing.then_branch.statements
     var calls = List<HighIntermediaryRepresentation.Values.Call>()
-    var index = 1
-    while index < built.body.statements.count {
-        var statement = built.body.statements[index]
+    var index = 0
+    while index < told.count {
+        var statement = told[index]
         crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
         crash statement.value
         crash statement.value.class == HighIntermediaryRepresentation.Values.Call
@@ -84,7 +95,7 @@ func calls_of(setter: Model.FunctionModel): List<HighIntermediaryRepresentation.
 
 func stored_name(setter: Model.FunctionModel): String {
     var store = store_of(setter)
-    return "{store.attribute.owner}.{store.attribute.name}"
+    return store.attribute.key
 }
 
 # ../../../documentation/proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it
@@ -245,7 +256,7 @@ func note_a_tested(asked: HighIntermediaryRepresentation.Values.AttributeRead) {
 func is_a_silent_store(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     fallback is_a_silent_value(written.object)
     fallback is_a_silent_value(written.value)
-    writes.append("{written.attribute.owner}.{written.attribute.name}")
+    writes.append(written.attribute.key)
     return true
 }
 
@@ -301,7 +312,7 @@ func is_a_silent_value(value: Compiler.Value?): Boolean {
 }
 
 func is_a_silent_read(read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
-    reads.append("{read.attribute.owner}.{read.attribute.name}")
+    reads.append(read.attribute.key)
     return is_a_silent_value(read.object)
 }
 

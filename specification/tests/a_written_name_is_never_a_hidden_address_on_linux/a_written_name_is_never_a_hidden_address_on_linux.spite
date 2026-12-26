@@ -1,0 +1,42 @@
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+
+# ../../../documentation/foreign_libraries.md#a-function-at-an-address
+func AWrittenNameIsNeverAHiddenAddressOnLinux() {
+    crash c_runtime.load_file("libc.so.6")
+    var found = c_runtime.exports().find_by_name("strlen")
+    crash found
+    measure_once(found.address)
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        found,
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CLong,
+    )
+    measure_with_the_kept_one()
+}
+
+func measure_once(address: Long) {
+    var measure_address: Long = 7
+    var library = DynamicLibrary()
+    var export = DynamicLibrary.Export("strlen", address)
+    library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        export,
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CLong,
+    )
+    var measure = DynamicLibrary.Call(library.declarations["length_of"])
+    measure.arguments["text"] = "spite"
+    var length: Long = measure.call()
+    console.print(length, measure_address)
+}
+
+func measure_with_the_kept_one() {
+    var declared = c_runtime.declarations["length_of"]
+    crash declared
+    var measure_declaration = DynamicLibrary.FunctionDeclaration("mine", [], Nothing)
+    var measure = DynamicLibrary.Call(declared)
+    measure.arguments["text"] = "a kept one"
+    var length: Long = measure.call()
+    console.print(length, measure_declaration.name)
+}

@@ -1,0 +1,83 @@
+var console = Console()
+
+var _run_count = 400
+
+func AMakerLetGoWhileItsHelperWorksStays() {
+    let_go_by_its_holder()
+    let_go_by_a_list()
+    replace_the_helper()
+    hand_the_helper_down()
+    work_on_other_threads()
+}
+
+func let_go_by_its_holder() {
+    var holder = Holder()
+    var maker = Maker("held")
+    maker.holder = holder
+    holder.maker = maker
+    maker = Maker("another")
+    crash holder.maker
+    holder.maker.run()
+    console.print("another is", maker.name)
+}
+
+func let_go_by_a_list() {
+    var makers = List<Maker>()
+    var maker = Maker("listed")
+    maker.help()
+    var helper = maker.kept
+    crash helper
+    makers.append(maker)
+    makers.clear()
+    fill_the_room()
+    var said = helper.said()
+    console.print(said)
+}
+
+func replace_the_helper() {
+    var maker = Maker("replacing")
+    maker.help()
+    var before = maker.kept
+    crash before
+    maker.help()
+    crash maker.kept
+    var said = maker.kept.said()
+    var said_before = before.said()
+    console.print(said, "and", said_before)
+}
+
+func hand_the_helper_down() {
+    var maker = Maker("handing down")
+    maker.help()
+    crash maker.kept
+    say_of(maker.kept, 3)
+}
+
+func say_of(helper: Helper, depth: Integer) {
+    if depth > 0 {
+        say_of(helper, depth - 1)
+        return
+    }
+    fill_the_room()
+    var said = helper.said()
+    console.print(said)
+}
+
+func fill_the_room() {
+    var others = List<Maker>()
+    while others.count < 40 {
+        var other = Maker("someone else {others.count}")
+        others.append(other)
+    }
+}
+
+func work_on_other_threads() {
+    var runs = List<Run>()
+    while runs.count < _run_count {
+        var run = Run(runs.count)
+        runs.append(run)
+    }
+    runs.each_work()
+    var counted = runs.sum_counted()
+    console.print("counted on other threads:", counted)
+}

@@ -1,0 +1,45 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _first_fixed_port = 47300
+var _last_fixed_port = 47339
+var _most_waits = 1200
+
+func Listening() {
+    var port = port_of_the_server()
+    if port >= _first_fixed_port and port <= _last_fixed_port {
+        console.print("the compile server has a fixed port")
+    } else {
+        console.print("the system chose the port of the compile server")
+    }
+    var own = Tcp.Server()
+    console.print("the program listens at a port of its own: {own.listen_locally(0)}")
+    own.close()
+}
+
+func port_of_the_server(): Integer {
+    var port_path: Path? = "{build.program}/.spite/build/listening.compile_server"
+    crash port_path
+    var port_file = File(port_path)
+    var pause = Duration(10, 'milliseconds')
+    var waited = 0
+    while waited < _most_waits {
+        var text = port_file.read_as_string()
+        if text.class == String and text.contains(" ") {
+            return first_number_of(text)
+        }
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    crash
+}
+
+func first_number_of(text: String): Integer {
+    var parts = text.split(" ")
+    var part = parts[0]
+    crash part.class == String
+    var number: Integer? = part
+    crash number.class == Integer
+    return number
+}

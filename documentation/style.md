@@ -151,7 +151,34 @@ An unused singleton is an error too, though making it may do something, such as 
 the singleton if you do.
 
 **Attributes** follow the same rule. Something reads an attribute when it takes its value: by its name, through a walk over
-`attributes`, or because the object is turned into text or JSON. Asking only for the name or the class of an attribute doesn't read it:
+`attributes`, or because the object is turned into text, bytes or JSON. A program that makes the object from bytes reads all of them too, since they are the format of the bytes.
+
+Listing an attribute doesn't read it. When a walk asks only for names or classes, and nothing reads the value either, that is an error. The line stays in the file,
+because the program prints something else without it:
+
+```gdscript title=only_listed/monster.spite
+var health = 10
+```
+```gdscript title=only_listed/only_listed.spite entry error
+var console = Console()
+
+func OnlyListed() {
+    Monster.attributes.each(show)
+}
+
+func show(attribute: AttributeDeclaration) {
+    console.print(attribute.name)
+}
+```
+```diagnostic
+error: nothing reads the value of the attribute 'health', which 'show' in only_listed.spite only lists: read its value, or remove it
+```
+
+The same holds for `Monster.attributes.keys()`, for `Monster.attributes.count` and for a list you keep or filter. For names alone, write an `enum`. An attribute that a walk
+leaves out isn't listed by it: one whose class the walk's function doesn't take (`Attribute<Integer>`), or one that a `fallback` or an `if` on its name or class skips.
+When nothing else reads it, it is removed.
+
+A line that only binds a singleton [is in no such list](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute). It is an error when nothing reads it:
 
 ```gdscript title=unused_marker/world.spite
 singleton
@@ -424,6 +451,8 @@ Here that is `var total = first + second` and then `total.maximum(5)`.
 | a switch whose cases are all the same but one | an `if` and `else` | [control_flow.md](control_flow.md#switch-over-a-union) |
 | three `if`s that compare one enum value | a `switch` | [control_flow.md](control_flow.md#switch-over-values) |
 | `if a { if b { ... } }` | `if a and b { ... }` | [control_flow.md](control_flow.md#if) |
+| a `while` that adds up `prices[index]` | `var total: Integer = prices.sum()` | [`List`](../standard_library/documentation/list.md#add-up-and-sort) |
+| a `while` that can only run once | an `if` | [control_flow.md](control_flow.md#while-is-the-only-loop) |
 | a `while` that adds up `items[index].price` | `items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
 | `"hello " + name` | `"hello {name}"` | [values_and_types.md](values_and_types.md#string) |
 | `"{count}"` where text is wanted | `count` | [values_and_types.md](values_and_types.md#string) |

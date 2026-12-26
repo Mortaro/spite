@@ -1,0 +1,53 @@
+var console = Console()
+var program = Program()
+
+var _reader_count = 8
+
+# ../../../compiler/documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func ASingletonABandChangesKeepsItsLock() {
+    read_all()
+    read_all()
+    show("Lengths.length_of")
+}
+
+func read_all() {
+    var readers = List<Reader>()
+    while readers.count < _reader_count {
+        var reader = Reader("name {readers.count}")
+        readers.append(reader)
+    }
+    readers.each_read()
+    var total = readers.sum_total()
+    console.print("read", total)
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var parts = written.split("\nfunction ")
+    var is_there = false
+    var locks = 0
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if part.contains("{name}: ") {
+            is_there = true
+            locks = locks + part.split("atomically").count - 1
+        }
+        index = index + 1
+    }
+    var said = "takes no lock"
+    if locks > 0 {
+        said = "takes a lock"
+    }
+    if is_there {
+        console.print("{name} {said}")
+    } else {
+        console.print("{name} is written in place")
+    }
+}

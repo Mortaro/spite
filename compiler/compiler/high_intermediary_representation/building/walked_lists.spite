@@ -272,7 +272,7 @@ func walker_written_as(argument: Compiler.Expression?): Model.FunctionModel? {
     walker_receiver = null
     walker_class = context.current_class
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return context.current_class.function_named(argument.name)
+        return walker_named(argument.name, context.current_class)
     }
     fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var holder_written = argument.target
@@ -284,11 +284,22 @@ func walker_written_as(argument: Compiler.Expression?): Model.FunctionModel? {
     var holder_type = holder.value_type
     fallback holder_type.kind == 'object' and not holder_type.is_nullable and context.has_a_class(holder_type)
     var holder_model = context.class_of(holder_type)
-    var walker = holder_model.function_named(argument.name)
+    var walker = walker_named(argument.name, holder_model)
     fallback walker
     walker_receiver = holder
     walker_class = holder_model
     return walker
+}
+
+# ../../../../documentation/metaprogramming.md#walking-a-programs-structure
+func walker_named(name: String, holder: Model.ClassModel): Model.FunctionModel? {
+    var named = holder.function_named(name)
+    fallback named
+    var known_walks = KnownWalks(context, values)
+    if not known_walks.is_a_walking_template(named) {
+        return named
+    }
+    return context.resolver.reading.read_as_a_walker(named, name, null, holder)
 }
 
 # ../../../../documentation/reflection.md#spiteattribute
@@ -348,7 +359,7 @@ func walked_over_the_members_of_a_type(walker: Model.FunctionModel, described_ty
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
-        if not member.is_a_value_text {
+        if member.is_listed_in_its_type {
             var made = walk_specialized_over_a_member(walker, shape, member, index)
             context.need(made)
             var no_arguments = List<Compiler.Value>()
@@ -507,7 +518,7 @@ func walked_declarations_over_a_type_value(
     fallback written.count == parameters.count
     var place = place_of_the_type(parameters, shape_type)
     fallback place >= 0
-    var shown = "{template.owner}.{template.name}"
+    var shown = template.key
     var arguments = passing_arguments.arguments_for(shown, parameters, written, holder)
     var walked = arguments[place]
     crash walked
@@ -948,7 +959,7 @@ func walk_specialized(
         owner,
     )
     if object {
-        var hidden = Model.ParameterModel("_walked", described_class, false)
+        var hidden = Model.ParameterModel("walked object", described_class, false)
         made.parameters.append(hidden)
     }
     owner.declared_functions.append(made)

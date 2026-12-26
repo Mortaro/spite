@@ -1,0 +1,26 @@
+# ../../../compiler/documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+
+var console = Console()
+var program = Program()
+
+var server = Server()
+var counter = Counter()
+var frames = 0
+
+func ACallBesideOneThatCantEndDoesNotWait() {
+    while frames < 60 {
+        frames = frames + 1
+        if frames == 1 {
+            server.serve()
+            counter.count(server)
+        }
+        rest()
+    }
+    console.print("it counted beside the server:", counter.has_counted)
+    program.exit(0)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

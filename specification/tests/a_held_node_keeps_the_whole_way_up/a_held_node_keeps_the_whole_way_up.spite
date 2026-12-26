@@ -1,0 +1,117 @@
+var console = Console()
+
+func AHeldNodeKeepsTheWholeWayUp() {
+    hold_a_leaf()
+    hold_a_branch()
+    hold_one_after_the_other()
+    hold_two_leaves()
+    move_a_node()
+    take_a_node_out()
+    hold_nothing()
+    console.print("end")
+}
+
+func grown(): Panel {
+    var root = Panel("root")
+    var left = root.grow("left")
+    var right = Panel("right")
+    root.adopt(right)
+    var branch = left.grow("branch")
+    var leaf = Panel("leaf")
+    branch.adopt(leaf)
+    return root
+}
+
+func a_root(name: String): Panel {
+    return Panel(name)
+}
+
+func leaf_of(root: Panel): Panel {
+    var current = root
+    while current.children.first {
+        current = current.children.first
+    }
+    return current
+}
+
+func a_leaf(): Panel {
+    var root = grown()
+    return leaf_of(root)
+}
+
+func tell(title: String, panel: Panel) {
+    var path = panel.path
+    console.print("{title}:", path)
+}
+
+func hold_a_leaf() {
+    var leaf = a_leaf()
+    tell("a leaf", leaf)
+    var root = leaf
+    while root.parent {
+        root = root.parent
+    }
+    console.print("  the root still holds", root.children.count)
+}
+
+func hold_a_branch() {
+    var leaf = a_leaf()
+    var branch = leaf.parent
+    crash branch
+    leaf = Panel("alone")
+    tell("a branch", branch)
+    console.print("  it still holds", branch.children.count)
+}
+
+func hold_one_after_the_other() {
+    var held = a_leaf()
+    tell("first", held)
+    while held.parent {
+        held = held.parent
+        tell("then", held)
+    }
+}
+
+func hold_two_leaves() {
+    var held = two_leaves()
+    held.each(tell_the_path)
+    held.remove_at(0)
+    console.print("one is let go")
+    held.each(tell_the_path)
+}
+
+func two_leaves(): List<Panel> {
+    var root = grown()
+    var leaf = leaf_of(root)
+    var held = List<Panel>()
+    held.append(leaf)
+    crash root.children.last
+    held.append(root.children.last)
+    return held
+}
+
+func tell_the_path(panel: Panel) {
+    tell("one of two", panel)
+}
+
+func move_a_node() {
+    var leaf = a_leaf()
+    var other = a_root("other")
+    crash leaf.parent
+    leaf.parent.children.clear()
+    other.adopt(leaf)
+    tell("moved", leaf)
+}
+
+func take_a_node_out() {
+    var leaf = a_leaf()
+    crash leaf.parent
+    leaf.parent.children.clear()
+    leaf.parent = null
+    tell("taken out", leaf)
+}
+
+func hold_nothing() {
+    var root = grown()
+    console.print("held by nobody soon:", root.name)
+}

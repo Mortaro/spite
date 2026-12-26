@@ -1,0 +1,89 @@
+var calls = List<PlannedCall>()
+var parents = List<Integer>()
+var waited = 0
+var in_place = Log()
+var beside = Log()
+
+var _deepest = 4
+var _factor: Long = 1_103_515_245
+var _step: Long = 12_345
+var _range: Long = 2_147_483_648
+var _low_part: Long = 65_536
+var _state: Long
+
+func Plan(seed: Long) {
+    _state = seed
+    add_some(calls, -1, 1)
+}
+
+func add_some(into: List<PlannedCall>, parent: Integer, depth: Integer) {
+    var count = 1 + chosen_below(2)
+    var made = 0
+    while made < count {
+        var planned = planned_below(parent, depth)
+        into.append(planned)
+        made = made + 1
+    }
+}
+
+func planned_below(parent: Integer, depth: Integer): PlannedCall {
+    var number = parents.count
+    parents.append(parent)
+    var first_wait = chosen_below(4)
+    var last_wait = chosen_below(3)
+    waited = waited + first_wait + last_wait
+    var planned = PlannedCall(number, first_wait, last_wait)
+    if depth < _deepest and chosen_below(3) == 0 {
+        add_some(planned.early, number, depth + 1)
+    }
+    if depth < _deepest and chosen_below(3) > 0 {
+        add_some(planned.late, number, depth + 1)
+    }
+    return planned
+}
+
+func chosen_below(limit: Integer): Integer {
+    _state = (_state * _factor + _step) % _range
+    return _state / _low_part % limit
+}
+
+func get_is_in_order(): Boolean {
+    fallback beside.numbers.count == parents.count and in_place.numbers.count == parents.count
+    var first = 0
+    while first < parents.count {
+        var second = 0
+        while second < parents.count {
+            fallback are_related(first, second) or comes_first(in_place, first, second) == comes_first(beside, first, second)
+            second = second + 1
+        }
+        first = first + 1
+    }
+    return true
+}
+
+func comes_first(log: Log, first: Integer, second: Integer): Boolean {
+    var index = 0
+    while index < log.numbers.count {
+        if log.numbers[index] == first {
+            return true
+        }
+        fallback log.numbers[index] != second
+        index = index + 1
+    }
+    return false
+}
+
+func are_related(first: Integer, second: Integer): Boolean {
+    return first == second or is_started_by(first, second) or is_started_by(second, first)
+}
+
+func is_started_by(number: Integer, starter: Integer): Boolean {
+    var at = number
+    while at >= 0 and at < parents.count {
+        at = parents[at]
+        if at == starter {
+            return true
+        }
+    }
+    return false
+}

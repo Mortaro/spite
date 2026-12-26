@@ -22,6 +22,7 @@ var kept_reason = ""
 var kept_statements = List<Compiler.Statement>()
 var kept_paths = List<String>()
 var kept_reasons = List<String>()
+var nothing_is_started = false
 var polling_calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var reruns: Reruns
 
@@ -203,9 +204,25 @@ func paces(found: Accesses): Boolean {
 func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first: Integer) {
     kept_reason = ""
     var last = last_of_the_piece(block, first)
+    var piece = List<Compiler.Statement>()
+    var inside = gathered_piece(block, first, last, piece)
+    fallback may_be_moved(block, last, inside)
+    var names = List<String>()
+    var types = List<Model.Type>()
+    fallback typed_the_names(inside, names, types)
+    kept_reason = reruns.reason_for(current, block, first, last, false)
+    fallback kept_reason.is_empty
+    place_a_piece(block, first, last, piece, names, types)
+}
+
+func gathered_piece(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+    piece: List<Compiler.Statement>,
+): Accesses {
     var inside = Accesses(program)
     inside.function_key = current.function.key
-    var piece = List<Compiler.Statement>()
     var index = first
     while index <= last {
         var statement = block.statements[index]
@@ -214,14 +231,66 @@ func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first:
         piece.append(statement)
         index = index + 1
     }
+    return inside
+}
+
+func may_be_moved(block: HighIntermediaryRepresentation.Statements.Block, last: Integer, inside: Accesses): Boolean {
     fallback not inside.returns and not paces(inside)
     fallback assigns_only_its_own(inside)
-    fallback keeps_its_names(block, last, inside)
+    return keeps_its_names(block, last, inside)
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func queue_the_lines(line: Turn, waits: FlightWaits): Queued? {
+    fallback enters_the_holder_of(line)
+    var first = line.position
+    var block = line.block
+    var last = last_of_the_piece(block, first)
+    var lines = List<Compiler.Statement>()
+    var inside = gathered_piece(block, first, last, lines)
+    fallback may_be_moved(block, last, inside)
     var names = List<String>()
     var types = List<Model.Type>()
     fallback typed_the_names(inside, names, types)
-    kept_reason = reruns.reason_for(current, block, first, last)
-    fallback kept_reason.is_empty
+    var reason = reruns.reason_for(current, block, first, last, true)
+    fallback reason.is_empty
+    return place_a_queued_piece(line, first, last, lines, names, types, waits)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func place_a_queued_piece(
+    turn: Turn,
+    first: Integer,
+    last: Integer,
+    lines: List<Compiler.Statement>,
+    names: List<String>,
+    types: List<Model.Type>,
+    waits: FlightWaits,
+): Queued {
+    var queued = Queued()
+    var piece_number = made_count + 1
+    queued.since = "$since{piece_number}"
+    queued.before = "$before{piece_number}"
+    var written_line = line_of(turn.statement)
+    var piece = waits.lines_before(current.function, queued, turn.receiver, written_line)
+    lines.each(piece.append)
+    var tickets = waits.tickets_asked_in(current.function)
+    place_a_piece(turn.block, first, last, piece, names, types)
+    hand_the_tickets(queued, waits.number_type, tickets)
+    crash calls.last
+    queued.calling = calls.last
+    polling_calls.append(calls.last)
+    return queued
+}
+
+func place_a_piece(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+    piece: List<Compiler.Statement>,
+    names: List<String>,
+    types: List<Model.Type>,
+) {
     var owner = program.class_named(current.function.owner)
     crash owner
     made_count = made_count + 1
@@ -273,6 +342,101 @@ func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first:
     calls.append(calling)
     blocks.append(block)
     made.append(high)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func queue(turn: Turn, waits: FlightWaits): Queued? {
+    var evaluated = turn.statement
+    fallback evaluated.class == HighIntermediaryRepresentation.Statements.Evaluate and enters_the_holder_of(turn)
+    var position = turn.position
+    fallback position >= 0
+    var inside = Accesses(program)
+    inside.function_key = current.function.key
+    inside.gather_statement(evaluated)
+    var names = List<String>()
+    var types = List<Model.Type>()
+    fallback typed_the_names(inside, names, types)
+    var lines: List<Compiler.Statement> = [evaluated]
+    return place_a_queued_piece(turn, position, position, lines, names, types, waits)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func hand_the_tickets(queued: Queued, number_type: Model.Type, tickets: List<Compiler.Value>) {
+    crash made.last and calls.last
+    var called = calls.last.value
+    crash called.class == HighIntermediaryRepresentation.Values.Call
+    var since = Model.ParameterModel(queued.since, number_type, false)
+    var before = Model.ParameterModel(queued.before, number_type, false)
+    made.last.function.parameters.append(since)
+    made.last.function.parameters.append(before)
+    tickets.each(called.arguments.append)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func take_back_the_tickets(
+    calling: HighIntermediaryRepresentation.Statements.Evaluate,
+    high: HighIntermediaryRepresentation.HighFunction,
+    into: List<Compiler.Statement>,
+) {
+    var called = calling.value
+    fallback called.class == HighIntermediaryRepresentation.Values.Call
+    var index = 0
+    while index < high.function.parameters.count {
+        var parameter = high.function.parameters[index]
+        var argument = called.arguments[index]
+        if argument and parameter.name.starts_with("$") {
+            var line = calling.line
+            var taken = HighIntermediaryRepresentation.Statements.Declare(
+                parameter.name,
+                parameter.parameter_type,
+                argument,
+                line,
+                "",
+            )
+            into.append(taken)
+        }
+        index = index + 1
+    }
+}
+
+func is_queued(high: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback high.function.parameters.last
+    return high.function.parameters.last.name.starts_with("$")
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func runs_beside_the_frame(key: String, among: Reach): Boolean {
+    var index = 0
+    while index < calls.count {
+        var high = made[index]
+        var calling = calls[index]
+        if high and calling and high.function.key == key {
+            var number = among.site_number_of(calling)
+            return number >= 0 and among.is_a_started_site(number)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func enters_the_holder_of(turn: Turn): Boolean {
+    var high = bodies[turn.holder]
+    fallback high
+    current = high
+    return true
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func first_line_of(calling: Compiler.Statement): Compiler.Statement? {
+    var index = 0
+    while index < calls.count {
+        var high = made[index]
+        if high and calls[index] === calling {
+            return high.body.statements.first
+        }
+        index = index + 1
+    }
+    return null
 }
 
 # ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
@@ -414,10 +578,17 @@ func undo(number: Integer) {
     crash calling and block and high
     var piece = high.body.statements
     var kept = List<Compiler.Statement>()
+    if nothing_is_started and is_queued(high) {
+        piece = piece.copy()
+        piece.remove_at(0)
+    }
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
         if statement === calling {
+            if not nothing_is_started {
+                take_back_the_tickets(calling, high, kept)
+            }
             piece.each(kept.append)
         } else {
             kept.append(statement)

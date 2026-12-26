@@ -9,8 +9,12 @@ var in_order = List<String>()
 var in_order_calls = List<String>()
 var in_order_classes = List<String>()
 var reached_while_held = Dictionary<String, Dictionary<String, Boolean>>()
+var holding = Dictionary<String, Boolean>()
+var covered = Dictionary<String, Boolean>()
+var assignments: Assignments?
 
-func LocksOverBands(waits: Waits) {
+func LocksOverBands(waits: Waits, known_assignments: Assignments?) {
+    assignments = known_assignments
     note_the_callers(waits)
     var index = 0
     while index < waits.started_in_parallel.count {
@@ -109,6 +113,7 @@ func run_under_the_starters_lock(waits: Waits, root: String) {
     fallback every_starter_holds(waits, root, owner_key)
     var stem = stem_of(root)
     var pieces = List<String>()
+    var locked_pieces = List<String>()
     var seen = Dictionary<String, Boolean>()
     var waiting = List<String>()
     waiting.append(root)
@@ -117,20 +122,110 @@ func run_under_the_starters_lock(waits: Waits, root: String) {
         crash key.class == String
         if not seen.contains(key) and is_a_piece(key, stem) {
             seen[key] = true
-            if waits.owner_of(key) == owner_key and waits.is_locked(key) {
+            if waits.owner_of(key) == owner_key {
                 pieces.append(key)
+                if waits.is_locked(key) {
+                    locked_pieces.append(key)
+                }
             }
             waits.add_the_callees(key, waiting)
         }
     }
     fallback not pieces.is_empty and not waits.reaches_a_write_of(owner_key, root)
     var index = 0
-    while index < pieces.count {
-        var piece = pieces[index]
+    while index < locked_pieces.count {
+        var piece = locked_pieces[index]
         unguarded[piece] = true
         index = index + 1
     }
-    under_a_held_lock.append(root)
+    var covers_a_call = cover_what_they_call(waits, owner_key, stem, pieces)
+    if covers_a_call or not locked_pieces.is_empty {
+        under_a_held_lock.append(root)
+    }
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func cover_what_they_call(waits: Waits, owner_key: String, stem: String, pieces: List<String>): Boolean {
+    var covers_any = false
+    var waiting = pieces.copy()
+    while not waiting.is_empty {
+        var caller = waiting.remove_last()
+        crash caller.class == String
+        if not holding.contains(caller) {
+            holding[caller] = true
+            var called = List<String>()
+            waits.add_the_callees(caller, called)
+            var index = 0
+            while index < called.count {
+                var key = called[index]
+                var is_own = waits.owner_of(key) == owner_key and not is_a_piece(key, stem)
+                if is_own and not waits.is_called_through_a_shape(caller, key) and can_be_covered(waits, owner_key, key) {
+                    covers_any = true
+                    waiting.append(key)
+                }
+                index = index + 1
+            }
+        }
+    }
+    return covers_any
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func can_be_covered(waits: Waits, owner_key: String, key: String): Boolean {
+    var known = covered[key]
+    if known.class == Boolean {
+        return known
+    }
+    var proven = is_a_getter(key) and takes_its_own_lock(waits, owner_key, key) and only_reads(waits, owner_key, key)
+    covered[key] = proven
+    return proven
+}
+
+func is_a_getter(key: String): Boolean {
+    var accessor_names = Model.AccessorNames()
+    var name = key.split(".").last
+    fallback name.class == String
+    return not accessor_names.read_by(name).is_empty
+}
+
+func takes_its_own_lock(waits: Waits, owner_key: String, key: String): Boolean {
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(key)
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next.class == String
+        if not seen.contains(next) and waits.owner_of(next) == owner_key {
+            seen[next] = true
+            if waits.is_locked(next) {
+                return true
+            }
+            waits.add_the_callees(next, waiting)
+        }
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func only_reads(waits: Waits, owner_key: String, key: String): Boolean {
+    fallback assignments
+    fallback waits.callees.contains(key) and not waits.is_a_band(key) and not waits.is_deferred(key)
+    fallback not waits.is_resumable(key) and not waits.waits(key)
+    var coarse = CoarseLoops(waits.model, waits)
+    var class_keys = List<String>()
+    var names = List<String>()
+    coarse.gather_the_state(owner_key, class_keys, names)
+    return assignments.writes_none_of(key, class_keys, names)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func is_called_under_the_starters_lock(caller: String, key: String): Boolean {
+    return holding.contains(caller) and covered[key] == true
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func is_a_held_piece(key: String): Boolean {
+    return holding.contains(key) and covered[key] != true
 }
 
 # ../../../documentation/optimizations.md#a-loop-in-a-locked-singleton-runs-in-bands-under-its-lock
@@ -184,29 +279,69 @@ func holds_its_lock(waits: Waits, key: String): Boolean {
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
     var seen = Dictionary<String, Boolean>()
+    var seen_covered = Dictionary<String, Boolean>()
     var waiting = List<String>()
+    var waiting_covered = List<String>()
     waiting.append(root)
-    while not waiting.is_empty {
-        var key = waiting.remove_last()
-        crash key.class == String
-        if not seen.contains(key) {
-            seen[key] = true
-            var held = held_lock_taken_by(waits, key, root)
+    while not waiting.is_empty or not waiting_covered.is_empty {
+        var is_covered = waiting.is_empty
+        var key = ""
+        if is_covered {
+            var last_covered = waiting_covered.remove_last()
+            crash last_covered.class == String
+            key = last_covered
+        } else {
+            var last = waiting.remove_last()
+            crash last.class == String
+            key = last
+        }
+        var walked = seen
+        if is_covered {
+            walked = seen_covered
+        }
+        if not walked.contains(key) {
+            walked[key] = true
+            var held = held_lock_taken_by(waits, key, root, is_covered)
             if not held.is_empty {
                 in_order.append(root)
                 in_order_calls.append(key)
                 in_order_classes.append(held)
                 return
             }
-            waits.add_the_callees(key, waiting)
+            var is_holding = is_covered or is_a_held_piece(key)
+            add_what_it_calls(waits, key, is_holding, waiting, waiting_covered)
         }
     }
 }
 
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
-func held_lock_taken_by(waits: Waits, key: String, root: String): String {
+func add_what_it_calls(
+    waits: Waits,
+    key: String,
+    is_holding: Boolean,
+    waiting: List<String>,
+    waiting_covered: List<String>,
+) {
+    var called = List<String>()
+    waits.add_the_callees(key, called)
+    var index = 0
+    while index < called.count {
+        var callee = called[index]
+        var goes_unguarded = is_holding and is_called_under_the_starters_lock(key, callee)
+        if goes_unguarded {
+            waiting_covered.append(callee)
+        }
+        if not goes_unguarded or waits.is_called_through_a_shape(key, callee) {
+            waiting.append(callee)
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func held_lock_taken_by(waits: Waits, key: String, root: String, is_covered: Boolean): String {
     var taken = List<String>()
-    if not unguarded.contains(key) and waits.is_locked(key) {
+    if not is_covered and not unguarded.contains(key) and waits.is_locked(key) {
         var owner_key = waits.owner_of(key)
         taken.append(owner_key)
     }

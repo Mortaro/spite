@@ -35,6 +35,7 @@ var other_writes = List<String>()
 var steady_names = List<String>()
 var fresh_children = List<String>()
 var is_a_drop = false
+var reads_the_defaults = false
 var holds = true
 var child_key: String
 var owner_key: String
@@ -167,7 +168,11 @@ func read_a_function(found: HighIntermediaryRepresentation.HighFunction) {
     var is_of_the_pair = function.owner == owner_key or function.owner == child_key
     is_a_drop = is_of_the_pair and function.name == language_names.drop_name
     note_the_names(found)
-    read_block(found.body)
+    reads_the_defaults = true
+    read_block(found.defaults)
+    reads_the_defaults = false
+    var rest = found.rest_after_the_defaults()
+    read_block(rest)
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
@@ -356,7 +361,7 @@ func read_a_store(store: HighIntermediaryRepresentation.Statements.Assign.Attrib
 
 func judge_a_back_store(object: Compiler.Value, value: Compiler.Value) {
     var is_on_itself = object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var is_a_default = function.name == "_attribute_defaults" and value.class == HighIntermediaryRepresentation.Values.NullConstant
+    var is_a_default = reads_the_defaults and value.class == HighIntermediaryRepresentation.Values.NullConstant
     var is_a_constructor = function.owner == child_key and function.is_a_constructor
     var local = name_of_a_local(value)
     var is_set_by_its_constructor = is_a_constructor and steady_names.contains(local)

@@ -1,0 +1,57 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var runs_in_place = true
+var caller = Caller()
+var plans = List<Plan>()
+var started = 0
+
+var _plans_to_run = 300
+
+func CallsStartedInAnyNestingKeepTheirOrder() {
+    var calls = 0
+    var waited = 0
+    while plans.count < _plans_to_run {
+        var plan = Plan(plans.count)
+        start_all(plan.calls, plan.in_place)
+        calls = calls + plan.parents.count
+        waited = waited + plan.waited
+        plans.append(plan)
+    }
+    runs_in_place = false
+    var begun = clock.elapsed()
+    while started < plans.count {
+        start_all(plans[started].calls, plans[started].beside)
+        started = started + 1
+        rest()
+    }
+    var out_of_order = 0
+    var index = 0
+    while index < plans.count {
+        if not plans[index].is_in_order {
+            out_of_order = out_of_order + 1
+        }
+        index = index + 1
+    }
+    var took = clock.elapsed() - begun
+    console.print("calls:", calls)
+    console.print("nestings out of order:", out_of_order)
+    var milliseconds = took.total('milliseconds')
+    console.print("ran beside each other:", milliseconds * 2 < waited)
+}
+
+func start_all(calls: List<PlannedCall>, log: Log) {
+    var index = 0
+    while index < calls.count {
+        caller.run(calls[index], this, log)
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

@@ -1,0 +1,190 @@
+var console = Console()
+var program = Program()
+var build = Build()
+var environment = Environment()
+var disk = Disk()
+var checkout = Checkout()
+var telling = Telling()
+var versions = ReleaseVersions()
+
+var _work = "{checkout.root}/compiler/.spite/release"
+var _repository = "mortaro/spite"
+var _letters_of_a_commit = 8
+var _commit = ""
+
+# ../../documentation/workbench.md#release-the-compiler
+func run(): Boolean {
+    if environment.version.is_empty {
+        telling.fail("name the version with --version=<major>.<minor>.<patch>")
+    }
+    if environment.really_release {
+        refuse_whoever_may_not()
+    }
+    _commit = answer_of_git(["rev-parse", "HEAD"])
+    var problems = found_problems()
+    tell_the_plan()
+    if not problems.is_empty {
+        console.print("\nit can't be released yet:")
+        problems.each(tell_a_problem)
+        return false
+    }
+    if not environment.really_release {
+        console.print("\nnothing stands in the way, and nothing was done: --really-release does it")
+        return true
+    }
+    ask_for_the_version()
+    build_and_test()
+    publish()
+    return true
+}
+
+func get_tag(): String {
+    return "v{environment.version}"
+}
+
+# ../../documentation/workbench.md#who-may-release
+func refuse_whoever_may_not() {
+    var agent = program.environment("CLAUDECODE")
+    if agent.class == String and not agent.is_empty {
+        telling.fail("an agent may not release (D1761): Mortaro starts this himself")
+    }
+    if not console.is_a_terminal('output') {
+        telling.fail("start it in a terminal: it asks for the version again")
+    }
+    if not environment.compiler.is_empty {
+        telling.fail("a release is built by the installed compiler: leave out --compiler")
+    }
+}
+
+func found_problems(): List<String> {
+    var problems = List<String>()
+    var tags = answer_of_git(["tag", "--list"]).lines()
+    var problem = versions.problem_of(environment.version, tags)
+    if not problem.is_empty {
+        problems.append(problem)
+    }
+    var branch = answer_of_git(["rev-parse", "--abbrev-ref", "HEAD"])
+    if branch != "master" {
+        problems.append("this checkout is on {branch} and not on master")
+    }
+    if has_changes() {
+        problems.append("this checkout has changes that are not committed")
+    }
+    var pushed = answer_of_git(["ls-remote", "origin", "refs/heads/master"])
+    if not pushed.starts_with(_commit) {
+        problems.append("this checkout is not what origin has as master: pull or push first")
+    }
+    var compiler = disk.file_at(checkout.installed)
+    if not compiler.exists() {
+        problems.append("there is no compiler at {checkout.installed} to build it with")
+    }
+    return problems
+}
+
+func has_changes(): Boolean {
+    var changes = answer_of_git(["status", "--porcelain"])
+    return not changes.is_empty
+}
+
+func tell_the_plan() {
+    var commit = _commit.slice(0, _letters_of_a_commit)
+    crash commit.class == String
+    console.print("release {tag} of {commit}:")
+    console.print("  1. build the compiler to its fixed point and install it as {checkout.installed}")
+    console.print("  2. build the specification's runner with it and run every test, without one failure")
+    console.print("  3. git tag -a {tag} -m \"Spite {environment.version}\"")
+    console.print("  4. git push origin {tag}")
+    console.print(
+        "  5. gh release create {tag} with spite.exe and spite.functions, titled \"Spite {environment.version}\"",
+    )
+}
+
+func tell_a_problem(problem: String) {
+    console.print("  - {problem}")
+}
+
+func ask_for_the_version() {
+    console.print("\ntype the version again to release it:")
+    var typed = console.read_line()
+    if typed.class != String or typed.trimmed != environment.version {
+        telling.fail("that is not {environment.version}: nothing was released")
+    }
+}
+
+func build_and_test() {
+    disk.clear_folder(_work)
+    var building = FixedPoint()
+    if not building.run() {
+        telling.fail("no fixed point: nothing was released")
+    }
+    refuse_changes("building rewrote files: commit them first")
+    var runner_folder = "{checkout.root}/specification/runner"
+    run_or_stop(checkout.installed, ["--release", "--build"], runner_folder)
+    console.print("running every test of the specification")
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    run_or_stop("{runner_folder}/.spite/build/runner{ending}", [], "{checkout.root}/specification")
+    refuse_changes("the tests left changes in this checkout")
+}
+
+func refuse_changes(why: String) {
+    if has_changes() {
+        telling.fail("{why}. Nothing was released")
+    }
+}
+
+func publish() {
+    var notes = "{_work}/notes.md"
+    var commit = _commit.slice(0, _letters_of_a_commit)
+    crash commit.class == String
+    disk.write(
+        notes,
+        "Spite {environment.version}, built from {commit}.\n\nThe standard library is inside spite.exe. Put spite.exe and spite.functions in compiler/.spite/.\n",
+    )
+    var title = "Spite {environment.version}"
+    run_or_stop("git", ["tag", "-a", tag, "-m", title], checkout.root)
+    run_or_stop("git", ["push", "origin", tag], checkout.root)
+    var map = checkout.map_of(checkout.installed)
+    run_or_stop(
+        "gh",
+        [
+            "release"
+            "create"
+            tag
+            checkout.installed
+            map
+            "--repo"
+            _repository
+            "--verify-tag"
+            "--title"
+            title
+            "--notes-file"
+            notes
+        ],
+        checkout.root,
+    )
+    console.print("published {tag}")
+}
+
+func run_or_stop(command: String, words: List<String>, folder: String) {
+    var running = Process(command, words)
+    running.working_directory = folder
+    var code = running.run_attached()
+    fallback code != 0
+    telling.fail("{command} ended with {code}: the release stops here")
+}
+
+func answer_of_git(words: List<String>): String {
+    var asking = Process("git", words)
+    asking.working_directory = checkout.root
+    var code = asking.run()
+    var said = asking.read_output_as_string()
+    if code != 0 or said.class != String {
+        var asked = words.join(" ")
+        telling.fail("git {asked} ended with {code}")
+        return ""
+    }
+    return said.trimmed
+}

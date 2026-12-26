@@ -1,0 +1,290 @@
+# ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+
+var library_members = Symbols.LibraryMembers()
+var bodies = Dictionary<String, HighFunction>()
+var takes_the_index = false
+var walks_a_range = false
+var passed = ""
+var position = ""
+var walked = ""
+var counted = ""
+var item = ""
+var answered = ""
+var gathered = ""
+var member_called: Model.FunctionModel? = null
+
+func WalkShapes(program: HighProgram) {
+    var index = 0
+    while index < program.built_functions.count {
+        var built = program.built_functions[index]
+        bodies[built.function.key] = built
+        index = index + 1
+    }
+}
+
+# ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+func is_an_each(function: Model.FunctionModel): Boolean {
+    var statements = walk_statements_of(function)
+    fallback statements
+    fallback starts_a_walk(statements, 0)
+    var loop_place = 1
+    if takes_the_index and walks_a_range {
+        loop_place = 2
+    }
+    fallback statements.count == loop_place + 1
+    var loop = statements[loop_place]
+    fallback loop.class == Statements.While
+    fallback each_body(loop)
+    return true
+}
+
+# ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+func is_a_map(function: Model.FunctionModel): Boolean {
+    var statements = walk_statements_of(function)
+    fallback statements
+    fallback statements.count >= 4
+    var made = statements.first
+    fallback makes_an_empty_list(made)
+    fallback starts_a_walk(statements, 1)
+    var loop_place = 2
+    if takes_the_index and walks_a_range {
+        loop_place = 3
+    }
+    fallback statements.count == loop_place + 2
+    var loop = statements[loop_place]
+    fallback loop.class == Statements.While
+    fallback map_body(loop)
+    var ending_place = loop_place + 1
+    var ending = statements[ending_place]
+    fallback ending.class == Statements.Return
+    return is_local(ending.value, gathered)
+}
+
+# ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+func is_a_member_each(function: Model.FunctionModel): Boolean {
+    member_called = null
+    position = ""
+    item = ""
+    walks_a_range = false
+    takes_the_index = false
+    fallback function.parameters.is_empty and not function.is_a_constructor
+    var built = bodies[function.key]
+    fallback built
+    var statements = built.body.statements
+    fallback statements.count == 2 and starts_a_walk(statements, 0) and not walks_a_range
+    var loop = statements[1]
+    fallback loop.class == Statements.While and walks_to_the_end(loop.condition)
+    var inside = loop.body.statements
+    fallback inside.count == 3 and reads_the_item(inside[0])
+    var calling = inside[1]
+    fallback calling.class == Statements.Evaluate and not calling.waited
+    var called = calling.value
+    fallback called.class == Values.Call and called.arguments.is_empty
+    fallback is_local(called.receiver, item)
+    fallback adds_one(inside[2], position)
+    member_called = called.function
+    return true
+}
+
+func walk_statements_of(function: Model.FunctionModel): List<Compiler.Statement>? {
+    takes_the_index = false
+    walks_a_range = false
+    passed = ""
+    position = ""
+    walked = ""
+    counted = ""
+    item = ""
+    answered = ""
+    gathered = ""
+    fallback function.parameters.count == 1 and not function.is_a_constructor
+    var parameter = function.parameters[0]
+    fallback parameter.parameter_type.kind == 'function'
+    passed = parameter.name
+    var signature = parameter.parameter_type.signature_or_empty()
+    fallback signature.parameters.count == 1 or signature.parameters.count == 2
+    takes_the_index = signature.parameters.count == 2
+    var built = bodies[function.key]
+    fallback built
+    return built.body.statements
+}
+
+func makes_an_empty_list(statement: Compiler.Statement?): Boolean {
+    fallback statement.class == Statements.Declare
+    var made = statement.value
+    fallback made.class == Values.MakeObject
+    fallback made.arguments.is_empty and not made.constructor
+    gathered = statement.name
+    return true
+}
+
+# ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+func starts_a_walk(statements: List<Compiler.Statement>, place: Integer): Boolean {
+    fallback statements.count > place
+    var start = statements[place]
+    fallback start.class == Statements.Declare
+    if is_zero(start.value) {
+        position = start.name
+        return true
+    }
+    fallback is_this_attribute(start.value, library_members.range_from)
+    walks_a_range = true
+    walked = start.name
+    if not takes_the_index {
+        return true
+    }
+    var next_place = place + 1
+    fallback statements.count > next_place
+    var next = statements[next_place]
+    fallback next.class == Statements.Declare and is_zero(next.value)
+    counted = next.name
+    return true
+}
+
+func each_body(loop: Statements.While): Boolean {
+    fallback walks_to_the_end(loop.condition)
+    var inside = loop.body.statements
+    var steps = stepping_count
+    fallback inside.count >= 1 + steps
+    if walks_a_range {
+        fallback inside.count == 1 + steps
+        var calling = inside[0]
+        fallback calling.class == Statements.Evaluate and not calling.waited
+        fallback calls_the_passed(calling.value, walked)
+        return steps_on(inside, 1)
+    }
+    fallback inside.count == 2 + steps
+    fallback reads_the_item(inside[0])
+    var called = inside[1]
+    fallback called.class == Statements.Evaluate and not called.waited
+    fallback calls_the_passed(called.value, item)
+    return steps_on(inside, 2)
+}
+
+func map_body(loop: Statements.While): Boolean {
+    fallback walks_to_the_end(loop.condition)
+    var inside = loop.body.statements
+    var steps = stepping_count
+    fallback inside.count >= 2 + steps
+    var first = 0
+    var given = walked
+    if not walks_a_range {
+        fallback reads_the_item(inside[0])
+        first = 1
+        given = item
+    }
+    fallback inside.count == first + 2 + steps
+    var answer = inside[first]
+    fallback answer.class == Statements.Declare
+    fallback calls_the_passed(answer.value, given)
+    answered = answer.name
+    var appending_place = first + 1
+    fallback appends_the_answer(inside[appending_place])
+    var stepping_place = first + 2
+    return steps_on(inside, stepping_place)
+}
+
+func get_stepping_count(): Integer {
+    if walks_a_range and takes_the_index {
+        return 2
+    }
+    return 1
+}
+
+func walks_to_the_end(condition: Compiler.Value?): Boolean {
+    if walks_a_range {
+        fallback condition.class == Values.Call and condition.arguments.count == 1
+        fallback condition.function.name == library_members.range_reaches and is_this(condition.receiver)
+        return is_local(condition.arguments[0], walked)
+    }
+    fallback condition.class == Values.MachineOperation and condition.operator == 'less'
+    fallback is_local(condition.left, position)
+    return is_this_attribute(condition.right, library_members.length)
+}
+
+func reads_the_item(statement: Compiler.Statement?): Boolean {
+    fallback statement.class == Statements.Declare
+    var read = statement.value
+    fallback read.class == Values.Call and read.arguments.count == 1
+    fallback read.function.name == library_members.list_read_value and is_this(read.receiver)
+    fallback is_local(read.arguments[0], position)
+    item = statement.name
+    return true
+}
+
+func calls_the_passed(value: Compiler.Value?, first: String): Boolean {
+    fallback value.class == Values.Function.ValueCall
+    fallback is_local(value.called, passed)
+    var wanted = 1
+    if takes_the_index {
+        wanted = 2
+    }
+    fallback value.arguments.count == wanted
+    fallback is_local(value.arguments[0], first)
+    if not takes_the_index {
+        return true
+    }
+    var index = position
+    if walks_a_range {
+        index = counted
+    }
+    return is_local(value.arguments[1], index)
+}
+
+func appends_the_answer(statement: Compiler.Statement?): Boolean {
+    fallback statement.class == Statements.Evaluate and not statement.waited
+    var call = statement.value
+    fallback call.class == Values.Call and call.arguments.count == 1
+    fallback call.function.name == library_members.list_append
+    fallback is_local(call.receiver, gathered)
+    return is_local(call.arguments[0], answered)
+}
+
+func steps_on(inside: List<Compiler.Statement>, place: Integer): Boolean {
+    if not walks_a_range {
+        return adds_one(inside[place], position)
+    }
+    fallback adds_the_step(inside[place])
+    if not takes_the_index {
+        return true
+    }
+    var next = place + 1
+    return adds_one(inside[next], counted)
+}
+
+func adds_one(statement: Compiler.Statement?, name: String): Boolean {
+    fallback statement.class == Statements.Assign and statement.name == name
+    var next = statement.value
+    fallback next.class == Values.MachineOperation and next.operator == 'add'
+    fallback is_local(next.left, name)
+    var right = next.right
+    fallback right.class == Values.WholeNumber
+    return right.number == 1
+}
+
+func adds_the_step(statement: Compiler.Statement?): Boolean {
+    fallback statement.class == Statements.Assign and statement.name == walked
+    var next = statement.value
+    fallback next.class == Values.MachineOperation and next.operator == 'add'
+    fallback is_local(next.left, walked)
+    return is_this_attribute(next.right, library_members.range_step)
+}
+
+func is_local(value: Compiler.Value?, name: String): Boolean {
+    fallback value.class == Values.LocalRead
+    return value.name == name and not name.is_empty
+}
+
+func is_this(value: Compiler.Value?): Boolean {
+    fallback value
+    return value.class == Values.ThisRead
+}
+
+func is_this_attribute(value: Compiler.Value?, name: String): Boolean {
+    fallback value.class == Values.AttributeRead
+    return value.attribute.name == name and is_this(value.object)
+}
+
+func is_zero(value: Compiler.Value?): Boolean {
+    fallback value.class == Values.WholeNumber
+    return value.number == 0
+}

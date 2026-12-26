@@ -1,6 +1,6 @@
 var generated_lines = Diagnostics.GeneratedLines()
 
-var state = StatementsState()
+var state: StatementsState
 
 func Reports(starting_state: StatementsState) {
     state = starting_state
@@ -285,9 +285,10 @@ func held_answer_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     var statements = Statements(state)
     var value = state.values.value_of(call, null)
     state.reported_count = state.reported_count + 1
-    var hidden = "___reported_{state.reported_count}"
+    var hidden = "reported {state.reported_count}"
     state.context.reported_texts[hidden] = state.context.written_text_of(call)
     var name = state.context.scope.declare(hidden, value.value_type)
+    state.context.scope.give_the_name(hidden, name)
     var declared = HighIntermediaryRepresentation.Statements.Declare(
         name,
         value.value_type,
@@ -388,8 +389,7 @@ func held_after_the_left(
     mode: Integer,
     at_failure: Integer,
 ): Compiler.Expression {
-    var facts_state = StatementsState()
-    facts_state.start_from(state.context)
+    var facts_state = StatementsState(state.context)
     var facts = Statements(facts_state)
     var kept = state.context.pending
     state.context.pending = List<Compiler.Statement>()
@@ -1030,13 +1030,11 @@ func asks_presence(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
 func asks_its_own_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var context = state.values.context
     var written_type = type_asked_about(binary, left.target)
     fallback written_type.class == Model.Type and written_type.is_nullable
     var path = state.values.class_test_path_of(binary)
     fallback not path.is_empty
-    var type_arguments = state.values.type_arguments_of(binary.right)
-    var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
+    var member = state.values.class_test_type_of(binary)
     var present = written_type.present()
     return present.is_the_same_as(member)
 }

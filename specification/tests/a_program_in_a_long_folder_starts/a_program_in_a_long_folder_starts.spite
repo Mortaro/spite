@@ -1,0 +1,85 @@
+var console = Console()
+var program = Program()
+
+var _exit_code = 7
+var _copy_name_length = 6
+var _well_under = 250
+var _just_under = 259
+var _just_over = 260
+var _far_over = 400
+var _folder_over = 300
+var _longest_name = 200
+
+# ../../../standard_library/documentation/processes.md
+func AProgramInALongFolderStarts() {
+    var here = program.working_directory()
+    crash here
+    var base = "{here}\\.spite\\long".replace("/", "\\")
+    make_the_folder(base)
+    var root = program.environment("SystemRoot")
+    crash root
+    var shell_path: Path? = "{root}\\System32\\cmd.exe"
+    crash shell_path
+    var shell = File(shell_path)
+    var shell_bytes = shell.read_as_buffer()
+    crash shell_bytes
+    start_from(base, shell_bytes, _well_under)
+    start_from(base, shell_bytes, _just_under)
+    start_from(base, shell_bytes, _just_over)
+    start_from(base, shell_bytes, _far_over)
+    start_in(base, _well_under)
+    start_in(base, _folder_over)
+}
+
+func start_from(base: String, shell_bytes: Buffer, length: Integer) {
+    var folder = folder_of(base, length - _copy_name_length)
+    var copy = "{folder}\\c.exe"
+    var copy_path: Path? = copy
+    crash copy_path
+    var copied = File(copy_path)
+    if not copied.exists() {
+        crash copied.write_buffer(shell_bytes)
+    }
+    var arguments = ["/d", "/c", "exit {_exit_code}"]
+    var started = Process(copy, arguments)
+    var code = started.run()
+    console.print("a program {copy.length} characters long answers {code}")
+}
+
+func start_in(base: String, length: Integer) {
+    var folder = folder_of(base, length)
+    var arguments = ["/d", "/c", "exit {_exit_code}"]
+    var started = Process("cmd.exe", arguments)
+    var folder_path: Path? = folder
+    crash folder_path
+    started.working_directory = folder_path
+    var code = started.run()
+    console.print("a working directory {folder.length} characters long answers {code}")
+}
+
+func folder_of(base: String, length: Integer): String {
+    var folder = base
+    while folder.length < length {
+        var room = length - folder.length - 1
+        var wanted = room
+        if room > _longest_name {
+            wanted = _longest_name.minimum(room - 2)
+        }
+        var name = "p"
+        while name.length < wanted {
+            name = "{name}x"
+        }
+        folder = "{folder}\\{name}"
+        make_the_folder(folder)
+    }
+    return folder
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}

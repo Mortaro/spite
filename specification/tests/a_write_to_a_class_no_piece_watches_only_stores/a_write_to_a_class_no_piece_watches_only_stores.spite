@@ -1,0 +1,47 @@
+var console = Console()
+var program = Program()
+var journal = Journal()
+
+var slot = Slot()
+var stone = Stone()
+
+# ../../../compiler/documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func AWriteToAClassNoPieceWatchesOnlyStores() {
+    var written = program.executable_path()
+    crash written
+    raise(written.length, written)
+    slot.shown.level = 3
+    console.print("shown {journal.text}, stored {stone.level == written.length and stone.name == written}")
+    var functions = _high_ir().split("\nfunction ")
+    var raising = functions.filter(_is_the_raising)
+    crash raising.count == 1
+    var compares = raising.any(_compares)
+    console.print("the write compares or tells:", compares)
+}
+
+func raise(size: Integer, name: String) {
+    stone.level = size
+    stone.name = name
+}
+
+func _is_the_raising(function: String): Boolean {
+    return function.starts_with("AWriteToAClassNoPieceWatchesOnlyStores.raise(")
+}
+
+func _compares(function: String): Boolean {
+    return function.contains("\n    if ") or function.contains(" equal ") or function.contains("String.equals") or function.contains("_jsx_tell")
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

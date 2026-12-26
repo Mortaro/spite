@@ -403,17 +403,14 @@ func tell_unwritten(is_done: Boolean) {
 
 # ../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
 func local_place(): String {
-    var joined: Path? = "{loading_folder}/{repository}"
-    crash joined
-    var folder: String = joined
-    var folder_path: Path? = folder
+    var top_path = absolute_of("{loading_folder}/{repository}")
+    var folder_path: Path? = top_path
     crash folder_path
     var directory = Directory(folder_path)
     var exists = directory.exists()
-    var finding = CommandLine.Attempt(folder, exists)
+    var finding = CommandLine.Attempt(top_path, exists)
     var pins_answer = pins.check_a_missing_repository(finding)
     pins_answer.tell()
-    var top_path = absolute_of(folder)
     if not holds_a_repository(top_path) {
         var outer = repository_above(top_path)
         var nothing = GitRun(1, "")

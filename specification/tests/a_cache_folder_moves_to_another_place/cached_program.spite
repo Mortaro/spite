@@ -1,0 +1,72 @@
+var program = Program()
+
+var place: String
+
+var _files = Files()
+
+# ../../../compiler/documentation/cache.md#where-it-lives
+func CachedProgram(working: String, folder: String) {
+    place = "{working}/{folder}"
+}
+
+func clear() {
+    _files.remove_folder(place)
+}
+
+func write() {
+    _files.write(
+        "{place}/program/cached/cached.spite",
+        "var console = Console()\n\nfunc Cached() \{\n    load \"../shapes\"\n    var shapes = [Shapes.Square(2), Shapes.Square(3)]\n    var area = shapes.sum_area()\n    console.print(area)\n}\n",
+    )
+    _files.write(
+        "{place}/program/shapes/square.spite",
+        "var side: Integer\n\nfunc Square(its_side: Integer) \{\n    side = its_side\n}\n\nfunc get_area(): Integer \{\n    return side * side\n}\n",
+    )
+}
+
+func checked(): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var checking = Process(compiler, ["--validate-unreached", "--release"])
+    checking.working_directory = "{place}/program/cached"
+    checking.environment_variables["CACHE_PATH"] = "{place}/cache"
+    checking.with_errors = true
+    var code = checking.run()
+    crash code.class == Integer
+    var said = checking.read_output_as_string()
+    crash said.class == String
+    var plain = said.replace("{place}/", "").trimmed
+    return "{code}:{plain}"
+}
+
+func take_the_cache_of(other: CachedProgram) {
+    _files.copy_folder("{other.place}/cache", "{place}/cache")
+}
+
+func entries(): List<String> {
+    var names = List<String>()
+    var paths = _files.below("{place}/cache")
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        if path.contains("/objects/") {
+            var name = path.replace("{place}/", "")
+            names.append(name)
+        }
+        index = index + 1
+    }
+    return names
+}
+
+func cache_files_naming(text: String): List<String> {
+    var found = List<String>()
+    var paths = _files.below("{place}/cache")
+    var index = 0
+    while index < paths.count {
+        if _files.holds(paths[index], text) {
+            found.append(paths[index])
+        }
+        index = index + 1
+    }
+    return found
+}
