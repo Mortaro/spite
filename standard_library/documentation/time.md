@@ -52,7 +52,7 @@ an Instant cannot be used where a DateTime is needed
 
 ## `Clock`
 
-There is one: `var clock = Clock()`.
+There is one: `uses clock = Clock()`.
 
 | Write | You get |
 |---|---|

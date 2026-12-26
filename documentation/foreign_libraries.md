@@ -504,7 +504,7 @@ The functions of the system that the standard library uses are there for you as 
 
 ```gdscript title=windows_namespace/windows_namespace.spite entry system=windows
 uses console = Console()
-var kernel = Windows.Kernel32()
+uses kernel = Windows.Kernel32()
 
 func WindowsNamespace() {
     var moved = kernel.move_file("no such file.txt", "nowhere.txt", 0)
@@ -530,7 +530,7 @@ The standard library has a folder `common` for all systems and one for each syst
 differently there. `Program` on Windows, for example, gets this function:
 
 ```gdscript
-var kernel = Windows.Kernel32()
+uses kernel = Windows.Kernel32()
 
 func working_directory(): String? {
     var size = 260

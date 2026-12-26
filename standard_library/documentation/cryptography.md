@@ -5,7 +5,7 @@ and trying out many is slow on purpose.
 
 ```gdscript title=keep_a_password/keep_a_password.spite entry
 uses console = Console()
-var argon = Cryptography.Argon2()
+uses argon = Cryptography.Argon2()
 
 func KeepAPassword() {
     var stored = argon.hash("correct horse")
@@ -37,7 +37,7 @@ least 8 for each lane, at most 2,000,000), how many lanes, and how many bytes yo
 
 ```gdscript title=key_from_a_password/key_from_a_password.spite entry
 uses console = Console()
-var argon = Cryptography.Argon2()
+uses argon = Cryptography.Argon2()
 
 func KeyFromAPassword() {
     var password: Buffer = "correct horse"
@@ -59,7 +59,7 @@ Random bytes nobody can guess, from the system: for keys, salts, or the text in 
 
 ```gdscript title=reset_link/reset_link.spite entry
 uses console = Console()
-var random = Cryptography.SecureRandom()
+uses random = Cryptography.SecureRandom()
 uses base64 = Base64()
 
 func ResetLink() {
@@ -86,8 +86,8 @@ Makes 32 bytes out of any number of bytes. The same bytes always give the same r
 
 ```gdscript title=signed_message/signed_message.spite entry
 uses console = Console()
-var sha256 = Cryptography.Sha256()
-var random = Cryptography.SecureRandom()
+uses sha256 = Cryptography.Sha256()
+uses random = Cryptography.SecureRandom()
 
 var _key: Buffer = "a secret both sides know"
 
@@ -127,7 +127,7 @@ much was right. `is_signed` above guards against that: it mixes both sides with 
 
 ```gdscript title=changed_file/changed_file.spite entry
 uses console = Console()
-var sha256 = Cryptography.Sha256()
+uses sha256 = Cryptography.Sha256()
 
 func ChangedFile() {
     var before: Buffer = "three goblins"

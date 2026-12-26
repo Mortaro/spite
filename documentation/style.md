@@ -151,7 +151,7 @@ A name whose type converts its value is unused in the same way. When the convers
 don't take out something you need:
 
 ```gdscript title=converted_not_read/gate.spite
-var console = Console()
+uses console = Console()
 
 func Gate(from: String): Gate? {
     console.print("opening", from)
@@ -159,7 +159,7 @@ func Gate(from: String): Gate? {
 }
 ```
 ```gdscript title=converted_not_read/converted_not_read.spite entry error
-var console = Console()
+uses console = Console()
 
 func ConvertedNotRead() {
     var north: Gate? = "north"

@@ -186,7 +186,7 @@ the program runs.
 `preload "assets"` is written like `load` (literal text on its own line, relative to the file, under an `if` only on
 `Build` fields) and carries a folder's whole tree, or one file (`preload "assets/logo.png"`), local or pinned in git
 (`preload "../art@a3f2c91/textures"`), in the executable as read-only data. Read it through a singleton beside the
-attributes, `var assets = Volume("assets")`, named by the last folder exactly as spelled on disk (never class-cased):
+attributes, `uses assets = Volume("assets")`, named by the last folder exactly as spelled on disk (never class-cased):
 `assets.file("levels/first.txt")` and `assets.directory("levels")` answer the usual `File` and `Directory`, whose path
 says the volume, `assets://levels/first.txt` (`File(that path)` is the same file; a plain path is always the disk).
 `entries()`, `read_as_string()`, `read_as_buffer()` (binary), `byte_count()` and `exists` read it; every writer answers
@@ -1280,7 +1280,7 @@ its read is the error everywhere.
 - Settings: reopen `Environment` in `spite/environment.spite`, in the `spite/` beside the program's folder that the
   entry loads with `load "../spite"`, with one `var` per setting and a literal
   default (`var serve = false`; a root `environment.spite` or `build.spite` reads nothing, so the compiler moves it to
-  `../spite/` with a `fixed:` line and adds the load, or refuses it when `../spite/` already holds one), then bind `var environment = Environment()` and read `environment.serve`. The
+  `../spite/` with a `fixed:` line and adds the load, or refuses it when `../spite/` already holds one), then bind `uses environment = Environment()` and read `environment.serve`. The
   value comes from `--serve=true` (or bare `--serve` for a `Boolean`) on the executable's command line,
   kebab-case like the compiler's flags (`game.exe --player-name=x` sets `environment.player_name`; `spite` itself
   refuses it and runs the program with no flags), else the `SERVE` environment variable, else a `.env`
@@ -1293,7 +1293,7 @@ its read is the error everywhere.
   `Environment()` before its entry starts, so an undeclared flag is refused even where nothing else makes it.
   In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting
   again the same way (the command line it started with, the environment, a loaded `.env`, the new default).
-- Build settings: reopen `Build` in `spite/build.spite`, beside `environment.spite` and loaded by the same `load "../spite"`, then `var build = Build()` and `build.serve`. A `Build` field is decided when compiling (`spite --serve=true`, else the `SERVE` variable, else a `SERVE=` line of the `.env` file in the folder built, else its default) and is a constant in the program, so `if build.serve { }`
+- Build settings: reopen `Build` in `spite/build.spite`, beside `environment.spite` and loaded by the same `load "../spite"`, then `uses build = Build()` and `build.serve`. A `Build` field is decided when compiling (`spite --serve=true`, else the `SERVE` variable, else a `SERVE=` line of the `.env` file in the folder built, else its default) and is a constant in the program, so `if build.serve { }`
   keeps only one branch, and so do an `if` and a `switch` on an enum. A field takes every type a setting of `Environment` takes: a `Boolean`, any number, a `String`, one value of an enum
   (`var mood: Mood = 'calm'`, given as `--mood=angry`), any class with a `from: String` conversion (`var paint: Color = "#ffffff"`, given as `--paint=#ff0000`);
   another type is a compile error where it is declared, and a value that does not fit is a compile error naming what to write; in a `--hot-reload` build the program's own reads of a field are made while it runs, and
@@ -1796,7 +1796,7 @@ Time is stored as an `Instant` and nothing else: `clock.now()`, or `Instant(sinc
 calendar time, added to a `Date` or a `DateTime` and never to an `Instant`, and never compared with `<`;
 `Date(year, month, day)` is a calendar date, `Time(hour, minute, second, nanosecond)` a clock reading and
 `DateTime(date, time)` both, none of them an instant. A zone only shows or
-reads a local reading: `var zones = TimeZones()`, `zones.find("America/New_York"): TimeZone?`, `zones.utc`,
+reads a local reading: `uses zones = TimeZones()`, `zones.find("America/New_York"): TimeZone?`, `zones.utc`,
 `zones.fixed_offset(duration)` (`TimeZone(identifier, offset)` makes only fixed offsets), then `instant.to_date_time_in(zone)`, `instant.to_string_in(zone)` and
 `local.to_instant_in(zone, 'compatible')` (or `'earlier'`/`'later'`, always written); `zone.identifier` is its
 IANA identifier. Text reads ISO 8601 through each type's cast constructor (`var read: Instant? = "2024-03-10T07:00:00Z"`,
@@ -1846,7 +1846,7 @@ constructor (all four always: `Color(r, g, b)` is an error); text becomes one on
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
 `to_linear()` and `to_standard_rgb()`; `luminance` (of the channels as they are, so a linear colour's),
 `scaled(factor)` (red, green, blue; alpha kept) and `a * b` channel by channel. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
-with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
+with `y_at_x(x)`, `uses easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,
 the same sequence for a `Long` seed on every machine and library version; `Random(null)` or `Random.Unpredictable()`
 seeds from `Cryptography.SecureRandom`; not for secrets, which come from `Cryptography.SecureRandom`) with `seed` (writing it restarts), `state()`

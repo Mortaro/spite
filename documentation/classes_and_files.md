@@ -694,9 +694,9 @@ var values = List<$component_type>()
 ```
 ```gdscript title=generic_singleton/generic_singleton.spite entry
 uses console = Console()
-var numbers = Column<Integer>()
-var again = Column<Integer>()
-var words = Column<String>()
+uses numbers = Column<Integer>()
+uses again = Column<Integer>()
+uses words = Column<String>()
 
 func GenericSingleton() {
     numbers.values.append(1)

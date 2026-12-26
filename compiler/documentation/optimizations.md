@@ -1024,7 +1024,7 @@ one line instead, at the place that breaks it or at the entry
 
 ```gdscript
 uses console = Console()
-var shaders = Volume("shaders")
+uses shaders = Volume("shaders")
 
 func draw() {
     var source = shaders.file("dissolve.txt").read_as_string()
@@ -9575,7 +9575,7 @@ condition on it is decided while compiling, so only the branch that applies is b
 program runs.
 
 **When it applies:** to a `Boolean`, number, `String` or enum field, read through a `Build` binding
-(`var build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
+(`uses build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
 literals (`-3`, `0.5`, `2 * 60`, D1406) or another field of the same type (`var attempts = retries`, the other
 field's constant, D1664), in every build but a `--hot-reload`, `--repl`, `--repl-port` or
 `--development` one, where the program reads the field while it runs, so that a reload can change it. The
@@ -9598,7 +9598,7 @@ A field of a class (`var paint: Color = "#ffffff"`) is read from the singleton, 
 
 ```gdscript
 uses console = Console()
-var build = Build()
+uses build = Build()
 
 func Serve() {
     if build.optimized {

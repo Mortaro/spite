@@ -1,7 +1,7 @@
 # `Easing`
 
 Movement that starts and stops softly. Each function takes how much of the time has passed, from 0 to 1, and answers how much of the way is
-done. There is one: `var easing = Easing()`.
+done. There is one: `uses easing = Easing()`.
 
 ```gdscript title=game_curves_basics/game_curves_basics.spite entry
 uses console = Console()

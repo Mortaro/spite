@@ -958,9 +958,9 @@ type Moving {
 }
 
 uses console = Console()
-var positions = Column<Position>()
-var velocities = Column<Velocity>()
-var trails = Column<Trail>()
+uses positions = Column<Position>()
+uses velocities = Column<Velocity>()
+uses trails = Column<Trail>()
 
 var runner = Runner<Moving>()
 var mover = Mover()
@@ -1048,8 +1048,8 @@ func made_argument(argument: Argument, rows: List<Integer>): argument.class {
 ```
 ```gdscript title=filled_arguments_doc/filled_arguments_doc.spite entry
 uses console = Console()
-var positions = Column<Position>()
-var velocities = Column<Velocity>()
+uses positions = Column<Position>()
+uses velocities = Column<Velocity>()
 
 var runner = Runner<Mover>()
 

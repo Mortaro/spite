@@ -1,6 +1,6 @@
 # `Program`
 
-The program that is running: where it was started, how it waits and how it ends. There is one: `var program = Program()`.
+The program that is running: where it was started, how it waits and how it ends. There is one: `uses program = Program()`.
 
 ```gdscript title=short_wait/short_wait.spite entry
 uses console = Console()

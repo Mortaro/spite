@@ -1065,9 +1065,9 @@ func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
 ```
 ```gdscript title=function_wrappers_doc/function_wrappers_doc.spite entry
 uses console = Console()
+uses logbook = Logbook()
 
 func FunctionWrappersDoc() {
-    var logbook = Logbook()
     var door = Door()
     var opened = door.open(2)
     console.print(opened, "after", logbook.calls, "call")

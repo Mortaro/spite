@@ -217,7 +217,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - The standard library's own system calls are public singletons per library in each system's folder:
   `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Windows.Secur32`,
   `Windows.Crypt32`, `Windows.Ncrypt`, `Linux.Kernel`, `Linux.Ssl`, `Linux.Crypto`
-  (`var kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.
+  (`uses kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.
 - Wrap it in a class of its own, and let nothing else touch the `DynamicLibrary`. Only Spite shapes come out: full
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
@@ -249,7 +249,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   # repo/game/game.spite              the folder spite/ is beside game/, never inside it
   uses console = Console()
   uses environment = Environment()
-  var build = Build()
+  uses build = Build()
 
   func Game() {
       load "../spite"
@@ -535,7 +535,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   something calls `act`); every other attribute has a real default, never `var pet: Pet = null` (`null` only goes where a `T?` is
   wanted).
 - Files the program carries in its executable are preloaded, never read beside it at run time: `preload "assets"`
-  (written like `load`, a folder or one file) and `var assets = Volume("assets")` beside the attributes, named by the
+  (written like `load`, a folder or one file) and `uses assets = Volume("assets")` beside the attributes, named by the
   last folder as spelled on disk; `assets.file("levels/first.txt")` is a read-only `File` whose path is
   `assets://levels/first.txt`. A `preload` no `Volume` reads, or a `Volume` nothing preloads, is an error.
 - Write the literal, not its type: `var grow = 0.0`, `var count = 0`, `var scale = 1.0` (a `Float`/`Integer` written
