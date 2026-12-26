@@ -718,11 +718,10 @@ func tell(thing: Thing) {
 func hand_over(function: FunctionDeclaration) {
     fallback function.arguments.count == 1
     var argument = function.arguments[0]
-    var held = _held
-    fallback argument and held
-    fallback held.class.satisfies_type(argument.class)
+    fallback argument and _held
+    fallback _held.class.satisfies_type(argument.class)
     var call = Call(function, room)
-    call.arguments[argument.name] = held
+    call.arguments[argument.name] = _held
     call.call()
 }
 ```

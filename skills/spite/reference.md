@@ -208,11 +208,11 @@ A program's settings and arguments reach it as typed, from bash, PowerShell or `
 
 ## A file is a class
 
-```gdscript
-var name = ""
+```gdscript piece
 var health = 10
 var target: Monster? = null
 var friends = List<Monster>()
+var name: String
 
 func Monster(starting_name: String) {
     name = starting_name

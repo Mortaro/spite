@@ -41,7 +41,7 @@ Rules for agents. People start at [README.md](README.md).
 - Every issue has labels (a kind, an urgency, an area) and a checklist of `- [ ]` boxes that say what done means. Tick a box
   when its work is on `master`; close the issue when every box is ticked.
 - An issue being worked on is assigned to Mortaro and has a comment naming the branch. Unassign it when the work lands or stops.
-- `Closes #12` in the commit that finishes an issue closes it. Check that it did.
+- A commit says `Refs mortaro/spite#12`, never `Closes`: an issue is closed by hand, once its code is on `master` and every box has its proof.
 - A subagent reports what it finds; the session that started it checks the finding against the decisions and files it.
 
 ## Commits
@@ -50,7 +50,12 @@ A gitmoji, a lowercase summary of what the change does, then the model that wrot
 
     ✨ the switch statement is lowered
 
-    Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>
+    Co-authored-by: Claude Haiku 5.5 <noreply@anthropic.com>
+
+**Write your own name there, the model and version you are running as, not the one in this example.** Whoever wrote a change gets the
+credit for it: a small model that built a feature has earned that line. When several models wrote one commit, each gets a line. Whoever
+reviews or repairs somebody's work does it in a commit of its own, and a landing joins branches with a merge, never a squash, so every
+commit keeps its author.
 
 Common ones: ✨ feature, 🐛 fix, ♻️ refactor, ✅ tests, 📝 documentation, 🔥 removal, ⚡ performance, 🚨 rules. Run
 `git config core.hooksPath compiler/scripts/hooks` once per clone and a hook checks it.
