@@ -38,6 +38,8 @@ var studying_the_programs = List<String>()
 var library = Mapping.LibraryFile()
 var observers = HighIntermediaryRepresentation.LibraryObservers()
 var stored_changed = false
+var shaped_in_a_pass = ShapedClasses()
+var makes_all_it_calls_fresh = false
 var fresh = 1
 var item = 2
 var shared = 4
@@ -134,6 +136,7 @@ func proves_a_loop(
     slot: Compiler.Value,
 ): Boolean {
     element_class = item_key
+    makes_all_it_calls_fresh = true
     var declared = HighOptimizationPasses.BandedLoops.DeclaredNames()
     declared.read_block(body)
     stored_changed = true
@@ -1054,6 +1057,9 @@ func may_be_a_singleton(of_type: Model.Type?): Boolean {
 
 func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresentation.Values.Conversion): Integer {
     var kind = conversion.kind
+    if kind == 'into_shape' and conversion.converted {
+        note_a_shaped(conversion.converted.value_type)
+    }
     if kind == 'into_shape' and is_a_handed_text(conversion.converted) {
         fallback reads(current, conversion.converted)
         return 0
@@ -1066,6 +1072,13 @@ func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresen
         return shared
     }
     return origin_of(current, conversion.converted)
+}
+
+# ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func note_a_shaped(converted: Model.Type) {
+    if shaped_in_a_pass.takes_a_new_one(converted) {
+        stored_changed = true
+    }
 }
 
 # ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
@@ -1083,6 +1096,9 @@ func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation
     var receiver_origin = origin_of(current, call.receiver)
     var argument_origins = origins_of(current, call.arguments)
     var fillers = high.model.fillers_of(call.shape.key)
+    if receiver_origin == fresh and makes_all_it_calls_fresh {
+        fillers = shaped_in_a_pass.among(fillers)
+    }
     if fillers.is_empty {
         return given_up_origin("it calls through the shape `{call.shape.name}`, which no class fills")
     }
