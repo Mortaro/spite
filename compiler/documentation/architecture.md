@@ -1957,11 +1957,13 @@ the file yet. Every other fix starts the compile over, as a new process with not
   (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
   before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
   same on every system (#1343).
-- **It holds the memory a compile may take** ([what the user sees](../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory)).
-  On Windows it puts itself in a job before it starts the first compile: every program below it is in that job, and the
-  system refuses the memory that passes the limit, so nothing has to look while the compile runs, and thirty-two threads that
-  ask at once can't pass it. The limit is gone before the built program starts, which leaves the job. The job also knows the
-  most a compile has taken, which is what the error says.
+- **A compile knows how much memory it may take** ([what the user sees](../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory)).
+  On Windows the first compiler puts itself in a job, which every program below it joins, and gives the compile the job's
+  number in `SPITE_COMPILE_MEMORY`. Where the compile looks whether anyone waits for it, it asks what the system can still promise
+  in all, page file included, and moves the job's limit there (`CompileMemory.runs_out`), so between two looks the system holds the
+  limit and thirty-two threads that ask at once can't pass it. A compile that ends at the job's limit can't say anything
+  itself, so the first one names the most it took, which the job knows. The started program leaves the job. On Linux the
+  looks read `/proc/meminfo`, and a compile is the first program the system ends.
 - **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
   compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
   runs, and the program is the child of the compiler you started.

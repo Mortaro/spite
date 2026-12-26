@@ -278,14 +278,14 @@ compile. Only the entry file has to stay.
 
 ## A compile leaves the computer its memory
 
-A compile that needs more memory than the computer has free ends with an error. It doesn't push the other programs
-out of memory until nothing moves any more:
+A compile that needs more memory than is free goes on: it gets slower and still finishes. It only ends where going on
+can't end well, when the memory and the page file of the computer together are nearly used up. Every other program would
+then be refused memory too:
 
-    error: the compile ended before it finished, answering 1: it had taken 6950 MB of memory, and this computer had 7000 MB for it
+    error: this compile needs more memory than the computer can give: it had taken 30100 MB when lowering, and 900 MB were left for all programs together, the page file included
 
-On Windows it may take seven eighths of the memory that is free when it starts, and a quarter of the installed memory
-when less than that is free. On Linux the system ends programs itself once no memory is left, and a compile is the first
-one it ends. The program that `spite` starts afterwards has no such limit. There is nothing to set.
+A sixteenth of the installed memory, and at most 1 GB, stays for the others. A page file that can still grow grows first.
+The program that `spite` starts afterwards has no such limit. There is nothing to set.
 
 ## Development builds and tree shaking
 

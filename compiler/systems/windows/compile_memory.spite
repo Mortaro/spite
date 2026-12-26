@@ -1,28 +1,50 @@
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 
 var system = Windows.Kernel32()
+
 var kernel = DynamicLibrary()
 var job: Long = 0
-var room: Long = 0
+var taken: Long = 0
+var left: Long = 0
 
-var _status_size = 64
-var _installed_at = 8
-var _free_at = 16
+var _performance_size = 104
+var _promised_at = 8
+var _promised_at_most_at = 16
+var _installed_at = 32
+var _page_at = 80
+var _counters_size = 80
+var _own_at = 72
 var _limits_size = 144
 var _flags_at = 16
 var _room_at = 112
-var _most_used_at = 128
+var _most_taken_at = 128
 var _every_limit = 9
 var _limits_each_program = 256
 var _programs_may_leave = 4096
-var _megabyte: Long = 1048576
+var _started_programs_hold_it = 1
+var _promises_the_memory = 12288
+var _to_read_and_write = 4
+var _gives_it_all_back = 32768
+var _largest_reserve: Long = 1073741824
 
 func CompileMemory() {
     var is_open = kernel.load_file("kernel32.dll")
     crash is_open
-    kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(
-        "GlobalMemoryStatusEx",
-        [DynamicLibrary.Argument("status", Buffer)],
+    kernel.declarations["performance"] = DynamicLibrary.FunctionDeclaration(
+        "K32GetPerformanceInfo",
+        [
+            DynamicLibrary.Argument("counted", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    kernel.declarations["own_memory"] = DynamicLibrary.FunctionDeclaration(
+        "K32GetProcessMemoryInfo",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("counted", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
+        ],
         DynamicLibrary.CInt,
     )
     kernel.declarations["job_information"] = DynamicLibrary.FunctionDeclaration(
@@ -30,37 +52,29 @@ func CompileMemory() {
         [
             DynamicLibrary.Argument("job", DynamicLibrary.CPointer)
             DynamicLibrary.Argument("kind", DynamicLibrary.CInt)
-            DynamicLibrary.Argument("information", Buffer)
+            DynamicLibrary.Argument("information", DynamicLibrary.CBuffer)
             DynamicLibrary.Argument("size", DynamicLibrary.CInt)
             DynamicLibrary.Argument("written", DynamicLibrary.CPointer)
         ],
         DynamicLibrary.CInt,
     )
+    kernel.declarations["give_back"] = DynamicLibrary.FunctionDeclaration(
+        "VirtualFree",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt)
+        ],
+        Nothing,
+    )
 }
 
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func hold() {
-    var status = zeros(_status_size)
-    status.write_integer_little_endian_at(0, _status_size)
-    fallback answer_of_memory(status) != 0
-    var installed = status.read_long_little_endian_at(_installed_at)
-    var free = status.read_long_little_endian_at(_free_at)
-    crash installed.class == Long and free.class == Long
-    var most_of_what_is_free = free / 8 * 7
-    var quarter = installed / 4
-    if most_of_what_is_free > quarter {
-        hold_to(most_of_what_is_free)
-    } else {
-        hold_to(quarter)
-    }
-}
-
-func hold_to(bytes: Long) {
     var nothing: Long = 0
     job = system.create_job(nothing, nothing)
     fallback job != 0
-    room = bytes
-    give_the_limits(_limits_each_program, bytes)
+    system.set_handle_information(job, _started_programs_hold_it, _started_programs_hold_it)
     var own_process = system.current_process()
     var is_assigned = system.assign_process_to_job(job, own_process)
     if is_assigned == 0 {
@@ -70,22 +84,73 @@ func hold_to(bytes: Long) {
 }
 
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func take(held_job: Long) {
+    job = held_job
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func let_go() {
     fallback job != 0
+    system.set_handle_information(job, _started_programs_hold_it, 0)
     give_the_limits(_programs_may_leave, 0)
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func runs_out(): Boolean {
+    fallback job != 0
+    var counted = counted_by_the_system()
+    fallback counted.class == Buffer
+    var installed = pages_at(counted, _installed_at)
+    var reserve = installed / 16
+    if reserve > _largest_reserve {
+        reserve = _largest_reserve
+    }
+    var still_left = pages_at(counted, _promised_at_most_at) - pages_at(counted, _promised_at)
+    if still_left < reserve * 2 {
+        ask_for(reserve * 2)
+        counted = counted_by_the_system()
+        fallback counted.class == Buffer
+        still_left = pages_at(counted, _promised_at_most_at) - pages_at(counted, _promised_at)
+    }
+    return runs_out_with(still_left, reserve)
+}
+
+func runs_out_with(still_left: Long, reserve: Long): Boolean {
+    taken = own_memory()
+    left = still_left
+    if still_left <= reserve {
+        return true
+    }
+    give_the_limits(_limits_each_program, taken + still_left - reserve)
+    return false
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func ask_for(bytes: Long) {
+    give_the_limits(0, 0)
+    var anywhere: Long = 0
+    var given = system.virtual_allocate(anywhere, bytes, _promises_the_memory, _to_read_and_write)
+    fallback given != 0
+    var call = DynamicLibrary.Call(kernel.declarations["give_back"])
+    call.arguments["address"] = given
+    call.arguments["size"] = anywhere
+    call.arguments["kind"] = _gives_it_all_back
+    call.call()
 }
 
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func told(_answered: Integer): String {
     fallback job != 0
-    var limits = zeros(_limits_size)
-    fallback answer_of_the_job(limits) != 0
-    var most_used = limits.read_long_little_endian_at(_most_used_at)
-    crash most_used.class == Long
-    fallback most_used > room / 2
-    var used = most_used / _megabyte
-    var given = room / _megabyte
-    return "it had taken {used} MB of memory, and this computer had {given} MB for it"
+    var limits = limits_of_the_job()
+    fallback limits.class == Buffer
+    var most_taken = limits.read_long_little_endian_at(_most_taken_at)
+    var room = limits.read_long_little_endian_at(_room_at)
+    crash most_taken.class == Long and room.class == Long
+    fallback room > 0 and most_taken > room / 2
+    var megabyte: Long = 1048576
+    var shown_taken = most_taken / megabyte
+    var shown_room = room / megabyte
+    return "it had taken {shown_taken} MB of memory, and this computer could give it {shown_room} MB"
 }
 
 func give_the_limits(flags: Integer, bytes: Long) {
@@ -103,18 +168,62 @@ func zeros(size: Integer): Buffer {
     return made
 }
 
-func answer_of_memory(status: Buffer): Integer {
-    var call = DynamicLibrary.Call(kernel.declarations["memory"])
-    call.arguments["status"] = status
+func pages_at(counted: Buffer, place: Integer): Long {
+    var pages = counted.read_long_little_endian_at(place)
+    var page_size = counted.read_long_little_endian_at(_page_at)
+    crash pages.class == Long and page_size.class == Long
+    return pages * page_size
+}
+
+func own_memory(): Long {
+    var room = DynamicLibrary.CBuffer(_counters_size)
+    fallback counts_its_memory(room) != 0
+    var counted = written_in(room, _counters_size)
+    fallback counted.class == Buffer
+    var own = counted.read_long_little_endian_at(_own_at)
+    crash own.class == Long
+    return own
+}
+
+func counted_by_the_system(): Buffer? {
+    var room = DynamicLibrary.CBuffer(_performance_size)
+    fallback counts_the_system(room) != 0
+    return written_in(room, _performance_size)
+}
+
+func limits_of_the_job(): Buffer? {
+    var room = DynamicLibrary.CBuffer(_limits_size)
+    fallback tells_the_limits(room) != 0
+    return written_in(room, _limits_size)
+}
+
+func written_in(room: DynamicLibrary.CBuffer, size: Integer): Buffer? {
+    room.count = size
+    return room
+}
+
+func counts_its_memory(room: DynamicLibrary.CBuffer): Integer {
+    var own_process = system.current_process()
+    var call = DynamicLibrary.Call(kernel.declarations["own_memory"])
+    call.arguments["process"] = own_process
+    call.arguments["counted"] = room
+    call.arguments["size"] = _counters_size
     return call.call()
 }
 
-func answer_of_the_job(limits: Buffer): Integer {
+func counts_the_system(room: DynamicLibrary.CBuffer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["performance"])
+    call.arguments["counted"] = room
+    call.arguments["size"] = _performance_size
+    return call.call()
+}
+
+func tells_the_limits(room: DynamicLibrary.CBuffer): Integer {
     var nowhere: Long = 0
     var call = DynamicLibrary.Call(kernel.declarations["job_information"])
     call.arguments["job"] = job
     call.arguments["kind"] = _every_limit
-    call.arguments["information"] = limits
+    call.arguments["information"] = room
     call.arguments["size"] = _limits_size
     call.arguments["written"] = nowhere
     return call.call()
