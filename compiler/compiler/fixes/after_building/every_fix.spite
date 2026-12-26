@@ -42,7 +42,13 @@ func fixed_from_what_was_proven(
         return
     }
     var checks = ProvenCheck.Fix()
-    fallback not site.test or not checks.fixed_a_side(context, site)
+    if site.test {
+        var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+        if answered.kept {
+            checks.fixed_a_side(context, site, answered)
+            return
+        }
+    }
     known.fixed(context, site)
     checks.fixed(context, site)
 }
@@ -459,7 +465,7 @@ func fixed_a_suggested_call(
 func fixed_the_lone_holes(
     walk: AbstractSyntaxTree.Walk,
     class_name: String,
-    built_holes: Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles,
+    built_holes: AbstractSyntaxTree.BuiltHoles,
     table: Symbols.SymbolTable,
 ) {
     fallback table.may_write_a_later_fix(walk.file.path)

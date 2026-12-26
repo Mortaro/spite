@@ -139,6 +139,22 @@ in another file of the class counts as one that may sleep.
 The new `if` is then treated as any other. One whose condition is known goes away, one inside another `if` joins it, and the last one of a function that asks
 whether a value is there becomes a `fallback`.
 
+### A comparison through a value that may be null
+
+`return held.size == 3` with a `held` that may be null becomes `fallback held` and the `return` after it
+([the rule](../../documentation/failure.md#comparing-needs-no-narrowing)). That happens only where the function did the same before: nothing after the
+line would have run, and it answered what a `fallback` answers. So it is
+
+- a `return` in the body of a function that answers a `Boolean`, or an `if` without an `else` that is the last statement of a function with no answer;
+- with `==`, where a missing value means false, and with the comparison first in its condition, so that nothing else ran before it;
+- with no getter on the way to the value, since the `fallback` would ask it a second time.
+
+Everywhere else it is an error that shows the line written out: in a loop, an inner block, a `var`, an argument or a constructor, with `!=`, with an `else`,
+in a function that answers a `Boolean?`, and in a generic class.
+
+A read through a getter waits until it's known [whether the getter becomes a function](#a-getter-and-a-function-change-places). If it does, that fix writes the
+comparison out, and otherwise the error is told.
+
 ### A comparison no copy builds
 
 `value.class == Named` with a `type` or a union is fixed while the function is built. A generic class that nothing fills and a function that nobody calls are

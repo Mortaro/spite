@@ -180,6 +180,9 @@ func placed_decimal_value(
     var path = context.path
     var built_type = value.value_type
     context.decimal_places.append("{path}:{literal.line}:{literal.column}:{built_type.name}")
+    if value.class == HighIntermediaryRepresentation.Values.DecimalNumber and is_written_for_one_class {
+        value.place = "{path}:{literal.line}:{literal.column}:"
+    }
     return value
 }
 
@@ -478,10 +481,7 @@ func note_a_lone_hole(
 }
 
 # ../../../documentation/architecture.md#a-text-of-one-value-is-taken-out-where-the-place-wants-a-text
-func known_of_a_lone_hole(
-    value: Compiler.Value,
-    expected: Model.Type?,
-): Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles.Known {
+func known_of_a_lone_hole(value: Compiler.Value, expected: Model.Type?): AbstractSyntaxTree.BuiltHoles.Known {
     var string_type = context.text()
     if value.value_type.is_nullable or value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven' {
         return 'kept'

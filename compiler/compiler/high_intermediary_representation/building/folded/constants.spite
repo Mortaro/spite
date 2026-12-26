@@ -1377,14 +1377,26 @@ func compared_numbers(operator: AbstractSyntaxTree.Tokens.Token.Kind, left: Long
 # ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
 func known_local(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Model.KnownValue? {
     var reads = Reads(values.context, values)
-    fallback not statement.declared_type
+    var says_class = declares_a_class(statement)
+    fallback not statement.declared_type or says_class
     var known = known_of(statement.value)
+    if says_class {
+        known = known_described(statement.value)
+    }
     fallback known and known.is_reflected and known.kind != 'function' and known.kind != 'attribute'
+    fallback not says_class or known.kind == 'class'
     fallback not reads.is_assigned_again(statement.name)
     var copies = KnownCopies(context, values, this)
     fallback context.current_function.declaration
     fallback copies.stays_as_it_was(context.current_function.declaration, statement.name, known)
     return known
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func declares_a_class(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
+    fallback statement.declared_type
+    var written = context.resolver.types.type_in(statement.declared_type, context.current_class, statement.line)
+    return written.name == "Spite.Class" and not written.is_nullable
 }
 
 func has_no_value_to_hold(known: Model.KnownValue): Boolean {

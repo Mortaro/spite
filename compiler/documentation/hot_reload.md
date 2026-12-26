@@ -560,7 +560,9 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 
 The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name alone (two
 states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
-into itself (a text) by its bytes, and any other data by its number as well as its bytes (`UnchangedFunctions.data_said`). The number of a place in the frame is
+into itself (a text) by its bytes (`UnchangedFunctions.data_said`). No other data takes part in a reload, which is why it may keep its number in the digest:
+data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build which swaps code leaves out
+(`HighPassList.whole`), and new code that reaches data the compiler didn't name is refused (`check_named_data`). The number of a place in the frame is
 left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
 is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
 circle, a typed line sees less of than a full compile does. A function the compiler writes without a place counts no lines either, and the classes a `type` may hold are
@@ -684,6 +686,22 @@ functions are built again without it. The answer is `full` in three cases (`Remo
 - the program reflects the class, whose `functions` would list one less,
 - the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   is studied over the whole program, so the server studies it again and compares every answer that the running program used.
+
+### A save that links objects otherwise studies the links again
+
+Which link of a cycle holds no count is [read from how the program links its objects](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects),
+once, and the running program keeps that answer. A save may change it: `team` in `Player` holds no count while every body only links a player to the team that
+holds it, and has to hold one as soon as a body writes `team = Team("blues")`, or the new team is freed at once.
+
+So once the changed functions are built, the server studies the whole program again and asks every question that was answered since the program started
+(`RemovedFunctions.keeps_the_counted_links`). If one answer differs, its answer is `full`. It doesn't look at which statement changed: a new function, a call to
+another one, or one more function of the same name can turn an answer as well. The server's log says what the study took
+(`links studied again … ms`). In a program of 320 linked classes it was 6 to 7 % of the time from a save until the program showed it.
+
+The full compile takes the save unless a link that held no count has to hold one now. The objects the running program stored there were never counted, so letting go
+of one would free it too early. The manifest lists such links for each class (`^uncounted@`), and the reload is refused with the link's name:
+`with this change 'team' of Player has to hold its object, and the running program stored objects there without holding them: start the program again`.
+Checked by tests/hot_reload_a_save_that_stores_a_new_object_into_a_back_link.
 
 ### A public function with another signature is swapped in
 

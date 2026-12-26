@@ -345,8 +345,10 @@ func banded_loop(
     var holds_only_the_item = element.kind == 'object'
     var proof = proof_of(parted, holds_only_the_item)
     var is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, list_place)
+    var refused_alone = ""
     if holds_only_the_item and not is_proven {
         holds_only_the_item = false
+        refused_alone = " ({proof.why_refused})"
         proof = proof_of(parted, false)
         is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, list_place)
     }
@@ -385,7 +387,8 @@ func banded_loop(
         var writes_an_object = not proof.walked_classes.is_empty or not proof.walked_edges.is_empty
         element_written = writes_an_object and element.kind == 'object' and walks.class_reaches(element.name)
         if element_written and proof.reads_what_another_writes(walks.collected) {
-            note_in_order(loop, list_class, "a pass may read what another pass writes")
+            var place = proof.place_another_writes
+            note_in_order(loop, list_class, "a pass may read {place}, which another pass writes{refused_alone}")
             return null
         }
     }

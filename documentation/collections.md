@@ -160,6 +160,8 @@ all done now true
 
 The list of them, `filter_`, `sum_`, `sort_by_`, `find_by_` and the others, is in [`List`](../standard_library/documentation/list.md#ask-by-an-attribute). They can follow each other:
 
+The word comes first in the name: `chores.finish_each()` is refused with the name to write, `each_finish()`.
+
 ```gdscript title=list_query/item.spite
 var name: String
 var price: Integer

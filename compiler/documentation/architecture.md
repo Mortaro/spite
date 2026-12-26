@@ -175,7 +175,11 @@ their narrowed types, the block and the statement's place in it); `proofs.md` li
 
 ### The high passes, in order
 
-Before all of them, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
+Before all of them, in every build, `hidden_holds`: a name the compiler made for a statement goes with that statement
+([high_representation.md](high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement)), so every proof
+after it sees the life the name has.
+
+Then, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
 file is a constant ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). It runs while the library's loops over
 bytes still stand as written. Then the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
 fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped
@@ -501,7 +505,7 @@ they are.
 
 `low_optimization_passes/low_optimization_passes.spite` lists them, with the low proofs before the passes that
 read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, inlining, compile-time evaluation again and the
-specialised calls; then the placement (known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
+specialised calls; then [which functions get further rooms](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), the placement (known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
 object placement) and the cleaning (thirty-five function
 passes from settling the singletons to the last live values, the registers written more than once renamed into
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
@@ -535,6 +539,17 @@ goes when the run ends. An attribute that still held a table of the functions wo
 them, and each later pass, which [asks that its functions are held once](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands),
 would do its whole work on one thread. `Proving` holds only the proof it runs. Checked by
 tests/compiler_passes_keep_nothing_between_runs.
+
+### A lowered function leads to nothing it shares
+
+A low pass runs in bands only when each function, and all it leads to that the pass may write, is
+[held once](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands).
+The model of the program is shared by nature: every function of a class names the same types. So an attribute of
+`LowFunction`, of its blocks or of what the proofs hang on it is a number, a text, or an object of that function alone,
+never a class of `Model`, `AbstractSyntaxTree` or `HighIntermediaryRepresentation`. What a later stage needs from
+there is read while lowering and kept as a text, as `call_form` is. One such attribute keeps every pass that writes
+lists on one thread, and the whole model in memory until the executable is written. Checked by
+tests/a_lowered_function_leads_to_nothing_shared.
 
 ## The folders
 
@@ -2167,7 +2182,7 @@ one about a line that does nothing at all, answers through `mistake` and judges 
 
 ### A text of one value is taken out where the place wants a text
 
-`"{count}"` is the same as `count` only where a text is wanted. Before anything is built, `LoneHole.SurelyText` lets the fixer take the quotes off a value
+`"{count}"` is the same as `count` only where a text is wanted. Before anything is built, `AbstractSyntaxTree.SurelyText` lets the fixer take the quotes off a value
 that is a text itself, by the way it's declared. All others wait for the builder: `Literals.known_of_a_lone_hole` notes each one with the type
 its place wants (`expected`):
 

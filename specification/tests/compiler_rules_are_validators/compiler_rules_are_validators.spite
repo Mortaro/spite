@@ -67,33 +67,6 @@ var system_calls = [
 var stops = ["Diagnostics.Failure(", ".stop(", ".stop_at(", ".stop_inside(", ".stop_every(", ".tell("]
 var rewrites = ["is_fix = true", ".found_later(", ".replaced_later(", ".cut_later(", ".removed_later(", ".moved_later("]
 
-var places_waiting_on_issue_1238 = [
-    "fixes/abstract_syntax_tree/lone_hole/built_holes.spite the fixer decides with 'may_be_taken_out': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/abstract_syntax_tree/lone_hole/fix.spite the fixer decides with 'may_be_taken_out': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/abstract_syntax_tree/lone_hole/surely_text.spite the fixer decides with 'is_surely_a_text': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/abstract_syntax_tree/lone_hole/surely_text.spite the fixer decides with 'is_a_text': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/abstract_syntax_tree/lone_hole/surely_text.spite the fixer decides with 'names_a_text': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/abstract_syntax_tree/lone_hole/surely_text.spite the fixer decides with 'is_declared_a_text': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/after_building/answered_test/fix.spite no validator's answer tells this fixer the fix can be done: ask its rule, and fix what it answers fixable"
-    "fixes/after_building/proven_check/fix.spite the fixer decides with 'fixed_a_side': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/symbols/every_fix.spite the fixer decides with 'fixed_while_reading': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/symbols/every_fix.spite the fixer decides with 'fixed_with_the_packages': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/symbols/every_fix.spite the fixer decides with 'fixed': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "fixes/symbols/every_fix.spite the fixer decides with 'fixed_the_doubled_paths': its validator answers whether the fix can be done, and the fixer only rewrites"
-    "generators/linux_x64/linux_x64.spite defines 'refuse_what_it_cannot' outside validators/: hand what it judges to a rule there"
-    "generators/windows_x64/windows_x64.spite defines 'refuse_what_it_cannot' outside validators/: hand what it judges to a rule there"
-    "generators/x64/no/target.spite defines 'refuse_what_it_cannot' outside validators/: hand what it judges to a rule there"
-    "generators/x64/generator.spite calls a refusal outside validators/, so it decides what a rule should: 'target.refuse_what_it_cannot(low)'"
-    "generators/x64/generator.spite calls a refusal outside validators/, so it decides what a rule should: 'target.refuse_what_it_cannot(low)'"
-    "high_intermediary_representation/building/default_conversions.spite defines 'refuse_both' outside validators/: hand what it judges to a rule there"
-    "high_intermediary_representation/building/default_conversions.spite calls a refusal outside validators/, so it decides what a rule should: 'var answer = serializer.refuse(walk, shown, problem)'"
-    "high_intermediary_representation/building/reads.spite calls a refusal outside validators/, so it decides what a rule should: 'var unknown_generic_answer = unknown_generic.refuse(context, identifier.name)'"
-    "name_resolution/ambiguous_names.spite hands its own words to the rule 'rule': hand it what was written and let it word them"
-    "validators/command_line/compile_in_a_child/validator.spite 'check' is handed a Boolean its caller decided: hand it the state the Boolean is computed from"
-    "validators/mapping/moved_paths/validator.spite stops in place: a rule answers a Validators.Answer, and the step or entry that called it tells it: 'error_lines.tell(\"following a move would change more than paths in \{path}, so nothing is saved\")'"
-    "validators/mapping/file_name/validator.spite 'check_another_names_the_class' is handed a Boolean its caller decided: hand it the state the Boolean is computed from"
-    "validators/mapping/folder_name/validator.spite 'check_another_names_the_class' is handed a Boolean its caller decided: hand it the state the Boolean is computed from"
-]
 var _lines_from_an_error_to_its_exit = 3
 var _problems_of_the_deciding_validator = 3
 var _problems_of_the_stopping_validator = 3
@@ -203,25 +176,10 @@ func judge(path: String, name: String, text: String) {
     var index = 0
     while index < problems.count {
         var problem = problems[index]
-        var line = "{path} {problem}"
-        if not took_a_left_place(line) {
-            broken = broken + 1
-            console.print(line)
-        }
+        broken = broken + 1
+        console.print(path, problem)
         index = index + 1
     }
-}
-
-func took_a_left_place(line: String): Boolean {
-    var index = 0
-    while index < places_waiting_on_issue_1238.count {
-        if places_waiting_on_issue_1238[index] == line {
-            places_waiting_on_issue_1238.remove_at(index)
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 func problems_of(path: String, name: String, text: String): List<String> {

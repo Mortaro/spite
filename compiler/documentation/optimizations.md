@@ -1326,14 +1326,47 @@ rebuilt where it is read) takes the answer without letting it go afterwards. In
 rebuilt attribute; that read answered the `HitCounter` counted, so four threads took and gave back the same count
 atomically on every call (about 180 ms); now it is one load (about 135 ms).
 
-When it does not apply: a function whose declared answer is a union, a shape or a nullable of anything else, even
-when it answers a singleton: its callers count what any member of the type could be. What a moron can observe: the
-time.
+When it does not apply: a function whose declared answer is a `type`, or a union with a class that is no singleton,
+even when it answers a singleton: its callers count what any member could be. What a moron can observe: the time.
 
 A local declared from a singleton (`var rules = Rules()`, or from a call answering one) and never assigned again
-is not counted either: it is the singleton, read as it is and let go of nothing when its block ends. A local of a
-union or a shape that holds a singleton, one assigned again, and one in a step of frame work count it as
-before.
+is not counted either: it is the singleton, read as it is and let go of nothing when its block ends.
+
+## A place that can only hold singletons is not counted
+
+A list of a singleton class (`List<Rules>`), a local, a parameter and an answer whose type is a singleton class or a
+union of nothing but singletons hold singletons whatever happens to them. So writing, reading, replacing and removing
+an item counts nothing, a freed list doesn't walk its items, and a local that is assigned again lets nothing go
+(`counts_in_a_place` in `lowering/function_lowering.spite`):
+
+```gdscript
+union Judge {
+    Rules
+    Laws
+}
+
+func judged(number: Integer): Integer {
+    var judge: Judge = rules
+    if number % 2 == 0 {
+        judge = laws
+    }
+    return judge.counted
+}
+```
+
+A value taken out of a wider type arrives with a count (`reader` may be a `CaseFile` too, and holds a `Judge` here).
+The place that takes it uncounted lets that count go at once.
+
+This rests on how a singleton ends: after its last use, never because its count reached zero. A singleton freed by its
+count would leave each of these places naming freed memory.
+
+**When it does not apply:** a `type`, because which classes fit it is asked at every place on its own; an attribute,
+because a write through a `type` or a union doesn't know which class's attribute it reaches (it is written once as a
+rule, when its object is made); a program that takes changes while it runs, where a reload may add a class to the union
+while lists of it exist.
+
+**What a moron can observe:** the time. `tests/a_place_that_can_only_hold_singletons_is_not_counted` reads its own low
+IR. `tests/a_singleton_taken_from_a_wider_union_is_let_go_once` balances its counts.
 
 ## A data constant is never counted
 
@@ -1610,6 +1643,34 @@ hot-reloaded build. A program with no closing store carries none of it.
 **What a program can observe:** a cycle's `drop()`s run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
 
+## A goodbye in a cycle comes with its statement
+
+The count that knows cycles looks for one at a drop point, where a block lets go of a local. A store that overwrites the
+last hold on a cycle (`kept = null`) is no such place, so the cycle's `drop()` ran at some later drop point, after the
+next statement or much later. Now a statement that may have let go of such a cycle asks at its end whether a search is
+due (`_cycle_when_due`), and the cycle goes before the next statement runs.
+
+- **Which classes ask.** `ClosingStores.holders_of_goodbyes` walks the graph of who holds whom backwards twice: from
+  every class with a `drop()` to the classes on a cycle that lead to one, and from those to everything that holds
+  them, a box around a cycle too. The answer is kept in `LoweredProgram.goodbyes_in_cycles`. A build that swaps code
+  counts every cycle, since a save may add the `drop()`.
+- **Which statements ask.** One that overwrites a value of such a class (`release_overwritten`), throws one away
+  (`discard`, `release_later`), or calls a function of a `List` or a `Dictionary` of them other than `append`,
+  `prepend` and `insert`. A `return` and the end of a block ask for what they let go of when no drop point stands
+  there. `Counting.await_a_goodbye` notes it and `let_the_goodbye_come` asks once, after everything the statement
+  held is let go and after its lock is given back. The library's own functions never ask: the statement that called
+  them does, when the list is whole again.
+- **What it costs.** One call that reads two words, at such a statement, and no event is counted, so the searches of a
+  program run as often as before.
+
+**When it applies:** to a program with a `drop()` that runs when a cycle is freed.
+
+**When it does not apply:** a program whose cycles run no `drop()` is compiled as before, without a single such call.
+
+**What a program can observe:** the `drop()`s of a cycle run before the next statement, as long as the program keeps
+few such objects ([memory.md](../../documentation/memory.md#every-other-cycle-is-freed-by-a-count-that-knows-it) says how
+many); otherwise at a later search, as before.
+
 ## A function value leads only to what flows into it
 
 A function value holds the object its function is called on, so a cycle can run through it. Which classes that may be is
@@ -1675,6 +1736,27 @@ a cycle that was held from outside, and any cycle its object held is checked at 
 
 **What a program can observe:** nothing but fewer suspects and drop points; a cycle is freed as before, at the
 latest at the next drop point.
+
+## An object may hold itself before it is made
+
+A store into an object that nothing holds yet closes no cycle, so the defaults of a class and the first stores of its
+constructor marked no suspect. That is wrong once the object has handed itself out: `var act: Function<Nothing> = rest`
+stores a function value that holds the object, `var acts: List<Function<Nothing>> = [rest]` a list of them, and
+`var act = chosen()` may answer one. Such an object was never freed, nor were its texts and the function value.
+
+The same walk that finds the holders no object holds (`lowering/unreached_holders.spite`, `this_is_kept`) reads each
+function in order and notes on every store into `this` whether `this` was kept by something before it, the stored
+value included (`Assign.Attribute.may_hold_its_object`). Such a store marks the object a suspect when its value may
+close a cycle, also in a default and in a fresh slot.
+
+**When it applies:** to a class that hands itself out while it is made and whose cycle no simpler proof frees, for
+example one whose function attribute is replaced somewhere in the program.
+
+**When it does not apply:** a function value that [holds its owner back](proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back)
+and a part that links back without a count hold nothing, so a class whose function attribute is only called marks no
+suspect and is never searched.
+
+**What a program can observe:** the object is freed, with its `drop()`, when its last other holder goes.
 
 ## Counts are atomic only in a program with threads
 
@@ -1746,13 +1828,39 @@ thousand `Point`s and their list are counted only by the program's own thread, s
 a plain addition and the list's release lets each go with a plain subtraction.
 
 A count is plain where its object's class is known while compiling: a name's, a parameter's, an argument's, an
-attribute's or an item's declared class. A count whose class is not known there (a union, a shape, a function
-value, a count the compiler's own machinery writes, `_release` itself when it is called rather than written in
+attribute's or an item's declared class, or [every class a union or a `type` there may
+hold](#a-union-a-type-or-a-function-value-no-other-thread-counts). A count whose class is not known there (a count the
+compiler's own machinery writes, `_release` itself when it is called rather than written in
 place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts atomically only the
 classes [the callback's code can count](proofs.md#a-callback-counts-only-the-classes-it-reaches). What a moron can observe: the time
 (`plain_reference_counts_where_no_thread_reaches_a_class`, 25.6 ms with every count atomic, against 22.4 ms with
 no thread at all). `tests/plain_counts` and `tests/thread_counted_classes` (a class counted on both threads, beside
 one only the program's thread counts) show it.
+
+## A union, a type or a function value no other thread counts
+
+A value declared as a union is counted plainly when no other thread counts any member, and one declared as a `type`
+when no other thread counts any class that fills it. A function value is counted plainly when no code on another
+thread names one. A union with a number or an enum member keeps its lock: the number may lie in an object of its own,
+and no proof says which thread counts that object.
+
+```gdscript
+union Pet {
+    Cat
+    Dog
+}
+
+func raised(seed: Integer): Integer {
+    var pets = List<Pet>()
+    var oldest: Pet = Cat(seed)
+    ...
+}
+```
+
+Where a loop's passes run in bands and only they make cats and dogs, `oldest` and `pets` count without a lock, as a
+local of the class `Cat` did before. What a moron can observe: the time. `tests/plain_counts_of_a_union` reads the low
+representation, and a build that
+[watches every count](architecture.md#a-test-build-watches-every-count) checks it while the program runs.
 
 ## A class only a band's passes make is counted plainly
 
@@ -3211,8 +3319,9 @@ the constructor may still fit as a whole, like any other function, for example [
 loop](#a-function-called-in-a-loop-is-inlined-into-it). The defaults are the blocks marked `runs_defaults`, and a copy
 of a block keeps the mark.
 
-What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
-4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
+What only stops the program, such as the report of a `crash`, doesn't count. How much a caller takes goes by
+[its own size](#a-program-is-copied-only-so-far), and it takes no more once it holds 4000 instructions or 64 copies.
+A crash report still names the function as if it had been called. A build that swaps
 code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).
 
 ## A function called in a loop is inlined into it
@@ -3239,7 +3348,8 @@ holds at most 24 instructions and only calls a [cold part](#a-crashs-report-is-a
 loop of its own, other than a lock's wait that sleeps until another thread lets go (its call costs little beside the
 loop, and the loop is [run in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) or [in
 bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) where it stands), to a call outside every loop, or
-when the caller already holds 4000 instructions or has inlined 64 calls.
+when the caller already holds 4000 instructions, has inlined 64 calls or has
+[no room left](#a-program-is-copied-only-so-far).
 
 "The only call" is asked when the call is copied, not once before all copying. When a copy brings calls of its own along, those
 count from then on, and when it takes the place of the last call, that call is gone. A function that took in
@@ -3288,6 +3398,52 @@ It applies when the first block holds at most 12 steps that only read and comput
 does nothing but note a `fallback`. It lives in `low_optimization_passes/inlining` (`guarded_call`). What a program can observe:
 only the time; a crash report lists the same fallbacks in the same order (`tests/decimal_steps_are_judged_by_what_they_do`).
 
+## A program is copied only so far
+
+A copy saves a call and costs the callee's instructions once more, so what copies may add goes by the size of the
+function that takes them:
+
+- What is copied is the callee as it was before it took copies itself. A function that calls the one before it
+  twice, which calls the one before it twice, would otherwise double at every step. The calls in the copy are
+  looked at again where they now stand, against the room that is left there.
+- Calls in loops come first. They may add as many instructions as the function has, and 400.
+- Calls outside loops may then add a quarter of the function's own instructions, and 40.
+- A callee with one call in the whole program is free, and so is one no larger than the call it replaces: nothing
+  is written twice.
+- A block that only stops the program takes no copies.
+
+```gdscript
+func step_2(number: Integer): Integer {
+    var first = step_1(number + 1)
+    var second = step_1(first)
+    return (first + second) % 1000
+}
+
+func step_3(number: Integer): Integer {
+    var first = step_2(number + 2)
+    var second = step_2(first)
+    return (first + second) % 1000
+}
+```
+
+However many steps follow, each is about as large as the one before it, and the program grows in a line with the
+number of its functions.
+
+The numbers were chosen by measuring. Three programs were built with each setting: six loops that call small functions,
+a list searched as a set, and a small set searched in a loop. Where a loop lies in the executable alone can change its
+time by a sixth, so each program was built four times with a few lines more at its start, and the middle of the four
+counts. Nothing may take more than 3 % longer than when every call that fits is copied, unless its own four builds
+differ by more. Of the settings that keep to it, the smallest program wins:
+
+| Outside loops | In loops | Program | Small set | Dictionary | Texts | Grid |
+|---|---|---|---|---|---|---|
+| **a quarter and 40** | **as much again and 400** | **91 %** | **-1 %** | **0 %** | **-1 %** | **0 %** |
+| a quarter and 20 | as much again and 400 | 89 % | +3.3 % | -5 % | -5 % | 0 % |
+| a quarter and 20 | as much again and 200 | 88 % | +5 % | +17 % | -13 % | -24 % |
+
+The last one shows what size alone can't tell: with less room a loop over a grid gains a quarter, and one that counts in
+a dictionary loses a sixth.
+
 ## The class of an object made in the function is known
 
 An object made in the function has its class number written into its first word once, right after it is made, and
@@ -3332,9 +3488,10 @@ the same function, the call becomes a plain call to it, with the same arguments.
 what the function's body costs. This runs after the first cleanup of every function, before inlining runs once
 more.
 
-It does not apply when the address can come from more than one function, from a parameter or from memory the
-compiler cannot see, nor to a function that waits, or takes or answers a decimal in a register (one handed to
-foreign code).
+Where the address comes from a parameter or from memory, the call is direct when
+[the flow of the whole program](proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it) lets only one
+function reach it, and [one of two is tested](#a-call-through-one-of-two-functions-tests-which-it-is). It does not
+apply to a function that waits, or takes or answers a decimal in a register (one handed to foreign code).
 
 What a moron can observe: nothing; the function value still describes its arguments when asked.
 
@@ -3349,6 +3506,21 @@ func apply_all(scorer: Scorer, count: Integer): Long {
     return applied
 }
 ```
+
+## A call through one of two functions tests which it is
+
+Where the flow of the whole program is known and lets exactly two functions reach a function value, a call through it
+compares the address it holds with the first one and calls that function directly, and the second one otherwise. Both
+calls can then be [inlined](#a-function-called-in-a-loop-is-inlined-into-it). The functions are asked for while
+lowering (`FunctionValueReach.known_to_reach`), and `low_optimization_passes/direct_calls` writes the test. A value
+whose flow is not known (cast from a union, answered by foreign code) and one that three functions or more reach are
+called by address. A function that was [joined with a copy for another type](#copies-per-type-that-are-the-same-are-joined-first)
+before is looked for under the name it was joined into, since that is the address its values hold: looked for under its
+own name, it seemed not to reach the call, and the call went straight to the other function.
+
+Measured on 500 million calls of one of two small functions: 1.85 s before, 1.18 s after.
+
+What a moron can observe: only time.
 
 ## A call that returns at once on a test is tested in place
 
@@ -3382,8 +3554,9 @@ on, or used in any other way; reading and writing its attributes at fixed offset
    itself each pass: `velocity = velocity + pulled` makes the new one while the old is still read) but every copy
    of a register is its last use, so no two registers name one object, and the class releases nothing when it is
    freed, each register of the group gets its own register per attribute and a copy copies them all.
-3. **In the frame.** Otherwise, when the class releases nothing when freed and is at most 4096 bytes, and the
-   function makes at most one object of the group at a time or makes it outside every loop, the allocation becomes
+3. **In the frame.** Otherwise, when the class is at most 4096 bytes, and the function makes at most one object of
+   the group at a time, makes it outside every loop or lets
+   [each place's object go before that place makes the next](#each-place-that-makes-an-object-has-its-own-room), the allocation becomes
    room in the function's frame (`FrameRoom`, cleared to zero where it is made) and its address in a register;
    its retains and releases are dropped, and so is the write of its count when nothing reads it (no load of the
    count in the function, and no callee it is handed to loads it, reads through an address made from it or copies
@@ -3433,6 +3606,24 @@ func simulate(steps: Integer): Offset {
 
 `scaled` and `+` are inlined, `moved` and every `position` but the answer live in registers, and the one object
 made is the answer, at the `return`.
+
+### Each place that makes an object has its own room
+
+A room in the frame belongs to the allocation it replaces, not to the variable, so objects of one group may overlap
+as long as no two of them come from the same place. In `picked = tally.tripled` the new function value is made while
+the old one is still held, and each lies in its own room. What each register may hold is followed from every
+allocation in a loop: where the function reaches that allocation again and a register that is still read may hold
+its earlier object (`before = now`), the objects stay on the heap.
+
+An object whose class lets go of attributes keeps its count in its room: a retain and a release count there without a
+lock, and the release that reaches zero lets go of the attributes and frees nothing. So a function value picked
+while running and only called allocates nothing, whether the callee is inlined or not
+(`each_place_that_makes_an_object_has_its_own_room`).
+
+When it does not apply: in [a function that may call
+itself](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), where every room counts once a level.
+
+What a moron can observe: fewer allocations.
 
 ### An object compared for sameness lives in the frame
 
@@ -6307,6 +6498,10 @@ slot; the other way, the slot is loaded into the register. The moves sit at the 
 when nothing else enters it, at the end of the block it leaves when that block goes nowhere else, and otherwise on a
 small piece of code out of the way that the branch jumps to and that jumps on. All the stores of an edge come before
 its loads, and a value split this way has only the one register, so the moves never overwrite each other.
+
+Which values lie in their slot is a sorted list for each block, made once when all registers are given out. The moves of
+a path are the values that stand in only one of the two lists, so a path costs as much as those lists are long, however
+many values enter the block (`Answers.registers_moved_on`).
 
 It applies when the seven kept registers are taken over the value's life, the value is not a decimal, and the uses
 and writes the register saves weigh more than the moves (each weighed as 32 to the power of the loops that hold it,
@@ -9380,6 +9575,18 @@ An object stored in another one seems to leave the function until the other one 
 takes the store away, so the next placement finds the held object free to stand in the frame too. After the last placement
 `low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
 made on the heap, and those alone are placed and cleaned once more.
+
+### What a counted object waits for
+
+An object in the frame stays there: no later pass moves it into registers, which are better. So an object that would
+[keep its count in its room](#each-place-that-makes-an-object-has-its-own-room), or needs one room for each place, waits for
+the last placement while registers are still possible: when no call or comparison takes it, or when the call that takes it is in
+a loop, where [the late inlining](#a-function-called-in-a-loop-is-inlined-into-it) may still remove the call. Its function is
+marked (`waits_for_a_room`), and `low_optimization_passes/held_by_placed.spite` picks it for the last placement.
+`drop_places_reported` shows an object that ends in registers this way.
+
+Every other such object gets its room at once. When all of them waited, 4,450 of the compiler's functions were placed and
+cleaned once more instead of 80, and building it took 15% more processor time.
 
 ## A list of fixed size lies inside its object
 

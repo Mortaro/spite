@@ -340,6 +340,13 @@ gauge.spite:4: error: this value is an Integer, which may not fit in an Unsigned
 error: the reload was refused, and the program keeps all of its code: the change to limits.spite breaks what the running code of gauge.spite was proven with, and gauge.spite did not change, so it no longer compiles as it is (the errors above): change gauge.spite to compile with it, or start the program again
 ```
 
+Another such proof is that a [link back to the holder](memory.md#cycles-are-freed) doesn't have to hold its object: `team` in `Player`, while every line only
+stores the team that holds the player. A save that writes `team = Team("blues")` breaks this, and the answer names the link:
+
+```text
+error: the reload was refused, and the program keeps all of its code: with this change 'team' of Player has to hold its object, and the running program stored objects there without holding them: start the program again
+```
+
 ### A reload whose new code crashes
 
 If the new code crashes right after a save, the program goes back to the old code and goes on:

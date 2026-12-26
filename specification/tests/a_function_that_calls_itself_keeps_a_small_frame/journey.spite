@@ -1,0 +1,42 @@
+var weighed = 0
+var journal: Journal
+
+func Journey(starting_journal: Journal) {
+    journal = starting_journal
+}
+
+func descend(depth: Integer) {
+    var desk = Desk(journal, depth % 7)
+    weigh(desk, depth)
+    plan(depth)
+    fallback depth > 0
+    var below = List<Integer>()
+    below.append(depth - 1)
+    below.each(descend)
+    weigh(desk, 1)
+    crash desk.area < 100
+}
+
+func plan(depth: Integer) {
+    var desk = Desk(journal, depth % 5)
+    weigh(desk, depth)
+    var found = List<Integer>()
+    found.append(depth)
+    found.append(1)
+    found.each(note)
+    weigh(desk, 1)
+}
+
+func note(number: Integer) {
+    var both = weighed + number
+    weighed = both % 1000
+}
+
+func weigh(desk: Desk, times: Integer) {
+    var index = 0
+    while index < times % 3 {
+        desk.journal.noted = desk.journal.noted + 1
+        weighed = (weighed + desk.weight) % 1000
+        index = index + 1
+    }
+}

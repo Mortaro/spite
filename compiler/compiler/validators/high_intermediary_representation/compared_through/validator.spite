@@ -1,0 +1,92 @@
+var parts = HighIntermediaryRepresentation.Building.ExpressionParts()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    through: HighIntermediaryRepresentation.Building.Compared.Through,
+): Validators.Answer {
+    fallback not is_asked_by_a_guard(context, compared)
+    var presence = HighIntermediaryRepresentation.Building.Compared.Presence(context)
+    var present = through.tests(presence, true)
+    var needed_test = presence.all_of(present)
+    var needed = text_of(needed_test)
+    if can_leave_first(context, presence, compared, through) {
+        var fixable = Validators.Answer()
+        fixable.fix = "write 'fallback {needed}' in front of it"
+        return fixable
+    }
+    var whole = text_of(compared)
+    var asked_with_it = presence.written_out(compared, present, 'and')
+    var with_it = text_of(asked_with_it)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var refused = "'{whole}' reads through a value that may be null, which only the condition of a 'fallback' or a 'crash' may do"
+    if compared.operator == 'equal_equal' {
+        return rules.mistake(context, "{refused}: write '{with_it}'")
+    }
+    var absent = through.tests(presence, false)
+    var asked_without_it = presence.written_out(compared, absent, 'or')
+    var without_it = text_of(asked_without_it)
+    return rules.mistake(
+        context,
+        "{refused}: write '{without_it}', which holds with nothing there, or '{with_it}', which doesn't",
+    )
+}
+
+func text_of(written: Compiler.Expression): String {
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    return printer.text()
+}
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func is_asked_by_a_guard(
+    context: HighIntermediaryRepresentation.Building.Context,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    fallback context.default_being_built.is_empty
+    var statement = context.block_statements[context.block_index]
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        return not is_deeper_than_a_side(statement.condition, compared)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        return not is_deeper_than_a_side(statement.condition, compared)
+    }
+    return false
+}
+
+func is_deeper_than_a_side(
+    condition: Compiler.Expression?,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    fallback condition and condition !== compared
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not' {
+        return is_deeper_than_a_side(condition.operand, compared)
+    }
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and (condition.operator == 'and' or condition.operator == 'or') {
+        return is_deeper_than_a_side(condition.left, compared) or is_deeper_than_a_side(condition.right, compared)
+    }
+    return parts.holds(condition, compared)
+}
+
+# ../../../../../documentation/failure.md#comparing-needs-no-narrowing
+func can_leave_first(
+    context: HighIntermediaryRepresentation.Building.Context,
+    presence: HighIntermediaryRepresentation.Building.Compared.Presence,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    through: HighIntermediaryRepresentation.Building.Compared.Through,
+): Boolean {
+    fallback not through.asks_a_getter
+    var function = context.current_function
+    fallback function.declaration and context.default_being_built.is_empty
+    var statement = context.block_statements[context.block_index]
+    fallback statement
+    fallback presence.leaves_as_before(function, context.block_statements, statement, compared)
+    var guards = Validators.AbstractSyntaxTree.DefaultGuard.Validator()
+    fallback not guards.refuses_a_fallback_of(function.declaration, context.current_class)
+    var tree = sites.tree_of_a_statement(context, context.block_statements, statement.line)
+    if tree {
+        return true
+    }
+    return false
+}

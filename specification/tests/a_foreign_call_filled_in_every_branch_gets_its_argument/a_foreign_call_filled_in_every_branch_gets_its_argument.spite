@@ -1,0 +1,22 @@
+var console = Console()
+
+var runtime = DynamicLibrary()
+
+func AForeignCallFilledInEveryBranchGetsItsArgument() {
+    var opened = runtime.load_file("ucrtbase.dll")
+    crash opened
+    runtime.declarations["absolute"] = DynamicLibrary.FunctionDeclaration("abs", [DynamicLibrary.Argument("number", DynamicLibrary.CInt)], DynamicLibrary.CInt)
+    ask(5)
+    ask(-5)
+}
+
+func ask(number: Integer) {
+    var call = DynamicLibrary.Call(runtime.declarations["absolute"])
+    if number > 0 {
+        call.arguments["number"] = number
+    } else {
+        call.arguments["number"] = number - 1
+    }
+    var answer: Integer = call.call()
+    console.print(answer)
+}

@@ -416,8 +416,37 @@ func NullableComparison() {
 false true true true
 ```
 
-You can also compare through something that may be missing. `made.kind == "make"` is false when there is no `made`. Only being there counts, so an
-empty text or a `0` in front is fine: `label.length == 0` is true for `""`.
+The condition of a `fallback` or a `crash` may also compare through something that may be missing. `made.kind == "make"` doesn't hold when there is no
+`made`, so the function ends there. Only being there counts, so an empty text or a `0` in front is fine: `label.length == 0` holds for `""`.
+
+```gdscript title=stall/stall.spite entry
+uses console = Console()
+
+func Stall() {
+    var fruit = Fruit()
+    tell(fruit)
+    tell(null)
+}
+
+func tell(fruit: Fruit?) {
+    var is_ripe = fruit and fruit.days == 3
+    console.print("ripe: {is_ripe}")
+    fallback fruit.days == 3
+    console.print("sold")
+}
+```
+```gdscript title=stall/fruit.spite
+var days = 3
+```
+```output
+ripe: true
+sold
+ripe: false
+```
+
+Everywhere else the value in front is asked for first, as in `is_ripe`. `var is_ripe = fruit.days == 3` is a compile error, since a missing `fruit` would
+quietly count as unripe. With `!=` you say which of the two you mean: `fruit == null or fruit.days != 3` holds without a fruit, and
+`fruit and fruit.days != 3` doesn't.
 
 ### A call that may answer null is held before it is compared through
 
@@ -436,7 +465,7 @@ Everywhere else the comparison says it itself:
 ```gdscript
 var box = shelf.box()
 var is_three = box and box.size == 3
-var is_another = not box or box.size != 3
+var is_another = box == null or box.size != 3
 ```
 
 ## Three outcomes, and no others

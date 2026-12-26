@@ -305,7 +305,10 @@ that a line you type can still read it. It writes a function's machine code when
 
 A build looks only at what the program reaches. A mistake in a function that nothing calls, or in a file that nothing names,
 waits until something uses it. `--validate-unreached` looks at everything: every file of the program's folder and of the packages it loads,
-and every function in them.
+and every function in them, constructors and the values variables start with included, also in a class that nothing makes.
+
+A class with `generic` values isn't checked until your program gives it a type: with nothing in the place of `$item`, there
+is nothing to check its code against. Its functions are checked where your program calls them.
 
 ```gdscript
 func never_called(): Integer {

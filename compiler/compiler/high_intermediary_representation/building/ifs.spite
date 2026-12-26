@@ -174,30 +174,16 @@ func close_the_other_branch(
 func build_a_decided_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, holds: Boolean) {
     var statements = Statements(state)
     state.context.note_a_folded_branch()
-    var taken_block = state.context.scope.entered + 1
     if holds {
         var taken = statements.block_of(statement.then_branch)
-        add_the_taken_branch(taken, taken_block)
+        statements.add(taken)
         state.rest_is_folded_away = state.endings.always_leaves(taken)
         return
     }
     fallback statement.else_branch
     var other = statements.block_of(statement.else_branch)
-    add_the_taken_branch(other, taken_block)
+    statements.add(other)
     state.rest_is_folded_away = state.endings.always_leaves(other)
-}
-
-# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
-func add_the_taken_branch(taken: HighIntermediaryRepresentation.Statements.Block, taken_block: Integer) {
-    var statements = Statements(state)
-    var known = KnownCalls(state.context, state.values)
-    if not known.carry_the_fills_out(taken_block) {
-        statements.add(taken)
-        return
-    }
-    var left_behind = HighIntermediaryRepresentation.Statements.Block(taken.line)
-    statements.add(left_behind)
-    taken.statements.each(state.built.append)
 }
 
 # ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
@@ -227,9 +213,8 @@ func build_a_proven_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStateme
     var statements = Statements(state)
     statements.read_facts(written)
     var check = statements.checking_text("if", written, statement.line)
-    var taken_block = state.context.scope.entered + 1
     var taken = statements.narrowed_block_of(statement.then_branch, state.facts_paths, state.facts_types, check)
     state.context.note_a_folded_branch()
-    add_the_taken_branch(taken, taken_block)
+    statements.add(taken)
     state.rest_is_folded_away = state.endings.always_leaves(taken)
 }

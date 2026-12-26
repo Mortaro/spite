@@ -98,6 +98,22 @@ The compiler reads the declarations while compiling. Each value is cast to the t
 
 If you need one C function with different arguments, declare it twice under two names. One name with two different declarations is an error.
 
+### A name in a variable
+
+The name of the C function, or the whole declaration, may stand in a variable first:
+
+```gdscript
+var _prefix = "Get"
+
+func Kernel() {
+    var asking = DynamicLibrary.FunctionDeclaration("{_prefix}CurrentProcessId", [], Integer)
+    kernel.declarations["asked"] = asking
+}
+```
+
+The compiler has to know the name. So the variable or attribute gets its text where it is declared, and nothing gives it another one. A name that is known only
+while the program runs is an error: declare the entry of `library.exports()` that has it, as [below](#a-function-at-an-address).
+
 ### An entry filled on some paths
 
 A declaration that is written at the top level of the constructor is always there. One that is written elsewhere, for example inside an `if`, may be missing.
