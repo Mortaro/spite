@@ -40,22 +40,28 @@ func fixed_before_the_empty_answer(
     fallback answer.is_fixable
     var tree = rule.tree_of_the_last_if(context, site)
     var returned = rule.empty_answer_after(site)
-    var statement = site.statement
-    crash tree and returned and statement
-    crash statement.condition and statement.then_branch
-    var is_never_reached = endings.always_leaves(statement.then_branch)
-    var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(statement.condition)
-    guard.line = statement.line
+    crash tree and returned and site.statement
+    crash site.statement.condition and site.statement.then_branch
+    var is_never_reached = endings.always_leaves(site.statement.then_branch)
+    var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(site.statement.condition)
+    guard.line = site.statement.line
     var guarding = List<Compiler.WrittenStatement>()
     guarding.append(guard)
     var deciding = Fixes.AfterBuilding.DecidedCondition.Fix()
     var problem = deciding.problem_at(
         context,
-        statement.line,
+        site.statement.line,
         "nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback {written}' and moved the code it ran left",
     )
     problem.removes_code = is_never_reached
-    writer.replaced_later(tree, site.block, statement.line, guarding, statement.then_branch.statements, problem)
+    writer.replaced_later(
+        tree,
+        site.block,
+        site.statement.line,
+        guarding,
+        site.statement.then_branch.statements,
+        problem,
+    )
     if is_never_reached {
         writer.removed_with_the_last_fix(site.block, returned.line)
     }
