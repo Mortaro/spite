@@ -1,0 +1,34 @@
+# ../../documentation/cache.md#only-what-is-new-is-written
+
+var file: File
+
+var _piece_size = 1048576
+
+func WrittenFile(path: Path) {
+    file = File(path)
+}
+
+# ../../documentation/cache.md#only-what-is-new-is-written
+func holds(bytes: Buffer): Boolean {
+    var wanted: Long = bytes.filled_bytes
+    fallback file.byte_count() == wanted
+    var at = 0
+    while at < bytes.filled_bytes {
+        var rest = bytes.filled_bytes - at
+        var count = rest.minimum(_piece_size)
+        var there = file.read_buffer_at(at, count)
+        fallback there.class == Buffer
+        var new_piece = bytes.read_buffer_at(at, count)
+        fallback new_piece.class == Buffer and there == new_piece
+        at = at + count
+    }
+    return true
+}
+
+# ../../documentation/cache.md#only-what-is-new-is-written
+func write(bytes: Buffer): Boolean {
+    if holds(bytes) {
+        return true
+    }
+    return file.write_buffer(bytes)
+}

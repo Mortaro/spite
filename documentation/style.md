@@ -147,6 +147,29 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
+A name whose type converts its value is unused in the same way. When the conversion does more than work out its answer, the error says what it does, so that you
+don't take out something you need:
+
+```gdscript title=converted_not_read/gate.spite
+var console = Console()
+
+func Gate(from: String): Gate? {
+    console.print("opening", from)
+    return Gate()
+}
+```
+```gdscript title=converted_not_read/converted_not_read.spite entry error
+var console = Console()
+
+func ConvertedNotRead() {
+    var north: Gate? = "north"
+    console.print("ready")
+}
+```
+```diagnostic
+'north' is never read, but making it runs 'Gate(from: String)', and it calls the system: remove it, or do that in a function and call it
+```
+
 An unused singleton is an error too, though making it may do something, such as adding wrappers. Remove the line if you don't need that, or read something of
 the singleton if you do.
 
@@ -314,7 +337,7 @@ These are fine:
 - The function's name says something new: `is_atomic` for `atomic_singletons.contains(key)`.
 - The attribute it passes on works something out itself: `get_shouted_name` for `name.upper_case`.
 - The call passes on something else than it got: `rack.scale(size, 2)`.
-- The language calls the function: `drop`, `equals`, `less_than`, `greater_than`, `get_is_empty`.
+- The language knows the function by its name: `drop`, `copy`, `deep_copy`, `get_is_empty` and the operators, such as `equals`, `less_than` and `sum`.
 
 ## A function body holds no empty lines
 

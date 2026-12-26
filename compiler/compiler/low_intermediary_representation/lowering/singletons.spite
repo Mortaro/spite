@@ -149,7 +149,7 @@ func write_the_maker(
     lowering.switch_to(building)
     var kept_thread = LowIntermediaryRepresentation.Instructions.Store(slot, 32, thread, 'bits_64', "", false)
     lowering.emit(kept_thread)
-    var fresh = made_where_it_is_reached(slot, class_key)
+    var fresh = made_where_it_is_reached(slot, class_key, made)
     values.call_the_constructor(fresh, made)
     var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 0, fresh, 'bits_64', "", false)
     lowering.emit(stored)
@@ -699,25 +699,34 @@ func wait_for_the_maker(slot: Integer, thread: Integer, class_key: String, objec
 }
 
 # ../../../documentation/proofs.md#singletons-that-make-each-other-in-a-circle-are-an-error
-func made_where_it_is_reached(slot: Integer, class_key: String): Integer {
+func made_where_it_is_reached(
+    slot: Integer,
+    class_key: String,
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+): Integer {
     var lowering = FunctionLowering(state)
     var values = Values(state)
-    if not state.layout.program.binding_circles.binds_in_a_circle(class_key) {
+    var in_a_circle = state.layout.program.binding_circles.binds_in_a_circle(class_key)
+    if not in_a_circle and not made.constructor {
         return values.make_object(class_key)
     }
     var fresh = values.make_object_with(class_key, "")
-    var shown_while_made = LowIntermediaryRepresentation.Instructions.Store(slot, 64, fresh, 'bits_64', "", false)
-    lowering.emit(shown_while_made)
-    var arguments = List<Integer>()
-    arguments.append(fresh)
-    var defaults = LowIntermediaryRepresentation.Instructions.Call(
-        -1,
-        "{class_key}._attribute_defaults",
-        arguments,
-        -1,
-        false,
-    )
-    lowering.emit(defaults)
+    if in_a_circle {
+        var shown_while_made = LowIntermediaryRepresentation.Instructions.Store(slot, 64, fresh, 'bits_64', "", false)
+        lowering.emit(shown_while_made)
+    }
+    if in_a_circle and not made.constructor {
+        var arguments = List<Integer>()
+        arguments.append(fresh)
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(
+            -1,
+            "{class_key}._attribute_defaults",
+            arguments,
+            -1,
+            false,
+        )
+        lowering.emit(defaults)
+    }
     return fresh
 }
 

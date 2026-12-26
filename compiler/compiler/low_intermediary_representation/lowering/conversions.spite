@@ -20,6 +20,11 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
         return joining.joined(conversion)
     }
     if conversion.kind == 'proven' {
+        var inner_lists = InnerLists(lowering)
+        var from_inside = inner_lists.proven_item(conversion)
+        if from_inside {
+            return from_inside
+        }
         var reads = ListReads(lowering)
         var read = reads.read(conversion)
         if read {
@@ -228,6 +233,13 @@ func stop_if_missing(converted: Lowered, shown: String) {
 func stop_if_not_placed(converted: Lowered, shown: String) {
     var place = "at {state.path}:{state.line} in {state.function.key}"
     var words = "spite: '{shown}' was proven present by where its class is placed, but it found nothing there: the object was read before its tag placed it, {place}\n"
+    stop_with_words_if_missing(converted, words)
+}
+
+# ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
+func stop_if_the_slot_is_empty(converted: Lowered, shown: String) {
+    var place = "at {state.path}:{state.line} in {state.function.key}"
+    var words = "spite: '{shown}' was proven present, but its slot of the list holds nothing now, {place}\n"
     stop_with_words_if_missing(converted, words)
 }
 

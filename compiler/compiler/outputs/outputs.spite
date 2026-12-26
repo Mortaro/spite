@@ -115,7 +115,7 @@ func write_the_started_program(
 
 # ../../documentation/development_builds.md#how-a-start-runs
 func write_the_start_manifest(high: HighIntermediaryRepresentation.HighProgram, generator: Generator) {
-    write_the_reload_host(high, generator.reload_host, generator.low, "reload_host")
+    write_the_built_host(high, generator.reload_host, generator.low)
     var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
     kept_build.keep(symbols)
 }
@@ -143,6 +143,9 @@ func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
     var runner = Process(path, passed)
     if not serving.started_id.is_empty {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
+    }
+    if command_line.plan.runs_the_tests {
+        runner.environment_variables["SPITE_TEST"] = ""
     }
     restarts.leave_out_of(runner)
     var answered = runner.run_attached()
@@ -202,32 +205,38 @@ func four_hexadecimal_digits(number: Integer): String {
 
 func write_the_executable(generator: Generator) {
     var bytes = generator.run()
+    var function_map = root_keys.shown(generator.function_map)
+    var map_bytes: Buffer = function_map
+    var quick = Cache.QuickDigest()
+    quick.add(map_bytes)
+    var stamp = Cache.ExecutableStamp()
+    var map_digest = quick.words()
+    var source_digest = cache.sources.digest()
+    stamp.write(bytes, map_digest, source_digest)
     var path = command_line.executable_path()
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
-    var written = file.write_buffer(bytes)
+    var placed = command_line.last_program()
+    var written = placed.write(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(path, written)
     var writable_answer = writable.check(writing)
     writable_answer.tell()
-    file.is_executable = true
-    var function_map = with_the_source(generator.function_map)
-    write_beside(path, function_map, "functions")
+    if not placed.file.is_executable {
+        placed.file.is_executable = true
+    }
+    var stamped_map = with_the_build(function_map, quick.text)
+    write_beside(path, stamped_map, "functions")
     write_the_machine_code(generator)
 }
 
-# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
-func with_the_source(function_map: String): String {
-    var digest = cache.sources.digest
+# ../../documentation/cache.md#an-executable-says-its-own-source
+func with_the_build(function_map: String, build: String): String {
     var end = function_map.index_of("\n")
     crash end.class == Integer
     var length = function_map.length
     var heading = function_map.slice(0, end + 1)
     var rows = function_map.slice(end + 1, length)
     crash heading.class == String and rows.class == String
-    var shown_rows = root_keys.shown(rows)
-    return "{heading}# source {digest}\n{shown_rows}"
+    return "{heading}# build {build}\n{rows}"
 }
 
 # ../../../documentation/compiler.md#counting-memory---debug-memory
@@ -302,20 +311,37 @@ func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator:
     var writable_answer = writable.check(writing)
     writable_answer.tell()
     file.is_executable = true
-    write_the_reload_host(high, generator.reload_host, generator.low, "reload_pending")
+    var built = command_line.text_beside("build_host")
+    crash built.class == String
+    var changes = Model.ManifestChanges()
+    var manifest = manifest_of(high, generator.reload_host, generator.low)
+    var changed = changes.told(built, manifest)
+    var executable = command_line.executable_path()
+    write_beside(executable, changed, "reload_pending")
     var pending = command_line.beside_the_executable("reload_pending")
     told.append("library {path}")
     told.append("manifest {pending}")
     return told
 }
 
-func write_the_reload_host(
+# ../../documentation/hot_reload.md#the-manifest
+func write_the_built_host(
     high: HighIntermediaryRepresentation.HighProgram,
-    host: Model.ReloadHost?,
+    host: Model.ReloadHost,
     low: LowIntermediaryRepresentation.LoweredProgram,
-    extension: String,
 ) {
-    crash host
+    var text = manifest_of(high, host, low)
+    var path = command_line.executable_path()
+    write_beside(path, text, "build_host")
+    var changes = Model.ManifestChanges()
+    write_beside(path, changes.unchanged, "reload_host")
+}
+
+func manifest_of(
+    high: HighIntermediaryRepresentation.HighProgram,
+    host: Model.ReloadHost,
+    low: LowIntermediaryRepresentation.LoweredProgram,
+): String {
     var facts = ReloadFacts()
     facts.built_digests = built_digests
     facts.read_digests = symbols.read_digests.digests
@@ -326,10 +352,10 @@ func write_the_reload_host(
     facts.add_the_session_variables(host, high)
     facts.add_the_defaults(host, program_model)
     facts.add_the_lowered(host, low)
+    var bodies = RunningBodies(high, host)
+    bodies.note(low)
     var printer = Printers.ReloadHost.Printer(host)
-    var text = printer.text()
-    var path = command_line.executable_path()
-    write_beside(path, text, extension)
+    return printer.text()
 }
 
 func write_beside(executable: String, text: String, extension: String) {
@@ -337,9 +363,9 @@ func write_beside(executable: String, text: String, extension: String) {
     var path = executable_name.beside(executable, extension)
     var file_path: Path? = path
     crash file_path
-    var file = File(file_path)
+    var file = Mapping.WrittenFile(file_path)
     var bytes: Buffer = text
-    var written = file.write_buffer(bytes)
+    var written = file.write(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(path, written)
     var writable_answer = writable.check(writing)
@@ -379,9 +405,9 @@ func write_the_generated() {
         crash text.class == String
         var file_path: Path? = path
         crash file_path
-        var file = File(file_path)
+        var file = Mapping.WrittenFile(file_path)
         var bytes: Buffer = text
-        var written = file.write_buffer(bytes)
+        var written = file.write(bytes)
         var writable = Validators.CommandLine.WritableFile.Validator()
         var writing = CommandLine.Attempt(path, written)
         var writable_answer = writable.check(writing)
@@ -445,9 +471,9 @@ func write_the_optimization_report(
     make_the_folders_of(written_path)
     var file_path: Path? = written_path
     crash file_path
-    var file = File(file_path)
+    var file = Mapping.WrittenFile(file_path)
     var bytes: Buffer = text
-    var written = file.write_buffer(bytes)
+    var written = file.write(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(written_path, written)
     var writable_answer = writable.check(writing)
@@ -485,7 +511,7 @@ func make_one_folder(folder: String) {
 
 func build_path_of(extension: String): String {
     var build = command_line.build_folder()
-    var name = command_line.program_name
+    var name = command_line.build_name
     return "{build}/{name}.{extension}"
 }
 
@@ -493,9 +519,9 @@ func write_text(text: String, extension: String) {
     var path = build_path_of(extension)
     var file_path: Path? = path
     crash file_path
-    var file = File(file_path)
+    var file = Mapping.WrittenFile(file_path)
     var bytes: Buffer = text
-    var written = file.write_buffer(bytes)
+    var written = file.write(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(path, written)
     var writable_answer = writable.check(writing)

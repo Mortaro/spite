@@ -24,7 +24,7 @@ func scan_the_intervals() {
     answers.fill_with_numbers(chained, state.register_total, -1)
     var register = state.register_total - 1
     while register >= 0 {
-        var start = state.starts[register]
+        var start = state.work.starts[register]
         crash start.class == Integer
         if start >= 0 {
             var head = heads[start]
@@ -34,15 +34,15 @@ func scan_the_intervals() {
         }
         register = register - 1
     }
-    state.held_positions = HeldPositions(state.position_total)
+    state.work.held_positions = HeldPositions(state.position_total)
     var physical = 0
     while physical < 32 {
-        state.last_in_the_way.append(-1)
-        state.next_to_end.append(state.position_total)
+        state.work.last_in_the_way.append(-1)
+        state.work.next_to_end.append(state.position_total)
         var holding = List<Integer>()
-        state.assigned.append(holding)
+        state.work.assigned.append(holding)
         var ever_holding = List<Integer>()
-        state.every_holder.append(ever_holding)
+        state.work.every_holder.append(ever_holding)
         physical = physical + 1
     }
     var position = 0
@@ -87,18 +87,18 @@ func place(register: Integer) {
 }
 
 func joins_its_left(register: Integer): Boolean {
-    var left = state.joined_lefts[register]
-    var position = state.joined_positions[register]
-    var block_index = state.joined_blocks[register]
+    var left = state.work.joined_lefts[register]
+    var position = state.work.joined_positions[register]
+    var block_index = state.work.joined_blocks[register]
     crash left.class == Integer
     crash position.class == Integer
     crash block_index.class == Integer
     fallback left >= 0 and not answers.constant_of(left) and not answers.is_fused(left) and not answers.is_fused(register) and state.is_split[left] != true
     var physical = state.homes[left]
     crash physical.class == Integer
-    var end = state.ends[left]
+    var end = state.work.ends[left]
     crash end.class == Integer
-    fallback physical >= 0 and end == position and state.live_out_keys[answers.key_of(left, block_index)] != true
+    fallback physical >= 0 and end == position and not state.work.leaving_registers.holds(left, block_index)
     var decimal_size = state.decimal_sizes[register]
     var left_size = state.decimal_sizes[left]
     crash decimal_size.class == Integer
@@ -116,7 +116,7 @@ func joins_its_left(register: Integer): Boolean {
 }
 
 func is_free_beside(physical: Integer, register: Integer, left: Integer, position: Integer): Boolean {
-    var holding = state.assigned[physical]
+    var holding = state.work.assigned[physical]
     crash holding.class == List<Integer>
     var index = 0
     while index < holding.count {
@@ -132,10 +132,10 @@ func is_free_beside(physical: Integer, register: Integer, left: Integer, positio
 }
 
 func overlaps_beyond(left: Integer, register: Integer, position: Integer): Boolean {
-    var first_starts = state.segment_starts[left]
-    var first_ends = state.segment_ends[left]
-    var second_starts = state.segment_starts[register]
-    var second_ends = state.segment_ends[register]
+    var first_starts = state.work.segment_starts[left]
+    var first_ends = state.work.segment_ends[left]
+    var second_starts = state.work.segment_starts[register]
+    var second_ends = state.work.segment_ends[register]
     crash first_starts.class == List<Integer>
     crash first_ends.class == List<Integer>
     crash second_starts.class == List<Integer>
@@ -179,7 +179,7 @@ func placed_in_a_decimal(register: Integer): Boolean {
 
 # ../../../documentation/optimizations.md#a-decimal-constant-gives-up-its-register-to-a-value
 func took_a_constants_decimal(register: Integer): Boolean {
-    fallback not occupancy.crosses_a_vector_loop(register) and state.decimal_constants[register] != true
+    fallback not occupancy.crosses_a_vector_loop(register) and state.work.decimal_constants[register] != true
     var clobbered = occupancy.clobbered_in_a_segment(register)
     var candidate = 3
     while candidate < 16 {

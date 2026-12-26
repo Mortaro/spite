@@ -1,0 +1,66 @@
+var console = Console()
+var program = Program()
+
+var others = List<Track>()
+
+# ../../../compiler/documentation/optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken
+func ACountWhereGivenATestThatWritesNothingCountsNoItem() {
+    var tracks = List<Track>()
+    var index = 0
+    while index < 10 {
+        var made = Track("track {index}", index)
+        tracks.append(made)
+        others.append(made)
+        index = index + 1
+    }
+    tracks.each(replace)
+    var long = tracks.count_where(is_long)
+    var marked = tracks.count_where(is_marked)
+    console.print("counted where:", long, marked, others.count)
+    var counts = _counts_in("count_where")
+    console.print("an item is counted:", counts)
+}
+
+func replace(track: Track) {
+    if track.name.length > 3 {
+        others[0] = track
+    }
+}
+
+func is_long(track: Track): Boolean {
+    return track.name.length > 6
+}
+
+func is_marked(track: Track): Boolean {
+    var first = track.marks[0]
+    return first.class == Integer and first % 2 == 0
+}
+
+func _counts_in(name: String): Boolean {
+    var functions = _low_ir().split("\nfunction ")
+    var start = "List_of_ACountWhereGivenATestThatWritesNothingCountsNoItem_Track.{name}"
+    var found = false
+    var counts = false
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            found = true
+            counts = counts or function.contains(" retain ")
+        }
+        index = index + 1
+    }
+    crash found
+    return counts
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

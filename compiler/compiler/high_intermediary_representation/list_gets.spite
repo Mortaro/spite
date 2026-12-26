@@ -30,6 +30,18 @@ func element_of(call: Values.Call): Model.Type? {
     return element
 }
 
+# ../../documentation/proofs.md#an-item-used-at-once-is-not-counted
+func is_a_get_of_an_object_that_may_be_missing(call: Values.Call): Boolean {
+    var language_names = Model.LanguageNames()
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
+    fallback is_the_library_list(call.function, "list.spite")
+    var owner = model.class_named(call.function.owner)
+    fallback owner
+    var element = owner.bound_types["$element_type"]
+    fallback element and element.is_nullable
+    return element.kind == 'object'
+}
+
 func is_the_library_list(function: Model.FunctionModel, file_name: String): Boolean {
     fallback function.declaration
     var written = function.declaration.path.replace("\\", "/")
