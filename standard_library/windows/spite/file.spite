@@ -51,14 +51,14 @@ func _handle_to_lock(): Long? {
 }
 
 func _locks_at_once(handle: Long): Boolean {
-    var exclusive_at_once = 3
-    var reserved = 0
+    var no_bytes: Long = 0
     var every_byte = -1
-    var overlapped = Buffer(32)
-    while overlapped.count < 32 {
-        overlapped.append(0)
-    }
-    var locked = kernel.lock_file(handle, exclusive_at_once, reserved, every_byte, every_byte, overlapped)
+    var place = Buffer(32)
+    place.append_long_little_endian(no_bytes)
+    place.append_long_little_endian(no_bytes)
+    place.append_long_little_endian(no_bytes)
+    place.append_long_little_endian(no_bytes)
+    var locked = kernel.lock_file(handle, _refusing_at_once, 0, every_byte, every_byte, place)
     kernel.close_handle(handle)
     return locked
 }

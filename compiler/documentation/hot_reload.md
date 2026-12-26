@@ -512,7 +512,7 @@ another one.
 
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. The program looks once a second, without waiting
-(`_is_locked_by_another`), and speaks after three seconds without a keeper, or after thirty when it has never seen one: on a busy computer the keeper may start later than the
+(`_is_held_by_another`), and speaks after three seconds without a keeper, or after thirty when it has never seen one: on a busy computer the keeper may start later than the
 program. A server that has only ended says nothing, since the keeper starts the next one.
 
 A program that waits ten seconds for the code of a function's first call says that it waits for its server. No check point is reached meanwhile.
