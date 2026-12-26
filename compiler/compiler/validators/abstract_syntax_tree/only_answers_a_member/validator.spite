@@ -9,7 +9,7 @@ var parameter_names = List<String>()
 var plain_getters = List<String>()
 var gathered = Validators.Answer()
 var is_to_be_a_getter = false
-var called_by_the_language = ["get_is_empty"]
+var language_names = Model.LanguageNames()
 
 # ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
 func check(
@@ -47,7 +47,7 @@ func start(walk: AbstractSyntaxTree.Walk, starting_class_name: String, starting_
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback not is_called_by_the_language(function.name)
+    fallback not language_names.is_called_by_the_language(function.name, function.parameters.count)
     fallback function.body
     fallback function.body.statements.count == 1
     parameter_names = function.parameters.map_names()
@@ -57,11 +57,6 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     }
     fallback answer.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     check_a_call(function, answer)
-}
-
-# ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
-func is_called_by_the_language(name: String): Boolean {
-    return called_by_the_language.contains(name)
 }
 
 func answer_of(statement: Compiler.WrittenStatement?): Compiler.Expression? {

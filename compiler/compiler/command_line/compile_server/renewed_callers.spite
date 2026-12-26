@@ -1,0 +1,37 @@
+# ../../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+
+var high: HighIntermediaryRepresentation.HighProgram
+var host: Model.ReloadHost
+
+var _renewed = Dictionary<String, Boolean>()
+
+func RenewedCallers(starting_high: HighIntermediaryRepresentation.HighProgram, starting_host: Model.ReloadHost) {
+    high = starting_high
+    host = starting_host
+}
+
+# ../../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func of(rebuilt: List<HighIntermediaryRepresentation.HighFunction>): List<HighIntermediaryRepresentation.HighFunction> {
+    var no_callers = List<HighIntermediaryRepresentation.HighFunction>()
+    rebuilt.each(note_a_renewed)
+    if _renewed.count == 0 {
+        return no_callers
+    }
+    return high.built_functions.filter(calls_a_renewed)
+}
+
+func calls_a_renewed(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    if _renewed.contains(built.function.key) {
+        return true
+    }
+    var references = HighOptimizationPasses.References()
+    return references.of(built).any(_renewed.contains)
+}
+
+func note_a_renewed(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    var rules = Validators.CommandLine.HotReload.Validator()
+    fallback host.digests.contains(function.key) and rules.is_written_by_the_program(high.model, function)
+    fallback host.is_called_otherwise(function.key, function.call_form)
+    _renewed[function.key] = true
+}

@@ -123,11 +123,22 @@ func add_the_lowered(host: Model.ReloadHost, low: LowIntermediaryRepresentation.
         var digest = low.lowered_digests[key]
         crash digest.class == String
         host.add_a_lowered(key, digest)
+        var form = low.call_form_of(key)
+        note_the_call_form(host, key, form)
         if low.compiled_on_first_call.contains(key) {
             host.add_a_waiting(key)
         }
         index = index + 1
     }
+}
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func note_the_call_form(host: Model.ReloadHost, key: String, form: String) {
+    if form.is_empty {
+        host.call_forms.remove_at(key)
+        return
+    }
+    host.call_forms[key] = form
 }
 
 # ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made

@@ -314,7 +314,7 @@ These are fine:
 - The function's name says something new: `is_atomic` for `atomic_singletons.contains(key)`.
 - The attribute it passes on works something out itself: `get_shouted_name` for `name.upper_case`.
 - The call passes on something else than it got: `rack.scale(size, 2)`.
-- The language calls the function: `drop`, `equals`, `less_than`, `greater_than`, `get_is_empty`.
+- The language knows the function by its name: `drop`, `copy`, `deep_copy`, `get_is_empty` and the operators, such as `equals`, `less_than` and `sum`.
 
 ## A function body holds no empty lines
 

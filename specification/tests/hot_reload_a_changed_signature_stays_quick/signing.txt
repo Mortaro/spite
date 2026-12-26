@@ -1,0 +1,71 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var box = Box()
+
+var _most_rounds = 3000
+var _rounds_between = 5
+var _pause = 50
+var _last_save = 5
+
+func Signing() {
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    var since = 0
+    var saved = 0
+    var shown = 0
+    var told = ""
+    while rounds < _most_rounds and shown <= _last_save {
+        var now = box.shown
+        if now != told {
+            console.print("{now}, whole builds {whole_builds()}")
+            told = now
+            shown = shown + 1
+            since = 0
+        }
+        since = since + 1
+        if since == _rounds_between and saved < _last_save {
+            saved = saved + 1
+            save(saved)
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+}
+
+func save(number: Integer) {
+    var text = text_of("ticker.spite")
+    if number == 1 {
+        text = text.replace("cost_of(weight: Integer)", "cost_of(weight: Integer, more: Integer)")
+        text = text.replace("weight * 10", "weight * 10 + more").replace("cost_of(_pause)", "cost_of(_pause, 3)")
+    } else if number == 2 {
+        text = text.replace("_less(weight: Integer)", "_less(weight: Integer, less: Integer)")
+        text = text.replace("weight - 1", "weight - less").replace("_less(_pause)", "_less(_pause, 7)")
+    } else if number == 3 {
+        text = text.replace("is_heavier(weight: Integer, other: Integer)", "is_heavier(weight: Float, other: Float)")
+        text = text.replace("is_heavier(1, 2)", "is_heavier(2.5, 1.5)")
+    } else if number == 4 {
+        text = text.replace("_made(parts: Integer): Integer", "_made(parts: Integer): Float")
+        text = text.replace("return 6", "return 6.5").replace("return 7", "return 7.5")
+    } else {
+        text = text.replace("measure(times: Integer): Integer", "measure(times: Integer): Float")
+        text = text.replace("return 10\n", "return 10.5\n").replace("return 5\n", "return 5.5\n")
+    }
+    var saved_path: Path? = "{build.program}/ticker.spite"
+    crash saved_path
+    crash File(saved_path).write_string(text)
+}
+
+func whole_builds(): Integer {
+    var log = text_of(".spite/build/signing.compile_server.log")
+    return log.split("compiled by the server's own compiler").count - 1
+}
+
+func text_of(name: String): String {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    fallback text
+    return text
+}

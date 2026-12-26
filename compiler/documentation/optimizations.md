@@ -3198,6 +3198,14 @@ the function where the call was, anywhere in the program:
 | was written by the compiler and calls others | 12 |
 | anything else | 24 |
 
+A constructor that starts with
+[defaults](../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor) is weighed as two
+functions: its own lines by the table, and the defaults, which may hold 40 instructions. Counted together, an object with
+a few defaults that hold objects would never live in the frame of the function that makes it. When the parts don't fit,
+the constructor may still fit as a whole, like any other function, for example [in a
+loop](#a-function-called-in-a-loop-is-inlined-into-it). The defaults are the blocks marked `runs_defaults`, and a copy
+of a block keeps the mark.
+
 What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
 4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
 code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).
@@ -4501,7 +4509,9 @@ to, and keep them, so those are forgotten from there on, for good. Nothing else 
 was ever stored where the compiler cannot see, or handed to a thread, made the function forget everything then. So
 the other known objects keep what is known of them across the call. An argument that may point at a known object
 without saying which, or a known object one of whose words may point at one without saying which, still forgets
-every object. This is what lets the copy of a walk that fills a list keep its closure known: `list.map(shown)`
+every object. A pick with no branch may point wherever either side does. A foreign call is handed its `Buffer` through one
+(the bytes, or an empty room when there are none), and C may write what it is handed, so what was known of those bytes is
+forgotten there. This is what lets the copy of a walk that fills a list keep its closure known: `list.map(shown)`
 appends each answer to the list it makes, a call the evaluation does not run, and before, that append forgot the
 closure too, so the call through it stayed a call through a pointer and no copy was kept
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),
