@@ -1,0 +1,76 @@
+var console = Console()
+
+var runtime = DynamicLibrary()
+
+var _garbage = 205
+var _smallest = 128
+var _size_step = 8
+var _damaged_sizes = 48
+
+func AForeignFaultOnADamagedHeapIsReportedInASessionOnLinux() {
+    var opened = runtime.load_file("libc.so.6")
+    crash opened
+    runtime.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("byte", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    runtime.declarations["address_of"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("byte", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    console.print("before the fault")
+    var kept = List<DynamicLibrary.CBuffer>()
+    while kept.count < _damaged_sizes {
+        var room = DynamicLibrary.CBuffer(1)
+        kept.append(room)
+    }
+    var index = 0
+    while index < _damaged_sizes {
+        var size = _smallest + index * _size_step
+        damage_blocks_of(size)
+        kept[index] = DynamicLibrary.CBuffer(size)
+        index = index + 1
+    }
+    var filled = lead_to_the_fault()
+    console.print(filled, kept.count)
+}
+
+func lead_to_the_fault(): Long {
+    var nowhere: Long = 0
+    var filled = fill(nowhere, 1)
+    return filled + _smallest
+}
+
+func damage_blocks_of(size: Integer) {
+    var address = freed_block_of(size)
+    var filled = fill(address, size)
+    crash filled == address
+}
+
+func freed_block_of(size: Integer): Long {
+    var first_byte: Long = 1
+    var room = DynamicLibrary.CBuffer(size)
+    var call = DynamicLibrary.Call(runtime.declarations["address_of"])
+    call.arguments["room"] = room
+    call.arguments["byte"] = 0
+    call.arguments["size"] = first_byte
+    return call.call()
+}
+
+func fill(address: Long, size: Long): Long {
+    var call = DynamicLibrary.Call(runtime.declarations["fill"])
+    call.arguments["room"] = address
+    call.arguments["byte"] = _garbage
+    call.arguments["size"] = size
+    return call.call()
+}
