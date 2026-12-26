@@ -1,6 +1,6 @@
 # `Console`
 
-The console is where your program writes to and where you type. There is one, so make it once with `var console = Console()`.
+The console is where your program writes to and where you type. There is one, so make it once with `uses console = Console()`.
 
 ```gdscript title=greeting_line/greeting_line.spite entry
 uses console = Console()

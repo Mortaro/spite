@@ -72,7 +72,7 @@ fallback found
 ### Every side of an `and` narrows
 
 What one side of an `and` proves holds on the sides after it and in the block. This is so in every condition, `while` included. An `or` proves nothing in its
-block, but its right side knows that the left one was false. The `else` of an `if` starts with the opposite of the condition, so after `if not found { }`, its
+block, but its right side knows that the left one was false. The `else` of an `if` starts with the opposite of the condition, so after `if found == null { }`, its
 `else` has `found`.
 
 A `not` in front of brackets reads as its plain form: `not (not first or not second)` proves what `first and second` does.
@@ -82,7 +82,7 @@ A `not` in front of brackets reads as its plain form: `not (not first or not sec
 After an `if` whose block always returns or crashes, the opposite of its condition is true:
 
 ```gdscript
-if not monster or not monster.weapon {
+if monster == null or monster.weapon == null {
     return
 }
 console.print(monster.weapon.name)
@@ -115,7 +115,7 @@ func word_at(tries: Integer): String? {
 ```
 
 - `while word.class != String { }` leaves a `String`, and `while found.is_empty { }` leaves a `found[0]` that is there.
-- Both sides of an `or` were false, so `while not first or not second { }` leaves both. An `and` says nothing, since either side may have ended the loop.
+- Both sides of an `or` were false, so `while first == null or second == null { }` leaves both. An `and` says nothing, since either side may have ended the loop.
 
 ### A value proven present is a `T`
 

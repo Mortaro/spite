@@ -55,10 +55,10 @@ Finding out is called narrowing: after it, the same name is a plain `Monster`.
 | `if value { } else { }` | the `else` runs. Inside the first block, `value` is there |
 | `fallback value` | the function ends. After it, `value` is there |
 | `crash value` | the program stops. After it, `value` is there |
-| `if not value { } else { }` | the first block runs. Inside the `else`, `value` is there |
-| `if not value { return ... }` | the block runs. After it, `value` is there |
+| `if value == null { } else { }` | the first block runs. Inside the `else`, `value` is there |
+| `if value == null { return ... }` | the block runs. After it, `value` is there |
 | `while value { }` | the loop ends. Inside it, `value` is there |
-| `while not value { ... }` | the loop goes on. After it, `value` is there |
+| `while value == null { ... }` | the loop goes on. After it, `value` is there |
 | `switch value { Monster: ... Null: ... }` | the `Null` case runs |
 
 ```gdscript title=nullable_narrowing/monster.spite
@@ -162,7 +162,7 @@ third c after b
 ```
 
 If a chain isn't there, any link of it may be the missing one. So the `else` of `if node.next.next` knows nothing, and neither does either side of an
-`or`. The `else` of `if not one or not one.animal` knows that both are there.
+`or`. The `else` of `if one == null or one.animal == null` knows that both are there.
 
 Giving the path a new value undoes the check, as `current = current.next` does here. The loop's condition then checks again.
 
@@ -592,7 +592,7 @@ func day_of(entity: Integer): Day {
 }
 ```
 ```diagnostic
-'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count' if this is a developer mistake
+'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count' if this is the moron's mistake
 ```
 
 ### An `if` that leaves proves the rest
@@ -892,7 +892,7 @@ A walk that drops what it gets is an error too. Use `speeds.map_described()` and
 
 ### What a crash reports
 
-```
+```text
 spite: the program stopped at crash_report/crash_report.spite:14 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
 spite.fallback	31e75702	crash_report/crash_report.spite:18	CrashReport	announce	returned=nothing	repeated=2
 spite.frame	crash_report/crash_report.spite:14	CrashReport	check
@@ -965,7 +965,7 @@ want to warn someone who changes the code later, write a test or a `crash` that 
 Some failures happen below Spite. A C library reads through a bad pointer, or a function calls itself until there is no more room. The program
 can't go on, but it still tells you:
 
-```
+```text
 spite.fault	stack-overflow	native_fault_stack/native_fault_stack.spite:10	NativeFaultStack	descend	code=0xc00000fd	at=native_fault_stack.exe+0x1029
 spite.function	NativeFaultStack.descend
 spite.caller	NativeFaultStack.descend	repeated=2931

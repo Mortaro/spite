@@ -57,7 +57,7 @@ the command, the time and the memory, then use the slower way only until it is f
 Do not compile the whole program after every change. Start it once, and let every save swap into the running
 program:
 
-```
+```bash
 cd game
 spite
 ```
@@ -242,8 +242,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   var serve = false
 
   # repo/game/game.spite              the folder spite/ is beside game/, never inside it
-  var console = Console()
-  var environment = Environment()
+  uses console = Console()
+  uses environment = Environment()
   var build = Build()
 
   func Game() {
@@ -301,7 +301,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   a list of numbers with `var total: Integer = prices.sum()`.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. A union asks
   the member it holds (`0` in an `Integer | String` is false). Presence
-  alone is `x != null` (`if count != null` holds for `0`), its opposite `x == null`; see reference.md.
+  alone is `x != null` (`if count != null` holds for `0`), its opposite `x == null`. For a value that can't be false (a class with no
+  `Boolean` cast, an enum) it is `if monster` and `if monster == null`, never `not monster`: `not` asks about true and false; see reference.md.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
   `while running` and set `running = false` where it ends. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too.
@@ -383,7 +384,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
   caller must tell that from a real answer. On an `Integer?`, a `String?` or a list, `fallback next` also leaves at `0` or
   empty; `fallback next != null` leaves only when nothing is there. `crash condition` halts on
-  a developer mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
+  the moron's mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
   function on the stack, named as you wrote it (an attribute's getter or setter at the attribute's line, a tag, brace
   or attribute default as its constructor at its own line, a compiler-written `Json(from:)` at its class's file and
   line 1); what the compiler needs only for itself is left out.
@@ -402,8 +403,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
-  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if not one or not one.animal { }
-  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). What follows a `while` starts with it too: after `while not value { value = next_value() }`, `value.name` needs no check. A path or `path.class == T` proves every
+  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if one == null or one.animal == null { }
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). What follows a `while` starts with it too: after `while value == null { value = next_value() }`, `value.name` needs no check. A path or `path.class == T` proves every
   link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
   none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.

@@ -190,7 +190,7 @@ To see how a class ended up, use [`--final-classes`](#final-classes).
 The standard library is a package named `Spite`, so you change it the same way, from a folder named `spite`. It lies beside your program's folder, and
 the entry file loads it with `load "../spite"`:
 
-```
+```text
 your_repository/
     game/
         game.spite          load "../spite"

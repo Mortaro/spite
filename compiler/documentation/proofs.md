@@ -14,7 +14,7 @@ with it. Each section has the same parts:
   missing.
 - **Rule**: what is proven and how, with a link to the documentation page that teaches it.
 - **Buys**: the code accepted or refused, the check dropped, the cost saved.
-- **Falls back**: when it does not apply, what the compiler does and what the user writes.
+- **Falls back**: when it does not apply, what the compiler does and what the moron writes.
 - **Lives in**: the pass or the file that makes it. A proof is a pass of its own (D1086), in `proofs/<name>/`; a
   proof still made inside a step or another pass says "embedded", and moving it out is an issue.
 - **Checked by**: the `../spite_spec` programs that pin it (`tests/` must run, `conformance/` must be refused).
@@ -228,11 +228,11 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built.
 - **Rule**: after an `if` with no `else` whose block always leaves (a `return`, a bare `crash`, a `switch` whose
   every case leaves, an `if`/`else` that both leave), the opposite of its condition holds: each `or`
-  side written `not path` narrows that path, each side read with the sides before it narrowed (`if not holder or
-  not holder.weapon { return }` proves both), and other sides turned around prove `[]` reads and divisors
+  side written `not path` or `path == null` narrows that path, each side read with the sides before it narrowed (`if holder == null or
+  holder.weapon == null { return }` proves both), and other sides turned around prove `[]` reads and divisors
   ([failure.md](../../documentation/failure.md#nothing-fails-silently),
   [control_flow.md](../../documentation/control_flow.md#switch-over-values)).
-- **Buys**: guards read as answers: `if not monster { return }` and the rest reads `monster`, and `if not found or
+- **Buys**: guards read as answers: `if monster == null { return }` and the rest reads `monster`, and `if not found or
   found.count == 0 { return }` proves `found[0]`.
 - **Falls back**: the rest stays unproven, and a read of it is refused.
 - **Lives in**: embedded, `statements.spite` (`build_if`, `read_a_negated_fact`, `read_a_negated_binary`,
@@ -248,7 +248,7 @@ long chain still reads each left side once, as below. The building itself reads 
   with the sides before it narrowed, `path.class == Null` narrows `path`, and other sides turned around prove `[]`
   reads. A denied `and` proves nothing, since either side may be the false one. What the `then` calls or writes
   never reaches the `else`; a call later in the condition, and a write or a call in the `else`, undo a proof as anywhere.
-- **Buys**: `if not one or not one.animal { ... } else { one.animal.name }` needs no second check.
+- **Buys**: `if one == null or one.animal == null { ... } else { one.animal.name }` needs no second check.
 - **Falls back**: the `else` stays unproven, and a read of it is refused. A check of what the `else` starts with is a
   repeat, told or removed like any other.
 - **Lives in**: embedded, `ifs.spite` (`open_the_other_branch`, `narrow_by_the_denied_condition`), `statements.spite`
@@ -266,9 +266,9 @@ long chain still reads each left side once, as below. The building itself reads 
   count prove `[]` reads. A denied `and` proves nothing, since either side may be the false one. What the body
   wrote or called doesn't undo it, since the condition ran after; a call later in the condition, and a write or a
   call after the loop, undo it as anywhere.
-- **Buys**: `while not value { value = next_value() }` and then `value.name`, with no check between.
+- **Buys**: `while value == null { value = next_value() }` and then `value.name`, with no check between.
 - **Falls back**: the rest stays unproven, and a read of it is refused. A check of what ended the loop is a repeat, told
-  or removed like any other: "'value' was already narrowed by the end of 'while not value' on line 6; removed this
+  or removed like any other: "'value' was already narrowed by the end of 'while value == null' on line 6; removed this
   check".
 - **Lives in**: embedded, `loops.spite` (`build_while`, which logs the condition's calls once more after the body's),
   `statements.spite` (`go_on_with_the_opposite`, the one an `if` that leaves asks).
@@ -394,7 +394,7 @@ long chain still reads each left side once, as below. The building itself reads 
   or one of another class than the narrowed one (not one to the same path, which the builder already follows, nor one to an object made in the same function and not handed on yet).
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
-  A read that asks whether the value is gone relies on no proof, so `crash not grass.placements` and `fallback not grass.placements` are allowed after such a call (`Crashes.note_a_question_for_absence`).
+  A read that asks whether the value is gone relies on no proof, so `crash grass.placements == null` and `fallback grass.placements == null` are allowed after such a call (`Crashes.note_a_question_for_absence`).
   So is a class test (`holder.figure.class == Circle`): it reads the value as declared and proves it again.
   A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
@@ -1074,7 +1074,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built (D1447).
 - **Rule**: a `var` holding a bare name or path of a `T?`, never assigned again and whose source is not assigned in
   the function, then narrowed (by `fallback`, `crash`, `if`, `while`, `switch`, `not` of it or an `and` side), is
-  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A `var` with its
+  refused: narrow the source itself. `if copy == null { }` tests it whether or not its block leaves. A `var` with its
   type written in a generic class or in a walk's copy (`var read: attribute.class? = given`) is a cast in the other
   copies, so it is never a copy. A snapshot taken
   before its source changes is allowed

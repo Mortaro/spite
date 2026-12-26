@@ -49,8 +49,8 @@ func letter_for(grade: Integer): String {
 Conditions are joined with `and`, `or` and `not`. The right side is only looked at when the left side hasn't decided.
 
 An `if` also teaches the compiler something. After `if found { ... }` on a value that may be null, `found` is there inside the block.
-After `if not found { return -1 }`, it is there for the rest of the function ([failure.md](failure.md#narrowing)). The `else` of an
-`if not found` knows it too.
+After `if found == null { return -1 }`, it is there for the rest of the function ([failure.md](failure.md#narrowing)). The `else` of an
+`if found == null` knows it too.
 
 An `if` that does nothing but leave the function without an answer is written as a `fallback`
 ([failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback)).
@@ -286,7 +286,7 @@ reads input is fine, and so is one left by a `return` or by the end of the progr
 **A loop must be able to go round twice.** One that always ends in its first round is an `if`.
 
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
-([failure.md](failure.md#narrowing-a-path)). After `while not found { ... }`, `found` is there.
+([failure.md](failure.md#narrowing-a-path)). After `while found == null { ... }`, `found` is there.
 Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.
 
 ## `switch` over a union
@@ -634,8 +634,43 @@ cy has no points
 
 `value == null` asks the opposite. Both narrow like any other question, and `fallback count != null` and `crash count != null` work too.
 
-A class that can't be false, such as a `Monster`, needs no `null`: `if monster` already asks whether it is there. In a generic class, where
-`$value_type` may be a number or a `Boolean`, `value != null` is the only way that is right for all of them.
+A `Monster` can't be false: it has no conversion to `Boolean`. So `if monster` already asks whether it is there, and `if monster == null` whether it
+isn't:
+
+```gdscript title=nobody_is_there/monster.spite
+var name = "ogre"
+```
+```gdscript title=nobody_is_there/nobody_is_there.spite entry
+uses console = Console()
+
+func NobodyIsThere() {
+    var ogre = Monster()
+    greet(ogre)
+    greet(null)
+}
+
+func greet(monster: Monster?) {
+    if monster == null {
+        console.print("nobody is there")
+        return
+    }
+    console.print("hello", monster.name)
+}
+```
+```output
+hello ogre
+nobody is there
+```
+
+`not` asks about true and false. `not count` holds for `null` and for `0`, `not name` for `null` and for `""`. For a value that can't be false,
+`== null` says the same as `not` in plain words, so that is how it is written:
+
+| The value | Is it there? | Is it missing? | Is it true? | Is it false or missing? |
+|---|---|---|---|---|
+| `Integer?`, `String?`, `Boolean?`, a list | `count != null` | `count == null` | `count` | `not count` |
+| `Monster?`, an enum, a union of such classes | `monster` | `monster == null` | | |
+
+In a generic class, where `$value_type` may be a number or a `Boolean`, `value != null` is the only way that is right for all of them.
 
 ## A value narrowed by a type it may fit
 

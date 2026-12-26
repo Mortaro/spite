@@ -3,24 +3,34 @@
 Most compilers tell you what is wrong and wait. Spite's compiler repairs what has only one right answer, in your file, and goes on. You write roughly
 what you mean, and what comes back is clean Spite.
 
-This runs, even though half of it is JavaScript:
+A shop has products, and each has a price:
+
+```gdscript title=shop/product.spite
+var price: Integer
+
+func Product(starting_price: Integer) {
+    price = starting_price
+}
+```
+
+This adds the prices up. It runs, even though half of it is JavaScript:
 
 ```gdscript title=shop/shop.spite entry
 const console = new Console();
 
 func Shop() {
-    let prices = [3, 12, 30];
-    show_total(prices);
+    let products = [new Product(3), new Product(12), new Product(30)];
+    show_total(products);
 }
 
-func show_total(prices: List<Integer>) {
+func show_total(products: List<Product>) {
     let total = 0;
     let idx = 0;
-    while (idx < prices.count) {
-        total += prices[idx];
+    while (idx < products.count) {
+        total += products[idx].price;
         idx++;
     }
-    if (total > 40 && !prices.is_empty) {
+    if (total > 40 && !products.is_empty) {
         console.print("total:", total);
     }
 }
@@ -32,19 +42,19 @@ total: 45
 fixed: Spite has no '+='; wrote 'total = total + value'
 ```
 
-Afterwards the file on your disk says:
+Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`:
 
 ```gdscript
 uses console = Console()
 
 func Shop() {
-    var prices = [3, 12, 30]
-    show_total(prices)
+    var products = [Product(3), Product(12), Product(30)]
+    show_total(products)
 }
 
-func show_total(prices: List<Integer>) {
-    var total: Integer = prices.sum()
-    fallback total > 40 and not prices.is_empty
+func show_total(products: List<Product>) {
+    var total = products.sum_price()
+    fallback total > 40 and not products.is_empty
     console.print("total:", total)
 }
 ```
@@ -53,7 +63,7 @@ You don't have to know every rule before your first program works. You learn the
 
 Each repair prints one line with its place, what was wrong and what was written, so nothing changes behind your back:
 
-```
+```text
 shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.Shop)
 ```
 
@@ -100,6 +110,8 @@ shows you an error.
 | Endings | the last `if` of a function | a `fallback`, and its code moves left |
 | | `if`s in a row that can't both be true | `else if` |
 | | an `else` behind a body that returns | lines of their own |
+| Asking whether something is there | `if monster.class == Monster`, `if monster != null` | `if monster` |
+| | `if not monster` | `if monster == null` |
 | Texts that are a value | `Path("../notes")`, `Color("#ff8800")` | `"../notes"`, `"#ff8800"` |
 | Order | an attribute below a function | moved to its place, with its comment |
 | Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
@@ -134,7 +146,7 @@ When there is more than one right answer, you get an error and you decide:
 Before a corrected file is saved, the compiler counts its words, before and after. A fix says which words it takes away and which it writes, and if anything else is
 different, the compiler made a mistake. Then your file stays as it was, and you get an error at that line:
 
-```
+```text
 shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Integer' and add 'StringInteger', so it was not written; change the line yourself: Spite has no '+='; wrote 'count = count + 1'
 ```
 

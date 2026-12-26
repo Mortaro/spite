@@ -161,13 +161,13 @@ answer names the file.
 
 Every plain `spite` listens on a port of your own computer. It takes the first free one from 41000 on and says which. To choose it yourself:
 
-```
+```bash
 spite --repl-port=4000
 ```
 
 Send it a line from another window, in the same folder:
 
-```
+```bash
 spite --connect --command="player_name"
 ```
 

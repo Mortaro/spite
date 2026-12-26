@@ -28,7 +28,7 @@ one of them is Spite, not GDScript: write `.spite` files.
 Run every command in the program's folder (`cd program`): the compiler builds the folder it runs in, and nothing
 is given by position.
 
-```
+```bash
 spite                                   the development build, run: reloads every save, listens for lines on a free port it prints
 spite --release                         the optimised build, run: what you ship and measure (every pass, no port, no swap)
 spite --connect --command="..."         send a line to the program a plain spite runs in this folder (it finds the port)
@@ -849,7 +849,7 @@ its read is the error everywhere.
   `fallback target`, `crash target`, `while target { }`, or `switch target { Monster: ... Null: ... }`. One
   `fallback a.b.c` narrows the whole path. `null` is the one instance of the library's `Null` singleton (a `T?` is a
   `T` or `Null`, still a null pointer or flag in memory). `value != null` asks whether a value is there and narrows to what is left (`if count != null`, `fallback count != null`), `value == null` the opposite;
-  on a value that can't be null either is an error. `value.class == Integer` on an `Integer?` and `value.class == Null` are rewritten (`fixed:`) to them, and `monster != null` in a condition to `monster`, since a class without a `Boolean` cast can't be false. Two `T?` values compare without narrowing, and two missing ones are equal.
+  on a value that can't be null either is an error. `value.class == Integer` on an `Integer?` and `value.class == Null` are rewritten (`fixed:`) to them, and `monster != null` in a condition to `monster`, since a class without a `Boolean` cast, an enum or a union of such can't be false. Its opposite is `monster == null`, and `not monster` is rewritten to it; `not count` on a number, a text, a `Boolean` or a list stays, and holds for `null`, `0`, `false` and empty. Two `T?` values compare without narrowing, and two missing ones are equal.
   Narrow the name or the path itself (`fallback target`, `fallback target.weapon`), never a local copied from it,
   which is an error (rewritten with a `fixed:` line in a program's own file). A local read past a call handed anything on
   the copied path, as an argument or the receiver (`clean(crate)` or `crate.clean()` after `var lid = crate.lid`), keeps a
@@ -969,7 +969,7 @@ its read is the error everywhere.
     order is turned around only where both sides are whole numbers (`fallback count >= 0 and count <= limit`, a second
     `fixed:` line once the types are known); one comparing a decimal stays whole under `not` (`fallback not (scaled >
     limit)`), since NaN fails every comparison. An
-    `if` with no `else` that ends in `return` proves the opposite of its condition after it: `if not found { return -1
+    `if` with no `else` that ends in `return` proves the opposite of its condition after it: `if found == null { return -1
     }` narrows `found`, `if index >= names.count { return "" }` proves `names[index]`;
   - absence is a bug: `crash condition` halts with
     `spite: the program stopped at path:line in Class.function, site <id> (name=value, ...)`, the path named from
@@ -1583,7 +1583,7 @@ one kind is `entries.filter_files()` or `filter_directories()`, never a helper o
 folder itself or one inside, is removed, never followed; both `false` when something stays), `move_to(path)`),
 `Process(command, arguments)` (`run(): Integer?`, `null` when the command could not start; `read_output_as_string(): String?` or `read_output_as_buffer(): Buffer?`, `null` before a run: standard output only, `with_errors = true` adds the error stream, `keeps_errors_apart = true` reads it apart through `read_errors_as_string()`; `time_limit = Duration(...)` stops the child past it, `run()` answering `null` and `was_stopped` true; each argument reaches the child whole and never starts a second command, `-key=value with spaces` as `-key="value with spaces"` on Windows, where a program file starts with no shell and `cmd.exe` text has `^` before each shell character (always the `cmd.exe` of the folder `GetSystemDirectoryW` names, never one lying in a folder); `run()` is `null` for what cannot be handed over as written: a NUL, a line end through `cmd.exe`, a `"` or `%` to a `.bat`/`.cmd`, through `cmd.exe` a variable name starting with a space or `^` or a `.bat` path with two `%`, a variable name empty or holding `=` (on Linux and macOS any name but letters, digits and `_`), a `working_directory` that does not exist; `working_directory` and `environment_variables["NAME"] = "value"` set for the child alone, the variables as its environment), `Program()` (`exit(code)`, `sleep(duration)`,
 `environment(name): String?`, `executable_path(): String?`, `working_directory(): String?`). The library halts only on the program's own mistakes where the answer has no `null` or `false` to give (writing outside a buffer, an index outside a list); a call that answers `T?` or `Boolean` answers `null` or `false` for a position, count or port no data could hold (`read_string_at`, `read_buffer_at`, `random_buffer(-1)`, `connect(address, 70000)`), so a number read from outside never stops the program; what the outside world does is an answer (`T?` or `Boolean`): a file, a folder, a lock, a process, a line of input that is not UTF-8, the system refusing a call, random bytes not given (`Cryptography.SecureRandom().random_buffer(count): Buffer?`), the machine's zone (`zones.system(): TimeZone?`), and the program decides with `fallback` or `crash`. `Console` is a singleton: `Console()` is the same instance everywhere, bound once
-as `var console = Console()`.
+as `uses console = Console()`.
 `print`, `error` and `debug` write their line out at once, so a log redirected to a file shows every line as it
 happens; `write` waits for the next line end, the next `read_line()` or the exit. There is no `flush()`: lines from
 two threads never split each other, and everything is out before an exit, a crash report or a read. A line ends
