@@ -1614,8 +1614,8 @@ before any of its memory goes; `--debug-memory` balances.
 
 The count that knows cycles looks for one at a drop point, where a block lets go of a local. A store that overwrites the
 last hold on a cycle (`kept = null`) is no such place, so the cycle's `drop()` ran at some later drop point, after the
-next statement or much later. Now a statement that may have let go of such a cycle asks at its end whether a search is
-due (`_cycle_when_due`), and the cycle goes before the next statement runs.
+next statement or much later. Now the end of a statement that may have let go of such a cycle is a drop point too
+(`_cycle_drop_point`), and the cycle goes before the next statement runs.
 
 - **Which classes ask.** `ClosingStores.holders_of_goodbyes` walks the graph of who holds whom backwards twice: from
   every class with a `drop()` to the classes on a cycle that lead to one, and from those to everything that holds
@@ -1627,8 +1627,11 @@ due (`_cycle_when_due`), and the cycle goes before the next statement runs.
   there. `Counting.await_a_goodbye` notes it and `let_the_goodbye_come` asks once, after everything the statement
   held is let go and after its lock is given back. The library's own functions never ask: the statement that called
   them does, when the list is whole again.
-- **What it costs.** One call that reads two words, at such a statement, and no event is counted, so the searches of a
-  program run as often as before.
+- **It counts as an event.** The object that was let go is often not the one that waits as a suspect: of a pair that was
+  joined, only the one whose store closed the cycle is. Letting go of the other lowers a plain count and nothing more,
+  so a statement that only asked would find the search not due and leave the pair for the next drop point.
+- **What it costs.** At such a statement a word goes down by one and is compared, as at every drop point, and the search
+  comes after as many events as before. The first values of an object being made let go of nothing, so they never ask.
 
 **When it applies:** to a program with a `drop()` that runs when a cycle is freed.
 
