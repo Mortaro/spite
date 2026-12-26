@@ -97,13 +97,42 @@ counted files wrote 18 to 40.
   with `git grep` and `git ls-files`, and open files by their path.
 - To learn what fills a disk, count once, into a file others can read, and say where it lies.
 - Wait for a file you know by its name, never by listing folders again and again.
-- Don't copy a checkout. Use one worktree for a piece of work, the next piece goes into the same one, and remove it once it is merged.
+- Don't copy a checkout. Use one worktree for a piece of work, and the next piece goes into the same one ([Branches and worktrees](#branches-and-worktrees)).
 - Give every worktree the same `--cache-path`, and never empty it. An empty cache is written again in full.
 - Keep the installed compiler, the one before it and the one you work with. Delete the rest of yours when a landing is through.
 - While you work, run the tests your change can reach. The whole suite runs once, for the landing.
 - Never save memory by putting it on the disk.
 - A change to what the compiler writes is measured like its time: count the files and bytes of a first build, of one
   with nothing changed, and of one with one word changed, before and after.
+
+## Branches and worktrees
+
+A branch lives as long as its work. On 2026-12-26 this repository had 413 branches on one computer and 41 on GitHub.
+Most of them had landed long ago, and between them lay forgotten repairs of two faults that every build still had.
+
+- **One branch for one piece of work**, begun from the newest `master` and named after what it changes. The comment on
+  its issue names the branch, so nobody takes it for a leftover.
+- **Once its content is on `master`, the branch goes**, on your computer and on GitHub, and its worktree goes first.
+  Whoever lands the work does it in the same sitting.
+- **Ask by content, not by commit.** A landing may give commits new numbers, and then `git branch -d` refuses although
+  everything has landed. No line of `git cherry` that begins with `+` means that everything is there:
+
+  ```
+  git fetch origin
+  git cherry origin/master the_branch
+  git worktree remove path/of/its/worktree
+  git branch -D the_branch
+  git push origin --delete the_branch
+  ```
+
+  A line with `+` can still be work that was changed on its way in. Compare it with `master` before you decide.
+- **Never `--force` a worktree away.** When git refuses, it holds files that are saved nowhere else: commit them, or ask
+  the owner about that folder by its name.
+- **A branch is discarded by a judgement, never by its age.** Run its tests with today's compiler first. A test that
+  still fails has found a fault, so the repair is brought over instead. When the branch really isn't needed, its issue
+  gets a line with its last commit and the reason, its commits go into a `git bundle`, and then it goes.
+- **Leave the branches of others alone**: one that an open pull request or an assigned issue names belongs to somebody.
+- A closed pull request keeps no branch: what is still wanted of it moves to a new one, or into its issue.
 
 ## Changing what the cache keeps
 
