@@ -1837,6 +1837,10 @@ byte on any number of threads.
 
 - **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
   functions, never for the whole program.
+- **What only the giving out needs goes at once:** where each value starts and ends, what it weighs and in which blocks it
+  is read take most of that memory, and the writing never asks for them. They stand in a class of their own
+  (`AllocationWork`), which is dropped as soon as the function has its registers. So at most one function for each thread
+  has them at a time, not a whole stretch.
 - **A written function is let go:** nothing reads a function's blocks once its code is written, so the
   end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
   the program runs keeps them (`Slotted`), since a reload writes from them again.
@@ -1844,9 +1848,9 @@ byte on any number of threads.
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
 
-**What a user can observe:** the time of a build.
+**What a user can observe:** the time of a build and the memory it takes.
 
-**Lives in:** `generators/x64/emitter.spite`.
+**Lives in:** `generators/x64/emitter.spite`, `generators/x64/allocation_work.spite`.
 
 ## Small blocks come from the compiler's own free lists
 

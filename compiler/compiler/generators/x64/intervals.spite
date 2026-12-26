@@ -18,14 +18,14 @@ func build_the_segments() {
     while register < state.register_total {
         var made_starts = List<Integer>()
         var made_ends = List<Integer>()
-        state.segment_starts.append(made_starts)
-        state.segment_ends.append(made_ends)
+        state.work.segment_starts.append(made_starts)
+        state.work.segment_ends.append(made_ends)
         var blocks = List<Integer>()
         var block_starts = List<Integer>()
         var block_ends = List<Integer>()
-        state.value_blocks.append(blocks)
-        state.value_block_starts.append(block_starts)
-        state.value_block_ends.append(block_ends)
+        state.work.value_blocks.append(blocks)
+        state.work.value_block_starts.append(block_starts)
+        state.work.value_block_ends.append(block_ends)
         register = register + 1
     }
     var seen = List<Integer>()
@@ -37,11 +37,11 @@ func build_the_segments() {
         parameter = parameter + 1
     }
     var layout_index = 0
-    while layout_index < state.layout.count {
-        var block_index = state.layout[layout_index]
+    while layout_index < state.work.layout.count {
+        var block_index = state.work.layout[layout_index]
         var entering = state.entering_registers.of(block_index)
-        var leaving = state.leaving_registers.of(block_index)
-        var occurring = state.occurring_registers[block_index]
+        var leaving = state.work.leaving_registers.of(block_index)
+        var occurring = state.work.occurring_registers[block_index]
         crash occurring.class == List<Integer>
         add_the_block_segments(entering, block_index, seen)
         add_the_block_segments(leaving, block_index, seen)
@@ -64,22 +64,22 @@ func add_the_block_segments(registers: List<Integer>, block_index: Integer, seen
 }
 
 func add_the_block_segment(register: Integer, block_index: Integer) {
-    var head = state.block_heads[block_index]
-    var tail = state.block_tails[block_index]
+    var head = state.work.block_heads[block_index]
+    var tail = state.work.block_tails[block_index]
     crash head.class == Integer
     crash tail.class == Integer
     var key = answers.key_of(register, block_index)
     var start = head
     var end = tail
     var entered = state.entering_registers.holds(register, block_index)
-    var left = state.leaving_registers.holds(register, block_index)
+    var left = state.work.leaving_registers.holds(register, block_index)
     if not entered {
-        var first = state.block_firsts[key]
+        var first = state.work.block_firsts[key]
         crash first.class == Integer
         start = first
     }
     if not left {
-        var last = state.block_lasts[key]
+        var last = state.work.block_lasts[key]
         crash last.class == Integer
         end = last
     }
@@ -94,9 +94,9 @@ func add_the_block_segment(register: Integer, block_index: Integer) {
 }
 
 func note_a_block_stretch(register: Integer, block_index: Integer, start: Integer, end: Integer) {
-    var blocks = state.value_blocks[register]
-    var block_starts = state.value_block_starts[register]
-    var block_ends = state.value_block_ends[register]
+    var blocks = state.work.value_blocks[register]
+    var block_starts = state.work.value_block_starts[register]
+    var block_ends = state.work.value_block_ends[register]
     crash blocks.class == List<Integer>
     crash block_starts.class == List<Integer>
     crash block_ends.class == List<Integer>
@@ -106,18 +106,18 @@ func note_a_block_stretch(register: Integer, block_index: Integer, start: Intege
 }
 
 func add_a_segment(register: Integer, start: Integer, end: Integer) {
-    var made_starts = state.segment_starts[register]
-    var made_ends = state.segment_ends[register]
+    var made_starts = state.work.segment_starts[register]
+    var made_ends = state.work.segment_ends[register]
     crash made_starts.class == List<Integer>
     crash made_ends.class == List<Integer>
     add_to_stretches(made_starts, made_ends, start, end)
 }
 
 func overlaps(first: Integer, second: Integer): Boolean {
-    var first_starts = state.segment_starts[first]
-    var first_ends = state.segment_ends[first]
-    var second_starts = state.segment_starts[second]
-    var second_ends = state.segment_ends[second]
+    var first_starts = state.work.segment_starts[first]
+    var first_ends = state.work.segment_ends[first]
+    var second_starts = state.work.segment_starts[second]
+    var second_ends = state.work.segment_ends[second]
     crash first_starts.class == List<Integer>
     crash first_ends.class == List<Integer>
     crash second_starts.class == List<Integer>
@@ -172,15 +172,15 @@ func first_reaching(ends: List<Integer>, position: Integer): Integer {
 
 # ../../../documentation/optimizations.md#a-result-takes-the-register-of-the-operand-it-ends
 func find_the_joined() {
-    answers.fill_with_numbers(state.joined_lefts, state.register_total, -1)
-    answers.fill_with_numbers(state.joined_positions, state.register_total, -1)
-    answers.fill_with_numbers(state.joined_blocks, state.register_total, -1)
+    answers.fill_with_numbers(state.work.joined_lefts, state.register_total, -1)
+    answers.fill_with_numbers(state.work.joined_positions, state.register_total, -1)
+    answers.fill_with_numbers(state.work.joined_blocks, state.register_total, -1)
     var layout_index = 0
-    while layout_index < state.layout.count {
-        var block_index = state.layout[layout_index]
+    while layout_index < state.work.layout.count {
+        var block_index = state.work.layout[layout_index]
         var block = state.function.blocks[block_index]
         crash block
-        var head = state.block_heads[block_index]
+        var head = state.work.block_heads[block_index]
         crash head.class == Integer
         var position = head
         var index = 0
@@ -254,18 +254,18 @@ func note_a_joined_arithmetic(
 func note_a_joined(target: Integer, left: Integer, block_index: Integer, position: Integer) {
     fallback target >= state.function.parameter_count and target < state.register_total and left >= 0 and left != target
     fallback left < state.register_total
-    var count = state.definitions[target]
+    var count = state.work.definitions[target]
     crash count.class == Integer
     if count != 1 {
-        var noted = state.joined_lefts[target]
-        var end = state.ends[left]
+        var noted = state.work.joined_lefts[target]
+        var end = state.work.ends[left]
         crash noted.class == Integer
         crash end.class == Integer
-        fallback noted < 0 and end == position and not state.leaving_registers.holds(left, block_index)
+        fallback noted < 0 and end == position and not state.work.leaving_registers.holds(left, block_index)
     }
-    state.joined_lefts[target] = left
-    state.joined_positions[target] = position
-    state.joined_blocks[target] = block_index
+    state.work.joined_lefts[target] = left
+    state.work.joined_positions[target] = position
+    state.work.joined_blocks[target] = block_index
 }
 
 func add_to_stretches(made_starts: List<Integer>, made_ends: List<Integer>, start: Integer, end: Integer) {
