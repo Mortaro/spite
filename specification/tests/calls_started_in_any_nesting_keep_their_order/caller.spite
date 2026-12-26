@@ -1,0 +1,24 @@
+var program = Program()
+
+func run(planned: PlannedCall, asker: CallsStartedInAnyNestingKeepTheirOrder, log: Log) {
+    if not planned.early.is_empty {
+        let_a_box_go(planned.early, asker, log)
+    }
+    if planned.first_wait > 0 and not asker.runs_in_place {
+        var first_pause = Duration(planned.first_wait, 'milliseconds')
+        program.sleep(first_pause)
+    }
+    log.numbers.append(planned.number)
+    if not planned.late.is_empty {
+        let_a_box_go(planned.late, asker, log)
+    }
+    if planned.last_wait > 0 and not asker.runs_in_place {
+        var last_pause = Duration(planned.last_wait, 'milliseconds')
+        program.sleep(last_pause)
+    }
+}
+
+func let_a_box_go(calls: List<PlannedCall>, asker: CallsStartedInAnyNestingKeepTheirOrder, log: Log) {
+    var box = Box(asker, calls, log)
+    crash box.calls.count > 0
+}

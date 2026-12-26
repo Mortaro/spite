@@ -30,7 +30,7 @@ var _unwinding_flags = 6
 var _foreign_slots_size = 16
 var _trail_bytes = 1088
 var _trail_key = "_trail_note"
-var _flights_table_size = 72
+var _flights_table_size = 80
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -100,6 +100,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     if program.hot_reload {
         order_the_fillers()
     }
+    program.tables_its_fills = high.context.plan.holds
     program.tags_classes = layout.tags_classes
     if layout.tags_classes {
         program.header = LowIntermediaryRepresentation.TaggedHeader()
@@ -494,6 +495,12 @@ func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIn
     lowering.state.makes_work = high.makes_work
     lowering.state.taken = taken
     lowering.state.fresh_by_constructor = fresh_by_constructor
+    if program.tables_its_fills {
+        var tables = FillTables(lowering_state, owner.file.path)
+        if tables.is_written_as_a_table(function) {
+            return unit
+        }
+    }
     var made = lowering.lowered(function, owner.file.path)
     unit.add_a_function(made)
     if lowering.is_resumable(function_key) {
@@ -885,6 +892,10 @@ func lower_the_start() {
     if high.makes_work {
         var beginning = Working(lowering)
         beginning.begin()
+    }
+    if high.in_flight_sites > 0 {
+        var starting = StartedCalls(lowering.state)
+        starting.note_the_programs_thread()
     }
     if not program.deferred_keys.is_empty {
         take_a_thread_slot(lowering, program.deferred_slot)

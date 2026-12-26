@@ -204,9 +204,25 @@ func paces(found: Accesses): Boolean {
 func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first: Integer) {
     kept_reason = ""
     var last = last_of_the_piece(block, first)
+    var piece = List<Compiler.Statement>()
+    var inside = gathered_piece(block, first, last, piece)
+    fallback may_be_moved(block, last, inside)
+    var names = List<String>()
+    var types = List<Model.Type>()
+    fallback typed_the_names(inside, names, types)
+    kept_reason = reruns.reason_for(current, block, first, last, false)
+    fallback kept_reason.is_empty
+    place_a_piece(block, first, last, piece, names, types)
+}
+
+func gathered_piece(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+    piece: List<Compiler.Statement>,
+): Accesses {
     var inside = Accesses(program)
     inside.function_key = current.function.key
-    var piece = List<Compiler.Statement>()
     var index = first
     while index <= last {
         var statement = block.statements[index]
@@ -215,15 +231,56 @@ func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first:
         piece.append(statement)
         index = index + 1
     }
+    return inside
+}
+
+func may_be_moved(block: HighIntermediaryRepresentation.Statements.Block, last: Integer, inside: Accesses): Boolean {
     fallback not inside.returns and not paces(inside)
     fallback assigns_only_its_own(inside)
-    fallback keeps_its_names(block, last, inside)
+    return keeps_its_names(block, last, inside)
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func queue_the_lines(line: Turn, waits: FlightWaits): Queued? {
+    fallback enters_the_holder_of(line)
+    var first = line.position
+    var block = line.block
+    var last = last_of_the_piece(block, first)
+    var lines = List<Compiler.Statement>()
+    var inside = gathered_piece(block, first, last, lines)
+    fallback may_be_moved(block, last, inside)
     var names = List<String>()
     var types = List<Model.Type>()
     fallback typed_the_names(inside, names, types)
-    kept_reason = reruns.reason_for(current, block, first, last)
-    fallback kept_reason.is_empty
-    place_a_piece(block, first, last, piece, names, types)
+    var reason = reruns.reason_for(current, block, first, last, true)
+    fallback reason.is_empty
+    return place_a_queued_piece(line, first, last, lines, names, types, waits)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func place_a_queued_piece(
+    turn: Turn,
+    first: Integer,
+    last: Integer,
+    lines: List<Compiler.Statement>,
+    names: List<String>,
+    types: List<Model.Type>,
+    waits: FlightWaits,
+): Queued {
+    var queued = Queued()
+    var piece_number = made_count + 1
+    queued.since = "$since{piece_number}"
+    queued.before = "$before{piece_number}"
+    var written_line = line_of(turn.statement)
+    var piece = waits.lines_before(current.function, queued, turn.receiver, written_line)
+    lines.each(piece.append)
+    var tickets = waits.tickets_asked_in(current.function)
+    place_a_piece(turn.block, first, last, piece, names, types)
+    hand_the_tickets(queued, waits.number_type, tickets)
+    crash calls.last
+    queued.calling = calls.last
+    polling_calls.append(calls.last)
+    return queued
 }
 
 func place_a_piece(
@@ -299,19 +356,8 @@ func queue(turn: Turn, waits: FlightWaits): Queued? {
     var names = List<String>()
     var types = List<Model.Type>()
     fallback typed_the_names(inside, names, types)
-    var queued = Queued()
-    var piece_number = made_count + 1
-    queued.since = "$since{piece_number}"
-    queued.before = "$before{piece_number}"
-    var piece = waits.lines_before(current.function, queued, turn.receiver, evaluated.line)
-    piece.append(evaluated)
-    var tickets = waits.tickets_asked_in(current.function)
-    place_a_piece(turn.block, position, position, piece, names, types)
-    hand_the_tickets(queued, waits.number_type, tickets)
-    crash calls.last
-    queued.calling = calls.last
-    polling_calls.append(calls.last)
-    return queued
+    var lines: List<Compiler.Statement> = [evaluated]
+    return place_a_queued_piece(turn, position, position, lines, names, types, waits)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with

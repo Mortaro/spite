@@ -1,0 +1,51 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+
+var console = Console()
+var program = Program()
+
+var first_loader = Loader()
+var second_loader = Loader()
+var frames = 0
+var most_at_once = 0
+var frames_until_said = 0
+
+func OwnFunctionsThatStartDifferentThingsOverlap() {
+    while frames < 60 {
+        frames = frames + 1
+        if frames == 1 {
+            step()
+        }
+        var at_once = 0
+        if first_loader.is_loading {
+            at_once = at_once + 1
+        }
+        if second_loader.is_loading {
+            at_once = at_once + 1
+        }
+        if at_once > most_at_once {
+            most_at_once = at_once
+        }
+        rest()
+    }
+    console.print("at once:", most_at_once, "loaded:", first_loader.loaded, second_loader.loaded)
+    console.print("a line that needs neither ran at once:", frames_until_said == 1)
+}
+
+func step() {
+    load_the_first()
+    load_the_second()
+    frames_until_said = frames
+}
+
+func load_the_first() {
+    first_loader.fetch()
+}
+
+func load_the_second() {
+    second_loader.fetch()
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

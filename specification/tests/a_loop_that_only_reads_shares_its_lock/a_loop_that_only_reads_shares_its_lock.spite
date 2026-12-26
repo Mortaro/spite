@@ -1,0 +1,46 @@
+var console = Console()
+var program = Program()
+var shelf = Shelf()
+
+var _item_count = 2000
+var _rows = 400
+
+# ../../../compiler/documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
+func ALoopThatOnlyReadsSharesItsLock() {
+    shelf.prepare(_rows)
+    var items = List<Item>()
+    while items.count < _item_count {
+        var item = Item(items.count)
+        items.append(item)
+    }
+    items.each_measure()
+    var total: Long = 0
+    var index = 0
+    while index < items.count {
+        total = total + items[index].sum
+        index = index + 1
+    }
+    console.print("measured", total)
+    show("Item.measure")
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var parts = written.split("\nfunction ")
+    var shares = 0
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if part.contains("{name}: ") {
+            shares = shares + part.split("+ 56 add 1 ").count - 1
+        }
+        index = index + 1
+    }
+    console.print("loops of {name} that share the lock:", shares)
+}

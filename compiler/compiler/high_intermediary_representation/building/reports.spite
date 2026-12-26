@@ -1030,13 +1030,11 @@ func asks_presence(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
 func asks_its_own_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var context = state.values.context
     var written_type = type_asked_about(binary, left.target)
     fallback written_type.class == Model.Type and written_type.is_nullable
     var path = state.values.class_test_path_of(binary)
     fallback not path.is_empty
-    var type_arguments = state.values.type_arguments_of(binary.right)
-    var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
+    var member = state.values.class_test_type_of(binary)
     var present = written_type.present()
     return present.is_the_same_as(member)
 }

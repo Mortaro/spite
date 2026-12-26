@@ -1,0 +1,49 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-holds-the-object-it-is-called-on
+
+type Sender {
+    send: Function<Nothing>
+}
+
+var console = Console()
+var program = Program()
+
+var frames = 0
+var others = 0
+
+func AnObjectCalledThroughATypeLivesUntilTheCallEnds() {
+    while frames < 60 {
+        frames = frames + 1
+        if frames == 1 {
+            var sender = sender_of("a type")
+            sender.send()
+        }
+        if frames == 25 {
+            var request = Request("a function value")
+            run(request.send)
+        }
+        take_its_place()
+        var pause = Duration(1, 'milliseconds')
+        program.sleep(pause)
+    }
+    console.print("the frames are done:", others > 0)
+}
+
+func sender_of(name: String): Sender {
+    if name.is_empty {
+        return Postcard()
+    }
+    return Request(name)
+}
+
+func run(work: Function<Nothing>) {
+    work()
+}
+
+func take_its_place() {
+    var index = 0
+    while index < 20 {
+        index = index + 1
+        var other = Filler("a longer text that takes its place {frames} {index}")
+        others = others + other.words.length
+    }
+}

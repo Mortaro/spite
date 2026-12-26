@@ -75,6 +75,9 @@ func class_named_by(written: Compiler.Expression?): String {
     if values.names_the_walked_class(written) {
         return walked_class_key
     }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and written.name.starts_with("$") {
+        return generic_class_named(written.name)
+    }
     var path = values.tested_class_path_of(written)
     fallback not path.is_empty
     var first = path[0]
@@ -90,6 +93,13 @@ func get_walked_class_key(): String {
     var binding = context.current_function.binding_or_empty()
     crash binding.member_type
     return binding.member_type.name
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func generic_class_named(name: String): String {
+    var bound = Questions(context, values).bound_class_named(name)
+    fallback bound.class == String
+    return bound
 }
 
 func unrolled(
@@ -309,6 +319,9 @@ func needs_a_known(walker: Model.FunctionModel, passed_walkers: List<String>): B
     crash parameter
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_function(declaration)
+    if fills_a_call_built_from_it(walk, parameter.name) {
+        return true
+    }
     var index = 0
     while index < walk.expressions.count {
         var found = walk.expressions[index]
@@ -318,6 +331,53 @@ func needs_a_known(walker: Model.FunctionModel, passed_walkers: List<String>): B
         index = index + 1
     }
     return false
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func fills_a_call_built_from_it(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and builds_a_call_from_it(statement, name) and fills_the_call(walk, statement.name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func builds_a_call_from_it(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement, name: String): Boolean {
+    var written = statement.value
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback values.class_key_of(written.callee) == "Spite.Call"
+    fallback written.arguments.count == 2
+    var declared: Compiler.Expression? = written.arguments[0]
+    if declared.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and declared.name == "declaration" {
+        declared = declared.target
+    }
+    fallback declared.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return declared.name == name
+}
+
+func fills_the_call(walk: AbstractSyntaxTree.Walk, call_name: String): Boolean {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and fills_an_argument(statement.target, call_name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func fills_an_argument(target: Compiler.Expression?, call_name: String): Boolean {
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var listed = target.target
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return arguments_owner_of(listed) == call_name
 }
 
 func needs_it_here(expression: Compiler.Expression?, name: String, passed_walkers: List<String>): Boolean {

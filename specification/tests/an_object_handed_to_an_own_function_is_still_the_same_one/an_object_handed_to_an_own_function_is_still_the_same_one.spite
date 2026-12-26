@@ -1,0 +1,71 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+
+var console = Console()
+var program = Program()
+
+var writer = Writer()
+var reader = Reader()
+var read_note = Note()
+var asked_note = Note()
+var shown_when_asked = ""
+var shown_from_a_local = ""
+var frames = 0
+var frames_before_it_was_read = 0
+
+func AnObjectHandedToAnOwnFunctionIsStillTheSameOne() {
+    while frames < 90 {
+        frames = frames + 1
+        if frames == 1 {
+            start_and_read()
+        }
+        if frames == 30 {
+            show_when_asked()
+        }
+        if frames == 60 {
+            show_a_local()
+        }
+        if reader.seen.is_empty {
+            frames_before_it_was_read = frames_before_it_was_read + 1
+        }
+        rest()
+    }
+    console.print("a call after it:", reader.seen)
+    console.print("a line in the branch it decides:", shown_when_asked)
+    console.print("a local:", shown_from_a_local)
+    console.print("the frames went on:", frames_before_it_was_read > 3)
+}
+
+func start_and_read() {
+    begin_with(read_note)
+    reader.read(read_note)
+}
+
+func begin_with(note: Note) {
+    writer.write(note)
+}
+
+func show_when_asked() {
+    if begins_with(asked_note) {
+        shown_when_asked = asked_note.words
+    }
+}
+
+func begins_with(note: Note): Boolean {
+    writer.write(note)
+    return true
+}
+
+func show_a_local() {
+    var note = Note()
+    start_the_last(note)
+    shown_from_a_local = note.words
+}
+
+func start_the_last(note: Note) {
+    writer.write(note)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

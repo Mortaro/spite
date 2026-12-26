@@ -1,0 +1,91 @@
+var console = Console()
+var build = Build()
+var environment = Environment()
+
+var documentation = Documentation()
+var left_out = 0
+
+var _mark = "listens_on_the_network.txt"
+var _calls = [".listen_everywhere(", ".open_everywhere("]
+var _documented = "docs/"
+
+# ../README.md#a-test-on-the-whole-network-says-so
+func without_those_not_asked_for(folders: List<String>): List<String> {
+    if environment.linux or environment.network {
+        return folders
+    }
+    return folders.filter(asks_nobody)
+}
+
+func asks_nobody(folder: String): Boolean {
+    if not is_marked(folder) or is_only_built(folder) {
+        return true
+    }
+    left_out = left_out + 1
+    console.print("NOT RUN {folder}: it listens on the whole network, and Windows would ask you whether it may")
+    return false
+}
+
+# ../README.md#a-program-for-another-system-is-built-and-not-run
+func is_only_built(folder: String): Boolean {
+    var path: Path? = "{folder}/runs_on.txt"
+    crash path
+    var system_file = File(path)
+    var system = system_file.read_as_string()
+    fallback system.class == String
+    return system.trimmed != build.target_operating_system
+}
+
+func tell_the_count() {
+    fallback left_out > 0
+    console.print("{left_out} not run: they listen on the whole network (--network runs them)")
+}
+
+# ../README.md#a-test-on-the-whole-network-says-so
+func refusal_of(folder: String): String {
+    var sources = place_of(folder, documentation.programs_folder)
+    fallback not is_marked(folder) and listens_everywhere(sources)
+    var how = "say why in its {_mark}"
+    if folder.starts_with(_documented) {
+        how = "write network beside entry on its block"
+    }
+    return "it listens on the whole network and no mark says so: use 127.0.0.1 or ::1, or {how}"
+}
+
+func is_marked(folder: String): Boolean {
+    var place = place_of(folder, documentation.expected_folder)
+    var path: Path? = "{place}/{_mark}"
+    crash path
+    var mark = File(path)
+    return mark.exists()
+}
+
+func place_of(folder: String, documented_in: String): String {
+    if not folder.starts_with(_documented) {
+        return folder
+    }
+    var name = folder.replace(_documented, "")
+    return "{documented_in}/{name}"
+}
+
+func listens_everywhere(folder: String): Boolean {
+    var path: Path? = folder
+    crash path
+    var directory = Directory(path)
+    fallback directory.exists()
+    var entries = directory.entries()
+    fallback entries.class == List<Directory.Entry>
+    return entries.any(is_a_listener)
+}
+
+func is_a_listener(entry: Directory.Entry): Boolean {
+    if entry.class == Directory {
+        var name = entry.folder_name
+        var path = entry.path
+        return not name.starts_with(".") and listens_everywhere(path)
+    }
+    fallback entry.class == File and entry.file_name.ends_with(".spite")
+    var text = entry.read_as_string()
+    fallback text.class == String
+    return _calls.any(text.contains)
+}

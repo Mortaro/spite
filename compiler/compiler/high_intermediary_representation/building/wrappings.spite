@@ -652,10 +652,16 @@ func copy_handed(function: Model.FunctionModel, parameter_name: String, call_nam
 }
 
 func every_argument_is_filled(signature: Model.FunctionModel, call_name: String): Boolean {
+    var known = KnownCalls(context, values)
     var index = 0
     while index < signature.parameters.count {
         var parameter = signature.parameters[index]
-        fallback context.known_call_arguments["{call_name}.{parameter.name}"].class == String
+        var key = "{call_name}.{parameter.name}"
+        fallback context.known_call_arguments[key].class == String
+        if known.is_filled_in_a_branch(key) {
+            var rule_answer = known.rule.check_a_fill_in_a_branch(context, call_name, parameter.name)
+            context.tell(rule_answer)
+        }
         index = index + 1
     }
     return true

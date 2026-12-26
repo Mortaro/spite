@@ -1088,6 +1088,8 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.text_locals = Dictionary<String, String>()
     context.known_locals = Dictionary<String, Model.KnownValue>()
     context.known_declarations = Dictionary<String, Model.FunctionModel>()
+    context.picked_arguments = Dictionary<String, Building.PickedArgument>()
+    context.unbuilt_declarations = List<String>()
     context.known_attribute_owners = Dictionary<String, String>()
     context.known_attribute_names = Dictionary<String, String>()
     context.kept_attribute_values = Dictionary<String, String>()
@@ -1100,6 +1102,7 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.known_foreign_symbols = Dictionary<String, String>()
     context.known_foreign_holders = Dictionary<String, Compiler.Expression>()
     context.known_call_fills = Dictionary<String, Compiler.Value>()
+    context.known_call_blocks = Dictionary<String, Integer>()
     context.known_call_holders = Dictionary<String, String>()
     context.known_call_replaces = List<String>()
     context.known_foreign_files = Dictionary<String, String>()
@@ -1112,7 +1115,7 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     var made = HighFunction(function, body)
     made.is_from_the_source = true
     made.dropped_reads = context.dropped_reads
-    made.rests_on_one_build = context.folded_build_reads > context.build_reads_before_the_body
+    made.rests_on_one_build = context.reads_the_build_since(context.build_reads_before_the_body)
     program.built_functions.append(made)
     keep_the_reads(function)
 }

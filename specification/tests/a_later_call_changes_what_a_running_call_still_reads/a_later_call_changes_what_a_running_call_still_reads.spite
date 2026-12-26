@@ -1,0 +1,56 @@
+# ../../../compiler/documentation/optimizations.md#what-the-earlier-call-still-reads-counts-too
+
+var console = Console()
+var program = Program()
+
+var letter = Letter()
+var keeper = Keeper()
+var second_letter = Letter()
+var second_keeper = Keeper()
+var third_letter = Letter()
+var third_keeper = Keeper()
+var last_letter = Letter()
+var last_keeper = Keeper()
+var eraser = Eraser()
+var frames = 0
+var frames_before_it_was_kept = 0
+
+func ALaterCallChangesWhatARunningCallStillReads() {
+    while frames < 90 {
+        frames = frames + 1
+        if frames == 1 {
+            keeper.keep(letter)
+            eraser.erase_later(letter)
+        }
+        if frames == 30 {
+            second_keeper.keep(second_letter)
+            eraser.erase(second_letter)
+        }
+        if frames == 60 {
+            step()
+        }
+        if frames == 90 {
+            last_keeper.keep(last_letter)
+        }
+        if keeper.kept.is_empty {
+            frames_before_it_was_kept = frames_before_it_was_kept + 1
+        }
+        rest()
+    }
+    last_letter.words = "empty"
+    console.print("a call that waits:", keeper.kept, letter.words)
+    console.print("a call that doesn't:", second_keeper.kept, second_letter.words)
+    console.print("a line of a function:", third_keeper.kept, third_letter.words)
+    console.print("a line after the loop:", last_keeper.kept, last_letter.words)
+    console.print("the frames went on:", frames_before_it_was_kept > 3)
+}
+
+func step() {
+    third_keeper.keep(third_letter)
+    third_letter.words = "empty"
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

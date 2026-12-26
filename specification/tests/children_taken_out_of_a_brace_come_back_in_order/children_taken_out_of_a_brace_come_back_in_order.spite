@@ -1,0 +1,66 @@
+type Piece {
+    tree_node: TreeNode<ChildrenTakenOutOfABraceComeBackInOrder.Piece>
+}
+
+var console = Console()
+
+# ../../../compiler/documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func ChildrenTakenOutOfABraceComeBackInOrder() {
+    one_brace()
+    two_braces()
+}
+
+func one_brace() {
+    var row = Row()
+    append_a_lamp(row.lamps, "a")
+    append_a_lamp(row.lamps, "b")
+    show_the_row(row, "start")
+    row.tree_node.remove_children(0, 2)
+    show_the_row(row, "taken out")
+    append_a_lamp(row.lamps, "c")
+    show_the_row(row, "c is appended")
+    row.tree_node.remove_children(1, 1)
+    append_a_lamp(row.lamps, "d")
+    show_the_row(row, "b is taken out, d is appended")
+    append_a_lamp(row.lamps, "e")
+    show_the_row(row, "e is appended")
+}
+
+func two_braces() {
+    var shelf = Shelf()
+    append_a_lamp(shelf.first, "a")
+    append_a_lamp(shelf.first, "b")
+    append_a_lamp(shelf.second, "c")
+    append_a_lamp(shelf.second, "d")
+    show_the_shelf(shelf, "start")
+    shelf.tree_node.remove_children(1, 3)
+    show_the_shelf(shelf, "a, b and c are taken out")
+    append_a_lamp(shelf.second, "e")
+    show_the_shelf(shelf, "e is appended to the second")
+    append_a_lamp(shelf.first, "f")
+    show_the_shelf(shelf, "f is appended to the first")
+    shelf.first.remove_at(0)
+    show_the_shelf(shelf, "a is removed")
+}
+
+func append_a_lamp(lamps: List<Lamp>, name: String) {
+    var made = Lamp()
+    made.name = name
+    lamps.append(made)
+}
+
+func show_the_row(row: Row, moment: String) {
+    var placed = row.tree_node.find_direct_children(Lamp)
+    show(placed, moment)
+}
+
+func show_the_shelf(shelf: Shelf, moment: String) {
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    show(placed, moment)
+}
+
+func show(placed: List<Lamp>, moment: String) {
+    var names = placed.map_names()
+    var shown = names.join(" ")
+    console.print("{moment}: {shown}")
+}

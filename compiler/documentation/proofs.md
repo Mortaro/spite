@@ -1019,8 +1019,11 @@ long chain still reads each left side once, as below. The building itself reads 
   path was narrowed in is compared with the loop's), since an assignment later in the loop would leave the next
   pass unproven. A narrowed local tested again is the presence test its attribute would be
   (`ConditionTests.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
-  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
-  `fallback` is one that asks a compile-time question (a call such as `has_function`, or a `Build` field); a presence
+  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value, and
+  neither is any value of a class `Boolean` converts from (a number, a `String`, a list, a `Buffer`: `Context.can_count_as_false`),
+  in an `if`, a `while`, a `fallback`, a `crash` or one side of `and`, `or` and `not`: knowing its class says that it is there,
+  not that it isn't `0` or empty (mortaro/spite#1500). A folded
+  `fallback` is one that asks a compile-time question (a call such as `has_function`); a presence
   check that folds is judged as a plain value or a proven read instead; any other folded condition that is not a
   bare name is refused too (D1746). The
   class test and the folded `fallback` are refused only outside a generic class and a walk, where they fold per
@@ -1033,6 +1036,11 @@ long chain still reads each left side once, as below. The building itself reads 
   emptiness or zero, not presence, so it stays.
 - **Falls back**: the redundant check is refused; a check the compiler cannot prove redundant (two equal checks
   with a statement between, a condition with a call, a stronger check after a weaker one) stays.
+- **Kept**: a `fallback` or `crash` whose answer read a `Build` setting while it was built (the target system, the kind of
+  build, a setting the program declares), also through `not`, `and`, `or`, a local or a function, stays as written: it holds
+  only in this build, and another build answers it otherwise. The builder counts each setting it folds
+  (`Context.reads_the_build_since`), the same count that keeps an `if` on a setting (mortaro/spite#1496,
+  `conformance/a_check_on_a_build_setting_stays_in_the_file`, `conformance/a_check_on_a_build_setting_stays_in_development`).
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
   (`note_a_proven_check`, `note_a_proven_condition`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`,
   `note_a_repeated_check`, `note_a_proven_divisor`, `note_a_check_that_always_holds`, `note_the_checks`,
@@ -4733,7 +4741,9 @@ everywhere, each for a reason:
 - **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
   lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
   the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
-  attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
+  attribute is a read of that attribute on the receiver. When the pass made the receiver, only the classes the pass
+  itself turns into a shape can stand there, so no other class is studied (`owned/shaped_classes.spite`,
+  mortaro/spite#1314). An own attribute counts too: a pass that may read it before writing it is refused. It is refused when no class fills the shape, a class fills it
   with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
   into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh), and so does turning a number, a
   Boolean or an enum value into one, as a text does with a value that may be null: nothing else holds it. An object the
@@ -4744,7 +4754,24 @@ everywhere, each for a reason:
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
-- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing.
+- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing,
+  tests/bands_hold_beside_another_class_that_fills_their_shape.
+
+### Calls a proof follows only because a class exists
+
+Asked in mortaro/spite#1314. A call by name is followed because the pass makes it. These are followed because some class of the program could stand there:
+
+| Where | What it follows | With one more class in the program |
+|---|---|---|
+| a `notify` of an object the pass made | [nothing](#an-observer-the-pass-made-tells-no-one) | the loop keeps its bands |
+| a call through a shape the pass made | [the classes the pass turns into a shape](#a-shape-is-a-call-to-each-class-that-fills-it) | the loop keeps its bands |
+| a call through a shape the pass was handed | every class that fills the shape | it runs in order if one of them prints or writes what is shared |
+| a call through a shape in what waits for the join | nothing: the loop runs in order, whichever classes there are | nothing changes |
+
+The third is left. Its smallest program is a `Scorer` with `var weighing: Weighing = Halved()`, whose loop appends
+`weighing.weight(number)` to a list of its own, beside a class `Loud` that prints in `weight` and is held as a `Weighing` somewhere
+else. To repair it, a proof has to note which classes each attribute of a shape is given. A loop that writes its items runs
+in order there without `Loud` as well, since the shape could be another pass's item.
 
 ### An observer the pass made tells no one
 
@@ -5015,9 +5042,13 @@ everywhere, each for a reason:
 ### Reading functions share the lock
 
 - **Status**: partly built (D988): only for a counted loop that holds the lock.
+- **Rule**: neither the loop, its condition included, nor anything it calls or makes writes the singleton's state or
+  asks for a lock, a read of a locked attribute from another class included. Taking the lock waits until every reader
+  is gone, so a thread that shares it and asks for it waits for itself.
 - **Falls back**: the lock alone.
-- **Lives in**: `high_intermediary_representation/waits.spite` and `coarse_loops.spite`.
-- **Checked by**: tests/singleton_reads.
+- **Lives in**: `high_intermediary_representation/waits.spite`, `coarse_loops.spite` and `locks_inside_a_share.spite`.
+- **Checked by**: tests/singleton_reads, tests/a_loop_that_shares_a_lock_never_asks_for_it_again,
+  tests/a_loop_whose_condition_fills_a_dictionary_locks_alone, tests/a_loop_that_only_reads_shares_its_lock.
 
 ### A counted loop takes a singleton's lock once
 
@@ -5080,7 +5111,7 @@ everywhere, each for a reason:
 
 ### No attribute is read past the lock
 
-- **Status**: partly built (D1138, D1254).
+- **Status**: built (D1138, D1254).
 - **Rule**: no attribute of a locked singleton is read or written directly from another class, except a lone atomic
   one, without its lock.
 - **How**: the lowering takes the singleton's lock (re-entered by the thread that holds it) around a load of a
@@ -5089,7 +5120,6 @@ everywhere, each for a reason:
   made (outside its constructor and defaults) is read with no lock, since it holds the same value for the rest of
   the program. A counted attribute (an object, a list, a text) read this way is counted before the lock is let go,
   so a write on another thread cannot let it go between the load and the count (D1254).
-- **Missing**: the old compiler's plain attributes under the lock and atomic attributes are not built.
 - **Lives in**: `low_intermediary_representation/lowering/singletons.spite` (`locks_from_outside`), reading
   `waits.spite` (`is_a_locked_class`).
 - **Checked by**: tests/singleton_outside_writes.
@@ -5253,6 +5283,39 @@ everywhere, each for a reason:
   attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
   attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
+
+#### An attribute that is only listed is an error
+
+A walk that shows the names of a class's attributes shows less when one is taken away. So an attribute whose value nothing reads stays in its file
+when something lists it, and is an error that names the function that lists it. The proof mostly asks the built functions
+(`proofs/every_attribute_is_read/listed_reads.spite`), in four forms:
+
+- **A copy made for one attribute** (`show_over_Monster_health`, or a member template's copy) lists that attribute when
+  its body does something: calls, prints, writes something else. A copy whose guard was folded to nothing, one that only
+  writes the walked attribute, and a walk that skips the attribute because its class doesn't fit
+  (`Attribute<Integer>`) list nothing, so that attribute is removed like any other that nothing reads.
+- **A list that exists while the program runs** (`Monster.attributes.keys()`, a filter, a stored list) is a call of the
+  getter `attributes` of a class object. On a class named in the code it lists every attribute of that class,
+  and with a name in `[]` that one only. On a class known only at run time it lists those of every class described.
+- **A count folded while compiling** (`Monster.attributes.count`) leaves no call, so the builder notes the counted
+  attributes and the function that counts them in `Context.counted_attributes`.
+- **A walk in a function nobody calls** isn't built, so it is read from its syntax tree: `Monster.attributes` there, or an
+  object of a known class with `.attributes`, lists every attribute, whatever the walked function leaves out.
+
+A line that only binds a singleton is in no list
+([a walk skips it](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute)).
+
+- **Checked by**: conformance/a_listed_attribute_nobody_reads, conformance/a_listed_attribute_nobody_reads_in_development,
+  conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_lists_its_attributes,
+  conformance/unused_marker, tests/a_listed_attribute_that_is_read_stays.
+
+#### A class made from bytes reads every attribute
+
+The attributes of a class are the format of its bytes. A program that makes a `Message` from a `Buffer` and reads only its name can't
+leave out `score`: without it the bytes no longer fit. So the function the compiler writes to fill an object from bytes (`fill_Message`)
+reads every attribute it fills, in every class it reaches. A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
+
+- **Checked by**: tests/a_class_made_from_bytes_keeps_every_attribute, tests/a_class_made_from_bytes_keeps_every_attribute_in_development.
 
 ### A constructed object must be kept and used
 

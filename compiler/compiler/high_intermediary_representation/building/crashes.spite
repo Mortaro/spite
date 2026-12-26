@@ -38,7 +38,7 @@ func build_each_part(
     var boolean = state.context.boolean()
     var held = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
     state.last_guard_ran_something = ran_something
-    statements.note_a_check_that_always_holds(held, "fallback", statement.condition)
+    statements.note_a_check_that_always_holds(held, "fallback", statement.condition, build_reads_before)
     var decided_conditions = DecidedConditions(state)
     decided_conditions.note_a_decided_condition(held, "fallback", statement.condition, build_reads_before)
 }
@@ -245,7 +245,7 @@ func note_a_question_for_absence(condition: Compiler.Expression?) {
     var fact_path = statements.path_of(condition.operand, written)
     var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
     fallback narrowed_type
-    fallback not state.context.is_a_truth_value(narrowed_type)
+    fallback not state.context.can_count_as_false(narrowed_type)
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = null
 }
@@ -262,6 +262,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     state.shown_parts = List<ShownPart>()
     state.shown_texts = List<String>()
     state.reads_before = false
+    var build_reads_before = state.context.folded_build_reads
     if always_stops(statement.condition) {
         var always = identity_of_a_site(null, "|crash")
         var always_message = "{place}, site {always}"
@@ -274,7 +275,12 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     var constants = state.values.known_constants()
     if constants.holds_for_certain(statement.condition) {
         var always_true = state.values.boolean_constant(true)
-        statements.note_a_check_that_always_holds(always_true, "crash", statement.condition)
+        statements.note_a_check_that_always_holds(always_true, "crash", statement.condition, build_reads_before)
+        return
+    }
+    if PickedArguments(state.context, state.values).is_known_there(statement.condition) {
+        crash statement.condition
+        prove_a_known_argument(statement.condition, "crash", statement.line)
         return
     }
     statements.note_a_proven_check(statement.condition)
@@ -312,7 +318,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     }
     var condition = operators.condition_of(linked)
     state.context.removes_a_plain_check = false
-    statements.note_a_check_that_always_holds(condition, "crash", written)
+    statements.note_a_check_that_always_holds(condition, "crash", written, build_reads_before)
     statements.note_a_check_of_a_proven_value(written, condition, "crash")
     statements.flush_the_pending()
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
@@ -356,6 +362,14 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     statements.note_the_checks("crash", statement.condition, statement.line)
     var windows = Windows(state.context, state.values)
     windows.note_a_guard(statement.condition)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func prove_a_known_argument(written: Compiler.Expression, keyword: String, line: Integer) {
+    var statements = Statements(state)
+    statements.read_facts(written)
+    statements.narrow_all(state.facts_paths, state.facts_types)
+    statements.note_the_checks(keyword, written, line)
 }
 
 # ../../../../documentation/reflection.md#a-member-named-while-compiling-is-known

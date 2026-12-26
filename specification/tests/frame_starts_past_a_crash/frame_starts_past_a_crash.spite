@@ -4,6 +4,8 @@ var program = Program()
 var host = Host()
 var porter = Porter()
 var frames = 0
+var host_overlaps = false
+var porter_overlaps = false
 
 # ../../../compiler/documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func FrameStartsPastACrash() {
@@ -16,8 +18,14 @@ func FrameStartsPastACrash() {
             porter.serve()
             porter.visitor.visit()
         }
+        if host.visitor.arrived and not host.done {
+            host_overlaps = true
+        }
+        if porter.visitor.arrived and not porter.done {
+            porter_overlaps = true
+        }
         program.sleep(one_millisecond)
     }
-    console.print("a crash that shows a value read before the wait let the visitor start: {host.heard}")
-    console.print("a function with a crash, handed such a value, let the visitor start: {porter.heard}")
+    console.print("a crash that shows a value read before the wait let the visitor start: {host_overlaps}")
+    console.print("a function with a crash, handed such a value, let the visitor start: {porter_overlaps}")
 }

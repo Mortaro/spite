@@ -1,0 +1,23 @@
+var console = Console()
+var shelf = Shelf()
+
+var _item_count = 40000
+var _factor = 3
+
+# ../../../compiler/documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
+func ALoopWhoseConditionFillsADictionaryLocksAlone() {
+    shelf.prepare(_factor)
+    var items = List<Item>()
+    while items.count < _item_count {
+        var item = Item(items.count)
+        items.append(item)
+    }
+    items.each_measure()
+    var total: Long = 0
+    var index = 0
+    while index < items.count {
+        total = total + items[index].sum
+        index = index + 1
+    }
+    console.print("measured", total)
+}

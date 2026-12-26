@@ -92,16 +92,7 @@ func proves_a_check_of_a_plain_value(site: HighIntermediaryRepresentation.Buildi
     var checked_type = site.checked_type
     var is_plain = checked_type.kind == 'object' or checked_type.kind == 'union' or checked_type.kind == 'shape'
     fallback is_plain and not checked_type.is_nullable
-    return not has_its_own_truth(checked_type)
-}
-
-# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
-func has_its_own_truth(checked_type: Model.Type): Boolean {
-    var truth = context.program.class_named("Boolean")
-    fallback truth
-    var present = checked_type.present()
-    var cast = truth.conversion_from(present)
-    return cast.class == Model.FunctionModel
+    return not context.can_count_as_false(checked_type)
 }
 
 # ../../../documentation/proofs.md#a-value-proven-present-is-a-t

@@ -50,6 +50,7 @@ var fillers_added = 0
 var has_called_writes = false
 var copied_fits = List<String>()
 var numbered_attributes = Dictionary<String, Boolean>()
+var counted_attributes = Dictionary<String, String>()
 var decimals_held = Dictionary<String, Boolean>()
 var carried_classes = Dictionary<String, Boolean>()
 var type_walks = Dictionary<String, List<Model.FunctionModel>>()
@@ -204,6 +205,8 @@ var constants: Folded.Constants? = null
 var known_copies = Dictionary<String, Model.FunctionModel>()
 var adapted_givens = Dictionary<String, Model.Type>()
 var known_declarations = Dictionary<String, Model.FunctionModel>()
+var picked_arguments = Dictionary<String, PickedArgument>()
+var unbuilt_declarations = List<String>()
 var known_attribute_owners = Dictionary<String, String>()
 var known_attribute_names = Dictionary<String, String>()
 var attributes_listed_of = ""
@@ -219,6 +222,7 @@ var known_call_arguments = Dictionary<String, String>()
 var known_foreign_symbols = Dictionary<String, String>()
 var known_foreign_holders = Dictionary<String, Compiler.Expression>()
 var known_call_fills = Dictionary<String, Compiler.Value>()
+var known_call_blocks = Dictionary<String, Integer>()
 var known_call_holders = Dictionary<String, String>()
 var known_call_replaces = List<String>()
 var wrappers_of = Dictionary<String, List<String>>()
@@ -262,6 +266,11 @@ var getter_templates: Templates? = null
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
     program = starting_program
     resolver = starting_resolver
+}
+
+# ../../../documentation/optimizations.md#build-settings-are-constants
+func reads_the_build_since(build_reads_before: Integer): Boolean {
+    return folded_build_reads > build_reads_before
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -923,6 +932,91 @@ func is_a_truth_value(of_type: Model.Type): Boolean {
     var scalar = scalars.of(of_type.name)
     fallback scalar
     return not scalar.is_a_number
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func can_count_as_false(of_type: Model.Type): Boolean {
+    if is_a_truth_value(of_type) {
+        return true
+    }
+    if of_type.kind == 'union' {
+        var members = union_members_of(of_type)
+        return members.any(can_count_as_false)
+    }
+    var truth = program.class_named("Boolean")
+    fallback truth
+    var cast = truth.conversion_from(of_type)
+    if cast {
+        return true
+    }
+    return meets_a_truth_shape(truth, of_type)
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func meets_a_truth_shape(truth: Model.ClassModel, of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'object' and has_a_class(of_type)
+    var found = class_of(of_type)
+    var index = 0
+    while index < truth.declared_functions.count {
+        var function = truth.declared_functions[index]
+        var shape = shape_a_conversion_takes(function)
+        if shape and has_every_member_of(found, shape) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func shape_a_conversion_takes(function: Model.FunctionModel): Model.ShapeModel? {
+    fallback function.declared and function.declared.is_a_conversion
+    var taken = function.parameters[0]
+    fallback taken and function.parameters.count == 1
+    return program.shape_keyed(taken.parameter_type.name)
+}
+
+func has_every_member_of(found: Model.ClassModel, shape: Model.ShapeModel): Boolean {
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        fallback holds_the_member(found, member.name)
+        index = index + 1
+    }
+    return true
+}
+
+func holds_the_member(found: Model.ClassModel, name: String): Boolean {
+    if found.attribute_named(name) {
+        return true
+    }
+    if found.getter_of(name) {
+        return true
+    }
+    var function = found.function_named(name)
+    return function.class == Model.FunctionModel
+}
+
+# ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
+func union_members_of(union_type: Model.Type): List<Model.Type> {
+    var made = union_named_by(union_type)
+    if made {
+        return made.members
+    }
+    return List<Model.Type>()
+}
+
+func union_named_by(union_type: Model.Type): Model.UnionModel? {
+    var parts = union_type.name.split(".")
+    var last = parts.count - 1
+    parts.remove_at(last)
+    var owner_key = parts.join(".")
+    var owner = program.class_named(owner_key)
+    fallback owner
+    var owner_length = owner_key.length
+    var name_length = union_type.name.length
+    var simple = union_type.name.slice(owner_length + 1, name_length)
+    fallback simple.class == String
+    return owner.union_named(simple)
 }
 
 func is_a_number(of_type: Model.Type): Boolean {

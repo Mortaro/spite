@@ -22,9 +22,16 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   folder=${1%/}
   name=$(basename "$folder")
   copy=$copies/$name
+  # ../README.md#a-test-says-what-it-expects
+  if [ ! -f "$folder/expected_exit_code.txt" ]; then echo "FAIL $folder: it has no expected_exit_code.txt"; exit 0; fi
   system=""
   [ -f "$folder/runs_on.txt" ] && system=$(tr -d '\r\n' < "$folder/runs_on.txt")
   if [ -n "$system" ] && [ "$system" != linux ]; then echo "REFUSED $folder: it runs on $system only (runs_on.txt)"; exit 0; fi
+  # ../README.md#a-test-on-the-whole-network-says-so
+  if [ ! -f "$folder/listens_on_the_network.txt" ] && grep -rqE --include='*.spite' '\.(listen|open)_everywhere\(' "$folder"; then
+    echo "FAIL $folder: it listens on the whole network and no mark says so: use 127.0.0.1 or ::1, or say why in its listens_on_the_network.txt"
+    exit 0
+  fi
   rm -rf -- "${copy:?}"
   mkdir -p "$copy" && (cd "$folder" && tar cf - --exclude=.spite .) | (cd "$copy" && tar xf -)
   project=$copy
@@ -76,7 +83,14 @@ whole=0
 failed_file=$here/.suite_failed_on_linux.txt
 if [ $# = 0 ]; then
   whole=1
-  for wanted in tests/*/expected_exit_code.txt conformance/*/expected_errors.txt; do dirname "$wanted"; done > .spite/suite_every_test.txt
+  # ../README.md#a-test-says-what-it-expects
+  for folder in tests/* conformance/*; do
+    if [ -f "$folder/expected_exit_code.txt" ] || [ -f "$folder/expected_errors.txt" ]; then
+      echo "$folder"
+    elif [ -n "$(find "$folder" -name .spite -prune -o -type f -name '*.spite' -print | head -1)" ]; then
+      echo "$folder"
+    fi
+  done > .spite/suite_every_test.txt
   changed=$( (git diff --name-only master -- tests conformance; git ls-files --others --exclude-standard -- tests conformance) 2>/dev/null | awk -F/ 'NF > 2 { print $1 "/" $2 }')
   # shellcheck disable=SC2046
   set -- $( { [ -f "$failed_file" ] && cat "$failed_file"; printf '%s\n' "$changed"; cat .spite/suite_every_test.txt; } |

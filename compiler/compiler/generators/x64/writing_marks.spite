@@ -1,0 +1,60 @@
+# ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
+
+var state = EmitterState()
+var code_count: Integer
+var calls: Integer
+var imports: Integer
+var data: Integer
+var slots: Integer
+var stops: Integer
+var libraries: Integer
+var systems: Integer
+var routines: Integer
+var block_routines: Integer
+var kernel_routines: Integer
+var foreign_names: Integer
+var call_offsets: Integer
+var place_starts: Integer
+var work_tests: Integer
+
+func WritingMarks(starting_state: EmitterState) {
+    state = starting_state
+    code_count = state.encoder.position
+    calls = state.call_fixups.count
+    imports = state.import_fixups.count
+    data = state.data_fixups.count
+    slots = state.slot_fixups.count
+    stops = state.stop_fixups.count
+    libraries = state.library_fixups.count
+    systems = state.system_fixups.count
+    routines = state.routine_fixups.count
+    block_routines = state.small_blocks.routine_fixups.count
+    kernel_routines = state.kernels.routine_fixups.count
+    foreign_names = state.foreign_names.count
+    call_offsets = state.call_offsets.count
+    place_starts = state.place_starts.count
+    work_tests = state.work_tests.count
+}
+
+func go_back() {
+    state.encoder.code.truncate(code_count)
+    state.encoder.call_end = -1
+    state.call_fixups.truncate(calls)
+    state.import_fixups.truncate(imports)
+    state.data_fixups.truncate(data)
+    state.slot_fixups.truncate(slots)
+    state.stop_fixups.truncate(stops)
+    state.library_fixups.truncate(libraries)
+    state.system_fixups.truncate(systems)
+    state.routine_fixups.truncate(routines)
+    state.small_blocks.routine_fixups.truncate(block_routines)
+    state.kernels.routine_fixups.truncate(kernel_routines)
+    state.foreign_names.truncate(foreign_names)
+    state.call_offsets.truncate(call_offsets)
+    state.call_text_numbers.truncate(call_offsets)
+    state.place_starts.truncate(place_starts)
+    state.place_texts.truncate(place_starts)
+    state.work_tests.truncate(work_tests)
+    fallback state.code_marks
+    state.code_marks.begin_the_function_again()
+}

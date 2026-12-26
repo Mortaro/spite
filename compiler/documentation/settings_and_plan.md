@@ -20,7 +20,7 @@ var cache_path = ""
 
 The library fills each from its flag or its variable (`--cache-path=...`, `CACHE_PATH`), checks its type, and refuses a
 word given by position. Beside the settings, that file holds only how they are read and handed on: no list sorts them.
-`compiler/scripts/flag_is_one_line.sh` shows that adding a flag takes that one line.
+The test `a_compiler_flag_is_one_line` shows that adding a flag takes that one line.
 
 A flag that is no setting of the compiler may be a field of the program's own `Build`. Only the program's code can tell, so
 it is judged once the program's `Build` has been read. For that, the file replaces the library's `_refuse_the_undeclared`: here it refuses only words
@@ -121,8 +121,8 @@ Which files are read (`ProgramReading`) is chosen the same way: the ones the pro
 session without hot reload, all of them.
 
 So every stage can be read without knowing which builds exist, and a new kind of build is a new plan and not a new `if` in
-every stage. `compiler/scripts/no_mode_in_stages.sh` counts the tests of the mode outside the plan and fails when there is
-one.
+every stage. The test `compiler_stages_never_test_the_mode` reads the compiler's source and fails when a stage tests the mode.
+It names the few places that still do. A place that is gone comes off its list, and none is added.
 
 ### Checks for whoever works on the compiler
 
@@ -137,10 +137,11 @@ reaches it. `build_plan/asked_checks.spite` holds the words there are:
 | `drop_a_read` | with `body_reads`: the first body built again that reads its retyped parameters gets none while its record says what it read the first time, so the check must name it |
 | `reflection_fills` | [makes every reflection fill anew and compares it](architecture.md#checking-the-fills) |
 | `first_fills` | with `reflection_fills`: compares the first fill of each class, so the check must name those made again |
+| `small_executables` | [an executable holds 100,000 bytes](architecture.md#an-executable-that-grows-too-large) instead of 2,000,000,000, so a test meets the error with a small program |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
-only what the check compares. A word that isn't a check is an error that names the checks there are, so a typing
-mistake never looks like a clean check. Only a plan that a compile goes by asks for the variable
+only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
+the checks there are, so a typing mistake never looks like a clean check. Only a plan that a compile goes by asks for the variable
 (`BuildPlan.ask_for_the_checks`): many objects hold a plan by default that their constructor replaces, and such a default is
 [left out](optimizations.md#defaults-the-constructor-replaces-are-never-made) only while making it asks the system nothing.
 A compile server ignores the variable, and a compile that asks for a check

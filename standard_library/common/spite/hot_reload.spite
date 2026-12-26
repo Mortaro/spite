@@ -56,7 +56,6 @@ var _looked_at: Long = 0
 var _between_looks_milliseconds = 20
 var _saw_the_server = false
 var _waits_for_its_first_save = false
-var _waits_for_an_answer = false
 var _a_save_came_first = "a save came first"
 var _holds_every_save = "holds every save before "
 var _saved_at: Long = 0
@@ -96,7 +95,6 @@ func check_point() {
     } else {
         _may_be_taken_back = false
     }
-    fallback not _waits_for_an_answer
     if _is_time_to_look() {
         _tell_what_the_server_said()
         _saw_the_server = _waits_for_the_server and _server_listens()
@@ -209,9 +207,12 @@ func reload_now(): String {
     if not quiet and not _runs_alone() {
         return _asked_and_went_on(executable, address)
     }
-    _waits_for_an_answer = true
-    var answered = _answered_after_a_wait(executable, address)
-    _waits_for_an_answer = false
+    var answered = asked_the_server(executable, address)
+    if not answered {
+        _start_a_server_when_alone(executable)
+        _say_the_line_waits()
+        answered = _waited_for_the_server(executable, address)
+    }
     if not answered and quiet {
         return refused("the compile server did not answer, so the line was not compiled: send it again once the server listens")
     }
@@ -219,16 +220,6 @@ func reload_now(): String {
         return _waits_for_the_server_now()
     }
     return _took_the_answer(address)
-}
-
-# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#one-reload-waits-at-a-time
-func _answered_after_a_wait(executable: String, address: Long): Boolean {
-    if asked_the_server(executable, address) {
-        return true
-    }
-    _start_a_server_when_alone(executable)
-    _say_the_line_waits()
-    return _waited_for_the_server(executable, address)
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
@@ -766,7 +757,6 @@ func _reserved_at(wanted: Long, size: Long): Long
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _put_back_the_swap() {
     _may_be_taken_back = false
-    _waits_for_an_answer = false
     var index = _put_back_slots.count - 1
     while index >= 0 {
         var slot = _put_back_slots[index]
@@ -958,3 +948,5 @@ func _waited_for_the_server(executable: String, address: Long): Boolean {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
 func _settle_the_reload()
+
+func _pause(milliseconds: Integer)

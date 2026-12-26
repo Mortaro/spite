@@ -1,0 +1,59 @@
+enum Change {
+    'append'
+    'remove_the_last'
+    'insert_near_the_end'
+    'remove_near_the_end'
+}
+
+type Piece {
+    tree_node: TreeNode<AnAppendToAShownListReadsNoOtherItem.Piece>
+}
+
+var console = Console()
+var reads = Reads()
+
+var _short = 100
+var _long = 2000
+var _from_the_end = 10
+var _few_reads = 40
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func AnAppendToAShownListReadsNoOtherItem() {
+    load "../spite"
+    var short_shelf = filled(_short)
+    var long_shelf = filled(_long)
+    compare('append', short_shelf, long_shelf)
+    compare('remove_the_last', short_shelf, long_shelf)
+    compare('insert_near_the_end', short_shelf, long_shelf)
+    compare('remove_near_the_end', short_shelf, long_shelf)
+}
+
+func filled(wanted: Integer): Shelf {
+    var shelf = Shelf()
+    while shelf.items.count < wanted {
+        var made = Lamp()
+        shelf.items.append(made)
+    }
+    return shelf
+}
+
+func compare(change: Change, short_shelf: Shelf, long_shelf: Shelf) {
+    var short = reads_of(change, short_shelf)
+    var long = reads_of(change, long_shelf)
+    console.print(
+        "{change}: as many reads in both {short == long}, few {long <= _few_reads}, in order {long_shelf.shows_its_items()}",
+    )
+}
+
+func reads_of(change: Change, shelf: Shelf): Integer {
+    var made = Lamp()
+    var place = shelf.items.count - _from_the_end
+    var before = reads.count
+    switch change {
+        'append': shelf.items.append(made)
+        'remove_the_last': shelf.items.remove_at(shelf.items.count - 1)
+        'insert_near_the_end': shelf.items.insert(place, made)
+        'remove_near_the_end': shelf.items.remove_at(place)
+    }
+    return reads.count - before
+}
