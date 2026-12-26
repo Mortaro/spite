@@ -1238,6 +1238,26 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/tested_classes, tests/a_class_held_is_compared_and_stays_a_class, tests/a_class_tested_in_a_walk_proves_the_value;
   conformance/class_test_not_member, conformance/a_class_held_has_nothing_of_its_objects.
 
+### Every way through a test reaches a crash
+
+A test that ends without a [`crash`](../../documentation/testing.md#every-way-through-a-test-reaches-a-crash) has checked nothing, so a test run refuses it.
+`tests_reach_a_crash` walks each test the builder built, before any pass changes it, and keeps two answers for the way it is on: whether it still
+goes on, and whether it has reached a `crash`.
+
+- A `crash` is an `If` that says what it crashes unless, or a `Stop`.
+- An `If` has reached one when every side that goes on has. A `while` has when its condition calls something that does, and never by its body, which may
+  run zero times.
+- A call has when the called function reaches one on every way itself. Functions of the library don't count: a read past the end that halts is not
+  what the test wrote down. A function that calls itself is taken as reaching one
+  until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found so far is
+  worked out again, since it may rest on that one.
+- A `return` before that is the way out, and its line is the one in the error. Without one the error is at the test itself.
+- `Program.exit` is a way out like a `return`, in the test and in a function that should reach the `crash` for it. A call to a function that ends the
+  program somewhere inside isn't followed: much of what a program tests may do that when something is wrong.
+
+A `fallback` that was false already while compiling is a block marked `is_a_decided_fallback`. When the test always comes to it before its first `crash`, the test
+is skipped. The names and places of all of them are written into the text that `Spite.TestRun` hands to `Test._take_the_notes`. Only a build with `--test` registers this proof.
+
 ### Every path ends in a `return`
 
 - **Status**: built.
