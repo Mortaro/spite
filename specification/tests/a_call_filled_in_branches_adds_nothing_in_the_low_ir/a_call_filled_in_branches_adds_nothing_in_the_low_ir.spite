@@ -1,0 +1,94 @@
+var console = Console()
+var program = Program()
+
+func ACallFilledInBranchesAddsNothingInTheLowIr() {
+    var holder = Holder()
+    var round = 0
+    while round < 3 {
+        number(holder, round)
+        friend(holder, round)
+        console.print(holder.given_amount)
+        if holder.friend {
+            console.print(holder.friend.given_amount)
+        }
+        round = round + 1
+    }
+    var amounts = writes_of_what_is_stored_in("ACallFilledInBranchesAddsNothingInTheLowIr.Holder.given_amount |")
+    console.print("writes of the filled number:", amounts)
+    var friends = writes_of_what_is_stored_in("ACallFilledInBranchesAddsNothingInTheLowIr.Holder.friend |")
+    console.print("writes of the filled object:", friends)
+}
+
+func number(holder: Holder, round: Integer) {
+    var call = Call(Holder.functions["take"], holder)
+    if round > 0 {
+        var more = round * 7
+        call.arguments["amount"] = more
+    } else {
+        var first = round + 100
+        call.arguments["amount"] = first
+    }
+    call.call()
+}
+
+func friend(holder: Holder, round: Integer) {
+    var call = Call(Holder.functions["meet"], holder)
+    if round > 0 {
+        var one = Holder()
+        call.arguments["other"] = one
+    } else {
+        var two = Holder()
+        call.arguments["other"] = two
+    }
+    call.call()
+}
+
+func low_lines(): List<String> {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    return written.split("\n")
+}
+
+func writes_of_what_is_stored_in(attribute: String): Integer {
+    var lines = low_lines()
+    var start = 0
+    var register = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            start = index
+        }
+        if register.is_empty and line.starts_with("    bits_") and line.contains(attribute) {
+            var after = line.split(" = ")[1]
+            crash after.class == String
+            var name = after.split(",")[0]
+            crash name.class == String
+            register = name
+            return writes_in(lines, start, register)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func writes_in(lines: List<String>, start: Integer, register: String): Integer {
+    var counted = 0
+    var index = start + 1
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            return counted
+        }
+        if line.starts_with("    {register} = ") or line.starts_with("    {register}, ") {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
