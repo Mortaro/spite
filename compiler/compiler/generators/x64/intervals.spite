@@ -39,11 +39,9 @@ func build_the_segments() {
     var layout_index = 0
     while layout_index < state.layout.count {
         var block_index = state.layout[layout_index]
-        var entering = state.entering_registers[block_index]
-        var leaving = state.leaving_registers[block_index]
+        var entering = state.entering_registers.of(block_index)
+        var leaving = state.leaving_registers.of(block_index)
         var occurring = state.occurring_registers[block_index]
-        crash entering.class == List<Integer>
-        crash leaving.class == List<Integer>
         crash occurring.class == List<Integer>
         add_the_block_segments(entering, block_index, seen)
         add_the_block_segments(leaving, block_index, seen)
@@ -73,8 +71,8 @@ func add_the_block_segment(register: Integer, block_index: Integer) {
     var key = answers.key_of(register, block_index)
     var start = head
     var end = tail
-    var entered = state.live_in_keys[key]
-    var left = state.live_out_keys[key]
+    var entered = state.entering_registers.holds(register, block_index)
+    var left = state.leaving_registers.holds(register, block_index)
     if not entered {
         var first = state.block_firsts[key]
         crash first.class == Integer
@@ -263,7 +261,7 @@ func note_a_joined(target: Integer, left: Integer, block_index: Integer, positio
         var end = state.ends[left]
         crash noted.class == Integer
         crash end.class == Integer
-        fallback noted < 0 and end == position and state.live_out_keys[answers.key_of(left, block_index)] != true
+        fallback noted < 0 and end == position and not state.leaving_registers.holds(left, block_index)
     }
     state.joined_lefts[target] = left
     state.joined_positions[target] = position

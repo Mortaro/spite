@@ -6080,6 +6080,23 @@ once the path that went the other way ends. A loop's exit comes after its body, 
 right after its call. A jump to the block written next costs nothing, and a branch whose true side comes next is
 inverted.
 
+## Which values live in a block is a sorted list
+
+A value that is live into a block, or live at its end, is noted in that block's list, and nowhere else. The
+values are followed one after the other in the order of their numbers, so each list is sorted without sorting it,
+and asking whether a value lives there is a binary search. The room is four bytes for each value in each block
+where it lives. A dictionary with a key for each value in each block needs many times that, and it needs it at
+once for every function whose registers are being given, which in a large program is many functions.
+
+```
+var entering = BlockRegisters()
+
+entering.note(register, block_index)
+if entering.holds(register, block_index) {
+    keep_it_there(register)
+}
+```
+
 ## Values live in registers
 
 Every value of a function that does not wait lives in a machine register when one is free, and in its frame slot
