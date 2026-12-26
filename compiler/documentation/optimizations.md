@@ -6412,6 +6412,12 @@ count and the storage of `cells` inside until its branch is gone. After it both 
 
 **What a program can observe:** nothing but time.
 
+Measured (#146) building the compiler: 15 more loads leave their loops in 6 functions, beside the 51 703 that had left
+before. Together with the other work on loops and shared tests (#139, #148, #401) its code is 0.7 MB smaller. The time of
+one whole build says nothing about a change this small: the same compiler took 1 190 and then 1 300 s of processor time
+for the same source. Twenty builds of a small program by each compiler, taken in turns, do: 3.8 s against 4.0 s in the
+middle.
+
 ## Loops and functions start on a 16-byte boundary
 
 The generator pads with no-operation instructions (of up to eight bytes each) so that every function starts at an
