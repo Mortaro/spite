@@ -1707,7 +1707,8 @@ while index < 4 {
 
 It applies to a short body that only computes. A body that calls, stores, divides, makes or lets go of anything, or
 that the test guards from a fault, keeps its jump. The body's sums still halt on overflow exactly when they would
-have.
+have. A `Float` or a `Double` is picked the same way, also when the test compares decimals, and keeps every bit (minus
+zero and a value that isn't a number included); a running sum of decimals keeps its jump.
 
 ### A loop whose passes write only their own item runs in bands
 
