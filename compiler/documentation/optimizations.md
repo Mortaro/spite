@@ -8598,11 +8598,14 @@ made on the heap, and those alone are placed and cleaned once more.
 ### What a counted object waits for
 
 An object in the frame stays there: no later pass moves it into registers, which are better. So an object that would
-[keep its count in its room](#each-place-that-makes-an-object-has-its-own-room), or needs one room for each place, only
-gets it in the last placement. Until then its function is marked (`waits_for_a_room`), and
-`low_optimization_passes/held_by_placed.spite` picks it too, unless it [may call
-itself](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms). `drop_places_reported` shows an object that ends in
-registers this way.
+[keep its count in its room](#each-place-that-makes-an-object-has-its-own-room), or needs one room for each place, waits for
+the last placement while registers are still possible: when no call or comparison takes it, or when the call that takes it is in
+a loop, where [the late inlining](#a-function-called-in-a-loop-is-inlined-into-it) may still remove the call. Its function is
+marked (`waits_for_a_room`), and `low_optimization_passes/held_by_placed.spite` picks it for the last placement.
+`drop_places_reported` shows an object that ends in registers this way.
+
+Every other such object gets its room at once. When all of them waited, 4,450 of the compiler's functions were placed and
+cleaned once more instead of 80, and building it took 15% more processor time.
 
 ## A sum over a loop is kept in lanes
 

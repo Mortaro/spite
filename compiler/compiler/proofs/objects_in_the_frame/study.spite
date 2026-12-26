@@ -26,6 +26,7 @@ var holds_the_room = List<Boolean>()
 var makers = Dictionary<String, List<Boolean>>()
 var answered_text = List<Boolean>()
 var gives_further_rooms = false
+var is_the_last = false
 var largest_room = 4096
 var largest_field_count = 32
 
@@ -621,7 +622,8 @@ func choose_a_mode(root: Integer) {
         return
     }
     fallback is_in_one_room or flow.holds_one_for_each_place(function, members)
-    if not gives_further_rooms {
+    fallback gives_further_rooms
+    if not is_the_last and (shared or is_handed_on_in_a_loop(root, members)) {
         facts.waits_for_a_room = true
         return
     }
@@ -886,6 +888,44 @@ func flagged_by_its_function(root: Integer): Boolean {
         crash start.class == Integer
         crash width.class == Integer
         if start <= flag + 1 and flag < start + width {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#what-a-counted-object-waits-for
+func is_handed_on_in_a_loop(root: Integer, members: List<Boolean>): Boolean {
+    fallback passed[root] == true
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        if hands_a_member_on(block, members) and flow.reaches_itself(block_index) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func hands_a_member_on(block: LowIntermediaryRepresentation.LowBlock, members: List<Boolean>): Boolean {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function != "_release" and is_given_a_member(instruction, members) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_given_a_member(call: LowIntermediaryRepresentation.Instructions.Call, members: List<Boolean>): Boolean {
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if argument >= 0 and members[argument] == true {
             return true
         }
         index = index + 1
