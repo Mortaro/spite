@@ -50,6 +50,11 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["console_output_code_page"] = DynamicLibrary.FunctionDeclaration(
+        "GetConsoleOutputCP",
+        [],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["copy_wide_text"] = DynamicLibrary.FunctionDeclaration(
         "lstrcpynW",
         [
@@ -380,6 +385,18 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["measured_wide_of_console_bytes"] = DynamicLibrary.FunctionDeclaration(
+        "MultiByteToWideChar",
+        [
+            DynamicLibrary.Argument("code_page", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("bytes", Buffer),
+            DynamicLibrary.Argument("byte_count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("no_room", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["module_file_name"] = DynamicLibrary.FunctionDeclaration(
         "GetModuleFileNameW",
         [
@@ -442,6 +459,11 @@ func Kernel32() {
             DynamicLibrary.Argument("room", DynamicLibrary.CBuffer),
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
         ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["oem_code_page"] = DynamicLibrary.FunctionDeclaration(
+        "GetOEMCP",
+        [],
         DynamicLibrary.CInt,
     )
     _library.declarations["open_process"] = DynamicLibrary.FunctionDeclaration(
@@ -776,6 +798,18 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["wide_of_console_bytes"] = DynamicLibrary.FunctionDeclaration(
+        "MultiByteToWideChar",
+        [
+            DynamicLibrary.Argument("code_page", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("bytes", Buffer),
+            DynamicLibrary.Argument("byte_count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["write_bytes"] = DynamicLibrary.FunctionDeclaration(
         "WriteFile",
         [
@@ -836,6 +870,11 @@ func console_mode(handle: Long, mode: Buffer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["console_mode"])
     call.arguments["handle"] = handle
     call.arguments["mode"] = mode
+    return call.call()
+}
+
+func _console_output_code_page(): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["console_output_code_page"])
     return call.call()
 }
 
@@ -1148,6 +1187,24 @@ func measured_multi_byte_to_wide_character(
     return call.call()
 }
 
+func _measured_wide_of_console_bytes(
+    code_page: Integer,
+    flags: Integer,
+    bytes: Buffer,
+    byte_count: Integer,
+    no_room: Long,
+    size: Integer,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["measured_wide_of_console_bytes"])
+    call.arguments["code_page"] = code_page
+    call.arguments["flags"] = flags
+    call.arguments["bytes"] = bytes
+    call.arguments["byte_count"] = byte_count
+    call.arguments["no_room"] = no_room
+    call.arguments["size"] = size
+    return call.call()
+}
+
 func module_file_name(module: Long, room: DynamicLibrary.CWideBuffer, size: Integer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["module_file_name"])
     call.arguments["module"] = module
@@ -1209,6 +1266,11 @@ func narrow_module_file_name(module: Long, room: DynamicLibrary.CBuffer, size: I
     call.arguments["module"] = module
     call.arguments["room"] = room
     call.arguments["size"] = size
+    return call.call()
+}
+
+func _oem_code_page(): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["oem_code_page"])
     return call.call()
 }
 
@@ -1595,6 +1657,24 @@ func wait_for_single_object(handle: Long, milliseconds: Integer): Integer {
 func wide_text_length(address: Long): Integer {
     var call = DynamicLibrary.Call(_library.declarations["wide_text_length"])
     call.arguments["address"] = address
+    return call.call()
+}
+
+func _wide_of_console_bytes(
+    code_page: Integer,
+    flags: Integer,
+    bytes: Buffer,
+    byte_count: Integer,
+    room: Buffer,
+    size: Integer,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["wide_of_console_bytes"])
+    call.arguments["code_page"] = code_page
+    call.arguments["flags"] = flags
+    call.arguments["bytes"] = bytes
+    call.arguments["byte_count"] = byte_count
+    call.arguments["room"] = room
+    call.arguments["size"] = size
     return call.call()
 }
 
