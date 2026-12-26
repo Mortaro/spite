@@ -1600,7 +1600,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   `_shifted_right`, whose count must be below the width) by a count with a range bounds a receiver that is never negative
   by its range, and any unsigned receiver by the bits it keeps (from 0 to 2^(width - count) - 1, so
   `hashed._shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`, #594); loops widen counters and
-  count passes; a total holds at most `passes` terms
+  count passes; a total holds at most `passes` terms, also when it adds in a branch of an `if`, as long as no way
+  through one pass adds to it twice
   ([proofs.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
   on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
@@ -1635,7 +1636,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Checked by**: tests/proven_ranges, tests/optimization_report, tests/counter_room, tests/down_counter_ranges,
   tests/leaving_or_proves_ranges, tests/named_bounds_prove_ranges, tests/long_comparisons_bound,
   tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound,
-  tests/library_functions_bound_their_answers;
+  tests/library_functions_bound_their_answers, tests/a_total_that_adds_in_a_branch_is_not_checked;
   conformance/signed_shift_may_not_fit.
 
 ### A range proves a decimal fits
@@ -3780,6 +3781,23 @@ refuses nothing (D1781).
 - **Checked by**: tests/template_lend_drop, tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
   tests/member_templates.
 
+### A count taken across an `if` that only computes is not taken
+
+- **Status**: built.
+- **Rule**: a `retain` and its release are removed together when the way between them crosses an `if` whose one side
+  only computes and meets the other side, with no call, store, stop or exit in it (see [the
+  optimisation](optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken)). An arithmetic check
+  may stand in that side, as on the way itself: if it fails, the program halts with the same words, line and exit code
+  as with the count kept.
+- **After a crash**: removing the pair never takes away a count a holder gives, since the list still holds the item,
+  and a session that goes on after a crash (hot reload, the REPL) runs a development build, which [runs no
+  optimisation pass](hot_reload.md#a-development-build-runs-no-optimisation-pass), so it keeps the pair anyway.
+- **Falls back**: the count is taken and let go.
+- **Lives in**: `low_optimization_passes/counted_pairs/pass.spite` (`passes_quietly_to`).
+- **Checked by**: tests/a_count_where_given_a_test_that_writes_nothing_counts_no_item,
+  tests/a_check_that_fails_beside_an_uncounted_item_stops_as_before,
+  tests/a_check_that_fails_beside_a_counted_item_stops_the_same_way.
+
 ### An item written back to its own slot is the slot
 
 - **Status**: partly built.
@@ -3828,12 +3846,14 @@ refuses nothing (D1781).
   item of a list of that class nor an attribute on the path, and
   [what is read after it for the same call](#a-value-read-for-a-call-is-there-when-the-call-runs) can't either. Where
   nothing runs between the read of the item and the read through it (a number, a count, an item of the item), the
-  index alone decides.
+  index alone decides. In a list whose items may be missing, the test `tracks[at]` reads the slot without counting it,
+  and `tracks[at].name` after it is read in the slot too, stopping with the words of its place if the slot is empty.
 - **Missing**: an index that is computed, a call through a function value, and a function that waits.
 - **Falls back**: a counted read. An item whose list was itself counted for the read (a singleton's list read under its
   lock) is counted too.
 - **Lives in**: the lowering, `item_paths.spite`.
-- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted.
+- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted,
+  tests/a_path_through_an_item_that_may_be_missing_is_not_counted.
 
 ### A value read for a call is there when the call runs
 

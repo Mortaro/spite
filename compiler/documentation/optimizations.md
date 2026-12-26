@@ -5744,7 +5744,12 @@ the register that holds it) with nothing in between that can let any object go i
 release: the count would only have gone up by one and down by one. Nothing in between may call a function, free
 memory, release another object, or read or write a count (offset 8 of an object). The path may leave its block
 through jumps and through branches whose other side can only stop the program (a failed `crash` or a halted
-arithmetic check, with no release on the way), as long as every block it enters has no other way in. The pairs are
+arithmetic check, with no release on the way), as long as every block it enters has no other way in. A branch whose
+one side only computes and jumps to the other side (`if test(item) { counted = counted + 1 }` in `count_where`) is
+crossed too: the block they meet in has those two ways in and no other, and the side writes nothing, calls nothing,
+holds no stop or exit that would end the program there instead of at the meeting block, and gives no new value to
+the register that holds the object. An arithmetic check may stand in it, as on the path itself: a failed check halts
+the program, and no count matters after that. The pairs are
 found from the last `retain` of a block backwards, again and again, so a count taken twice and let go twice goes
 in two rounds, and a pair inside another pair is removed before the outer one.
 
@@ -5755,8 +5760,8 @@ the row's attributes are let go where its count reaches zero, so the item's coun
 and both go.
 
 **When it does not apply:** across any call that is not inlined, across a release of another object (that one could
-be the same object, and its release the last but for ours), across a loop's head or any block two paths enter, and
-in a function that waits.
+be the same object, and its release the last but for ours), across a loop's head or any other block two paths
+enter, and in a function that waits.
 
 **What a program can observe:** nothing but time. `drop()` runs at the same moment, since the count removed was
 never the one that reached zero.
