@@ -101,6 +101,8 @@ func run_the_compiles(folder: String, first: Integer): String {
     var waiting = Tcp.Server()
     var port = waiting.listen_at_a_free_port()
     var answered = 0
+    var memory = CompileMemory()
+    memory.hold()
     var told: String? = _asking
     while told == _asking {
         answered = answer_of_a_compile(restarts, request_path, port)
@@ -108,11 +110,13 @@ func run_the_compiles(folder: String, first: Integer): String {
         restarts = restarts + 1
     }
     waiting.close()
+    memory.let_go()
     if told.class == String and told.starts_with(_running) {
         return told.replace(_running, "")
     }
     var ended = Validators.CommandLine.CompileInAChild.Validator()
-    var ended_answer = ended.check(answered, told == _ending)
+    var told_of_memory = memory.told(answered)
+    var ended_answer = ended.check(answered, told == _ending, told_of_memory)
     ended_answer.tell()
     program.exit(answered)
     return ""

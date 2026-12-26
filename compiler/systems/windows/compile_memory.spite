@@ -1,0 +1,121 @@
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+
+var system = Windows.Kernel32()
+var kernel = DynamicLibrary()
+var job: Long = 0
+var room: Long = 0
+
+var _status_size = 64
+var _installed_at = 8
+var _free_at = 16
+var _limits_size = 144
+var _flags_at = 16
+var _room_at = 112
+var _most_used_at = 128
+var _every_limit = 9
+var _limits_each_program = 256
+var _programs_may_leave = 4096
+var _megabyte: Long = 1048576
+
+func CompileMemory() {
+    var is_open = kernel.load_file("kernel32.dll")
+    crash is_open
+    kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(
+        "GlobalMemoryStatusEx",
+        [DynamicLibrary.Argument("status", Buffer)],
+        DynamicLibrary.CInt,
+    )
+    kernel.declarations["job_information"] = DynamicLibrary.FunctionDeclaration(
+        "QueryInformationJobObject",
+        [
+            DynamicLibrary.Argument("job", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("information", Buffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("written", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CInt,
+    )
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func hold() {
+    var status = zeros(_status_size)
+    status.write_integer_little_endian_at(0, _status_size)
+    fallback answer_of_memory(status) != 0
+    var installed = status.read_long_little_endian_at(_installed_at)
+    var free = status.read_long_little_endian_at(_free_at)
+    crash installed.class == Long and free.class == Long
+    var most_of_what_is_free = free / 8 * 7
+    var quarter = installed / 4
+    if most_of_what_is_free > quarter {
+        hold_to(most_of_what_is_free)
+    } else {
+        hold_to(quarter)
+    }
+}
+
+func hold_to(bytes: Long) {
+    var nothing: Long = 0
+    job = system.create_job(nothing, nothing)
+    fallback job != 0
+    room = bytes
+    give_the_limits(_limits_each_program, bytes)
+    var own_process = system.current_process()
+    var is_assigned = system.assign_process_to_job(job, own_process)
+    if is_assigned == 0 {
+        system.close_handle(job)
+        job = 0
+    }
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func let_go() {
+    fallback job != 0
+    give_the_limits(_programs_may_leave, 0)
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func told(_answered: Integer): String {
+    fallback job != 0
+    var limits = zeros(_limits_size)
+    fallback answer_of_the_job(limits) != 0
+    var most_used = limits.read_long_little_endian_at(_most_used_at)
+    crash most_used.class == Long
+    fallback most_used > room / 2
+    var used = most_used / _megabyte
+    var given = room / _megabyte
+    return "it had taken {used} MB of memory, and this computer had {given} MB for it"
+}
+
+func give_the_limits(flags: Integer, bytes: Long) {
+    var limits = zeros(_limits_size)
+    limits.write_integer_little_endian_at(_flags_at, flags)
+    limits.write_long_little_endian_at(_room_at, bytes)
+    system.set_job_information(job, _every_limit, limits, _limits_size)
+}
+
+func zeros(size: Integer): Buffer {
+    var made = Buffer()
+    while made.filled_bytes < size {
+        made.append_long_little_endian(0)
+    }
+    return made
+}
+
+func answer_of_memory(status: Buffer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["memory"])
+    call.arguments["status"] = status
+    return call.call()
+}
+
+func answer_of_the_job(limits: Buffer): Integer {
+    var nowhere: Long = 0
+    var call = DynamicLibrary.Call(kernel.declarations["job_information"])
+    call.arguments["job"] = job
+    call.arguments["kind"] = _every_limit
+    call.arguments["information"] = limits
+    call.arguments["size"] = _limits_size
+    call.arguments["written"] = nowhere
+    return call.call()
+}

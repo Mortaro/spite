@@ -1224,7 +1224,7 @@ two functions share nothing: registers are given out on every thread. Each phase
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
 What the compiler itself asks of the system it runs on, and can't ask through the standard library, is in `compiler/systems/windows`
-and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`). `Compiler()` loads the
+and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`, and `CompileMemory`, the memory a compile may take). `Compiler()` loads the
 folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
 `--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
 
@@ -1957,6 +1957,11 @@ the file yet. Every other fix starts the compile over, as a new process with not
   (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
   before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
   same on every system (#1343).
+- **It holds the memory a compile may take** ([what the user sees](../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory)).
+  On Windows it puts itself in a job before it starts the first compile: every program below it is in that job, and the
+  system refuses the memory that passes the limit, so nothing has to look while the compile runs, and thirty-two threads that
+  ask at once can't pass it. The limit is gone before the built program starts, which leaves the job. The job also knows the
+  most a compile has taken, which is what the error says.
 - **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
   compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
   runs, and the program is the child of the compiler you started.

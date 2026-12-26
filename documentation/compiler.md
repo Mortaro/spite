@@ -276,6 +276,17 @@ A file that is moved, renamed or deleted while the compiler is reading the folde
 class is now somewhere else in the folder, it is found there. If it is gone, you get `unknown type`, as you would on the next
 compile. Only the entry file has to stay.
 
+## A compile leaves the computer its memory
+
+A compile that needs more memory than the computer has free ends with an error. It doesn't push the other programs
+out of memory until nothing moves any more:
+
+    error: the compile ended before it finished, answering 1: it had taken 6950 MB of memory, and this computer had 7000 MB for it
+
+On Windows it may take seven eighths of the memory that is free when it starts, and a quarter of the installed memory
+when less than that is free. On Linux the system ends programs itself once no memory is left, and a compile is the first
+one it ends. The program that `spite` starts afterwards has no such limit. There is nothing to set.
+
 ## Development builds and tree shaking
 
 A release build holds only what the program uses: a branch that a build setting rules out, a template nobody calls or a class
