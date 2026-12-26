@@ -1,0 +1,35 @@
+uses console = Console()
+uses program = Program()
+
+# ../../../compiler/documentation/hot_reload.md#the-record-of-fallbacks-is-there-from-the-start
+func AProgramWithoutAFallbackHasNoRecord() {
+    var own = functions_starting_with("function AProgramWithoutAFallbackHasNoRecord.")
+    crash own > 0
+    var recorded = functions_of_the_record()
+    console.print("functions of the record:", recorded)
+}
+
+func functions_of_the_record(): Integer {
+    return functions_starting_with("function Spite.Asserts.")
+}
+
+func functions_starting_with(prefix: String): Integer {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    var lines = written.split("\n")
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(prefix) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
