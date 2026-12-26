@@ -8200,9 +8200,9 @@ lists (mortaro/spite#1445). In an optimized build the compiler writes the place 
 the trail, and the lists take the lines over only when somebody reads them, which is a crash report.
 
 ```gdscript piece
-func settle() {
+func weight_of(corner: Corner?): Integer {
     fallback corner
-    total = total + corner.weight
+    return corner.weight
 }
 ```
 

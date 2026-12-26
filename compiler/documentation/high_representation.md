@@ -154,7 +154,9 @@ if not count > 0 {
 }
 ```
 
-`failed` notes where the program gave up, which a later crash report shows. The library's own fallbacks note nothing. What
+`failed` notes where the program gave up, which a later crash report shows. The library's own fallbacks note nothing, and
+neither does one in a function that answers nothing, except with `--trace-fallbacks` (D5640): such a function handed on no
+value that could explain a crash, and its guard is then as cheap as an `if` (a loop around it keeps its vector form). What
 is returned is `null` for a `T?`, the zero of a number, `false`, an empty text, and an object made with no arguments for a
 class that can be made so. Any other answer type has no plain default, and a rule refuses the `fallback`.
 

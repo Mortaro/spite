@@ -456,6 +456,7 @@ func store(
     if kept_name {
         assigned = assigned_after_comparing(statement, target, attribute, assigned, kept_name)
     }
+    var was_null = state.context.scope.was_asked_for_null(path)
     var was_narrowed = state.context.scope.narrowed_type_of(path)
     take_back_the_loop_tests_of(path, value)
     if was_narrowed and takes_the_proof_back(value, was_narrowed) {
@@ -478,7 +479,7 @@ func store(
     }
     var made = HighIntermediaryRepresentation.Statements.Assign.Attribute(target, attribute, assigned, statement.line)
     statements.add(made)
-    fallback was_narrowed
+    fallback was_narrowed or was_null
     narrow_a_present_assignment(value, attribute.attribute_type, path)
 }
 

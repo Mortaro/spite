@@ -225,6 +225,7 @@ func narrow_all(paths: List<String>, types: List<Model.Type>) {
         state.context.scope.narrow(path, narrowed_type)
         index = index + 1
     }
+    state.facts_null_paths.each(state.context.scope.note_what_is_null)
 }
 
 func add(statement: Compiler.Statement) {
@@ -1283,6 +1284,7 @@ func is_a_parameter(name: String): Boolean {
 
 # ../../../documentation/proofs.md#an-else-starts-with-the-opposite-of-its-condition
 func read_what_is_denied(condition: Compiler.Expression?) {
+    state.facts_null_paths = List<String>()
     state.facts_paths = List<String>()
     state.facts_types = List<Model.Type>()
     state.facts_before_a_call = List<String>()
@@ -1562,6 +1564,7 @@ func runs_a_call(written: Compiler.Expression?): Boolean {
 }
 
 func read_facts(condition: Compiler.Expression?) {
+    state.facts_null_paths = List<String>()
     state.facts_paths = List<String>()
     state.facts_types = List<Model.Type>()
     state.facts_before_a_call = List<String>()
@@ -1676,7 +1679,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func read_a_class_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var operators = Operators(state.values.context, state.values)
-    fallback binary.operator == 'equal_equal' and not binary.compares_with_null
+    fallback binary.operator == 'equal_equal' and not is_a_null_fact(binary)
     var codegen_path = operators.codegen_path_of(binary.left)
     fallback codegen_path.is_empty
     var class_path = state.values.class_test_path_of(binary)
@@ -1698,6 +1701,21 @@ func read_a_class_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpre
 }
 
 # ../../../../documentation/reflection.md#a-class-held-is-no-object-of-it
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func is_a_null_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.compares_with_null
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.asked_of(binary)
+    var is_a_member = asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    if asked and (is_a_member or asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
+        var printer = Printers.Spite.ExpressionPrinter(asked)
+        var printed = printer.text()
+        var fact_path = path_of(asked, printed)
+        state.facts_null_paths.append(fact_path)
+    }
+    return true
+}
+
 func is_a_class_itself(tested_written: Compiler.Expression): Boolean {
     var tested = state.values.value_of(tested_written, null)
     return tested.value_type.name == "Spite.Class" or tested.value_type.is_the_declared_answer

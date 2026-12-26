@@ -922,10 +922,10 @@ A walk that drops what it gets is an error too. Use `speeds.map_described()` and
 ### What a crash reports
 
 ```text
-spite: the program stopped at crash_report/crash_report.spite:14 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
-spite.fallback	31e75702	crash_report/crash_report.spite:18	CrashReport	announce	returned=nothing	repeated=2
-spite.frame	crash_report/crash_report.spite:14	CrashReport	check
-spite.frame	crash_report/crash_report.spite:8	CrashReport	CrashReport
+spite: the program stopped at crash_report/crash_report.spite:15 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
+spite.fallback	31e75702	crash_report/crash_report.spite:24	CrashReport	price_of	returned=0	repeated=2
+spite.frame	crash_report/crash_report.spite:15	CrashReport	check
+spite.frame	crash_report/crash_report.spite:9	CrashReport	CrashReport
 ```
 
 It goes to the error stream, and the exit code is 1. From top to bottom:
@@ -933,8 +933,8 @@ It goes to the error stream, and the exit code is 1. From top to bottom:
 - **Where, and the values there.** First the values in the condition, from left to right, then the other locals and attributes of the function, up to 12.
   What is missing is named: `flags[5] is missing: index 5, count 2`, `scores[player] is missing: key "bea"`, `rig.skeleton is null`. Long texts are cut.
 - **The last fallbacks**, up to 32. A guard that ended a function a moment ago often explains the crash. `returned` is what that function gave back:
-  `nothing` when it answers nothing, `null` for a `T?`, `0` for a number, `false`, `""` for a text, `empty` for a list or
-  dictionary, and `Point()` for an object made with no arguments.
+  `null` for a `T?`, `0` for a number, `false`, `""` for a text, `empty` for a list or dictionary, and `Point()` for an object made with
+  no arguments. A `fallback` in a function that answers nothing isn't listed, since it handed nothing on that could be wrong later.
 - **The calls** that led here, the innermost first. `started` marks a place where the compiler ran the call beside its caller.
 
 Only your code and your packages are listed, not the standard library.
@@ -942,8 +942,8 @@ Only your code and your packages are listed, not the standard library.
 `site` is a number for that `crash` in the code. It stays the same when other lines move, so you can recognise a crash that happens again. The file
 `<name>.crashes` beside the executable has the condition for each.
 
-A `fallback` prints nothing when it is taken, since that is normal and may happen thousands of times. To see them as they happen, build with
-`--trace-fallbacks`. One that a build setting already decides while compiling, such as `fallback build.server`, is never listed.
+A `fallback` prints nothing when it is taken, since that is normal and may happen thousands of times. A function did nothing and you want to know
+why? Build with `--trace-fallbacks`: it prints every one as it happens, with `returned=nothing` for a function that answers nothing. One that a build setting already decides while compiling, such as `fallback build.server`, is never listed.
 
 ### A report names what is written
 

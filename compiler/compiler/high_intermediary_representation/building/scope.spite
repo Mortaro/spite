@@ -27,6 +27,7 @@ var unproven = List<Dictionary<String, UnprovenWay>>()
 var assigned_lines = Dictionary<String, Integer>()
 var fills = Dictionary<String, Boolean>()
 var held_fills = List<Dictionary<String, Boolean>>()
+var asked_for_null = List<List<String>>()
 
 var _lowercase_z_code = 122
 
@@ -43,6 +44,8 @@ func enter() {
     checks.append(own_checks)
     var own_ways = Dictionary<String, UnprovenWay>()
     unproven.append(own_ways)
+    var none_asked = List<String>()
+    asked_for_null.append(none_asked)
 }
 
 func leave() {
@@ -52,6 +55,25 @@ func leave() {
     crash stamps.remove_last().class == Dictionary<String, Integer>
     crash checks.remove_last().class == Dictionary<String, String>
     crash unproven.remove_last().class == Dictionary<String, UnprovenWay>
+    crash asked_for_null.remove_last().class == List<String>
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func note_what_is_null(path: String) {
+    crash asked_for_null.last.class == List<String>
+    asked_for_null.last.append(path)
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func was_asked_for_null(path: String): Boolean {
+    var index = 0
+    while index < asked_for_null.count {
+        if asked_for_null[index].contains(path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func clear() {
@@ -83,6 +105,7 @@ func clear() {
     assigned_lines = Dictionary<String, Integer>()
     fills = Dictionary<String, Boolean>()
     held_fills = List<Dictionary<String, Boolean>>()
+    asked_for_null = List<List<String>>()
     enter()
 }
 

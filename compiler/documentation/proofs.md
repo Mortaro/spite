@@ -282,7 +282,9 @@ long chain still reads each left side once, as below. The building itself reads 
   beneath it: an attribute assigned by its bare name undoes the paths written from it (`target.weapon` after
   `target = Monster()`), a store through a setter undoes its path, and `list[i] = value` undoes what was proven
   below the items, and every item's narrowing when the value may be null; assigning it a value that cannot be null
-  keeps its own narrowing. Inside a `while`, assigning a value that may be null, or an object of another class, to a path
+  keeps its own narrowing. An attribute that was asked for `null` on this way (`if kept == null`) is there once such a
+  value is assigned to it (`Scope.note_what_is_null`, `was_asked_for_null`), so after `if kept == null { kept = ... }`
+  it is there on both ways. Inside a `while`, assigning a value that may be null, or an object of another class, to a path
   narrowed before the loop and read in it is an error: for an attribute at once, for a local or a parameter when the end of the body leaves
   it unnarrowed (a check later in the same pass keeps it). An assignment in a block that always leaves undoes nothing
   after that block, and no next pass reads it, when the block sits inside the loop that holds the assignment; every
@@ -305,7 +307,7 @@ long chain still reads each left side once, as below. The building itself reads 
   `assign_an_attribute`), `statements.spite` (`forget_the_stored_items`, `finish_a_stretch`), `context.spite` (`note_the_loop_writes_left_behind`), `scope.spite` (`forget`, `forget_below`, `forget_below_the_items`, `keep_present`, `hold_the_narrowings`, `let_go_of_the_narrowings`); the
   refusals in a loop are the proof `proofs/loop_narrowings`, judging what `note_an_undone_loop_check` and
   `note_an_undone_path` recorded.
-- **Checked by**: tests/a_proof_made_on_every_way_holds_after_the_if, tests/a_link_proven_on_both_ways_holds_after_the_if,
+- **Checked by**: tests/an_attribute_filled_where_it_was_null_is_there, tests/a_proof_made_on_every_way_holds_after_the_if, tests/a_link_proven_on_both_ways_holds_after_the_if,
   tests/what_was_proven_before_an_if_holds_after_it, conformance/a_write_in_a_branch_undoes_what_was_proven_before_it,
   conformance/a_way_that_ends_unproven_leaves_a_maybe,
   conformance/a_loop_body_hands_no_proof_on, conformance/two_members_proven_on_two_ways_stay_a_union,
