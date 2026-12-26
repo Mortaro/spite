@@ -1,0 +1,51 @@
+# ../../documentation/cache.md#packs
+
+var bytes = Buffer()
+
+var _entries = Dictionary<String, Buffer>()
+var _names = List<String>()
+var _seal: Seal
+
+func PackWriting(starting_seal: Seal) {
+    _seal = starting_seal
+}
+
+func holds(entry_name: String): Boolean {
+    return _entries.contains(entry_name)
+}
+
+func add(entry_name: String, sealed: Buffer) {
+    if not _entries.contains(entry_name) {
+        _names.append(entry_name)
+    }
+    _entries[entry_name] = sealed
+}
+
+func get_is_empty(): Boolean {
+    return _names.is_empty
+}
+
+# ../../documentation/cache.md#packs
+func written(pack_name: String): Buffer? {
+    var order = Compiler.TextOrder()
+    var sorted = order.sorted(_names)
+    var index_bytes = Buffer()
+    var index = 0
+    while index < sorted.count {
+        var entry_name = sorted[index]
+        var sealed = _entries[entry_name]
+        crash sealed
+        var start: Long = bytes.filled_bytes
+        index_bytes.append_string(entry_name)
+        index_bytes.append_long_little_endian(start)
+        index_bytes.append_integer_little_endian(sealed.filled_bytes)
+        bytes.append_buffer(sealed, 0, sealed.filled_bytes)
+        index = index + 1
+    }
+    var sealed_index = _seal.sealed(index_bytes, "index/{pack_name}")
+    fallback sealed_index.class == Buffer
+    var length: Long = sealed_index.filled_bytes
+    bytes.append_buffer(sealed_index, 0, sealed_index.filled_bytes)
+    bytes.append_long_little_endian(length)
+    return bytes
+}

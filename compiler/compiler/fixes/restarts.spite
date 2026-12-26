@@ -4,6 +4,7 @@ var program = Program()
 var environment = Environment()
 var gathering = Diagnostics.Gathering()
 var clock = Clock()
+var cache = Cache()
 
 var restarts_name = "SPITE_FIX_RESTARTS"
 var request_name = "SPITE_RESTART_REQUEST"
@@ -18,6 +19,7 @@ var _ending = "ended"
 var _running = "run "
 
 func start_over() {
+    cache.write_what_waits()
     if is_run_by_a_compiler() and tells_the_first(_asking) {
         program.exit(_answer_after_asking)
     }
@@ -33,6 +35,7 @@ func compiles_in_a_child(): Boolean {
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
 func end_with(answer: Integer) {
+    cache.write_what_waits()
     var told = not is_run_by_a_compiler() or tells_the_first(_ending)
     crash told
     program.exit(answer)
@@ -40,6 +43,7 @@ func end_with(answer: Integer) {
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
 func hands_over_the_run(started_id: String): Boolean {
+    cache.write_what_waits()
     fallback is_run_by_a_compiler() and tells_the_first("{_running}{started_id}")
     program.exit(0)
     return true

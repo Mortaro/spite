@@ -48,7 +48,28 @@ func checked_at_once(first: String, second: String, cache: String): List<String>
 }
 
 func entries(cache: String): List<String> {
-    return _paths_with(cache, "/objects/")
+    var reading = PackReading()
+    var paths = packs(cache)
+    var found = List<String>()
+    var index = 0
+    while index < paths.count {
+        var file = _files.at("{_place}/{cache}/{paths[index]}")
+        var names = reading.names_in(file)
+        var place = 0
+        while place < names.count {
+            var name = names[place]
+            if not found.contains(name) {
+                found.append(name)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func packs(cache: String): List<String> {
+    return _paths_with(cache, "/packs/")
 }
 
 func temporary_files(cache: String): List<String> {

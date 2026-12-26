@@ -148,8 +148,8 @@ spite --cache-path=D:/caches/spite
 [a folder inside the program's](#a-place-the-programs-files-name). The folder may be used by many compiles at once and deleted. A cache
 inside the program is sealed with a key only your user on this machine holds, so a `.spite` folder copied to another person is made
 again there. To share a cache, name it with `--cache-path` or with `CACHE_PATH` in your environment, outside the program: that folder can
-be sent to somebody else and used there. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
-oldest entries when the folder passes 8 GB.
+be sent to somebody else and used there. The compiler cleans it up itself: it removes what no build used for
+30 days, and past 2 GB what was used longest ago.
 
 ## Linux builds
 
