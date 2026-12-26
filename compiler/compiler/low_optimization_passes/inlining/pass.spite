@@ -6,6 +6,7 @@ var doing_nothing = List<String>()
 var largest_callee = 24
 var largest_calling_callee = 40
 var calls_on = false
+var everything_copies = true
 var addresses_on = false
 var calls_others_on = false
 var calls_past_the_cold_on = false
@@ -54,7 +55,6 @@ var knows_the_made = false
 
 var _drop_point = "_cycle_drop_point"
 var _most_successor_steps = 4000
-var _functions_in_one = 2
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -87,35 +87,13 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
         doing_nothing.append(function.key)
     }
     fallback function.answer_decimal_size == 0 and function.parameter_decimal_sizes.is_empty
-    var count = 0
-    var copyable = true
-    calls_on = false
-    makes_on = false
-    addresses_on = false
-    calls_others_on = false
-    calls_past_the_cold_on = false
-    widened_on = false
-    var block_index = 0
-    while block_index < function.blocks.count {
-        var block = function.blocks[block_index]
-        var halts = only_halts(block)
-        var calling_before = calls_on
-        var making_before = makes_on
-        var index = 0
-        while index < block.instructions.count {
-            var instruction = block.instructions[index]
-            copyable = copyable and is_copyable(instruction)
-            if not halts and not checks.is_a_check(instruction) and not is_a_drop_point(instruction) {
-                count = count + 1
-            }
-            index = index + 1
-        }
-        if halts {
-            calls_on = calling_before
-            makes_on = making_before
-        }
-        block_index = block_index + 1
+    var defaults_want_a_loop = false
+    if starts_with_defaults(function) {
+        var defaults_count = weigh(function, true)
+        fallback everything_copies and fits_as_defaults(defaults_count)
+        defaults_want_a_loop = defaults_count > largest_calling_callee
     }
+    var count = weigh(function, false)
     var largest = largest_callee
     if calls_on {
         largest = largest_plain_calling_callee
@@ -129,9 +107,6 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     if not calls_on and not makes_on and not addresses_on and not has_a_loop(function) {
         largest = largest_quiet_callee
     }
-    if function.starts_with_defaults {
-        largest = largest * _functions_in_one
-    }
     var looped = (count > largest or widened_on) and fits_a_loop(function, count)
     if calls_on and not makes_on and count > largest and count <= largest_calling_callee {
         largest = largest_calling_callee
@@ -142,7 +117,7 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
         largest = largest_looping_callee
         wanting_a_made_argument_in_a_loop.append(function.key)
     }
-    fallback copyable and (not is_late or not has_a_loop(function))
+    fallback everything_copies and (not is_late or not has_a_loop(function))
     fallback function.has_a_written_place or not addresses_on or not calls_others_on
     fallback count <= largest and not widened_on or looped
     if looped {
@@ -151,10 +126,63 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
             wanting_to_be_the_only_call[function.key] = true
         }
     }
-    if widened_on {
+    if widened_on or defaults_want_a_loop {
         only_in_loops[function.key] = true
     }
     inlinable[function.key] = function
+}
+
+func starts_with_defaults(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var first = function.blocks.first
+    fallback first
+    return first.runs_defaults
+}
+
+func fits_as_defaults(count: Integer): Boolean {
+    fallback not widened_on and (not addresses_on or not calls_others_on)
+    return count <= largest_calling_callee or not calls_on and count <= largest_looped_callee
+}
+
+# ../../../documentation/optimizations.md#small-functions-are-inlined
+func weigh(function: LowIntermediaryRepresentation.LowFunction, defaults: Boolean): Integer {
+    var count = 0
+    everything_copies = true
+    calls_on = false
+    makes_on = false
+    addresses_on = false
+    calls_others_on = false
+    calls_past_the_cold_on = false
+    widened_on = false
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        if block.runs_defaults == defaults {
+            count = count + weight_of(block)
+        }
+        block_index = block_index + 1
+    }
+    return count
+}
+
+func weight_of(block: LowIntermediaryRepresentation.LowBlock): Integer {
+    var halts = only_halts(block)
+    var calling_before = calls_on
+    var making_before = makes_on
+    var count = 0
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        everything_copies = is_copyable(instruction) and everything_copies
+        if not halts and not checks.is_a_check(instruction) and not is_a_drop_point(instruction) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    if halts {
+        calls_on = calling_before
+        makes_on = making_before
+    }
+    return count
 }
 
 # ../../../documentation/optimizations.md#a-function-called-in-a-loop-is-inlined-into-it
@@ -574,8 +602,10 @@ func guard_the_call(
     function.register_count = register_base + callee_registers + 1
     var calling = LowIntermediaryRepresentation.LowBlock()
     calling.place = block.place
+    calling.runs_defaults = block.runs_defaults
     var after = LowIntermediaryRepresentation.LowBlock()
     after.place = block.place
+    after.runs_defaults = block.runs_defaults
     var calling_index = function.blocks.count
     var after_index = calling_index + 1
     var before = List<Compiler.Instruction>()
@@ -857,6 +887,7 @@ func inline_the_call(
     var before = List<Compiler.Instruction>()
     var after = LowIntermediaryRepresentation.LowBlock()
     after.place = block.place
+    after.runs_defaults = block.runs_defaults
     var position = 0
     while position < block.instructions.count {
         var instruction = block.instructions[position]
@@ -893,6 +924,7 @@ func inline_the_call(
     var callee_index = 0
     while callee_index < callee.blocks.count {
         var copied = copied_block(callee, callee_index)
+        copied.runs_defaults = block.runs_defaults
         function.blocks.append(copied)
         callee_index = callee_index + 1
     }
