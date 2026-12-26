@@ -1,0 +1,127 @@
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+): Validators.Answer {
+    fallback tested.value_type.is_nullable and not asks_what_a_report_holds(context, binary.left)
+    var names = Model.LanguageNames()
+    if not names.is_the_null_class(member) {
+        var present = tested.value_type.present()
+        fallback present.is_the_same_as(member)
+    }
+    var form = HighIntermediaryRepresentation.Building.PresenceForm(context)
+    if binary.compares_with_null {
+        fallback form.is_true_when_present(tested.value_type)
+        fallback stands_as_a_condition(context, values, binary, member)
+    }
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    fallback sites.tree_of_a_value(context, binary)
+    var fixable = Validators.Answer()
+    fixable.fix = "ask whether the value is there"
+    return fixable
+}
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func asks_for_presence(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, member: Model.Type): Boolean {
+    var names = Model.LanguageNames()
+    return names.is_the_null_class(member) == (binary.operator == 'not_equal')
+}
+
+# ../../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
+func stands_as_a_condition(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    member: Model.Type,
+): Boolean {
+    fallback context.asked_condition === binary
+    if asks_for_presence(binary, member) {
+        return true
+    }
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.target
+    var condition_links = HighIntermediaryRepresentation.Building.ConditionLinks(context, values)
+    var links = condition_links.target_of_a_path(left.target)
+    var unproven = condition_links.unproven_links_before(links)
+    return unproven.is_empty
+}
+
+# ../../../../../documentation/failure.md#a-report-names-what-is-written
+func asks_what_a_report_holds(
+    context: HighIntermediaryRepresentation.Building.Context,
+    asked: Compiler.Expression?,
+): Boolean {
+    var part = asked
+    while part.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        part = part.target
+    }
+    fallback part.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return context.reported_texts.contains(part.name)
+}
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func check_a_flag(
+    context: HighIntermediaryRepresentation.Building.Context,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left: Compiler.Value,
+): Validators.Answer {
+    fallback flag_asked_twice(binary) and tests_a_flag_for_null(left)
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    fallback sites.tree_of_a_value(context, binary)
+    var fixable = Validators.Answer()
+    fixable.fix = "ask whether the value is there"
+    return fixable
+}
+
+func tests_a_flag_for_null(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        fallback value.tested
+        var tested = value.tested.value_type.present()
+        return tested.kind == 'scalar' and tested.name == "Boolean"
+    }
+    var path_parts = HighIntermediaryRepresentation.Path.Parts()
+    var parts = path_parts.of(value)
+    return parts.any(tests_a_flag_for_null)
+}
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func flag_asked_twice(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = binary.left
+    var right = binary.right
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback right.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    var asks_for_both = binary.operator == 'or' and left.operator == 'equal_equal' and right.operator == 'equal_equal'
+    var asks_for_neither = binary.operator == 'and' and left.operator == 'not_equal' and right.operator == 'not_equal'
+    fallback asks_for_both or asks_for_neither
+    var asks_for_true_first = is_a_truth(left.right, 'keyword_true') and is_a_truth(right.right, 'keyword_false')
+    var asks_for_false_first = is_a_truth(left.right, 'keyword_false') and is_a_truth(right.right, 'keyword_true')
+    fallback asks_for_true_first or asks_for_false_first
+    fallback left.left and right.left
+    var calls = HighIntermediaryRepresentation.Building.InnerCalls()
+    fallback not calls.expression_holds_a_call(left.left)
+    var printer = Printers.Spite.ExpressionPrinter(left.left)
+    var other_printer = Printers.Spite.ExpressionPrinter(right.left)
+    fallback printer.text() == other_printer.text()
+    return left.left
+}
+
+func is_a_truth(written: Compiler.Expression?, kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    return written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == kind
+}
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func check_a_value_never_null(
+    context: HighIntermediaryRepresentation.Building.Context,
+    asked: Compiler.Expression,
+    asked_type: Model.Type,
+): Validators.Answer {
+    var printer = Printers.Spite.ExpressionPrinter(asked)
+    var written = printer.text()
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown = context.shown(asked_type)
+    var article = rules.article_of(shown)
+    return rules.mistake(context, "'{written}' is {article} {shown}, which is never null: remove this test")
+}

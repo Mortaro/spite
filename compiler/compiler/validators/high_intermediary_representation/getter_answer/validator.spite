@@ -1,3 +1,5 @@
+var writer = Fixes()
+
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var called = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
 var shadowed = Validators.AbstractSyntaxTree.ShadowedFunction.Validator()
@@ -96,6 +98,27 @@ func may_be_a_getter(function: Model.FunctionModel): Boolean {
     fallback function.answer and not called.is_called(function.answer)
     var no_attributes = List<String>()
     return not dictated.is_dictated(function.declaration, no_attributes)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func waits_for_another_fix(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+): Boolean {
+    var place = copies.place
+    var compared = HighIntermediaryRepresentation.Building.Compared.Reads(context, place)
+    var index = 0
+    while index < context.getter_sites.count {
+        var site = context.getter_sites[index]
+        if is_a_read_to_call(context, site, place) and compared.comparison_through(site) {
+            var found = compared.statement_of(site)
+            if found and found.statement and writer.changes_a_statement(site.path, found.statement.line) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

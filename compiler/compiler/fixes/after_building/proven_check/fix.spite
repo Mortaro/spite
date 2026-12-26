@@ -30,17 +30,25 @@ func removed_a_narrowed_test(
 ) {
     var tree = sites.tree_of(context)
     crash tree
-    crash site.check.class == String
     var path = context.path
-    var problem = Diagnostics.Problem(
-        path,
-        site.line,
-        "'{site.written}' was already narrowed by {site.check}; removed this check",
-    )
+    var text = text_of_a_removed_test(context, site)
+    var problem = Diagnostics.Problem(path, site.line, text)
     problem.class_name = naming.plain_class_name(context.current_class.shown)
     problem.function_name = naming.shown_function_name(context.current_function)
     problem.is_fix = true
     writer.removed_later(tree, site.block, site.line, problem)
+}
+
+func text_of_a_removed_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): String {
+    if site.check.class == String {
+        return "'{site.written}' was already narrowed by {site.check}; removed this check"
+    }
+    var shown = context.shown(site.checked_type)
+    var article = naming.article_of(shown)
+    return "'{site.written}' cannot be null here (it is {article} {shown}), so this test proved nothing; removed the check"
 }
 
 # ../../../../documentation/proofs.md#a-value-that-is-always-there-is-taken-out-of-a-condition

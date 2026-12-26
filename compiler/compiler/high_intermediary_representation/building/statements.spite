@@ -392,6 +392,8 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         return
     }
     fallback known.is_built_after_remembering(statement)
+    var pseudo_literals = Fixes.AfterBuilding.PseudoLiteral.Fix()
+    pseudo_literals.fixed_a_local(state.context, statement)
     var declared: Model.Type? = null
     if statement.declared_type {
         var written_type = state.context.resolver.types.type_in(
@@ -403,6 +405,7 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
         fixing.fixed_a_local(state.context, statement, written_type)
     }
+    var literals_before = state.context.literal_sites.count
     var value = state.values.value_of(statement.value, declared)
     if value.value_type.kind == 'nothing' and is_the_session_line(statement.name) {
         value = the_session_line_ran(value, statement.line)
@@ -417,6 +420,7 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
     }
     var hidden = state.context.scope.hidden_by(statement.name)
     var name = state.context.scope.declare_written(statement.name, local_type)
+    state.context.note_a_declared_literal(statement, name, local_type, literals_before)
     var made = HighIntermediaryRepresentation.Statements.Declare(name, local_type, value, statement.line, hidden)
     add(made)
     var kept_value = known.kept_value_of(name, statement)
@@ -931,18 +935,6 @@ func note_the_checks(keyword: String, condition: Compiler.Expression?, line: Int
     }
 }
 
-# ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
-func note_a_terminal_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
-    var site = GuardSite("terminal if", state.context)
-    site.condition = statement.condition
-    site.statement_line = statement.line
-    if statement.else_branch {
-        site.has_an_else = true
-    }
-    site.proves_something = state.facts_paths.count > 0
-    state.context.note_a_guard_site(site)
-}
-
 func hand_the_evaluation_to_its_rules(
     statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement,
     value: Compiler.Value,
@@ -1116,11 +1108,13 @@ func built_up_to_its_else_if(
         ifs.build_a_decided_if(statement, condition.number != 0)
         return null
     }
+    var asked = IfSites(state)
+    var condition_reads = asked.reads_after_an_if(written, condition)
     var condition_start = state.context.logged_calls.count
     log_a_value(condition, statement.line)
     read_facts(statement.condition)
     note_a_tested_copy(written)
-    note_a_terminal_if(statement)
+    asked.note_an_if(statement, written, condition_start, condition_reads)
     var paths = state.facts_paths
     var types = state.facts_types
     var check = checking_text("if", written, statement.line)
@@ -1314,7 +1308,7 @@ func narrow_by_the_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     crash right
     var left = condition_links.with_its_links(binary.left)
     crash left
-    var linked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, right)
+    var linked = binary.written_again(left, binary.operator, right)
     narrow_by_a_linked_left(linked)
 }
 
@@ -1413,7 +1407,7 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 # ../../../../documentation/proofs.md#every-side-of-an-and-narrows
 func read_a_negated_inequality(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     crash binary.left and binary.right
-    var asked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(binary.left, 'equal_equal', binary.right)
+    var asked = binary.written_again(binary.left, 'equal_equal', binary.right)
     asked.line = binary.line
     read_a_binary_fact(asked)
 }

@@ -1,0 +1,47 @@
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var class_name = ""
+var found_problems = List<Diagnostics.Problem>()
+var rule = Validators.AbstractSyntaxTree.NullValue.Validator()
+var null_tests = AbstractSyntaxTree.Parser.NullTest()
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    walk = starting_walk
+    class_name = starting_class_name
+    found_problems = List<Diagnostics.Problem>()
+    walk.expressions.each(fix_found)
+    return found_problems
+}
+
+func fix_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fix_a_comparison(found, expression)
+}
+
+func fix_a_comparison(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
+    var answer = rule.check_a_side(binary)
+    fallback answer.is_fixable
+    fallback not walk.waits_at(found)
+    walk.mark_changed_at(found)
+    crash binary.left and binary.right
+    var written_printer = Printers.Spite.ExpressionPrinter(binary)
+    var written = written_printer.text()
+    var turned = null_tests.of(binary.right, binary.operator, binary.left)
+    binary.left = turned.left
+    binary.right = turned.right
+    binary.compares_with_null = true
+    var printer = Printers.Spite.ExpressionPrinter(binary)
+    var rewritten = printer.text()
+    var text = "'{written}' asks whether the value is there: wrote '{rewritten}' in its place"
+    var problem = Diagnostics.Problem(walk.file.path, found.line, text)
+    problem.class_name = class_name
+    problem.function_name = found.function_name
+    problem.is_fix = true
+    problem.rewrites(written, rewritten)
+    found_problems.append(problem)
+}

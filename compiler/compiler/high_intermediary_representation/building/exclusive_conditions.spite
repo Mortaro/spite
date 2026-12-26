@@ -1,0 +1,176 @@
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+
+var opposite = AbstractSyntaxTree.DefaultGuard.Opposite()
+var context: Context
+var values: Values
+
+func ExclusiveConditions(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func are_never_both_true(first: Compiler.Expression?, second: Compiler.Expression?): Boolean {
+    fallback first and second
+    if are_opposites(first, second) {
+        return true
+    }
+    if first.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and is_a_joiner(first.operator) {
+        var left = are_never_both_true(first.left, second)
+        var right = are_never_both_true(first.right, second)
+        return joined(first.operator, left, right)
+    }
+    if second.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and is_a_joiner(second.operator) {
+        var left = are_never_both_true(first, second.left)
+        var right = are_never_both_true(first, second.right)
+        return joined(second.operator, left, right)
+    }
+    fallback first.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback second.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return ask_for_two_constants(first, second)
+}
+
+func joined(operator: AbstractSyntaxTree.Tokens.Token.Kind, left: Boolean, right: Boolean): Boolean {
+    if operator == 'and' {
+        return left or right
+    }
+    return left and right
+}
+
+func is_a_joiner(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    return operator == 'and' or operator == 'or'
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func are_opposites(first: Compiler.Expression, second: Compiler.Expression): Boolean {
+    var first_text = text_of(first)
+    var second_text = text_of(second)
+    if first_text == opposite_text_of(second) or second_text == opposite_text_of(first) {
+        return true
+    }
+    fallback first.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback second.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback opposite.is_an_order(first.operator)
+    fallback opposite.flipped_comparison(first.operator) == second.operator
+    var has_the_same_left = text_of(first.left) == text_of(second.left)
+    return has_the_same_left and text_of(first.right) == text_of(second.right)
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func is_exactly_the_opposite(first: Compiler.Expression?, second: Compiler.Expression?): Boolean {
+    crash first and second
+    return text_of(first) == opposite_text_of(second) or text_of(second) == opposite_text_of(first)
+}
+
+func opposite_text_of(condition: Compiler.Expression): String {
+    var turned = opposite.of(condition)
+    return text_of(turned)
+}
+
+func ask_for_two_constants(
+    first: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    second: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    fallback first.operator == 'equal_equal' and second.operator == 'equal_equal'
+    fallback asked_of(first) == asked_of(second)
+    if first.is_a_type_test and second.is_a_type_test {
+        return name_two_classes(first, second)
+    }
+    var constant = constant_of(first)
+    var other = constant_of(second)
+    fallback constant and other
+    if constant.kind == "null" or other.kind == "null" {
+        return constant.kind != other.kind
+    }
+    return constant.kind == other.kind and constant.text != other.text
+}
+
+func asked_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    var left = binary.left
+    if binary.is_a_type_test and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return text_of(left.target)
+    }
+    return text_of(left)
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func name_two_classes(
+    first: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    second: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    if first.compares_with_null or second.compares_with_null {
+        return tests_one_class(first) or tests_one_class(second)
+    }
+    fallback names_a_class(first) and names_a_class(second)
+    var first_type = values.class_test_type_of(first)
+    var second_type = values.class_test_type_of(second)
+    fallback is_one_class(first_type) and is_one_class(second_type)
+    return first_type.name != second_type.name
+}
+
+func tests_one_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback not binary.compares_with_null and names_a_class(binary)
+    var tested = values.class_test_type_of(binary)
+    return is_one_class(tested)
+}
+
+func names_a_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    var written = text_of(binary.right)
+    var path = values.class_test_path_of(binary)
+    return not written.contains("$") and not path.is_empty
+}
+
+func is_one_class(tested: Model.Type): Boolean {
+    return tested.kind == 'object' or tested.kind == 'scalar'
+}
+
+func constant_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): WrittenConstant? {
+    if binary.compares_with_null {
+        return WrittenConstant("null", "")
+    }
+    var right = binary.right
+    if right.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return constant_text_of(right)
+    }
+    if right.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        fallback right.operator == 'minus'
+        return whole_number_of(right.operand, true)
+    }
+    fallback right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    if right.kind == 'symbol_literal' {
+        return WrittenConstant("symbol", right.text)
+    }
+    if right.kind == 'keyword_true' or right.kind == 'keyword_false' {
+        return WrittenConstant("truth", right.text)
+    }
+    return whole_number_of(right, false)
+}
+
+func whole_number_of(written: Compiler.Expression?, is_negative: Boolean): WrittenConstant? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback written.kind == 'integer_literal'
+    var whole: Long? = written.text
+    fallback whole.class == Long
+    if is_negative {
+        whole = 0 - whole
+    }
+    return WrittenConstant("whole number", whole)
+}
+
+func constant_text_of(written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): WrittenConstant? {
+    var parts = List<String>()
+    var index = 0
+    while index < written.pieces.count {
+        var piece = written.pieces[index]
+        fallback not piece.hole
+        parts.append(piece.value)
+        index = index + 1
+    }
+    var text = parts.join("")
+    return WrittenConstant("text", text)
+}
+
+func text_of(written: Compiler.Expression?): String {
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    return printer.text()
+}

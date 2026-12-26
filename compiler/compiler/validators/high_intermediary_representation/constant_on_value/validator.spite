@@ -6,7 +6,10 @@ func check(
 ): Validators.Answer {
     fallback preset
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    return rules.mistake(context, "'{name}' is a preset of the class {owner}, not of a value: write '{owner}.{name}()'")
+    return rules.mistake(
+        context,
+        "'{name}' is a preset constructor of the class {owner}, not of a value: write '{owner}.{name}()'",
+    )
 }
 
 # ../../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
@@ -18,7 +21,7 @@ func check_without_brackets(
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(
         context,
-        "'{owner}.{name}' is a preset of '{owner}', so it is called: write '{owner}.{name}()'",
+        "'{owner}.{name}' is a preset constructor of '{owner}', so it is called: write '{owner}.{name}()'",
     )
 }
 
@@ -33,7 +36,7 @@ func check_a_rewrite(
     fallback sites.tree_of_a_value(context, member)
     fallback is_a_plain_path(member.target)
     var fixable = Validators.Answer()
-    fixable.fix = "call the preset on its class"
+    fixable.fix = "call the preset constructor on its class"
     var calls = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
     var call = calls.called_in(context, member.name)
     if lacks_its_brackets(member, calls.found_calls) {

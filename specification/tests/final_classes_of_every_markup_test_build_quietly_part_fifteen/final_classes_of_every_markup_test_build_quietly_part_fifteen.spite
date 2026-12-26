@@ -1,13 +1,13 @@
-var console = Console()
-var program = Program()
-var compiled_for = Build()
+uses console = Console()
+uses program = Program()
+uses compiled_for = Build()
 
 var sources = ["jsx_brace_runs_again_when_a_prop_is_written", "jsx_child_tags_build_leaves_first"]
-var printed_parent = ".spite/m_15"
-var copied_parent = ".spite/c_15"
+var printed_parent: Path = ".spite/m_15"
+var copied_parent: Path = ".spite/c_15"
 
 func FinalClassesOfEveryMarkupTestBuildQuietlyPartFifteen() {
-    var copies = folder_at(copied_parent)
+    var copies = Directory(copied_parent)
     if not copies.exists() {
         crash copies.create()
     }
@@ -16,38 +16,42 @@ func FinalClassesOfEveryMarkupTestBuildQuietlyPartFifteen() {
 
 func print_and_build(name: String) {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
-    var printed = "{here}/{printed_parent}/{name}"
+    crash compiler != null
+    var printed: Path? = "{here}/{printed_parent}/{name}"
+    crash printed
     var printing_arguments = ["--validate-unreached", "--final-classes={printed}", "--release"]
     var printing = Process(compiler, printing_arguments)
-    var source = "{here}/{copied_parent}/{name}"
-    copy_folder("tests/{name}", source)
+    var source: Path? = "{here}/{copied_parent}/{name}"
+    crash source
+    var test: Path? = "tests/{name}"
+    crash test
+    copy_folder(test, source)
     printing.working_directory = source
     printing.keeps_errors_apart = true
     var printed_code = printing.run()
-    crash printed_code.class == Integer
-    var compiler_made = folder_at("{printed}/spite")
+    crash printed_code != null
+    var compiler_made_path = printed.joined("spite")
+    var compiler_made = Directory(compiler_made_path)
     var building_arguments = ["--build", "--release"]
     var building = Process(compiler, building_arguments)
     building.working_directory = printed
     building.keeps_errors_apart = true
     var built_code = building.run()
-    crash built_code.class == Integer
+    crash built_code != null
     var said_while_building = building.read_errors_as_string()
-    crash said_while_building.class == String
-    var executable = "{printed}/.spite/build/{name}{executable_ending()}"
+    crash said_while_building != null
+    var executable = "{printed}/.spite/build/{name}{executable_ending}"
     var no_arguments = List<String>()
     var running = Process(executable, no_arguments)
     var ran_code = running.run()
     var said = running.read_output_as_string()
-    crash said.class == String
-    var expected_path: Path? = "tests/{name}/expected_output.txt"
-    crash expected_path
+    crash said != null
+    var expected_path = test.joined("expected_output.txt")
     var expected_file = File(expected_path)
     var expected = expected_file.read_as_string()
-    crash expected.class == String
+    crash expected != null
     var same = lines_of(said) == lines_of(expected)
     var holds_a_spite_folder = compiler_made.exists()
     var fixed = said_while_building.contains("fixed:")
@@ -76,15 +80,15 @@ func lines_of(text: String): String {
     return unix.trimmed
 }
 
-func copy_folder(from: String, into: String) {
-    var made = folder_at(into)
+func copy_folder(from: Path, into: Path) {
+    var made = Directory(into)
     if made.exists() {
         crash made.remove_all()
     }
     crash made.create()
-    var found = folder_at(from)
+    var found = Directory(from)
     var entries = found.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -93,34 +97,33 @@ func copy_folder(from: String, into: String) {
     }
 }
 
-func copy_entry(entry: Directory.Entry, from: String, into: String) {
+func copy_entry(entry: Directory.Entry, from: Path, into: Path) {
     switch entry {
-        Directory: copy_a_folder_unless_built(entry.folder_name, from, into)
+        Directory: copy_a_folder_unless_built(entry, from, into)
         File: copy_file(entry, into)
     }
 }
 
-func copy_a_folder_unless_built(name: String, from: String, into: String) {
-    fallback name != ".spite"
-    copy_folder("{from}/{name}", "{into}/{name}")
+func copy_a_folder_unless_built(folder: Directory, from: Path, into: Path) {
+    fallback folder.folder_name != ".spite"
+    var name: Path? = folder.folder_name
+    crash name
+    var from_path = from.joined(name)
+    var into_path = into.joined(name)
+    copy_folder(from_path, into_path)
 }
 
-func copy_file(file: File, into: String) {
+func copy_file(file: File, into: Path) {
     var text = file.read_as_string()
-    crash text.class == String
-    var copy_path: Path? = "{into}/{file.file_name}"
-    crash copy_path
+    crash text != null
+    var name: Path? = file.file_name
+    crash name
+    var copy_path = into.joined(name)
     var copy = File(copy_path)
     crash copy.write_string(text)
 }
 
-func folder_at(path: String): Directory {
-    var folder_path: Path? = path
-    crash folder_path
-    return Directory(folder_path)
-}
-
-func executable_ending(): String {
+func get_executable_ending(): String {
     if compiled_for.target_operating_system == "windows" {
         return ".exe"
     }

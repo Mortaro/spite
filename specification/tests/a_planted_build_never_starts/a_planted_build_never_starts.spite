@@ -3,46 +3,53 @@ union Entry {
     File
 }
 
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var compiler = ""
 var library = ""
 var ending = ""
-var outside: String
-var shop: String
-var brought: String
+var outside: Path
+var shop: Path
+var brought: Path
 
 var _most_tries = 300
 var _tenth_of_a_second = 100
-var _shop_source = "var console = Console()\n\nfunc Shop() \{\n    console.print(\"the source\")\n}\n"
-var _planted_source = "var console = Console()\n\nfunc Shop() \{\n    var marker = File(\"marker\")\n    crash marker.write_string(\"ran\")\n    console.print(\"the planted executable\")\n}\n"
+var _shop_source = "uses console = Console()\n\nfunc Shop() \{\n    console.print(\"the source\")\n}\n"
+var _planted_source = "uses console = Console()\n\nfunc Shop() \{\n    var marker = File(\"marker\")\n    crash marker.write_string(\"ran\")\n    console.print(\"the planted executable\")\n}\n"
 
 # ../../../compiler/documentation/hot_reload.md#the-kept-build-is-sealed
 func APlantedBuildNeverStarts() {
-    outside = "{build.program}/.spite/planted_build"
-    shop = "{outside}/shop"
-    brought = "{outside}/brought/shop"
+    var planted_build_path: Path? = "{build.program}/.spite/planted_build"
+    crash planted_build_path
+    outside = planted_build_path
+    var shop_path = outside.joined("shop")
+    shop = shop_path
+    var shop_path = outside.joined("brought/shop")
+    brought = shop_path
     if build.target_operating_system == "windows" {
         ending = ".exe"
     }
     var named = program.environment("SPITE_COMPILER")
-    crash named.class == String
+    crash named != null
     compiler = named
     library = "{build.program}/../../../standard_library"
     write_the_programs()
     build_only(shop, "")
-    build_only("{outside}/planted/shop", "")
+    var second_shop_path = outside.joined("planted/shop")
+    build_only(second_shop_path, "")
     start("the build this machine made", shop, "")
     plant()
     start("another executable", shop, "")
     start("the build made again", shop, "")
-    remove("{shop}/.spite/build/shop.build_seal")
+    var shop_path = shop.joined(".spite/build/shop.build_seal")
+    remove(shop_path)
     start("a build without a seal", shop, "")
     start("the build of another user", shop, "{outside}/another_user")
     build_only(brought, "{outside}/another_user")
-    write_text("{brought}/shop.spite", _shop_source)
+    var other_shop_path = brought.joined("shop.spite")
+    write_text(other_shop_path, _shop_source)
     start("a whole .spite of another user", brought, "")
     var it_ran = left_a_marker(shop) or left_a_marker(brought)
     console.print("the planted executable ran:", it_ran)
@@ -53,25 +60,34 @@ func APlantedBuildNeverStarts() {
 func write_the_programs() {
     make_a_folder(outside)
     make_a_folder(shop)
-    make_a_folder("{outside}/planted")
-    make_a_folder("{outside}/planted/shop")
-    make_a_folder("{outside}/brought")
+    var planted_path = outside.joined("planted")
+    make_a_folder(planted_path)
+    var fourth_shop_path = outside.joined("planted/shop")
+    make_a_folder(fourth_shop_path)
+    var brought_path = outside.joined("brought")
+    make_a_folder(brought_path)
     make_a_folder(brought)
-    make_a_folder("{outside}/another_user")
-    remove("{shop}/marker")
-    remove("{brought}/marker")
-    write_text("{shop}/shop.spite", _shop_source)
-    write_text("{outside}/planted/shop/shop.spite", _planted_source)
-    write_text("{brought}/shop.spite", _planted_source)
+    var another_user_path = outside.joined("another_user")
+    make_a_folder(another_user_path)
+    var marker_path = shop.joined("marker")
+    remove(marker_path)
+    var other_marker_path = brought.joined("marker")
+    remove(other_marker_path)
+    var second_shop_path = shop.joined("shop.spite")
+    write_text(second_shop_path, _shop_source)
+    var shop_path = outside.joined("planted/shop/shop.spite")
+    write_text(shop_path, _planted_source)
+    var third_shop_path = brought.joined("shop.spite")
+    write_text(third_shop_path, _planted_source)
 }
 
-func build_only(folder: String, user_folder: String) {
+func build_only(folder: Path, user_folder: String) {
     var building = compiling(folder, ["--build"], user_folder)
     var code = building.run()
     crash code == 0
 }
 
-func compiling(folder: String, given: List<String>, user_folder: String): Process {
+func compiling(folder: Path, given: List<String>, user_folder: String): Process {
     var flags = ["--standard-library-path={library}"]
     given.each(flags.append)
     var made = Process(compiler, flags)
@@ -85,30 +101,36 @@ func compiling(folder: String, given: List<String>, user_folder: String): Proces
 }
 
 func plant() {
-    var planted_file = file_of("{outside}/planted/shop/.spite/build/shop{ending}")
+    var second_shop_path: Path? = "{outside}/planted/shop/.spite/build/shop{ending}"
+    crash second_shop_path
+    var planted_file = file_of(second_shop_path)
     var planted = planted_file.read_as_buffer()
-    crash planted.class == Buffer
-    var kept = file_of("{shop}/.spite/build/shop{ending}")
+    crash planted != null
+    var shop_path: Path? = "{shop}/.spite/build/shop{ending}"
+    crash shop_path
+    var kept = file_of(shop_path)
     crash kept.write_buffer(planted)
 }
 
-func start(name: String, folder: String, user_folder: String) {
+func start(name: String, folder: Path, user_folder: String) {
     var starting = compiling(folder, [], user_folder)
     var code = starting.run()
-    crash code.class == Integer
+    crash code != null
     var said = starting.read_output_as_string()
-    crash said.class == String
-    var reason_file = file_of("{folder}/.spite/build/shop.build_kept")
+    crash said != null
+    var fourth_shop_path = folder.joined(".spite/build/shop.build_kept")
+    var reason_file = file_of(fourth_shop_path)
     var reason = reason_file.read_as_string()
-    crash reason.class == String
+    crash reason != null
     var lines = said.replace("\r", "").split("\n")
     var shown = lines.filter(is_shown).join(" ").trimmed
     var told = without_the_wait(reason.trimmed)
     console.print("{name}: {shown} ({told})")
 }
 
-func left_a_marker(folder: String): Boolean {
-    var marker = file_of("{folder}/marker")
+func left_a_marker(folder: Path): Boolean {
+    var second_marker_path = folder.joined("marker")
+    var marker = file_of(second_marker_path)
     return marker.exists()
 }
 
@@ -119,17 +141,18 @@ func is_shown(line: String): Boolean {
 # ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func without_the_wait(told: String): String {
     var at = told.index_of(" (after waiting ")
-    if at.class == Integer {
+    if at != null {
         var cut = told.slice(0, at)
-        crash cut.class == String
+        crash cut != null
         return cut
     }
     return told
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func wait_until_nothing_holds(place: String, free_place: String) {
-    wait_until_nobody_watches("{place}/.spite/build")
+func wait_until_nothing_holds(place: Path, free_place: String) {
+    var build_path = place.joined(".spite/build")
+    wait_until_nobody_watches(build_path)
     fallback build.target_operating_system == "windows"
     var held_path = path_of(place)
     var folder = Directory(held_path)
@@ -144,7 +167,7 @@ func wait_until_nothing_holds(place: String, free_place: String) {
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func wait_until_nobody_watches(place: String) {
+func wait_until_nobody_watches(place: Path) {
     var tries = 0
     while is_watched(place) {
         crash tries < _most_tries
@@ -154,10 +177,10 @@ func wait_until_nobody_watches(place: String) {
     }
 }
 
-func is_watched(place: String): Boolean {
+func is_watched(place: Path): Boolean {
     var built_path = path_of(place)
     var entries = Directory(built_path).entries()
-    crash entries.class == List<Entry>
+    crash entries != null
     return entries.any(is_a_watch)
 }
 
@@ -166,31 +189,29 @@ func is_a_watch(entry: Entry): Boolean {
     return entry.file_name.contains(".compile_server_watch")
 }
 
-func make_a_folder(place: String) {
+func make_a_folder(place: Path) {
     var folder_path = path_of(place)
     var folder = Directory(folder_path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func write_text(place: String, text: String) {
+func write_text(place: Path, text: String) {
     var file = file_of(place)
     crash file.write_string(text)
 }
 
-func remove(place: String) {
+func remove(place: Path) {
     var file = file_of(place)
     fallback file.exists()
     crash file.remove()
 }
 
-func file_of(place: String): File {
+func file_of(place: Path): File {
     var place_path = path_of(place)
     return File(place_path)
 }
 
-func path_of(place: String): Path {
-    var place_path: Path? = place
-    crash place_path
-    return place_path
+func path_of(place: Path): Path {
+    return place
 }

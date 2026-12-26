@@ -1,0 +1,35 @@
+var state = StatementsState()
+
+func IfSites(starting_state: StatementsState) {
+    state = starting_state
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func reads_after_an_if(written: Compiler.Expression?, condition: Compiler.Value): AskedReads? {
+    var calls = InnerCalls()
+    fallback state.follows_an_if and not calls.holds_a_call(written)
+    var condition_reads = AskedReads(state.context)
+    condition_reads.gather(condition)
+    return condition_reads
+}
+
+# ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
+func note_an_if(
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    written: Compiler.Expression?,
+    condition_start: Integer,
+    condition_reads: AskedReads?,
+) {
+    var site = GuardSite("if", state.context)
+    site.condition = statement.condition
+    site.written = written
+    site.statement = statement
+    site.condition_start = condition_start
+    site.condition_reads = condition_reads
+    site.statement_line = statement.line
+    if statement.else_branch {
+        site.has_an_else = true
+    }
+    site.proves_something = state.facts_paths.count > 0
+    state.context.note_a_guard_site(site)
+}

@@ -1,0 +1,63 @@
+var writer = Fixes()
+
+var code = Printers.Spite.WrittenCode()
+var rule = Validators.AbstractSyntaxTree.SingletonUse.Validator()
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fixed(walk: AbstractSyntaxTree.Walk, class_name: String, table: Symbols.SymbolTable) {
+    var index = 0
+    while index < walk.attribute_declarations.count {
+        var attribute = walk.attribute_declarations[index]
+        var answer = rule.check_a_variable(attribute, walk.file.namespace, table.walks)
+        if answer.is_fixable {
+            fix_a_variable(walk.file, attribute, class_name, table)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fix_a_variable(
+    built: AbstractSyntaxTree.Shapes.SourceFile,
+    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    class_name: String,
+    table: Symbols.SymbolTable,
+) {
+    var tree = built
+    if table.holds_markup(built.path) {
+        var as_written = writer.tree_as_written(built)
+        crash as_written
+        tree = as_written
+    }
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        var is_the_one = declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == attribute.name
+        if is_the_one {
+            var problem = turned(declaration, tree.path, class_name)
+            writer.found_later(tree, problem)
+            return
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func turned(declaration: Compiler.Declaration, path: String, class_name: String): Diagnostics.Problem {
+    crash declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    var removed = code.of_a_declaration(declaration)
+    declaration.is_a_use = true
+    declaration.declared_type = null
+    var written = code.of_a_declaration(declaration)
+    var problem = Diagnostics.Problem(
+        path,
+        declaration.line,
+        "'{declaration.name}' names a singleton, which the object doesn't hold itself; wrote '{written}'",
+    )
+    problem.class_name = class_name
+    problem.is_among_the_attributes = true
+    problem.is_fix = true
+    problem.removes(removed)
+    problem.adds(written)
+    return problem
+}

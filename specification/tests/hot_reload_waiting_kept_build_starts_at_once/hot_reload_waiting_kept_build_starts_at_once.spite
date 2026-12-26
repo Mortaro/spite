@@ -1,38 +1,52 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var compiler = ""
 var library = ""
+var outside: Path
+var child: Path
+var built: Path
+
 var _pause_milliseconds = 250
 var _most_pauses = 240
-var outside: String
-var child: String
-var built: String
 
 # ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func HotReloadWaitingKeptBuildStartsAtOnce() {
-    outside = "{build.program}/kept_waits"
-    child = "{outside}/greeter"
-    built = "{child}/.spite/build"
+    var kept_waits_path: Path? = "{build.program}/kept_waits"
+    crash kept_waits_path
+    outside = kept_waits_path
+    child = outside.joined("greeter")
+    built = child.joined(".spite/build")
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("greeter.txt", "{child}/greeter.spite")
-    write_a_text("{outside}/typed.txt", "greet(1)\n")
+    var greeter_path = child.joined("greeter.spite")
+    copy_a_text("greeter.txt", greeter_path)
+    var typed_path = outside.joined("typed.txt")
+    write_a_text(typed_path, "greet(1)\n")
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var named = program.environment("SPITE_COMPILER")
-    crash named.class == String
+    crash named != null
     compiler = named
     library = "{here}/../standard_library"
-    remove_a_file("{built}/{executable_name}")
-    remove_a_file("{built}/greeter.build_key")
-    remove_a_file("{built}/greeter.build_host")
-    remove_a_file("{built}/greeter.build_kept")
-    remove_a_file("{built}/greeter.compile_server")
-    remove_a_file("{built}/greeter.compile_server.log")
+    var executable_name_path: Path? = executable_name
+    crash executable_name_path
+    var path = built.joined(executable_name_path)
+    remove_a_file(path)
+    var other_greeter_path = built.joined("greeter.build_key")
+    remove_a_file(other_greeter_path)
+    var second_greeter_path = built.joined("greeter.build_host")
+    remove_a_file(second_greeter_path)
+    var third_greeter_path = built.joined("greeter.build_kept")
+    remove_a_file(third_greeter_path)
+    var fourth_greeter_path = built.joined("greeter.compile_server")
+    remove_a_file(fourth_greeter_path)
+    var fifth_greeter_path = built.joined("greeter.compile_server.log")
+    remove_a_file(fifth_greeter_path)
     run_once("first run")
-    var host_text = read_a_text("{built}/greeter.build_host")
+    var greeter_path_6 = built.joined("greeter.build_host")
+    var host_text = read_a_text(greeter_path_6)
     var host_lines = host_text.replace("\r", "").split("\n")
     var leaves_them = host_lines.any(is_a_waiting_line)
     console.print("the kept build leaves functions to their first calls: {leaves_them}")
@@ -66,20 +80,19 @@ func run_once(step: String) {
     }
     var no_arguments = List<String>()
     var running = Process("{compiler} --repl --standard-library-path={library} <{typed}", no_arguments)
-    var child_path: Path? = child
-    crash child_path
-    running.working_directory = child_path
+    running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var greeted = printed.contains("greeted")
     if step == "second run" {
         var said_it_waits = printed.contains("the compile server is still reading the program")
         console.print("the typed line said it waits for the server: {said_it_waits}")
     }
-    var said = read_a_text("{built}/greeter.build_kept").trimmed
+    var greeter_path_7 = built.joined("greeter.build_kept")
+    var said = read_a_text(greeter_path_7).trimmed
     var forward = said.replace("\\", "/")
     var hidden = with_folders_hidden(forward)
     console.print("{step} greeted: {greeted}")
@@ -87,12 +100,11 @@ func run_once(step: String) {
 }
 
 func server_told(): List<String> {
-    var port_path: Path? = "{built}/greeter.compile_server"
-    crash port_path
+    var port_path = built.joined("greeter.compile_server")
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told.class == String
+    fallback told != null
     var parts = told.trimmed.split(" ")
     fallback parts.count == 2
     return parts
@@ -100,10 +112,9 @@ func server_told(): List<String> {
 
 func server_port(): Integer {
     var parts = server_told()
-    var port_text = parts.first
-    fallback port_text.class == String
-    var port: Integer? = port_text
-    fallback port.class == Integer
+    fallback parts.first != null
+    var port: Integer? = parts.first
+    fallback port != null
     return port
 }
 
@@ -126,12 +137,11 @@ func stops_listening(port: Integer): Boolean {
 }
 
 func logged(text: String): Boolean {
-    var log_path: Path? = "{built}/greeter.compile_server.log"
-    crash log_path
+    var log_path = built.joined("greeter.compile_server.log")
     var log = File(log_path)
     fallback log.exists()
     var logged_text = log.read_as_string()
-    fallback logged_text.class == String
+    fallback logged_text != null
     return logged_text.contains(text)
 }
 
@@ -146,9 +156,8 @@ func with_its_folder_hidden(word: String): String {
         return word
     }
     var parts = word.split("/")
-    var name = parts.last
-    crash name.class == String
-    return "<folder>/{name}"
+    crash parts.last != null
+    return "<folder>/{parts.last}"
 }
 
 func is_absolute(word: String): Boolean {
@@ -156,43 +165,37 @@ func is_absolute(word: String): Boolean {
         return true
     }
     var drive = word.index_of(":/")
-    fallback drive.class == Integer
+    fallback drive != null
     return drive == 1
 }
 
-func copy_a_text(name: String, to: String) {
-    var text = read_a_text("{build.program}/{name}")
+func copy_a_text(name: String, to: Path) {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var text = read_a_text(path)
     write_a_text(to, text)
 }
 
-func read_a_text(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_a_text(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func write_a_text(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }

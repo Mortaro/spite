@@ -1,0 +1,159 @@
+var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
+
+var code = Printers.Spite.WrittenCode()
+var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+var rule = Validators.NameResolution.PseudoLiteral.Validator()
+
+# ../../../../../documentation/values_and_types.md
+func fixed_a_local(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+) {
+    fallback not statement.declared_type
+    var literal = literal_made_by(context.resolver.state, context.current_class, statement.line, statement.value)
+    fallback literal
+    var tree = sites.tree_of(context)
+    fallback tree and not sites.is_fixed_already(context, statement.line)
+    var before = code.of_a_statement(statement)
+    var written = written_by(statement.value)
+    statement.declared_type = type_named_by(statement.value)
+    statement.value = literal
+    var after = code.of_a_statement(statement)
+    var text = said(written, after)
+    var problem = problem_of(context, statement.line, text)
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
+# ../../../../../documentation/values_and_types.md
+func fixed_an_attribute(
+    state: NameResolution.ResolutionState,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    place: NameResolution.Place,
+) {
+    fallback not declaration.declared_type
+    var literal = literal_made_by(state, state.context, declaration.line, declaration.value)
+    fallback literal
+    var path = place.path
+    var tree = state.symbols.files[path]
+    var as_written = Symbols.FixesAsWritten(state.symbols)
+    fallback tree and as_written.may_fix_in(path, declaration)
+    var before = code.of_a_declaration(declaration)
+    var written = written_by(declaration.value)
+    declaration.declared_type = type_named_by(declaration.value)
+    declaration.value = literal
+    var after = code.of_a_declaration(declaration)
+    var text = said(written, after)
+    var problem = Diagnostics.Problem(path, place.line, text)
+    problem.class_name = place.class_name
+    problem.function_name = place.function_name
+    problem.is_fix = true
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
+# ../../../../../documentation/values_and_types.md
+func fixed_a_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral,
+) {
+    fallback not replacements.replacement_of(call)
+    var tree = sites.tree_of_a_value(context, call)
+    crash tree
+    sites.reach_the_value(context, call)
+    var written = written_by(call)
+    var shown = written_by(literal)
+    replacements.add(call, literal)
+    var problem = problem_of(context, context.line, "'{written}' is the literal '{shown}' here; wrote '{shown}'")
+    writer.found_later(tree, problem)
+}
+
+# ../../../../../documentation/values_and_types.md
+func took_the_question_mark(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.LiteralSite,
+) {
+    var answer = rule.check_a_question_mark(context, site)
+    fallback answer.is_fixable
+    if site.attribute {
+        fallback site.attribute.declaration
+        took_it_from_an_attribute(context, site.attribute.declaration)
+        return
+    }
+    fallback site.statement and site.statement.declared_type
+    var tree = sites.tree_of(context)
+    fallback tree and not sites.is_fixed_already(context, site.statement.line)
+    var before = code.of_a_statement(site.statement)
+    site.statement.declared_type.is_nullable = false
+    var after = code.of_a_statement(site.statement)
+    var problem = problem_of(context, site.statement.line, "'{site.statement.name}' is always there; wrote '{after}'")
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
+func took_it_from_an_attribute(
+    context: HighIntermediaryRepresentation.Building.Context,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+) {
+    fallback declaration.declared_type
+    var path = context.path
+    var symbols = context.resolver.state.symbols
+    var tree = symbols.files[path]
+    var as_written = Symbols.FixesAsWritten(symbols)
+    fallback tree and as_written.may_fix_in(path, declaration)
+    var before = code.of_a_declaration(declaration)
+    declaration.declared_type.is_nullable = false
+    var after = code.of_a_declaration(declaration)
+    var problem = problem_of(context, declaration.line, "'{declaration.name}' is always there; wrote '{after}'")
+    problem.function_name = ""
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
+func literal_made_by(
+    state: NameResolution.ResolutionState,
+    model: Model.ClassModel,
+    line: Integer,
+    value: Compiler.Expression?,
+): AbstractSyntaxTree.Shapes.Expressions.TextLiteral? {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback value.generic_arguments.is_empty
+    var inference = NameResolution.Inference()
+    var class_path = inference.class_path_of(value.callee)
+    fallback class_path.last.class == String and rule.pseudo_literals.names.contains(class_path.last)
+    var types = NameResolution.Types(state)
+    var made = types.class_type_in(class_path, value.generic_arguments, model, line)
+    return rule.literal_of(value, made, state.program)
+}
+
+func type_named_by(value: Compiler.Expression?): AbstractSyntaxTree.Shapes.Types.NamedType? {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var inference = NameResolution.Inference()
+    var class_path = inference.class_path_of(value.callee)
+    return AbstractSyntaxTree.Shapes.Types.NamedType(class_path, [])
+}
+
+func written_by(value: Compiler.Expression?): String {
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}
+
+func said(written: String, after: String): String {
+    return "'{written}' is a literal, and its place names the class; wrote '{after}'"
+}
+
+func problem_of(
+    context: HighIntermediaryRepresentation.Building.Context,
+    line: Integer,
+    text: String,
+): Diagnostics.Problem {
+    var path = context.path
+    var problem = Diagnostics.Problem(path, line, text)
+    problem.class_name = naming.plain_class_name(context.current_class.shown)
+    problem.function_name = naming.shown_function_name(context.current_function)
+    problem.is_fix = true
+    return problem
+}

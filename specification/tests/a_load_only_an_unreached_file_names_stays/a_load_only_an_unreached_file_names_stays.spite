@@ -1,35 +1,34 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/a_load_only_an_unreached_file_names_stays"
+var folder: Path = ".spite/a_load_only_an_unreached_file_names_stays"
 
 func ALoadOnlyAnUnreachedFileNamesStays() {
     write_the_game()
     write_the_check()
-    var check_path: Path? = "{folder}/check/check.spite"
-    crash check_path
+    var check_path = folder.joined("check/check.spite")
     var check_file = File(check_path)
     var first = checked_in("check")
     console.print("the check checks", first)
     var written = check_file.read_as_string()
-    crash written.class == String
+    crash written != null
     var stays = written.contains("load \"../game/effect\"")
     console.print("the effect load stays", stays)
     var again = checked_in("check")
     console.print("the check still checks", again)
 }
 
-func checked_in(program_folder: String): Integer {
+func checked_in(program_folder: Path): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
-    checking.working_directory = "{folder}/{program_folder}"
+    checking.working_directory = folder.joined(program_folder)
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var errors = checking.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     if not errors.is_empty {
         console.print(errors)
     }
@@ -52,7 +51,7 @@ func write_the_game() {
 
 func write_the_check() {
     var lines = List<String>()
-    lines.append("var console = Console()")
+    lines.append("uses console = Console()")
     lines.append("")
     lines.append("func Check() \{")
     lines.append("    load \"../game/monster\"")
@@ -63,29 +62,26 @@ func write_the_check() {
     write_lines("check", "check.spite", lines)
 }
 
-func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
+func write_lines(inner_folder: String, file_name: Path, lines: List<String>) {
     var parts = inner_folder.split("/")
     var reached = folder
     make(reached)
     var index = 0
     while index < parts.count {
-        var part = parts[index]
-        reached = "{reached}/{part}"
+        var part: Path? = parts[index]
+        crash part
+        reached = reached.joined(part)
         make(reached)
         index = index + 1
     }
-    var file_path: Path? = "{folder}/{inner_folder}/{file_name}"
-    crash file_path
+    var file_path = reached.joined(file_name)
     var file = File(file_path)
     var joined = lines.join("\n")
     crash file.write_string("{joined}\n")
 }
 
-func make(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }

@@ -1,6 +1,6 @@
-var console = Console()
-var clock = Clock()
-var program = Program()
+uses console = Console()
+uses clock = Clock()
+uses program = Program()
 
 var long_count = 1000000
 var short_count = 100000
@@ -49,7 +49,7 @@ func drained(pops: Integer): Integer {
     var made = 1
     while queue.count > 0 {
         var next = queue.remove_first()
-        crash next.class == Integer
+        crash next != null
         total = total + next % 7
         if made < pops {
             queue.append(made)
@@ -83,10 +83,9 @@ func jobs_drained(): Integer {
 }
 
 func ask_for_more(job: Job) {
-    if job.number % 4 == 0 {
-        var extra = Job(job.number + 1)
-        waiting.append(extra)
-    }
+    fallback job.number % 4 == 0
+    var extra = Job(job.number + 1)
+    waiting.append(extra)
 }
 
 func get_peeked_and_cleared(): String {
@@ -98,32 +97,32 @@ func get_peeked_and_cleared(): String {
     }
     var taken = 0
     while taken < 60 {
-        crash queue.remove_first().class == String
+        crash queue.remove_first() != null
         taken = taken + 1
     }
     var front = queue.first
     var third = queue[2]
     var outside = queue[40]
     var below = queue[-1]
-    crash front.class == String
-    crash third.class == String
+    crash front != null
+    crash third != null
     var counted = queue.count
     var shown_outside = "present"
-    if outside.class != String {
+    if outside == null {
         shown_outside = "missing"
     }
     var shown_below = "present"
-    if below.class != String {
+    if below == null {
         shown_below = "missing"
     }
     queue.clear()
     var emptied = queue.is_empty
     queue.append("again")
     var again = queue.remove_first()
-    crash again.class == String
+    crash again != null
     var left = queue.remove_first()
     var shown_left = "present"
-    if left.class == String {
+    if left != null {
         shown_left = "present"
     } else {
         shown_left = "missing"
@@ -134,7 +133,7 @@ func get_peeked_and_cleared(): String {
 func walked_while_taken(): String {
     var queue = [1, 2, 3, 4, 5]
     var first = queue.remove_first()
-    crash first.class == Integer
+    crash first != null
     queue.each(add_to_walked)
     var joined = queue.join(",")
     return "{first} {joined}"
@@ -149,10 +148,10 @@ func get_held_in_a_list(): String {
     var outer = List<List<Integer>>()
     outer.append(inner)
     var taken = inner.remove_first()
-    crash taken.class == Integer
+    crash taken != null
     var held = outer[0]
-    crash held.class == List<Integer>
+    crash held != null
     var counted = held.count
-    crash held.first.class == Integer
+    crash held.first != null
     return "{taken} {counted} {held.first}"
 }

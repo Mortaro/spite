@@ -10,6 +10,7 @@ func check(
 ): Validators.Answer {
     answer = Validators.Answer()
     fallback site.value_type.is_nullable and not proof.is_proven_present(site)
+    asks_plainly = is_asked_plainly(context, site.value_type)
     unproven_way = site.unproven_way
     if site.kind == "boolean" {
         check_a_maybe_boolean(context, site)
@@ -21,7 +22,6 @@ func check(
         return answer
     }
     var shown = context.shown(site.value_type)
-    asks_plainly = is_asked_plainly(context, site.value_type)
     if site.kind == "fit" {
         check_an_unproven_fit(context, site)
     }
@@ -99,7 +99,7 @@ func check_an_unproven_fit(
         var article = article_of(shown)
         var way = unproven_words
         var wanted_article = article_of(shown_wanted)
-        var narrowing = narrowing_lines(site.value.index_path, site.value.index_hint, shown)
+        var narrowing = narrowing_lines(site.value.index_path, site.value.index_hint)
         add_a_mistake(
             context,
             "'{site.value.index_path}' may be missing, since every '[ ]' answers a 'T?' (this one is {article} {shown}{way}), but {wanted_article} {shown_wanted} is needed: {narrowing}",
@@ -141,7 +141,7 @@ func check_an_unproven_call_read(
     var shown = context.shown(read.value_type)
     var article = article_of(shown)
     var way = unproven_words
-    var narrowing = narrowing_lines(read.index_path, read.index_hint, shown)
+    var narrowing = narrowing_lines(read.index_path, read.index_hint)
     add_a_mistake(
         context,
         "'{read.index_path}' may be missing, since every '[ ]' answers a 'T?' (this one is {article} {shown}{way}), so '{name}' cannot be {verb} it yet: {narrowing}",
@@ -151,7 +151,7 @@ func check_an_unproven_call_read(
 func refuse_a_member_read(context: HighIntermediaryRepresentation.Building.Context, shown: String, name: String) {
     var article = article_of(shown)
     var way = unproven_words
-    var narrowing = narrowing_advice(shown)
+    var narrowing = narrowing_advice
     add_a_mistake(
         context,
         "this value may be null (it is {article} {shown}{way}), so '{name}' cannot be read from it yet: {narrowing}",
@@ -166,7 +166,7 @@ func refuse_an_operand(
 ) {
     var article = article_of(shown)
     var way = unproven_words
-    var narrowing = narrowing_advice(shown)
+    var narrowing = narrowing_advice
     add_a_mistake(
         context,
         "this value may be null (it is {article} {shown}{way}), so '{symbol}' cannot use it yet: {narrowing}{zeroed}",
@@ -178,6 +178,7 @@ func check_a_present_value(
     value_type: Model.Type,
 ): Validators.Answer {
     answer = Validators.Answer()
+    asks_plainly = is_asked_plainly(context, value_type)
     note_a_present_value(context, value_type)
     return answer
 }
@@ -187,7 +188,7 @@ func note_a_present_value(context: HighIntermediaryRepresentation.Building.Conte
     var shown = context.shown(value_type)
     var article = article_of(shown)
     var way = unproven_words
-    var narrowing = narrowing_advice(shown)
+    var narrowing = narrowing_advice
     add_a_mistake(context, "this value may be null (it is {article} {shown}{way}): {narrowing}")
 }
 
@@ -200,7 +201,7 @@ func refuse_a_needed_value(
     var article = article_of(shown)
     var way = unproven_words
     var wanted_article = article_of(wanted)
-    var narrowing = narrowing_advice(shown)
+    var narrowing = narrowing_advice
     add_a_mistake(
         context,
         "this value may be null (it is {article} {shown}{way}), but {wanted_article} {wanted} is needed: {narrowing}{zeroed}",
@@ -209,39 +210,24 @@ func refuse_a_needed_value(
 
 # ../../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
 func is_asked_plainly(context: HighIntermediaryRepresentation.Building.Context, tested: Model.Type): Boolean {
-    var present = tested.present()
-    fallback present.kind == 'object'
-    var values = HighIntermediaryRepresentation.Building.Values(context)
-    var tests = HighIntermediaryRepresentation.Building.ConditionTests(context, values)
-    var cast = tests.boolean_cast_of(present)
-    return cast.class == Null
+    var form = HighIntermediaryRepresentation.Building.PresenceForm(context)
+    return form.is_true_when_present(tested)
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
-func narrowing_advice(shown: String): String {
+func get_narrowing_advice(): String {
     if asks_plainly {
         return "narrow it first with 'if value \{ }', 'fallback value' or 'crash value'"
     }
-    var present = present_of(shown)
-    return "narrow it first with 'if value.class == {present} \{ }', 'fallback value.class == {present}' or 'crash value.class == {present}'"
+    return "narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'"
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
-func narrowing_lines(path: String, hint: String, shown: String): String {
+func narrowing_lines(path: String, hint: String): String {
     if asks_plainly {
         return "narrow it first with 'crash {path}', 'fallback {path}' or 'if {path} \{ }'{hint}"
     }
-    var present = present_of(shown)
-    return "narrow it first with 'crash {path}.class == {present}', 'fallback {path}.class == {present}' or 'if {path}.class == {present} \{ }'{hint}"
-}
-
-func present_of(shown: String): String {
-    if not shown.ends_with("?") {
-        return shown
-    }
-    var sliced = shown.slice(0, shown.length - 1)
-    crash sliced.class == String
-    return sliced
+    return "narrow it first with 'crash {path} != null', 'fallback {path} != null' or 'if {path} != null \{ }'{hint}"
 }
 
 func article_of(shown: String): String {

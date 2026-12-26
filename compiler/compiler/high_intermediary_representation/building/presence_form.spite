@@ -1,0 +1,40 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+
+func PresenceForm(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func of(
+    asked: Compiler.Expression,
+    asked_type: Model.Type,
+    is_present: Boolean,
+    is_a_condition: Boolean,
+): Compiler.Expression {
+    if is_a_condition and is_true_when_present(asked_type) {
+        if is_present {
+            return asked
+        }
+        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', asked)
+    }
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+    if is_present {
+        return null_tests.of(asked, 'not_equal', nothing)
+    }
+    return null_tests.of(asked, 'equal_equal', nothing)
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func is_true_when_present(asked_type: Model.Type): Boolean {
+    var present = asked_type.present()
+    fallback present.kind == 'object'
+    var values = Values(context)
+    var tests = ConditionTests(context, values)
+    var cast = tests.boolean_cast_of(present)
+    return not cast
+}

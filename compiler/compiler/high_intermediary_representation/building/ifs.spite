@@ -12,8 +12,11 @@ func build_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     fixing.fixed_a_switch_chain(state.context, chains, chain_answer)
     var statements = Statements(state)
     var links = List<ElseIfLink>()
+    var follows_an_if = state.context.block_index > 0 and stands_after_an_if(statement)
+    state.follows_an_if = follows_an_if
     var next = statements.built_up_to_its_else_if(statement, links)
     while next {
+        state.follows_an_if = follows_an_if
         next = statements.built_up_to_its_else_if(next, links)
     }
     while not links.is_empty {
@@ -21,6 +24,16 @@ func build_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         crash link
         close_an_else_if(link)
     }
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func stands_after_an_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    var block = state.context.block_statements
+    var index = state.context.block_index
+    var held = block[index]
+    fallback held === statement
+    var before = block[index - 1]
+    return before.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
 }
 
 func else_if_of(

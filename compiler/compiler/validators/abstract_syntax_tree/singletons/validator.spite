@@ -1,30 +1,16 @@
+var standard_library = Mapping.StandardLibrary()
+
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
 var questions = Symbols.FileQuestions(symbols, "")
 var names = Mapping.Names()
+var value_classes = AbstractSyntaxTree.Names.ValueClasses()
 var class_name = ""
 var function_name = ""
 var line = 0
 var made_singleton = ""
-var value_classes = [
-    "String"
-    "Boolean"
-    "Tiny"
-    "Short"
-    "Integer"
-    "Long"
-    "UnsignedTiny"
-    "UnsignedShort"
-    "UnsignedInteger"
-    "UnsignedLong"
-    "Float"
-    "Double"
-    "List"
-    "Dictionary"
-    "Buffer"
-]
 var classes_called_on_no_object = ["Spite.Fault", "Spite.Settings"]
 var gathered = Validators.Answer()
 
@@ -132,19 +118,22 @@ func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
 }
 
 func check_local_singleton(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    fallback may_bind(class_name, walk.file.namespace)
+    fallback may_bind(walk.file.namespace, walk.file.path)
     var made_name = constructed_name(made)
     var printer = Printers.Spite.ExpressionPrinter(made)
     var written = printer.text()
     var bound = bound_name(made_name)
-    refuse(
-        "'{made_name}' is a singleton, bound here as a local: bind it once beside the attributes, 'var {bound} = {written}', so every singleton the class uses is at the top of its file",
-    )
+    var place = "at the top of the file"
+    if not binds_alone(bound, written) {
+        place = "{place}, under another name, since '{bound}' is taken there"
+    }
+    refuse("'{made_name}' is a singleton, bound here as a local: write 'uses {bound} = {written}' {place}")
 }
 
 # ../../../../../documentation/classes_and_files.md#singletons
-func may_bind(name: String, namespace: String): Boolean {
-    return not value_classes.contains(name) and not classes_called_on_no_object.contains(namespace)
+func may_bind(namespace: String, path: String): Boolean {
+    fallback not classes_called_on_no_object.contains(namespace)
+    return not value_classes.holds(namespace) or not standard_library.holds(path)
 }
 
 func scan_present(expression: Compiler.Expression?) {
@@ -235,9 +224,7 @@ func refuse_inline(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, m
     if not member.is_empty {
         used = "{bound}.{member}"
     }
-    refuse(
-        "'{made_name}' is a singleton: bind it once beside the attributes, 'var {bound} = {written}', and use '{used}'",
-    )
+    refuse("'{made_name}' is a singleton: write 'uses {bound} = {written}' at the top of the file, and use '{used}'")
 }
 
 func bound_name(made_name: String): String {
@@ -247,6 +234,7 @@ func bound_name(made_name: String): String {
 }
 
 func is_a_singleton(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    fallback call.bound_as.is_empty
     var made_name = constructed_name(call)
     fallback not made_name.is_empty
     fallback call.generic_arguments.all(is_a_plain_type)
@@ -298,7 +286,7 @@ func check_a_local_binding(
     class_name = starting_class_name
     questions = starting_questions
     fallback binds_its_singletons_at_the_top
-    fallback may_bind(class_name, walk.file.namespace)
+    fallback may_bind(walk.file.namespace, walk.file.path)
     var made = local.value
     fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and is_a_singleton(made)
     fallback not local.declared_type
@@ -307,7 +295,7 @@ func check_a_local_binding(
     var written = printer.text()
     fallback binds_alone(local.name, written)
     var fixable = Validators.Answer()
-    fixable.fix = "bind '{written}' once beside the attributes as '{local.name}'"
+    fixable.fix = "write 'uses {local.name} = {written}' at the top of the file"
     return fixable
 }
 
@@ -322,7 +310,7 @@ func check_an_inline_binding(
     class_name = starting_class_name
     questions = starting_questions
     fallback binds_its_singletons_at_the_top
-    fallback may_bind(class_name, walk.file.namespace)
+    fallback may_bind(walk.file.namespace, walk.file.path)
     fallback is_a_singleton(made)
     fallback made.arguments.all(is_a_literal)
     fallback not is_a_binding(made)
@@ -332,7 +320,7 @@ func check_an_inline_binding(
     var written = printer.text()
     fallback binds_alone(bound, written)
     var fixable = Validators.Answer()
-    fixable.fix = "bind '{written}' once beside the attributes as '{bound}'"
+    fixable.fix = "write 'uses {bound} = {written}' at the top of the file"
     return fixable
 }
 

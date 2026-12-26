@@ -183,27 +183,8 @@ func write_may_go(
 ): Boolean {
     fallback found.holder
     fallback reading.does_nothing(write.value, written_type) and found.holder.statements.count > 1
-    fallback not names_a_local(walk, found.function_name, name)
+    fallback not walk.names_a_local(found.function_name, name)
     write_blocks.append(found.holder.statements)
     write_lines.append(write.line)
     return true
-}
-
-func names_a_local(walk: AbstractSyntaxTree.Walk, function_name: String, name: String): Boolean {
-    var function = walk.function_named(function_name)
-    crash function
-    var parameter_names = function.parameters.map_names()
-    if parameter_names.contains(name) {
-        return true
-    }
-    var index = 0
-    while index < walk.statements.count {
-        var found = walk.statements[index]
-        var statement = found.statement
-        if found.function_name == function_name and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }

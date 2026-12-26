@@ -1,49 +1,60 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var compiler = ""
 var library = ""
-var child = ""
+var child: Path = "."
 
 var _most_waits = 200
 
 # ../../../documentation/repl.md#how-it-works
 func HotReloadSaysWhyItBuiltAgain() {
-    var outside = "{build.program}/kept_runs"
-    child = "{outside}/quick"
+    var outside: Path? = "{build.program}/kept_runs"
+    crash outside
+    child = outside.joined("quick")
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("quick.txt", "{child}/quick.spite")
+    var quick_path = child.joined("quick.spite")
+    copy_a_text("quick.txt", quick_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var named = program.environment("SPITE_COMPILER")
-    crash named.class == String
+    crash named != null
     compiler = named
     library = "{here}/../standard_library"
-    var built = "{child}/.spite/build"
-    remove_a_file("{built}/{executable_name}")
-    remove_a_file("{built}/quick.build_key")
-    remove_a_file("{built}/quick.build_host")
-    remove_a_file("{built}/quick.build_kept")
-    remove_a_file("{built}/quick.compile_server.log")
+    var built = child.joined(".spite/build")
+    var executable_path: Path? = executable_name
+    crash executable_path
+    var executable = built.joined(executable_path)
+    remove_a_file(executable)
+    var other_quick_path = built.joined("quick.build_key")
+    remove_a_file(other_quick_path)
+    var second_quick_path = built.joined("quick.build_host")
+    remove_a_file(second_quick_path)
+    var third_quick_path = built.joined("quick.build_kept")
+    remove_a_file(third_quick_path)
+    var fourth_quick_path = built.joined("quick.compile_server.log")
+    remove_a_file(fourth_quick_path)
     run_once("first run")
     run_once("second run")
     library = library.replace("\\", "/")
     run_once("the library named with slashes")
-    var source = read_a_text("{child}/quick.spite")
+    var fifth_quick_path = child.joined("quick.spite")
+    var source = read_a_text(fifth_quick_path)
     var edited = source.replace("quick runs", "quick runs again")
-    write_a_text("{child}/quick.spite", edited)
+    var quick_path_6 = child.joined("quick.spite")
+    write_a_text(quick_path_6, edited)
     run_once("after an edit")
     wait_for_the_manifest(built)
-    write_a_text("{built}/quick.build_host", "broken")
+    var quick_path_7 = built.joined("quick.build_host")
+    write_a_text(quick_path_7, "broken")
     run_once("after a damaged manifest")
     stop_the_compile_server(built)
 }
 
-func wait_for_the_manifest(built: String) {
-    var kept: Path? = "{built}/quick.development_start_kept"
-    crash kept
+func wait_for_the_manifest(built: Path) {
+    var kept = built.joined("quick.development_start_kept")
     var file = File(kept)
     var pause = Duration(50, 'milliseconds')
     var waited = 0
@@ -63,47 +74,44 @@ func get_executable_name(): String {
 func run_once(step: String) {
     var arguments = ["--hot-reload", "--standard-library-path={library}"]
     var running = Process(compiler, arguments)
-    var child_path: Path? = child
-    crash child_path
-    running.working_directory = child_path
+    running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.replace("\r", "").split("\n")
     var shown = lines.filter(is_shown)
     var printed_lines = shown.join("\n").trimmed
-    var told = read_a_text("{child}/.spite/build/quick.build_kept").trimmed
+    var quick_path_8 = child.joined(".spite/build/quick.build_kept")
+    var told = read_a_text(quick_path_8).trimmed
     var said = without_the_wait(told)
     var forward = said.replace("\\", "/")
     var hidden = with_folders_hidden(forward)
     console.print("{step} printed: {printed_lines}")
     console.print("{step} kept: {hidden}")
-    if step == "second run" and not said.starts_with("started") {
-        show_the_server_log()
-    }
+    fallback step == "second run" and not said.starts_with("started")
+    show_the_server_log()
 }
 
 func show_the_server_log() {
-    var log_path: Path? = "{child}/.spite/build/quick.compile_server.log"
-    crash log_path
+    var log_path = child.joined(".spite/build/quick.compile_server.log")
     var log = File(log_path)
     if not log.exists() {
         console.print("the compile server wrote no log")
         return
     }
     var text = log.read_as_string()
-    crash text.class == String
+    crash text != null
     console.print("the compile server's log: {text}")
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func without_the_wait(told: String): String {
     var at = told.index_of(" (after waiting ")
-    if at.class == Integer {
+    if at != null {
         var cut = told.slice(0, at)
-        crash cut.class == String
+        crash cut != null
         return cut
     }
     return told
@@ -125,9 +133,8 @@ func with_its_folder_hidden(word: String): String {
         return word
     }
     var parts = word.split("/")
-    var name = parts.last
-    crash name.class == String
-    return "<folder>/{name}"
+    crash parts.last != null
+    return "<folder>/{parts.last}"
 }
 
 func is_absolute(word: String): Boolean {
@@ -135,48 +142,44 @@ func is_absolute(word: String): Boolean {
         return true
     }
     var drive = word.index_of(":/")
-    fallback drive.class == Integer
+    fallback drive != null
     return drive == 1
 }
 
-func stop_the_compile_server(folder: String) {
-    var port_path: Path? = "{folder}/quick.compile_server"
-    crash port_path
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("quick.compile_server")
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told.class == String
+    fallback told != null
     var parts = told.trimmed.split(" ")
     fallback parts.count == 2
     var id = parts[1]
     write_a_text("{folder}/quick.compile_server_stop_{id}", id)
     var port_text = parts[0]
     var port: Integer? = port_text
-    fallback port.class == Integer
+    fallback port != null
     var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
-    }
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
 }
 
 func copy_a_text(name: String, to: String) {
-    var text = read_a_text("{build.program}/{name}")
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var text = read_a_text(path)
     write_a_text(to, text)
 }
 
-func read_a_text(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_a_text(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
@@ -188,10 +191,8 @@ func write_a_text(path: String, text: String) {
     crash file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }

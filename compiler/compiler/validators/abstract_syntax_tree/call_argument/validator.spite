@@ -65,7 +65,7 @@ func walks_a_template(spreading: AbstractSyntaxTree.Shapes.Expressions.CallExpre
 func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
     crash expression
     switch expression {
-        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return expression
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return call_that_is_no_name(expression)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return first_call_in(expression.target)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return first_call_in_index(expression)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return first_call_in_binary(expression)
@@ -77,6 +77,14 @@ func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return null
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
     }
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func call_that_is_no_name(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    fallback call.bound_as.is_empty
+    return call
 }
 
 func first_call_in_index(
@@ -223,7 +231,8 @@ func check_a_hoist(
     crash made.callee
     var callee_printer = Printers.Spite.ExpressionPrinter(made.callee)
     var made_written = callee_printer.text()
-    fallback made.arguments.count != 1 or not questions.may_be_a_conversion(made_written, walk.file.namespace)
+    var may_be_a_text = made.arguments.count == 1 or is_a_color_as_a_text(made, made_class)
+    fallback not may_be_a_text or not questions.may_be_a_conversion(made_written, walk.file.namespace)
     fallback not questions.is_a_singleton(made_written, walk.file.namespace)
     var named = name_for(made_class)
     fallback not taken.contains(named) and not walk.function_named(named)
@@ -237,6 +246,16 @@ func check_a_hoist(
     var fixable = Validators.Answer()
     fixable.fix = "make it first on a line of its own, as '{named}'"
     return fixable
+}
+
+# ../../../../../documentation/values_and_types.md
+func is_a_color_as_a_text(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, made_class: String): Boolean {
+    fallback made_class == "Color"
+    var literals = Validators.NameResolution.PseudoLiteral.Validator()
+    if literals.color_written_by(made) {
+        return true
+    }
+    return false
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

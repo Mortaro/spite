@@ -65,6 +65,7 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
         declarations.append(next_declaration)
         left = left - 1
     }
+    var uses = use_list()
     var comments = comment_list()
     var heading = reading.texts()
     var misplaced_comments = comment_list()
@@ -96,6 +97,7 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     var namespace = reading.text()
     var read = AbstractSyntaxTree.Shapes.SourceFile(path, namespace)
     read.declarations = declarations
+    read.uses = uses
     read.comments = comments
     read.heading = heading
     read.misplaced_comments = misplaced_comments
@@ -118,6 +120,17 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     read.tree_tags = tree_tags
     read.tree_tag_lines = tree_tag_lines
     return read
+}
+
+func use_list(): List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration> {
+    var uses = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
+    var left = reading.count()
+    while left > 0 {
+        var next_use = attribute()
+        uses.append(next_use)
+        left = left - 1
+    }
+    return uses
 }
 
 func comment_list(): List<AbstractSyntaxTree.Shapes.Comment> {
@@ -241,6 +254,7 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     var line = reading.number()
     var path = reading.text()
     var holds_a_singleton = reading.flag()
+    var is_a_use = reading.flag()
     var value_is_given = reading.flag()
     var name = reading.text()
     var declared_type = optional_type()
@@ -251,6 +265,7 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     read.line = line
     read.path = path
     read.holds_a_singleton = holds_a_singleton
+    read.is_a_use = is_a_use
     read.value_is_given = value_is_given
     return read
 }
@@ -749,6 +764,7 @@ func call(): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
     var places_what_was_passed = reading.flag()
     var may_drop_what_was_passed = reading.flag()
     var passes_to = reading.text()
+    var bound_as = reading.text()
     var line = reading.number()
     var column = reading.number()
     var callee = optional_expression()
@@ -762,6 +778,7 @@ func call(): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
     read.places_what_was_passed = places_what_was_passed
     read.may_drop_what_was_passed = may_drop_what_was_passed
     read.passes_to = passes_to
+    read.bound_as = bound_as
     read.line = line
     read.column = column
     read.callee = callee
@@ -788,12 +805,14 @@ func binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
     var left = optional_expression()
     var operator = token_kind()
     var right = optional_expression()
+    var compares_with_null = reading.flag()
     var unwritten = unwritten_expression()
     var read = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(unwritten, operator, unwritten)
     read.line = line
     read.column = column
     read.left = left
     read.right = right
+    read.compares_with_null = compares_with_null
     read_binaries.append(read)
     return read
 }

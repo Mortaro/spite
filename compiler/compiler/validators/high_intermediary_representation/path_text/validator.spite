@@ -1,0 +1,279 @@
+var replacements = Printers.Spite.Replacements()
+
+var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+
+# ../../../../../standard_library/documentation/files.md
+func check_what_comes_in(
+    context: HighIntermediaryRepresentation.Building.Context,
+    slot: Proofs.PathTexts.TextSlot,
+    given: Proofs.PathTexts.GivenText,
+): Validators.Answer {
+    if given.kind == 'empty' {
+        return every_rule.mistake_in_the_writing(
+            context,
+            given.line,
+            "'{slot.name}' is only used as a path, and an empty text is none: declare '{slot.name}: Path?' and give it 'null' here",
+        )
+    }
+    if slot.kind == 'local' and given.is_where_it_is_declared {
+        return every_rule.mistake_in_the_writing(
+            context,
+            given.line,
+            "'{slot.name}' is only used as a path, and this text comes in for it: write 'var {slot.name}: Path? =' here, and narrow it on the next line",
+        )
+    }
+    return every_rule.mistake_in_the_writing(
+        context,
+        given.line,
+        "'{slot.name}' is only used as a path, and this text comes in for it: write 'var path: Path? = text' here, and declare '{slot.name}: Path'",
+    )
+}
+
+# ../../../../../standard_library/documentation/files.md
+func check_an_empty_default(
+    context: HighIntermediaryRepresentation.Building.Context,
+    slot: Proofs.PathTexts.TextSlot,
+): Validators.Answer {
+    return every_rule.mistake_in_the_writing(
+        context,
+        context.line,
+        "'{slot.name}' is only used as a path, and an empty text is none: write 'var {slot.name}: Path? = null'",
+    )
+}
+
+# ../../../../../standard_library/documentation/files.md
+func check_a_join(
+    context: HighIntermediaryRepresentation.Building.Context,
+    flow: Proofs.PathTexts.Flow,
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+    held: HighIntermediaryRepresentation.Building.JoinedLocal,
+): Validators.Answer {
+    fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    var rest = rest_of(site.written)
+    var name_after = name_joined(site)
+    fallback name_after or is_a_plain_rest(rest)
+    var folder = first_value_of(site.value)
+    var may_be_written = not held.is_an_argument or held.may_stand_before
+    var stays_inside = flow.is_never_rooted(name_after) or is_a_plain_rest(rest)
+    if may_be_written and flow.is_a_folder_of_paths(folder) and stays_inside {
+        var fixable = Validators.Answer()
+        fixable.fix = "join the two paths"
+        return fixable
+    }
+    crash site.written.pieces.first
+    var printer = Printers.Spite.ExpressionPrinter(site.written.pieces.first.hole)
+    var shown_folder = printer.text()
+    var shown_rest = shown_rest_of(rest)
+    if held.is_an_argument {
+        var argument = argument_of(rest)
+        var name = held.name_for(argument)
+        return every_rule.mistake_in_the_writing(
+            context,
+            context.line,
+            "a path is put together as a text here: write 'var {name} = {shown_folder}.joined({shown_rest})' on a line of its own before, where both are a 'Path', and pass '{name}'",
+        )
+    }
+    return every_rule.mistake_in_the_writing(
+        context,
+        context.line,
+        "a path is put together as a text here: write '{shown_folder}.joined({shown_rest})', where both are a 'Path'",
+    )
+}
+
+# ../../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
+func may_be_joined(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression,
+    held: HighIntermediaryRepresentation.Building.JoinedLocal,
+): Boolean {
+    if held.is_an_argument {
+        var found = held.statement_to_stand_before
+        fallback found
+        fallback found.statement and not replacements.replacement_of(written) and sites.tree_of(context)
+        return not sites.changes_the_line(context, found.statement.line)
+    }
+    if not declares_what_is_there(context, written) {
+        return may_be_replaced(context, written)
+    }
+    var statement = statement_declaring(context, written)
+    fallback statement and sites.tree_of(context)
+    return not sites.is_fixed_already(context, statement.line)
+}
+
+# ../../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
+func may_be_replaced(context: HighIntermediaryRepresentation.Building.Context, written: Compiler.Expression): Boolean {
+    fallback not replacements.replacement_of(written)
+    if sites.tree_of_a_value(context, written) {
+        return true
+    }
+    return false
+}
+
+# ../../../../../standard_library/documentation/files.md
+func declares_what_is_there(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression,
+): Boolean {
+    var statement = statement_declaring(context, written)
+    fallback statement and statement.declared_type
+    fallback statement.declared_type.is_nullable
+    var walk = walk_of(context.current_function.declaration)
+    var statements = walk.statements
+    var index = 0
+    while index < statements.count {
+        var other = statements[index].statement
+        if other.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+            fallback not names_the_local(other.target, statement.name)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func names_the_local(target: Compiler.Expression?, name: String): Boolean {
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return target.name == name
+}
+
+func statement_declaring(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression,
+): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
+    var walk = walk_of(context.current_function.declaration)
+    var statements = walk.statements
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.value === written {
+            return statement
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func walk_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?): AbstractSyntaxTree.Walk {
+    var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    if declaration {
+        holder.declarations.append(declaration)
+    }
+    return AbstractSyntaxTree.Walk(holder)
+}
+
+func first_value_of(joined: Compiler.Value): Compiler.Value {
+    var value = joined
+    while value.class == HighIntermediaryRepresentation.Values.Call and value.is_a_join and value.receiver {
+        var before = value.receiver
+        if before.class == HighIntermediaryRepresentation.Values.TextConstant and value.arguments.first {
+            return value.arguments.first
+        }
+        value = before
+    }
+    return value
+}
+
+# ../../../../../standard_library/documentation/files.md
+func rest_of(
+    literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral,
+): AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+    var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
+    var opening = literal.pieces[1]
+    crash opening
+    var length = opening.text.length
+    var text = opening.text.slice(1, length)
+    crash text.class == String
+    if not text.is_empty {
+        var first = AbstractSyntaxTree.Shapes.Expressions.TextPiece(text, null)
+        pieces.append(first)
+    }
+    var index = 2
+    while index < literal.pieces.count {
+        pieces.append(literal.pieces[index])
+        index = index + 1
+    }
+    var rest = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    rest.line = literal.line
+    rest.column = literal.column
+    return rest
+}
+
+func is_a_plain_rest(rest: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
+    var only = rest.pieces.first
+    fallback rest.pieces.count == 1 and only
+    fallback not only.hole and not only.text.is_empty
+    var path: Path? = only.text
+    fallback path
+    return not path.is_rooted
+}
+
+func shown_rest_of(rest: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String {
+    var written = argument_of(rest)
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    return printer.text()
+}
+
+func argument_of(rest: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compiler.Expression {
+    var only = rest.pieces.first
+    if rest.pieces.count == 1 and only and only.text.is_empty and only.hole {
+        return only.hole
+    }
+    return rest
+}
+
+# ../../../../../standard_library/documentation/files.md
+func name_joined(site: HighIntermediaryRepresentation.Building.PathTextSite): Compiler.Value? {
+    fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    fallback site.value.class == HighIntermediaryRepresentation.Values.Call and site.value.is_a_join
+    var between = site.written.pieces[1]
+    var last = site.written.pieces.last
+    fallback site.written.pieces.count == 3 and between and last
+    fallback between.text == "/" and last.hole
+    return site.value.arguments.first
+}
+
+# ../../../../../standard_library/documentation/files.md
+func check_a_replacement(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+): Validators.Answer {
+    fallback may_be_replaced(context, site.written)
+    return every_rule.fix_in_the_writing(context, "take the replacing away")
+}
+
+# ../../../../../standard_library/documentation/files.md
+func check_a_part(
+    context: HighIntermediaryRepresentation.Building.Context,
+    flow: Proofs.PathTexts.Flow,
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+): Validators.Answer {
+    fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var split = HighIntermediaryRepresentation.Building.SplitPath(context, site.written)
+    if site.kind == 'ending' {
+        var ending = split.ending_asked
+        return every_rule.mistake_in_the_writing(
+            context,
+            context.line,
+            "the ending of a path is asked here: write 'path.extension == \"{ending}\"' on the 'Path'",
+        )
+    }
+    fallback split.reads_the_last()
+    if split.is_by_the_dot {
+        return every_rule.mistake_in_the_writing(
+            context,
+            context.line,
+            "the last part after a '.' is the ending of a path: write 'path.extension' on the 'Path'",
+        )
+    }
+    if split.may_be_the_name(flow, site.value) {
+        fallback split.last_read_at_once and may_be_replaced(context, split.last_read_at_once)
+        var fixable = Validators.Answer()
+        fixable.fix = "read the name of the path"
+        return fixable
+    }
+    return every_rule.mistake_in_the_writing(
+        context,
+        context.line,
+        "the last part after a '/' is the name of a path: write 'path.name' on the 'Path'",
+    )
+}

@@ -57,6 +57,12 @@ func fixed_a_terminal_if(
     terminal.fixed(context, site, written)
 }
 
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func fixed_an_if_chain(context: HighIntermediaryRepresentation.Building.Context, run: Proofs.GuardAsserts.IfRun) {
+    var chains = IfChain.Fix()
+    chains.fixed(context, run)
+}
+
 # ../../../../documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side
 func fixed_a_comparison(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -121,6 +127,29 @@ func fixed_a_class_test_on_a_value(
 ) {
     var tests = ClassTestOnAValue.Fix()
     tests.fixed(context, binary, refused, asked)
+}
+
+# ../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
+func fixed_a_presence_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    written_anew: Compiler.Expression,
+    answer: Validators.Answer,
+) {
+    var changes_before = writer.later_changes.count
+    var problems_before = writer.later_problems.count
+    var renamings_before = writer.later_renamings.count
+    var replacements_before = replacements.written.count
+    var rewritings_before = writer.later_rewritings.count
+    var tests = PresenceTest.Fix()
+    tests.fixed(context, binary, written_anew, answer)
+    writer.rests_on_a_narrowing(
+        changes_before,
+        problems_before,
+        renamings_before,
+        replacements_before,
+        rewritings_before,
+    )
 }
 
 # ../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
@@ -246,6 +275,10 @@ func fixed_a_walk_where_it_may(
     table: Symbols.SymbolTable,
 ): AbstractSyntaxTree.Walk {
     var path = walk.file.path
+    if table.may_write_a_later_fix(path) {
+        var uses = SingletonUse.Fix()
+        uses.fixed(walk, class_name, table)
+    }
     if table.may_fix_later(path) {
         return fixed_a_walk(walk, class_name, replacing, table)
     }

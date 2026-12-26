@@ -1,0 +1,55 @@
+var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+
+# ../../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func check_a_name(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    name: String?,
+    uses: List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>,
+): Validators.Answer {
+    if name.class != String {
+        return rules.mistake(
+            context,
+            "a singleton of '{shown}' is read by a name written in the code, as in '{shown}.used_singletons[\"console\"]', since each has a class of its own",
+        )
+    }
+    var use = uses.find_by_name(name)
+    fallback not use
+    if uses.is_empty {
+        return rules.mistake(
+            context,
+            "'{shown}' uses no singleton, so '{shown}.used_singletons[\"{name}\"]' names nothing",
+        )
+    }
+    var every_name = uses.map_names().join("', '")
+    return rules.mistake(
+        context,
+        "'{shown}' uses no singleton '{name}', so '{shown}.used_singletons[\"{name}\"]' names nothing: it uses '{every_name}'",
+    )
+}
+
+# ../../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func check_a_listing_alone(context: HighIntermediaryRepresentation.Building.Context, shown: String): Validators.Answer {
+    return rules.mistake(
+        context,
+        "'{shown}.used_singletons' is known while compiling, each entry with its own class: read one, '{shown}.used_singletons[\"console\"]', walk them with '.each(show)', or ask '.keys()', '.count', '.is_empty' or '.contains(\"console\")'",
+    )
+}
+
+# ../../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func check_a_walk(
+    context: HighIntermediaryRepresentation.Building.Context,
+    walker: Model.FunctionModel,
+    shown: String,
+    taken: Integer,
+    uses: List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>,
+): Validators.Answer {
+    fallback taken == 0 and not uses.is_empty
+    var parameter = walker.parameters[0]
+    fallback parameter
+    var wanted = context.shown(parameter.parameter_type)
+    return rules.mistake(
+        context,
+        "'{walker.name}' takes a '{wanted}', and no singleton '{shown}' uses is one, so this walk would call it on none: take the class of one of them, or a 'type' or union they fit",
+    )
+}

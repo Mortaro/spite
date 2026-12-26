@@ -88,6 +88,13 @@ func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions
         index = index + 1
     }
     var looking = SingletonAttributes(symbols)
+    var used = 0
+    while used < tree.uses.count {
+        var use = tree.uses[used]
+        var held = looking.class_held_by(use)
+        use.holds_a_singleton = not held.is_empty and marked[held] == "yes"
+        used = used + 1
+    }
     var declarations = tree.declarations
     var place = 0
     while place < declarations.count {

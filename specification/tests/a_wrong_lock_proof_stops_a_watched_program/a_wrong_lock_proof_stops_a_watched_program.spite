@@ -1,11 +1,12 @@
-var console = Console()
-var build = Build()
-var program = Program()
+uses console = Console()
+uses build = Build()
+uses program = Program()
 
 # ../../../compiler/documentation/architecture.md#a-test-build-watches-every-count
 func AWrongLockProofStopsAWatchedProgram() {
-    var around = "{build.program}/a_wrong_lock_proof_stops_a_watched_program_inner"
-    var folder = "{around}/reshaped"
+    var around: Path? = "{build.program}/a_wrong_lock_proof_stops_a_watched_program_inner"
+    crash around
+    var folder = around.joined("reshaped")
     make_the_folder(around)
     make_the_folder(folder)
     write_the_inner_program(folder)
@@ -15,7 +16,7 @@ func AWrongLockProofStopsAWatchedProgram() {
     run_it(folder)
 }
 
-func build_watching(folder: String, watched: String) {
+func build_watching(folder: Path, watched: String) {
     var here = program.working_directory()
     crash here
     var compiler = program.environment("SPITE_COMPILER")
@@ -25,11 +26,11 @@ func build_watching(folder: String, watched: String) {
     building.working_directory = folder
     building.environment_variables["SPITE_WATCHES_THE_COUNTS"] = watched
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     console.print("watching {watched}: built {code}")
 }
 
-func run_it(folder: String) {
+func run_it(folder: Path) {
     var arguments = List<String>()
     var ending = ""
     if build.target_operating_system == "windows" {
@@ -38,7 +39,7 @@ func run_it(folder: String) {
     var running = Process("{folder}/.spite/build/reshaped{ending}", arguments)
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
     crash printed
     var trimmed = printed.trimmed
@@ -48,16 +49,13 @@ func run_it(folder: String) {
     console.print("ended well: {code == 0}")
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func write_the_inner_program(folder: String) {
+func write_the_inner_program(folder: Path) {
     copy_over(folder, "inner_reshaped.txt", "reshaped.spite")
     copy_over(folder, "inner_driver.txt", "driver.spite")
     copy_over(folder, "inner_worker.txt", "worker.spite")
@@ -65,14 +63,13 @@ func write_the_inner_program(folder: String) {
     copy_over(folder, "inner_tally.txt", "tally.spite")
 }
 
-func copy_over(folder: String, kept: String, named: String) {
+func copy_over(folder: Path, kept: String, named: Path) {
     var kept_path: Path? = "{build.program}/{kept}"
     crash kept_path
     var kept_file = File(kept_path)
     var text = kept_file.read_as_string()
     crash text
-    var named_path: Path? = "{folder}/{named}"
-    crash named_path
+    var named_path = folder.joined(named)
     var named_file = File(named_path)
     crash named_file.write_string(text)
 }

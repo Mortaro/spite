@@ -1,0 +1,86 @@
+var pseudo_literals = Model.PseudoLiterals()
+var number_literals = Validators.NameResolution.WrittenLiteralType.Validator()
+var library = Mapping.LibraryFile()
+
+# ../../../../../documentation/values_and_types.md
+func literal_of(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    made: Model.Type,
+    program: Model.ProgramModel,
+): AbstractSyntaxTree.Shapes.Expressions.TextLiteral? {
+    fallback pseudo_literals.holds(made) and is_the_librarys(made, program)
+    if call.arguments.count == 1 {
+        var argument = call.arguments[0]
+        fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+        fallback is_plain(argument)
+        return argument
+    }
+    fallback made.name == "Color"
+    return color_written_by(call)
+}
+
+# ../../../../../documentation/values_and_types.md
+func color_written_by(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): AbstractSyntaxTree.Shapes.Expressions.TextLiteral? {
+    var channels = List<Float>()
+    var index = 0
+    while index < call.arguments.count {
+        var channel = channel_of(call.arguments[index])
+        fallback channel.class == Float
+        channels.append(channel)
+        index = index + 1
+    }
+    var text = pseudo_literals.text_of_a_color(channels)
+    fallback not text.is_empty
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(text, null)
+    var literal = AbstractSyntaxTree.Shapes.Expressions.TextLiteral([piece])
+    literal.line = call.line
+    literal.column = call.column
+    return literal
+}
+
+func is_the_librarys(made: Model.Type, program: Model.ProgramModel): Boolean {
+    var model = program.class_named(made.name)
+    fallback model and library.holds(model.file.path)
+    if not model.first_constructor {
+        return true
+    }
+    return model.first_constructor.declaration and library.holds(model.first_constructor.declaration.path)
+}
+
+func is_plain(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
+    fallback literal.pieces.count == 1
+    var only = literal.pieces[0]
+    return not only.hole
+}
+
+func channel_of(argument: Compiler.Expression?): Float? {
+    var literal = number_literals.number_literal_of(argument)
+    fallback literal and literal === argument
+    return literal.text
+}
+
+# ../../../../../documentation/values_and_types.md
+func check_a_question_mark(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.LiteralSite,
+): Validators.Answer {
+    fallback not site.does_not_convert and is_always_there(context, site)
+    var fixable = Validators.Answer()
+    fixable.fix = "take the '?' away"
+    return fixable
+}
+
+func is_always_there(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.LiteralSite,
+): Boolean {
+    if site.attribute {
+        var attribute = context.presence.attribute_key(site.attribute)
+        return context.presence.present_attributes.contains(attribute)
+    }
+    fallback site.statement
+    var local = context.presence.local_key(site.function, site.local_name)
+    return context.presence.present_locals.contains(local)
+}

@@ -1,0 +1,39 @@
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func is_one(
+    left: Compiler.Expression,
+    operator: AbstractSyntaxTree.Tokens.Token.Kind,
+    right: Compiler.Expression,
+): Boolean {
+    var compares = operator == 'equal_equal' or operator == 'not_equal'
+    return compares and is_null(right) and not is_null(left)
+}
+
+func is_null(expression: Compiler.Expression?): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return expression.kind == 'keyword_null'
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func of(
+    tested: Compiler.Expression,
+    operator: AbstractSyntaxTree.Tokens.Token.Kind,
+    null_written: Compiler.Expression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    var language_names = Model.LanguageNames()
+    var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(tested, language_names.class_member)
+    asked.line = tested.line
+    asked.column = tested.column
+    var library = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(language_names.owner)
+    library.is_a_class_name = true
+    library.line = null_written.line
+    library.column = null_written.column
+    var null_class = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(library, language_names.null_class)
+    null_class.is_a_class_name = true
+    null_class.line = null_written.line
+    null_class.column = null_written.column
+    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, operator, null_class)
+    made.compares_with_null = true
+    made.line = tested.line
+    made.column = tested.column
+    return made
+}

@@ -71,7 +71,32 @@ func type_of_an_attribute(
         return known_type_of(printed, where)
     }
     var written = type_of_a_value(declaration.value, where)
+    if written.is_empty {
+        return followed_type_of(declaration, where)
+    }
     return known_type_of(written, where)
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func followed_type_of(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    fallback declaration.value
+    fallback declaration.value.class != AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback declaration.value.class != AbstractSyntaxTree.Shapes.Expressions.ListLiteral
+    var key = "{where.path}|{declaration.name}"
+    fallback not symbols.attributes_followed.contains(key)
+    symbols.attributes_followed[key] = true
+    var watches = Live.Watches(symbols)
+    var holds = Live.Holds(watches)
+    holds.type_a_value(where, null, declaration.value)
+    symbols.attributes_followed.remove_at(key)
+    fallback not holds.found_type.is_empty and holds.found_in
+    if holds.found_in === where {
+        return holds.found_type
+    }
+    return qualified_type_of(holds.found_type, holds.found_in)
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole

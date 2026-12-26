@@ -1,6 +1,6 @@
-var console = Console()
-var program = Program()
-var clock = Clock()
+uses console = Console()
+uses program = Program()
+uses clock = Clock()
 
 var _count = 1000
 var _getter = "func get_step_NAME(): Integer \{\n    return step_NEXT + start\n}\n"
@@ -30,11 +30,25 @@ func milliseconds_to_check(name: String, class_name: String, written: String, re
         crash made.remove_all()
     }
     crash made.create()
-    write_the_chain("{folder}/chain.spite", written)
-    var lines = ["var console = Console()", "", "var chain = Chain()", "", "func {class_name}() \{", "    var first = chain.{read}", "    console.print(first)", "}", ""]
-    write_the_lines("{folder}/{name}.spite", lines)
+    var chain_path: Path? = "{folder}/chain.spite"
+    crash chain_path
+    write_the_chain(chain_path, written)
+    var lines = [
+        "uses console = Console()"
+        ""
+        "var chain = Chain()"
+        ""
+        "func {class_name}() \{"
+        "    var first = chain.{read}"
+        "    console.print(first)"
+        "}"
+        ""
+    ]
+    var spite_path: Path? = "{folder}/{name}.spite"
+    crash spite_path
+    write_the_lines(spite_path, lines)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var checking = Process(compiler, ["--validate-unreached"])
     checking.working_directory = folder
     checking.with_errors = true
@@ -42,14 +56,14 @@ func milliseconds_to_check(name: String, class_name: String, written: String, re
     var code = checking.run()
     var spent = clock.elapsed() - start
     var told = checking.read_output_as_string()
-    crash told.class == String
+    crash told != null
     if code != 0 {
         console.print(told)
     }
     return spent.total('milliseconds') + 1
 }
 
-func write_the_chain(path: String, written: String) {
+func write_the_chain(path: Path, written: String) {
     var lines = ["var start = 1", ""]
     var index = 0
     while index < _count {
@@ -66,10 +80,8 @@ func write_the_chain(path: String, written: String) {
     write_the_lines(path, lines)
 }
 
-func write_the_lines(path: String, lines: List<String>) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_the_lines(path: Path, lines: List<String>) {
+    var file = File(path)
     var joined = lines.join("\n")
     crash file.write_string(joined)
 }

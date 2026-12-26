@@ -45,6 +45,9 @@ func write_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var declarations_count = file.declarations.count
     writing.count(declarations_count)
     file.declarations.each(write_declaration)
+    var uses_count = file.uses.count
+    writing.count(uses_count)
+    file.uses.each(write_attribute)
     write_comments(file.comments)
     writing.texts(file.heading)
     write_comments(file.misplaced_comments)
@@ -164,6 +167,7 @@ func write_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
     writing.number(attribute.line)
     writing.text(attribute.path)
     writing.flag(attribute.holds_a_singleton)
+    writing.flag(attribute.is_a_use)
     writing.flag(attribute.value_is_given)
     writing.text(attribute.name)
     write_optional_type(attribute.declared_type)
@@ -492,6 +496,7 @@ func write_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     writing.flag(call.places_what_was_passed)
     writing.flag(call.may_drop_what_was_passed)
     writing.text(call.passes_to)
+    writing.text(call.bound_as)
     writing.number(call.line)
     writing.number(call.column)
     write_optional_expression(call.callee)
@@ -512,6 +517,7 @@ func write_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     write_optional_expression(binary.left)
     write_kind(binary.operator)
     write_optional_expression(binary.right)
+    writing.flag(binary.compares_with_null)
     written_binaries.append(binary)
 }
 

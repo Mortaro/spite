@@ -20,9 +20,20 @@ func fixed(
     walked = walk
     class_name = starting_class_name
     questions = starting_questions
+    walk.attribute_declarations.each(fix_a_variable)
     walk.statements.each(fix_a_local)
     walk.expressions.each(fix_an_inline_call)
     return found
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func fix_a_variable(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    var uses = Validators.AbstractSyntaxTree.SingletonUse.Validator()
+    var answer = uses.check_a_variable_beside_a_value(attribute, walked.file.namespace)
+    fallback answer.is_fixable
+    var turning = Fixes.AfterBuilding.SingletonUse.Fix()
+    var problem = turning.turned(attribute, walked.file.path, class_name)
+    found.append(problem)
 }
 
 func fix_a_local(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
@@ -52,14 +63,14 @@ func fix_a_binding(
     var problem = Diagnostics.Problem(
         walked.file.path,
         local.line,
-        "'{written}' is a singleton, and was bound here as a local; bound it once beside the attributes, 'var {local.name} = {written}'",
+        "'{written}' is a singleton, and was bound here as a local; wrote 'uses {local.name} = {written}' at the top of the file",
     )
     problem.class_name = class_name
     problem.function_name = statement_found.function_name
     problem.is_fix = true
     problem.removes(removed)
     if binding {
-        problem.adds("{local.name} {written}")
+        problem.adds("uses {local.name} = {written}")
     }
     found.append(problem)
 }
@@ -105,13 +116,13 @@ func fix_a_call(
     var problem = Diagnostics.Problem(
         walked.file.path,
         expression_found.line,
-        "'{written}' is a singleton, and was made here; bound it once beside the attributes, 'var {bound} = {written}', and used '{bound}'",
+        "'{written}' is a singleton, and was made here; wrote 'uses {bound} = {written}' at the top of the file, and used '{bound}'",
     )
     problem.class_name = class_name
     problem.function_name = expression_found.function_name
     problem.is_fix = true
     if binding {
-        problem.adds("{bound} {written}")
+        problem.adds("uses {bound} = {written}")
     }
     found.append(problem)
 }

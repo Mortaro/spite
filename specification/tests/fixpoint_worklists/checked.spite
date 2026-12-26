@@ -19,7 +19,7 @@ func study(asked: String) {
     pending.append(asked)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not studied.contains(key) {
             studied.append(key)
             read_function(key)
@@ -34,20 +34,20 @@ func study(asked: String) {
 
 func read_function(key: String) {
     current_key = key
-    if callees[key].class != List<String> {
+    if callees[key] == null {
         callees[key] = List<String>()
     }
-    if written[key].class != List<String> {
+    if written[key] == null {
         written[key] = List<String>()
     }
     var body = bodies[key]
-    crash body.class == List<String>
+    crash body != null
     body.each(read_callee)
 }
 
 func read_callee(callee: String) {
     var called = callees[current_key]
-    crash called.class == List<String>
+    crash called != null
     if not called.contains(callee) {
         called.append(callee)
     }
@@ -59,11 +59,10 @@ func read_callee(callee: String) {
 
 func mark(slot: String) {
     var own = written[current_key]
-    crash own.class == List<String> and not own.contains(_refused)
-    if not own.contains(slot) {
-        own.append(slot)
-        changed = true
-    }
+    crash own != null and not own.contains(_refused)
+    fallback not own.contains(slot)
+    own.append(slot)
+    changed = true
 }
 
 func get_count(): Integer {
@@ -72,7 +71,7 @@ func get_count(): Integer {
     while index < studied.count {
         var key = studied[index]
         var own = written[key]
-        if own.class == List<String> {
+        if own != null {
             total = total + own.count
         }
         index = index + 1

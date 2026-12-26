@@ -1,39 +1,38 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/a_fix_in_a_package_holds_for_every_program"
+var folder: Path = ".spite/a_fix_in_a_package_holds_for_every_program"
 
 func AFixInAPackageHoldsForEveryProgram() {
     write_the_package()
     write_a_program("program_a", "ProgramA", "")
     write_a_program("program_b", "ProgramB", "    pipe.on_heard = pipe.close")
-    var package_path: Path? = "{folder}/shared_kit/shared_kit/pipe.spite"
-    crash package_path
+    var package_path = folder.joined("shared_kit/shared_kit/pipe.spite")
     var package = File(package_path)
     var written = package.read_as_string()
-    crash written.class == String
+    crash written != null
     var first_b = checked_in("program_b")
     console.print("program_b checks", first_b)
     var then_a = checked_in("program_a")
     console.print("program_a checks", then_a)
     var after_a = package.read_as_string()
-    crash after_a.class == String
+    crash after_a != null
     console.print("the package is as written", after_a == written)
     var second_b = checked_in("program_b")
     console.print("program_b still checks", second_b)
 }
 
-func checked_in(program_folder: String): Integer {
+func checked_in(program_folder: Path): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
-    checking.working_directory = "{folder}/{program_folder}"
+    checking.working_directory = folder.joined(program_folder)
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var errors = checking.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     if not errors.is_empty {
         console.print(errors)
     }
@@ -92,7 +91,7 @@ func write_the_package() {
 
 func write_a_program(program_folder: String, class_name: String, extra: String) {
     var lines = List<String>()
-    lines.append("var console = Console()")
+    lines.append("uses console = Console()")
     lines.append("")
     lines.append("func {class_name}() \{")
     lines.append("    load \"../shared_kit\"")
@@ -106,32 +105,31 @@ func write_a_program(program_folder: String, class_name: String, extra: String) 
     lines.append("    var sent = pipe.spare_sent")
     lines.append("    console.print(\"heard\", pipe.heard, sent)")
     lines.append("}")
-    write_lines(program_folder, "{program_folder}.spite", lines)
+    var spite_path: Path? = "{program_folder}.spite"
+    crash spite_path
+    write_lines(program_folder, spite_path, lines)
 }
 
-func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
+func write_lines(inner_folder: String, file_name: Path, lines: List<String>) {
     var parts = inner_folder.split("/")
     var reached = folder
     make(reached)
     var index = 0
     while index < parts.count {
-        var part = parts[index]
-        reached = "{reached}/{part}"
+        var part: Path? = parts[index]
+        crash part
+        reached = reached.joined(part)
         make(reached)
         index = index + 1
     }
-    var file_path: Path? = "{folder}/{inner_folder}/{file_name}"
-    crash file_path
+    var file_path = reached.joined(file_name)
     var file = File(file_path)
     var joined = lines.join("\n")
     crash file.write_string("{joined}\n")
 }
 
-func make(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }

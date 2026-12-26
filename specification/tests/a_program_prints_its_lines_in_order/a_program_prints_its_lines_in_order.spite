@@ -1,29 +1,39 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../README.md#a-program-prints-its-lines-in-order
 func AProgramPrintsItsLinesInOrder() {
-    var root = "{build.program}/.spite/checkout"
-    make_a_folder("{build.program}/.spite")
+    var root: Path? = "{build.program}/.spite/checkout"
+    crash root
+    var spite_path: Path? = "{build.program}/.spite"
+    crash spite_path
+    make_a_folder(spite_path)
     make_a_folder(root)
-    make_a_folder("{root}/specification")
-    make_a_folder("{root}/specification/tests")
-    make_a_folder("{root}/specification/runner")
+    var specification_path = root.joined("specification")
+    make_a_folder(specification_path)
+    var tests_path = root.joined("specification/tests")
+    make_a_folder(tests_path)
+    var runner_path = root.joined("specification/runner")
+    make_a_folder(runner_path)
     var here = program.working_directory()
-    crash here.class == String
-    link("{root}/standard_library", "{here}/../standard_library")
-    link("{root}/compiler", "{here}/../compiler")
+    crash here != null
+    var standard_library_path: Path? = "{here}/../standard_library"
+    crash standard_library_path
+    link("{root}/standard_library", standard_library_path)
+    var compiler_path: Path? = "{here}/../compiler"
+    crash compiler_path
+    link("{root}/compiler", compiler_path)
     copy_a_test(root, "as_expected", "AsExpected", "one\ntwo\n")
     copy_a_test(root, "swapped", "Swapped", "two\none\n")
     var tests = "--tests=tests/as_expected,tests/swapped"
     var running = Process("{here}/runner/.spite/build/runner.exe", [tests, "--jobs=1"])
-    running.working_directory = "{root}/specification"
+    running.working_directory = root.joined("specification")
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     unlink("{root}/compiler")
     unlink("{root}/standard_library")
     var shown = printed.trimmed
@@ -31,14 +41,19 @@ func AProgramPrintsItsLinesInOrder() {
     console.print("exit {code}")
 }
 
-func copy_a_test(root: String, name: String, class_name: String, expected: String) {
-    var folder = "{root}/specification/tests/{name}"
+func copy_a_test(root: Path, name: String, class_name: String, expected: String) {
+    var folder: Path? = "{root}/specification/tests/{name}"
+    crash folder
     make_a_folder(folder)
     var program_text = text_of("prints_text.txt")
     var named_text = program_text.replace("ProgramName", class_name)
-    write("{folder}/{name}.spite", named_text)
-    write("{folder}/expected_exit_code.txt", "0\n")
-    write("{folder}/expected_output.txt", expected)
+    var spite_path: Path? = "{folder}/{name}.spite"
+    crash spite_path
+    write(spite_path, named_text)
+    var expected_exit_code_path = folder.joined("expected_exit_code.txt")
+    write(expected_exit_code_path, "0\n")
+    var expected_output_path = folder.joined("expected_output.txt")
+    write(expected_output_path, expected)
 }
 
 func text_of(name: String): String {
@@ -46,28 +61,25 @@ func text_of(name: String): String {
     crash path
     var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func write(to: String, text: String) {
-    var path: Path? = to
-    crash path
-    var file = File(path)
+func write(to: Path, text: String) {
+    var file = File(to)
     crash file.write_string(text)
 }
 
-func make_a_folder(to: String) {
-    var path: Path? = to
-    crash path
-    var folder = Directory(path)
+func make_a_folder(to: Path) {
+    var folder = Directory(to)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func link(from: String, to: String) {
+func link(from: String, to: Path) {
     var windows_from = from.replace("/", "\\")
-    var windows_to = to.replace("/", "\\")
+    var to_text: String = to
+    var windows_to = to_text.replace("/", "\\")
     var no_arguments = List<String>()
     var linking = Process("mklink /J \"{windows_from}\" \"{windows_to}\" >nul", no_arguments)
     var code = linking.run()

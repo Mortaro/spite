@@ -1,0 +1,98 @@
+var writer = Fixes()
+
+var rule = Validators.HighIntermediaryRepresentation.IfChain.Validator()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+
+# ../../../../../documentation/control_flow.md
+func fixed(context: HighIntermediaryRepresentation.Building.Context, run: Proofs.GuardAsserts.IfRun) {
+    var answer = rule.check(context, run)
+    fallback answer.is_fixable
+    var first = run.sites.first
+    crash first
+    var tree = sites.tree_of(context)
+    crash tree
+    var chained = chain_from(run, 0)
+    var shown = shown_links_of(chained)
+    var deciding = Fixes.AfterBuilding.DecidedCondition.Fix()
+    var problem = deciding.problem_at(
+        context,
+        first.statement_line,
+        "these {run.sites.count} 'if's can never both be true; wrote one chain, '{shown}'",
+    )
+    var written = List<Compiler.WrittenStatement>()
+    written.append(chained)
+    var none_moved = List<Compiler.WrittenStatement>()
+    writer.replaced_later(tree, first.block, first.statement_line, written, none_moved, problem)
+    var index = 1
+    while index < run.sites.count {
+        var site = run.sites[index]
+        writer.removed_with_the_last_fix(first.block, site.statement_line)
+        index = index + 1
+    }
+}
+
+func chain_from(run: Proofs.GuardAsserts.IfRun, index: Integer): AbstractSyntaxTree.Shapes.Statements.IfStatement {
+    var site = run.sites[index]
+    crash site and site.statement
+    var statement = site.statement
+    var rest = rest_after(run, index + 1)
+    return ended_with(run, statement, rest)
+}
+
+func rest_after(run: Proofs.GuardAsserts.IfRun, index: Integer): AbstractSyntaxTree.Shapes.Statements.Block? {
+    fallback index < run.sites.count
+    if index == run.sites.count - 1 and run.ends_with_the_opposite {
+        var last = run.sites[index]
+        crash last.statement
+        return last.statement.then_branch
+    }
+    var chained = chain_from(run, index)
+    return holding(chained)
+}
+
+func holding(link: AbstractSyntaxTree.Shapes.Statements.IfStatement): AbstractSyntaxTree.Shapes.Statements.Block {
+    var statements = List<Compiler.WrittenStatement>()
+    statements.append(link)
+    var block = AbstractSyntaxTree.Shapes.Statements.Block(statements)
+    block.line = link.line
+    block.is_an_else_if = true
+    crash link.then_branch
+    block.end_line = link.then_branch.end_line
+    return block
+}
+
+func ended_with(
+    run: Proofs.GuardAsserts.IfRun,
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    rest: AbstractSyntaxTree.Shapes.Statements.Block?,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement {
+    var condition = run.condition_of(statement)
+    crash condition and statement.then_branch
+    var other = rest
+    if statement.else_if {
+        var ended = ended_with(run, statement.else_if, rest)
+        other = holding(ended)
+    }
+    var made = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, statement.then_branch, other)
+    made.line = statement.line
+    made.places_tags = statement.places_tags
+    return made
+}
+
+func shown_links_of(first: AbstractSyntaxTree.Shapes.Statements.IfStatement): String {
+    var shown = List<String>()
+    var link: AbstractSyntaxTree.Shapes.Statements.IfStatement? = first
+    var keyword = "if"
+    while link {
+        var printer = Printers.Spite.ExpressionPrinter(link.condition)
+        var asked = printer.text()
+        shown.append("{keyword} {asked} \{ }")
+        keyword = "else if"
+        var next = link.else_if
+        if link.else_branch and not next {
+            shown.append("else \{ }")
+        }
+        link = next
+    }
+    return shown.join(" ")
+}

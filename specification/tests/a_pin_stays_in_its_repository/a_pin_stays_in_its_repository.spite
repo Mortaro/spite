@@ -1,8 +1,8 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/a_pin_stays_in_its_repository"
+var root: Path = ".spite/a_pin_stays_in_its_repository"
 var commit = ""
 
 func APinStaysInItsRepository() {
@@ -68,7 +68,7 @@ func write_a_loader(folder: String, name: String, class_name: String, line: Stri
 
 func build_with(what: String, line: String, class_name: String) {
     make_directory("{root}/app")
-    var lines = ["var console = Console()", "", "func App() \{", "    {line}"]
+    var lines = ["uses console = Console()", "", "func App() \{", "    {line}"]
     if not class_name.is_empty {
         lines.append("    var made = {class_name}()")
         lines.append("    console.print(made.size)")
@@ -78,14 +78,14 @@ func build_with(what: String, line: String, class_name: String) {
     var text = lines.join("\n")
     write_file("{root}/app/app.spite", text)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
-    process.working_directory = "{root}/app"
+    process.working_directory = root.joined("app")
     process.with_errors = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var said = process.read_output_as_string()
-    crash said.class == String
+    crash said != null
     console.print("{what}: exits", code)
     show_the_errors(said)
 }
@@ -97,7 +97,7 @@ func show_the_errors(said: String) {
     while index < lines.count {
         var line = lines[index]
         var at = line.index_of("error: ")
-        if at.class == Integer {
+        if at != null {
             var length = line.length
             console.print("  {line.slice(at, length)}")
         }
@@ -106,24 +106,23 @@ func show_the_errors(said: String) {
 }
 
 func copy_folder(): String {
-    var git_path: Path? = "{root}/app/.spite/git"
-    crash git_path
+    var git_path = root.joined("app/.spite/git")
     var copies = Directory(git_path)
     var entries = copies.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var names = entries.filter_directories().map_folder_names()
-    var name = names.first
-    crash name.class == String
-    return "{root}/app/.spite/git/{name}/{commit}"
+    crash names.first != null
+    return "{root}/app/.spite/git/{names.first}/{commit}"
 }
 
 func reset() {
     var clean = Process("rm", ["-rf", root])
     if build.target_operating_system == "windows" {
-        var windows_root = root.replace("/", "\\")
+        var root_text: String = root
+        var windows_root = root_text.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run().class == Integer
+    crash clean.run() != null
     make_directory(root)
 }
 
@@ -145,7 +144,7 @@ func git(folder: String, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     crash code == 0
 }
 
@@ -157,9 +156,9 @@ func answer_of(folder: String, arguments: List<String>): String {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     crash code == 0
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     return output.trimmed
 }

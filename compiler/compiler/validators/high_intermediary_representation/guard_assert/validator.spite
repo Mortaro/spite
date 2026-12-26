@@ -34,11 +34,14 @@ func check_a_terminal_if(
     if site.function.declaration and guards.refuses_a_fallback_of(site.function.declaration, site.owner) {
         return Validators.Answer()
     }
-    var tree = sites.tree_of_the_whole_function(context)
-    if tree and sites.is_fixed_already(context, site.statement_line) {
+    var tree = tree_of_the_last_if(context, site)
+    if tree and sites.changes_the_line(context, site.statement_line) {
         return Validators.Answer()
     }
     var statement = terminal_if_of(site)
+    if statement and reads_what_it_tests_per_class(statement) {
+        return Validators.Answer()
+    }
     if tree and statement {
         crash statement.then_branch
         var kept = statement.then_branch.statements
@@ -48,16 +51,63 @@ func check_a_terminal_if(
             return fixable
         }
     }
-    var checks = "checks that '{written}' is there"
-    if written.contains(".class == ") {
-        checks = "checks '{written}'"
+    if not tree and not site.proves_something {
+        return Validators.Answer()
     }
     var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
     return every_rule.mistake_in_the_writing(
         context,
         context.line,
-        "this 'if' is the last thing the function does and has no 'else', so it only {checks}: write 'fallback {written}' and let the rest of the function run unindented",
+        "this 'if' is the last thing the function does and has no 'else', so it only checks '{written}': write 'fallback {written}' and let the rest of the function run unindented",
     )
+}
+
+# ../../../../../documentation/failure.md#the-last-if-of-a-function
+func tree_of_the_last_if(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GuardSite,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    fallback site.function.declaration and site.function.declaration.body and site.function.declaration.body.statements === site.block
+    return sites.tree_of_every_copy(context)
+}
+
+# ../../../../../documentation/control_flow.md#valueclass--class
+func reads_what_it_tests_per_class(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    var condition = statement.condition
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'or'
+    var tested = tested_by_every_part(condition)
+    fallback not tested.is_empty and statement.then_branch
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_block(statement.then_branch)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index].expression
+        if text_of(found) == tested {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func tested_by_every_part(condition: Compiler.Expression?): String {
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    if condition.operator == 'or' {
+        var left = tested_by_every_part(condition.left)
+        var right = tested_by_every_part(condition.right)
+        fallback left == right
+        return left
+    }
+    fallback condition.operator == 'equal_equal' and condition.is_a_type_test
+    var asked = condition.left
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return text_of(asked.target)
+}
+
+func text_of(written: Compiler.Expression?): String {
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    return printer.text()
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

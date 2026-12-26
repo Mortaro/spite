@@ -1,5 +1,5 @@
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 var opened = List<String>()
 
@@ -18,11 +18,11 @@ func OptimizationReportLinksOpen() {
 }
 
 func open_the_links() {
-    var reports = "{build.program}/.spite/reports"
-    var report_path: Path? = "{reports}/optimization_report_links_open.md"
-    crash report_path
+    var reports: Path? = "{build.program}/.spite/reports"
+    crash reports
+    var report_path = reports.joined("optimization_report_links_open.md")
     var report = File(report_path).read_as_string()
-    crash report.class == String
+    crash report != null
     var lines = report.split("\n")
     var index = 0
     while index < lines.count {
@@ -34,18 +34,18 @@ func open_the_links() {
     }
 }
 
-func open_a_link(reports: String, line: String) {
+func open_a_link(reports: Path, line: String) {
     var after_label = line.split("](").last
-    crash after_label.class == String
+    crash after_label != null
     var link = after_label.split("#L").first
-    crash link.class == String
+    crash link != null
     fallback not opened.contains(link)
     opened.append(link)
-    var target: Path? = "{reports}/{link}"
-    if link.contains(":") {
-        target = link
-    }
+    var target: Path? = link
     crash target
+    if not link.contains(":") {
+        target = reports.joined(target)
+    }
     var file = File(target)
     if file.exists() {
         console.print(link, "opens")

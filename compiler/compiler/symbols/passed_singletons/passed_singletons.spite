@@ -6,6 +6,7 @@ var empty_map = Mapping.FolderMap()
 var table = SymbolTable(empty_map)
 var held = SingletonAttributes(table)
 var groups = List<Group>()
+var walker_names = List<String>()
 var known_keys = Dictionary<String, String>()
 var tree = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(tree)
@@ -21,14 +22,43 @@ func run(paths: List<String>): List<Group> {
     if groups.is_empty {
         return groups
     }
-    groups.each(judge_a_group)
     var trees = table.files.values()
+    trees.each(find_the_walkers)
+    groups = groups.filter(is_no_walker)
+    groups.each(judge_a_group)
     trees.each(find_the_calls)
     groups.each(judge_the_calls)
     while names_are_taken() {
         names_are_tried_again()
     }
     return groups
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func find_the_walkers(read: AbstractSyntaxTree.Shapes.SourceFile) {
+    var looking = AbstractSyntaxTree.Walk(read)
+    looking.expressions.each(note_a_walker)
+}
+
+func note_a_walker(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var call = found.expression
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback call.arguments.count == 1
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var listing = callee.target
+    fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback listing.name == language_names.used_singletons_member
+    var walker = call.arguments[0]
+    if walker.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        walker_names.append(walker.name)
+    } else if walker.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        walker_names.append(walker.name)
+    }
+}
+
+func is_no_walker(group: Group): Boolean {
+    return not walker_names.contains(group.name)
 }
 
 func find_the_takers(path: String) {
@@ -145,7 +175,7 @@ func is_removable(taker: Taker): Boolean {
     var name = taker.function.name
     fallback table.may_fix_later(taker.tree.path)
     fallback not name.starts_with("set_") and name != language_names.equals_name
-    fallback singletons_rule.may_bind(taker.class_name, taker.tree.namespace)
+    fallback singletons_rule.may_bind(taker.tree.namespace, taker.tree.path)
     fallback not taker.function.parameters.any(gathers_the_rest)
     var written = walk_of_a_function(taker)
     var index = 0

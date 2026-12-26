@@ -1,11 +1,12 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/a_function_a_build_setting_empties"
+var root: Path = ".spite/a_function_a_build_setting_empties"
 var build_text = "var server = false\n"
-var app_text = "var build = Build()\nvar console = Console()\n\nvar steps = 0\n\nfunc App() \{\n    load \"../spite\"\n    hidden_by_if(3)\n    var first = step()\n    hidden_by_a_fallback(first)\n    var number = hidden_number(5)\n    var text = hidden_text(6)\n    var maybe = hidden_maybe(7)\n    var names = hidden_names()\n    hidden_caller(8)\n    seen_until_the_setting(9)\n    var count = names.count\n    console.print(number, text, count, steps)\n    if maybe \{\n        console.print(maybe)\n    }\n}\n\nfunc step(): Integer \{\n    steps = steps + 1\n    return steps\n}\n\nfunc hidden_by_if(level: Integer) \{\n    if build.server \{\n        var vault = HiddenVault()\n        vault.hidden_unlock(level)\n    }\n}\n\nfunc hidden_by_a_fallback(level: Integer) \{\n    fallback build.server\n    console.print(\"hidden words \{level}\")\n}\n\nfunc hidden_number(level: Integer): Integer \{\n    fallback build.server\n    return level * 2\n}\n\nfunc hidden_text(level: Integer): String \{\n    fallback build.server\n    return \"hidden words \{level}\"\n}\n\nfunc hidden_maybe(level: Integer): Integer? \{\n    fallback build.server\n    return level + steps\n}\n\nfunc hidden_names(): List<String> \{\n    fallback build.server\n    return [\"hidden words\"]\n}\n\nfunc hidden_caller(level: Integer) \{\n    hidden_by_if(level)\n}\n\nfunc seen_until_the_setting(level: Integer) \{\n    steps = steps + level\n    fallback build.server\n    console.print(\"hidden words \{level}\")\n}\n"
-var vault_text = "var console = Console()\n\nfunc hidden_unlock(level: Integer) \{\n    console.print(\"hidden words \{level}\")\n}\n"
+var app_text = "uses build = Build()\nuses console = Console()\n\nvar steps = 0\n\nfunc App() \{\n    load \"../spite\"\n    hidden_by_if(3)\n    var first = step()\n    hidden_by_a_fallback(first)\n    var number = hidden_number(5)\n    var text = hidden_text(6)\n    var maybe = hidden_maybe(7)\n    var names = hidden_names()\n    hidden_caller(8)\n    seen_until_the_setting(9)\n    var count = names.count\n    console.print(number, text, count, steps)\n    if maybe \{\n        console.print(maybe)\n    }\n}\n\nfunc step(): Integer \{\n    steps = steps + 1\n    return steps\n}\n\nfunc hidden_by_if(level: Integer) \{\n    if build.server \{\n        var vault = HiddenVault()\n        vault.hidden_unlock(level)\n    }\n}\n\nfunc hidden_by_a_fallback(level: Integer) \{\n    fallback build.server\n    console.print(\"hidden words \{level}\")\n}\n\nfunc hidden_number(level: Integer): Integer \{\n    fallback build.server\n    return level * 2\n}\n\nfunc hidden_text(level: Integer): String \{\n    fallback build.server\n    return \"hidden words \{level}\"\n}\n\nfunc hidden_maybe(level: Integer): Integer? \{\n    fallback build.server\n    return level + steps\n}\n\nfunc hidden_names(): List<String> \{\n    fallback build.server\n    return [\"hidden words\"]\n}\n\nfunc hidden_caller(level: Integer) \{\n    hidden_by_if(level)\n}\n\nfunc seen_until_the_setting(level: Integer) \{\n    steps = steps + level\n    fallback build.server\n    console.print(\"hidden words \{level}\")\n}\n"
+var vault_text = "uses console = Console()\n\nfunc hidden_unlock(level: Integer) \{\n    console.print(\"hidden words \{level}\")\n}\n"
+
 var _first_printable = 32
 var _last_printable = 126
 
@@ -14,21 +15,24 @@ func AFunctionABuildSettingEmptiesLeavesNoName() {
     remove(root)
     make_directories("{root}/spite")
     make_directories("{root}/app")
-    write_file("{root}/spite/build.spite", build_text)
-    write_file("{root}/app/app.spite", app_text)
-    write_file("{root}/app/hidden_vault.spite", vault_text)
+    var build_path = root.joined("spite/build.spite")
+    write_file(build_path, build_text)
+    var app_path = root.joined("app/app.spite")
+    write_file(app_path, app_text)
+    var hidden_vault_path = root.joined("app/hidden_vault.spite")
+    write_file(hidden_vault_path, vault_text)
     built_and_run("client", "--server=false")
     built_and_run("server", "--server=true")
 }
 
 func built_and_run(side: String, flag: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--release", flag, "--build"])
-    process.working_directory = "{root}/app"
+    process.working_directory = root.joined("app")
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     console.print(side, "compile exit", code)
     var texts = texts_of_the_executable()
     var lines = texts.split("\n")
@@ -53,17 +57,16 @@ func built_and_run(side: String, flag: String) {
 }
 
 func texts_of_the_executable(): String {
-    var path = "{root}/app/.spite/build/{app_name()}"
+    var path = "{root}/app/.spite/build/{app_name}"
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    crash bytes.class == Buffer
+    crash bytes != null
     var texts = Buffer()
     var index = 0
     while index < bytes.filled_bytes {
         var code = bytes[index]
-        crash code.class == Byte
         if _first_printable <= code and _last_printable >= code {
             texts.append(code)
         } else {
@@ -72,11 +75,11 @@ func texts_of_the_executable(): String {
         index = index + 1
     }
     var read = texts.read_as_string()
-    crash read.class == String
+    crash read != null
     return read
 }
 
-func app_name(): String {
+func get_app_name(): String {
     if build.target_operating_system == "windows" {
         return "app.exe"
     }
@@ -90,11 +93,11 @@ func run_app(): String {
         app = "./app"
     }
     var process = Process(app, no_arguments)
-    process.working_directory = "{root}/app/.spite/build"
+    process.working_directory = root.joined("app/.spite/build")
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var lines = output.trimmed.split("\n")
     var trimmed = List<String>()
     var index = 0
@@ -107,13 +110,10 @@ func run_app(): String {
     return trimmed.join(" | ")
 }
 
-func remove(folder: String) {
-    var removed_path: Path? = folder
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove(folder: Path) {
+    var removed = Directory(folder)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
 func make_directories(path: String) {
@@ -125,22 +125,20 @@ func make_directories(path: String) {
         made.append(part)
         var joined = made.join("/")
         if not joined.is_empty {
-            make_directory(joined)
+            var joined_path: Path? = joined
+            crash joined_path
+            make_directory(joined_path)
         }
         index = index + 1
     }
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
