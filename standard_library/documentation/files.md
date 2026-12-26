@@ -230,6 +230,35 @@ true false
 null
 ```
 
+## A place is a `Path` all the way
+
+What names a place on the disk is declared as a `Path`, from where it is written to where it is used, and not as a `String` that becomes one at the
+end. So nothing on the way has to ask again whether it is a place:
+
+```gdscript title=path_all_the_way/path_all_the_way.spite entry
+uses console = Console()
+
+var saves: Path = ".spite/saves"
+
+func PathAllTheWay() {
+    describe("ada.txt")
+    describe("levels/forest.txt")
+}
+
+func describe(name: Path) {
+    var place = saves.joined(name)
+    console.print(name.name, "is kept as", place)
+}
+```
+```output
+ada.txt is kept as .spite/saves/ada.txt
+forest.txt is kept as .spite/saves/levels/forest.txt
+```
+
+- Paths are put together with `joined`, never as a text with a `/` in it.
+- The last part, its ending and the folder are `name`, `extension` and `parent()`, not a text that you split.
+- A text from outside, such as a line of a file or an answer somebody typed, is asked once, where it comes in: `var place: Path? = line`.
+
 ## File names from other people
 
 A path from somebody else can point anywhere. `joined` doesn't stop that: `uploads` joined with `../../secret.txt` leaves the
