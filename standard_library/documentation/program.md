@@ -42,6 +42,8 @@ makes it a little slower. One that never asks doesn't.
 uses console = Console()
 uses program = Program()
 
+var names = List<String>()
+
 func WhereItRuns() {
     var folder = program.working_directory()
     var file = program.executable_path()
@@ -51,7 +53,7 @@ func WhereItRuns() {
     console.print(folder.is_empty, file.is_empty, line.is_empty)
     var before = program.live_allocations()
     var bytes_before = program.live_bytes()
-    var names = [line, "Ada", "Grace"]
+    names = [line, "Ada", "Grace"]
     var more = program.live_allocations() > before
     var larger = program.live_bytes() > bytes_before
     console.print(more, larger, names.count)
