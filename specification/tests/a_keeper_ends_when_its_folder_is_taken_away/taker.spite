@@ -4,6 +4,7 @@ var program = Program()
 var request_name = "TAKES_THE_FOLDER_OF_A_KEEPER"
 
 var _most_looks = 6000
+var _looks_until_it_stays_away = 1000
 
 func is_asked(): Boolean {
     var asked = program.environment(request_name)
@@ -28,8 +29,19 @@ func take_the_folder() {
     var kept_path: Path? = child_folder
     crash kept_path
     var kept = Directory(kept_path)
-    while looks < _most_looks and kept.exists() and not kept.remove_all() {
+    var looks_without_it = 0
+    while looks < _most_looks and looks_without_it < _looks_until_it_stays_away {
+        if kept.exists() {
+            remove_it(kept)
+            looks_without_it = 0
+        } else {
+            looks_without_it = looks_without_it + 1
+        }
         program.sleep(pause)
         looks = looks + 1
     }
+}
+
+func remove_it(kept: Directory) {
+    fallback kept.remove_all()
 }
