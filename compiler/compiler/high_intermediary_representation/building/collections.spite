@@ -1306,12 +1306,11 @@ func proven_by_its_path(
 
 # ../../../documentation/proofs.md#a-place-that-is-proven-is-asked-once
 func note_a_rechecked_item(value: Compiler.Value, path: String, narrowed_type: Model.Type) {
-    var site = context.rechecked_site
-    fallback site
-    fallback site.awaits_its_item and site.written == path
+    fallback context.rechecked_site
+    fallback context.rechecked_site.awaits_its_item and context.rechecked_site.written == path
     fallback value.class == HighIntermediaryRepresentation.Values.Call
     fallback ShrunkLists().holds_items(value.function.owner)
-    site.awaits_its_item = false
+    context.rechecked_site.awaits_its_item = false
     var reads_before = context.narrowed_reads.count
     note_an_item_read(value, path, narrowed_type)
     fallback context.narrowed_reads.count > reads_before
@@ -1319,7 +1318,7 @@ func note_a_rechecked_item(value: Compiler.Value, path: String, narrowed_type: M
     context.narrowed_reads.last.maybe_item = value
     context.narrowed_reads.last.path_value = value
     context.narrowed_reads.last.is_a_new_check = true
-    site.kept_read = context.narrowed_reads.last
+    context.rechecked_site.kept_read = context.narrowed_reads.last
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
