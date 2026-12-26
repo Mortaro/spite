@@ -233,3 +233,37 @@ func get_has_a_body(): Boolean {
     }
     return false
 }
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func get_call_form(): String {
+    var taken = List<String>()
+    var names = List<String>()
+    var takes_two_alike = false
+    var index = 0
+    while index < parameters.count {
+        var parameter = parameters[index]
+        var shown = parameter.parameter_type.call_form
+        if taken.contains(shown) {
+            takes_two_alike = true
+        }
+        taken.append(shown)
+        names.append(parameter.name)
+        index = index + 1
+    }
+    fallback answer or not taken.is_empty
+    var parts = [taken.join(",")]
+    if answer {
+        var answered = answer.call_form
+        parts.append(answered)
+    } else {
+        parts.append("nothing")
+    }
+    var digest = Digest()
+    var whole = parts.join(">")
+    digest.add_text(whole)
+    if takes_two_alike {
+        var shown_names = names.join(",")
+        return "{digest.digest_text} {shown_names}"
+    }
+    return digest.digest_text
+}
