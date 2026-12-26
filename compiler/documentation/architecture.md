@@ -1972,6 +1972,16 @@ the command ends there: a fix taken back is not tried again.
 
 Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 
+### A test a fix made needless is taken out
+
+`var small: Tiny? = value % 100` always fits, so [a proof](proofs.md#a-check-of-a-number-that-always-fits-is-taken-out) writes it without its `?`.
+The next compile then meets `crash small != null` on a value that is never null, which is an error in code its author wrote so. Here the
+compiler made it needless itself. So before it refuses, it looks into what the last fixes replaced
+(`Fixes.TextsBeforeTheFixes.has_taken_out`): if they took the `?` from this very declaration, there is no error, and the test goes like
+any other that is decided while compiling.
+
+Checked by conformance/a_null_check_of_a_number_that_always_fits.
+
 ### A compile nobody waits for ends
 
 The compiler you start may be ended alone: by its process id, or because its terminal closes. What it started ends too,

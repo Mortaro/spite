@@ -1,5 +1,5 @@
-var _declaring = ["func ", "enum ", "union ", "type ", "load "]
-var _plain = ["var ", "func ", "enum ", "union ", "type ", "load ", "#", "}", ")", "]"]
+var _declaring = ["func ", "enum ", "union ", "type ", "load ", "uses "]
+var _plain = ["var ", "func ", "enum ", "union ", "type ", "load ", "uses ", "#", "}", ")", "]"]
 var _missing_rest = [
     "error: 'X' is not a local, an attribute or a function of 'X'"
     "error: unknown type 'X'"
@@ -25,7 +25,7 @@ func wrapped(text: String, name: String): String {
     while index < lines.count {
         var line = lines[index]
         if starts_a_declaration(line) {
-            is_open = not line.starts_with("load ")
+            is_open = not is_one_line(line)
             outside.append(line)
         } else if is_open {
             outside.append(line)
@@ -51,6 +51,10 @@ func is_a_statement(line: String): Boolean {
         index = index + 1
     }
     return true
+}
+
+func is_one_line(line: String): Boolean {
+    return line.starts_with("load ") or line.starts_with("uses ")
 }
 
 func starts_a_declaration(line: String): Boolean {

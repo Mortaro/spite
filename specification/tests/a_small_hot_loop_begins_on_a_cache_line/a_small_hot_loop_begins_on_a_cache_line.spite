@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var _rounds = 1000
 var _line = 64
@@ -8,7 +8,7 @@ var _wrapped_at = 1013
 # ../../../compiler/documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
 func ASmallHotLoopBeginsOnACacheLine() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var depth = path.length
     var total = stepped_sum(_rounds, depth)
     console.print("total:", total)
@@ -34,7 +34,7 @@ func ASmallHotLoopBeginsOnACacheLine() {
             while target_index < targets.count {
                 var target = targets[target_index]
                 var start = starts[target]
-                if start.class == Integer and start <= place {
+                if start != null and start <= place {
                     found = true
                     on_a_line = on_a_line and start % _line == 0
                 }
@@ -91,7 +91,7 @@ func place_of(line: String): Integer {
     var index = 4
     while index < 12 {
         var digit = digits.index_of("{line[index]}")
-        crash digit.class == Integer
+        crash digit != null
         place = place * 16 + digit
         index = index + 1
     }
@@ -100,21 +100,21 @@ func place_of(line: String): Integer {
 
 func after(text: String, mark: String): String {
     var at = text.index_of(mark)
-    crash at.class == Integer
+    crash at != null
     var length = text.length
     var rest = text.slice(at + mark.length, length)
-    crash rest.class == String
+    crash rest != null
     return rest
 }
 
 func function_named(name: String): String {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var stem = path.replace(".exe", "")
     var text_path: Path? = "{stem}.machine_code.txt"
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text.class == String
+    crash text != null
     var functions = text.split("function ")
     var index = 0
     while index < functions.count {
