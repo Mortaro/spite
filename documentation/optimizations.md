@@ -150,7 +150,7 @@ A walk whose list is known while compiling is no loop in the program: the compil
 that class (so `Runner<system>()` and `system.name` are constants). `Enum.values.each(walker)` calls `walker` once per
 value, with the value as a constant. A template's plural (`fill_attributes(row)`) is one call of the template's copy
 for each member it ranges over, and a walk over a function's `arguments` is unrolled when its walker needs the item
-known. Nothing of a walk is left at run time: no reflection object is made, no list of classes or values is kept,
+known, and a walk over a class's `.functions` when its walker reads a function's name or fills a `Call` from it. Nothing of a walk is left at run time: no reflection object is made, no list of classes or values is kept,
 and a walker nobody walks is not compiled.
 
 ```spite

@@ -508,7 +508,8 @@ it fills no arguments.
 ### A call filled in each copy of a walk
 
 A walk over the functions of a class named in the code makes one copy of the walker per function when the walker fills a
-`Call` built from the function it is handed. In each copy the declaration is known, so a call is filled as if the
+`Call` built from the function it is handed, or reads its `.name`, so each copy knows the name and no name is asked
+while the program runs (except in a build that swaps code, where a save can add a function). In each copy the declaration is known, so a call is filled as if the
 declaration and the name were written out. What a function's arguments are called and which class each one is are known
 there too, so nothing has to be looked up:
 
@@ -1830,7 +1831,8 @@ var written = update_each.writes.map_names()
 ## Known while compiling
 
 Most reflection is asked of something the compiler can already identify: a class (a folder's included) or an enum
-named in the code, `$T`, `class`, and everything read from one of them. Such an object is a **constant**, and
+named in the code, `$T`, `class`, a local given one of them that nothing assigns again (`var kind = Gear.Axle`,
+`var kind: Class = Axle`), and everything read from one of them. Such an object is a **constant**, and
 reflection on it is ordinary code that costs nothing at run time:
 
 - **A question folds.** `Monster.is_singleton`, `update.is_resumable` or `argument.is_mutated` is a `true` or a

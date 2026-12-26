@@ -1048,7 +1048,9 @@ its read is the error everywhere.
   (`Runner.functions["run_each"]`); a selection is a member template (`Runner.functions.filter_name_ends_with("_each")`).
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
-  filter refuses may take arguments `run` could not handle.
+  filter refuses may take arguments `run` could not handle. A walker over a class named in the code that reads
+  `function.name` gets a copy per function, with the name a constant in it. A local given a class that nothing
+  assigns again (`var kind: Class = Axle`, `var kind = Gear.Axle`) is that class, constant: `kind.attributes.count` folds.
   A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A line that only binds a singleton (`var console = Console()`)
   is no attribute: `.attributes`, a walk, `.index`, `.reads`, `.writes`, `.functions`'s `get_`/`set_` and `is_stateful`
   pass over it, and `attributes["console"]` is an error; a function that changes a singleton still makes its class stateful. A walk sees private `_` attributes and
