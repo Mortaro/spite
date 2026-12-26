@@ -1,0 +1,38 @@
+var console = Console()
+var program = Program()
+var gauge = Gauge()
+var words: List<String> = [
+    "cactus"
+    "spider"
+    "cave"
+]
+
+# ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func ALoopReadsOnceWhatNoCallbackWrites() {
+    var line = program.command_line()
+    gauge.scale = gauge.scale + line.length % 1
+    var raising = ForeignCallback(gauge.raised, 'no_context')
+    console.print("a callback is there: {raising.address != 0}")
+    var weight = weighed(100)
+    console.print("weight: {weight}")
+    var low = LowText()
+    var scales = low.reads_in_loops("weighed", "scale")
+    console.print("scale read in the loop: {scales}")
+    var levels = low.reads_in_loops("weighed", "level")
+    console.print("level read in the loop: {levels}")
+}
+
+func weighed(limit: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < limit {
+        var word = words[index % 3]
+        crash word.class == String
+        if word.starts_with("ca") {
+            total = total + 1
+        }
+        total = total + gauge.scale * index + gauge.level
+        index = index + 1
+    }
+    return total
+}

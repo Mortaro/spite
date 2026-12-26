@@ -1,0 +1,81 @@
+var console = Console()
+var program = Program()
+
+var taker = Taker()
+
+var _most_seconds = 30
+
+# ../../../compiler/documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
+func AKeeperEndsWhenItsFolderIsTakenAway() {
+    if taker.is_asked() {
+        taker.take_the_folder()
+        return
+    }
+    make_a_folder(taker.child_folder)
+    make_a_folder("{taker.child_folder}/.spite")
+    make_a_folder("{taker.child_folder}/.spite/build")
+    make_a_folder("{taker.child_folder}/compiler")
+    write_a_text("{taker.child_folder}/kept.spite", "func Kept() \{ }\n")
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var copied = "{taker.child_folder}/compiler/spite.exe"
+    copy_the_compiler(compiler, copied)
+    start_the_taker()
+    var words = [
+        "--development"
+        "--hot-reload"
+        "--build"
+        "--standard-library-path={here}/../standard_library"
+        "--executable-path={taker.child_folder}/.spite/build/kept.exe"
+        "--keeps-the-compile-server=KEPT"
+    ]
+    var keeping = Process(copied, words)
+    var child_path: Path? = taker.child_folder
+    crash child_path
+    keeping.working_directory = child_path
+    keeping.time_limit = Duration(_most_seconds, 'seconds')
+    keeping.with_errors = true
+    var code = keeping.run()
+    var kept = Directory(child_path)
+    var is_still_there = kept.exists()
+    console.print("the folder is gone:", not is_still_there)
+    console.print("the keeper ended by itself:", not keeping.was_stopped)
+    if code.class == Integer {
+        console.print("it answered", code)
+    }
+}
+
+func start_the_taker() {
+    var own = program.executable_path()
+    crash own.class == String
+    var no_arguments = List<String>()
+    var taking = Process(own, no_arguments)
+    taking.environment_variables[taker.request_name] = "yes"
+    crash taking.start()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    crash folder.exists() or folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func copy_the_compiler(from: String, to: String) {
+    var from_path: Path? = from
+    var to_path: Path? = to
+    crash from_path and to_path
+    var bytes = File(from_path).read_as_buffer()
+    crash bytes.class == Buffer
+    var copied = File(to_path)
+    crash copied.write_buffer(bytes)
+    copied.is_executable = true
+}

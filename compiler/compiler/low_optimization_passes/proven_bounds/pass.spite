@@ -7,6 +7,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
+    function.has_lost_a_branch = false
     var facts = function.proven_tests
     if not facts {
         return function
@@ -24,6 +25,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     }
     facts.proven_branches.each(take_the_branch)
     facts.refuted_branches.each(leave_the_branch)
+    function.has_lost_a_branch = not facts.proven_branches.is_empty or not facts.refuted_branches.is_empty
     return function
 }
 

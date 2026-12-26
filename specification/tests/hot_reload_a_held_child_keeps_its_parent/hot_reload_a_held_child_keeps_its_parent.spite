@@ -1,0 +1,45 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var planter = Planter()
+
+var _most_waits = 4800
+
+func HotReloadAHeldChildKeepsItsParent() {
+    var early = Leaf()
+    planter.plant(early)
+    tell("before the save", early)
+    save_the_planter()
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while planter.which == "old" and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var late = Leaf()
+    planter.plant(late)
+    tell("held since before", early)
+    tell("planted by the new code", late)
+}
+
+func tell(when: String, leaf: Leaf) {
+    if leaf.tree {
+        var count = leaf.tree.leaves.count
+        console.print("{when}: {leaf.tree.name} with {count} leaf")
+    } else {
+        console.print("{when}: no tree")
+    }
+}
+
+func save_the_planter() {
+    var changed_path: Path? = "{build.program}/changed.txt"
+    crash changed_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text.class == String
+    var file_path: Path? = "{build.program}/planter.spite"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

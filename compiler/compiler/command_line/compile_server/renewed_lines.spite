@@ -1,0 +1,68 @@
+# ../../../documentation/hot_reload.md#a-public-function-with-another-signature-is-swapped-in
+
+var names = List<String>()
+
+var _start = "func "
+var _run_by_the_program = ["drop"]
+
+func find(kept_shape: String, now_shape: String) {
+    names = List<String>()
+    var kept_lines = kept_shape.split("\n")
+    var now_lines = now_shape.split("\n")
+    var index = 0
+    while index < kept_lines.count {
+        var line = kept_lines[index]
+        var name = name_in(line)
+        if not name.is_empty and not now_lines.contains(line) and is_there_once(name, kept_lines) and is_there_once(name, now_lines) {
+            names.append(name)
+        }
+        index = index + 1
+    }
+}
+
+func renews(line: String): Boolean {
+    var name = name_in(line)
+    return names.contains(name)
+}
+
+# ../../../documentation/hot_reload.md#a-public-function-with-another-signature-is-swapped-in
+func fill_no_type(program: Model.ProgramModel): Boolean {
+    var keys = program.shapes.keys()
+    var index = 0
+    while index < keys.count {
+        var shape = program.shape_keyed(keys[index])
+        crash shape
+        var name_index = 0
+        while name_index < names.count {
+            fallback not shape.member_named(names[name_index])
+            name_index = name_index + 1
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func is_there_once(name: String, lines: List<String>): Boolean {
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        if name_in(lines[index]) == name {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found == 1
+}
+
+func name_in(line: String): String {
+    fallback line.starts_with(_start)
+    var end = line.index_of("(")
+    fallback end.class == Integer
+    var name = line.slice(_start.length, end)
+    fallback name.class == String
+    var is_an_accessor = name.starts_with("get_") or name.starts_with("set_")
+    fallback not is_an_accessor and not name.starts_with("_") and not _run_by_the_program.contains(name)
+    var first = name.slice(0, 1)
+    fallback first.class == String and first != first.upper_case
+    return name
+}

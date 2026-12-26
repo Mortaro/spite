@@ -10,22 +10,22 @@ func BlockFlow(starting_state: AllocationState) {
 
 func lay_out_the_blocks() {
     order_the_blocks()
-    state.written = state.layout
-    state.written_positions = state.layout_positions
+    state.written = state.work.layout
+    state.written_positions = state.work.layout_positions
 }
 
 # ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
 func write_the_rare_blocks_last() {
     fallback state.function.blocks.any(is_set_apart)
-    var layout = state.layout
-    var layout_positions = state.layout_positions
+    var layout = state.work.layout
+    var layout_positions = state.work.layout_positions
     sets_the_rare_apart = true
     order_the_blocks()
     sets_the_rare_apart = false
-    state.written = state.layout
-    state.written_positions = state.layout_positions
-    state.layout = layout
-    state.layout_positions = layout_positions
+    state.written = state.work.layout
+    state.written_positions = state.work.layout_positions
+    state.work.layout = layout
+    state.work.layout_positions = layout_positions
 }
 
 func is_set_apart(block: LowIntermediaryRepresentation.LowBlock): Boolean {
@@ -34,16 +34,16 @@ func is_set_apart(block: LowIntermediaryRepresentation.LowBlock): Boolean {
 
 func order_the_blocks() {
     var count = state.function.blocks.count
-    state.layout = List<Integer>()
-    state.layout_positions = List<Integer>()
+    state.work.layout = List<Integer>()
+    state.work.layout_positions = List<Integer>()
     var placed = List<Boolean>()
     var index = 0
     while index < count {
         placed.append(false)
-        state.layout_positions.append(0)
+        state.work.layout_positions.append(0)
         index = index + 1
     }
-    state.deferred_blocks.clear()
+    state.work.deferred_blocks.clear()
     var start = 0
     while start < count {
         if start == 0 or not lies_apart(start) {
@@ -64,8 +64,8 @@ func lay_out_a_path(start: Integer, placed: List<Boolean>) {
     while block >= 0 {
         while block >= 0 and placed[block] != true and not is_left_for_later(block, starts_apart) {
             placed[block] = true
-            state.layout_positions[block] = state.layout.count
-            state.layout.append(block)
+            state.work.layout_positions[block] = state.work.layout.count
+            state.work.layout.append(block)
             block = preferred_next(block, placed)
         }
         block = next_deferred(placed)
@@ -96,8 +96,8 @@ func is_left_for_later(block_index: Integer, starts_apart: Boolean): Boolean {
 }
 
 func next_deferred(placed: List<Boolean>): Integer {
-    while not state.deferred_blocks.is_empty {
-        var block = state.deferred_blocks.remove_last()
+    while not state.work.deferred_blocks.is_empty {
+        var block = state.work.deferred_blocks.remove_last()
         crash block.class == Integer
         if placed[block] != true {
             return block
@@ -129,7 +129,7 @@ func preferred_next(block: Integer, placed: List<Boolean>): Integer {
             return found.instructions.last.when_true
         }
         if placed[found.instructions.last.when_true] != true {
-            state.deferred_blocks.append(found.instructions.last.when_false)
+            state.work.deferred_blocks.append(found.instructions.last.when_false)
             return found.instructions.last.when_true
         }
         return found.instructions.last.when_false
@@ -149,15 +149,15 @@ func find_the_flow() {
 
 func number_the_positions() {
     var block_count = state.function.blocks.count
-    answers.fill_with_numbers(state.block_heads, block_count, 0)
-    answers.fill_with_numbers(state.block_tails, block_count, 0)
+    answers.fill_with_numbers(state.work.block_heads, block_count, 0)
+    answers.fill_with_numbers(state.work.block_tails, block_count, 0)
     var position = 1
     var layout_index = 0
-    while layout_index < state.layout.count {
-        var block_index = state.layout[layout_index]
+    while layout_index < state.work.layout.count {
+        var block_index = state.work.layout[layout_index]
         var block = state.function.blocks[block_index]
         crash block
-        state.block_heads[block_index] = position
+        state.work.block_heads[block_index] = position
         position = position + 1
         var last = position - 1
         var count = checks.operation_count(block.instructions)
@@ -167,7 +167,7 @@ func number_the_positions() {
             position = position + 1
             index = index + 1
         }
-        state.block_tails[block_index] = last
+        state.work.block_tails[block_index] = last
         layout_index = layout_index + 1
     }
     state.position_total = position
@@ -175,14 +175,14 @@ func number_the_positions() {
 
 # ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
 func find_the_vector_loops() {
-    state.vector_positions.clear()
-    state.vector_operands.clear()
+    state.work.vector_positions.clear()
+    state.work.vector_operands.clear()
     var layout_index = 0
-    while layout_index < state.layout.count {
-        var block_index = state.layout[layout_index]
+    while layout_index < state.work.layout.count {
+        var block_index = state.work.layout[layout_index]
         var block = state.function.blocks[block_index]
         crash block
-        var head = state.block_heads[block_index]
+        var head = state.work.block_heads[block_index]
         crash head.class == Integer
         var position = head
         var index = 0
@@ -192,12 +192,12 @@ func find_the_vector_loops() {
                 position = position + 1
             }
             if instruction.class == LowIntermediaryRepresentation.Instructions.VectorLoop {
-                state.vector_positions.append(position)
+                state.work.vector_positions.append(position)
                 state.operands.read(instruction)
                 var touched = List<Integer>()
                 state.operands.uses.each(touched.append)
                 state.operands.defines.each(touched.append)
-                state.vector_operands.append(touched)
+                state.work.vector_operands.append(touched)
             }
             index = index + 1
         }
@@ -209,7 +209,7 @@ func find_the_edges() {
     var block_index = 0
     while block_index < state.function.blocks.count {
         var made = List<Integer>()
-        state.successors.append(made)
+        state.work.successors.append(made)
         var coming = List<Integer>()
         state.predecessors.append(coming)
         block_index = block_index + 1
@@ -217,7 +217,7 @@ func find_the_edges() {
     block_index = 0
     while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
-        var leaving = state.successors[block_index]
+        var leaving = state.work.successors[block_index]
         crash leaving.class == List<Integer>
         var falls_through = true
         var index = 0
@@ -239,7 +239,7 @@ func find_the_edges() {
             add_the_arrivals(block_index)
         } else {
             var leaves_nothing = List<Integer>()
-            state.successors[block_index] = leaves_nothing
+            state.work.successors[block_index] = leaves_nothing
         }
         block_index = block_index + 1
     }
@@ -255,7 +255,7 @@ func find_the_reachable() {
     while not waiting.is_empty {
         var taken = waiting.remove_last()
         crash taken.class == Integer
-        var leaving = state.successors[taken]
+        var leaving = state.work.successors[taken]
         crash leaving.class == List<Integer>
         var index = 0
         while index < leaving.count {
@@ -270,7 +270,7 @@ func find_the_reachable() {
 }
 
 func add_the_arrivals(block_index: Integer) {
-    var leaving = state.successors[block_index]
+    var leaving = state.work.successors[block_index]
     crash leaving.class == List<Integer>
     var leaving_index = 0
     while leaving_index < leaving.count {
@@ -294,19 +294,19 @@ func add_the_targets(instruction: Compiler.Instruction, leaving: List<Integer>) 
 # ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func find_the_depths() {
     var block_count = state.function.blocks.count
-    answers.fill_with_numbers(state.depths, block_count, 0)
+    answers.fill_with_numbers(state.work.depths, block_count, 0)
     var rises = List<Integer>()
     answers.fill_with_numbers(rises, block_count + 1, 0)
     var block_index = 0
     while block_index < block_count {
-        var leaving = state.successors[block_index]
+        var leaving = state.work.successors[block_index]
         crash leaving.class == List<Integer>
-        var from_position = state.layout_positions[block_index]
+        var from_position = state.work.layout_positions[block_index]
         crash from_position.class == Integer
         var leaving_index = 0
         while leaving_index < leaving.count {
             var successor = leaving[leaving_index]
-            var to_position = state.layout_positions[successor]
+            var to_position = state.work.layout_positions[successor]
             crash to_position.class == Integer
             if to_position <= from_position {
                 change_the_rise(rises, to_position, 1)
@@ -318,12 +318,12 @@ func find_the_depths() {
     }
     var depth = 0
     var position = 0
-    while position < state.layout.count {
-        var block = state.layout[position]
+    while position < state.work.layout.count {
+        var block = state.work.layout[position]
         var rise = rises[position]
         crash rise.class == Integer
         depth = depth + rise
-        state.depths[block] = depth
+        state.work.depths[block] = depth
         position = position + 1
     }
 }

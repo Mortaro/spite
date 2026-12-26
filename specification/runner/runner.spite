@@ -1237,12 +1237,23 @@ func asks_for_a_session(flags: String): Boolean {
 }
 
 # ../README.md#a-program-for-another-system-is-built-and-not-run
-func flags_for_its_system(folder: String, flags: String): String {
+func flags_for_its_system(folder: String, written_flags: String): String {
+    var flags = executable_with_its_ending(folder, written_flags)
     if flags.contains("--target-operating-system") or not runs_elsewhere(folder) {
         return flags
     }
     var system = optional_text(folder, "runs_on.txt")
     return "{flags} --target-operating-system={system}"
+}
+
+# ../README.md#a-test-that-names-its-executable
+func executable_with_its_ending(folder: String, flags: String): String {
+    var directory = folder_at(folder)
+    var place = "--executable-path=.spite/build/{directory.folder_name}"
+    if built_for(folder) != "windows" or flags.contains("{place}.exe") {
+        return flags
+    }
+    return flags.replace(place, "{place}.exe")
 }
 
 func built_for_another_system(folder: String, executable: String) {

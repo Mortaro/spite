@@ -1,0 +1,65 @@
+var console = Console()
+var program = Program()
+
+var weights = List<Integer>()
+
+var _limit = 10
+var _jump = 3
+var _missing = 1000
+
+# ../../../compiler/documentation/optimizations.md#a-test-a-dominating-test-already-made-is-not-made-again
+func ACounterRaisedOnOneWayIsTestedAgain() {
+    var line = program.command_line()
+    var start = line.length % 1
+    while weights.count < _limit {
+        weights.append(weights.count + 1)
+    }
+    var steady = summed(start, _limit)
+    console.print("steady:", steady)
+    var jumping = summed_with_jumps(start, _limit)
+    console.print("jumping:", jumping)
+    var raised = summed_raised_first(start, _limit)
+    console.print("raised before the call:", raised)
+}
+
+func summed(start: Integer, limit: Integer): Integer {
+    var total = 0
+    var index = start
+    while index < limit {
+        total = total + weight_below(index, limit)
+        index = index + 1
+    }
+    return total
+}
+
+func summed_with_jumps(start: Integer, limit: Integer): Integer {
+    var total = 0
+    var index = start
+    while index < limit {
+        if index % 4 == 3 {
+            index = index + _jump
+        }
+        total = total + weight_below(index, limit)
+        index = index + 1
+    }
+    return total
+}
+
+func summed_raised_first(start: Integer, limit: Integer): Integer {
+    var total = 0
+    var index = start
+    while index < limit {
+        index = index + 1
+        total = total + weight_below(index, limit)
+    }
+    return total
+}
+
+func weight_below(index: Integer, limit: Integer): Integer {
+    if index >= limit {
+        return _missing
+    }
+    var weight = weights[index]
+    crash weight.class == Integer
+    return weight
+}

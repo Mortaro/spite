@@ -24,11 +24,11 @@ func check(
         answer.fix = "remove the attribute '{declaration.name}'"
         return answer
     }
-    if converts_on_a_write(table, declaration) {
-        return answer
-    }
     var text = "the attribute '{declaration.name}' is never read: remove it"
-    if not lister.is_empty {
+    var runs = what_a_write_runs(table, declaration)
+    if not runs.is_empty {
+        text = "the attribute '{declaration.name}' is never read, but {runs}: remove it, or do that in a function and call it"
+    } else if not lister.is_empty {
         text = "nothing reads the value of the attribute '{declaration.name}', which {lister} only lists: read its value, or remove it"
     } else if holds_a_singleton {
         text = "{text}, or read something of it if what making it does must stay"
@@ -59,40 +59,42 @@ func may_go(
 }
 
 # ../../../../../documentation/style.md#nothing-unused
-func converts_on_a_write(
+func what_a_write_runs(
     table: Symbols.SymbolTable,
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
-): Boolean {
-    if declaration.value and reading.may_convert(declaration.value, written_type) {
-        return true
-    }
+): String {
+    var runs = reading.what_converting_does(declaration.value, declaration.declared_type)
     var index = 0
-    while index < table.walks.count {
+    while index < table.walks.count and runs.is_empty {
         var walk = table.walks[index]
         var statement_index = 0
-        while statement_index < walk.statements.count {
+        while statement_index < walk.statements.count and runs.is_empty {
             var found = walk.statements[statement_index]
-            if found.statement and converts_into(found.statement, declaration.name) {
-                return true
+            if found.statement {
+                runs = what_it_runs(found.statement, declaration)
             }
             statement_index = statement_index + 1
         }
         index = index + 1
     }
-    return false
+    return runs
 }
 
-func converts_into(statement: Compiler.WrittenStatement, name: String): Boolean {
+func what_it_runs(
+    statement: Compiler.WrittenStatement,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+): String {
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and statement.value
     fallback statement.target
     var names_it = false
     if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        names_it = statement.target.name == name
+        names_it = statement.target.name == declaration.name
     }
     if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        names_it = statement.target.name == name
+        names_it = statement.target.name == declaration.name
     }
-    return names_it and reading.may_convert(statement.value, written_type)
+    fallback names_it
+    return reading.what_converting_does(statement.value, declaration.declared_type)
 }
 
 func is_generic(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {

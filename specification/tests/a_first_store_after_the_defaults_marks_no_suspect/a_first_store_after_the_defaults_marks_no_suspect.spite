@@ -1,0 +1,52 @@
+var console = Console()
+var program = Program()
+
+var _length = 5
+
+func AFirstStoreAfterTheDefaultsMarksNoSuspect() {
+    var last = Offer(null)
+    var first = chained(last, _length)
+    last.other = first
+    var others = first.others_until(last)
+    console.print("offers before the last one:", others)
+    var marked = suspects_marked()
+    console.print("stores that mark a suspect while the offers are made:", marked)
+}
+
+func chained(next: Offer, length: Integer): Offer {
+    if length == 0 {
+        return next
+    }
+    var made = Offer(next)
+    return chained(made, length - 1)
+}
+
+func suspects_marked(): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    var lines = written.split("\n")
+    var is_inside = false
+    var was_found = false
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function AFirstStoreAfterTheDefaultsMarksNoSuspect.chained:")
+            was_found = was_found or is_inside
+        }
+        var marks = line.contains("= _cycle_suspect(") or line.contains("= _cycle_add(")
+        if is_inside and marks {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return counted
+}

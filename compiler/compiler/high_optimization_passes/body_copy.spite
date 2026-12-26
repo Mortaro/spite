@@ -1,0 +1,270 @@
+# ../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+
+type Rule {
+    rewritten: Function<Compiler.Value, Compiler.Value>
+    name_in_the_copy: Function<String, String>
+    line_in_the_copy: Function<Integer, Integer>
+    placed: Function<Compiler.Statement, List<Compiler.Statement>?>
+}
+
+var rule: Rule?
+
+func BodyCopy(starting_rule: Rule) {
+    rule = starting_rule
+}
+
+func block_of(
+    written: HighIntermediaryRepresentation.Statements.Block,
+): HighIntermediaryRepresentation.Statements.Block {
+    var made = empty_block_of(written)
+    var statements = statements_of(written.statements)
+    statements.each(made.statements.append)
+    return made
+}
+
+func empty_block_of(
+    written: HighIntermediaryRepresentation.Statements.Block,
+): HighIntermediaryRepresentation.Statements.Block {
+    crash rule
+    var line = rule.line_in_the_copy(written.line)
+    var made = HighIntermediaryRepresentation.Statements.Block(line)
+    made.case_written = written.case_written
+    made.switch_line = written.switch_line
+    return made
+}
+
+func statements_of(written: List<Compiler.Statement>): List<Compiler.Statement> {
+    crash rule
+    var made = List<Compiler.Statement>()
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        var placed = rule.placed(statement)
+        if placed {
+            placed.each(made.append)
+        } else {
+            var copied = statement_of(statement)
+            made.append(copied)
+        }
+        index = index + 1
+    }
+    return made
+}
+
+func statement_of(statement: Compiler.Statement): Compiler.Statement {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: return declaration_of(statement)
+        HighIntermediaryRepresentation.Statements.Assign: return assignment_of(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return attribute_write_of(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return shape_write_of(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: return evaluation_of(statement)
+        HighIntermediaryRepresentation.Statements.If: return if_of(statement)
+        HighIntermediaryRepresentation.Statements.While: return while_of(statement)
+        HighIntermediaryRepresentation.Statements.Return: return return_of(statement)
+        HighIntermediaryRepresentation.Statements.Stop: return stop_of(statement)
+        HighIntermediaryRepresentation.Statements.Block: return block_of(statement)
+    }
+}
+
+func declaration_of(
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+): HighIntermediaryRepresentation.Statements.Declare {
+    crash rule
+    var made = declared.copy()
+    made.line = rule.line_in_the_copy(declared.line)
+    made.name = name_of(declared.name)
+    made.hides = name_of(declared.hides)
+    made.value = value_or_none(declared.value)
+    return made
+}
+
+func assignment_of(
+    assigned: HighIntermediaryRepresentation.Statements.Assign,
+): HighIntermediaryRepresentation.Statements.Assign {
+    crash rule
+    var made = assigned.copy()
+    made.line = rule.line_in_the_copy(assigned.line)
+    made.name = name_of(assigned.name)
+    made.value = value_or_none(assigned.value)
+    return made
+}
+
+func attribute_write_of(
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+): HighIntermediaryRepresentation.Statements.Assign.Attribute {
+    crash rule
+    var made = written.copy()
+    made.line = rule.line_in_the_copy(written.line)
+    made.object = value_or_none(written.object)
+    made.value = value_or_none(written.value)
+    return made
+}
+
+func shape_write_of(
+    written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape,
+): HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
+    crash rule
+    var made = written.copy()
+    made.line = rule.line_in_the_copy(written.line)
+    made.object = value_or_none(written.object)
+    made.value = value_or_none(written.value)
+    return made
+}
+
+func evaluation_of(
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+): HighIntermediaryRepresentation.Statements.Evaluate {
+    crash rule
+    var made = evaluated.copy()
+    made.line = rule.line_in_the_copy(evaluated.line)
+    made.value = value_or_none(evaluated.value)
+    made.waited = value_or_none(evaluated.waited)
+    return made
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func if_of(branch: HighIntermediaryRepresentation.Statements.If): HighIntermediaryRepresentation.Statements.If {
+    var first = branch_of(branch)
+    var last = first
+    var link = branch.else_if
+    while link {
+        var next = branch_of(link)
+        var holding = HighIntermediaryRepresentation.Statements.Block(next.line)
+        if last.else_branch {
+            holding = empty_block_of(last.else_branch)
+        }
+        holding.statements.append(next)
+        last.else_branch = holding
+        last = next
+        link = link.else_if
+    }
+    if last.else_branch {
+        last.else_branch = block_of(last.else_branch)
+    }
+    return first
+}
+
+func branch_of(branch: HighIntermediaryRepresentation.Statements.If): HighIntermediaryRepresentation.Statements.If {
+    crash rule
+    var made = branch.copy()
+    made.line = rule.line_in_the_copy(branch.line)
+    made.condition = value_or_none(branch.condition)
+    made.decided_condition = value_or_none(branch.decided_condition)
+    made.then_branch = block_of(branch.then_branch)
+    return made
+}
+
+func while_of(loop: HighIntermediaryRepresentation.Statements.While): HighIntermediaryRepresentation.Statements.While {
+    crash rule
+    var made = loop.copy()
+    made.line = rule.line_in_the_copy(loop.line)
+    made.condition = value_or_none(loop.condition)
+    made.body = block_of(loop.body)
+    return made
+}
+
+func return_of(
+    returned: HighIntermediaryRepresentation.Statements.Return,
+): HighIntermediaryRepresentation.Statements.Return {
+    crash rule
+    var made = returned.copy()
+    made.line = rule.line_in_the_copy(returned.line)
+    made.value = value_or_none(returned.value)
+    return made
+}
+
+func stop_of(stopped: HighIntermediaryRepresentation.Statements.Stop): HighIntermediaryRepresentation.Statements.Stop {
+    crash rule
+    var made = stopped.copy()
+    made.line = rule.line_in_the_copy(stopped.line)
+    made.pieces = stopped.pieces.copy()
+    made.shown = values_of(stopped.shown)
+    made.then = value_or_none(stopped.then)
+    return made
+}
+
+func name_of(name: String): String {
+    crash rule
+    return rule.name_in_the_copy(name)
+}
+
+func value_or_none(value: Compiler.Value?): Compiler.Value? {
+    fallback value
+    return value_of(value)
+}
+
+func value_of(value: Compiler.Value): Compiler.Value {
+    crash rule
+    var rewriting = Rewriting(rule)
+    return rewriting.rewritten_value(value)
+}
+
+func values_of(values: List<Compiler.Value>): List<Compiler.Value> {
+    return values.map(value_of)
+}
+
+# ../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func own_node(value: Compiler.Value): Compiler.Value {
+    switch value {
+        HighIntermediaryRepresentation.Values.WholeNumber: return value.copy()
+        HighIntermediaryRepresentation.Values.DecimalNumber: return value.copy()
+        HighIntermediaryRepresentation.Values.TextConstant: return value.copy()
+        HighIntermediaryRepresentation.Values.NullConstant: return value.copy()
+        HighIntermediaryRepresentation.Values.LocalRead: return own_local_read(value)
+        HighIntermediaryRepresentation.Values.ThisRead: return value.copy()
+        HighIntermediaryRepresentation.Values.AttributeRead: return value.copy()
+        HighIntermediaryRepresentation.Values.Call: return own_call(value)
+        HighIntermediaryRepresentation.Values.MakeObject: return own_making(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: return value.copy()
+        HighIntermediaryRepresentation.Values.Negation: return value.copy()
+        HighIntermediaryRepresentation.Values.ForeignCall: return own_foreign_call(value)
+        HighIntermediaryRepresentation.Values.Class.Membership: return value.copy()
+        HighIntermediaryRepresentation.Values.PresenceTest: return value.copy()
+        HighIntermediaryRepresentation.Values.Conversion: return value.copy()
+        HighIntermediaryRepresentation.Values.Function.Value: return value.copy()
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return own_value_call(value)
+        HighIntermediaryRepresentation.Values.NumberRoom: return value.copy()
+        HighIntermediaryRepresentation.Values.ShapeCall: return own_shape_call(value)
+        HighIntermediaryRepresentation.Values.Class.Object: return value.copy()
+        HighIntermediaryRepresentation.Values.Class.OfValue: return value.copy()
+        HighIntermediaryRepresentation.Values.Function.Fact: return value.copy()
+    }
+}
+
+func own_local_read(read: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
+    var made = read.copy()
+    made.name = name_of(read.name)
+    return made
+}
+
+func own_call(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
+    var made = call.copy()
+    made.arguments = call.arguments.copy()
+    made.searched_in_bands_of = call.searched_in_bands_of.copy()
+    return made
+}
+
+func own_making(making: HighIntermediaryRepresentation.Values.MakeObject): Compiler.Value {
+    var made = making.copy()
+    made.arguments = making.arguments.copy()
+    return made
+}
+
+func own_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall): Compiler.Value {
+    var made = call.copy()
+    made.arguments = call.arguments.copy()
+    made.arguments_by_value = call.arguments_by_value.copy()
+    return made
+}
+
+func own_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall): Compiler.Value {
+    var made = call.copy()
+    made.arguments = call.arguments.copy()
+    return made
+}
+
+func own_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Compiler.Value {
+    var made = call.copy()
+    made.arguments = call.arguments.copy()
+    return made
+}

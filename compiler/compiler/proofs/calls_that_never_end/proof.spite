@@ -13,6 +13,7 @@ var calling = Dictionary<String, Model.FunctionModel>()
 var certain = Dictionary<String, List<String>>()
 var certain_lines = Dictionary<String, Integer>()
 var told = List<String>()
+var on_a_cycle = Dictionary<String, Boolean>()
 
 # ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
 func check(high: HighIntermediaryRepresentation.HighProgram) {
@@ -30,8 +31,55 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     walk.settle()
     high.built_functions.each(note_the_certain_calls)
     high.checked_functions.each(note_the_certain_calls)
+    note_who_is_on_a_cycle()
     var keys = certain.keys()
     keys.each(judge)
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func note_who_is_on_a_cycle() {
+    on_a_cycle = Dictionary<String, Boolean>()
+    var keys = certain.keys()
+    var callers = Dictionary<String, List<String>>()
+    var index = 0
+    while index < keys.count {
+        var caller = keys[index]
+        note_the_caller(callers, caller)
+        index = index + 1
+    }
+    var cycles = Model.CallCycles(callers)
+    cycles.callees_first(keys).each(note_a_cycle)
+}
+
+func note_the_caller(callers: Dictionary<String, List<String>>, caller: String) {
+    var calls = certain[caller]
+    crash calls.class == List<String>
+    var index = 0
+    while index < calls.count {
+        var called = calls[index]
+        var known = callers[called]
+        if known.class == List<String> {
+            known.append(caller)
+        } else {
+            callers[called] = [caller]
+        }
+        index = index + 1
+    }
+}
+
+func note_a_cycle(members: List<String>) {
+    fallback members.count > 1 or members.any(always_calls_itself)
+    members.each(note_it_comes_back)
+}
+
+func always_calls_itself(key: String): Boolean {
+    var calls = certain[key]
+    fallback calls.class == List<String>
+    return calls.contains(key)
+}
+
+func note_it_comes_back(key: String) {
+    on_a_cycle[key] = true
 }
 
 # ../../../documentation/proofs.md#a-call-gives-every-argument
@@ -73,6 +121,7 @@ func note_the_certain_calls(built: HighIntermediaryRepresentation.HighFunction) 
 }
 
 func judge(key: String) {
+    fallback on_a_cycle.contains(key)
     var function = calling[key]
     crash function
     var owner = context.program.class_named(function.owner)

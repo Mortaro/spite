@@ -20,7 +20,7 @@ meets what an old one wrote:
         objects/ab/abcdef0123...       one file per entry, named by its key, never changed once written
         records/cd/cdef4567...         the questions an entry asked, one file per entry
         temporary/<session>-<n>        files being written
-        last_used                      its time says when a build last opened this tree
+        last_used                      its time says on which day a build last opened this tree
 
 No entry holds an absolute path or anything else of the machine. A cache folder can be copied to another path or another
 computer and used there, and an entry made on Windows is used on Linux
@@ -32,6 +32,20 @@ writes nothing asks nothing.
 
 Once a day a build sweeps the folder: trees of compilers unused for 30 days go, and past 8 GB the oldest entries go until
 6 GB are left. A build that loses an entry to the sweep makes it again.
+
+### Only what is new is written
+
+What is written wears an SSD out, so a build writes a file only when its bytes differ from what lies there (`Mapping.WrittenFile`): the program, the files beside it and
+`.spite/file_digests`. It compares piece by piece and stops at the first difference, so a changed program costs no second reading. `last_used` is written once a day. A
+build with nothing changed therefore writes nothing at all, and `tests/a_build_writes_only_what_is_new` counts it. What a save writes stands in
+[hot reload](hot_reload.md#the-manifest).
+
+#### The last program is moved aside
+
+A build that is refused must not leave an older program that looks like its result. So the program of the last build goes at the start: it is moved to
+`<program>.exe.last` beside it (`<program>.last` on Linux), which writes none of its bytes. When the new program has the same bytes it's moved back, and otherwise it is removed
+and the new one written. After a refused build it waits there for the next one. A program that runs can't be moved aside: it is removed as far as the system allows it, so on
+Windows the build is refused. A program that `--executable-path` puts outside `.spite/` is removed and written anew at each build, so that nothing is left in a folder of yours.
 
 ## Units
 
@@ -110,11 +124,13 @@ can't be written) has no key: nothing is kept in a sealed cache there, and the b
 ## A compiler names its tree by its source
 
 A tree belongs to a compiler's source, not to its executable. While building, the compiler digests every text it reads,
-and writes the digest of them all as the second line of the program's `.functions` file. A running compiler reads that line
-from its own `.functions` and uses it as the name of its tree, so a Windows and a Linux compiler of the same source share
-one. The library's folder for one system is left out of the digest, since only its system calls differ.
+and [writes the digest of them all into the executable](#an-executable-says-its-own-source). A running compiler reads those 32 bytes of
+its own file and uses them as the name of its tree, so a Windows and a Linux compiler of the same source share
+one. The library's folder for one system is left out of the digest, since only its system calls differ. So is a class the compiler writes
+itself, such as `Spite.ReloadPoint`: it holds the program's folder, and the same source would have another name in
+every folder.
 
-A compiler without the line names its tree by its executable's bytes. It reads them on every compile, since a file's
+A compiler whose executable says nothing names its tree by its executable's bytes. It reads them on every compile, since a file's
 size and time prove nothing, and mixes them a word at a time into two 64-bit numbers (`QuickDigest`). That takes well under a
 second for 250 MB, where a SHA-256 took more than six. Nobody has to be kept from forging the name, since whoever can write the compiler
 needs no cache.
@@ -122,6 +138,21 @@ needs no cache.
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
 same source, so a later round would take what an earlier one worked out and prove nothing. [The
 workbench](workbench.md#each-round-has-its-own-cache) gives each round a cache of its own.
+
+## An executable says its own source
+
+The first 512 bytes of an executable are its headers on every system, and the last 48 of them are free. A build writes two names there
+(`cache/executable_stamp.spite`):
+
+| Bytes | What it is | Who reads it |
+|---|---|---|
+| 464 to 479 | a quick digest of the program's `.functions` file, whose second line says the same: `# build <digest>` | a [crash report](../../documentation/failure.md#where-the-names-come-from) |
+| 480 to 511 | the digest of every source text the build read | the compiler, for the name of its tree |
+
+A name in the executable can't be parted from it, but a file beside it can. A `spite.exe` copied without its `.functions` file lies beside
+another compiler's. If it believed that file, it would use the other compiler's entries: wrong errors, or old code in the program,
+without a word. So no file beside the executable decides which cache it uses, and a crash report compares the two build digests before
+it believes the file.
 
 ## The file entry
 

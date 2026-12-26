@@ -1,0 +1,154 @@
+# ../../../documentation/testing.md#run-some-of-the-tests
+
+var places = List<String>()
+var found = List<FoundTest>()
+
+var _most_shown = 3
+var _changes = CountedChanges()
+var _wanted: String
+var _tests: ProgramTests
+
+func NamedTests(starting_wanted: String, starting_tests: ProgramTests) {
+    _wanted = starting_wanted
+    _tests = starting_tests
+}
+
+# ../../../documentation/testing.md#run-some-of-the-tests
+func find() {
+    take_the_exact(_tests.own)
+    if places.is_empty {
+        take_the_exact(_tests.loaded)
+    }
+    if places.is_empty {
+        take_the_shortened(_tests.own)
+    }
+    if places.is_empty {
+        take_the_shortened(_tests.loaded)
+    }
+}
+
+func take_the_exact(tests: List<FoundTest>) {
+    var known = places_of(tests)
+    fallback known.contains(_wanted)
+    take([_wanted], tests)
+}
+
+func take_the_shortened(tests: List<FoundTest>) {
+    var known = places_of(tests)
+    var fitting = known.filter(ends_as_wanted)
+    take(fitting, tests)
+}
+
+func ends_as_wanted(place: String): Boolean {
+    return place.ends_with(".{_wanted}")
+}
+
+func take(fitting: List<String>, tests: List<FoundTest>) {
+    places = fitting
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        if fitting.any(test.is_in) {
+            found.append(test)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/testing.md#run-some-of-the-tests
+func places_of(tests: List<FoundTest>): List<String> {
+    var known = List<String>()
+    var index = 0
+    while index < tests.count {
+        var called = tests[index].called
+        add_the_places_of(called, known)
+        index = index + 1
+    }
+    return known
+}
+
+func add_the_places_of(called: String, known: List<String>) {
+    var parts = called.split(".")
+    var place = ""
+    var index = 0
+    while index < parts.count {
+        if index == 0 {
+            place = parts[index]
+        } else {
+            place = "{place}.{parts[index]}"
+        }
+        if not known.contains(place) {
+            known.append(place)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/testing.md#run-the-tests-of-a-program
+func loaded_classes(): List<Model.ClassModel> {
+    var holders = List<Model.ClassModel>()
+    var index = 0
+    while index < found.count {
+        var test = found[index]
+        if _tests.loaded.contains(test) and not holders.contains(test.holder) {
+            holders.append(test.holder)
+        }
+        index = index + 1
+    }
+    return holders
+}
+
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+func notes(): List<String> {
+    var written = List<String>()
+    if places.is_empty {
+        var index = 0
+        while index < _tests.loaded.count {
+            var loaded = _tests.loaded[index]
+            written.append("{loaded.name}\\tnot named")
+            index = index + 1
+        }
+        return written
+    }
+    note_the_unwanted(_tests.own, written)
+    note_the_unwanted(_tests.loaded, written)
+    return written
+}
+
+func note_the_unwanted(tests: List<FoundTest>, written: List<String>) {
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        if not found.contains(test) {
+            written.append("{test.name}\\tunwanted")
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/testing.md#run-some-of-the-tests
+func closest(): List<String> {
+    var known = places_of(_tests.own)
+    var loaded = places_of(_tests.loaded)
+    loaded.each(known.append)
+    var sorted = known.sort_by(distance_to_wanted)
+    sorted.truncate(_most_shown)
+    return sorted
+}
+
+func distance_to_wanted(place: String): Integer {
+    var asked = _wanted.lower_case
+    var end = end_of(place).lower_case
+    fallback not end.contains(asked)
+    return _changes.between(asked, end)
+}
+
+# ../../../documentation/testing.md#run-some-of-the-tests
+func end_of(place: String): String {
+    var parts = place.split(".")
+    var asked = _wanted.split(".")
+    while parts.count > asked.count {
+        crash parts.remove_first()
+    }
+    return parts.join(".")
+}
