@@ -8600,7 +8600,9 @@ made on the heap, and those alone are placed and cleaned once more.
 An object in the frame stays there: no later pass moves it into registers, which are better. So an object that would
 [keep its count in its room](#each-place-that-makes-an-object-has-its-own-room), or needs one room for each place, only
 gets it in the last placement. Until then its function is marked (`waits_for_a_room`), and
-`low_optimization_passes/held_by_placed.spite` picks it too (`drop_places_reported` shows an object that ends in registers).
+`low_optimization_passes/held_by_placed.spite` picks it too, unless it [may call
+itself](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms). `drop_places_reported` shows an object that ends in
+registers this way.
 
 ## A sum over a loop is kept in lanes
 

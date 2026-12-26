@@ -1,20 +1,14 @@
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var keeping = ParameterAnswers()
-var is_the_last: Boolean
 
-func Placement(starting_program: LowIntermediaryRepresentation.LoweredProgram, starting_is_the_last: Boolean) {
+func Placement(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
-    is_the_last = starting_is_the_last
 }
 
 # ../../../documentation/proofs.md#objects-that-never-leave-their-function-live-in-the-frame
 func place() {
     var kept_parameters = KeptParameters()
     keeping = kept_parameters.answered(program)
-    if is_the_last {
-        var calls = RepeatingCalls(program)
-        keeping.repeating = calls.repeats
-    }
     var selected = program.lowered_functions.filter(is_selected)
     var placed = selected.map(placed_in)
     var index = 0
@@ -37,6 +31,6 @@ func is_selected(function: LowIntermediaryRepresentation.LowFunction): Boolean {
 
 func placed_in(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.PlacedObjects {
     var study = Study(function, program, keeping)
-    study.gives_further_rooms = is_the_last and not keeping.may_call_itself(function.key)
+    study.gives_further_rooms = function.gets_further_rooms
     return study.placed()
 }

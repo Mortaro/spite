@@ -1,11 +1,13 @@
 # ../../documentation/optimizations.md#what-a-placed-object-held-is-placed-next
 func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
     var keys = List<String>()
+    var calls = Proofs.ObjectsInTheFrame.RepeatingCalls(low)
     var index = 0
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var holds_more = low.is_selected(function.key) and function.holds_a_placed_object and function.allocates_anything
-        if holds_more or function.waits_for_a_room {
+        function.gets_further_rooms = not calls.repeats.contains(function.key)
+        if holds_more or function.waits_for_a_room and function.gets_further_rooms {
             keys.append(function.key)
         }
         index = index + 1

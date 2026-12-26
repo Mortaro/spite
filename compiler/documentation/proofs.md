@@ -2464,7 +2464,8 @@ every build.
 - **Falls back**: a function value whose flow is not known is not followed, so a circle only it closes keeps its rooms. A
   freeing is no call here: a circle through a `drop()` is as deep as the objects hang together, and
   [freeing takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link).
-- **Lives in**: `proofs/objects_in_the_frame/repeating_calls.spite`, one walk over all calls before the studies.
+- **Lives in**: `proofs/objects_in_the_frame/repeating_calls.spite`, one walk over all calls, asked by
+  `low_optimization_passes/held_by_placed.spite` when it picks the functions of the last placement.
 - **Checked by**: tests/a_function_that_calls_itself_keeps_a_small_frame.
 
 ### A short text that never leaves its function lives in the frame
