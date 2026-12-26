@@ -1964,7 +1964,10 @@ the file yet. Every other fix starts the compile over, as a new process with not
   in all, page file included, and moves the job's limit there (`CompileMemory.runs_out`), so between two looks the system holds the
   limit and thirty-two threads that ask at once can't pass it. A compile that ends at the job's limit can't say anything
   itself, so the first one names the most it took, which the job knows. The started program leaves the job. On Linux the
-  looks read `/proc/meminfo`, and a compile is the first program the system ends.
+  looks read `/proc/meminfo`, and a compile is the first program the system ends. `MemoryGroups` lowers what was read there to
+  the limits of the compile's own control group and of every group above it (`memory.max`, `memory.swap.max`), which is
+  how a container is held. Files a group keeps in memory count as free, since the system gives them back. A limit
+  that isn't there or can't be read changes nothing.
 - **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
   compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
   runs, and the program is the child of the compiler you started.

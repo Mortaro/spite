@@ -279,12 +279,13 @@ compile. Only the entry file has to stay.
 ## A compile leaves the computer its memory
 
 A compile that needs more memory than is free goes on: it gets slower and still finishes. It only ends where going on
-can't end well, when the memory and the page file of the computer together are nearly used up. Every other program would
+can't end well, when the memory and the page file (on Linux the swap) of the computer together are nearly used up. Every other program would
 then be refused memory too:
 
     error: this compile needs more memory than the computer can give: it had taken 30100 MB when lowering, and 900 MB were left for all programs together, the page file included
 
 A sixteenth of the installed memory, and at most 1 GB, stays for the others. A page file that can still grow grows first.
+In a Linux container with a limit of its own, that limit and its swap count wherever they are smaller than the computer's.
 The program that `spite` starts afterwards has no such limit. There is nothing to set.
 
 ## Development builds and tree shaking

@@ -6,17 +6,19 @@ var taken: Long = 0
 var left: Long = 0
 var before = ""
 var beside_the_memory = "swap"
+var groups = MemoryGroups()
 
 var _order_of_ending = "/proc/self/oom_score_adj"
 var _first_to_end = "1000"
 var _to_write = 1
 var _no_mode = 0
 var _ended_by_the_system = 137
+var _kilobyte: Long = 1024
 var _largest_reserve: Long = 1073741824
 
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func hold() {
-    var kept = text_of(_order_of_ending)
+    var kept = groups.text_of(_order_of_ending)
     fallback not kept.is_empty
     before = kept.trimmed
     job = 1
@@ -37,16 +39,19 @@ func let_go() {
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func runs_out(): Boolean {
     fallback job != 0
-    var counted = text_of("/proc/meminfo")
-    var installed = counted_in(counted, "MemTotal:")
-    fallback installed > 0
-    var reserve = installed / 16
+    var counted = groups.text_of("/proc/meminfo")
+    groups.installed = groups.counted_in(counted, "MemTotal:") * _kilobyte
+    fallback groups.installed > 0
+    groups.free_memory = groups.counted_in(counted, "MemAvailable:") * _kilobyte
+    groups.free_swap = groups.counted_in(counted, "SwapFree:") * _kilobyte
+    groups.keep_to_the_limits()
+    var reserve = groups.installed / 16
     if reserve > _largest_reserve {
         reserve = _largest_reserve
     }
-    var own = text_of("/proc/self/status")
-    taken = counted_in(own, "VmRSS:")
-    left = counted_in(counted, "MemAvailable:") + counted_in(counted, "SwapFree:")
+    var own = groups.text_of("/proc/self/status")
+    taken = (groups.counted_in(own, "VmRSS:") + groups.counted_in(own, "VmSwap:")) * _kilobyte
+    left = groups.free_memory + groups.free_swap
     return left <= reserve
 }
 
@@ -54,30 +59,6 @@ func runs_out(): Boolean {
 func told(answered: Integer): String {
     fallback answered == _ended_by_the_system
     return "the system ended it, as it does when a computer has no memory left"
-}
-
-func counted_in(text: String, name: String): Long {
-    var lines = text.lines()
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with(name) {
-            var written = line.replace(name, "").replace("kB", "")
-            var kilobytes: Long? = written.trimmed
-            fallback kilobytes.class == Long
-            return kilobytes * 1024
-        }
-        index = index + 1
-    }
-    return 0
-}
-
-func text_of(place: String): String {
-    var path: Path? = place
-    crash path
-    var text = File(path).read_as_string()
-    fallback text.class == String
-    return text
 }
 
 func note(order: String) {
