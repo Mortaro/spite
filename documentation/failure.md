@@ -996,7 +996,7 @@ one. A `-` is code that the compiler wrote for itself.
 
 Copy the two files together. The executable knows its own file, and names no function from another build's:
 
-```
+```text
 spite.map	the .functions file beside this program is from another build, so no function is named
 ```
 

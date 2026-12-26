@@ -119,6 +119,7 @@ calendar of the system, and Linux opens none.
 - `_milliseconds_now()`: a count that never goes back.
 - `_run_child()`: runs the program, gives it the input and keeps its output; the exit code, or `null` when it doesn't start.
 - `_quoted_argument(argument)`: the argument as the shell must read it, so that nothing in it is run.
+- `_console_text(bytes)`: a program's output as text; `null` when it is none. Windows also reads the console's code page.
 
 ### Program
 

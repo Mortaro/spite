@@ -6235,7 +6235,7 @@ and asking whether a value lives there is a binary search. The room is four byte
 where it lives. A dictionary with a key for each value in each block needs many times that, and it needs it at
 once for every function whose registers are being given, which in a large program is many functions.
 
-```
+```gdscript
 var entering = BlockRegisters()
 
 entering.note(register, block_index)
@@ -6610,7 +6610,7 @@ A register written more than once, such as a loop's counter, counts too when the
 block of its own branch and nothing writes the register on any way from there to the later comparison. So a function
 copied into a loop does not repeat the loop's own test:
 
-```spite
+```gdscript
 while index < limit {
     total = total + weight_below(index, limit)
     index = index + 1
@@ -6702,7 +6702,7 @@ change is looked for once more right after it (`loop_invariants/settled_loads.sp
 only: a constant or a sum that left its loop this late would hold a register that is given out already. Only a function
 that just lost a branch is looked at (`LowFunction.has_lost_a_branch`).
 
-```spite
+```gdscript
 while index < cells.count {
     total = total + weight_of(index)
     index = index + 1

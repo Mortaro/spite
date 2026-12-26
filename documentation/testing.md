@@ -21,7 +21,7 @@ and no other statement to learn.
 `spite --test` builds the program of this folder, starts it, and then runs its tests. A test program is a program like any other. It can
 stand beside the one it tests:
 
-```
+```text
 shop/
     shop.spite              the program
     cart.spite
@@ -47,7 +47,7 @@ func test_a_new_cart_is_free() {
     crash cart.total == 0
 }
 ```
-```
+```bash
 $ cd tests
 $ spite --test
 pass Tests.Prices.CartTests.test_a_new_cart_is_free
@@ -170,7 +170,7 @@ func test_only_on_linux() {
 
 On Windows the test isn't started, and it counts as skipped, not as passed:
 
-```
+```text
 skip Tests.SystemTests.test_only_on_linux (system_tests.spite:4)
 5 tests, 4 passed, 0 failed, 1 skipped
 ```
