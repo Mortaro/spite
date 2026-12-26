@@ -3210,6 +3210,37 @@ func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
 `transform_point` is written into the loop, and the `Vector3` it answers is three registers: the loop makes no
 object.
 
+## A program is copied only so far
+
+A copy saves a call and costs the callee's instructions once more, so what copies may add goes by the size of the
+function that takes them:
+
+- What is copied is the callee as it was before it took copies itself. A function that calls the one before it
+  twice, which calls the one before it twice, would otherwise double at every step. The calls in the copy are
+  looked at again where they now stand, against the room that is left there.
+- Calls in loops come first. They may add as many instructions as the function has, and 400.
+- Calls outside loops may then add a quarter of the function's own instructions.
+- A callee with one call in the whole program is free, and so is one no larger than the call it replaces: nothing
+  is written twice.
+- A block that only stops the program takes no copies.
+
+```
+func step_2(number: Integer): Integer {
+    var first = step_1(number + 1)
+    var second = step_1(first)
+    return (first + second) % 1000
+}
+
+func step_3(number: Integer): Integer {
+    var first = step_2(number + 2)
+    var second = step_2(first)
+    return (first + second) % 1000
+}
+```
+
+However many steps follow, each is about as large as the one before it, and the program grows in a line with the
+number of its functions.
+
 ## The class of an object made in the function is known
 
 An object made in the function has its class number written into its first word once, right after it is made, and
