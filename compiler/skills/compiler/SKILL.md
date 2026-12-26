@@ -129,6 +129,8 @@ Most of them had landed long ago, and between them lay forgotten repairs of two 
   ```
 
   A line with `+` can still be work that was changed on its way in. Compare it with `master` before you decide.
+- **Commit before you stop.** Work that ends early, is replaced or has to wait is committed to its branch first, unfinished as it is,
+  with a message that says what is missing. A file that lies only in a folder is found by nobody and holds that folder forever.
 - **Never `--force` a worktree away.** When git refuses, it holds files that are saved nowhere else: commit them, or ask
   the owner about that folder by its name.
 - **A branch is discarded by a judgement, never by its age.** Run its tests with today's compiler first. A test that
