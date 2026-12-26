@@ -385,7 +385,7 @@ Bytes from a `Tcp.Connection` or a `File` are already a `Buffer`, so they are re
 
 ```gdscript piece
 var received = connection.read_as_buffer()
-crash received.class == Buffer
+crash received != null
 var move: Move? = received
 ```
 

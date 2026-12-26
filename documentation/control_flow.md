@@ -820,7 +820,7 @@ func rounded(scaled: Float): Integer {
 this value is a Float, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line
 ```
 
-Write `var whole: Integer? = scaled.rounded`, then `crash whole.class == Integer`, then `return whole`.
+Write `var whole: Integer? = scaled.rounded`, then `crash whole != null`, then `return whole`.
 
 ---
 

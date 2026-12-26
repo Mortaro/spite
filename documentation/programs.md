@@ -518,7 +518,7 @@ starts the game:
 
 ```gdscript piece
 var source = shaders.file("dissolve.txt").read_as_string()
-crash source.class == String
+crash source != null
 crash source.contains("uniform float amount")
 ```
 

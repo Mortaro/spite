@@ -261,7 +261,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 
   The default gives the type: no `Integer` cast, no `== "true"`, no `command_line().split(...)`. A variable
   that is no setting of yours is a text to narrow, then cast: `var given = program.environment("PORT")`,
-  `fallback given.class == String`, `var port: Integer? = given`. A build answers only for itself: a client and a server
+  `fallback given != null`, `var port: Integer? = given`. A build answers only for itself: a client and a server
   from one source are `if build.serve { } else { }`, each asks its own functions (`.reads`, `.writes`), and they tell
   each other when they connect ([reference.md](reference.md), "Settings").
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is

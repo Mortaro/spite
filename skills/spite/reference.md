@@ -465,7 +465,7 @@ its read is the error everywhere.
   An integer literal is an `Integer`: `var big = 3000000000` is an error (`does not fit in an Integer ... store it
   in a wider type`); write `var big: Long = 3000000000`. `%` on a `Float`/`Double` keeps the left side's sign
   (`-7.5 % 2.0` is `-1.5`). A decimal prints its shortest round-trip digits (`0.1`, `1e+21`, `1e-05`, `1e+51`), with an exponent below `0.0001` and from `1e+17` up (`1e+09` for a `Float`), and `inf` / `nan`.
-- A `var` may redeclare a name in the same scope, with a new type: `fallback content.class == String` then
+- A `var` may redeclare a name in the same scope, with a new type: `fallback content != null` then
   `var content = content.trimmed` turns a `String?` into a `String`. The right side reads the old binding, then the old
   value is dropped. A shadowed name never read is removed with `fixed:`. A `var` never shadows a function it can see.
 - Bits are functions on the whole numbers, never symbols: `value.shifted_left(count)`, `shifted_right(count)`
@@ -948,8 +948,8 @@ its read is the error everywhere.
 - Proving what is already proven is a mistake too, also as one side of an `and`, which the compiler takes out: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count` (`'list[index]'
   was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), `if crates[0]` or `if crates.first`
-  after a `crash` of the same place with no change of the list or the index in between, and `crash found.class == String` after
-  `if found.class != String { return }`. The compiler deletes such a `crash` or `fallback` line, or
+  after a `crash` of the same place with no change of the list or the index in between, and `crash found != null` after
+  `if found == null { return }`. The compiler deletes such a `crash` or `fallback` line, or
   replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition, or a side of an `and`/`or`, it stays an error. A `while` condition is a new proof when its body may change what it tests (`fallback root` then `while root and steps < 3 { walk(root) }` with a `walk` that may null `root` stands). A
   local nothing reads whose value is a literal or a name is deleted the same way.
 - A `Boolean?` is not a condition (`which would only test that it is there, not that it is true`): narrow it

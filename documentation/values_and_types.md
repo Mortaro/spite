@@ -17,7 +17,7 @@ there:
 
 ```gdscript
 var content = file.read_as_string()        # a String?
-fallback content.class == String
+fallback content != null
 var content = content.trimmed               # a String
 ```
 
