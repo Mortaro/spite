@@ -31,6 +31,20 @@ func run() {
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep(id: String) {
     var launch = Launch(command_line)
+    var lock_text = launch.keeper_path_of(id)
+    var lock_path: Path? = lock_text
+    crash lock_path
+    var lock_file = File(lock_path)
+    var held = lock_file.lock()
+    keep_a_server_running(id, launch)
+    if held {
+        held.unlock()
+    }
+    launch.remove_a_file(lock_text)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func keep_a_server_running(id: String, launch: Launch) {
     if environment.writes_the_start {
         run_the_start(id, launch)
         var ended_path = command_line.beside_the_executable("development_start_ended")
@@ -58,7 +72,18 @@ func run_the_start(id: String, launch: Launch) {
     var starting = Process(compiler, words)
     starting.working_directory = launch.folder()
     var started = starting.run_attached()
-    crash started.class == Integer
+    note_that_another_one_starts(started, launch)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func note_that_another_one_starts(answered: Integer?, launch: Launch) {
+    var why = "the system could not start it"
+    if answered.class == Integer {
+        fallback answered != 0
+        why = "it ended, answering {answered}"
+    }
+    var log_path = command_line.beside_the_executable("compile_server.log")
+    launch.append_a_line(log_path, "no compile server runs ({why}), so the keeper starts another one")
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -71,7 +96,7 @@ func serve_once(id: String, launch: Launch) {
     var serving = Process(compiler, words)
     serving.working_directory = launch.folder()
     var served = serving.run_attached()
-    crash served.class == Integer
+    note_that_another_one_starts(served, launch)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program

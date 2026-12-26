@@ -224,17 +224,9 @@ func twin_in(written: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler
 func reads_the_line_as_written(built: AbstractSyntaxTree.Shapes.SourceFile, line: Integer): Boolean {
     var written = tree_as_written(built)
     fallback written
-    var holder: Compiler.Declaration? = null
-    var index = 0
-    while index < written.declarations.count {
-        var candidate = written.declarations[index]
-        if candidate.line <= line {
-            holder = candidate
-        }
-        index = index + 1
-    }
+    var holder = declaration_at(written, line)
     fallback holder
-    index = 0
+    var index = 0
     while index < built.declarations.count {
         var candidate = built.declarations[index]
         if candidate.class == holder.class and candidate.line == holder.line {
@@ -464,11 +456,45 @@ func waits_to_write(path: String): Boolean {
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func found_later(tree: AbstractSyntaxTree.Shapes.SourceFile, problem: Diagnostics.Problem) {
     problem.function_name = generated.named_at(problem.file_path, problem.function_name)
+    fallback not is_a_default_fixed_before(tree, problem)
     later_trees[tree.path] = tree
     later_path = tree.path
     says_its_rewritings(problem)
     fallback not holds_the_same(problem)
     later_problems.append(problem)
+}
+
+# ../../documentation/fixes.md#a-default-is-fixed-once
+func is_a_default_fixed_before(tree: AbstractSyntaxTree.Shapes.SourceFile, problem: Diagnostics.Problem): Boolean {
+    var holder = declaration_at(tree, problem.line)
+    fallback holder.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    var index = 0
+    while index < later_problems.count {
+        var held = later_problems[index]
+        var is_on_its_line = held.file_path == problem.file_path and held.line == problem.line
+        var is_from_another = not held.function_name.is_empty and held.function_name != problem.function_name
+        if is_on_its_line and is_from_another {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/fixes.md#a-default-is-fixed-once
+func declaration_at(tree: AbstractSyntaxTree.Shapes.SourceFile, line: Integer): Compiler.Declaration? {
+    var holder: Compiler.Declaration? = null
+    var starts_at = -1
+    var index = 0
+    while index < tree.declarations.count {
+        var candidate = tree.declarations[index]
+        if candidate.line <= line and candidate.line > starts_at {
+            holder = candidate
+            starts_at = candidate.line
+        }
+        index = index + 1
+    }
+    return holder
 }
 
 # ../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says

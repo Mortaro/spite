@@ -1,0 +1,58 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var holder = Holder()
+
+var _most_waits = 2400
+
+func Kept() {
+    var first = holder.bumped
+    console.print(first)
+    wait_for_the_server()
+    console.print("the compile server listens")
+    write_a_file("bumper.spite", "func bump(holder: Holder, counter: Counter): Integer \{\n    holder.counter = Counter()\n    return counter.count + 2\n}\n")
+    var bumped = wait_until_bumped()
+    console.print("the save went in: {bumped}")
+}
+
+func wait_until_bumped(): Boolean {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while holder.bumped != 43 and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return waited < _most_waits
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/kept.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}
+

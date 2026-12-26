@@ -8,6 +8,7 @@ var written_again = Dictionary<Integer, Boolean>()
 var arm = List<Integer>()
 var on_true = -1
 var on_false = -1
+var nothing = -1
 var places = LowIntermediaryRepresentation.Regions()
 
 var _sets_missing_values_apart = true
@@ -46,6 +47,7 @@ func note_the_definitions(instruction: Compiler.Instruction) {
 }
 
 func rare_arm_of(block_index: Integer): Integer {
+    nothing = -1
     var block = function.blocks[block_index]
     crash block
     var last = block.instructions.last
@@ -77,6 +79,7 @@ func rare_side_of(
         return rare_side_of_a_compare(block, tested)
     }
     if is_a_presence(branch.condition, tested) {
+        nothing = branch.condition
         return missing_arm(on_false, on_true)
     }
     return -1
@@ -202,6 +205,7 @@ func arm_of_nothing(
     if tested < 0 or not may_be_missing(tested, compare, block) {
         return -1
     }
+    nothing = tested
     if is_filled_in(tested, block, missing) {
         return missing
     }
@@ -344,9 +348,23 @@ func follow_the_arm(start: Integer) {
     arm.clear()
     var arriving = edges.predecessors[start]
     crash arriving.class == List<Integer>
-    fallback arriving.count == 1
+    var deciding = arriving.filter(leaves_it_open)
+    fallback deciding.count == 1
     arm.append(start)
     arm.each(add_what_follows)
+}
+
+func leaves_it_open(from: Integer): Boolean {
+    return not brings_nothing(from, nothing)
+}
+
+# ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
+func brings_nothing(from: Integer, register: Integer): Boolean {
+    fallback register >= 0
+    var block = function.blocks[from]
+    fallback block
+    var last = block.instructions.last
+    return last.class == LowIntermediaryRepresentation.Instructions.Jump and is_zero(register, block)
 }
 
 func add_what_follows(held: Integer) {

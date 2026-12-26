@@ -22,11 +22,18 @@ var settled_functions = Dictionary<String, Boolean>()
 var own_callees = Dictionary<String, List<String>>()
 var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
-var callee_lists = Dictionary<String, List<String>>()
+var reached_functions = List<ReachedFunction>()
+var function_numbers = Dictionary<String, Integer>()
 var gathered_effects = Dictionary<String, Mentions>()
-var known_writes = Dictionary<String, List<String>>()
+var reached_steps = List<ReachedStep>()
+var step_numbers = Dictionary<String, Integer>()
+var written_names = List<String>()
+var written_numbers = Dictionary<String, Integer>()
+var written_in_walk = List<Integer>()
+var walk_count = 0
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
+var noted_parameter_writes = Dictionary<String, Dictionary<String, Boolean>>()
 var parameter_writes_grew = false
 var derived = Dictionary<String, String>()
 var carried = Dictionary<String, String>()
@@ -224,10 +231,14 @@ func move_what_follows(reach: Reach, rests: Rests): Boolean {
 func study_the_program() {
     studied = List<HighIntermediaryRepresentation.HighFunction>()
     unreached = List<String>()
-    callee_lists = Dictionary<String, List<String>>()
+    reached_functions = List<ReachedFunction>()
+    function_numbers = Dictionary<String, Integer>()
     gathered_effects = Dictionary<String, Mentions>()
     returns_carried = Dictionary<String, String>()
     parameter_writes = Dictionary<String, List<String>>()
+    noted_parameter_writes = Dictionary<String, Dictionary<String, Boolean>>()
+    reached_steps = List<ReachedStep>()
+    step_numbers = Dictionary<String, Integer>()
     leave_out_what_cannot_run()
     study_every_function()
     summarise_the_returns()
@@ -1010,21 +1021,50 @@ func add_loop_callees(loop: HighIntermediaryRepresentation.Statements.While, int
 }
 
 func reach_from(keys: List<String>): List<String> {
+    walk_count = walk_count + 1
     var reached = List<String>()
-    var known = Dictionary<String, Boolean>()
-    var pending = List<String>()
-    keys.each(pending.append)
+    var pending = built_functions_of(keys)
     while not pending.is_empty {
-        var key = pending.remove_last()
-        crash key.class == String
-        if not known.contains(key) and is_a_built_function(key) {
-            known[key] = true
-            reached.append(key)
-            var called = callees_of(key)
-            called.each(pending.append)
+        var number = pending.remove_last()
+        crash number.class == Integer
+        var function = reached_functions[number]
+        crash function
+        if function.walked_by != walk_count {
+            function.walked_by = walk_count
+            reached.append(function.key)
+            if not function.is_read {
+                read_the_callees_of(function)
+            }
+            function.called.each(pending.append)
         }
     }
     return reached
+}
+
+func built_functions_of(keys: List<String>): List<Integer> {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if is_a_built_function(key) {
+            var number = number_of_a_function(key)
+            numbers.append(number)
+        }
+        index = index + 1
+    }
+    return numbers
+}
+
+func number_of_a_function(key: String): Integer {
+    var known = function_numbers[key]
+    if known.class == Integer {
+        return known
+    }
+    var number = reached_functions.count
+    var function = ReachedFunction(key)
+    reached_functions.append(function)
+    function_numbers[key] = number
+    return number
 }
 
 func is_a_built_function(key: String): Boolean {
@@ -1033,18 +1073,14 @@ func is_a_built_function(key: String): Boolean {
     return context.program.has(high.function.owner)
 }
 
-func callees_of(key: String): List<String> {
-    var known = callee_lists[key]
-    if known.class == List<String> {
-        return known
-    }
-    var high = bodies[key]
+func read_the_callees_of(function: ReachedFunction) {
+    function.is_read = true
+    var high = bodies[function.key]
     crash high
-    var found_calls = mentions_in(key)
+    var found_calls = mentions_in(function.key)
     found_calls.gather_block(high.body)
-    var reached = found_calls.reached_callees()
-    callee_lists[key] = reached
-    return reached
+    var callees = found_calls.reached_callees()
+    function.called = built_functions_of(callees)
 }
 
 func first_carried_write(keys: List<String>): String {
@@ -1296,10 +1332,14 @@ func carries_a_parameter(locals: List<String>): Boolean {
 func note_a_parameter_write(attribute: String) {
     if not parameter_writes.contains(current_key) {
         parameter_writes[current_key] = List<String>()
+        noted_parameter_writes[current_key] = Dictionary<String, Boolean>()
     }
     var written = parameter_writes[current_key]
     crash written.class == List<String>
-    if not written.contains(attribute) {
+    var noted = noted_parameter_writes[current_key]
+    crash noted.class == Dictionary<String, Boolean>
+    if not noted.contains(attribute) {
+        noted[attribute] = true
         written.append(attribute)
         parameter_writes_grew = true
     }
@@ -1447,37 +1487,85 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
 }
 
 func writes_reached(key: String, is_made: Boolean): List<String> {
-    var visit = "{key} {is_made}"
-    var known = known_writes[visit]
-    if known.class == List<String> {
-        return known
+    fallback is_a_built_function(key)
+    var number = number_of_a_step(key, is_made)
+    var step = reached_steps[number]
+    crash step
+    if step.reached.class == List<String> {
+        return step.reached
     }
-    var written = Dictionary<String, Boolean>()
-    var visited = Dictionary<String, Boolean>()
-    add_the_writes(key, is_made, written, visited)
-    var reached = written.keys()
-    known_writes[visit] = reached
+    walk_count = walk_count + 1
+    var reached = List<String>()
+    add_the_writes(number, reached)
+    step.reached = reached
     return reached
 }
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func add_the_writes(
-    key: String,
-    is_made: Boolean,
-    into: Dictionary<String, Boolean>,
-    visited: Dictionary<String, Boolean>,
-) {
-    var visit = "{key} {is_made}"
-    fallback not visited.contains(visit) and is_a_built_function(key)
-    visited[visit] = true
-    var effects = gathered_of(key)
+func add_the_writes(number: Integer, into: List<String>) {
+    var step = reached_steps[number]
+    crash step
+    fallback step.walked_by != walk_count
+    step.walked_by = walk_count
+    if not step.is_read {
+        read_a_step(step)
+    }
+    var write_index = 0
+    while write_index < step.written.count {
+        var written = step.written[write_index]
+        if written_in_walk[written] != walk_count {
+            written_in_walk[written] = walk_count
+            var name = written_names[written]
+            crash name.class == String
+            into.append(name)
+        }
+        write_index = write_index + 1
+    }
+    var index = 0
+    while index < step.next.count {
+        var next = step.next[index]
+        add_the_writes(next, into)
+        index = index + 1
+    }
+}
+
+func number_of_a_step(key: String, is_made: Boolean): Integer {
+    var name = "{key} {is_made}"
+    var known = step_numbers[name]
+    if known.class == Integer {
+        return known
+    }
+    var number = reached_steps.count
+    var step = ReachedStep(key, is_made)
+    reached_steps.append(step)
+    step_numbers[name] = number
+    return number
+}
+
+func number_of_a_written(attribute: String): Integer {
+    var known = written_numbers[attribute]
+    if known.class == Integer {
+        return known
+    }
+    var number = written_names.count
+    written_names.append(attribute)
+    written_in_walk.append(0)
+    written_numbers[attribute] = number
+    return number
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func read_a_step(step: ReachedStep) {
+    step.is_read = true
+    var effects = gathered_of(step.key)
     var write_index = 0
     while write_index < effects.written.count {
         var attribute = effects.written[write_index]
         var written_place = effects.written_on[write_index]
         crash written_place.class == String
-        if not is_made_here(key, written_place, is_made) {
-            into[attribute] = true
+        if not is_made_here(step.key, written_place, step.is_made) {
+            var written = number_of_a_written(attribute)
+            step.written.append(written)
         }
         write_index = write_index + 1
     }
@@ -1486,8 +1574,11 @@ func add_the_writes(
         var callee = effects.callees[index]
         var called_place = effects.called_on[index]
         crash called_place.class == String
-        var callee_is_made = is_made_here(key, called_place, is_made)
-        add_the_writes(callee, callee_is_made, into, visited)
+        if is_a_built_function(callee) {
+            var callee_is_made = is_made_here(step.key, called_place, step.is_made)
+            var next = number_of_a_step(callee, callee_is_made)
+            step.next.append(next)
+        }
         index = index + 1
     }
 }

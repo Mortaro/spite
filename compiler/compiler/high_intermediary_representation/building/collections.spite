@@ -1293,12 +1293,33 @@ func proven_by_its_path(
         note_an_item_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
     }
+    if narrowed_type {
+        note_a_rechecked_item(read, path, narrowed_type)
+    }
     var windows = Windows(context, values)
     var held_in_an_area = windows.item_of_an_area(index)
     if held_in_an_area and read.value_type.is_nullable {
         return values.proven_read(read, held_in_an_area, path)
     }
     return read
+}
+
+# ../../../documentation/proofs.md#a-place-that-is-proven-is-asked-once
+func note_a_rechecked_item(value: Compiler.Value, path: String, narrowed_type: Model.Type) {
+    var site = context.rechecked_site
+    fallback site
+    fallback site.awaits_its_item and site.written == path
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback ShrunkLists().holds_items(value.function.owner)
+    site.awaits_its_item = false
+    var reads_before = context.narrowed_reads.count
+    note_an_item_read(value, path, narrowed_type)
+    fallback context.narrowed_reads.count > reads_before
+    crash context.narrowed_reads.last
+    context.narrowed_reads.last.maybe_item = value
+    context.narrowed_reads.last.path_value = value
+    context.narrowed_reads.last.is_a_new_check = true
+    site.kept_read = context.narrowed_reads.last
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change

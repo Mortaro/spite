@@ -1,0 +1,100 @@
+var console = Console()
+
+func APlaceIsAskedAgainAfterItsListChanged() {
+    var emptied = [Crate()]
+    ask_after_clearing(emptied, emptied)
+    var holed: List<Crate?> = [Crate()]
+    ask_after_a_hole(holed, holed)
+    var single = [Crate()]
+    var walker = Walker()
+    ask_after_a_step(single, walker)
+    ask_after_another_place(single)
+    var pair = [Crate(), Crate()]
+    ask_in_a_loop(pair)
+    var kept = [Crate()]
+    ask_when_nothing_changed(kept)
+    var firsts = [Crate()]
+    ask_the_first_after_clearing(firsts, firsts)
+    var shelf = Shelf()
+    ask_a_getter_after_a_change(shelf, shelf)
+}
+
+func ask_after_clearing(crates: List<Crate>, others: List<Crate>) {
+    crash crates[0]
+    others.clear()
+    if crates[0] {
+        console.print("still there")
+    } else {
+        console.print("cleared")
+    }
+}
+
+func ask_after_a_hole(crates: List<Crate?>, others: List<Crate?>) {
+    crash crates[0]
+    others[0] = null
+    if crates[0] {
+        console.print("still there")
+    } else {
+        console.print("a hole")
+    }
+}
+
+func ask_after_a_step(crates: List<Crate>, walker: Walker) {
+    crash crates[walker.place]
+    walker.go_on()
+    if crates[walker.place] {
+        console.print("still there")
+    } else {
+        console.print("past the end")
+    }
+}
+
+func ask_after_another_place(crates: List<Crate>) {
+    var place = 0
+    crash crates[place]
+    place = place + 1
+    if crates[place] {
+        console.print("still there")
+    } else {
+        console.print("another place")
+    }
+}
+
+func ask_in_a_loop(crates: List<Crate>) {
+    crash crates[0]
+    var round = 0
+    while round < 3 {
+        if crates[0] {
+            console.print("round", round, "there")
+            crates.remove_at(0)
+        } else {
+            console.print("round", round, "gone")
+        }
+        round = round + 1
+    }
+}
+
+func ask_when_nothing_changed(crates: List<Crate>) {
+    crash crates[0]
+    console.print("kept", crates[0].weight)
+}
+
+func ask_the_first_after_clearing(crates: List<Crate>, others: List<Crate>) {
+    crash crates.first
+    others.clear()
+    if crates.first {
+        console.print("still there")
+    } else {
+        console.print("no first")
+    }
+}
+
+func ask_a_getter_after_a_change(shelf: Shelf, other: Shelf) {
+    crash shelf.best
+    other.is_open = false
+    if shelf.best {
+        console.print("still there")
+    } else {
+        console.print("closed")
+    }
+}

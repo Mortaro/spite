@@ -36,7 +36,7 @@ If a kept connection turns out to be dead, the request is sent a second time. A 
 
 | Write | It does |
 |---|---|
-| `http.largest_body = 1000000` | the largest answer it takes, in bytes. A larger one is `null`. It starts at 16 MB |
+| `http.largest_body = 1000000` | the largest answer it takes, in bytes. A larger one is `null`, and so is a `content-length` or chunk size that isn't plain digits or that no number holds. It starts at 16 MB |
 | `http.largest_idle = 2` | how many connections it keeps. It starts at 8 |
 | `http.idle_limit = Duration(5, 'seconds')` | how long the server may be silent. A whole answer may take that long and one millisecond for each byte that came. After that the answer is `null`. It starts at `null`, which waits for ever, so set it for every server that isn't yours |
 

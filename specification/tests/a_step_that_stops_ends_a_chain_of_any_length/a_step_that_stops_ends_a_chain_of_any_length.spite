@@ -1,0 +1,40 @@
+var console = Console()
+
+var _prime = 1009
+var _rounds = 500
+var _long = 5000
+var _room_for = 4000
+var _largest = 2147483647
+
+# ../../../compiler/documentation/proofs.md#a-map-may-wait-for-the-steps-before-it
+func AStepThatStopsEndsAChainOfAnyLength() {
+    show_the_answers(_room_for)
+    show_the_answers(_long)
+}
+
+func show_the_answers(count: Integer) {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < count {
+        numbers.append(index)
+        index = index + 1
+    }
+    console.print("numbers:", count)
+    var answers = numbers.filter(has_room).map(mixed)
+    console.print("answers:", answers.count)
+}
+
+func has_room(number: Integer): Boolean {
+    var moved = _largest - _room_for + number
+    return moved > number
+}
+
+func mixed(number: Integer): Integer {
+    var total = number
+    var round = 0
+    while round < _rounds {
+        total = (total * 31 + round) % _prime
+        round = round + 1
+    }
+    return total
+}

@@ -1,0 +1,112 @@
+var program = Program()
+
+var _blocks = List<String>()
+var _following = List<List<Integer>>()
+var _written = ""
+
+func LowText() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    _written = text
+}
+
+func reads_in_loops(function_name: String, attribute: String): Integer {
+    find_the_blocks_of(function_name)
+    crash _blocks.count > 1
+    var found = 0
+    var index = 0
+    while index < _blocks.count {
+        var block = _blocks[index]
+        if comes_back_to(index) {
+            found = found + reads_of(block, attribute)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func reads_of(block: String, attribute: String): Integer {
+    var found = 0
+    var lines = block.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" at r") and line.contains(".{attribute} | is_invariant") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func find_the_blocks_of(function_name: String) {
+    var functions = _written.split("\nfunction ")
+    _blocks = List<String>()
+    _following = List<List<Integer>>()
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.contains(".{function_name}: ") {
+            keep_the_blocks_of(function)
+        }
+        index = index + 1
+    }
+}
+
+func keep_the_blocks_of(function: String) {
+    var parts = function.split("\n  block ")
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        _blocks.append(part)
+        var next = blocks_after(part)
+        _following.append(next)
+        index = index + 1
+    }
+}
+
+func blocks_after(block: String): List<Integer> {
+    var found = List<Integer>()
+    var parts = block.split(" to block ")
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        var words = part.split(" ")
+        var first = words[0]
+        crash first.class == String
+        var number: Integer? = first.replace(",", "")
+        crash number.class == Integer
+        found.append(number)
+        index = index + 1
+    }
+    return found
+}
+
+func comes_back_to(block: Integer): Boolean {
+    var seen = List<Integer>()
+    var waiting = [block]
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken.class == Integer
+        var next = _following[taken]
+        crash next.class == List<Integer>
+        if next.contains(block) {
+            return true
+        }
+        var index = 0
+        while index < next.count {
+            var following = next[index]
+            if not seen.contains(following) {
+                seen.append(following)
+                waiting.append(following)
+            }
+            index = index + 1
+        }
+    }
+    return false
+}

@@ -13,6 +13,7 @@ var drops_known = false
 var program_drops = false
 var pure_owners = ["List", "Dictionary", "String", "Buffer"]
 var kept_keys = Dictionary<String, Boolean>()
+var shrunk_class: Model.ClassModel? = null
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = [
     'present'
     'nullable'
@@ -87,6 +88,47 @@ func shrink_a_class(model: Model.ClassModel) {
         index = index + 1
     }
     found.body.statements = kept
+    shrunk_class = model
+    var blocks = program.defaults_blocks_of(model.key)
+    blocks.each(leave_out_what_the_class_left)
+}
+
+# ../../../documentation/optimizations.md#untouched-attributes-have-no-slot
+func leave_out_what_the_class_left(block: HighIntermediaryRepresentation.Statements.Block) {
+    crash shrunk_class
+    var model = shrunk_class
+    var found = uses.defaults[model.key]
+    fallback found and block !== found.body
+    var left = List<Compiler.Statement>()
+    var spans = uses.spans_of(model, block)
+    if spans.count == model.declared_attributes.count {
+        var index = 0
+        while index < model.declared_attributes.count {
+            var attribute = model.declared_attributes[index]
+            var span = spans[index]
+            crash span.class == List<Compiler.Statement>
+            if kept_keys.contains(attribute.key) {
+                span.each(left.append)
+            }
+            index = index + 1
+        }
+    } else {
+        var each_statement = 0
+        while each_statement < block.statements.count {
+            var statement = block.statements[each_statement]
+            if not writes_a_left_attribute(model, statement) {
+                left.append(statement)
+            }
+            each_statement = each_statement + 1
+        }
+    }
+    block.statements = left
+}
+
+func writes_a_left_attribute(model: Model.ClassModel, statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.object.class == HighIntermediaryRepresentation.Values.ThisRead and statement.attribute.owner == model.key
+    return not kept_keys.contains(statement.attribute.key)
 }
 
 # ../../../../documentation/values_and_types.md#named-numbers

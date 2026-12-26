@@ -1,0 +1,67 @@
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+
+var console = Console()
+var build = Build()
+
+var _installed: Long = 64000
+var _free_memory: Long = 40000
+var _free_swap: Long = 8000
+
+func ACompileInAContainerGoesByItsLimit() {
+    load "../../../compiler/systems/linux"
+    make_the_folders()
+    show("no limits at all:")
+    write("own.txt", "0::/outer/inner\n")
+    write("groups/outer/inner/memory.max", "max\n")
+    write("groups/outer/inner/memory.current", "900\n")
+    show("a group without a limit:")
+    write("groups/outer/memory.max", "4000\n")
+    write("groups/outer/memory.current", "3000\n")
+    show("a limit of the group above:")
+    write("groups/outer/memory.stat", "anon 1000\ninactive_file 1200\nactive_file 700\nslab_reclaimable 50\n")
+    show("files kept in memory are given back:")
+    write("groups/outer/inner/memory.max", "2000\n")
+    show("the smaller limit counts:")
+    write("groups/outer/memory.swap.max", "500\n")
+    write("groups/outer/memory.swap.current", "100\n")
+    show("swap has a limit too:")
+    write("own.txt", "0::/\n")
+    write("groups/memory.max", "3000\n")
+    write("groups/memory.current", "2500\n")
+    show("inside a container the group is the topmost:")
+}
+
+func make_the_folders() {
+    var top = folder_at("")
+    crash not top.exists() or top.remove_all()
+    var places = ["", "/groups", "/groups/outer", "/groups/outer/inner"]
+    var index = 0
+    while index < places.count {
+        var folder = folder_at(places[index])
+        crash folder.create()
+        index = index + 1
+    }
+}
+
+func folder_at(place: String): Directory {
+    var path: Path? = "{build.program}/.spite/container{place}"
+    crash path
+    return Directory(path)
+}
+
+func show(what: String) {
+    var groups = MemoryGroups()
+    groups.folder = "{build.program}/.spite/container/groups"
+    groups.own_group_in = "{build.program}/.spite/container/own.txt"
+    groups.installed = _installed
+    groups.free_memory = _free_memory
+    groups.free_swap = _free_swap
+    groups.keep_to_the_limits()
+    console.print(what, groups.installed, groups.free_memory, groups.free_swap)
+}
+
+func write(name: String, text: String) {
+    var path: Path? = "{build.program}/.spite/container/{name}"
+    crash path
+    crash File(path).write_string(text)
+}

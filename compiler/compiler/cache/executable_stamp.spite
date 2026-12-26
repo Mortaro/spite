@@ -1,0 +1,35 @@
+# ../../documentation/cache.md#an-executable-says-its-own-source
+
+var _map_at = 464
+var _map_bytes = 16
+var _source_at = 480
+var _source_bytes = 32
+
+# ../../documentation/cache.md#an-executable-says-its-own-source
+func write(executable: Buffer, map: Buffer, source: Buffer) {
+    crash map.filled_bytes == _map_bytes and source.filled_bytes == _source_bytes
+    var end = _source_at + _source_bytes
+    crash executable.filled_bytes >= end and not is_written(executable, _map_at, end)
+    executable.write_buffer_at(_map_at, map, 0, _map_bytes)
+    executable.write_buffer_at(_source_at, source, 0, _source_bytes)
+}
+
+# ../../documentation/cache.md#an-executable-says-its-own-source
+func source_of(executable: File): String {
+    var source = executable.read_buffer_at(_source_at, _source_bytes)
+    fallback source.class == Buffer
+    fallback source.filled_bytes == _source_bytes and is_written(source, 0, _source_bytes)
+    var hexadecimal = Hexadecimal()
+    return hexadecimal.of(source)
+}
+
+func is_written(bytes: Buffer, start: Integer, end: Integer): Boolean {
+    var at = start
+    while at < end {
+        if bytes[at] != 0 {
+            return true
+        }
+        at = at + 1
+    }
+    return false
+}

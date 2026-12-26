@@ -29,6 +29,8 @@ Every code block of a page names its language, or GitHub shows it without colour
 - **The defaults are known by their mark.** A stage that treats a class's defaults apart asks the function's
   `defaults` block (`runs_only_its_defaults`, `is_its_defaults`, `rest_after_the_defaults`), never the name
   `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
+  Every constructor starts with its own block, so a making through a constructor runs no other defaults; what it
+  replaces is taken out of that block (`defaults_left_out`).
 - **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
   list in `build_plan/`, or hand the stage a setting or an implementation
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
@@ -166,6 +168,9 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - How the compiler lays a class out in memory is its [secret shape](../../documentation/secret_shapes.md), what the file declares
   its written shape. Reflection, crash reports and typed lines speak only of the written one.
 - A singleton that blocks parallel work is a compiler bug (D184).
+- Work the compiler starts in parallel (bands, overlapped work) must write nothing another loop reads: the loop rule
+  trusts that. A new place that starts it (`handle_of("Parallel"...)`) proves it and is listed in
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts (D5605).
 - Development builds do none of this: they translate plainly and quickly, and give the same results (D4530).
 
 ## Never do
@@ -220,6 +225,7 @@ Windows.
 
 1. Build in `compiler/compiler/`: `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe` is the development
    build, for trying a change. Add `--release` for the optimised one.
+   The first thing a new release compiler does is compile a hello world and its own source.
 2. Run the tests your change touches: in `specification/`, `runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name>`.
 3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
    `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
