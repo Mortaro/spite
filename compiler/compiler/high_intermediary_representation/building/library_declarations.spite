@@ -76,9 +76,11 @@ func shown_declarations(): List<String> {
     while index < written_declarations.count {
         var declaration = written_declarations[index]
         var printer = Printers.Spite.ExpressionPrinter(declaration)
-        var declared_text = printer.text()
+        var text = printer.text()
         var symbol = written_symbols[index]
-        var text = "{declared_text} {symbol}"
+        if is_named_by_an_export(declaration) {
+            text = "{text} for '{symbol}'"
+        }
         if not shown.contains(text) {
             shown.append(text)
         }
