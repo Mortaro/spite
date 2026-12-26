@@ -489,8 +489,18 @@ func operated_on(operation: HighIntermediaryRepresentation.Values.MachineOperati
     if left.kind == 'whole' and right.kind == 'whole' {
         return numbers.whole_operated(operation.operator, left.whole, right.whole, left_type, operation.value_type.name)
     }
+    if operation.operator == 'equal' and left.object and right.object {
+        return compared_objects(left.object, right.object)
+    }
     fallback left.kind == 'decimal' and right.kind == 'decimal'
     return numbers.decimal_operated(operation.operator, left.decimal, right.decimal, operation.value_type.name)
+}
+
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+func compared_objects(left: HeldObject, right: HeldObject): Held? {
+    fallback not left.is_seen_from_outside and not right.is_seen_from_outside
+    var is_the_same = left === right
+    return numbers.truth_held(is_the_same)
 }
 
 func decided(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: Held): Held {

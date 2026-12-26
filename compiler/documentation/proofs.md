@@ -1111,6 +1111,7 @@ long chain still reads each left side once, as below. The building itself reads 
   own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
   which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
   against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
+  `===` between two objects it made is worked out; one that may be a singleton stays for the run.
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
