@@ -12,7 +12,7 @@ var empty_table = Symbols.SymbolTable(no_symbols)
 var resolver = NameResolution.Resolver(empty_table)
 var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var current_class = Model.ClassModel("", "", no_file, false)
-var current_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
+var current_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 var walked_for_fills: Model.FunctionModel? = null
 var calls_filled_inside = Dictionary<String, Boolean>()
 var scope = Scope()
@@ -645,7 +645,7 @@ func note_a_taken_function(function: Model.FunctionModel, receiver_type: Model.T
 
 # ../../../documentation/proofs.md#a-function-taken-only-as-a-replaced-default-is-never-compared
 func note_where_it_was_taken(index: Integer) {
-    var is_a_default = current_function.name == "_attribute_defaults" and not default_being_built.is_empty
+    var is_a_default = not default_being_built.is_empty
     if not is_a_default {
         taken_outside_defaults[index] = true
         return
@@ -885,10 +885,19 @@ func get_is_in_the_programs_own_file(): Boolean {
 }
 
 func get_path(): String {
+    if attribute_of_the_default and attribute_of_the_default.declaration and not attribute_of_the_default.declaration.path.is_empty {
+        return attribute_of_the_default.declaration.path
+    }
     if current_function.declaration {
         return path_of(current_function.declaration)
     }
     return current_class.file.path
+}
+
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func get_attribute_of_the_default(): Model.AttributeModel? {
+    fallback not default_being_built.is_empty
+    return current_class.attribute_named(default_being_built)
 }
 
 # ../../../../documentation/compiler.md#a-library-file-is-named-the-same-on-every-machine
@@ -1035,7 +1044,6 @@ func defaults_model_of(class_key: String): Model.FunctionModel {
     var made = Model.FunctionModel(
         "_attribute_defaults",
         class_key,
-        null,
         null,
         null,
         null,

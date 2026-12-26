@@ -36,14 +36,14 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
    for lines on a free port it prints, `spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N)`.
    One live program per project: every agent or person working on it shares it, never one compile each. It refuses
    what a release build refuses, with the same words, before it starts. A program whose constructor returns ends as
-   written (a test run, a check); to keep such a one open for lines, start it with `spite --repl-port=<port>`.
+   written (a check); to keep such a one open for lines, start it with `spite --repl-port=<port>`.
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
    the running program. That is the validation: no separate `--validate-unreached`, no fresh build.
 3. **Send a line and read its answer:** `spite --connect --command="..."` in the program's folder (it finds the
    port). A line first swaps in every save, so its answer is the reload's answer: whether your save compiled (the
    compiler's error, with the fix to write) and what the code now does. Drive the program's own checks this way.
 4. **Read your file back** before editing it again: the reload may have rewritten it with a `fixed:` line.
-5. **A program that ended** (its tests ran): edit and run `spite` again. The same build starts at once; after an edit
+5. **A program that ended**: edit and run `spite` again. The same build starts at once; after an edit
    it builds again.
 6. **`--release` only at the end:** `spite --release` for the final build, the tests before calling the work done,
    and any speed you measure. Never measure a plain `spite`.
@@ -117,7 +117,11 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
      while no file changed: it answers in the time the call takes. Give the entry small functions taking
      `String`, numbers and `Boolean` for what you drive often.
    - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
-3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
+3. **A function may take or answer something else after a save.** Code that starts after the save calls the new one.
+   Code that still runs (a loop in the entry) and a function value taken before keep the old one, until the
+   program starts again. If the same or a later save also removes or retypes an attribute that this old code reads
+   or writes, the reload is refused and says which: start the program again.
+4. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
    attributes keep their values, new ones take their defaults. Adding, removing or moving tags in a
    constructor assembles its running components again: each tag takes back the object it made, with its state, by its
    `key`, or without one by its count among the keyless tags of its class inside the tag around it (a tag wrapped in another
@@ -135,7 +139,7 @@ Leave the loop only when you need to:
 - `spite --validate-unreached` formats and compiles every file and every function of the program and of everything it
   loads, reached or not, without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
-- A full run from a fresh start, and the tests (`spite` in `tests`, [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
+- A full run from a fresh start, and the tests (`spite --test` in their folder, one with `--test=name`, [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
 - A development build proves only locals present, never attributes (a running object may hold a
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.

@@ -64,26 +64,32 @@ func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
             "'{local.name}' is read, so it must not start with an underscore: only a parameter the body ignores is named that way",
         )
     }
-    fallback not is_read and not converts_on_a_write(local)
-    refuse_what_runs(local.line, "'{local.name}' is never read: remove it")
+    fallback not is_read
+    var runs = what_a_write_runs(local)
+    if runs.is_empty {
+        refuse_what_runs(local.line, "'{local.name}' is never read: remove it")
+    } else {
+        refuse_what_runs(
+            local.line,
+            "'{local.name}' is never read, but {runs}: remove it, or do that in a function and call it",
+        )
+    }
 }
 
 # ../../../../../documentation/style.md#nothing-unused
-func converts_on_a_write(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
-    if local.value and reading.may_convert(local.value, local.declared_type) {
-        return true
-    }
+func what_a_write_runs(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): String {
+    var runs = reading.what_converting_does(local.value, local.declared_type)
     var writes = writes_of(local.name)
     var index = 0
-    while index < writes.count {
+    while index < writes.count and runs.is_empty {
         var found = writes[index]
         var write = found.statement
-        if write.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and write.value and reading.may_convert(write.value, local.declared_type) {
-            return true
+        if write.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+            runs = reading.what_converting_does(write.value, local.declared_type)
         }
         index = index + 1
     }
-    return false
+    return runs
 }
 
 func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {

@@ -327,6 +327,8 @@ Some conditions are decided while compiling: a [`Build` setting](programs.md#com
 ([metaprogramming](metaprogramming.md)).
 
 - A `crash` that can only fail refuses the program. That is how generic code says which classes it is for.
+- The same holds for a `crash` over what a [preloaded file](programs.md#preloaded-files) says: the compiler runs what the condition calls, as long as
+  that has no effect and comes to an end soon.
 ### An `if` on a late answer keeps only its branch
 
 Some questions can only be answered once the whole program is read, for example whether a function waits. There too, only the branch that is taken is in the

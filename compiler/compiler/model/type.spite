@@ -83,3 +83,28 @@ func get_runs_on_the_pool(): Boolean {
 func get_is_nothing(): Boolean {
     return kind == 'nothing'
 }
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func get_call_form(): String {
+    var shown = "{kind} {name}"
+    if is_nullable {
+        shown = "{shown}?"
+    }
+    if members.count > 0 {
+        var member_forms = members.map(form_of_a_member)
+        shown = "{shown} {member_forms.join("|")}"
+    }
+    if signature {
+        var taken = signature.parameters.map(form_of_a_member)
+        var answered = "nothing"
+        if signature.answer {
+            answered = signature.answer.call_form
+        }
+        shown = "{shown}({taken.join(",")}): {answered}"
+    }
+    return shown
+}
+
+func form_of_a_member(member: Type): String {
+    return member.call_form
+}

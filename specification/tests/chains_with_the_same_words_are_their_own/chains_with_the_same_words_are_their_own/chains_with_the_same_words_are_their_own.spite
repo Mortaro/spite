@@ -1,0 +1,62 @@
+var console = Console()
+
+var teams = List<Team>()
+var by_size = Dictionary<Integer, Team>()
+var by_name = Dictionary<String, Team>()
+
+# ../../../../compiler/documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func ChainsWithTheSameWordsAreTheirOwn() {
+    load "../spite"
+    var size = 1
+    while size < 8 {
+        var team = Team("team {size}", size)
+        teams.append(team)
+        by_size[size] = team
+        if is_large(team) {
+            by_name[team.name] = team
+        }
+        size = size + 1
+    }
+    var skipped = teams.skip(is_large).skip(is_odd).count_where(is_known)
+    console.print("two steps", skipped)
+    var kept = teams.skip_then_skip(is_large).count_where(is_known)
+    console.print("one step named like two", kept)
+    var sizes = teams.map(size_of).filter(is_not_two).join(" ")
+    console.print("a map to numbers", sizes)
+    var names = teams.map(name_of).filter(is_a_later_name).join(" ")
+    console.print("a map to texts", names)
+    var every_size = by_size.values().filter(is_odd).sum_size()
+    var large_sizes = by_name.values().filter(is_odd).sum_size()
+    console.print("two dictionaries", every_size, large_sizes)
+    var numbers = by_size.keys().filter(is_not_two).join(" ")
+    var texts = by_name.keys().filter(is_a_later_name).join(" ")
+    console.print("their keys", numbers, texts)
+}
+
+func is_large(team: Team): Boolean {
+    return team.size > 3
+}
+
+func is_odd(team: Team): Boolean {
+    return team.size % 2 == 1
+}
+
+func is_known(team: Team): Boolean {
+    return not team.name.is_empty
+}
+
+func is_not_two(number: Integer): Boolean {
+    return number != 2
+}
+
+func is_a_later_name(text: String): Boolean {
+    return text != "team 3"
+}
+
+func size_of(team: Team): Integer {
+    return team.size
+}
+
+func name_of(team: Team): String {
+    return team.name
+}

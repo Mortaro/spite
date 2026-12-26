@@ -1,0 +1,100 @@
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+
+var folder = "/sys/fs/cgroup"
+var own_group_in = "/proc/self/cgroup"
+var installed: Long = 0
+var free_memory: Long = 0
+var free_swap: Long = 0
+
+var _own_group_after = "0::"
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func keep_to_the_limits() {
+    var group = own_group()
+    while not group.is_empty {
+        keep_to_the_limits_of(group)
+        group = group_above(group)
+    }
+    keep_to_the_limits_of(group)
+}
+
+func own_group(): String {
+    var lines = text_of(own_group_in).lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(_own_group_after) {
+            var group = line.replace(_own_group_after, "").trimmed
+            fallback group != "/"
+            return group
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func group_above(group: String): String {
+    var name_at = group.last_index_of("/")
+    fallback name_at.class == Integer
+    var above = group.slice(0, name_at)
+    fallback above.class == String
+    return above
+}
+
+func keep_to_the_limits_of(group: String) {
+    var most_memory = number_in(group, "memory.max")
+    var taken_memory = number_in(group, "memory.current")
+    if most_memory.class == Long and taken_memory.class == Long {
+        installed = smaller_of(installed, most_memory)
+        var left = most_memory - taken_memory + given_back_when_asked(group)
+        free_memory = smaller_of(free_memory, left)
+    }
+    var most_swap = number_in(group, "memory.swap.max")
+    var taken_swap = number_in(group, "memory.swap.current")
+    if most_swap.class == Long and taken_swap.class == Long {
+        free_swap = smaller_of(free_swap, most_swap - taken_swap)
+    }
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func given_back_when_asked(group: String): Long {
+    var counted = text_of("{folder}{group}/memory.stat")
+    var files = counted_in(counted, "active_file ") + counted_in(counted, "inactive_file ")
+    return files + counted_in(counted, "slab_reclaimable ")
+}
+
+func number_in(group: String, name: String): Long? {
+    var written = text_of("{folder}{group}/{name}").trimmed
+    fallback not written.is_empty
+    return written
+}
+
+func counted_in(text: String, name: String): Long {
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(name) {
+            var number: Long? = line.replace(name, "").replace("kB", "").trimmed
+            fallback number.class == Long
+            return number
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func text_of(place: String): String {
+    var path: Path? = place
+    crash path
+    var text = File(path).read_as_string()
+    fallback text.class == String
+    return text
+}
+
+func smaller_of(first: Long, second: Long): Long {
+    if second < first {
+        return second
+    }
+    return first
+}

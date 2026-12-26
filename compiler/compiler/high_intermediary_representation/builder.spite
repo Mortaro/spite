@@ -38,6 +38,8 @@ func bridge_every_class() {
 
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func build(): HighProgram {
+    var starting = context.plan.starting()
+    starting.start(this)
     var symbols = context.resolver.state.symbols
     var is_wrapping = not symbols.wrapping_classes.is_empty
     var model_before = Building.ModelCheckpoint(context.program)
@@ -632,20 +634,7 @@ func fill_one(known: String) {
 func made_fill(known: String): HighFunction {
     var reflecting = context.resolver.monomorphiser.class_model_named("Spite.Class")
     crash reflecting
-    var filling = Model.FunctionModel(
-        "_fill",
-        reflecting.key,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        false,
-        false,
-        false,
-        false,
-    )
+    var filling = Model.FunctionModel("_fill", reflecting.key, null, null, null, null, null, false, false, false, false)
     start(reflecting, filling)
     var values = Building.Values(context)
     var reflection = Building.Reflection(context, values)
@@ -948,7 +937,7 @@ func decide_the_late_answers() {
 func build_the_waiting_defaults() {
     while defaults_built < context.made_classes.count {
         var class_key = context.made_classes[defaults_built]
-        var check = "the defaults of {class_key}"
+        var check = gathering.check_of_the_defaults(class_key)
         if not gathering.has_failed(check) {
             gathering.start_a_building_check(check)
             var queued_before = context.queued.count
@@ -974,6 +963,7 @@ func build_function(function: Model.FunctionModel) {
         finish(function, nothing_run)
         return
     }
+    var defaults = leading_defaults_of(owner, function)
     function.parameters.each(declare_parameter)
     var known_names = function.known_parameter_functions.keys()
     var known_index = 0
@@ -989,7 +979,7 @@ func build_function(function: Model.FunctionModel) {
         var wrappings = Building.Wrappings(context, values)
         if wrappings.wraps(function) {
             var outer = wrappings.outer_body(function)
-            finish(function, outer)
+            finish_after_the_defaults(function, defaults, outer)
             return
         }
         wrappings.seed_the_call(function)
@@ -1022,11 +1012,41 @@ func build_function(function: Model.FunctionModel) {
     var missing_return = Validators.HighIntermediaryRepresentation.MissingReturn.Validator()
     var missing_return_answer = missing_return.check(context, body, end_line)
     context.tell(missing_return_answer)
-    if context.plan.holds {
-        var fronts = Building.FrontForms(context)
-        fronts.take_off_the_front(owner, function, body)
+    finish_after_the_defaults(function, defaults, body)
+}
+
+# ../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func leading_defaults_of(owner: Model.ClassModel, function: Model.FunctionModel): Statements.Block? {
+    fallback function.is_a_constructor and not function.wrapping
+    var check = gathering.running_check
+    var queued_before = context.queued.count
+    var waiting_before = context.waiting.count
+    var defaults_check = gathering.check_of_the_defaults(owner.key)
+    if gathering.builds_on {
+        gathering.start_a_building_check(defaults_check)
     }
+    var groups = default_groups_of(owner)
+    var leading = joined_groups(groups)
+    default_order.note_the_leading(owner.key, groups, leading)
+    if gathering.builds_on {
+        leave_what_a_failed_check_asked_for(defaults_check, queued_before, waiting_before)
+        gathering.start_a_building_check(check)
+    }
+    return leading
+}
+
+# ../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func finish_after_the_defaults(function: Model.FunctionModel, defaults: Statements.Block?, body: Statements.Block) {
+    if not defaults {
+        finish(function, body)
+        return
+    }
+    var statements = List<Compiler.Statement>()
+    statements.append(defaults)
+    body.statements.each(statements.append)
+    body.statements = statements
     finish(function, body)
+    mark_the_defaults(defaults)
 }
 
 # ../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
@@ -1301,7 +1321,16 @@ func build_defaults(class_key: String) {
         null_defaults_answer.tell()
     }
     start(owner, function)
-    var body = Statements.Block(0)
+    var groups = default_groups_of(owner)
+    var body = joined_groups(groups)
+    leave_out_an_earlier(function)
+    finish(function, body)
+    mark_the_defaults(body)
+    default_order.note(owner, groups, body)
+}
+
+# ../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need
+func default_groups_of(owner: Model.ClassModel): List<Statements.Block> {
     var groups = List<Statements.Block>()
     var index = 0
     while index < owner.declared_attributes.count {
@@ -1310,25 +1339,26 @@ func build_defaults(class_key: String) {
         var assigned = default_of(attribute)
         context.default_being_built = ""
         var group = Statements.Block(0)
-        var pending_index = 0
-        while pending_index < context.pending.count {
-            var pending = context.pending[pending_index]
-            body.statements.append(pending)
-            group.statements.append(pending)
-            pending_index = pending_index + 1
-        }
+        context.pending.each(group.statements.append)
         context.pending = List<Compiler.Statement>()
         if assigned {
-            body.statements.append(assigned)
             group.statements.append(assigned)
         }
         groups.append(group)
         index = index + 1
     }
-    leave_out_an_earlier(function)
-    finish(function, body)
-    mark_the_defaults(body)
-    default_order.note(owner, groups, body)
+    return groups
+}
+
+func joined_groups(groups: List<Statements.Block>): Statements.Block {
+    var joined = Statements.Block(0)
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        group.statements.each(joined.statements.append)
+        index = index + 1
+    }
+    return joined
 }
 
 # ../../documentation/high_representation.md#the-defaults-a-function-runs-first

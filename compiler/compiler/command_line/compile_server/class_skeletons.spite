@@ -1,3 +1,5 @@
+var renewed_lines = RenewedLines()
+
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func skeleton_of(model: Model.ClassModel): String {
     var parts = List<String>()
@@ -80,38 +82,47 @@ func only_adds_private_parts(kept_skeleton: String, now_skeleton: String, privat
 }
 
 # ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
-func only_changes_private_parts(kept_skeleton: String, now_skeleton: String): Boolean {
+func only_changes_what_can_be_swapped(
+    program: Model.ProgramModel,
+    kept_skeleton: String,
+    now_skeleton: String,
+): Boolean {
+    renewed_lines.find(kept_skeleton, now_skeleton)
+    fallback renewed_lines.fill_no_type(program)
     var kept_lines = kept_skeleton.split("\n")
     var now_lines = now_skeleton.split("\n")
     var index = 0
     while index < kept_lines.count {
         var kept_line = kept_lines[index]
-        fallback now_lines.contains(kept_line) or only_takes_back(kept_line) or kept_line.starts_with("func _")
+        var may_go = kept_line.starts_with("func _") or renewed_lines.renews(kept_line)
+        fallback now_lines.contains(kept_line) or only_takes_back(kept_line) or may_go
         index = index + 1
     }
-    return adds_only_private_lines(kept_lines, now_lines)
+    return adds_only_swappable_lines(kept_lines, now_lines)
 }
 
-func adds_only_private_lines(kept_lines: List<String>, now_lines: List<String>): Boolean {
+func adds_only_swappable_lines(kept_lines: List<String>, now_lines: List<String>): Boolean {
     var index = 0
     while index < now_lines.count {
         var now_line = now_lines[index]
         var is_private = now_line.starts_with("var _") or now_line.starts_with("func _")
-        fallback kept_lines.contains(now_line) or is_private
+        fallback kept_lines.contains(now_line) or is_private or renewed_lines.renews(now_line)
         index = index + 1
     }
     return true
 }
 
 # ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
-func removed_private_functions(kept_skeleton: String, now_skeleton: String): List<String> {
+func removed_functions(kept_skeleton: String, now_skeleton: String): List<String> {
+    renewed_lines.find(kept_skeleton, now_skeleton)
     var kept_lines = kept_skeleton.split("\n")
     var now_lines = now_skeleton.split("\n")
     var removed = List<String>()
     var index = 0
     while index < kept_lines.count {
         var kept_line = kept_lines[index]
-        if kept_line.starts_with("func _") and not now_lines.contains(kept_line) {
+        var may_go = kept_line.starts_with("func _") or renewed_lines.renews(kept_line)
+        if may_go and not now_lines.contains(kept_line) {
             removed.append(kept_line)
         }
         index = index + 1

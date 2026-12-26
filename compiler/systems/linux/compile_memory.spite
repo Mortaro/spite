@@ -1,0 +1,70 @@
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+
+var kernel = Linux.Kernel()
+var job: Long = 0
+var taken: Long = 0
+var left: Long = 0
+var before = ""
+var beside_the_memory = "swap"
+var groups = MemoryGroups()
+
+var _order_of_ending = "/proc/self/oom_score_adj"
+var _first_to_end = "1000"
+var _to_write = 1
+var _no_mode = 0
+var _ended_by_the_system = 137
+var _kilobyte: Long = 1024
+var _largest_reserve: Long = 1073741824
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func hold() {
+    var kept = groups.text_of(_order_of_ending)
+    fallback not kept.is_empty
+    before = kept.trimmed
+    job = 1
+    note(_first_to_end)
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func take(held_job: Long) {
+    job = held_job
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func let_go() {
+    fallback not before.is_empty
+    note(before)
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func runs_out(): Boolean {
+    fallback job != 0
+    var counted = groups.text_of("/proc/meminfo")
+    groups.installed = groups.counted_in(counted, "MemTotal:") * _kilobyte
+    fallback groups.installed > 0
+    groups.free_memory = groups.counted_in(counted, "MemAvailable:") * _kilobyte
+    groups.free_swap = groups.counted_in(counted, "SwapFree:") * _kilobyte
+    groups.keep_to_the_limits()
+    var reserve = groups.installed / 16
+    if reserve > _largest_reserve {
+        reserve = _largest_reserve
+    }
+    var own = groups.text_of("/proc/self/status")
+    taken = (groups.counted_in(own, "VmRSS:") + groups.counted_in(own, "VmSwap:")) * _kilobyte
+    left = groups.free_memory + groups.free_swap
+    return left <= reserve
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func told(answered: Integer): String {
+    fallback answered == _ended_by_the_system
+    return "the system ended it, as it does when a computer has no memory left"
+}
+
+func note(order: String) {
+    var opened = kernel.open(_order_of_ending, _to_write, _no_mode)
+    fallback opened >= 0
+    var written = kernel.write_text(opened, order, order.length)
+    kernel.close(opened)
+    crash written != 0
+}

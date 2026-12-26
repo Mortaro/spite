@@ -1,0 +1,41 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var greeter = Game.Greeter()
+
+var _most_waits = 1200
+
+func Uncovered() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var first = greeter.which(1)
+    console.print("uncovered: before", first)
+    var waited = 0
+    while not the_server_listens() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    remove_the_nearer_one()
+    waited = 0
+    var now = greeter.which(1)
+    while now.contains("Game") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = greeter.which(1)
+        waited = waited + 1
+    }
+    console.print("uncovered: after", now)
+}
+
+func the_server_listens(): Boolean {
+    var server_path: Path? = "{build.program}/.spite/build/uncovered.compile_server"
+    crash server_path
+    var server_file = File(server_path)
+    return server_file.exists()
+}
+
+func remove_the_nearer_one() {
+    var nearer_path: Path? = "{build.program}/game/duration.spite"
+    crash nearer_path
+    var nearer = File(nearer_path)
+    crash nearer.remove()
+}

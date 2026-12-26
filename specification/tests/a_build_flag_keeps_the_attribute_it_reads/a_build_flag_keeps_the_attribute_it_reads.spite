@@ -1,0 +1,63 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/an_attribute_read_only_under_a_build_flag"
+var app_text = "var console = Console()\nvar build = Build()\n\nvar port = 8080\n\nfunc App() \{\n    load \"../spite\"\n    var kept = 3\n    if build.serve \{\n        console.print(\"serving on\", port, kept)\n    }\n    console.print(\"done\")\n}\n"
+
+func ABuildFlagKeepsTheAttributeItReads() {
+    make_a_folder(".spite")
+    make_a_folder(root)
+    write_a_file("spite", "build.spite", "var serve = false\n")
+    write_a_file("app", "app.spite", app_text)
+    compiled("off", ["--release", "--serve=false", "--build"])
+    ran("off")
+    compiled("off in development", ["--hot-reload=false", "--serve=false", "--build"])
+    compiled("off checked", ["--serve=false", "--validate-unreached"])
+    compiled("on", ["--release", "--serve=true", "--build"])
+    ran("on")
+}
+
+func compiled(name: String, arguments: List<String>) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var process = Process(compiler, arguments)
+    process.working_directory = "{root}/app"
+    process.with_errors = true
+    var code = process.run()
+    crash code.class == Integer
+    var source_path: Path? = "{root}/app/app.spite"
+    crash source_path
+    var source = File(source_path).read_as_string()
+    crash source.class == String
+    console.print(name, "compile exit", code, "the file is as written:", source == app_text)
+}
+
+func ran(name: String) {
+    var executable = ".\\app.exe"
+    if build.target_operating_system != "windows" {
+        executable = "./app"
+    }
+    var no_arguments = List<String>()
+    var process = Process(executable, no_arguments)
+    process.working_directory = "{root}/app/.spite/build"
+    var code = process.run()
+    var output = process.read_output_as_string()
+    crash output.class == String
+    var lines = output.trimmed.replace("\r", "").split("\n")
+    var line = lines.join(" | ")
+    console.print(name, "exit", code, "printed", line)
+}
+
+func write_a_file(folder: String, name: String, text: String) {
+    make_a_folder("{root}/{folder}")
+    var file_path: Path? = "{root}/{folder}/{name}"
+    crash file_path
+    crash File(file_path).write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    crash Directory(folder_path).create()
+}

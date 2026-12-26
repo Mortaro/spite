@@ -130,142 +130,28 @@ func repeat_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func repeated_loop(statement: Compiler.Statement): Compiler.Statement? {
-    if statement.class == HighIntermediaryRepresentation.Statements.While {
-        return repeated_while(statement)
-    }
-    return null
-}
-
-func repeated_while(loop: HighIntermediaryRepresentation.Statements.While): Compiler.Statement? {
-    var condition = loop.condition
-    if condition.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        return repeated_under(loop, condition)
-    }
-    return null
-}
-
-func repeated_under(
-    loop: HighIntermediaryRepresentation.Statements.While,
-    condition: HighIntermediaryRepresentation.Values.MachineOperation,
-): Compiler.Statement? {
-    fallback condition.operator == 'less' and loop.body.statements.count == 2
-    var bound = condition.right
-    if bound.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return repeated_to(loop, condition, bound)
-    }
-    return null
-}
-
-func repeated_to(
-    loop: HighIntermediaryRepresentation.Statements.While,
-    condition: HighIntermediaryRepresentation.Values.MachineOperation,
-    bound: HighIntermediaryRepresentation.Values.WholeNumber,
-): Compiler.Statement? {
-    var counter = counter_of(condition.left)
-    fallback not counter.is_empty
-    var passing = loop.body.statements[0]
-    var stepping = loop.body.statements[1]
-    crash passing and stepping
-    fallback steps_by_one(stepping, counter)
-    var call = called_alone(passing, counter)
-    fallback call
-    fallback walks
-    var bands = walks.bands_of(call, loop.line)
-    fallback bands
-    return repeated_through(loop, condition, counter, call, bands, bound)
-}
-
-func repeated_through(
-    loop: HighIntermediaryRepresentation.Statements.While,
-    condition: HighIntermediaryRepresentation.Values.MachineOperation,
-    counter: String,
-    call: HighIntermediaryRepresentation.Values.Call,
-    bands: Model.FunctionModel,
-    bound: HighIntermediaryRepresentation.Values.WholeNumber,
-): Compiler.Statement {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.While and walks
     var integer = context.scalar_type("Integer")
-    var bound_number = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound.number, false)
-    crash condition.left
-    var counted = HighIntermediaryRepresentation.Values.LocalRead(condition.left.value_type, counter)
-    var written: HighIntermediaryRepresentation.Values.WrittenOperation? = null
-    if condition.written {
-        var printer = Printers.Spite.WrittenOperationPrinter(condition.written)
-        var left = printer.left_text()
-        var right = printer.right_text()
-        written = HighIntermediaryRepresentation.Values.WrittenOperation("{right} - {left}", right, left, "")
-    }
-    var times = HighIntermediaryRepresentation.Values.MachineOperation(
-        integer,
-        'subtract',
-        bound_number,
-        counted,
-        written,
-    )
+    var counted = CountedRounds(statement, integer)
+    fallback counted.are_counted
+    var passing = counted.walk
+    fallback passing.class == HighIntermediaryRepresentation.Statements.Evaluate
+    var call = passing.value
+    fallback call.class == HighIntermediaryRepresentation.Values.Call and call.arguments.is_empty
+    fallback names_the_list(call.receiver, counted.counter)
+    var bands = walks.bands_of(call, statement.line)
+    fallback bands
+    var times = counted.left()
     banded(call, bands, times)
-    var running = HighIntermediaryRepresentation.Statements.Evaluate(call, loop.line)
-    var finishing = loop.body.statements[1]
-    crash finishing.class == HighIntermediaryRepresentation.Statements.Assign
-    finishing.value = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound.number, false)
-    var then_block = HighIntermediaryRepresentation.Statements.Block(loop.line)
-    then_block.statements.append(running)
-    then_block.statements.append(finishing)
-    return HighIntermediaryRepresentation.Statements.If(condition, then_block, null, loop.line, "")
-}
-
-# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
-func counter_of(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead and counts_whole_numbers(value.value_type) {
-        return value.name
-    }
-    return ""
-}
-
-func counts_whole_numbers(counter_type: Model.Type): Boolean {
-    return counter_type.kind == 'scalar' and counter_type.name == "Integer" and not counter_type.is_nullable
-}
-
-func steps_by_one(statement: Compiler.Statement, counter: String): Boolean {
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
-    return statement.name == counter and adds_one_to(statement.value, counter)
-}
-
-func adds_one_to(value: Compiler.Value?, counter: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.MachineOperation and value.operator == 'add' {
-        var added_to = counter_of(value.left)
-        return added_to == counter and is_one(value.right)
-    }
-    return false
-}
-
-func is_one(step: Compiler.Value?): Boolean {
-    if step.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return step.number == 1
-    }
-    return false
-}
-
-func called_alone(statement: Compiler.Statement, counter: String): HighIntermediaryRepresentation.Values.Call? {
-    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited {
-        return plain_call(statement.value, counter)
-    }
-    return null
-}
-
-func plain_call(value: Compiler.Value?, counter: String): HighIntermediaryRepresentation.Values.Call? {
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.is_empty {
-        var named = names_the_list(value.receiver, counter)
-        if named {
-            return value
-        }
-    }
-    return null
+    var called = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
+    var running = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    running.statements.append(called)
+    return counted.run_by(running)
 }
 
 func names_the_list(receiver: Compiler.Value?, counter: String): Boolean {
-    var named = counter_of(receiver)
-    fallback named != counter
     if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return true
+        return receiver.name != counter
     }
     if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
         var object = receiver.object

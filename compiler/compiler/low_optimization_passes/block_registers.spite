@@ -1,0 +1,46 @@
+# ../../documentation/optimizations.md#which-values-live-in-a-block-is-a-sorted-list
+
+var by_block = List<List<Integer>>()
+
+func make_room_for(block_total: Integer) {
+    by_block = List<List<Integer>>()
+    var index = 0
+    while index < block_total {
+        var registers = List<Integer>()
+        by_block.append(registers)
+        index = index + 1
+    }
+}
+
+# ../../documentation/optimizations.md#which-values-live-in-a-block-is-a-sorted-list
+func note(register: Integer, block_index: Integer) {
+    var registers = of(block_index)
+    if registers.last.class == Integer {
+        crash registers.last <= register
+        fallback registers.last != register
+    }
+    registers.append(register)
+}
+
+func of(block_index: Integer): List<Integer> {
+    var registers = by_block[block_index]
+    crash registers.class == List<Integer>
+    return registers
+}
+
+func holds(register: Integer, block_index: Integer): Boolean {
+    var registers = of(block_index)
+    var start = 0
+    var end = registers.count
+    while start < end {
+        var middle = start + (end - start) / 2
+        var found = registers[middle]
+        crash found.class == Integer
+        if found < register {
+            start = middle + 1
+        } else {
+            end = middle
+        }
+    }
+    return registers[start] == register
+}
