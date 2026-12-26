@@ -168,6 +168,9 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - How the compiler lays a class out in memory is its [secret shape](../../documentation/secret_shapes.md), what the file declares
   its written shape. Reflection, crash reports and typed lines speak only of the written one.
 - A singleton that blocks parallel work is a compiler bug (D184).
+- Work the compiler starts in parallel (bands, overlapped work) must write nothing another loop reads: the loop rule
+  trusts that. A new place that starts it (`handle_of("Parallel"...)`) proves it and is listed in
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts (D5605).
 - Development builds do none of this: they translate plainly and quickly, and give the same results (D4530).
 
 ## Never do

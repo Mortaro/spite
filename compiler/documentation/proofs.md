@@ -1472,14 +1472,22 @@ The names and places of all skipped tests are written into the text that `Spite.
   made in the branch's block, and the branch itself is decided when it is made in another. A decimal comparison is
   answered by the same comparison of the same decimals; only `==` and `!=` count as opposites (a `NaN` makes `<`
   and `>=` both false).
+- **A register written more than once** (a loop's counter) is compared again with the same answer when the earlier comparison
+  stands in its branch's own block, the later one too, and no block on a way from the entered block to the later comparison
+  writes the register, nor what follows the one or comes before the other in its block (`still_holds`). Every such way starts
+  at the entered block, since it dominates the later one, and coming round the loop makes the earlier test again.
+  The ways are only walked for an earlier test of the same registers with the same answer.
 - **Buys**: a second bound test of an index already tested (`crash values[at]` then `values[at]`) and any repeated
   test of the same values are not made; the branch becomes a jump.
-- **Missing**: a register written twice (a loop's counter), a function of more than 2000 blocks.
+- **Missing**: a function of more than 2000 blocks.
 - **Falls back**: the test is made again.
-- **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning after the signed-test proof, which
+- **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning and when the bounds are settled
+  (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
   adds its answers to the same record on each function; the pass `low_optimization_passes/proven_bounds` writes
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
-- **Checked by**: tests/dominated_tests.
+- **Checked by**: tests/dominated_tests,
+  tests/a_test_made_before_a_copied_function_is_not_made_again,
+  tests/many_tests_of_counters_compile_in_the_time_they_ask.
 
 ### A proven divisor is not checked
 
@@ -3838,6 +3846,65 @@ refuses nothing (D1781).
 - **Lives in**: the lowering, `item_paths.spite` (`stays_until_the_call`),
   `high_intermediary_representation/assignments.spite` (`values_leave_alone`).
 - **Checked by**: tests/a_value_compared_with_an_answer_that_replaces_it.
+
+### A loop keeps what its calls cannot write
+
+- **Status**: built (mortaro/spite#139).
+- **Rule**: an attribute a loop reads and never writes itself holds one value through every pass when no function the loop
+  calls may write it, neither itself nor through anything it calls or lets go of. What each function writes is the study
+  [An attribute a call cannot assign is passed without counting](optimizations.md#an-attribute-a-call-cannot-assign-is-passed-without-counting)
+  asks: its calls, the `drop()`s it may run and its writers, followed once for every function together before the first
+  low pass. A function the lowering writes itself (`_free_...`, `_make_...`) is not in the study and is read from its own
+  body; one that calls through an address there may write everything. Copies per type that were joined count as all of
+  them.
+- **How it is followed**: each function gets a row of bits, one for each attribute, and takes over the rows of what it calls.
+  What is called comes first, so a round over all functions settles nearly everything and the last one finds nothing new.
+- **Buys**: `while index < limit` with `total = total + weight_of(words[index]) * factor` reads `factor` and the count and storage
+  of `words` once, before the loop, and keeps them in registers.
+- **Falls back**: the read stays in the loop. So does a read of an item of a list, of an attribute of an object laid out inside
+  another object or a list, of a lent attribute and of the compiler's own `Spite` classes, whatever the calls write, and one
+  through an object that may be missing: a getter may have tested it, and the loop would have stopped there with its
+  report. In a program with threads the attribute must also be one
+  [no other thread writes](#a-value-no-other-thread-writes-leaves-its-loop).
+- **Lives in**: `low_intermediary_representation/studied_calls.spite` (what lowering keeps of the study), the low proof
+  `proofs/what_calls_write`, `low_intermediary_representation/written_by_calls.spite` (`may_write`), and the pass
+  `loop_invariants` (`stays_through_the_calls`).
+- **Checked by**: tests/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/a_loop_reads_again_what_a_callback_wrote_during_its_call (a callback a foreign call runs counts as called by it),
+  tests/a_loop_reads_again_what_a_getters_wrapper_wrote.
+
+### A value no other thread writes leaves its loop
+
+- **Status**: built (mortaro/spite#139).
+- **Rule**: only two kinds of work can change a value while a loop reads it: a function a foreign library may call back on a
+  thread of its own, and [started work](#a-helper-thread-counts-beside-started-work-only), which runs beside a helper thread.
+  The threads the compiler starts by itself can't: a band touches only its own items, and
+  [calls that share nothing written](#calls-that-share-nothing-written) hold numbers only. In a program with
+  neither kind a loop reads an attribute it can't change once, on whichever thread it runs, as in a program with one thread. In a
+  program with either, a loop outside that work reads an attribute once when none of that work, nor any `drop()`, may write
+  it. The study of [what calls write](#a-loop-keeps-what-its-calls-cannot-write) answers both questions: what that work
+  reaches, and what it writes. A frame loop's started call is started work too: a line of the frame that reads what it
+  writes reads it again.
+- **Rests on**: work the compiler starts in parallel writing nothing another loop reads. A band writes its own copies and
+  items, and the same attribute of the original is written by nobody while the bands run; overlapped work writes no
+  attribute at all. A row of what a function writes can't tell a copy from its original, so this is not asked while
+  compiling. Instead, every file that starts work in parallel (`handle_of("Parallel"...)`) is listed by
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts and links here. A new one fails that test until
+  someone proves it writes nothing shared and lists it. The same test checks that `note_what_runs_beside` still leaves
+  `started_in_parallel` out and that `Waits` notes a parallel start apart in its two places.
+- **Buys**: a program whose two long calculations run at once no longer reads its own attributes again in every pass of its
+  other loops, and a program with a callback reads once what the callback does not write.
+- **Falls back**: the older rule, by class: an attribute of a class no such work touches. It decides for a loop that such
+  work may itself run, since the program goes on beside it, and for every loop when the work may call a function nobody knows.
+  A read of memory without a name, as in the loops a waiting thread runs, stays where it is.
+- **Lives in**: `low_intermediary_representation/studied_calls.spite` (`note_what_runs_beside`), `proofs/what_calls_write`
+  (`places_reached_from`), `written_by_calls.spite` (`stays_beside_threads`), `loop_invariants` (`no_other_thread_writes`).
+- **Checked by**: tests/a_program_that_calculates_at_once_reads_its_attributes_once,
+  tests/a_loop_reads_once_what_no_callback_writes,
+  tests/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/a_poll_inside_a_frame_sees_what_a_started_call_wrote,
+  tests/a_started_call_sees_a_flag_set_after_it_started,
+  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts.
 
 ### A list held only in a slot of another list
 

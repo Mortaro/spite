@@ -1,0 +1,48 @@
+var done = false
+var told = List<String>()
+
+var _http = Http.Client()
+var _port = 47972
+var _limit = Duration(500, 'milliseconds')
+
+func visit() {
+    _http.idle_limit = _limit
+    var asked = [
+        "5"
+        "-5"
+        "%2D5"
+        "99999999999"
+        "2147483647"
+        "4294967301"
+        "+5"
+        "_5"
+        "5_5"
+        "chunk_5"
+        "chunk_-1"
+        "chunk_fffffff"
+        "chunk_80000000"
+        "chunk_ffffffffffffffff5"
+    ]
+    asked.each(ask)
+    var last = Http.Request()
+    last.path = "/last"
+    var here: IpAddress = "127.0.0.1"
+    var ending = _http.send(here, _port, last)
+    if not ending {
+        told.append("the last: refused")
+    }
+    done = true
+}
+
+func ask(path: String) {
+    var request = Http.Request()
+    request.path = "/{path}"
+    var here: IpAddress = "127.0.0.1"
+    var response = _http.send(here, _port, request)
+    if not response {
+        told.append("{path}: refused")
+        return
+    }
+    var body = response.read_body_as_string()
+    told.append("{path}: {response.status} '{body}'")
+}

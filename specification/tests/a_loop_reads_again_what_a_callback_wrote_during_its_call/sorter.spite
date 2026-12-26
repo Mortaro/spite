@@ -1,0 +1,44 @@
+singleton
+
+var build = Build()
+
+var asked = 0
+
+var _library = DynamicLibrary()
+var _count: Long = 2
+var _size: Long = 8
+
+func Sorter() {
+    var name = "msvcrt.dll"
+    if build.target_operating_system != "windows" {
+        name = "libc.so.6"
+    }
+    var opened = _library.load_file(name)
+    crash opened
+    _library.declarations["qsort"] = DynamicLibrary.FunctionDeclaration(
+        "qsort",
+        [
+            DynamicLibrary.Argument("items", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("count", Long)
+            DynamicLibrary.Argument("size", Long)
+            DynamicLibrary.Argument("comparing", Function<Long, Long, Integer>)
+        ],
+        Nothing,
+    )
+}
+
+func sort_two() {
+    var items = DynamicLibrary.CBuffer(16)
+    var call = DynamicLibrary.Call(_library.declarations["qsort"])
+    call.arguments["items"] = items
+    call.arguments["count"] = _count
+    call.arguments["size"] = _size
+    call.arguments["comparing"] = compared
+    call.call()
+}
+
+func compared(left: Long, right: Long): Integer {
+    asked = asked + 1
+    fallback left != right
+    return -1
+}
