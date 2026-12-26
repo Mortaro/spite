@@ -189,6 +189,8 @@ func Compiler() {
     }
     awaited.waiting_port = restarts.waiting_port()
     awaited.stop_path = restarts.stop_path()
+    var held_memory = restarts.held_memory()
+    awaited.memory.take(held_memory)
     if starting.starts_through_the_server {
         var serving = CommandLine.CompileServer.Launch(command_line)
         if serving.starts_through_a_server() {
@@ -212,7 +214,7 @@ func Compiler() {
         outputs.run(high, null, null)
         return
     }
-    progress.showing.reached("lowering")
+    reached("lowering")
     var lowered = lowered_from(high)
     if not outputs.reads_the_sources_after() {
         outputs.let_go_of_the_sources()
@@ -223,7 +225,7 @@ func Compiler() {
     var written_functions = LowIntermediaryRepresentation.WrittenFunctions()
     written_functions.crash_on_an_unwritten_call(low)
     if command_line.plan.swaps {
-        progress.showing.reached("noting what a reload compares")
+        reached("noting what a reload compares")
         var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
         unchanged.note_the_digests()
         var running = high.model.reload_host
@@ -231,15 +233,21 @@ func Compiler() {
             unchanged.leave_out_what_the_program_runs(running)
         }
     }
-    progress.showing.reached("writing the executable")
+    reached("writing the executable")
     var generator = command_line.generator_for(low)
     outputs.run(high, low, generator)
+}
+
+# ../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func reached(step: String) {
+    awaited.step = step
+    progress.showing.reached(step)
 }
 
 # ../documentation/architecture.md#the-order
 func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRepresentation.HighProgram? {
     gathering.start(command_line.program_folder)
-    progress.showing.reached("reading the program")
+    reached("reading the program")
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     var constants = command_line.build_constants()
@@ -248,7 +256,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     fallback not symbol_stage.starts_over
     cache.keep_the_file_digests()
     cache.write_what_waits()
-    progress.showing.reached("resolving names")
+    reached("resolving names")
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
@@ -262,7 +270,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     model.running = command_line.running_program()
     outputs.take_the_sources(symbols, model)
     var plan = command_line.plan
-    progress.showing.reached("building")
+    reached("building")
     var built_constants = command_line.build_constants()
     var building = HighIntermediaryRepresentation(model, resolution.resolver, built_constants, plan)
     building.progress = progress
@@ -273,7 +281,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
         fallback not gathering.starts_over_after_the_fixes()
         gathering.tell_what_was_found()
     }
-    progress.showing.reached("proving")
+    reached("proving")
     gathering.goes_on = true
     var proven = proofs.run(built)
     gathering.goes_on = false
@@ -291,7 +299,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     if proven.reload_is_unchanged {
         return proven
     }
-    progress.showing.reached("cleaning the built code")
+    reached("cleaning the built code")
     var high_passes = plan.high_passes()
     return high_passes.run(proven)
 }

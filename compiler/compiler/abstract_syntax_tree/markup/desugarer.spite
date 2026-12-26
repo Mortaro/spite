@@ -1031,12 +1031,15 @@ func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree
         attach_all_or_the_change(list_name, owner, is_shown, is_followed, child.line)
         return
     }
+    var base = "{list_name}_held"
+    var kept = fresh_name(base, child.line)
+    place_a_line("var {kept} = {list_name}", child.line)
     var outer = held
     held = List<Compiler.WrittenStatement>()
-    attach_all_or_the_change(list_name, owner, is_shown, is_followed, child.line)
+    attach_all_or_the_change(kept, owner, is_shown, is_followed, child.line)
     var present = held
     held = outer
-    place_when("{list_name}.class != Null", present, child.line)
+    place_when("{kept}.class != Null", present, child.line)
 }
 
 # ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed

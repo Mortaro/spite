@@ -195,11 +195,15 @@ func port_text(): String {
     return text.trimmed
 }
 
+# ../../../documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
 func is_stopped(id: String): Boolean {
-    var path: Path? = stop_path_of(id)
-    crash path
-    var file = File(path)
-    return file.exists()
+    if command_line.program_folder.is_empty {
+        return true
+    }
+    var stop_path = stop_path_of(id)
+    var program_path = folder()
+    var program_folder = Directory(program_path)
+    return is_a_file(stop_path) or not program_folder.exists()
 }
 
 func stop_path_of(id: String): String {

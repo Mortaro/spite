@@ -5,7 +5,7 @@ You save a file, and the running program goes on with the new code and with ever
     spite: rebuilt Monster
 
 This page explains how the compiler and the program do that together. [repl.md](../../documentation/repl.md) says what a reload may
-change, for the people who use it. [Development builds](development_builds.md) explains how such a program starts.
+change, for the morons who use it. [Development builds](development_builds.md) explains how such a program starts.
 
 ## A save, from start to end
 
@@ -541,6 +541,9 @@ not used.
 that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
 stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
 folder again first, or the server would never be told (`tests/a_watcher_ends_when_its_folder_is_taken_away`, `tests/a_start_goes_on_when_its_folder_is_taken_away`).
+
+The program's whole folder can go as well, on Linux even while its keeper runs. The file that tells the keeper to stop goes with it, so the keeper also ends once the
+folder is gone, instead of starting servers for it (`tests/a_keeper_ends_when_its_folder_is_taken_away`).
 
 ## What a quick reload compiles
 

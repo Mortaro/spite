@@ -1,0 +1,69 @@
+# ../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+
+var by_attribute = Dictionary<String, List<HighFunction>>()
+var noted = Dictionary<String, Boolean>()
+var changed = List<HighFunction>()
+var read_count = 0
+var touched_here = Dictionary<String, Boolean>()
+var walk = Proofs.FixpointLoops.ValueWalk()
+
+func of(attribute_key: String, built_functions: List<HighFunction>): List<HighFunction> {
+    read_what_is_new(built_functions)
+    var touching = by_attribute[attribute_key]
+    if touching.class == List<HighFunction> {
+        return touching
+    }
+    return List<HighFunction>()
+}
+
+func note_a_change(built: HighFunction) {
+    changed.append(built)
+}
+
+func read_what_is_new(built_functions: List<HighFunction>) {
+    changed.each(read_a_function)
+    changed = List<HighFunction>()
+    while read_count < built_functions.count {
+        var built = built_functions[read_count]
+        read_a_function(built)
+        read_count = read_count + 1
+    }
+}
+
+func read_a_function(built: HighFunction) {
+    touched_here = Dictionary<String, Boolean>()
+    var statements = walk.statements_in(built.body)
+    statements.each(read_a_statement)
+    var keys = touched_here.keys()
+    var index = 0
+    while index < keys.count {
+        var attribute_key = keys[index]
+        note_a_touch(attribute_key, built)
+        index = index + 1
+    }
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.class == Statements.Assign.Attribute {
+        touched_here[statement.attribute.key] = true
+    }
+    var values = walk.values_of(statement)
+    values.each(read_a_value)
+}
+
+func read_a_value(value: Compiler.Value) {
+    fallback value.class == Values.AttributeRead
+    touched_here[value.attribute.key] = true
+}
+
+func note_a_touch(attribute_key: String, built: HighFunction) {
+    var place = "{built.function.key}|{attribute_key}"
+    fallback not noted.contains(place)
+    noted[place] = true
+    var touching = by_attribute[attribute_key]
+    if touching.class == List<HighFunction> {
+        touching.append(built)
+        return
+    }
+    by_attribute[attribute_key] = [built]
+}

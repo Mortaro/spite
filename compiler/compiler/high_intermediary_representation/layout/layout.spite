@@ -1040,6 +1040,27 @@ func is_embedded(attribute: Model.AttributeModel): Boolean {
     return embedded.contains(attribute.key)
 }
 
+# ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func classes_laid_inside(): List<String> {
+    var inside = embedded.values()
+    var lists = inline_strides.keys()
+    var index = 0
+    while index < lists.count {
+        var list_key = lists[index]
+        var list = program.class_named(list_key)
+        crash list
+        var held = list.bound_types.values()
+        var held_index = 0
+        while held_index < held.count {
+            var element = held[held_index]
+            inside.append(element.name)
+            held_index = held_index + 1
+        }
+        index = index + 1
+    }
+    return inside
+}
+
 func has_slot_named(key: String): Boolean {
     return offsets.contains(key) and not absent.contains(key) and not rebuilt.contains(key) and not folded.contains(key)
 }

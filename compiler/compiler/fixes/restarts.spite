@@ -10,6 +10,8 @@ var restarts_name = "SPITE_FIX_RESTARTS"
 var request_name = "SPITE_RESTART_REQUEST"
 var waiting_name = "SPITE_WAITING_COMPILER"
 var stopping_name = "SPITE_STOP_FILE"
+var memory_name = "SPITE_COMPILE_MEMORY"
+var memory = CompileMemory()
 
 var _answer_after_asking = 1
 var _asking = "again"
@@ -64,6 +66,16 @@ func stop_path(): String {
     return written
 }
 
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func held_memory(): Long {
+    var written = program.environment(memory_name)
+    fallback written.class == String
+    fallback not written.is_empty
+    var held: Long? = written
+    crash held.class == Long
+    return held
+}
+
 func so_far(): Integer {
     var written = program.environment(restarts_name)
     fallback written.class == String
@@ -78,6 +90,7 @@ func leave_out_of(starting: Process) {
     starting.environment_variables[restarts_name] = ""
     starting.environment_variables[waiting_name] = ""
     starting.environment_variables[stopping_name] = ""
+    starting.environment_variables[memory_name] = ""
 }
 
 func is_run_by_a_compiler(): Boolean {
@@ -105,6 +118,7 @@ func run_the_compiles(folder: String, first: Integer): String {
     var waiting = Tcp.Server()
     var port = waiting.listen_at_a_free_port()
     var answered = 0
+    memory.hold()
     var told: String? = _asking
     while told == _asking {
         answered = answer_of_a_compile(restarts, request_path, port)
@@ -112,11 +126,13 @@ func run_the_compiles(folder: String, first: Integer): String {
         restarts = restarts + 1
     }
     waiting.close()
+    memory.let_go()
     if told.class == String and told.starts_with(_running) {
         return told.replace(_running, "")
     }
     var ended = Validators.CommandLine.CompileInAChild.Validator()
-    var ended_answer = ended.check(answered, told == _ending)
+    var told_of_memory = memory.told(answered)
+    var ended_answer = ended.check(answered, told == _ending, told_of_memory)
     ended_answer.tell()
     program.exit(answered)
     return ""
@@ -140,6 +156,7 @@ func answer_of_a_compile(restarts: Integer, request_path: String, port: Integer)
     compiling.environment_variables[restarts_name] = restarts
     compiling.environment_variables[request_name] = request_path
     compiling.environment_variables[waiting_name] = port
+    compiling.environment_variables[memory_name] = memory.job
     var answered = compiling.run_attached()
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
     var runnable_answer = runnable.check(path, answered)
