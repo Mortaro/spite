@@ -81,8 +81,10 @@ the name goes right after that statement, as any local goes at the end of its bl
 - **`var lamps = [bought()]`** needs no second name. The list is made under the written one, which saves a count too.
 - **Only where the end shows.** When [no `drop()` can show the end](proofs.md#an-object-whose-end-no-drop-can-show), the
   statements stay side by side, where the passes that follow look for them. A list the compiler filled with nothing but
-  numbers and texts, such as the one `console.print` is handed, stays as well. A build that swaps code asks more: a class of
-  the program may gain a `drop()` while it runs, so there every object of one counts as shown.
+  numbers and texts, such as the one `console.print` is handed, stays as well.
+- **Every such name in a development build**, texts too, one that swaps code or not. No pass looks for the statements there,
+  a class may gain a `drop()` while the program runs, and nothing else gives the memory back before the block ends. In an
+  optimised build that is the work of the proofs that follow.
 - **What stays as it was**: a name whose statement is the last of its block, one that a later statement still reads, and a
   statement that declares a name again (`var lamp = ...` over an earlier `lamp`) or one of a union or a `type`, when that name is
   read later.
@@ -91,7 +93,8 @@ The builder logs the end of such a statement as [a let-go](proofs.md#an-assignme
 `drop()` may run there now.
 
 **Checked by**: tests/what_a_statement_made_goes_with_it, the same in a development build
-(tests/what_a_statement_made_goes_with_it_in_a_development_build), tests/what_is_still_read_outlives_its_statement.
+(tests/what_a_statement_made_goes_with_it_in_a_development_build), tests/what_is_still_read_outlives_its_statement; the memory,
+in tests/what_a_statement_made_gives_its_memory_back_in_a_development_build.
 
 ### A body records what it read
 

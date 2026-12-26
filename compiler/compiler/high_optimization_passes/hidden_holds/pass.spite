@@ -1,13 +1,12 @@
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
-var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
 var hidden_names = Dictionary<String, Boolean>()
 var replaced_name = ""
 var given_name = ""
-var model = Model.ProgramModel()
-var ends = HighIntermediaryRepresentation.Ownership.SilentEnds(model, false)
+var no_program = Model.ProgramModel()
+var ends = HighIntermediaryRepresentation.Ownership.SilentEnds(no_program, false)
 var knows_every_class: Boolean
 
 func Pass(starting_knows_every_class: Boolean) {
@@ -16,8 +15,7 @@ func Pass(starting_knows_every_class: Boolean) {
 
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    model = high.model
-    ends = HighIntermediaryRepresentation.Ownership.SilentEnds(model, knows_every_class)
+    ends = HighIntermediaryRepresentation.Ownership.SilentEnds(high.model, knows_every_class)
     high.built_functions.each(end_the_hidden_names_of)
 }
 
@@ -100,21 +98,8 @@ func is_shown_when_it_ends(
 
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 func shows_its_end(held: Model.Type): Boolean {
-    var may_gain_a_drop = not knows_every_class and may_hold_an_object_of_the_program(held)
-    return may_gain_a_drop or not ends.a_value_shows_nothing(held)
-}
-
-func may_hold_an_object_of_the_program(held: Model.Type): Boolean {
     fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
-    if held.kind != 'object' {
-        return true
-    }
-    var found = model.class_named(held.name)
-    if not found or not library.holds(found.file.path) {
-        return true
-    }
-    var bound = found.bound_types.values()
-    return bound.any(may_hold_an_object_of_the_program)
+    return not knows_every_class or not ends.a_value_shows_nothing(held)
 }
 
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement

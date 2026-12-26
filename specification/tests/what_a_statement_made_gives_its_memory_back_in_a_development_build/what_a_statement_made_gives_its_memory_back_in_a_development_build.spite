@@ -1,0 +1,115 @@
+var console = Console()
+var program = Program()
+
+var store = Store()
+var adder = Adder()
+var named = Dictionary<String, Cargo>()
+
+var _items = 100000
+
+func WhatAStatementMadeGivesItsMemoryBackInADevelopmentBuild() {
+    in_an_attribute()
+    from_a_call()
+    in_a_name()
+    in_an_argument()
+    in_an_item()
+    of_the_library()
+    of_a_text()
+}
+
+func in_an_attribute() {
+    var before = program.live_bytes()
+    store.cargo = Cargo(_items)
+    store.cargo = null
+    tell("in an attribute", before)
+    console.print(store.cargo.class == Null)
+    work()
+}
+
+func from_a_call() {
+    var before = program.live_bytes()
+    store.cargo = made()
+    store.cargo = null
+    tell("from a call", before)
+    console.print(store.cargo.class == Null)
+    work()
+}
+
+func in_a_name() {
+    var before = program.live_bytes()
+    var cargos = [made()]
+    console.print(cargos.count)
+    cargos = []
+    tell("in a name", before)
+    work()
+    console.print(cargos.count)
+}
+
+func in_an_argument() {
+    var before = program.live_bytes()
+    var total = adder.total_of([made()])
+    tell("in an argument", before)
+    work()
+    console.print(total)
+}
+
+func in_an_item() {
+    var before = program.live_bytes()
+    named["a"] = made()
+    named.remove_at("a")
+    tell("in an item", before)
+    work()
+}
+
+func of_the_library() {
+    var before = program.live_bytes()
+    store.numbers = numbers_made()
+    store.numbers = []
+    tell("of the library", before)
+    console.print(store.numbers.count)
+}
+
+func of_a_text() {
+    var before = program.live_bytes()
+    store.shown = text_of(_items)
+    store.shown = ""
+    tell("of a text", before)
+    console.print(store.shown.length)
+}
+
+func made(): Cargo {
+    var cargo = Cargo(_items)
+    if cargo.numbers.count > _items {
+        console.print("too many")
+    }
+    return cargo
+}
+
+func numbers_made(): List<Integer> {
+    var numbers = List<Integer>()
+    while numbers.count < _items {
+        numbers.append(numbers.count)
+    }
+    return numbers
+}
+
+func text_of(count: Integer): String {
+    var written = "0123456789"
+    while written.length < count {
+        written = "{written}{written}"
+    }
+    return written
+}
+
+func work() {
+    var round = 0
+    while round < 3 {
+        adder.seen = adder.seen + round
+        round = round + 1
+    }
+}
+
+func tell(name: String, before: Long) {
+    var held = program.live_bytes() - before
+    console.print(name, held > 100000)
+}
