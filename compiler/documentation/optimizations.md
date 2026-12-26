@@ -1704,6 +1704,27 @@ a cycle that was held from outside, and any cycle its object held is checked at 
 **What a program can observe:** nothing but fewer suspects and drop points; a cycle is freed as before, at the
 latest at the next drop point.
 
+## An object may hold itself before it is made
+
+A store into an object that nothing holds yet closes no cycle, so the defaults of a class and the first stores of its
+constructor marked no suspect. That is wrong once the object has handed itself out: `var act: Function<Nothing> = rest`
+stores a function value that holds the object, `var acts: List<Function<Nothing>> = [rest]` a list of them, and
+`var act = chosen()` may answer one. Such an object was never freed, nor were its texts and the function value.
+
+The same walk that finds the holders no object holds (`lowering/unreached_holders.spite`, `this_is_kept`) reads each
+function in order and notes on every store into `this` whether `this` was kept by something before it, the stored
+value included (`Assign.Attribute.may_hold_its_object`). Such a store marks the object a suspect when its value may
+close a cycle, also in a default and in a fresh slot.
+
+**When it applies:** to a class that hands itself out while it is made and whose cycle no simpler proof frees, for
+example one whose function attribute is replaced somewhere in the program.
+
+**When it does not apply:** a function value that [holds its owner back](proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back)
+and a part that links back without a count hold nothing, so a class whose function attribute is only called marks no
+suspect and is never searched.
+
+**What a program can observe:** the object is freed, with its `drop()`, when its last other holder goes.
+
 ## Counts are atomic only in a program with threads
 
 Taking and letting go of a count is a plain addition and subtraction on the object's count, unless the program can

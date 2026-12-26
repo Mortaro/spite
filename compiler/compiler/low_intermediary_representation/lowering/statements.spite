@@ -708,7 +708,8 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     } else {
         store_an_attribute(object.value, assign.attribute, kept_value, region)
     }
-    if not fresh and closes_a_cycle(assign) {
+    var may_be_held = not fresh or assign.may_hold_its_object
+    if may_be_held and closes_a_cycle(assign) {
         suspect_the_holder(object.value)
     }
     if not fresh and assign.closes_no_cycle and state.program.collects_cycles {
@@ -1463,8 +1464,8 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func closes_a_cycle(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
-    fallback state.program.collects_cycles and not state.lowers_the_defaults
-    fallback not assign.closes_no_cycle
+    fallback state.program.collects_cycles and not assign.closes_no_cycle
+    fallback not state.lowers_the_defaults or assign.may_hold_its_object
     var lowering = FunctionLowering(state)
     fallback lowering.may_point(assign.attribute.attribute_type)
     fallback assign.value

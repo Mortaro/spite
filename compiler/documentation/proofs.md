@@ -3429,9 +3429,11 @@ every build.
   presence: both values are the same function on the two objects being compared, which are equal while they compare.
 - **Buys**: the cycle the default makes frees, with no `drop()` skipped.
 - **Costs**: a back slot in the owner, and a count up and down around each call through the value.
-- **Missing**: a function value of the class stored in its own attribute by a function (not the default), one read
-  for anything but a call, and one whose function waits (a resumable function) keep their counts and leak, which
-  `--debug-memory` names at exit.
+- **Falls back**: an attribute that is given another function somewhere, or is read for anything but a call, keeps its
+  count. The object marks itself a suspect while it is made, and
+  [the count that knows cycles](optimizations.md#an-object-may-hold-itself-before-it-is-made) frees it.
+- **Missing**: one whose function waits (a resumable function) keeps its count and leaks, which `--debug-memory` names
+  at exit.
 - **Lives in**: `model/own_function_values.spite`, `high_intermediary_representation/builder.spite`,
   `building/copying.spite`, `low_intermediary_representation/lowering/held_owner_entries.spite` and `calls.spite`
   (`lower_function_value`).
