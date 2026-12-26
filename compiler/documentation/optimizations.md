@@ -1968,6 +1968,33 @@ func Points() {
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
 
+## Blocks freed out of their stretch wait, grouped by chunk
+
+A free list hands out the block freed last. After a program let go of many objects in a mixed order, the list jumps
+over every chunk the thread holds, and whatever is made next lies just as scattered: a chain of 1,000,000 small
+objects made from such blocks took 2,400 ms for 20 walks against 60 ms in fresh memory (mortaro/spite#1533, D5614). The
+order inside one chunk doesn't matter: the same chain made from blocks mixed only inside each 64 KiB chunk, one chunk
+after another, took 40 to 80 ms. So each size class now keeps two lists and the chunk it hands out from:
+
+- **Its stretch** is the chunk of the blocks it hands out now: the one it carves from, or the first of a group.
+- **A free in its stretch** goes on the class's list as before, so a program that lets go of an object and makes the next
+  one of its size gets the same block back.
+- **A free out of its stretch** takes the shared routine and waits on the class's second list. Three frees of one chunk in a
+  row, as when a structure is let go of from its end, make that chunk the stretch, and so does a free into an empty list.
+  In a mixed order that is rare, so the list doesn't fill with scattered blocks again.
+- **When the list runs dry**, the waiting blocks are grouped by chunk in one walk, each into a bucket in its chunk's
+  first word (zero between sweeps), the buckets joined one after another, and the list goes on from the first group.
+  No chunk is carved while blocks wait, and a sweep groups every class's waiting blocks into its list before it counts.
+
+An allocation in place is the same as before. A free in place compares the block's chunk with its class's stretch
+first (four instructions); a block out of it takes the routine.
+
+**When it does not apply:** blocks above 1016 bytes; a `--debug-memory` build, whose routines take every block from the
+system heap.
+
+**What a user can observe:** only the time: objects made one after another lie near each other, also in memory freed
+before.
+
 ## A thread keeps the large blocks it lets go of
 
 A block of more than 1016 bytes comes from the system heap, which every thread of the program shares behind one lock. A
