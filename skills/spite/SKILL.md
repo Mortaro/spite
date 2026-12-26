@@ -112,7 +112,11 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
      while no file changed: it answers in the time the call takes. Give the entry small functions taking
      `String`, numbers and `Boolean` for what you drive often.
    - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
-3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
+3. **A function may take or answer something else after a save.** Code that starts after the save calls the new one.
+   Code that still runs (a loop in the entry) and a function value taken before keep the old one, until the
+   program starts again. If the same or a later save also removes or retypes an attribute that this old code reads
+   or writes, the reload is refused and says which: start the program again.
+4. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
    attributes keep their values, new ones take their defaults. Adding, removing or moving tags in a
    constructor assembles its running components again: each tag takes back the object it made, with its state, by its
    `key`, or without one by its count among the keyless tags of its class inside the tag around it (a tag wrapped in another

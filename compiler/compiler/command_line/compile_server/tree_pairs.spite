@@ -134,7 +134,7 @@ func pairs_a_tree(
             } else if waits_for_its_class(path, declaration) {
                 declaration.waits_for_its_class = true
             } else {
-                fallback adds_any_function or declaration.name.starts_with("_")
+                fallback adds_any_function or declaration.name.starts_with("_") or replaces_a_removed(declaration.name)
                 note_a_new_function(path, declaration)
             }
         }
@@ -154,6 +154,20 @@ func pairs_a_tree(
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-public-function-with-another-signature-is-swapped-in
+func replaces_a_removed(name: String): Boolean {
+    var start = "func {name}("
+    var index = 0
+    while index < removed_lines.count {
+        var line = removed_lines[index]
+        if line.starts_with(start) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped

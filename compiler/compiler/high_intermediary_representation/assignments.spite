@@ -31,6 +31,7 @@ var waits_reach_the_work = false
 var joins_reach_the_work = false
 var started_work = List<String>()
 var skips_fresh_objects = false
+var made_objects: MadeObjects? = null
 var makes_a_fresh_object = false
 var fresh_locals = List<String>()
 var fresh_writes = List<Statements.Assign.Attribute>()
@@ -296,6 +297,9 @@ func read_a_function(function: HighFunction) {
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
     var makes_its_object = function.function.is_a_constructor or function.function.name == "_attribute_defaults"
     makes_a_fresh_object = skips_fresh_objects and (makes_its_object or reads_on_what_it_made)
+    if made_objects {
+        made_objects.begin_a_function(function)
+    }
     fresh_locals = List<String>()
     fresh_writes = List<Statements.Assign.Attribute>()
     current_parameters = List<String>()
@@ -904,6 +908,8 @@ func read_a_declaration(declared: Statements.Declare) {
     if skips_fresh_objects and gives_a_made_object {
         fresh_locals.append(declared.name)
     }
+    fallback made_objects
+    made_objects.note_a_declaration(declared.name, gives_a_made_object)
 }
 
 func takes_a_made_list(value: Compiler.Value?): Boolean {
@@ -919,10 +925,7 @@ func read_an_assignment(assigned: Statements.Assign) {
     if current_parameters.contains(assigned.name) {
         calls_only_its_parameters = false
     }
-    var place = fresh_locals.index_of(assigned.name)
-    if place.class == Integer {
-        fresh_locals.remove_at(place)
-    }
+    fresh_locals.remove(assigned.name)
     read_a_value(assigned.value)
     hand_on(assigned.value)
 }
@@ -940,9 +943,7 @@ func hand_on(value: Compiler.Value?) {
         hand_on(value.converted)
     }
     fallback value.class == Values.LocalRead
-    var place = fresh_locals.index_of(value.name)
-    fallback place.class == Integer
-    fresh_locals.remove_at(place)
+    fresh_locals.remove(value.name)
 }
 
 func read_a_stop(stop: Statements.Stop) {
@@ -960,10 +961,7 @@ func read_an_attribute_write(written: Statements.Assign.Attribute) {
         written.is_to_a_fresh_object = true
         fresh_writes.append(written)
     }
-    if not is_fresh and writes_through_what_it_made(object) {
-        is_fresh = true
-    }
-    if not is_fresh {
+    if not is_fresh and not writes_through_what_it_made(object) {
         current_writes.append(attribute_key)
     }
     read_a_value(written.object)
@@ -1002,6 +1000,9 @@ func read_the_calls_on_what_it_made() {
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func writes_through_what_it_made(object: Compiler.Value?): Boolean {
+    if made_objects and object and made_objects.holds(object, makes_a_fresh_object) {
+        return true
+    }
     fallback object and object.class == Values.AttributeRead and object.object
     fallback made_once and is_made_here(object.object)
     return made_once.holds_what_it_made(object.attribute)
