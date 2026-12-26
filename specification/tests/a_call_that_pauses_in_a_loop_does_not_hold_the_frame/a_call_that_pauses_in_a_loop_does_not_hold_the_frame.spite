@@ -1,0 +1,52 @@
+# ../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
+
+var console = Console()
+var program = Program()
+
+var plain = Keeper()
+var through_a_call = Keeper()
+var nested = Keeper()
+var after_the_loop = Keeper()
+var frames = 0
+
+func ACallThatPausesInALoopDoesNotHoldTheFrame() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    while plain.kept.is_empty {
+        frames = frames + 1
+        if frames == 3 {
+            plain.keep_in_a_loop()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("in a loop, frames kept stepping:", frames > 5)
+
+    frames = 0
+    while through_a_call.kept.is_empty {
+        frames = frames + 1
+        if frames == 3 {
+            through_a_call.keep_through_a_call()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("through a call, frames kept stepping:", frames > 5)
+
+    frames = 0
+    while nested.kept.is_empty {
+        frames = frames + 1
+        if frames == 3 {
+            nested.keep_in_nested_loops()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("in nested loops, frames kept stepping:", frames > 5)
+
+    frames = 0
+    while frames < 3 {
+        frames = frames + 1
+        if frames == 1 {
+            after_the_loop.keep_in_a_loop()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("the line after the loop reads:", after_the_loop.kept)
+}
