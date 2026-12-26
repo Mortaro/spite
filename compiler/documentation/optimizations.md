@@ -1022,7 +1022,7 @@ one line instead, at the place that breaks it or at the entry
 
 ## A text read from a preloaded file is a constant
 
-```spite
+```gdscript
 var console = Console()
 var shaders = Volume("shaders")
 
@@ -4339,7 +4339,7 @@ func largest_remainder(round: Integer): Integer {
 Both lists live in the frame: four stores each, a count of 4 and loads at fixed offsets
 (`a_local_list_of_known_size_lives_in_the_frame`: 695 ms before, 98 ms after).
 
-```spite
+```gdscript
 func sum_from(numbers: List<Integer>, at: Integer): Integer {
     fallback at < numbers.count
     return numbers[at] + sum_from(numbers, at + 1)
@@ -6309,7 +6309,7 @@ and asking whether a value lives there is a binary search. The room is four byte
 where it lives. A dictionary with a key for each value in each block needs many times that, and it needs it at
 once for every function whose registers are being given, which in a large program is many functions.
 
-```
+```gdscript
 var entering = BlockRegisters()
 
 entering.note(register, block_index)
@@ -6684,7 +6684,7 @@ A register written more than once, such as a loop's counter, counts too when the
 block of its own branch and nothing writes the register on any way from there to the later comparison. So a function
 copied into a loop does not repeat the loop's own test:
 
-```spite
+```gdscript
 while index < limit {
     total = total + weight_below(index, limit)
     index = index + 1
@@ -6776,7 +6776,7 @@ change is looked for once more right after it (`loop_invariants/settled_loads.sp
 only: a constant or a sum that left its loop this late would hold a register that is given out already. Only a function
 that just lost a branch is looked at (`LowFunction.has_lost_a_branch`).
 
-```spite
+```gdscript
 while index < cells.count {
     total = total + weight_of(index)
     index = index + 1
@@ -8836,13 +8836,13 @@ wrote, so it may join only when a changed order cannot be noticed, and there is 
 [runs in bands](#a-walk-given-a-named-function-runs-in-bands) when `kept` is long and `mixed` is heavy enough. So where the
 map would run in bands, the program holds both and asks the length of the first list each time:
 
-```spite
+```gdscript
 var answers = numbers.filter(is_prime).map(mixed)
 ```
 
 is built as if this were written, with 134 worked out by the compiler:
 
-```spite
+```gdscript
 if numbers.count > 134 {
     var kept = numbers.filter(is_prime)
     var answers = kept.map(mixed)
@@ -9469,7 +9469,7 @@ cleaned once more instead of 80, and building it took 15% more processor time.
 
 ## A list of fixed size lies inside its object
 
-```spite
+```gdscript
 var margins = List<Float>()
 
 func Box(start: Integer) {
