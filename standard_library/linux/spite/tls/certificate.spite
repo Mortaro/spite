@@ -1,5 +1,5 @@
-var _crypto = Linux.Crypto()
-var _random = Cryptography.SecureRandom()
+uses _crypto = Linux.Crypto()
+uses _random = Cryptography.SecureRandom()
 
 var _certificate: Long = 0
 var _no_pointer: Long = 0
@@ -20,7 +20,7 @@ func _make_self_signed(host_name: String): Boolean {
     _certificate = _signed_certificate(host_name)
     fallback _certificate != 0
     var encoded = _crypto.encoded_certificate(_certificate)
-    fallback encoded.class == Buffer
+    fallback encoded != null
     _chain = [encoded]
     return true
 }
@@ -68,7 +68,7 @@ func _new_key(): Long {
     _crypto.free_key_context(context)
     fallback started > 0 and sized > 0 and generated > 0
     var key = cell.read_long_little_endian_at(0)
-    crash key.class == Long
+    crash key != null
     return key
 }
 
@@ -99,9 +99,9 @@ func _signed_certificate(host_name: String): Long {
 
 func _serial(): Long {
     var bytes = _random.random_buffer(8)
-    crash bytes.class == Buffer
+    crash bytes != null
     var serial = bytes.read_long_little_endian_at(0)
-    crash serial.class == Long
+    crash serial != null
     if serial < 0 {
         serial = -(serial + 1)
     }

@@ -1,8 +1,10 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
+
+uses _program = Program()
+uses _system = Linux.Kernel()
+
 var _zone_folder = "/usr/share/zoneinfo/"
 var _local_zone_file = "/etc/localtime"
-var _program = Program()
-var _system = Linux.Kernel()
 var _longest_path = 4096
 
 func find(identifier: String): TimeZone? {
@@ -21,14 +23,14 @@ func find(identifier: String): TimeZone? {
 func system(): TimeZone? {
     var asked = _program.environment("TZ")
     var named = ""
-    if asked.class == String {
+    if asked != null {
         named = asked
     }
     if not named.is_empty {
         if named.starts_with(":") {
             var length = named.length
             var without_colon = named.slice(1, length)
-            crash without_colon.class == String
+            crash without_colon != null
             named = without_colon
         }
         if named.starts_with("/") {
@@ -43,10 +45,10 @@ func system(): TimeZone? {
     var length = _system.read_link(_local_zone_file, room, size)
     if length > 0 and length < size {
         var counted: Integer? = length
-        crash counted.class == Integer
+        crash counted != null
         room._take_written(counted)
         var target = room.read_string_at(0, counted)
-        if target.class == String {
+        if target != null {
             identifier = _identifier_in(target)
         }
     }
@@ -56,11 +58,11 @@ func system(): TimeZone? {
 func _identifier_in(path: String): String {
     var marker = "zoneinfo/"
     var found = path.index_of(marker)
-    fallback found.class == Integer
+    fallback found != null
     var length = path.length
     var marker_length = marker.length
     var identifier = path.slice(found + marker_length, length)
-    crash identifier.class == String
+    crash identifier != null
     return identifier
 }
 
@@ -69,6 +71,6 @@ func _zone_from_file(identifier: String, path: String): TimeZone? {
     fallback zone_path
     var file = File(zone_path)
     var data = file.read_as_buffer()
-    fallback data.class == Buffer
+    fallback data != null
     return read_tzif(identifier, data)
 }

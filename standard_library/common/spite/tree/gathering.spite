@@ -32,9 +32,9 @@ func _follow(index: Integer, wanted: Integer) {
     var moved = _gathered.last
     _gathered.clear()
     var mirrored = _held._mirrored
-    fallback index >= 0 and moved and mirrored.class == Dictionary<Integer, Integer>
+    fallback index >= 0 and moved and mirrored != null
     var stood = mirrored[_spot]
-    fallback stood.class == Integer and stood >= 0
+    fallback stood != null and stood >= 0
     var place = _end() - stood + index
     if wanted == stood - 1 and index <= wanted and _held.children[place] === moved {
         mirrored[_spot] = wanted
@@ -83,15 +83,15 @@ func _put_every() {
 }
 
 func _start_the_mirror() {
-    if _mirrors and _held._mirrored.class == Null {
+    if _mirrors and _held._mirrored == null {
         _held._mirrored = Dictionary<Integer, Integer>()
     }
-    fallback _held._mirrored.class == Dictionary<Integer, Integer>
+    fallback _held._mirrored != null
     _held._mirrored[_spot] = -1
 }
 
 func _finish_the_mirror() {
-    fallback _mirrors and _held._mirrored.class == Dictionary<Integer, Integer> and _held._mirrored[_spot] == -1
+    fallback _mirrors and _held._mirrored != null and _held._mirrored[_spot] == -1
     var start = _end() - _gathered.count
     fallback start >= 0 and start == _start()
     var index = 0
@@ -132,7 +132,7 @@ func _kept_between(start: Integer, count: Integer, same: Integer, after: Integer
     while moves_some and index < _gathered.count - after {
         var child = _gathered[index]
         var place = stood[child]
-        if place.class == Integer and place >= 0 {
+        if place != null and place >= 0 {
             stood[child] = -1
             chosen.append(child)
             places.append(place)
@@ -163,7 +163,7 @@ func _longest_in_order(chosen: List<Spite.Tree.Place>, places: List<Integer>): D
     }
     var kept = Dictionary<Spite.Tree.Place, Boolean>()
     var next = -1
-    if ends.last.class == Integer {
+    if ends.last != null {
         next = ends.last
     }
     while next >= 0 {
@@ -181,9 +181,9 @@ func _length_ending_below(places: List<Integer>, ends: List<Integer>, place: Int
     while low < high {
         var middle = (low + high) / 2
         var end = ends[middle]
-        crash end.class == Integer
+        crash end != null
         var held_place = places[end]
-        crash held_place.class == Integer
+        crash held_place != null
         if held_place < place {
             low = middle + 1
         } else {
@@ -235,7 +235,7 @@ func _stand_alike(place: Integer, index: Integer): Boolean {
 func _stands_before(child: Spite.Tree.Place, place: Integer): Boolean {
     fallback child.is_listed and child.parent === _held
     var held_place = _held.place_of(child)
-    fallback held_place.class == Integer
+    fallback held_place != null
     return held_place < place
 }
 

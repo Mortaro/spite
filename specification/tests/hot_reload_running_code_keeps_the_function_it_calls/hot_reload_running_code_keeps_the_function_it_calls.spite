@@ -1,37 +1,48 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var _told_by_the_program = ["running code", "new code", "spite.fault"]
 
 # ../../../compiler/documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
 func HotReloadRunningCodeKeepsTheFunctionItCalls() {
-    var outside = "{build.program}/hot_reload_running_code_keeps_the_function_it_calls"
-    var child = "{outside}/changing"
+    var outside: Path? = "{build.program}/hot_reload_running_code_keeps_the_function_it_calls"
+    crash outside
+    var child = outside.joined("changing")
     make_a_folder(outside)
     make_a_folder(child)
-    remove_a_file("{child}/.spite/build/changing.compile_server.log")
-    remove_a_file("{child}/.spite/build/changing.compile_server")
-    copy_a_text("changing.txt", "{child}/changing.spite")
-    copy_a_text("teller.txt", "{child}/teller.spite")
-    copy_a_text("box.txt", "{child}/box.spite")
-    copy_a_text("holder.txt", "{child}/holder.spite")
-    copy_a_text("changed_teller.txt", "{child}/changed_teller.txt")
-    copy_a_text("changed_box.txt", "{child}/changed_box.txt")
-    copy_a_text("changed_holder.txt", "{child}/changed_holder.txt")
-    copy_a_text("changed_changing.txt", "{child}/changed_changing.txt")
+    var server_log = child.joined(".spite/build/changing.compile_server.log")
+    remove_a_file(server_log)
+    var server_note = child.joined(".spite/build/changing.compile_server")
+    remove_a_file(server_note)
+    var changing_file = child.joined("changing.spite")
+    copy_a_text("changing.txt", changing_file)
+    var teller_file = child.joined("teller.spite")
+    copy_a_text("teller.txt", teller_file)
+    var box_file = child.joined("box.spite")
+    copy_a_text("box.txt", box_file)
+    var holder_file = child.joined("holder.spite")
+    copy_a_text("holder.txt", holder_file)
+    var changed_teller_text = child.joined("changed_teller.txt")
+    copy_a_text("changed_teller.txt", changed_teller_text)
+    var changed_box_text = child.joined("changed_box.txt")
+    copy_a_text("changed_box.txt", changed_box_text)
+    var changed_holder_text = child.joined("changed_holder.txt")
+    copy_a_text("changed_holder.txt", changed_holder_text)
+    var changed_changing_text = child.joined("changed_changing.txt")
+    copy_a_text("changed_changing.txt", changed_changing_text)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
     console.print("exit {code}")
@@ -43,30 +54,24 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

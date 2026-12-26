@@ -1,18 +1,22 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../documentation/compiler.md#how-many-errors-are-listed
 func HotReloadASaveWithManyErrorsTellsEveryOne() {
-    var outside = "{build.program}/many_errors"
-    var child = "{outside}/crowded"
+    var outside: Path? = "{build.program}/many_errors"
+    crash outside
+    var child = outside.joined("crowded")
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("crowded.txt", "{child}/crowded.spite")
-    copy_a_text("shelf.txt", "{child}/shelf.spite")
-    copy_a_text("shelf_with_errors.txt", "{child}/shelf_with_errors.txt")
+    var crowded_file = child.joined("crowded.spite")
+    copy_a_text("crowded.txt", crowded_file)
+    var shelf_file = child.joined("shelf.spite")
+    copy_a_text("shelf.txt", shelf_file)
+    var shelf_with_errors_text = child.joined("shelf_with_errors.txt")
+    copy_a_text("shelf_with_errors.txt", shelf_with_errors_text)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--standard-library-path={build.program}/../../../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
@@ -20,7 +24,7 @@ func HotReloadASaveWithManyErrorsTellsEveryOne() {
     var code = running.run()
     crash code == 0
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     var told = lines.count_where(is_an_error)
     var is_cut = printed.contains(" more in ")
@@ -31,22 +35,18 @@ func is_an_error(line: String): Boolean {
     return line.contains("shelf.spite:") and line.contains(": error: ")
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

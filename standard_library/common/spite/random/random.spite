@@ -1,5 +1,6 @@
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/random.md
-var _secure_random = Cryptography.SecureRandom()
+
+uses _secure_random = Cryptography.SecureRandom()
 
 var seed: Long = 0
 
@@ -14,14 +15,14 @@ var _third: UnsignedLong = 0
 var _fourth: UnsignedLong = 0
 
 func Random(starting_seed: Long?) {
-    if starting_seed.class == Long {
+    if starting_seed != null {
         seed = starting_seed
         return
     }
     var bytes = _secure_random.random_buffer(8)
-    crash bytes.class == Buffer
+    crash bytes != null
     var given = bytes.read_long_little_endian_at(0)
-    crash given.class == Long
+    crash given != null
     seed = given
 }
 
@@ -57,7 +58,7 @@ func set_state(value: Buffer) {
     var second = value.read_unsigned_long_little_endian_at(8)
     var third = value.read_unsigned_long_little_endian_at(16)
     var fourth = value.read_unsigned_long_little_endian_at(24)
-    crash first.class == UnsignedLong and second.class == UnsignedLong and third.class == UnsignedLong and fourth.class == UnsignedLong
+    crash first != null and second != null and third != null and fourth != null
     crash first != 0 or second != 0 or third != 0 or fourth != 0
     _first = first
     _second = second
@@ -101,7 +102,7 @@ func integer_between(low: Integer, high: Integer): Integer {
     var step = drawn % span
     var offset = step.bits_as_signed
     var answer: Integer? = wide_low + offset
-    crash answer.class == Integer
+    crash answer != null
     return answer
 }
 

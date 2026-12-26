@@ -55,10 +55,10 @@ func read_as_buffer(): Buffer? {
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var text = bytes.read_as_string()
     var missing = _missing_from_last_character(bytes)
-    while text.class != String and missing > 0 and not closed {
+    while text == null and missing > 0 and not closed {
         if _plain.is_empty {
             _take_more()
         }
@@ -161,7 +161,7 @@ func _take_more() {
         return
     }
     var arrived = _receive_plain()
-    if arrived.class != Buffer {
+    if arrived == null {
         closed = true
         return
     }
@@ -199,7 +199,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
     var lead = 0
     while at >= 0 and at >= oldest and lead == 0 {
         var read = bytes[at]
-        crash read.class == Byte
+        crash read != null
         var code: Integer = read
         fallback code >= 128
         if code >= _first_lead_byte {
@@ -217,7 +217,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
         length = 3
     }
     var before = bytes.read_string_at(0, at)
-    fallback before.class == String
+    fallback before != null
     return length - (count - at)
 }
 

@@ -264,7 +264,7 @@ func _integers(count: Integer): Buffer {
 
 func _get(room: Buffer, index: Integer): Integer {
     var held = room.read_integer_little_endian_at(index * 4)
-    crash held.class == Integer
+    crash held != null
     return held
 }
 
@@ -274,19 +274,19 @@ func _put(room: Buffer, index: Integer, value: Integer) {
 
 func _get_long(room: Buffer, index: Integer): Long {
     var held = room.read_long_little_endian_at(index * 8)
-    crash held.class == Long
+    crash held != null
     return held
 }
 
 func _byte_of(room: Buffer, index: Integer): Integer {
     var held = room[index]
-    crash held.class == Byte
+    crash held != null
     return held
 }
 
 func _entry(table: List<Integer>, index: Integer): Integer {
     var held = table[index]
-    crash held.class == Integer
+    crash held != null
     return held
 }
 
@@ -559,10 +559,12 @@ func _emit_run(value: Integer, repeat: Integer): Integer {
         var zeros = repeat.minimum(_longest_zero_run)
         _add_run(18, zeros - 11)
         return zeros
-    } else if value == 0 and repeat >= 3 {
+    }
+    if value == 0 and repeat >= 3 {
         _add_run(17, repeat - 3)
         return repeat
-    } else if repeat >= 4 {
+    }
+    if repeat >= 4 {
         _add_run(value, 0)
         var repeated = repeat - 1
         var copies = repeated.minimum(6)
@@ -830,7 +832,7 @@ func _read_bits(bits: Integer): Integer {
     var mask = one.shifted_left(bits) - 1
     var masked = _bit_buffer.bits_and(mask)
     var value: Integer? = masked
-    crash value.class == Integer
+    crash value != null
     _bit_buffer = _bit_buffer.shifted_right(bits)
     _bit_count = _bit_count - bits
     return value
@@ -840,7 +842,7 @@ func _decode_symbol(table: Buffer, mask: Long): Integer {
     _refill()
     var wide_index = _bit_buffer.bits_and(mask)
     var index: Integer? = wide_index
-    crash index.class == Integer
+    crash index != null
     var entry = _get(table, index)
     var bits = entry.bits_and(15)
     if bits == 0 {
@@ -912,7 +914,7 @@ func _decode_symbols() {
             _fail_when(_result.filled_bytes >= _largest_result)
             fallback not _failed
             var literal: Byte? = symbol
-            crash literal.class == Byte
+            crash literal != null
             _result.append(literal)
         } else if symbol > 256 {
             _copy_match(symbol)
@@ -945,7 +947,7 @@ func _copy_match(symbol: Integer) {
     while copied < match_length {
         var value = _byte_of(_result, from + copied)
         var held: Byte? = value
-        crash held.class == Byte
+        crash held != null
         _result.append(held)
         copied = copied + 1
     }

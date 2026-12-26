@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var teams = List<Team>()
 var book = Dictionary<String, Team>()
@@ -32,7 +32,7 @@ func print_each_chain() {
     console.print("filter", size, found.lead.name, counted, kept)
     var ages = teams.map(age_of).filter(is_an_adults).sum_by(half)
     var place = teams.filter(is_large).find_index_by_size(8)
-    crash place.class == Integer
+    crash place != null
     console.print("map", ages, place)
     var any_old = teams.filter(is_large).map_leads().filter(is_old).any(is_named_cid)
     var all_old = teams.filter(is_large).map_leads().filter(is_old).all(is_named_cid)
@@ -98,20 +98,20 @@ func is_after_bob(name: String): Boolean {
 # ../../../compiler/documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
 func print_what_is_one_loop() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var stem = path.replace(".exe", "")
     var text_path: Path? = "{stem}.low_ir.txt"
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text.class == String
+    crash text != null
     var chains = List<String>()
     var functions = text.split("\nfunction ").filter(is_a_chain)
     var index = 0
     while index < functions.count {
         var heading = functions[index].split(": ").first
-        crash heading.class == String
+        crash heading != null
         var name = heading.split("$").first
-        crash name.class == String
+        crash name != null
         if not chains.contains(name) {
             chains.append(name)
         }
@@ -122,6 +122,6 @@ func print_what_is_one_loop() {
 
 func is_a_chain(text: String): Boolean {
     var heading = text.split(": ").first
-    fallback heading.class == String
+    fallback heading != null
     return heading.contains("._fused_")
 }

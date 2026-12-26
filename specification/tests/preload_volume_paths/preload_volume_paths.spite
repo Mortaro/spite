@@ -8,7 +8,7 @@ func PreloadVolumePaths() {
     crash again_path
     var again = File(again_path)
     var text = again.read_as_string()
-    crash text.class == String
+    crash text != null
     var text_trimmed = text.trimmed
     console.print(again.path, "reads", text_trimmed)
     show_the_paths()
@@ -19,19 +19,19 @@ func PreloadVolumePaths() {
     var folder_found = folder.exists()
     console.print("create:", created, folder_found)
     var running = Process("cmd", ["/c", "echo never"])
-    var volume_folder: Path? = "notes://"
+    var volume_folder: Path = "notes://"
     running.working_directory = volume_folder
     var ran = running.run()
     console.print("a process in a volume's folder:", ran)
 }
 
 func show_the_paths() {
-    var place: Path? = "notes://sub/../kept.txt"
+    var place: Path = "notes://sub/../kept.txt"
     var root = place.parent()
     console.print(place, place.is_rooted, place.is_on_a_volume, root, place.name)
     var above = root.parent()
     console.print("the root's parent:", above)
-    var plain: Path? = "notes/kept.txt"
+    var plain: Path = "notes/kept.txt"
     console.print(plain, plain.is_on_a_volume)
 }
 
@@ -65,11 +65,11 @@ func show_the_writers(kept: File) {
     }
     var last = kept.last_written()
     console.print("remove:", removed, "lock held:", lock_held, "last written:", last)
-    var elsewhere: Path? = "moved.txt"
+    var elsewhere: Path = "moved.txt"
     var moved = kept.move_to(elsewhere)
     console.print("move:", moved, kept.path)
     var still = kept.read_as_string()
-    crash still.class == String
+    crash still != null
     var still_trimmed = still.trimmed
     console.print("still reads", still_trimmed)
 }

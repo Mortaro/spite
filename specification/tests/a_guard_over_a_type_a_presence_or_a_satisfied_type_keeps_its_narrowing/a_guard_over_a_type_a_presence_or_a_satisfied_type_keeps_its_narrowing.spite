@@ -31,9 +31,7 @@ func all_closed(shapes: List<Shape>): Boolean {
     var seen = 0
     while index < shapes.count {
         var shape = shapes[index]
-        if shape.class == Box and shape.is_open {
-            return false
-        }
+        fallback shape.class != Box or not shape.is_open
         seen = seen + shape.sides
         index = index + 1
     }
@@ -41,15 +39,11 @@ func all_closed(shapes: List<Shape>): Boolean {
 }
 
 func closed_if_held(item: Box?): Boolean {
-    if item and item.is_open {
-        return false
-    }
+    fallback item == null or not item.is_open
     return true
 }
 
 func closed_if_openable(shape: Shape): Boolean {
-    if shape.class.satisfies_type(Openable) and shape.is_open {
-        return false
-    }
+    fallback not shape.class.satisfies_type(Openable) or not shape.is_open
     return true
 }

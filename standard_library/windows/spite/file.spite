@@ -1,4 +1,5 @@
-var kernel = Windows.Kernel32()
+uses kernel = Windows.Kernel32()
+
 var _hundred_nanoseconds_from_1601_to_1970: Long = 116444736000000000
 var _reading = -2147483648
 var _writing = 1073741824
@@ -170,7 +171,7 @@ func _tell(handle: Long): Long {
     }
     position._take_written(8)
     var place = position.read_long_little_endian_at(0)
-    fallback place.class == Long
+    fallback place != null
     return place
 }
 
@@ -191,7 +192,7 @@ func _write_from(room: Buffer, _bytes: Long, handle: Long): Long {
     fallback done != 0
     written._take_written(4)
     var count = written.read_integer_little_endian_at(0)
-    fallback count.class == Integer
+    fallback count != null
     return count
 }
 
@@ -202,7 +203,7 @@ func _write_text(text: String, handle: Long): Long {
     var nothing: Long = 0
     _write_file(handle, text, length, written, nothing)
     var count = written.read_integer_little_endian_at(0)
-    fallback count.class == Integer
+    fallback count != null
     return count
 }
 
@@ -218,7 +219,7 @@ func _modified_nanoseconds_since_1970(): Long? {
     var found = _file_attributes_of(wide_path, standard_information, data)
     fallback found != 0
     var written = data.read_long_little_endian_at(20)
-    fallback written.class == Long
+    fallback written != null
     var since_1970 = written - _hundred_nanoseconds_from_1601_to_1970
     return since_1970 * 100
 }

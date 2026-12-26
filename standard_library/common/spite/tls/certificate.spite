@@ -1,4 +1,4 @@
-var _base64 = Base64()
+uses _base64 = Base64()
 
 var _chain = List<Buffer>()
 var _private_key = Buffer(0)
@@ -44,7 +44,7 @@ func _as_text(): String {
             end = encoded_length
         }
         var line = encoded.slice(at, end)
-        crash line.class == String
+        crash line != null
         text = "{text}{line}\n"
         at = end
     }
@@ -53,16 +53,16 @@ func _as_text(): String {
 
 func _read_block(block: String): Boolean {
     var label_end = block.index_of("-----")
-    fallback label_end.class == Integer
+    fallback label_end != null
     var label = block.slice(0, label_end)
-    crash label.class == String
+    crash label != null
     var end_marker = block.index_of("-----END {label}-----")
-    fallback end_marker.class == Integer
+    fallback end_marker != null
     var body = block.slice(label_end + 5, end_marker)
-    crash body.class == String
+    crash body != null
     var joined = body.replace("\r", "").replace("\n", "").replace(" ", "")
     var bytes = _base64.decode(joined)
-    fallback bytes.class == Buffer
+    fallback bytes != null
     if label == "CERTIFICATE" {
         _chain.append(bytes)
     } else if label == "PRIVATE KEY" {

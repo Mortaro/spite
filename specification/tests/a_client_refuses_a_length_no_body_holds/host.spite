@@ -13,9 +13,9 @@ func serve() {
         var peer = _server.accept()
         crash peer
         var first_line = peer.read_line()
-        crash first_line.class == String
+        crash first_line != null
         var line = peer.read_line()
-        while line.class == String and line != "" {
+        while line != null and line != "" {
             line = peer.read_line()
         }
         answer(peer, first_line)
@@ -28,12 +28,12 @@ func serve() {
 func answer(peer: Tcp.Connection, first_line: String) {
     var parts = first_line.split(" ")
     var path = parts[1]
-    crash path.class == String
+    crash path != null
     var shown = path.slice(1, path.length)
-    crash shown.class == String
+    crash shown != null
     if shown.starts_with("chunk_") {
         var size = shown.slice(6, shown.length)
-        crash size.class == String
+        crash size != null
         crash peer.write_string("HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n{size}\r\nhello\r\n0\r\n\r\n")
     } else {
         var length = shown.replace("_", " ")

@@ -78,10 +78,8 @@ func unsubscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
 }
 
 func get_at(index: Integer): $element_type? {
-    if index >= 0 and index < _length {
-        return _read_value(index)
-    }
-    return null
+    fallback index >= 0 and index < _length
+    return _read_value(index)
 }
 
 func set_at(index: Integer, value: $element_type) {
@@ -120,12 +118,10 @@ func remove_last(): $element_type? {
 }
 
 func remove_first(): $element_type? {
-    if _length > 0 {
-        var front = _read_value(0)
-        remove_at(0)
-        return front
-    }
-    return null
+    fallback _length > 0
+    var front = _read_value(0)
+    remove_at(0)
+    return front
 }
 
 func get_first(): $element_type? {
@@ -725,7 +721,8 @@ func _written(held: $element_type): String {
 func _written_or_null(held: $element_type): String {
     if $element_type.value_type == Boolean {
         return _flag_text(held)
-    } else if held.class == $element_type.value_type {
+    }
+    if held.class == $element_type.value_type {
         return held
     }
     return "null"
@@ -734,7 +731,8 @@ func _written_or_null(held: $element_type): String {
 func _flag_text(flag: $element_type): String {
     if flag == true {
         return "true"
-    } else if flag == false {
+    }
+    if flag == false {
         return "false"
     }
     return "null"

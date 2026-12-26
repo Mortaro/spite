@@ -536,7 +536,7 @@ func get_negated(): Double {
 # https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#the-casts-between-numbers
 func _decimal_of(text: String, _end: Long): Double {
     var short_decimal = _short_decimal_of(text)
-    if short_decimal.class == Double {
+    if short_decimal != null {
         return short_decimal
     }
     var read_bits = text._decimal_bits(_double_significand_bits, _double_exponent_bits)
@@ -693,13 +693,13 @@ func _scaled_by_power_of_two(value: Double, exponent: Long): Double {
 
 func _entry_of(values: List<Double>, index: Integer): Double {
     var entry = values[index]
-    crash entry.class == Double
+    crash entry != null
     return entry
 }
 
 func _limb_at(limbs: List<Long>, index: Integer): Long {
     var limb = limbs[index]
-    crash limb.class == Long
+    crash limb != null
     return limb
 }
 
@@ -710,7 +710,7 @@ func _truncated(value: Double): Double {
         return value
     }
     var whole: Long? = value
-    crash whole.class == Long
+    crash whole != null
     var truncated: Double = whole
     return _with_sign_of(truncated, value)
 }
@@ -891,7 +891,7 @@ func _tiny_tangent(value: Double, sign_choice: Long): Double {
 func _medium_quadrant(magnitude: Double): Long {
     var estimate = magnitude * _two_over_pi + 0.5
     var whole: Long? = estimate
-    crash whole.class == Long
+    crash whole != null
     return whole
 }
 
@@ -937,7 +937,7 @@ func _reduced_large(magnitude: Double, reduced: List<Double>): Long {
     var table_start = (binary_exponent + 45) / 24 - 2
     var wide_shift = binary_exponent - 3 - table_start * 24
     var shift: Integer? = wide_shift
-    crash shift.class == Integer
+    crash shift != null
     var low_piece = stored_significand.bits_and(_chunk_mask)
     var shifted_low = low_piece.shifted_left(shift)
     var low_limb = shifted_low.bits_and(_chunk_mask)
@@ -1054,11 +1054,11 @@ func _two_over_pi_chunk(index: Long): Long {
     fallback index >= 0
     var chunks: List<Double> = [10680707.0, 7228996.0, 1387004.0, 2578385.0, 16069853.0, 12639074.0, 9804092.0, 4427841.0, 16666979.0, 11263675.0, 12935607.0, 2387514.0, 4345298.0, 14681673.0, 3074569.0, 13734428.0, 16653803.0, 1880361.0, 10960616.0, 8533493.0, 3062596.0, 8710556.0, 7349940.0, 6258241.0, 3772886.0, 3769171.0, 3798172.0, 8675211.0, 12450088.0, 3874808.0, 9961438.0, 366607.0, 15675153.0, 9132554.0, 7151469.0, 3571407.0, 2607881.0, 12013382.0, 4155038.0, 6285869.0, 7677882.0, 13102053.0, 15825725.0, 473591.0, 9065106.0, 15363067.0, 6271263.0, 9264392.0, 5636912.0, 4652155.0, 7056368.0, 13614112.0, 10155062.0, 1944035.0, 9527646.0, 15080200.0, 6658437.0, 6231200.0, 6832269.0, 16767104.0, 5075751.0, 3212806.0, 1398474.0, 7579849.0, 6349435.0, 12618859.0]
     var place: Integer? = index
-    crash place.class == Integer
+    crash place != null
     var chunk = chunks[place]
-    crash chunk.class == Double
+    crash chunk != null
     var whole: Long? = chunk
-    crash whole.class == Long
+    crash whole != null
     return whole
 }
 
@@ -1143,7 +1143,7 @@ func _exponential_whole_power(value: Double, magnitude_word: Long): Long {
     }
     var estimate = value * _inverse_ln2 + half
     var whole: Long? = estimate
-    crash whole.class == Long
+    crash whole != null
     return whole
 }
 
@@ -1349,8 +1349,7 @@ func _base_2_logarithm_parts(base_size: Double, magnitude_word: Long, parts: Lis
     var interval: Long = 0
     if significand_word > _square_root_three_halves_significand and significand_word < _square_root_three_significand {
         interval = 1
-    }
-    if significand_word >= _square_root_three_significand {
+    } else if significand_word >= _square_root_three_significand {
         whole_power = whole_power + 1
         normalized_word = normalized_word - 1048576
     }
@@ -1404,7 +1403,7 @@ func _two_raised(product_high: Double, product_low: Double, product: Double): Do
         var rounded = shifted.floor
         var signed_rounded = _with_sign_of(rounded, product)
         var signed_whole: Long? = signed_rounded
-        crash signed_whole.class == Long
+        crash signed_whole != null
         whole_power = signed_whole
         high = high - signed_rounded
     }
@@ -1473,9 +1472,9 @@ func _shortest_text(value: Double, significand_limit: Long, lowest_exponent: Lon
         var candidate_exponent = digits_exponent + candidate.length - precision
         if precision < candidate.length {
             var cut: Integer? = precision
-            crash cut.class == Integer
+            crash cut != null
             var sliced_candidate = candidate.slice(0, cut)
-            crash sliced_candidate.class == String
+            crash sliced_candidate != null
             candidate = sliced_candidate
         }
         candidate = _without_trailing_zeros(candidate)
@@ -1534,7 +1533,7 @@ func _exact_digits(multiplier: Long, exponent: Long): String {
     var limb_index = limbs.count - 1
     while limb_index >= 0 {
         var limb = limbs[limb_index]
-        crash limb.class == Long
+        crash limb != null
         var divisor: Long = 100000000
         while divisor > 0 {
             var digit = limb / divisor % 10
@@ -1595,14 +1594,14 @@ func _rounded_digits(digits: String, count: Long): String {
     var index: Long = 0
     while index < count {
         var place: Integer? = index
-        crash place.class == Integer
+        crash place != null
         var code = digits.byte_at(place)
         codes.append(code)
         index = index + 1
     }
     if _rounds_up(digits, count) {
         var position: Integer? = count
-        crash position.class == Integer
+        crash position != null
         while _code_in(codes, position) == 57 {
             codes[position] = 48
             position = position - 1
@@ -1613,7 +1612,7 @@ func _rounded_digits(digits: String, count: Long): String {
     var rounded = ""
     var start = 1
     var first = codes[0]
-    crash first.class == Integer
+    crash first != null
     if first != 48 {
         start = 0
     }
@@ -1629,13 +1628,13 @@ func _rounded_digits(digits: String, count: Long): String {
 
 func _code_in(codes: List<Integer>, position: Integer): Integer {
     var code = codes[position]
-    crash code.class == Integer
+    crash code != null
     return code
 }
 
 func _rounds_up(digits: String, count: Long): Boolean {
     var place: Integer? = count
-    crash place.class == Integer
+    crash place != null
     var next = digits.byte_at(place)
     if next != 53 {
         return next > 53
@@ -1657,7 +1656,7 @@ func _without_trailing_zeros(digits: String): String {
         end = end - 1
     }
     var sliced = digits.slice(0, end)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }
 
@@ -1717,19 +1716,19 @@ func _fixed_text(digits: String, exponent: Long): String {
     }
     var point: Integer = exponent + 1
     var whole = digits.slice(0, point)
-    crash whole.class == String
+    crash whole != null
     var fraction = digits.slice(point, length)
-    crash fraction.class == String
+    crash fraction != null
     return "{whole}.{fraction}"
 }
 
 func _scientific_text(digits: String, exponent: Long): String {
     var mantissa = digits.slice(0, 1)
-    crash mantissa.class == String
+    crash mantissa != null
     if digits.length > 1 {
         var length = digits.length
         var rest = digits.slice(1, length)
-        crash rest.class == String
+        crash rest != null
         mantissa = "{mantissa}.{rest}"
     }
     var sign = "+"

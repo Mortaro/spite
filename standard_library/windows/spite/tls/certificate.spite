@@ -1,7 +1,9 @@
-var _crypt = Windows.Crypt32()
+uses _crypt = Windows.Crypt32()
+uses _kernel = Windows.Kernel32()
+uses _random = Cryptography.SecureRandom()
+
 var _keys = Windows.Ncrypt()
-var _kernel = Windows.Kernel32()
-var _random = Cryptography.SecureRandom()
+
 var _advapi32 = DynamicLibrary()
 var _decoder = DynamicLibrary()
 var _machine_key_name = ""
@@ -320,11 +322,11 @@ func _describe_the_key(scratch: Long, view: Buffer, name: String) {
 
 func _new_key_name(scratch: Long, view: Buffer): String {
     var bytes = _random.random_buffer(16)
-    crash bytes.class == Buffer
+    crash bytes != null
     var process_id = _kernel.current_process_id()
     var own = _kernel.current_process()
     var started = _started_at(scratch, view, own)
-    crash started.class == Long
+    crash started != null
     var random = _hex(bytes)
     return "{_key_name_prefix}{process_id}-{started}-{random}"
 }
@@ -339,7 +341,7 @@ func _hex(bytes: Buffer): String {
         var value: Integer = byte
         var high = digits.slice(value / 16, value / 16 + 1)
         var low = digits.slice(value % 16, value % 16 + 1)
-        crash high.class == String and low.class == String
+        crash high != null and low != null
         text = "{text}{high}{low}"
         index = index + 1
     }
@@ -387,7 +389,7 @@ func _names_in_the_store(scratch: Long, view: Buffer, provider: Long): List<Stri
         var length = _kernel.wide_text_length(name_address)
         var name_view = name_address._memory(length * 2)
         var name = name_view._read_wide_string_at(0, length)
-        if name.class == String and name.starts_with(_key_name_prefix) {
+        if name != null and name.starts_with(_key_name_prefix) {
             names.append(name)
         }
         _keys.free_buffer(entry)
@@ -403,17 +405,17 @@ func _names_in_the_store(scratch: Long, view: Buffer, provider: Long): List<Stri
 func _is_left_behind(scratch: Long, view: Buffer, parts: List<String>): Boolean {
     var process_text = parts[2]
     var started_text = parts[3]
-    fallback process_text.class == String and started_text.class == String
+    fallback process_text != null and started_text != null
     var process_id: Integer? = process_text
     var started: Long? = started_text
-    fallback process_id.class == Integer and started.class == Long
+    fallback process_id != null and started != null
     var process = _kernel.open_process(_may_ask_the_time, 0, process_id)
     if process == 0 {
         return true
     }
     var now_started = _started_at(scratch, view, process)
     _kernel.close_handle(process)
-    fallback now_started.class == Long
+    fallback now_started != null
     return now_started != started
 }
 
@@ -613,12 +615,12 @@ func _names_in_the_machine_key_set(scratch: Long, view: Buffer): List<String> {
     while found != 0 {
         var length = 0
         var byte = view[_key_set_name_at]
-        while byte.class == Byte and byte != 0 and length < _key_set_name_room {
+        while byte != null and byte != 0 and length < _key_set_name_room {
             length = length + 1
             byte = view[_key_set_name_at + length]
         }
         var name = view.read_string_at(_key_set_name_at, length)
-        if name.class == String and name.starts_with(_key_name_prefix) {
+        if name != null and name.starts_with(_key_name_prefix) {
             names.append(name)
         }
         view.write_integer_little_endian_at(_sizes_at, _key_set_name_room)
@@ -940,7 +942,7 @@ func _encoded(): Buffer {
     var context = _context._memory(_context_size)
     var address = context.read_long_little_endian_at(8)
     var size = context.read_integer_little_endian_at(16)
-    crash address.class == Long and size.class == Integer
+    crash address != null and size != null
     var view = address._memory(size)
     var copied = Buffer(size)
     copied.append_buffer(view, 0, size)
@@ -960,12 +962,12 @@ func _free(scratch: Long) {
 
 func _long_in(view: Buffer, at: Integer): Long {
     var read = view.read_long_little_endian_at(at)
-    crash read.class == Long
+    crash read != null
     return read
 }
 
 func _integer_in(view: Buffer, at: Integer): Integer {
     var read = view.read_integer_little_endian_at(at)
-    crash read.class == Integer
+    crash read != null
     return read
 }

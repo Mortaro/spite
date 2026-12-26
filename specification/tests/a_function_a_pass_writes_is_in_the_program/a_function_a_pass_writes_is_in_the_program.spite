@@ -46,7 +46,7 @@ func _fill(until: Integer) {
     var value = 0
     while value < until {
         var chosen = buckets[value % _bucket_count]
-        crash chosen.class == List<Integer>
+        crash chosen != null
         chosen.append(value)
         value = value + 1
     }
@@ -62,7 +62,7 @@ func _note_a_line(line: String) {
     var index = 0
     while index < pieces.count - 1 {
         var after = pieces[index + 1]
-        if after.class == String and after.starts_with("(") {
+        if after != null and after.starts_with("(") {
             _note_a_name(pieces[index])
         }
         index = index + 1
@@ -71,9 +71,9 @@ func _note_a_line(line: String) {
 
 func _note_a_name(before: String) {
     var name = before.split(" ").last
-    crash name.class == String
+    crash name != null
     var own = name.split("(").last
-    crash own.class == String
+    crash own != null
     if before == "function {own}" {
         written.append(own)
     } else {
@@ -83,7 +83,7 @@ func _note_a_name(before: String) {
 
 func _tell_when_it_is_missing(name: String) {
     var own_name = name.split(".").last
-    crash own_name.class == String
+    crash own_name != null
     fallback not _answered_by_the_machine.contains(own_name) and not written.contains(name)
     fallback not _answered_by_the_class_held.contains(name)
     console.print("called and not in the program:", name)
@@ -99,7 +99,7 @@ func _renews_lists(name: String): Boolean {
 
 func _high_ir(): String {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var high_path = "{path}.high_ir.txt"
     if path.ends_with(".exe") {
         high_path = path.replace(".exe", ".high_ir.txt")
@@ -107,6 +107,6 @@ func _high_ir(): String {
     var text_path: Path? = high_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }

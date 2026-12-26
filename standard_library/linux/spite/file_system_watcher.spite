@@ -1,5 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
-var _system = Linux.Kernel()
+
+uses _system = Linux.Kernel()
+
 var _notices = -1
 var _watch_numbers = List<Integer>()
 var _folders = List<String>()
@@ -45,7 +47,7 @@ func _watch_tree(folder: String, root: String): Boolean {
     crash folder_path
     var directory = Directory(folder_path)
     var inside = directory._entry_names(true)
-    if inside.class == List<String> {
+    if inside != null {
         var index = 0
         while index < inside.count {
             var name = inside[index]
@@ -85,7 +87,7 @@ func _collect() {
             reading = false
         } else {
             var counted: Integer? = got
-            crash counted.class == Integer
+            crash counted != null
             room._take_written(counted)
             _read_notices(room, counted)
         }
@@ -98,7 +100,7 @@ func _read_notices(room: Buffer, size: Integer) {
         var number = room.read_integer_little_endian_at(at)
         var mask = room.read_integer_little_endian_at(at + 4)
         var name_size = room.read_integer_little_endian_at(at + 12)
-        crash number.class == Integer and mask.class == Integer and name_size.class == Integer
+        crash number != null and mask != null and name_size != null
         var name_start = at + _notice_size
         var name_end = name_start
         var notice_end = name_start + name_size
@@ -106,7 +108,7 @@ func _read_notices(room: Buffer, size: Integer) {
             name_end = name_end + 1
         }
         var name = room.read_string_at(name_start, name_end - name_start)
-        if name.class != String {
+        if name == null {
             name = ""
         }
         crash name.class == String
@@ -121,11 +123,11 @@ func _note_notice(number: Integer, mask: Integer, name: String) {
         return
     }
     var watching = _watch_numbers.index_of(number)
-    fallback watching.class == Integer
+    fallback watching != null
     var folder = _folders[watching]
     var root = _roots[watching]
     var file_name = _file_names[watching]
-    crash folder.class == String and root.class == String and file_name.class == String
+    crash folder != null and root != null and file_name != null
     if mask.bits_and(_forgotten) != 0 {
         _watch_numbers[watching] = -1
         return
@@ -164,7 +166,7 @@ func _wait_for_event(waiting_at_most: Duration?) {
     if waiting_at_most {
         var asked = waiting_at_most.total('milliseconds')
         var narrow: Integer? = asked
-        if narrow.class == Integer {
+        if narrow != null {
             milliseconds = narrow
         }
         if milliseconds < 0 {

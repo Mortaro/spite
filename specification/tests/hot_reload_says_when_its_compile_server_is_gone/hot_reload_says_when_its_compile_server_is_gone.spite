@@ -1,16 +1,20 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func HotReloadSaysWhenItsCompileServerIsGone() {
-    var child = "{build.program}/started_beside/left_alone"
-    make_a_folder("{build.program}/started_beside")
+    var child: Path? = "{build.program}/started_beside/left_alone"
+    crash child
+    var started_beside_folder: Path? = "{build.program}/started_beside"
+    crash started_beside_folder
+    make_a_folder(started_beside_folder)
     make_a_folder(child)
-    copy_a_text("left_alone.txt", "{child}/left_alone.spite")
+    var left_alone_file = child.joined("left_alone.spite")
+    copy_a_text("left_alone.txt", left_alone_file)
     var compiler = program.environment("SPITE_COMPILER")
     var here = program.working_directory()
-    crash compiler.class == String and here.class == String
+    crash compiler != null and here != null
     var starting = Process(compiler, ["--hot-reload", "--standard-library-path={here}/../standard_library"])
     var child_path: Path? = child
     crash child_path
@@ -18,7 +22,7 @@ func HotReloadSaysWhenItsCompileServerIsGone() {
     starting.with_errors = true
     var code = starting.run()
     var printed = starting.read_output_as_string()
-    crash printed.class == String and code.class == Integer
+    crash printed != null and code != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
     console.print("exit", code)
@@ -30,22 +34,18 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

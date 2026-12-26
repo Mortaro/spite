@@ -6,8 +6,10 @@ var root: Path = ".spite/preload_same_bytes_from_two_folders"
 
 func PreloadSameBytesFromTwoFolders() {
     reset()
-    write_the_app("{root}/one/app")
-    write_the_app("{root}/two/app")
+    var fourth_app_path = root.joined("one/app")
+    write_the_app(fourth_app_path)
+    var fifth_app_path = root.joined("two/app")
+    write_the_app(fifth_app_path)
     var app_path = root.joined("one/app")
     compile(app_path)
     var other_app_path = root.joined("two/app")
@@ -63,12 +65,16 @@ func holds_at(bytes: Buffer, start: Integer, text: String): Boolean {
     return piece == text
 }
 
-func write_the_app(folder: String) {
+func write_the_app(folder: Path) {
     make_directory(folder)
-    make_directory("{folder}/assets")
-    make_directory("{folder}/assets/levels")
-    write_file("{folder}/assets/notes.txt", "notes\n")
-    write_file("{folder}/assets/levels/first.txt", "the first level\n")
+    var assets_path = folder.joined("assets")
+    make_directory(assets_path)
+    var levels_path = folder.joined("assets/levels")
+    make_directory(levels_path)
+    var notes_path = folder.joined("assets/notes.txt")
+    write_file(notes_path, "notes\n")
+    var first_path = folder.joined("assets/levels/first.txt")
+    write_file(first_path, "the first level\n")
     var lines = List<String>()
     lines.append("uses console = Console()")
     lines.append("var assets = Volume(\"assets\")")
@@ -83,7 +89,8 @@ func write_the_app(folder: String) {
     lines.append("}")
     lines.append("")
     var joined = lines.join("\n")
-    write_file("{folder}/app.spite", joined)
+    var app_path_6 = folder.joined("app.spite")
+    write_file(app_path_6, joined)
 }
 
 func executable_of(folder: Path): Buffer {
@@ -101,21 +108,19 @@ func reset() {
         crash last.remove_all()
     }
     make_directory(root)
-    make_directory("{root}/one")
-    make_directory("{root}/two")
+    var one_path = root.joined("one")
+    make_directory(one_path)
+    var two_path = root.joined("two")
+    make_directory(two_path)
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 

@@ -1,12 +1,13 @@
 singleton
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/window.md#on-linux
+uses _system = Linux.Kernel()
+
 var opened = false
 var interfaces = Dictionary<String, Long>()
 
 var _library = DynamicLibrary()
 var _c_library = DynamicLibrary()
-var _system = Linux.Kernel()
 var _core_interfaces = [
     "wl_registry",
     "wl_compositor",
@@ -280,7 +281,7 @@ func destroy(proxy: Long) {
 
 func interface_named(name: String): Long {
     var found = interfaces[name]
-    fallback found.class == Long
+    fallback found != null
     return found
 }
 
@@ -303,11 +304,11 @@ func text_at(address: Long): String {
     call.arguments["text"] = pointer
     var length: Long = call.call()
     var size: Integer? = length
-    crash size.class == Integer
+    crash size != null
     var bytes = bytes_at(address, size)
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var text = bytes.read_string_at(0, size)
-    fallback text.class == String
+    fallback text != null
     return text
 }
 

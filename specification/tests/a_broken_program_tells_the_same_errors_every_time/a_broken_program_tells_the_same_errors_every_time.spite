@@ -1,6 +1,6 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var _run_count = 8
 var _file_count = 6
@@ -25,7 +25,7 @@ func ABrokenProgramTellsTheSameErrorsEveryTime() {
 
 func errors_told(): List<String> {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--release", "--build", "--standard-library-path={build.program}/../../../standard_library"]
     var compiling = Process(compiler, arguments)
     compiling.working_directory = path_of("broken")
@@ -33,7 +33,7 @@ func errors_told(): List<String> {
     var code = compiling.run()
     crash code == 1
     var printed = compiling.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     return printed.replace("\r", "").split("\n").filter(is_an_error)
 }
 

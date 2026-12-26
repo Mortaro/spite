@@ -20,34 +20,40 @@ func HotReloadRefusedLinesAreAnsweredByOneServer() {
         count_for_a_while()
         return
     }
-    var outside = "{build.program}/one_server"
-    var child = "{outside}/asker"
+    var outside: Path? = "{build.program}/one_server"
+    crash outside
+    var child = outside.joined("asker")
     remove_the_folder(outside)
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("asker.txt", "{child}/asker.spite")
-    copy_a_text("greeter.txt", "{child}/greeter.spite")
-    copy_a_text("typed.txt", "{outside}/typed.txt")
+    var asker_path = child.joined("asker.spite")
+    copy_a_text("asker.txt", asker_path)
+    var greeter_path = child.joined("greeter.spite")
+    copy_a_text("greeter.txt", greeter_path)
+    var typed_path = outside.joined("typed.txt")
+    copy_a_text("typed.txt", typed_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var named = program.environment("SPITE_COMPILER")
-    crash named.class == String
+    crash named != null
     compiler = named
     library = "{here}/../standard_library"
     build_the_child(child)
-    copy_a_text("changed.txt", "{child}/greeter.spite")
+    var other_greeter_path = child.joined("greeter.spite")
+    copy_a_text("changed.txt", other_greeter_path)
     keep_the_machine_busy()
     var printed = printed_by_the_child(child)
     var refused = printed.split(_refusal).count - 1
     console.print("lines refused: {refused}")
-    var servers = servers_told_to_stop("{child}/.spite/build")
+    var build_file = child.joined(".spite/build")
+    var servers = servers_told_to_stop(build_file)
     console.print("compile servers: {servers}")
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func keep_the_machine_busy() {
     var own_path = program.executable_path()
-    crash own_path.class == String
+    crash own_path != null
     var no_arguments = List<String>()
     var started = 0
     while started < _counting_copies {
@@ -68,18 +74,17 @@ func count_for_a_while() {
     }
 }
 
-func build_the_child(child: String) {
+func build_the_child(child: Path) {
     var building = Process(compiler, ["--repl", "--build", "--standard-library-path={library}"])
     building.working_directory = child
     building.with_errors = true
     var code = building.run()
-    if code != 0 {
-        var printed = building.read_output_as_string()
-        console.print("the child did not build:", printed)
-    }
+    fallback code != 0
+    var printed = building.read_output_as_string()
+    console.print("the child did not build:", printed)
 }
 
-func printed_by_the_child(child: String): String {
+func printed_by_the_child(child: Path): String {
     var executable = "./.spite/build/asker"
     var typed = "../typed.txt"
     if build.target_operating_system == "windows" {
@@ -93,12 +98,12 @@ func printed_by_the_child(child: String): String {
     var code = running.run()
     crash code == 0
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     return printed
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func servers_told_to_stop(folder: String): Integer {
+func servers_told_to_stop(folder: Path): Integer {
     var pause = Duration(_look_milliseconds, 'milliseconds')
     var looks = 0
     while looks < _most_looks and stop_files(folder) == 0 {
@@ -110,10 +115,8 @@ func servers_told_to_stop(folder: String): Integer {
     return stop_files(folder)
 }
 
-func stop_files(folder: String): Integer {
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
+func stop_files(folder: Path): Integer {
+    var directory = Directory(folder)
     var entries = directory.entries()
     crash entries
     var found = 0
@@ -128,29 +131,24 @@ func stop_files(folder: String): Integer {
     return found
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
-    var to_path: Path? = to
-    crash from_path and to_path
+    crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func remove_the_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
     fallback folder.exists()
     crash folder.remove_all()
 }

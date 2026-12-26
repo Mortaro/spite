@@ -1,5 +1,5 @@
-var _random = Cryptography.SecureRandom()
-var _base64 = Base64()
+uses _random = Cryptography.SecureRandom()
+uses _base64 = Base64()
 
 var largest_message = 16777216
 
@@ -84,11 +84,11 @@ func send_ping(bytes: Buffer): Boolean {
 
 func receive(): WebSocket.Message? {
     var message: WebSocket.Message? = null
-    while not message {
+    while message == null {
         fallback not _closed
         var already = _parts.filled_bytes
         var frame = _read_frame(already)
-        fallback frame.class == Buffer
+        fallback frame != null
         if _opcode >= 8 {
             _answer_control(frame)
         } else {
@@ -136,10 +136,10 @@ func _take_data(frame: Buffer): WebSocket.Message? {
         return WebSocket.Message(whole, false)
     }
     var text = whole.read_as_string()
-    if text.class != String {
+    if text == null {
         _fail(_invalid_payload_code)
     }
-    fallback text.class == String
+    fallback text != null
     return WebSocket.Message(whole, true)
 }
 
@@ -152,7 +152,7 @@ func _refusal(request: Http.Request): Integer {
     var upgrade = request.header("upgrade")
     var connection = request.header("connection")
     var key = request.header("sec-websocket-key")
-    if request.method != "GET" or request.version != "HTTP/1.1" or upgrade.class != String or connection.class != String or key.class != String {
+    if request.method != "GET" or request.version != "HTTP/1.1" or upgrade == null or connection == null or key == null {
         return _bad_request_status
     }
     var upgrade_lowered = upgrade.lower_case
@@ -160,11 +160,11 @@ func _refusal(request: Http.Request): Integer {
     if upgrade_lowered != "websocket" or not upgrading {
         return _bad_request_status
     }
-    if version.class != String or version != "13" {
+    if version == null or version != "13" {
         return _upgrade_required_status
     }
     var nonce = _base64.decode(key)
-    if nonce.class != Buffer or nonce.filled_bytes != 16 {
+    if nonce == null or nonce.filled_bytes != 16 {
         return _bad_request_status
     }
     return _switching_protocols_status
@@ -172,7 +172,7 @@ func _refusal(request: Http.Request): Integer {
 
 func _answer_fits(key: String, request: Http.Request): Boolean {
     var status_line = _connection._read_line_within(request._longest_first_line)
-    fallback status_line.class == String and status_line.starts_with("HTTP/1.1 101")
+    fallback status_line != null and status_line.starts_with("HTTP/1.1 101")
     var headers = Dictionary<String, String>()
     var headers_read = request._read_answered_headers(_connection, headers)
     fallback headers_read
@@ -180,17 +180,17 @@ func _answer_fits(key: String, request: Http.Request): Boolean {
     var connection = headers["connection"]
     var accepted = headers["sec-websocket-accept"]
     var extensions = headers["sec-websocket-extensions"]
-    fallback upgrade.class == String and connection.class == String and accepted.class == String
+    fallback upgrade != null and connection != null and accepted != null
     var upgrade_lowered = upgrade.lower_case
     var upgrading = _has_token(connection, "upgrade")
     var expected = _accept_value(key)
-    fallback upgrade_lowered == "websocket" and upgrading and accepted == expected and extensions.class != String
+    fallback upgrade_lowered == "websocket" and upgrading and accepted == expected and extensions == null
     var chosen = headers["sec-websocket-protocol"]
-    if chosen.class != String {
+    if chosen == null {
         return true
     }
     var offered = request.header("sec-websocket-protocol")
-    fallback offered.class == String
+    fallback offered != null
     return _has_token(offered, chosen)
 }
 
@@ -224,7 +224,7 @@ func _write_string(text: String): Boolean {
 
 func _byte_of(room: Buffer, at: Integer): Integer {
     var held = room[at]
-    crash held.class == Byte
+    crash held != null
     return held
 }
 
@@ -250,14 +250,14 @@ func _send_frame(opcode: Integer, payload: Buffer): Boolean {
     var frame = Buffer(count + 14)
     var opening = 128 + opcode
     var narrow_opening: Byte? = opening
-    crash narrow_opening.class == Byte
+    crash narrow_opening != null
     frame.append(narrow_opening)
     var narrow_length_mark: Byte? = length_mark
-    crash narrow_length_mark.class == Byte
+    crash narrow_length_mark != null
     frame.append(narrow_length_mark)
     if extended == 2 {
         var short_length: UnsignedShort? = count
-        crash short_length.class == UnsignedShort
+        crash short_length != null
         frame.append_unsigned_short_big_endian(short_length)
     } else if extended == 8 {
         var long_length: Long = count
@@ -265,7 +265,7 @@ func _send_frame(opcode: Integer, payload: Buffer): Boolean {
     }
     if _masking {
         var mask = _random.random_buffer(4)
-        fallback mask.class == Buffer
+        fallback mask != null
         frame.append_buffer(mask, 0, 4)
         var index = 0
         while index < count {
@@ -273,7 +273,7 @@ func _send_frame(opcode: Integer, payload: Buffer): Boolean {
             var value = _byte_of(payload, index)
             var masked = value.bits_exclusive_or(key)
             var narrow_masked: Byte? = masked
-            crash narrow_masked.class == Byte
+            crash narrow_masked != null
             frame.append(narrow_masked)
             index = index + 1
         }
@@ -293,7 +293,7 @@ func _send_close(code: Integer) {
         var high = code.shifted_right(8)
         var low = code.bits_and(_low_byte_mask)
         var narrow_high: Byte? = high
-        crash narrow_high.class == Byte
+        crash narrow_high != null
         payload.append(narrow_high)
         var narrow_low: Byte = low
         payload.append(narrow_low)
@@ -304,7 +304,7 @@ func _send_close(code: Integer) {
 
 func _read_frame(already: Integer): Buffer? {
     var head = _read_bytes(2)
-    fallback head.class == Buffer
+    fallback head != null
     var first = _byte_of(head, 0)
     var second = _byte_of(head, 1)
     _final = first.bits_and(128) != 0
@@ -321,14 +321,14 @@ func _read_frame(already: Integer): Buffer? {
     fallback not _closed
     if length == _two_byte_length_mark {
         var extended = _read_bytes(2)
-        fallback extended.class == Buffer
+        fallback extended != null
         length = _read_length(extended, 2)
         if length < _two_byte_length_mark {
             _fail(_protocol_error_code)
         }
     } else if length == _eight_byte_length_mark {
         var extended = _read_bytes(8)
-        fallback extended.class == Buffer
+        fallback extended != null
         var top = _byte_of(extended, 0)
         if top >= 128 {
             _fail(_protocol_error_code)
@@ -348,21 +348,21 @@ func _read_frame(already: Integer): Buffer? {
     var mask: Buffer? = null
     if masked {
         mask = _read_bytes(4)
-        fallback mask.class == Buffer
+        fallback mask != null
     }
     var count: Integer? = length
-    crash count.class == Integer
+    crash count != null
     var payload = _read_bytes(count)
-    fallback payload.class == Buffer
+    fallback payload != null
     if masked {
-        crash mask.class == Buffer
+        crash mask != null
         var index = 0
         while index < count {
             var key = _byte_of(mask, index % 4)
             var value = _byte_of(payload, index)
             var unmasked = value.bits_exclusive_or(key)
             var narrow_unmasked: Byte? = unmasked
-            crash narrow_unmasked.class == Byte
+            crash narrow_unmasked != null
             payload[index] = narrow_unmasked
             index = index + 1
         }
@@ -383,10 +383,10 @@ func _read_length(room: Buffer, count: Integer): Long {
 
 func _read_bytes(count: Integer): Buffer? {
     var bytes = _connection._read_exactly(count)
-    if bytes.class != Buffer {
+    if bytes == null {
         _lost()
     }
-    fallback bytes.class == Buffer
+    fallback bytes != null
     return bytes
 }
 
@@ -420,12 +420,12 @@ func _answer_close(frame: Buffer) {
         }
         fallback not _closed
         var rest = frame.read_buffer_at(2, count - 2)
-        crash rest.class == Buffer
+        crash rest != null
         var text = rest.read_as_string()
-        if text.class != String {
+        if text == null {
             _fail(_invalid_payload_code)
         }
-        fallback text.class == String
+        fallback text != null
         reason = text
     }
     if not _close_sent {
@@ -465,7 +465,7 @@ func _lost() {
 
 func _word_in(room: Buffer, at: Integer): UnsignedInteger {
     var held = room.read_unsigned_integer_big_endian_at(at)
-    crash held.class == UnsignedInteger
+    crash held != null
     return held
 }
 
@@ -478,7 +478,7 @@ func _sha1(source: Buffer): Buffer {
     while copied < length {
         var held = _byte_of(source, copied)
         var narrow_held: Byte? = held
-        crash narrow_held.class == Byte
+        crash narrow_held != null
         block[copied] = narrow_held
         copied = copied + 1
     }

@@ -7,7 +7,7 @@ var _export_directory_size_place = 140
 
 func exports(): List<DynamicLibrary.Export> {
     var known = _exports
-    if known.class == List<DynamicLibrary.Export> and _read_from == handle {
+    if known != null and _read_from == handle {
         return known
     }
     var found = _exports_in_the_image()
@@ -50,7 +50,7 @@ func _names_a_system_library(name: String): Boolean {
 
 func _is_a_word_of(words: String, name: String): Boolean {
     var at = words.index_of(name)
-    fallback at.class == Integer and at > 0
+    fallback at != null and at > 0
     var space = 32
     var after = at + name.length
     return words.byte_at(at - 1) == space and words.byte_at(after) == space
@@ -63,12 +63,12 @@ func _exports_in_the_image(): List<DynamicLibrary.Export> {
     }
     var start = handle._memory(64)
     var headers_at = start.read_integer_little_endian_at(60)
-    crash headers_at.class == Integer
+    crash headers_at != null
     var headers_place = handle + headers_at
     var headers = headers_place._memory(_headers_through_the_export_directory)
     var directory_at = headers.read_integer_little_endian_at(_export_directory_place)
     var directory_size = headers.read_integer_little_endian_at(_export_directory_size_place)
-    crash directory_at.class == Integer and directory_size.class == Integer
+    crash directory_at != null and directory_size != null
     if directory_at == 0 {
         return found
     }
@@ -79,7 +79,7 @@ func _exports_in_the_image(): List<DynamicLibrary.Export> {
     var functions_at = directory.read_integer_little_endian_at(28)
     var names_at = directory.read_integer_little_endian_at(32)
     var ordinals_at = directory.read_integer_little_endian_at(36)
-    crash function_count.class == Integer and name_count.class == Integer and functions_at.class == Integer and names_at.class == Integer and ordinals_at.class == Integer
+    crash function_count != null and name_count != null and functions_at != null and names_at != null and ordinals_at != null
     var addresses_place = handle + functions_at
     var addresses = addresses_place._memory(function_count * 4)
     var names_place = handle + names_at
@@ -90,9 +90,9 @@ func _exports_in_the_image(): List<DynamicLibrary.Export> {
     while index < name_count {
         var name_place = names.read_integer_little_endian_at(index * 4)
         var ordinal = ordinals.read_unsigned_short_little_endian_at(index * 2)
-        crash name_place.class == Integer and ordinal.class == UnsignedShort
+        crash name_place != null and ordinal != null
         var function_place = addresses.read_integer_little_endian_at(ordinal * 4)
-        crash function_place.class == Integer
+        crash function_place != null
         var name = _text_at(handle + name_place)
         var address = handle + function_place
         var is_forwarded = function_place >= directory_at and function_place < directory_at + directory_size
@@ -111,14 +111,14 @@ func _text_at(address: Long): String {
     var bytes = address._memory(most)
     var length = 0
     var byte = bytes[0]
-    while byte.class == Byte and byte != 0 and length < most {
+    while byte != null and byte != 0 and length < most {
         length = length + 1
         byte = bytes[length]
     }
     var read = bytes.read_buffer_at(0, length)
-    crash read.class == Buffer
+    crash read != null
     var text = read.read_string_at(0, length)
-    crash text.class == String
+    crash text != null
     return text
 }
 

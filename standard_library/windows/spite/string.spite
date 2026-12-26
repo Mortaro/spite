@@ -28,7 +28,7 @@ func resolve_ip_addresses(): List<IpAddress> {
     var no_service: Long = 0
     var answer = _address_information(this, no_service, hints, found)
     var read_first = found.read_long_little_endian_at(0)
-    crash read_first.class == Long
+    crash read_first != null
     var first = read_first
     if answer != 0 or first == 0 {
         return addresses
@@ -41,13 +41,13 @@ func resolve_ip_addresses(): List<IpAddress> {
         _copy_memory(entry, entry_place, entry_size)
         entry._take_written(48)
         var read_length = entry.read_integer_little_endian_at(16)
-        crash read_length.class == Integer
+        crash read_length != null
         var resolved_length = read_length
         if resolved_length > 28 {
             resolved_length = 28
         }
         var read_place = entry.read_long_little_endian_at(32)
-        crash read_place.class == Long
+        crash read_place != null
         var system_address = Buffer(28)
         var copied: Long = resolved_length
         _copy_memory(system_address, read_place, copied)
@@ -65,7 +65,7 @@ func resolve_ip_addresses(): List<IpAddress> {
             }
         }
         var read_next = entry.read_long_little_endian_at(40)
-        crash read_next.class == Long
+        crash read_next != null
         entry_place = read_next
     }
     _free_address_information(first)
@@ -96,13 +96,13 @@ func _long_path(): String {
     if not has_a_drive {
         var running = Program()
         var working = running.working_directory()
-        if working.class != String {
+        if working == null {
             return this
         }
         absolute = "{working}/{forward}"
     }
     var tidied: Path? = absolute
-    if not tidied {
+    if tidied == null {
         return this
     }
     var backward = tidied._as_text().replace("/", "\\")
@@ -126,7 +126,7 @@ func _address_information(node: String, service: Long, hints: Buffer, found: Buf
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#memory-c-hands-out
 func _copy_memory(destination: Buffer, source: Long, size: Long) {
     var counted: Integer? = size
-    crash counted.class == Integer
+    crash counted != null
     var bytes = source._memory(counted)
     destination.append_buffer(bytes, 0, counted)
 }

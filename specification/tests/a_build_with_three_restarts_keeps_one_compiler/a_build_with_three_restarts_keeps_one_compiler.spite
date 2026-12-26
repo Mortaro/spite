@@ -1,7 +1,7 @@
 uses console = Console()
 uses program = Program()
 
-var folder = ".spite/restarted_three_times"
+var folder: Path = ".spite/restarted_three_times"
 
 var _counting = "$all = @\{}; foreach ($one in Get-CimInstance Win32_Process) \{ $all[[int]$one.ProcessId] = $one }; $wanted = [IO.Path]::GetFullPath($env:SPITE_COMPILER); $last = [IO.Path]::GetFullPath($env:COUNTS_UP_TO); $count = 0; $at = $all[$PID]; while ($at) \{ $path = ''; if ($at.ExecutablePath) \{ $path = [IO.Path]::GetFullPath($at.ExecutablePath) }; if ($path -eq $last) \{ break }; if ($path -eq $wanted) \{ $count++ }; $at = $all[[int]$at.ParentProcessId] }; $count"
 
@@ -10,9 +10,9 @@ func ABuildWithThreeRestartsKeepsOneCompiler() {
     make_the_folder()
     write_the_program()
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var own_path = program.executable_path()
-    crash own_path.class == String
+    crash own_path != null
     var flags = ["--release"]
     var compiling = Process(compiler, flags)
     compiling.working_directory = folder
@@ -20,11 +20,11 @@ func ABuildWithThreeRestartsKeepsOneCompiler() {
     compiling.environment_variables["COUNTS_UP_TO"] = own_path
     compiling.environment_variables["COUNTING"] = _counting
     var answered = compiling.run()
-    crash answered.class == Integer
+    crash answered != null
     var output = compiling.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var errors = compiling.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var pieces = errors.split(": fixed: ")
     var fixed = pieces.count - 1
     var counted = output.trimmed
@@ -33,12 +33,9 @@ func ABuildWithThreeRestartsKeepsOneCompiler() {
 }
 
 func make_the_folder() {
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
 }
 
 func write_the_program() {
@@ -57,8 +54,7 @@ func write_the_program() {
     lines.append("    crash answered.class == Integer")
     lines.append("}")
     lines.append("")
-    var file_path: Path? = "{folder}/restarted_three_times.spite"
-    crash file_path
+    var file_path = folder.joined("restarted_three_times.spite")
     var file = File(file_path)
     var joined = lines.join("\n")
     crash file.write_string(joined)

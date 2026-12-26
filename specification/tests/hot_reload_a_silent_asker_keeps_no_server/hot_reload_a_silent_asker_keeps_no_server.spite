@@ -9,12 +9,14 @@ var _soon_looks = 100
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func HotReloadASilentAskerKeepsNoServer() {
-    var outside = "{build.program}/silent"
-    var child = "{outside}/lasting"
+    var outside: Path? = "{build.program}/silent"
+    crash outside
+    var child = outside.joined("lasting")
     remove_the_folder(outside)
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("lasting.txt", "{child}/lasting.spite")
+    var lasting_file = child.joined("lasting.spite")
+    copy_a_text("lasting.txt", lasting_file)
     start_the_child(child)
     var runs = wait_for_the_mark(child, "runs.txt")
     console.print("the program runs:", runs)
@@ -22,7 +24,8 @@ func HotReloadASilentAskerKeepsNoServer() {
     var silent = Tcp.Client()
     var connected = silent.connect_locally(port)
     console.print("someone connects and says nothing:", connected)
-    write_a_text("{child}/end.txt", "now")
+    var end_text = child.joined("end.txt")
+    write_a_text(end_text, "now")
     var ends = wait_for_the_mark(child, "ends.txt")
     console.print("the program ends:", ends)
     var let_go = is_let_go_soon(port)
@@ -30,26 +33,28 @@ func HotReloadASilentAskerKeepsNoServer() {
     silent.close()
 }
 
-func start_the_child(child: String) {
+func start_the_child(child: Path) {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var running = Process(compiler, ["--standard-library-path={here}/../standard_library"])
     running.working_directory = child
     crash running.start()
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func port_of_the_server(child: String): Integer {
+func port_of_the_server(child: Path): Integer {
     var pause = Duration(_look_milliseconds, 'milliseconds')
     var looks = 0
     while looks < _most_looks {
-        var told = text_of("{child}/.spite/build/{_name}.compile_server")
+        var server_note: Path? = "{child}/.spite/build/{_name}.compile_server"
+        crash server_note
+        var told = text_of(server_note)
         var parts = told.split(" ")
         if parts.count == 2 {
             var port: Integer? = parts[0]
-            crash port.class == Integer
+            crash port != null
             return port
         }
         program.sleep(pause)
@@ -74,54 +79,47 @@ func is_let_go_soon(port: Integer): Boolean {
     return false
 }
 
-func wait_for_the_mark(child: String, mark: String): Boolean {
+func wait_for_the_mark(child: Path, mark: Path): Boolean {
     var pause = Duration(_look_milliseconds, 'milliseconds')
     var looks = 0
-    while looks < _most_looks and text_of("{child}/{mark}").is_empty {
+    var made_file = child.joined(mark)
+    while looks < _most_looks and text_of(made_file).is_empty {
         program.sleep(pause)
         looks = looks + 1
     }
     return looks < _most_looks
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_of(path: Path): String {
+    var file = File(path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text.trimmed
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
+    crash text != null
     write_a_text(to, text)
 }
 
-func write_a_text(to: String, text: String) {
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+func write_a_text(to: Path, text: String) {
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func remove_the_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
     fallback folder.exists()
     crash folder.remove_all()
 }

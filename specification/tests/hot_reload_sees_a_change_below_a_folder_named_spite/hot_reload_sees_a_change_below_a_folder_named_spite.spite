@@ -4,44 +4,49 @@ uses build = Build()
 
 var compiler = ""
 var library = ""
-var child = ""
+var child: Path = "."
 
 var _most_waits = 200
 
 # ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func HotReloadSeesAChangeBelowAFolderNamedSpite() {
-    var above = "{build.program}/.spite"
-    var between = "{above}/kept_programs"
-    child = "{between}/quick"
+    var above: Path? = "{build.program}/.spite"
+    crash above
+    var between = above.joined("kept_programs")
+    child = between.joined("quick")
     make_a_folder(above)
     make_a_folder(between)
     make_a_folder(child)
-    copy_a_text("quick.txt", "{child}/quick.spite")
+    var quick_file = child.joined("quick.spite")
+    copy_a_text("quick.txt", quick_file)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var named = program.environment("SPITE_COMPILER")
-    crash named.class == String
+    crash named != null
     compiler = named
     library = "{here}/../standard_library"
-    var built = "{child}/.spite/build"
-    remove_a_file("{built}/{executable_name}")
-    remove_a_file("{built}/quick.build_key")
-    remove_a_file("{built}/quick.build_host")
-    remove_a_file("{built}/quick.build_kept")
+    var built = child.joined(".spite/build")
+    var made_file = built.joined(executable_name)
+    remove_a_file(made_file)
+    var build_key = built.joined("quick.build_key")
+    remove_a_file(build_key)
+    var build_host = built.joined("quick.build_host")
+    remove_a_file(build_host)
+    var build_kept = built.joined("quick.build_kept")
+    remove_a_file(build_kept)
     run_once("first run")
     wait_for_the_manifest(built)
     run_once("unchanged")
-    var source = read_a_text("{child}/quick.spite")
+    var source = read_a_text(quick_file)
     var edited = source.replace("quick runs", "quick runs again")
-    write_a_text("{child}/quick.spite", edited)
+    write_a_text(quick_file, edited)
     run_once("after an edit")
     wait_for_the_manifest(built)
     stop_the_compile_server(built)
 }
 
-func wait_for_the_manifest(built: String) {
-    var kept: Path? = "{built}/quick.development_start_kept"
-    crash kept
+func wait_for_the_manifest(built: Path) {
+    var kept = built.joined("quick.development_start_kept")
     var file = File(kept)
     var pause = Duration(50, 'milliseconds')
     var waited = 0
@@ -51,7 +56,7 @@ func wait_for_the_manifest(built: String) {
     }
 }
 
-func get_executable_name(): String {
+func get_executable_name(): Path {
     if build.target_operating_system == "windows" {
         return "quick.exe"
     }
@@ -61,18 +66,17 @@ func get_executable_name(): String {
 func run_once(step: String) {
     var arguments = ["--hot-reload", "--standard-library-path={library}"]
     var running = Process(compiler, arguments)
-    var child_path: Path? = child
-    crash child_path
-    running.working_directory = child_path
+    running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.replace("\r", "").split("\n")
     var shown = lines.filter(is_shown)
     var printed_lines = shown.join("\n").trimmed
-    var told = read_a_text("{child}/.spite/build/quick.build_kept").trimmed
+    var kept_file = child.joined(".spite/build/quick.build_kept")
+    var told = read_a_text(kept_file).trimmed
     var said = without_the_wait(told)
     var forward = said.replace("\\", "/")
     var hidden = with_folders_hidden(forward)
@@ -83,9 +87,9 @@ func run_once(step: String) {
 # ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func without_the_wait(told: String): String {
     var at = told.index_of(" (after waiting ")
-    if at.class == Integer {
+    if at != null {
         var cut = told.slice(0, at)
-        crash cut.class == String
+        crash cut != null
         return cut
     }
     return told
@@ -108,7 +112,7 @@ func with_its_folder_hidden(word: String): String {
     }
     var parts = word.split("/")
     var name = parts.last
-    crash name.class == String
+    crash name != null
     return "<folder>/{name}"
 }
 
@@ -117,63 +121,58 @@ func is_absolute(word: String): Boolean {
         return true
     }
     var drive = word.index_of(":/")
-    fallback drive.class == Integer
+    fallback drive != null
     return drive == 1
 }
 
-func stop_the_compile_server(folder: String) {
-    var port_path: Path? = "{folder}/quick.compile_server"
-    crash port_path
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("quick.compile_server")
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told.class == String
+    fallback told != null
     var parts = told.trimmed.split(" ")
     fallback parts.count == 2
     var id = parts[1]
-    write_a_text("{folder}/quick.compile_server_stop_{id}", id)
+    var quick_file: Path? = "{folder}/quick.compile_server_stop_{id}"
+    crash quick_file
+    write_a_text(quick_file, id)
     var port_text = parts[0]
     var port: Integer? = port_text
-    fallback port.class == Integer
+    fallback port != null
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()
     }
 }
 
-func copy_a_text(name: String, to: String) {
-    var text = read_a_text("{build.program}/{name}")
+func copy_a_text(name: String, to: Path) {
+    var made_file: Path? = "{build.program}/{name}"
+    crash made_file
+    var text = read_a_text(made_file)
     write_a_text(to, text)
 }
 
-func read_a_text(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_a_text(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func write_a_text(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }

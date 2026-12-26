@@ -1,9 +1,10 @@
 singleton
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/window.md#on-linux
+uses _system = Linux.Kernel()
+
 var interfaces = Dictionary<String, Long>()
 
-var _system = Linux.Kernel()
 var _arena: Long = 0
 var _arena_bytes = Buffer(0)
 var _used = 0
@@ -42,7 +43,7 @@ func WaylandProtocols() {
 
 func interface_named(name: String): Long {
     var found = interfaces[name]
-    fallback found.class == Long
+    fallback found != null
     return found
 }
 
@@ -185,7 +186,7 @@ func _messages(pairs: List<String>): Long {
     while index < count {
         var name = pairs[index * 2]
         var signature = pairs[index * 2 + 1]
-        crash name.class == String and signature.class == String
+        crash name != null and signature != null
         var written_name = _text(name)
         var written_signature = _text(signature)
         var place = _place_of(table) + index * _message_size
@@ -227,6 +228,6 @@ func _taken(size: Integer): Long {
 func _place_of(address: Long): Integer {
     var offset = address - _arena
     var place: Integer? = offset
-    crash place.class == Integer
+    crash place != null
     return place
 }

@@ -1,8 +1,8 @@
 singleton
 
-var console = Console()
-var program = Program()
-var reloader = Spite.HotReload()
+uses console = Console()
+uses program = Program()
+uses reloader = Spite.HotReload()
 var variable_names = List<String>()
 var variable_entries = List<String>()
 var function_names = List<String>()
@@ -34,7 +34,7 @@ var _declared_entries = List<String>()
 var _asked_remotely = false
 var _shown_now: String? = null
 var _client_spoke = false
-var _clock = Clock()
+uses _clock = Clock()
 var _accepted_at = Duration(0, 'milliseconds')
 var _line_crashed = false
 var _opening_brace = 123
@@ -84,7 +84,7 @@ func listen_on_a_free_port() {
     var first = _first_free_port
     var last = _last_free_port
     var left = _left_port()
-    if left.class == Integer {
+    if left != null {
         first = left
         last = left
     }
@@ -93,8 +93,10 @@ func listen_on_a_free_port() {
         fallback not _holds(candidate)
         candidate = candidate + 1
     }
-    fallback left.class != Integer
-    console.error("spite: no port from {_first_free_port} to {_last_free_port} is free on 127.0.0.1, so this run takes no lines: pick one with --repl-port=N")
+    fallback left == null
+    console.error(
+        "spite: no port from {_first_free_port} to {_last_free_port} is free on 127.0.0.1, so this run takes no lines: pick one with --repl-port=N",
+    )
 }
 
 func _holds(port: Integer): Boolean {
@@ -110,7 +112,7 @@ func _left_port(): Integer? {
     var said = _served_port_file()
     fallback said and said.exists()
     var text = said.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text.trimmed
 }
 
@@ -142,7 +144,7 @@ func _served_by_another_run(port: Integer): Boolean {
     var said = _served_port_file()
     fallback said and said.exists()
     var text = said.read_as_string()
-    fallback text.class == String
+    fallback text != null
     var trimmed = text.trimmed
     var port_text: String = port
     return trimmed == port_text
@@ -150,12 +152,12 @@ func _served_by_another_run(port: Integer): Boolean {
 
 func _served_port_file(): File? {
     var executable = program.executable_path()
-    fallback executable.class == String
+    fallback executable != null
     var stem = executable
     if executable.ends_with(".exe") {
         var length = executable.length
         var cut = executable.slice(0, length - 4)
-        crash cut.class == String
+        crash cut != null
         stem = cut
     }
     var path: Path? = "{stem}.repl_port"
@@ -184,7 +186,7 @@ func check_point() {
     }
     if reads_the_console {
         var line = _ready_line()
-        if line.class == String {
+        if line != null {
             hear_at_the_console(line)
         }
         fallback not is_compiling
@@ -194,7 +196,7 @@ func check_point() {
 
 func serve() {
     serving = true
-    if not server {
+    if server == null {
         serve_the_console()
         return
     }
@@ -218,7 +220,7 @@ func serve_the_console() {
             run_the_held_line()
         }
         var line = _next_line()
-        if line.class == String {
+        if line != null {
             hear_at_the_console(line)
         }
     }
@@ -228,7 +230,7 @@ func serve_the_console() {
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#remote---repl-port
 func serve_the_port_now() {
     fallback server
-    if not client {
+    if client == null {
         client = server._accept_now()
         _client_spoke = false
         _accepted_at = _clock.elapsed()
@@ -241,7 +243,7 @@ func serve_the_port_now() {
         client = null
         return
     }
-    if line.class != String {
+    if line == null {
         if client.closed {
             client = null
         }
@@ -249,7 +251,7 @@ func serve_the_port_now() {
     }
     reloader.check_point()
     var whole = whole_line_of(typed_remotely, line)
-    if whole.class != String {
+    if whole == null {
         write_remotely("\{\"ok\":true,\"value\":\"\",\"type\":\"\",\"continues\":true}")
         return
     }
@@ -277,7 +279,7 @@ func _answer_when_done() {
 func _look_for_the_answer() {
     is_running_a_line = true
     var told = reloader.answered_line(_session_asked)
-    if told.class == String {
+    if told != null {
         is_compiling = false
         _take_the_answer(told)
     }
@@ -301,7 +303,7 @@ func _opens_like_a_browser(connection: Tcp.Connection, taken: Integer, line: Str
         return _holds_a_control_byte(connection.pending)
     }
     _client_spoke = true
-    if line.class != String {
+    if line == null {
         return true
     }
     if _holds_a_control_byte(line) {
@@ -344,7 +346,7 @@ func write_remotely(text: String) {
 
 func hear_at_the_console(line: String) {
     var whole = whole_line_of(typed_at_the_console, line)
-    if whole.class != String {
+    if whole == null {
         console.write('output', "", "...> ")
         return
     }
@@ -382,7 +384,7 @@ func run_the_held_line() {
         fallback serving
         answer = "'{held_name}' is not set yet at this point"
         answered_well = false
-    } else if _shown_now.class == String {
+    } else if _shown_now != null {
         answer = _shown_now
     }
     held_line = ""
@@ -452,14 +454,14 @@ func run(line: String) {
         if fact.starts_with("reads\t") {
             var read_parts = fact.split("\t")
             var read = read_parts[1]
-            crash read.class == String
+            crash read != null
             line_reads = read.split(",")
         } else if fact.starts_with("var\t") {
             take_a_variable(fact)
         } else if fact.starts_with("value\t") {
             var parts = fact.split("\t")
             var shown = parts[1]
-            crash shown.class == String
+            crash shown != null
             answered_class = shown
         }
         index = index + 1
@@ -470,16 +472,16 @@ func run(line: String) {
         held_line = line
         return
     }
-    fallback _shown_now.class == String
+    fallback _shown_now != null
     answer = _shown_now
 }
 
 func take_a_variable(fact: String) {
     var parts = fact.split("\t")
     var name = parts[1]
-    crash name.class == String
+    crash name != null
     var at = variable_names.index_of(name)
-    if at.class == Integer {
+    if at != null {
         variable_names.remove_at(at)
         variable_entries.remove_at(at)
     }
@@ -497,7 +499,7 @@ func declare_a_function(text: String) {
     while index < function_names.count {
         var each_name = function_names[index]
         var each = function_entries[index]
-        crash each_name.class == String and each.class == String
+        crash each_name.class == String and each != null
         if each_name != name {
             others_names.append(each_name)
             others.append(each)
@@ -516,21 +518,21 @@ func declare_a_function(text: String) {
 func function_name_of(text: String): String {
     var trimmed = text.trimmed
     var opening = trimmed.index_of("(")
-    fallback opening.class == Integer
+    fallback opening != null
     var name = trimmed.slice(5, opening)
-    crash name.class == String
+    crash name != null
     return name.trimmed
 }
 
 func load_a_file(text: String) {
     var length = text.length
     var rest = text.slice(5, length)
-    crash rest.class == String
+    crash rest != null
     var path = rest.trimmed
     if path.starts_with("\"") and path.ends_with("\"") and path.length >= 2 {
         var path_length = path.length
         var unquoted = path.slice(1, path_length - 1)
-        crash unquoted.class == String
+        crash unquoted != null
         path = unquoted
     }
     _loaded_path = path
@@ -614,12 +616,12 @@ func json_escaped(text: String): String {
         } else if code < _space {
             var high = digits.slice(code / 16, code / 16 + 1)
             var low = digits.slice(code % 16, code % 16 + 1)
-            crash high.class == String and low.class == String
+            crash high != null and low != null
             escape = "\\u00{high}{low}"
         }
         if not escape.is_empty {
             var kept = text.slice(copied_from, index)
-            crash kept.class == String
+            crash kept != null
             written = "{written}{kept}{escape}"
             copied_from = index + 1
         }
@@ -627,7 +629,7 @@ func json_escaped(text: String): String {
     }
     var length = text.length
     var rest = text.slice(copied_from, length)
-    crash rest.class == String
+    crash rest != null
     return "{written}{rest}"
 }
 
@@ -659,7 +661,7 @@ func _crashed_calling(called: Spite.Function<Nothing>): Boolean
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#typing-spite-into-a-running-program
 func _ready_line(): String? {
     var line = _held_line()
-    if line.class == String {
+    if line != null {
         return line
     }
     fallback not ended
@@ -670,11 +672,11 @@ func _ready_line(): String? {
 
 func _next_line(): String? {
     var line = _held_line()
-    while line.class != String and not ended {
+    while line == null and not ended {
         _read_some()
         line = _held_line()
     }
-    if line.class == String {
+    if line != null {
         return line
     }
     return _the_rest()
@@ -704,14 +706,14 @@ func _taken(end: Integer, after: Integer): String {
     var length = end
     if length > 0 {
         var byte = held[length - 1]
-        crash byte.class == Byte
+        crash byte != null
         var last: Integer = byte
         if last == 13 {
             length = length - 1
         }
     }
     var line = held.read_string_at(0, length)
-    crash line.class == String
+    crash line != null
     var rest = Buffer(0)
     var rest_count = held.filled_bytes - after
     rest.append_buffer(held, after, rest_count)

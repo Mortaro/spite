@@ -1,6 +1,6 @@
-var console = Console()
-var build = Build()
-var program = Program()
+uses console = Console()
+uses build = Build()
+uses program = Program()
 
 var greeter = Greeter()
 
@@ -24,7 +24,9 @@ func show() {
 
 func save(text: String) {
     var answered = answers_logged()
-    var file = file_at("{build.program}/greeter.spite")
+    var greeter_file: Path? = "{build.program}/greeter.spite"
+    crash greeter_file
+    var file = file_at(greeter_file)
     crash file.write_string(text)
     var fifty_milliseconds = Duration(50, 'milliseconds')
     var waited = 0
@@ -50,27 +52,29 @@ func is_an_answer(line: String): Boolean {
 }
 
 func text_of(name: String): String {
-    var file = file_at("{build.program}/{name}")
+    var made_file: Path? = "{build.program}/{name}"
+    crash made_file
+    var file = file_at(made_file)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
 func log_text(): String {
-    var file = file_at("{stem}.compile_server.log")
+    var server_log: Path? = "{stem}.compile_server.log"
+    crash server_log
+    var file = file_at(server_log)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }
 
 func get_stem(): String {
     var executable = program.executable_path()
-    crash executable.class == String
+    crash executable != null
     return executable.replace(".exe", "")
 }
 
-func file_at(path: String): File {
-    var file_path: Path? = path
-    crash file_path
-    return File(file_path)
+func file_at(path: Path): File {
+    return File(path)
 }

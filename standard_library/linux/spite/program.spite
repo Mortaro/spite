@@ -1,5 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
-var _system = Linux.Kernel()
+
+uses _system = Linux.Kernel()
+
 var _longest_path = 4096
 
 func exit(code: Integer) {
@@ -36,7 +38,7 @@ func environment(name: String): String? {
             var length = piece.length
             var name_length = wanted.length
             var value = piece.slice(name_length, length)
-            crash value.class == String
+            crash value != null
             return value
         }
         index = index + 1
@@ -71,13 +73,13 @@ func _arguments(): List<String> {
 
 func _every_argument(): List<String> {
     var every = _system._whole_file("/proc/self/cmdline")
-    fallback every.class == Buffer
+    fallback every != null
     return _zero_separated(every)
 }
 
 func _environment_texts(): List<String> {
     var every = _system._whole_file("/proc/self/environ")
-    fallback every.class == Buffer
+    fallback every != null
     return _zero_separated(every)
 }
 
@@ -94,7 +96,7 @@ func _zero_separated(bytes: Buffer): List<String> {
         crash byte.class == Byte
         if byte == 0 {
             var piece = bytes.read_string_at(start, index - start)
-            if piece.class == String {
+            if piece != null {
                 pieces.append(piece)
             }
             start = index + 1
@@ -104,7 +106,7 @@ func _zero_separated(bytes: Buffer): List<String> {
     var byte_count = bytes.filled_bytes
     if start < byte_count {
         var last = bytes.read_string_at(start, byte_count - start)
-        if last.class == String {
+        if last != null {
             pieces.append(last)
         }
     }
@@ -114,7 +116,7 @@ func _zero_separated(bytes: Buffer): List<String> {
 func _text_before_zero(room: Buffer): String? {
     var length = _text_length(room)
     var counted: Integer? = length
-    fallback counted.class == Integer and counted <= _longest_path
+    fallback counted != null and counted <= _longest_path
     room._take_written(counted)
     return room.read_string_at(0, counted)
 }
@@ -125,7 +127,7 @@ func _link_target(path: String): String? {
     var length = _read_link(path, room, size)
     fallback length > 0 and length <= size
     var counted: Integer? = length
-    crash counted.class == Integer
+    crash counted != null
     room._take_written(counted)
     return room.read_string_at(0, counted)
 }

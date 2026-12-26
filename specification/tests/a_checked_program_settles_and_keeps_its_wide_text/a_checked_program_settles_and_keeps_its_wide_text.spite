@@ -1,7 +1,7 @@
 uses console = Console()
 uses program = Program()
 
-var folder = ".spite/a_checked_program_settles_and_keeps_its_wide_text"
+var folder: Path = ".spite/a_checked_program_settles_and_keeps_its_wide_text"
 
 func ACheckedProgramSettlesAndKeepsItsWideText() {
     write_the_program()
@@ -23,13 +23,13 @@ func ACheckedProgramSettlesAndKeepsItsWideText() {
 
 func checked(): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
-    checking.working_directory = "{folder}/wide"
+    checking.working_directory = folder.joined("wide")
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     return code
 }
 
@@ -38,7 +38,7 @@ func read(file_name: String): String {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
@@ -78,7 +78,8 @@ func write_the_program() {
 
 func write_lines(file_name: String, lines: List<String>) {
     make(folder)
-    make("{folder}/wide")
+    var wide_path = folder.joined("wide")
+    make(wide_path)
     var file_path: Path? = "{folder}/wide/{file_name}"
     crash file_path
     var file = File(file_path)
@@ -86,11 +87,8 @@ func write_lines(file_name: String, lines: List<String>) {
     crash file.write_string("{joined}\n")
 }
 
-func make(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }

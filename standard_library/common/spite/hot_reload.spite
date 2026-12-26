@@ -1,9 +1,9 @@
 singleton
 
-var console = Console()
-var program = Program()
-var reload = Reload()
-var environment = Environment()
+uses console = Console()
+uses program = Program()
+uses reload = Reload()
+uses environment = Environment()
 var watcher = FileSystemWatcher()
 var started = false
 var working_folder = ""
@@ -36,7 +36,7 @@ var _said_it_compiles = false
 var _started_a_server = false
 var _servers_started = 0
 var _running_marks = List<LockedFile>()
-var _clock = Clock()
+uses _clock = Clock()
 var _deferred_checks = 0
 var _most_deferred_checks = 20
 var _server_pause_milliseconds = 100
@@ -163,7 +163,7 @@ func _reloaded_at_a_check_point(): String {
 func _holds_the_last_save(line: String): Boolean {
     fallback line.starts_with(_holds_every_save)
     var looked_at: Long? = line.replace(_holds_every_save, "")
-    fallback looked_at.class == Long
+    fallback looked_at != null
     return looked_at > _saved_at
 }
 
@@ -209,7 +209,7 @@ func reload_now(): String {
     }
     var address = next_address
     var executable = program.executable_path()
-    if executable.class != String {
+    if executable == null {
         return refused("the program's own path could not be read")
     }
     if not quiet and not _runs_alone() {
@@ -249,11 +249,11 @@ func _heard_the_whole_answer(): Boolean {
     }
     var connection = _question._connection
     var line = connection._read_line_now()
-    while line.class == String and line != "end" {
+    while line != null and line != "end" {
         _hear(line)
         line = connection._read_line_now()
     }
-    if line.class == String {
+    if line != null {
         _heard_the_end = true
     }
     return _heard_the_end or connection.closed
@@ -293,22 +293,22 @@ func _took_the_answer(address: Long): String {
         var plain_length = plain.length
         if plain.starts_with("library ") {
             var sliced_library_path = plain.slice(8, plain_length)
-            crash sliced_library_path.class == String
+            crash sliced_library_path != null
             library_path = sliced_library_path
         } else if plain.starts_with("manifest ") {
             var sliced_manifest_path = plain.slice(9, plain_length)
-            crash sliced_manifest_path.class == String
+            crash sliced_manifest_path != null
             manifest_path = sliced_manifest_path
         } else if plain.starts_with("session ") {
             var fact = plain.slice(8, plain_length)
-            crash fact.class == String
+            crash fact != null
             session_facts.append(fact)
         } else if not plain.is_empty and not plain.starts_with(_holds_every_save) {
             said.append(plain)
         }
         if plain.starts_with("rebuilt ") {
             var names = plain.slice(8, plain_length)
-            crash names.class == String
+            crash names != null
             var parts = names.split(", ")
             parts.each(rebuilt.append)
         }
@@ -347,14 +347,14 @@ func asked_the_server(executable: String, address: Long): Boolean {
     fallback _sent_the_question(socket, executable, address)
     var heard = List<String>()
     var line = socket.read_line()
-    while line.class == String and line != "end" {
+    while line != null and line != "end" {
         if line != _compiles_in_full {
             heard.append(line)
         }
         line = socket.read_line()
     }
     socket.close()
-    return _understood(heard, line.class == String)
+    return _understood(heard, line != null)
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
@@ -365,7 +365,7 @@ func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): 
     if executable.ends_with(".exe") {
         var length = executable.length
         var sliced = executable.slice(0, length - 4)
-        crash sliced.class == String
+        crash sliced != null
         stem = sliced
     }
     var port_text = text_of("{stem}.compile_server")
@@ -373,7 +373,7 @@ func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): 
     fallback parts.count == 2
     var port_part = parts[0]
     var port: Integer? = port_part
-    fallback port.class == Integer
+    fallback port != null
     var id = parts[1]
     var asked_path: Path? = "{stem}.compile_server_asks"
     crash asked_path
@@ -405,9 +405,9 @@ func _understood(heard: List<String>, heard_the_end: Boolean): Boolean {
         if index == 0 and line.starts_with("stopped ") {
             var length = line.length
             var status_text = line.slice(8, length)
-            crash status_text.class == String
+            crash status_text != null
             var status: Integer? = status_text
-            crash status.class == Integer
+            crash status != null
             _compiler_status = status
         } else {
             lines.append(line)
@@ -425,7 +425,7 @@ func text_of(path: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text.trimmed
 }
 
@@ -435,7 +435,7 @@ func keep_the_manifest(pending: String) {
     var kept = false
     if stem_length > 0 and pending.ends_with(".reload_pending") {
         var stem = pending.slice(0, stem_length)
-        crash stem.class == String
+        crash stem != null
         var host_path = "{stem}.reload_host"
         var host_file_path: Path? = host_path
         crash host_file_path
@@ -476,11 +476,11 @@ func refused(why: String): String {
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#typing-spite-into-a-running-program
 func session_path(): String {
     var executable = program.executable_path()
-    crash executable.class == String
+    crash executable != null
     if executable.ends_with(".exe") {
         var length = executable.length
         var stem = executable.slice(0, length - 4)
-        crash stem.class == String
+        crash stem != null
         return "{stem}.reload_session"
     }
     return "{executable}.reload_session"
@@ -541,10 +541,12 @@ func answered_line(session: String): String? {
         told = _asked_for_the_line(session)
     }
     var longest = _most_server_pauses * _server_pause_milliseconds
-    if told.class != String and not _asks_for_a_line and now - _line_waits_since > longest {
-        told = _refused_line("the compile server did not answer, so the line was not compiled: send it again once the server listens")
+    if told == null and not _asks_for_a_line and now - _line_waits_since > longest {
+        told = _refused_line(
+            "the compile server did not answer, so the line was not compiled: send it again once the server listens",
+        )
     }
-    fallback told.class == String
+    fallback told != null
     _line_waits_since = -1
     return told
 }
@@ -572,7 +574,7 @@ func _asked_for_the_line(session: String): String? {
         return _refused_line("no room near the program could be reserved for the new code")
     }
     var executable = program.executable_path()
-    if executable.class != String {
+    if executable == null {
         return _refused_line("the program's own path could not be read")
     }
     session_facts = List<String>()
@@ -595,13 +597,13 @@ func _asked_for_the_line(session: String): String? {
 func _heard_for_the_line(): String? {
     var connection = _line_question._connection
     var line = connection._read_line_now()
-    while line.class == String and line != "end" {
+    while line != null and line != "end" {
         if line != _compiles_in_full {
             _line_heard.append(line)
         }
         line = connection._read_line_now()
     }
-    var heard_the_end = line.class == String
+    var heard_the_end = line != null
     fallback heard_the_end or connection.closed
     _asks_for_a_line = false
     _line_question.close()
@@ -653,15 +655,15 @@ func swap_in(path: String, address: Long): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    if bytes.class != Buffer {
+    if bytes == null {
         return "the new code '{path}' cannot be read"
     }
     var loaded_at = bytes.read_long_little_endian_at(0)
     var size = bytes.read_integer_little_endian_at(8)
     var slot_count = bytes.read_integer_little_endian_at(12)
-    crash loaded_at.class == Long
-    crash size.class == Integer
-    crash slot_count.class == Integer
+    crash loaded_at != null
+    crash size != null
+    crash slot_count != null
     var end = address + size
     if loaded_at != address or end > room_end {
         return "the new code '{path}' was compiled for another place than the room kept for it"
@@ -685,8 +687,8 @@ func swap_in(path: String, address: Long): String {
         var at = 16 + size + 16 * pair
         var slot = bytes.read_long_little_endian_at(at)
         var value = bytes.read_long_little_endian_at(at + 8)
-        crash slot.class == Long
-        crash value.class == Long
+        crash slot != null
+        crash value != null
         var running = _read_long(slot)
         _put_back_slots.append(slot)
         _put_back_values.append(running)
@@ -703,22 +705,22 @@ func _placed_runnable(bytes: Buffer, address: Long, size: Integer): String
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#system-functions-a-reload-adds
 func _imports_answered(bytes: Buffer, imports_at: Integer): String {
     var import_count = bytes.read_integer_little_endian_at(imports_at)
-    crash import_count.class == Integer
+    crash import_count != null
     var at = imports_at + 4
     var index = 0
     while index < import_count {
         var cell = bytes.read_long_little_endian_at(at)
-        crash cell.class == Long
+        crash cell != null
         at = at + 8
         var library_length = bytes.read_integer_little_endian_at(at)
-        crash library_length.class == Integer
+        crash library_length != null
         var library = bytes.read_string_at(at + 4, library_length)
-        crash library.class == String
+        crash library != null
         at = at + 4 + library_length
         var name_length = bytes.read_integer_little_endian_at(at)
-        crash name_length.class == Integer
+        crash name_length != null
         var name = bytes.read_string_at(at + 4, name_length)
-        crash name.class == String
+        crash name != null
         at = at + 4 + name_length
         var found = _address_of_an_import(library, name)
         if found == 0 {
@@ -769,8 +771,8 @@ func _put_back_the_swap() {
     while index >= 0 {
         var slot = _put_back_slots[index]
         var value = _put_back_values[index]
-        crash slot.class == Long
-        crash value.class == Long
+        crash slot != null
+        crash value != null
         _write_a_slot(slot, value)
         index = index - 1
     }
@@ -802,11 +804,11 @@ func _put_back_the_manifest() {
 
 func _executable_stem(): String {
     var executable = program.executable_path()
-    crash executable.class == String
+    crash executable != null
     if executable.ends_with(".exe") {
         var length = executable.length
         var stem = executable.slice(0, length - 4)
-        crash stem.class == String
+        crash stem != null
         return stem
     }
     return executable
@@ -840,7 +842,7 @@ func _tell_what_the_server_said() {
     fallback said.exists()
     var text = said.read_as_string()
     fallback said.remove()
-    fallback text.class == String
+    fallback text != null
     var trimmed = text.trimmed
     if trimmed.starts_with(_a_save_came_first) {
         _a_save_waits = _a_save_waits or _waits_for_its_first_save
@@ -865,7 +867,7 @@ func _tell_when_the_server_is_gone() {
     fallback _looked_at - _keeper_looked_at >= _between_keeper_looks
     _keeper_looked_at = _looked_at
     var id = program.environment("SPITE_COMPILE_SERVER")
-    fallback id.class == String
+    fallback id != null
     var stem = _executable_stem()
     var lock_path: Path? = "{stem}.compile_server_keeper_{id}.lock"
     crash lock_path
@@ -891,7 +893,7 @@ func _tell_when_the_server_is_gone() {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-program-used-on-another-one-does-not-watch
 func _is_the_program_worked_on(): Boolean {
     var here = program.working_directory()
-    fallback here.class == String
+    fallback here != null
     var forward = here.replace("\\", "/")
     var standing = "{forward}/".lower_case
     var built = "{working_folder}/".lower_case
@@ -901,7 +903,7 @@ func _is_the_program_worked_on(): Boolean {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
 func _runs_alone(): Boolean {
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
-    fallback started_by_a_run.class != String
+    fallback started_by_a_run == null
     return true
 }
 
@@ -928,7 +930,7 @@ func _start_a_server_when_alone(executable: String) {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func _mark_the_run() {
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
-    fallback started_by_a_run.class == String
+    fallback started_by_a_run != null
     _mark_running_for(started_by_a_run)
 }
 
@@ -954,7 +956,7 @@ func _waits_for_the_server_now(): String {
     _saw_the_server = false
     last_answer = "the compile server is not listening yet, so the save reloads once it listens"
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
-    if not _said_it_waits and not quiet and started_by_a_run.class == String {
+    if not _said_it_waits and not quiet and started_by_a_run != null {
         console.error("spite: {last_answer}")
     }
     _said_it_waits = true
@@ -965,7 +967,7 @@ func _waits_for_the_server_now(): String {
 func _say_the_line_waits() {
     fallback quiet
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
-    fallback started_by_a_run.class == String
+    fallback started_by_a_run != null
     console.error("spite: the compile server is still reading the program, so the line runs once it listens")
 }
 
