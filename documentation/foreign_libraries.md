@@ -102,7 +102,7 @@ If you need one C function with different arguments, declare it twice under two 
 
 The name of the C function, or the whole declaration, may stand in a variable first:
 
-```gdscript
+```gdscript piece
 var _prefix = "Get"
 
 func Kernel() {
