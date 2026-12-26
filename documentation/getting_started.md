@@ -1,8 +1,8 @@
 # Getting started
 
 Spite is one executable of less than 200 MB. It's the language, the compiler, the linter, the formatter, the linker, hot reload and the
-standard library, and it needs nothing beside it: no C compiler, no libc, no package to install first. What you build with it needs
-nothing either: it's one executable that runs on its own, unless you load a C library of your choice.
+standard library, and it needs nothing beside it: no C compiler, no libc, no package to install first. Your program
+carries only what it uses: a released hello world is one file of about 0.3 MB that runs on its own.
 
 This page takes you from there to a program of two classes that changes while it runs. If you have no compiler yet,
 [install it first](#install-the-compiler).
