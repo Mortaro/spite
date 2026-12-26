@@ -56,6 +56,8 @@ var _kept_room = 56
 var _sweeping_room = 120
 var _breakpoint = 204
 var _no_size: Long = -1
+var _later_lists = 1504
+var _stretches = 2528
 
 func SmallBlocks(
     starting_encoder: Encoder,
@@ -400,11 +402,20 @@ func emit_the_allocating_routine() {
         var nothing_returned = encoder.jump_if(_jump_if_equal_opcode)
         var collecting = encoder.position
         code("4C 8B 00 44 8B 48 F8 41 81 E9 00 00 20 5B")
-        code("4F 8B 54 CB 40 4C 89 10 4B 89 44 CB 40 4C 89 C0 48 85 C0")
+        at_class_slot("4F 8B 94 CB", _later_lists)
+        code("4C 89 10")
+        at_class_slot("4B 89 84 CB", _later_lists)
+        code("4C 89 C0 48 85 C0")
         encoder.jump_if_to(_jump_if_not_equal_opcode, collecting)
         encoder.jump_to(retrying)
         land(nothing_returned)
     }
+    at_class_slot("49 8B 84 D3", _later_lists)
+    code("48 85 C0")
+    var nothing_later = encoder.jump_if(_jump_if_equal_opcode)
+    group_the_later_blocks()
+    encoder.jump_to(retrying)
+    land(nothing_later)
     var carving = encoder.position
     code("48 89 D1 48 C1 E1 03 49 8B 43 08 4C 8D 04 08 4D 3B 43 10")
     var chunk_used_up = encoder.jump_if(_jump_if_above_opcode)
@@ -414,6 +425,8 @@ func emit_the_allocating_routine() {
     } else {
         code("C7 40 04 00 00 00 00")
     }
+    code("49 89 C0 49 81 E0 00 00 FF FF")
+    at_class_slot("4D 89 84 D3", _stretches)
     code("48 83 C0 08")
     encoder.jump_to(tagging)
     land(chunk_used_up)
@@ -502,6 +515,7 @@ func emit_the_sweeping_routine() {
     code("49 C7 43 28 00 00 00 00 49 C7 43 38 00 00 00 00 49 C7 43 40 00 00 00 00 49 C7 83 C8 05 00 00 00 00 00 00")
     code("4C 89 5C 24 40 31 C0 48 89 44 24 20")
     code("48 C7 44 24 50 01 00 00 00 49 8B 43 10 48 2D 00 00 01 00 48 89 44 24 28")
+    group_every_later_list()
     count_the_free_bytes_of_each_chunk_and_page()
     keep_the_blocks_of_chunks_in_use()
     give_back_the_pages_all_free()
@@ -514,6 +528,53 @@ func emit_the_sweeping_routine() {
     no_state.each(land)
     code("48 8B 4C 24 30 48 8B 54 24 38 48 83 C4 78 C3")
     described_from(sweeping_routine, _sweeping_room)
+}
+
+# ../../../documentation/optimizations.md#blocks-freed-out-of-their-stretch-wait-grouped-by-chunk
+func group_every_later_list() {
+    code("BA 01 00 00 00")
+    var each_class = encoder.position
+    at_class_slot("49 8B 84 D3", _later_lists)
+    code("48 85 C0")
+    var nothing_later = encoder.jump_if(_jump_if_equal_opcode)
+    group_the_later_blocks()
+    land(nothing_later)
+    code("83 C2 01 81 FA 80 00 00 00")
+    encoder.jump_if_to(_jump_if_below_or_equal_opcode, each_class)
+}
+
+# ../../../documentation/optimizations.md#blocks-freed-out-of-their-stretch-wait-grouped-by-chunk
+func group_the_later_blocks() {
+    at_class_slot("49 C7 84 D3", _later_lists)
+    code("00 00 00 00 41 BA 01 00 00 00")
+    var each_block = encoder.position
+    code("4C 8B 00 48 8D 48 F8 48 81 E1 00 00 FF FF 4C 8B 09 4D 85 C9")
+    var in_a_bucket = encoder.jump_if(_jump_if_not_equal_opcode)
+    code("4C 89 51 18 49 89 CA")
+    land(in_a_bucket)
+    code("4C 89 08 48 89 01 4C 89 C0 48 85 C0")
+    encoder.jump_if_to(_jump_if_not_equal_opcode, each_block)
+    code("4D 8B 44 D3 40")
+    var each_chunk = encoder.position
+    code("49 83 FA 01")
+    var joined = encoder.jump_if(_jump_if_equal_opcode)
+    code("4C 89 D1 4C 8B 51 18 48 C7 41 18 00 00 00 00 48 8B 01 48 C7 01 00 00 00 00 49 89 C1")
+    var finding_the_end = encoder.position
+    code("49 83 39 00")
+    var at_the_end = encoder.jump_if(_jump_if_equal_opcode)
+    code("4D 8B 09")
+    encoder.jump_to(finding_the_end)
+    land(at_the_end)
+    code("4D 89 01 49 89 C0")
+    encoder.jump_to(each_chunk)
+    land(joined)
+    code("4D 89 44 D3 40 49 8D 48 F8 48 81 E1 00 00 FF FF")
+    at_class_slot("49 89 8C D3", _stretches)
+}
+
+func at_class_slot(text: String, base: Integer) {
+    code(text)
+    encoder.dword(base)
 }
 
 # ../../../documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
@@ -862,7 +923,8 @@ func emit_the_freeing_routine() {
         code("44 0F B7 41 FC 45 3B 43 18")
         elsewhere = encoder.jump_if(_jump_if_not_equal_opcode)
     }
-    code("8D 82 00 00 20 5B 89 41 F8 4D 8B 44 D3 40 4C 89 01 49 89 4C D3 40 49 FF 43 40")
+    code("8D 82 00 00 20 5B 89 41 F8")
+    put_the_block_on_a_list()
     land(nothing)
     var done = encoder.position
     code("31 C0")
@@ -900,6 +962,38 @@ func emit_the_freeing_routine() {
     land(twice_large)
     stop("the program freed the same memory twice")
     described_from(freeing_routine, _kept_room)
+}
+
+# ../../../documentation/optimizations.md#blocks-freed-out-of-their-stretch-wait-grouped-by-chunk
+func put_the_block_on_a_list() {
+    code("49 89 C8 49 81 E0 00 00 FF FF")
+    at_class_slot("4D 3B 84 D3", _stretches)
+    var in_the_stretch = encoder.jump_if(_jump_if_equal_opcode)
+    code("4D 8B 4C D3 40 4D 85 C9")
+    var nothing_on_the_head = encoder.jump_if(_jump_if_equal_opcode)
+    at_class_slot("4D 8B 8C D3", _later_lists)
+    code("4D 85 C9")
+    var nothing_later = encoder.jump_if(_jump_if_equal_opcode)
+    code("4C 89 C8 49 83 E9 08 49 81 E1 00 00 FF FF 4D 39 C8")
+    var elsewhere = encoder.jump_if(_jump_if_not_equal_opcode)
+    code("4C 8B 08 4D 85 C9")
+    var one_later = encoder.jump_if(_jump_if_equal_opcode)
+    code("49 83 E9 08 49 81 E1 00 00 FF FF 4D 39 C8")
+    var mixed = encoder.jump_if(_jump_if_not_equal_opcode)
+    land(nothing_on_the_head)
+    at_class_slot("4D 89 84 D3", _stretches)
+    land(in_the_stretch)
+    code("4D 8B 44 D3 40 4C 89 01 49 89 4C D3 40")
+    var counting = encoder.jump()
+    land(nothing_later)
+    land(elsewhere)
+    land(one_later)
+    land(mixed)
+    at_class_slot("4D 8B 84 D3", _later_lists)
+    code("4C 89 01")
+    at_class_slot("49 89 8C D3", _later_lists)
+    land(counting)
+    code("49 FF 43 40")
 }
 
 func emit_the_resizing_routine() {
@@ -1201,6 +1295,10 @@ func free_inline() {
         called.append(elsewhere)
         code("8B 41 F8")
     }
+    code("49 89 C8 49 81 E0 00 00 FF FF")
+    at_class_slot("4D 3B 84 D3", _stretches + 8)
+    var out_of_the_stretch = encoder.jump_if(_jump_if_not_equal_opcode)
+    called.append(out_of_the_stretch)
     code("05 00 00 10 00 89 41 F8")
     code("4D 8B 44 D3 48 4C 89 01 49 89 4C D3 48 49 FF 43 40")
     called.append(not_small)
