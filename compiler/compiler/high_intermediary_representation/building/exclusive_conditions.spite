@@ -135,9 +135,9 @@ func is_one_class(tested: Model.Type): Boolean {
     return tested.kind == 'object' or tested.kind == 'scalar'
 }
 
-func constant_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): WrittenConstant? {
+func constant_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compared.Constant? {
     if binary.compares_with_null {
-        return WrittenConstant("null", "")
+        return Compared.Constant("null", "")
     }
     var right = binary.right
     if right.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
@@ -149,15 +149,15 @@ func constant_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     }
     fallback right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     if right.kind == 'symbol_literal' {
-        return WrittenConstant("symbol", right.text)
+        return Compared.Constant("symbol", right.text)
     }
     if right.kind == 'keyword_true' or right.kind == 'keyword_false' {
-        return WrittenConstant("truth", right.text)
+        return Compared.Constant("truth", right.text)
     }
     return whole_number_of(right, false)
 }
 
-func whole_number_of(written: Compiler.Expression?, is_negative: Boolean): WrittenConstant? {
+func whole_number_of(written: Compiler.Expression?, is_negative: Boolean): Compared.Constant? {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     fallback written.kind == 'integer_literal'
     var whole: Long? = written.text
@@ -165,10 +165,10 @@ func whole_number_of(written: Compiler.Expression?, is_negative: Boolean): Writt
     if is_negative {
         whole = 0 - whole
     }
-    return WrittenConstant("whole number", whole)
+    return Compared.Constant("whole number", whole)
 }
 
-func constant_text_of(written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): WrittenConstant? {
+func constant_text_of(written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compared.Constant? {
     var parts = List<String>()
     var index = 0
     while index < written.pieces.count {
@@ -178,7 +178,7 @@ func constant_text_of(written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral
         index = index + 1
     }
     var text = parts.join("")
-    return WrittenConstant("text", text)
+    return Compared.Constant("text", text)
 }
 
 func text_of(written: Compiler.Expression?): String {
