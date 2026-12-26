@@ -4532,6 +4532,30 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
+### A deep copy in a pass has a table of its own
+
+- **Status**: built (mortaro/spite#411).
+- **Rule**: a pass may make deep copies. The copy the compiler writes looks objects up by their address: the address of
+  an original leads to the address of its copy. That is allowed in exactly one form, the one the copy uses, and every
+  other address refuses the pass as before:
+  - the table is one the pass itself made, so no other thread sees it;
+  - the address of an object is only a key or an answer handed to that table (`copy_at`, `remember`);
+  - an address becomes an object again only when that table answered it. What comes out was put in by a `remember` of
+    this pass, so it has the origin of what the pass remembered: what any `remember` of the pass stored, joined.
+- **The original is only read**: the copy reads the attributes of the original as any other code of the pass does. When
+  a pass writes such an attribute, or an element that could be the original, the loop runs in order. Two passes may copy
+  objects that share a part: each reads the part and makes its own copy of it.
+- **Back references**: they are settled at the end by the functions the copies left in the table (`later`). `settle` is
+  studied as a call to each function the pass left, on the copy that left it.
+- **Nothing depends on an address**: the table is asked for one key at a time and never walked, so where objects lie
+  changes neither the copy nor the order of anything.
+- **Falls back**: a table the pass did not make, a program that replaces a function of the copy table, a list, a dictionary,
+  an observer or a buffer, and a pass that puts the object it writes itself into a table: the loop in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_table_call`,
+  `is_a_found_copy`, `origin_of_the_settling`).
+- **Checked by**: tests/a_deep_copy_in_a_pass_runs_in_bands, tests/a_pass_that_copies_what_another_writes_runs_in_order,
+  tests/a_copied_part_that_answers_itself_keeps_the_loop_in_order.
+
 ### A singleton a pass reaches is shared
 
 - **Status**: built.
@@ -4961,10 +4985,13 @@ everywhere, each for a reason:
   A loop [proven on its item alone](#a-pass-that-writes-only-its-item-asks-only-for-the-item) doesn't need the rule: what its passes
   write is an attribute of the item, and reading that of another object takes a value that could be an element, which
   that proof refuses.
-- **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
+- **Falls back**: the loop runs in order, and `--optimization-report` names the attribute or the items, and in brackets
+  why the proof on its item alone refused it: "a pass may read `amount` of a `Part`, which another pass writes (it
+  writes into a `Part` it does not own (in `Work.follow`))".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
   `position_loops.spite`.
-- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items,
+  tests/an_ordered_loop_names_what_another_pass_writes.
 
 ### A pass that may change how long its own list is asks the count
 
