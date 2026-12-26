@@ -1,0 +1,105 @@
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+
+var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
+
+func text_holding(written: String): Object {
+    var text = Object("String")
+    text.is_constant = true
+    var text_numbers = meanings.text_numbers(written)
+    hold_the_numbers(text, text_numbers)
+    var buffer = buffer_holding(written)
+    var held = Value('object')
+    held.object = buffer
+    text.held_values["_buffer"] = held
+    return text
+}
+
+func buffer_holding(content: Buffer): Object {
+    var buffer = Object("Buffer")
+    buffer.is_constant = true
+    var buffer_numbers = meanings.buffer_numbers(content.filled_bytes)
+    hold_the_numbers(buffer, buffer_numbers)
+    var storage = Bytes()
+    storage.content = content
+    buffer.storage = storage
+    return buffer
+}
+
+func hold_the_numbers(object: Object, held: Dictionary<String, Integer>) {
+    var names = held.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var number = held[name]
+        crash number.class == Integer
+        var known = Value('number')
+        known.number = number
+        object.held_values[name] = known
+        index = index + 1
+    }
+}
+
+func content_of(object: Object): Buffer? {
+    fallback object.class_key == "String"
+    var length = object.held_values["_length"]
+    var buffer = object.held_values["_buffer"]
+    fallback length and length.kind == 'number' and buffer and buffer.object and buffer.object.storage
+    var storage = buffer.object.storage
+    var content = Buffer()
+    var index = 0
+    while length.number > index {
+        var code = storage.little_bytes(index, 1)
+        fallback code.class == Long
+        var byte: Byte? = code
+        fallback byte.class == Byte
+        content.append(byte)
+        index = index + 1
+    }
+    return content
+}
+
+func text_of(object: Object): String? {
+    var content = content_of(object)
+    fallback content.class == Buffer
+    return content.read_as_string()
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func settle(object: Object): Boolean {
+    if object.is_constant {
+        return true
+    }
+    var content = content_of(object)
+    fallback content.class == Buffer
+    object.is_constant = true
+    var settled = Value('object')
+    settled.object = buffer_holding(content)
+    object.held_values["_buffer"] = settled
+    return true
+}
+
+func shown(arguments: List<Value>): String {
+    var parts = List<String>()
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        var part = shown_value(argument)
+        fallback not part.is_empty
+        parts.append(part)
+        index = index + 1
+    }
+    return parts.join(" ")
+}
+
+func shown_value(value: Value): String {
+    if value.kind == 'number' {
+        return value.number
+    }
+    if value.kind == 'null' {
+        return "null"
+    }
+    fallback value.object
+    var text = text_of(value.object)
+    fallback text.class == String
+    return "text{text.length}:{text}"
+}

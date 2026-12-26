@@ -1,0 +1,84 @@
+# ../../../documentation/testing.md#run-the-tests-of-a-program
+
+var own = List<FoundTest>()
+var loaded = List<FoundTest>()
+
+var _test_names = TestNames()
+var _known = Dictionary<String, Boolean>()
+var _context: HighIntermediaryRepresentation.Building.Context
+var _roots: List<Mapping.MappedFolder>
+
+func ProgramTests(
+    starting_context: HighIntermediaryRepresentation.Building.Context,
+    starting_roots: List<Mapping.MappedFolder>,
+) {
+    _context = starting_context
+    _roots = starting_roots
+}
+
+# ../../../documentation/testing.md#run-the-tests-of-a-program
+func gather(namespace: String) {
+    var root = _context.resolver.monomorphiser.class_model_named(namespace)
+    if root {
+        gather_a_class(root)
+    }
+    var nested = _context.resolver.state.symbols.map.nested_classes_of(namespace)
+    var index = 0
+    while index < nested.count {
+        var inner = nested[index].namespace
+        gather(inner)
+        index = index + 1
+    }
+}
+
+func gather_a_class(tested: Model.ClassModel) {
+    var tests = tested.declared_functions.filter(_test_names.is_a_test)
+    var index = 0
+    while index < tests.count {
+        var function = tests[index]
+        gather_a_test(tested, function)
+        index = index + 1
+    }
+}
+
+# ../../documentation/settings_and_plan.md#a-loaded-folder-may-reopen-the-test-program
+func gather_a_test(tested: Model.ClassModel, function: Model.FunctionModel) {
+    var name = "{tested.shown}.{function.name}"
+    fallback not _known.contains(name)
+    _known[name] = true
+    var path = tested.file.path
+    if function.declaration and not function.declaration.path.is_empty {
+        path = function.declaration.path
+    }
+    var index = 0
+    while index < _roots.count {
+        var root = _roots[index]
+        if path.starts_with("{root.path}/") {
+            var place = place_under(root, path)
+            var test = FoundTest(name, "{place}.{function.name}", tested)
+            loaded.append(test)
+            return
+        }
+        index = index + 1
+    }
+    var own_test = FoundTest(name, name, tested)
+    own.append(own_test)
+}
+
+func place_under(root: Mapping.MappedFolder, path: String): String {
+    var inside = path.replace("{root.path}/", "")
+    var without_ending = inside.replace(".spite", "")
+    var steps = without_ending.split("/")
+    var place = root.simple_name
+    var last = root.simple_name
+    var index = 0
+    while index < steps.count {
+        var step = steps[index].pascal_case
+        if index < steps.count - 1 or step != last {
+            place = "{place}.{step}"
+        }
+        last = step
+        index = index + 1
+    }
+    return place
+}

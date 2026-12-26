@@ -383,7 +383,7 @@ Everywhere else, check it first.
 
 `null` is never turned into `0`, `""` or an empty object for you. Returning it from a function that promises a `Crate` is an error:
 
-```spite
+```gdscript
 func packed(): Crate {
     return null
 }
@@ -400,7 +400,7 @@ written for a `Cat`, so nothing is looked up while the program runs. Versions th
 
 You notice it in one place. Each version has to be right for its class, so an error can name a line inside the function and the call that led to it:
 
-```spite
+```gdscript
 type Stocked {
     class: Class
 }
@@ -921,6 +921,8 @@ always changes the hero's weapon, and the `()` in `body.normalized().x = 5` show
 - **An object is already there** when it comes out of an attribute, a list or a dictionary of the object, a singleton, or another getter. If it is new on
   one way through the code, it is new.
 - **Doing something** is writing an attribute, changing what the object holds, calling the system or waiting. A `fallback` is none of it.
+- **A function the language knows by its name** stays one, whatever it gives back: your own `copy()` or `deep_copy()` may return `this`, so that all copies
+  share the object.
 
 Name a getter for what it is and not for what it does: `get_full_name`, `get_trimmed`, `get_largest`:
 
@@ -1056,6 +1058,8 @@ A few functions are called for you, so they have to look the way the compiler ca
 | `func equals(other: Class): Boolean` | for `==` and `!=` |
 | `func less_than(other: Class): Boolean` | for `<` and `>=` |
 | `func greater_than(other: Class): Boolean` | for `>` and `<=` |
+| `func copy(): Class` | by nobody but you, in place of the one every class has ([memory.md](memory.md#do-call-copydeep_copy-for-an-independent-object)) |
+| `func deep_copy(): Class` | the same, and wherever a deep copy reaches such an object |
 
 `Class` stands for the class itself. Anything else is an error that shows the right form:
 

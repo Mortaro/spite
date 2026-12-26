@@ -9,10 +9,12 @@ spite
 
 This compiles `game/game.spite` and the classes it uses, and runs the result. This page lists everything else you can ask of it.
 
-```
+```bash
 spite                               the development build, run: save a file and it changes while it runs
 spite --release                     the optimised build, run: what you ship and measure
 spite --build                       build without running (add --release for the optimised executable)
+spite --test                        build, start the program once and run its tests
+spite --test=CartTests              run the tests of a folder, a class or one test
 spite --validate-unreached          look for mistakes in everything, build nothing
 spite --connect --command="x"       send a line of Spite to the program a plain spite runs in this folder
 spite --executable-path=out/game.exe    put the executable there
@@ -59,7 +61,7 @@ A program can ask which build it is: `Build.development` and `Build.hot_reload` 
 Every program has the standard library, and nothing has to be installed for it: a copy is inside the compiler. To use
 another, name the folder that holds its `common` and `windows` folders:
 
-```
+```bash
 spite --standard-library-path=../my_library
 ```
 
@@ -71,7 +73,7 @@ standard library isn't needed ([programs.md](programs.md#the-standard-library-ne
 Errors and crash reports name a file of the library by its place in the library, wherever that is on the disk, so a program
 prints the same words on every machine:
 
-```
+```text
 spite: the program stopped at spite_standard_library://common/spite/buffer.spite:431 in Buffer.append_buffer, site 50ee37c2 (start=1, wanted=-1, item_count=0)
 ```
 
@@ -120,6 +122,7 @@ can delete at any time.
 | File | What it is |
 |---|---|
 | `.spite/build/<name>.exe` | the executable, `<name>` on Linux. `--executable-path` puts it elsewhere, in a folder that exists |
+| `.spite/build/<name>_test.exe` | the executable of `spite --test`, so the program itself may go on running |
 | `.spite/build/<name>.functions` | which function each address belongs to. A crash report reads it to name the functions of a [native fault](failure.md#what-a-native-fault-reports) |
 | `.spite/build/<name>.crashes` | the condition behind each `crash` and `fallback` ([failure.md](failure.md#what-a-crash-reports)) |
 | `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt` | written with `--high-ir`, `--low-ir` and `--machine-code` |
@@ -179,6 +182,7 @@ Every option is a field of the class `Build`:
 | Option | Default | What it does |
 |---|---|---|
 | `build` | `false` | builds without running |
+| `test` | `""` | [runs the tests of the program](testing.md#run-the-tests-of-a-program), or those that `--test=name` names, and ends. Only the flag sets it |
 | `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too. Without `build`, it builds nothing |
 | `executable_path` | `""` | where the executable goes. `""` is `.spite/build/<name>.exe` |
 | `final_classes` | `""` | writes the merged classes to this folder |
@@ -276,6 +280,18 @@ A file that is moved, renamed or deleted while the compiler is reading the folde
 class is now somewhere else in the folder, it is found there. If it is gone, you get `unknown type`, as you would on the next
 compile. Only the entry file has to stay.
 
+## A compile leaves the computer its memory
+
+A compile that needs more memory than is free goes on: it gets slower and still finishes. It only ends where going on
+can't end well, when the memory and the page file (on Linux the swap) of the computer together are nearly used up. Every other program would
+then be refused memory too:
+
+    error: this compile needs more memory than the computer can give: it had taken 30100 MB when lowering, and 900 MB were left for all programs together, the page file included
+
+A sixteenth of the installed memory, and at most 1 GB, stays for the others. A page file that can still grow grows first.
+In a Linux container with a limit of its own, that limit and its swap count wherever they are smaller than the computer's.
+The program that `spite` starts afterwards has no such limit. There is nothing to set.
+
 ## Development builds and tree shaking
 
 A release build holds only what the program uses: a branch that a build setting rules out, a template nobody calls or a class
@@ -300,7 +316,7 @@ func never_called(): Integer {
 }
 ```
 
-```
+```bash
 $ spite --validate-unreached
 game.spite:9: error: this class has no function 'missing_function' (in Game.never_called)
 ```
@@ -489,7 +505,7 @@ An error is printed as soon as the compiler is sure of it, and none is left out,
 
 A mistake is told in full once. The next places with the same mistake only get their line:
 
-```
+```text
 combat/attack.spite:12: error: unknown type 'Dictionry' (in Arena.Combat.Attack.strike)
 combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 ```
@@ -499,7 +515,7 @@ combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 The last line says how many errors are left, `3 errors`. When a file changed and the program was read again, an error that was
 already printed may be gone. Then a line before the last names those places, and they aren't counted:
 
-```
+```text
 void: combat/attack.spite:12
 ```
 

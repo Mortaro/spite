@@ -1,0 +1,164 @@
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+
+var calls = List<HighIntermediaryRepresentation.Values.Call>()
+var steps = List<Step>()
+var functions_opened = List<Model.FunctionModel>()
+var is_waiting_for_a_body = false
+var model: Model.ProgramModel
+var building: HighOptimizationPasses.FunctionBuilding
+
+var _library = Mapping.LibraryFile()
+var _known_steps = Dictionary<String, Step>()
+var _starts: Proofs.ChainsLeaveTheirList.PureStarts
+
+func Chain(starting_model: Model.ProgramModel, starting_building: HighOptimizationPasses.FunctionBuilding) {
+    model = starting_model
+    building = starting_building
+    _starts = Proofs.ChainsLeaveTheirList.PureStarts(starting_building.program)
+}
+
+func get_first_list(): Compiler.Value {
+    crash calls.first and calls.first.receiver
+    return calls.first.receiver
+}
+
+func get_is_a_chain(): Boolean {
+    return calls.count > 1 and not is_waiting_for_a_body
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func read_from(last: HighIntermediaryRepresentation.Values.Call) {
+    calls = List<HighIntermediaryRepresentation.Values.Call>()
+    steps = List<Step>()
+    functions_opened = List<Model.FunctionModel>()
+    is_waiting_for_a_body = false
+    fallback is_a_function_of_a_list(last.function)
+    fallback call_before(last)
+    var step = step_of(last.function)
+    if step {
+        fallback step.takes_each_item or step.only_counts
+        calls.append(last)
+        steps.append(step)
+    }
+    var following = last
+    var before = call_before(last)
+    while before {
+        fallback add_before(before) or is_waiting_for_a_body
+        following = before
+        before = call_before(following)
+    }
+}
+
+func add_before(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var step = step_of(call.function)
+    fallback step and step.gathers_a_list and step.takes_each_item
+    calls.prepend(call)
+    steps.prepend(step)
+    return true
+}
+
+func call_before(following: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call? {
+    fallback following.index_path.is_empty
+    fallback following.receiver.class == HighIntermediaryRepresentation.Values.Call
+    var before = following.receiver
+    fallback before.value_type.name == following.function.owner and not before.value_type.is_nullable
+    if is_a_loop_of_a_list(before.function) {
+        return before
+    }
+    return call_answered_by(before)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func call_answered_by(call: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call? {
+    fallback call.function.parameters.is_empty and is_written(call.function) and is_the_librarys(call.function)
+    var step = step_of(call.function)
+    fallback step and step.opened
+    fallback step.opened.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback is_held(call.receiver)
+    functions_opened.append(call.function)
+    var read = step.opened.receiver.copy()
+    read.object = call.receiver
+    var made = step.opened.copy()
+    made.receiver = read
+    made.arguments = List<Compiler.Value>()
+    if is_a_loop_of_a_list(made.function) {
+        return made
+    }
+    return call_answered_by(made)
+}
+
+func step_of(function: Model.FunctionModel): Step? {
+    var key = function.key
+    var known = _known_steps[key]
+    if known {
+        return known
+    }
+    var plain = building.plain_bodies[key]
+    if not plain {
+        building.need_a_plain_body(function)
+        is_waiting_for_a_body = true
+        return null
+    }
+    var made = Step(model, plain)
+    var started = made.worked_out_at_the_start()
+    made.takes_each_item = made.takes_each_item and _starts.are_pure(started)
+    _known_steps[key] = made
+    return made
+}
+
+func is_a_function_of_a_list(function: Model.FunctionModel): Boolean {
+    var owner = model.class_named(function.owner)
+    fallback owner and is_written(function)
+    return owner.file.namespace == "List" and _library.holds(owner.file.path)
+}
+
+func is_written(function: Model.FunctionModel): Boolean {
+    return function.has_a_body and function.declaration and not function.is_synthetic
+}
+
+func is_a_loop_of_a_list(function: Model.FunctionModel): Boolean {
+    fallback is_a_function_of_a_list(function)
+    var step = step_of(function)
+    fallback step
+    return step.is_one_loop
+}
+
+func is_the_librarys(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    return _library.holds(function.declaration.path)
+}
+
+func is_held(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_held(value.object)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.never_halts() and is_held(value.converted)
+    }
+    var is_a_local = value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return is_a_local or value.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func worked_out_first(index: Integer): List<Compiler.Statement> {
+    var step = steps[index]
+    crash step
+    var found = arguments_worked_out(index)
+    step.worked_out_at_the_start().map(evaluated).each(found.append)
+    return found
+}
+
+func arguments_worked_out(index: Integer): List<Compiler.Statement> {
+    var call = calls[index]
+    crash call
+    return call.arguments.filter(is_worked_out).map(evaluated)
+}
+
+func is_worked_out(value: Compiler.Value): Boolean {
+    crash steps.first
+    return steps.first.is_worked_out(value)
+}
+
+func evaluated(value: Compiler.Value): Compiler.Statement {
+    return HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+}

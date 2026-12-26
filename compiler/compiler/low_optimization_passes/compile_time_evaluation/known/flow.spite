@@ -234,7 +234,7 @@ func makes_fresh_objects(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Return: return false
         LowIntermediaryRepresentation.Instructions.FrameAddress: return false
         LowIntermediaryRepresentation.Instructions.ThreadIdentity: return false
-        LowIntermediaryRepresentation.Instructions.FrameRoom: return false
+        LowIntermediaryRepresentation.Instructions.FrameRoom: return instruction.holds_a_list
         LowIntermediaryRepresentation.Instructions.StartThread: return false
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return false
@@ -462,9 +462,9 @@ func stepped(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.OpenLibrary: return opaque_step(instruction)
         LowIntermediaryRepresentation.Instructions.FrameAddress: return opaque_step(instruction)
         LowIntermediaryRepresentation.Instructions.ThreadIdentity: return opaque_step(instruction)
-        LowIntermediaryRepresentation.Instructions.FrameRoom: return opaque_step(instruction)
+        LowIntermediaryRepresentation.Instructions.FrameRoom: return frame_room_step(instruction)
         LowIntermediaryRepresentation.Instructions.VectorLoop: return opaque_step(instruction)
-        LowIntermediaryRepresentation.Instructions.Select: return opaque_step(instruction)
+        LowIntermediaryRepresentation.Instructions.Select: return select_step(instruction)
     }
 }
 
@@ -586,6 +586,22 @@ func check_step(check: LowIntermediaryRepresentation.Instructions.Check): Boolea
     if kept.last and kept.last.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         kept.append(check)
     }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
+func select_step(picking: LowIntermediaryRepresentation.Instructions.Select): Boolean {
+    keep(picking)
+    var first = picking.when_true
+    var second = picking.when_false
+    if state.holds_a_number(picking.condition) {
+        if state.value_of(picking.condition) != 0 {
+            second = first
+        } else {
+            first = second
+        }
+    }
+    state.take_either(picking.target, first, second)
     return false
 }
 
@@ -945,6 +961,17 @@ func allocate_step(made: LowIntermediaryRepresentation.Instructions.Allocate): B
         fallback outcome < 0 or not take_from_scratch(made.target)
     }
     state.forget(made.target, false)
+    return false
+}
+
+func frame_room_step(room: LowIntermediaryRepresentation.Instructions.FrameRoom): Boolean {
+    if not room.holds_a_list {
+        return opaque_step(room)
+    }
+    keep(room)
+    var outcome = executed_on_scratch(room)
+    fallback outcome < 0 or not take_from_scratch(room.target)
+    state.forget(room.target, false)
     return false
 }
 

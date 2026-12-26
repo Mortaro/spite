@@ -161,13 +161,13 @@ answer names the file.
 
 Every plain `spite` listens on a port of your own computer. It takes the first free one from 41000 on and says which. To choose it yourself:
 
-```
+```bash
 spite --repl-port=4000
 ```
 
 Send it a line from another window, in the same folder:
 
-```
+```bash
 spite --connect --command="player_name"
 ```
 
@@ -271,7 +271,7 @@ Goblin roars louder
 ```
 
 `visits` is still 42. Each save prints one line that says what was rebuilt, or why the save was refused. It names the classes of
-your program whose functions were rebuilt. A class of the standard library is only named if its own code changed, and not when your new code is the first to
+your program whose functions were rebuilt, in alphabetical order. A class of the standard library is only named if its own code changed, and not when your new code is the first to
 use a part of it.
 
 A development build refuses what a release build refuses, with the same words. The difference is only in speed: it starts soon and runs slower.
@@ -281,6 +281,7 @@ A development build refuses what a release build refuses, with the same words. T
 | You change | What happens |
 |---|---|
 | the body of a function | the next call runs the new one. A call that is running ends with the old one |
+| what a function takes or answers | code that starts after the save calls the new one. Code that still runs, such as your main loop, and a function value taken before keep calling the old one. If you also remove or retype an attribute that the old one reads or writes, the save is refused and names it |
 | a new function | it can be called |
 | a function that you delete | it is gone. Who still holds it as a value keeps the old code |
 | an attribute's default value | new objects get it. So do objects that still have the old default, if it is a number, a `Boolean`, an enum value or a text |
@@ -391,6 +392,7 @@ In a release build nothing is ever reloaded, so the check costs nothing there.
 - The new code is put in while the program waits, or at the end of a pass of a loop. Nothing is replaced in the middle of a step.
 - The compiler checks the whole program after a quick swap. If it finds a mistake then, it prints it, and the new code runs on until you fix it.
 - The compile server ends with the program. If you start the program again without a change, the last build is used and starts at once.
+- If the compile server is gone while the program still runs, the program says so once. It goes on with the code it has, and takes no save and no typed line until you start it again.
 
 The compiler's own pages tell the rest: [development builds](../compiler/documentation/development_builds.md) and
 [hot reload](../compiler/documentation/hot_reload.md).

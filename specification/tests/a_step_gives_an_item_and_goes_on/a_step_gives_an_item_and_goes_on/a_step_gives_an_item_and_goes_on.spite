@@ -1,0 +1,44 @@
+var console = Console()
+
+var teams = List<Team>()
+
+# ../../../../compiler/documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func AStepGivesAnItemAndGoesOn() {
+    load "../spite"
+    var size = 1
+    while size < 8 {
+        var team = Team("team {size}", size)
+        teams.append(team)
+        size = size + 1
+    }
+    var small = Team("small", 1)
+    console.print("a count after the item")
+    var total = teams.first_kept(2, is_odd).sum_by(told_size)
+    console.print("counted", total)
+    console.print("a call after the item")
+    total = teams.kept_and_told(is_odd).sum_by(told_size)
+    console.print("called", total)
+    var with_a_stand_in = teams.filter(is_large).sum_with_a_stand_in(small, size_of)
+    console.print("an item replaced", with_a_stand_in)
+    var largest = teams.filter(is_large).last
+    crash largest
+    console.print("the list keeps its own", largest.name)
+}
+
+func is_odd(team: Team): Boolean {
+    console.print("asked", team.name)
+    return team.size % 2 == 1
+}
+
+func is_large(team: Team): Boolean {
+    return team.size > 3
+}
+
+func told_size(team: Team): Integer {
+    console.print("measured", team.name)
+    return team.size
+}
+
+func size_of(team: Team): Integer {
+    return team.size
+}

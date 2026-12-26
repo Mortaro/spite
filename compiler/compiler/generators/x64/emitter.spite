@@ -49,6 +49,7 @@ var thread_identity_instruction = Instructions.ThreadIdentity(state)
 
 var _functions_ahead = 1024
 var _most_near_writings = 4
+var _called_from_c = "_called_from_c_"
 
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func Emitter(
@@ -498,7 +499,9 @@ func get_function_map(): String {
         var end_text = hexadecimal_of(end)
         var reported = ""
         var place = state.span_places[key]
-        if place.class == String {
+        if key.starts_with(_called_from_c) {
+            reported = "\t-"
+        } else if place.class == String {
             reported = reported_field(key, place)
         }
         if not reported.is_empty {

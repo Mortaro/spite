@@ -309,7 +309,7 @@ troll health 10 1
 
 With a class `Rat` that declares a `health` of its own:
 
-```spite
+```gdscript
 var rat = Rat()
 var bound = rat.attributes[health]
 ```
@@ -1071,7 +1071,7 @@ A type is written as its `.name_with_outer_classes`, with a `?` where it may be 
 `String`, a `Buffer`, a `Json` and a `Class` have none either. For the `Message` above the text is these three lines,
 put together without a break between them:
 
-```
+```text
 {kind:WhatAMessageHolds.Message.Kind,text:Spite.String,parts:Spite.List<WhatAMessageHolds.Part>}
 WhatAMessageHolds.Message.Kind{moved=0,said=1}
 WhatAMessageHolds.Part{weight:Spite.Integer}
@@ -2340,7 +2340,7 @@ a function whose body is more than one `return`) is run, so the code it guards i
 walk, and so are the generic copies that code makes. When one of those copies does not build, its error names the
 test that let it be made, with its line and the class, before what went wrong in the copy:
 
-```
+```text
 reader.spite:5: error: 'is_big(part)' at line 12 of 'read_if_big' is not decided while compiling for 'Shop.Narrow', so the copy of 'Shop.Reader' it guards is made for it too, and there: a Shop.Narrow has no attribute or function 'size' (in Shop.Reader.read)
 ```
 
