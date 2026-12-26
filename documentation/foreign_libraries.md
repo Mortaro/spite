@@ -98,6 +98,22 @@ The compiler reads the declarations while compiling. Each value is cast to the t
 
 If you need one C function with different arguments, declare it twice under two names. One name with two different declarations is an error.
 
+### A name in a variable
+
+The name of the C function, or the whole declaration, may stand in a variable first:
+
+```gdscript
+var _prefix = "Get"
+
+func Kernel() {
+    var asking = DynamicLibrary.FunctionDeclaration("{_prefix}CurrentProcessId", [], Integer)
+    kernel.declarations["asked"] = asking
+}
+```
+
+The compiler has to know the name. So the variable or attribute gets its text where it is declared, and nothing gives it another one. A name that is known only
+while the program runs is an error: declare the entry of `library.exports()` that has it, as [below](#a-function-at-an-address).
+
 ### An entry filled on some paths
 
 A declaration that is written at the top level of the constructor is always there. One that is written elsewhere, for example inside an `if`, may be missing.
@@ -108,6 +124,33 @@ var declared = library.declarations["length_of"]
 fallback declared
 var call = DynamicLibrary.Call(declared)
 ```
+
+### A handle that is given back by itself
+
+Most handles of a C library have to be given back: a file is closed, a window destroyed. Name the function that does it, and you never call it yourself:
+
+```gdscript
+var close_handle = DynamicLibrary.FunctionDeclaration(
+    "CloseHandle",
+    [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+    Nothing,
+)
+var create_file = DynamicLibrary.FunctionDeclaration("CreateFileW", [...], DynamicLibrary.CPointer)
+create_file.given_back_by = close_handle
+kernel.declarations["create_file"] = create_file
+```
+
+The call answers a `CPointer`. When nothing holds it any more, the handle is given back, at the same moment a `drop()` would run: at the end of the block
+that made it, or together with the object that keeps it. To give it back earlier, set what holds it to `null`.
+
+- **The other arguments** come by name from the call that made the handle: an undo with `device` and `sampler` gets the `device` you passed. It stays alive until then.
+- **A call that answers no handle**, like one that locks a file, ties its undo to the handle that it was given under the undo's name for it. The newest undo runs first: unlock, then close.
+- **A call that failed** gives nothing back. For a `CPointer` that is 0 or -1 (a call of Linux itself: below 0), for a `CBool` it is false, for a number it is below 0.
+
+A handle like this can't be kept as a number, because a number doesn't hold it. Storing it in a `Long`, returning it as one or handing it to a parameter of that
+type is an error: use `DynamicLibrary.CPointer`. You can still compare it as a number, and hand it to C.
+
+A C function that says "failed" with a positive number isn't covered. Neither is a 32-bit answer of a library function declared as a `CPointer`, nor a handle that was turned into a number elsewhere.
 
 ### A function at an address
 

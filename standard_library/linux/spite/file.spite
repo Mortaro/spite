@@ -38,21 +38,14 @@ func _removed_on_the_disk(): Boolean {
     return removed == 0
 }
 
-func _handle_to_lock(): Long? {
+func _handle_to_lock(): DynamicLibrary.CPointer? {
     var flags = _read_write_create.bits_or(_close_on_exec)
-    var file = _system.open(path, flags, _new_file_mode)
-    fallback file >= 0
-    var handle: Long = file + 1
-    return handle
+    return _system.open_to_lock(path, flags, _new_file_mode)
 }
 
-func _locks_at_once(handle: Long): Boolean {
+func _locks_at_once(handle: DynamicLibrary.CPointer): Boolean {
     var exclusive_at_once = 6
-    var file: Integer? = handle - 1
-    crash file.class == Integer
-    var locked = _system.lock_file(file, exclusive_at_once)
-    _system.close(handle - 1)
-    return locked == 0
+    return _system.hold_a_lock(handle, exclusive_at_once) == 0
 }
 
 func _rename_to(new_path: String): Boolean {

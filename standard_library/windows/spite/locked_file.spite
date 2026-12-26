@@ -1,52 +1,14 @@
 var kernel = Windows.Kernel32()
-var _overlapped = Buffer(32)
 
-func LockedFile(handle: Long) {
-    _handle = handle
-    var index = 0
-    while index < 32 {
-        _overlapped.append(0)
-        index = index + 1
-    }
+func LockedFile(handle: DynamicLibrary.CPointer) {
     var exclusive = 2
-    var reserved = 0
-    var every_byte = -1
-    var locked = _lock_file(_handle, exclusive, reserved, every_byte, every_byte, _overlapped)
-    _held = locked
-    if not _held {
-        _close_handle(_handle)
-        _handle = 0
+    var no_bytes: Long = 0
+    var overlapped = Buffer(32)
+    overlapped.append_long_little_endian(no_bytes)
+    overlapped.append_long_little_endian(no_bytes)
+    overlapped.append_long_little_endian(no_bytes)
+    overlapped.append_long_little_endian(no_bytes)
+    if kernel.hold_a_lock(handle, exclusive, overlapped) {
+        _handle = handle
     }
-}
-
-func _unlock_natively() {
-    var reserved = 0
-    var every_byte = -1
-    _unlock_file(_handle, reserved, every_byte, every_byte, _overlapped)
-    _close_handle(_handle)
-}
-
-func _lock_file(
-    handle: Long,
-    flags: Integer,
-    reserved: Integer,
-    low_count: Integer,
-    high_count: Integer,
-    overlapped: Buffer,
-): Boolean {
-    return kernel.lock_file(handle, flags, reserved, low_count, high_count, overlapped)
-}
-
-func _unlock_file(
-    handle: Long,
-    reserved: Integer,
-    low_count: Integer,
-    high_count: Integer,
-    overlapped: Buffer,
-) {
-    kernel.unlock_file(handle, reserved, low_count, high_count, overlapped)
-}
-
-func _close_handle(handle: Long) {
-    kernel.close_handle(handle)
 }

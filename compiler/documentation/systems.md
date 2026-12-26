@@ -69,7 +69,7 @@ calendar of the system, and Linux opens none.
 - `_exists_on_the_disk()`: whether there is something at the path that is no folder.
 - `_removed_on_the_disk()`: removes the file; `false` when it can't.
 - `_handle_to_lock()`: opens the file, or makes it, to lock it; `null` when it can't.
-- `_locks_at_once(handle)`: whether the file could be locked without waiting; `false` when somebody else holds it. It closes the handle, so the lock is gone again.
+- `_locks_at_once(handle)`: whether the file could be locked without waiting; `false` when somebody else holds it. The lock is gone again as soon as nothing holds the handle.
 - `_rename_to(new_path)`: moves the file, in one step on one disk; `false` when it can't. To another disk Windows copies it, and Linux answers `false`.
 - `_open_handle(mode)`: the open file for `rb`, `wb` or `ab`, never 0; 0 when it can't be opened. `wb` keeps the old bytes, `ab` writes at the end.
 - `_close_handle(handle)`: closes it, and always answers 0.
@@ -106,8 +106,7 @@ calendar of the system, and Linux opens none.
 
 ### LockedFile
 
-- `LockedFile(handle)`: locks the file, waiting as long as somebody else holds it; `_held` says whether it worked.
-- `_unlock_natively()`: unlocks the file and closes it.
+- `LockedFile(handle)`: locks the file, waiting as long as somebody else holds it, and keeps the handle in `_handle` if that worked. The declarations of the system's calls say what unlocks and closes it.
 
 ### Process
 

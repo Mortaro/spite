@@ -6,6 +6,9 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var rule = Validators.HighIntermediaryRepresentation.Foreign.Validator()
 var written_declarations = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
+var written_symbols = List<String>()
+var written_undo: AbstractSyntaxTree.Shapes.Expressions.CallExpression? = null
+var written_undo_symbol = ""
 var is_written_on_every_path = false
 var loaded_file = ""
 
@@ -43,6 +46,8 @@ func made_from(
     fallback not shown.is_empty
     var entry = written_declarations[0]
     crash entry
+    var known_symbol = written_symbols[0]
+    crash known_symbol.class == String
     if handed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         var path_answer = rule.check_an_entry_on_every_path(context, this, key, holder_text)
         context.tell(path_answer)
@@ -54,10 +59,11 @@ func made_from(
     var declared = declared_function(key, entry)
     fallback declared
     context.known_calls[statement.name] = declared
-    context.known_foreign_symbols[statement.name] = symbol_of(entry)
+    context.known_foreign_symbols[statement.name] = symbol_of(entry, known_symbol)
     context.known_foreign_holders[statement.name] = named.target.target
     context.known_foreign_files[statement.name] = loaded_file
-    if is_named_by_an_export(entry) {
+    note_the_undo(statement.name, key)
+    if known_symbol.is_empty {
         var holder_name = name_of_a_holder(named.target.target)
         if is_a_local_only_calls_read(entry, holder_name) {
             return kept_address(statement, entry)
@@ -67,6 +73,15 @@ func made_from(
     return HighIntermediaryRepresentation.Statements.Block(statement.line)
 }
 
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func note_the_undo(call_name: String, key: String) {
+    context.known_foreign_undos.remove_at(call_name)
+    fallback written_undo
+    var undoing = declared_function("the undo of {key}", written_undo)
+    fallback undoing and not written_undo_symbol.is_empty
+    context.known_foreign_undos[call_name] = UndoneBy(undoing, written_undo_symbol)
+}
+
 func shown_declarations(): List<String> {
     var shown = List<String>()
     var index = 0
@@ -74,6 +89,10 @@ func shown_declarations(): List<String> {
         var declaration = written_declarations[index]
         var printer = Printers.Spite.ExpressionPrinter(declaration)
         var text = printer.text()
+        var symbol = written_symbols[index]
+        if is_named_by_an_export(declaration) {
+            text = "{text} for '{symbol}'"
+        }
         if not shown.contains(text) {
             shown.append(text)
         }
@@ -148,6 +167,9 @@ func an_entry_read(
 # ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
 func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key: String) {
     written_declarations = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
+    written_symbols = List<String>()
+    written_undo = null
+    written_undo_symbol = ""
     is_written_on_every_path = false
     loaded_file = ""
     var holder_name = name_of_a_holder(holder)
@@ -162,7 +184,8 @@ func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key
             var function = owner.declared_functions[index]
             if function.declaration and function.declaration.body {
                 var is_the_constructor = function.declaration.is_a_constructor_of(simple)
-                gather_in(function.declaration.body, holder_name, key, is_the_constructor)
+                var names = WrittenNames(context, owner, function.declaration)
+                gather_in(names, function.declaration.body, holder_name, key, is_the_constructor)
             }
             index = index + 1
         }
@@ -170,7 +193,8 @@ func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key
     }
     fallback context.current_function.declaration
     fallback context.current_function.declaration.body
-    gather_in(context.current_function.declaration.body, holder_name, key, true)
+    var own_names = WrittenNames(context, context.current_class, context.current_function.declaration)
+    gather_in(own_names, context.current_function.declaration.body, holder_name, key, true)
 }
 
 # ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
@@ -194,6 +218,7 @@ func name_of_a_holder(holder: Compiler.Expression?): String {
 }
 
 func gather_in(
+    names: WrittenNames,
     body: AbstractSyntaxTree.Shapes.Statements.Block,
     holder_name: String,
     key: String,
@@ -209,29 +234,40 @@ func gather_in(
         if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
             on_every_path = false
         }
-        var made = declaration_written_by(statement, holder_name, key)
+        var made = declaration_written_by(names, statement, holder_name, key)
         if made {
+            var symbol = symbol_known_in(names, made)
             written_declarations.append(made)
+            written_symbols.append(symbol)
+            note_what_undoes_it(names, statement)
             if on_every_path {
                 is_written_on_every_path = true
             }
         }
         note_a_load(statement, holder_name)
-        gather_inside(statement, holder_name, key)
+        gather_inside(names, statement, holder_name, key)
         index = index + 1
     }
 }
 
-func gather_inside(statement: Compiler.WrittenStatement, holder_name: String, key: String) {
+func symbol_known_in(names: WrittenNames, made: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var symbol = names.text_of(made.arguments[0])
+    if symbol.class == String {
+        return symbol
+    }
+    return ""
+}
+
+func gather_inside(names: WrittenNames, statement: Compiler.WrittenStatement, holder_name: String, key: String) {
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         crash statement.then_branch
-        gather_in(statement.then_branch, holder_name, key, false)
+        gather_in(names, statement.then_branch, holder_name, key, false)
         if statement.else_branch {
-            gather_in(statement.else_branch, holder_name, key, false)
+            gather_in(names, statement.else_branch, holder_name, key, false)
         }
     } else if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
         crash statement.body
-        gather_in(statement.body, holder_name, key, false)
+        gather_in(names, statement.body, holder_name, key, false)
     }
 }
 
@@ -263,6 +299,7 @@ func note_a_load(statement: Compiler.WrittenStatement, holder_name: String) {
 }
 
 func declaration_written_by(
+    names: WrittenNames,
     statement: Compiler.WrittenStatement,
     holder_name: String,
     key: String,
@@ -277,7 +314,46 @@ func declaration_written_by(
     fallback name_of_a_holder(listed.target.target) == holder_name
     var written_key = values.key_name_of(listed.index)
     fallback written_key == key
-    return declaration_made_by(statement.value)
+    var written = statement.value
+    return declaration_in(names, written)
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func declaration_in(
+    names: WrittenNames,
+    written: Compiler.Expression?,
+): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    fallback written
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        var behind = names.value_of_a_local(written.name)
+        return declaration_made_by(behind)
+    }
+    return declaration_made_by(written)
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func note_what_undoes_it(names: WrittenNames, entry: Compiler.WrittenStatement) {
+    fallback entry.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var named = entry.value
+    fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var index = 0
+    while index < names.walk.statements.count {
+        var found = names.walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and names_the_undo_of(statement.target, named.name) {
+            var undoing = declaration_in(names, statement.value)
+            fallback undoing
+            written_undo = undoing
+            written_undo_symbol = symbol_known_in(names, undoing)
+        }
+        index = index + 1
+    }
+}
+
+func names_the_undo_of(target: Compiler.Expression?, name: String): Boolean {
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var library_members = Symbols.LibraryMembers()
+    return target.name == library_members.foreign_given_back_by and is_the_name(target.target, name)
 }
 
 func declaration_made_by(written: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
@@ -297,10 +373,9 @@ func is_named_by_an_export(entry: AbstractSyntaxTree.Shapes.Expressions.CallExpr
     return values.key_name_of(named).class != String
 }
 
-func symbol_of(entry: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
-    var symbol = values.key_name_of(entry.arguments[0])
-    if symbol.class == String {
-        return symbol
+func symbol_of(entry: AbstractSyntaxTree.Shapes.Expressions.CallExpression, known_symbol: String): String {
+    if not known_symbol.is_empty {
+        return known_symbol
     }
     var named = entry.arguments[0]
     crash named
@@ -401,8 +476,25 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
     }
     var line = context.line
     var library = values.value_of(holder, null)
+    var undo = context.known_foreign_undos[call_name]
+    if undo {
+        var operators = Operators(context, values)
+        var held_arguments = List<Compiler.Value>()
+        var held_index = 0
+        while held_index < arguments.count {
+            var held = operators.held_in_a_local(arguments[held_index])
+            held_arguments.append(held)
+            held_index = held_index + 1
+        }
+        arguments = held_arguments
+    }
     context.line = line
-    return collections.declared_foreign_call(library, symbol, file_name, arguments, declared.answer, call)
+    var answered = collections.declared_foreign_call(library, symbol, file_name, arguments, declared.answer, call)
+    if not undo {
+        return answered
+    }
+    var giving_back = GivenBack(context, values, library, file_name)
+    return giving_back.tracked(answered, undo, declared, arguments)
 }
 
 # ../../../../documentation/foreign_libraries.md#a-function-at-an-address
@@ -428,8 +520,38 @@ func call_through_the_export(
     return collections.call_at_an_address(address, shown, arguments, answer)
 }
 
+# ../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+func check_the_name(written: Compiler.Expression?) {
+    var made = declaration_made_by(written)
+    fallback made
+    var named = made.arguments[0]
+    fallback named
+    fallback is_a_text_known_only_while_running(named)
+    var printer = Printers.Spite.ExpressionPrinter(named)
+    var shown = printer.text()
+    var answer = rule.check_a_name_known_while_running(context, shown)
+    context.tell(answer)
+}
+
+func is_a_text_known_only_while_running(named: Compiler.Expression): Boolean {
+    var names = WrittenNames(context, context.current_class, context.current_function.declaration)
+    fallback names.text_of(named).class != String
+    if named.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return true
+    }
+    var pending_before = context.pending
+    context.pending = List<Compiler.Statement>()
+    var read = values.value_of(named, null)
+    context.pending = pending_before
+    var present = read.value_type.present()
+    return present.name == "String"
+}
+
 # ../../../documentation/optimizations.md#a-declaration-only-a-call-reads-is-never-made
 func is_a_write_nothing_reads(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement): Boolean {
+    if gives_an_undo(statement) {
+        return true
+    }
     fallback statement.target
     fallback statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     var listed = an_entry_read(statement.target)
@@ -437,6 +559,9 @@ func is_a_write_nothing_reads(statement: AbstractSyntaxTree.Shapes.Statements.As
     crash listed.target
     crash listed.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var holder_name = name_of_a_holder(listed.target.target)
+    if is_a_declaration_only_read_here(statement.value) {
+        return true
+    }
     var made = declaration_made_by(statement.value)
     fallback made
     if not holder_name.starts_with("_") {
@@ -447,6 +572,69 @@ func is_a_write_nothing_reads(statement: AbstractSyntaxTree.Shapes.Statements.As
     fallback attribute
     fallback attribute.attribute_type.name == "DynamicLibrary"
     return only_calls_read(context.current_class, holder_name)
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func gives_an_undo(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement): Boolean {
+    var target = statement.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback target.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return names_the_undo_of(target, target.target.name) and is_a_declaration_only_read_here(target.target)
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func is_a_declaration_only_read_here(written: Compiler.Expression?): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return only_stands_for_the_compiler(written.name)
+}
+
+# ../../../../documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func only_stands_for_the_compiler(name: String): Boolean {
+    fallback context.current_function.declaration
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(context.current_function.declaration)
+    fallback is_made_once(walk, name, "DynamicLibrary.FunctionDeclaration")
+    var known_reads = 0
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if found.statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+            known_reads = known_reads + declaring_reads_of(found.statement, name)
+        }
+        index = index + 1
+    }
+    return known_reads > 0 and known_reads == reads_of(walk, name)
+}
+
+func declaring_reads_of(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, name: String): Integer {
+    var target = statement.target
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and is_the_name(statement.value, name) {
+        return only_the_library_reads(target)
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var library_members = Symbols.LibraryMembers()
+    fallback target.name == library_members.foreign_given_back_by
+    var count = 0
+    if is_the_name(target.target, name) {
+        count = count + 1
+    }
+    if is_the_name(statement.value, name) {
+        count = count + 1
+    }
+    return count
+}
+
+func only_the_library_reads(target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Integer {
+    var listed = an_entry_read(target)
+    fallback listed
+    fallback listed.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var holder_name = name_of_a_holder(listed.target.target)
+    fallback holder_name.starts_with("_")
+    var attribute = context.current_class.attribute_named(holder_name)
+    fallback attribute
+    fallback attribute.attribute_type.name == "DynamicLibrary" and only_calls_read(context.current_class, holder_name)
+    return 1
 }
 
 # ../../../documentation/optimizations.md#a-declaration-only-a-call-reads-is-never-made

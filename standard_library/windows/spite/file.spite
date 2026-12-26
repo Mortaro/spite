@@ -30,37 +30,23 @@ func _removed_on_the_disk(): Boolean {
     return removed != 0
 }
 
-func _handle_to_lock(): Long? {
+func _handle_to_lock(): DynamicLibrary.CPointer? {
     var read_and_write = -1073741824
     var share_everything = 7
     var open_always = 4
     var normal = 128
-    var nothing: Long = 0
     var wide_path = path._long_path()._to_wide()
-    var handle = _create_file(
-        wide_path,
-        read_and_write,
-        share_everything,
-        nothing,
-        open_always,
-        normal,
-        nothing,
-    )
-    fallback handle != -1
-    return handle
+    return kernel.open_to_lock(wide_path, read_and_write, share_everything, open_always, normal)
 }
 
-func _locks_at_once(handle: Long): Boolean {
+func _locks_at_once(handle: DynamicLibrary.CPointer): Boolean {
     var no_bytes: Long = 0
-    var every_byte = -1
     var place = Buffer(32)
     place.append_long_little_endian(no_bytes)
     place.append_long_little_endian(no_bytes)
     place.append_long_little_endian(no_bytes)
     place.append_long_little_endian(no_bytes)
-    var locked = kernel.lock_file(handle, _refusing_at_once, 0, every_byte, every_byte, place)
-    kernel.close_handle(handle)
-    return locked
+    return kernel.hold_a_lock(handle, _refusing_at_once, place)
 }
 
 func _rename_to(new_path: String): Boolean {

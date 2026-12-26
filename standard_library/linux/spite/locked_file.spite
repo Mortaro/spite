@@ -1,31 +1,14 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 var _system = Linux.Kernel()
 var _exclusive = 2
-var _unlocked = 8
 var _interrupted = -4
 
-func LockedFile(handle: Long) {
-    _handle = handle
-    var file = _file()
-    var locked = _system.lock_file(file, _exclusive)
+func LockedFile(handle: DynamicLibrary.CPointer) {
+    var locked = _system.hold_a_lock(handle, _exclusive)
     while locked == _interrupted {
-        locked = _system.lock_file(file, _exclusive)
+        locked = _system.hold_a_lock(handle, _exclusive)
     }
-    _held = locked == 0
-    if not _held {
-        _system.close(_handle - 1)
-        _handle = 0
+    if locked == 0 {
+        _handle = handle
     }
-}
-
-func _unlock_natively() {
-    var file = _file()
-    _system.unlock_file(file, _unlocked)
-    _system.close(_handle - 1)
-}
-
-func _file(): Integer {
-    var file: Integer? = _handle - 1
-    crash file.class == Integer
-    return file
 }

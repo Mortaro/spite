@@ -22,6 +22,53 @@ func Kernel32() {
         ],
         Nothing,
     )
+    var give_the_file_back = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    var lockable_file = DynamicLibrary.FunctionDeclaration(
+        "CreateFileW",
+        [
+            DynamicLibrary.Argument("path", Buffer),
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("sharing", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("template", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    lockable_file.given_back_by = give_the_file_back
+    _library.declarations["open_to_lock"] = lockable_file
+    var give_the_lock_back = DynamicLibrary.FunctionDeclaration(
+        "UnlockFileEx",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("reserved", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("low_count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("high_count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("overlapped", Buffer),
+        ],
+        Nothing,
+    )
+    var held_lock = DynamicLibrary.FunctionDeclaration(
+        "LockFileEx",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("reserved", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("low_count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("high_count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("overlapped", Buffer),
+        ],
+        DynamicLibrary.CBool,
+    )
+    held_lock.given_back_by = give_the_lock_back
+    _library.declarations["hold_a_lock"] = held_lock
     _library.declarations["close_handle"] = DynamicLibrary.FunctionDeclaration(
         "CloseHandle",
         [
@@ -1148,6 +1195,42 @@ func _load_a_system_library(name: String): Long {
     call.arguments["name"] = name
     call.arguments["reserved"] = nothing
     call.arguments["flags"] = from_the_system_folder
+    return call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func open_to_lock(
+    path: Buffer,
+    access: Integer,
+    sharing: Integer,
+    disposition: Integer,
+    flags: Integer,
+): DynamicLibrary.CPointer? {
+    var nothing: Long = 0
+    var call = DynamicLibrary.Call(_library.declarations["open_to_lock"])
+    call.arguments["path"] = path
+    call.arguments["access"] = access
+    call.arguments["sharing"] = sharing
+    call.arguments["security"] = nothing
+    call.arguments["disposition"] = disposition
+    call.arguments["flags"] = flags
+    call.arguments["template"] = nothing
+    var handle: DynamicLibrary.CPointer = call.call()
+    var number: Long = handle
+    fallback number != -1
+    return handle
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func hold_a_lock(handle: DynamicLibrary.CPointer, flags: Integer, overlapped: Buffer): Boolean {
+    var every_byte = -1
+    var call = DynamicLibrary.Call(_library.declarations["hold_a_lock"])
+    call.arguments["handle"] = handle
+    call.arguments["flags"] = flags
+    call.arguments["reserved"] = 0
+    call.arguments["low_count"] = every_byte
+    call.arguments["high_count"] = every_byte
+    call.arguments["overlapped"] = overlapped
     return call.call()
 }
 

@@ -37,6 +37,32 @@ func Kernel() {
         ],
         DynamicLibrary.CInt,
     )
+    var give_the_file_back = DynamicLibrary.FunctionDeclaration(
+        "close",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    var lockable_file = DynamicLibrary.FunctionDeclaration(
+        "open",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CString),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("mode", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    lockable_file.given_back_by = give_the_file_back
+    _library.declarations["open_to_lock"] = lockable_file
+    _library.declarations["hold_a_lock"] = DynamicLibrary.FunctionDeclaration(
+        "flock",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("operation", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["close"] = DynamicLibrary.FunctionDeclaration(
         "close",
         [
@@ -646,6 +672,25 @@ func listen(socket_file: Integer, backlog: Integer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["listen"])
     call.arguments["socket_file"] = socket_file
     call.arguments["backlog"] = backlog
+    return call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-handle-that-is-given-back-by-itself
+func open_to_lock(path: String, flags: Integer, mode: Integer): DynamicLibrary.CPointer? {
+    var call = DynamicLibrary.Call(_library.declarations["open_to_lock"])
+    call.arguments["path"] = path
+    call.arguments["flags"] = flags
+    call.arguments["mode"] = mode
+    var file: DynamicLibrary.CPointer = call.call()
+    var number: Long = file
+    fallback number >= 0
+    return file
+}
+
+func hold_a_lock(file: DynamicLibrary.CPointer, operation: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["hold_a_lock"])
+    call.arguments["file"] = file
+    call.arguments["operation"] = operation
     return call.call()
 }
 

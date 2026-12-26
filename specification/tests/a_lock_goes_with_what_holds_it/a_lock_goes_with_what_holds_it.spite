@@ -1,0 +1,31 @@
+var console = Console()
+
+var path = ".spite/a_lock_goes_with_what_holds_it.lock"
+
+func ALockGoesWithWhatHoldsIt() {
+    held_to_the_end_of_its_block()
+    console.print("after its block", is_free())
+    var kept = Keeper(path)
+    console.print("kept by an object", is_free())
+    kept.let_go()
+    console.print("let go", is_free())
+    var file = File(path)
+    var locked = file.lock()
+    crash locked
+    locked.unlock()
+    locked.unlock()
+    console.print("unlocked twice", is_free())
+    crash file.remove()
+}
+
+func held_to_the_end_of_its_block() {
+    var file = File(path)
+    var locked = file.lock()
+    crash locked
+    console.print("nobody reads the lock again", is_free())
+}
+
+func is_free(): Boolean {
+    var file = File(path)
+    return file.write_string("written")
+}
