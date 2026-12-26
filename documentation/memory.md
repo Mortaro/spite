@@ -991,6 +991,9 @@ func SparseRowDoc() {
 1 2 2
 ```
 
+`SparseRowDoc` binds its three columns with `uses`. `Runner` can't: `Column<attribute.class>()` is another column at each step of the walk, so it is named there,
+in a `var`.
+
 ### Arguments filled for one call
 
 A system can also take its components as arguments, `update_each(position: Position, velocity: Velocity)`. The engine fills them with a walk over the
