@@ -32,6 +32,11 @@ func satisfaction(
 ): Compiler.Value {
     judge_a_union_none_fits(tested.value_type, wanted, class_read)
     var tested_type = tested.value_type
+    if never_fits_in_this_copy(tested_type, wanted) {
+        var unfitting = Operators(context, values)
+        unfitting.run_what_a_fold_drops(tested)
+        return values.boolean_constant(false)
+    }
     var is_one_class = tested_type.kind == 'object' or tested_type.kind == 'scalar'
     is_one_class = is_one_class and not tested_type.is_nullable and context.has_a_class(tested_type)
     if is_one_class and context.current_function.typed_copy {
@@ -51,6 +56,15 @@ func satisfaction(
         return values.boolean_constant(true)
     }
     return class_test(tested, wanted)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func never_fits_in_this_copy(tested_type: Model.Type, wanted: Model.Type): Boolean {
+    fallback context.current_function.is_a_walk_copy
+    var present = tested_type.present()
+    fallback present.kind == 'shape' and not wanted.is_nullable and context.has_a_class(wanted)
+    var fitting = Fitting(context, values)
+    return not fitting.satisfies(wanted, present)
 }
 
 # ../../../../documentation/reflection.md#whether-a-union-satisfies-a-type

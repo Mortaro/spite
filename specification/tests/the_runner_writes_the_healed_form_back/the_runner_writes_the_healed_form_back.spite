@@ -33,6 +33,7 @@ func write_the_fixture() {
     make_a_folder("{_made}/documentation")
     make_a_test("old_form", "OldForm", "3\n")
     make_a_test("expects_a_fix", "ExpectsAFix", "fixed: by hand\n3\n")
+    make_a_getter_and_a_loop()
     make_a_folder("{_made}/specification/conformance/refused")
     var refused = "func Refused() \{\n    var line = \"abc\"\n    var size = line.length()\n    missing(size)\n\}\n"
     write("specification/conformance/refused/refused.spite", refused)
@@ -41,6 +42,21 @@ func write_the_fixture() {
     var page = "# Page\n\n- a list:   \n\n  ```gdscript title=heal_page/heal_page.spite entry\n  var console = Console()\n\n  func HealPage() \{\n      var line = \"abc\"\n      var size = line.length()\n      console.print(size)\n  \}\n  ```\n\n```output\n3\n```\n\nlast line without an end"
     var with_returns = page.replace("\n", "\r\n")
     write("documentation/page.md", with_returns)
+}
+
+func make_a_getter_and_a_loop() {
+    make_a_folder("{_made}/specification/tests/renamed_getter")
+    var getter = "var console = Console()\n\nfunc RenamedGetter() \{\n    var size = answer()\n    console.print(size)\n\}\n\nfunc answer(): Integer \{\n    return 3\n\}\n"
+    write("specification/tests/renamed_getter/renamed_getter.spite", getter)
+    write("specification/tests/renamed_getter/expected_output.txt", "3\n")
+    write("specification/tests/renamed_getter/expected_exit_code.txt", "0\n")
+    make_a_folder("{_made}/specification/tests/adds_up")
+    var loop = "var console = Console()\n\nfunc AddsUp() \{\n    var values = [1, 2]\n    var total = 0\n    var index = 0\n    while index < values.count \{\n        total = total + values[index]\n        index = index + 1\n    \}\n    console.print(total)\n\}\n"
+    write("specification/tests/adds_up/adds_up.spite", loop)
+    write("specification/tests/adds_up/expected_output.txt", "3\n")
+    write("specification/tests/adds_up/expected_exit_code.txt", "0\n")
+    var page = "```gdscript title=keeps_its_if/keeps_its_if.spite entry\nvar console = Console()\n\nfunc KeepsItsIf() \{\n    var same = is_same(1, 2)\n    console.print(same)\n\}\n\nfunc is_same(left: Integer, right: Integer): Boolean \{\n    if left == right \{\n        return false\n    \}\n    return true\n\}\n```\n"
+    write("documentation/kept.md", page)
 }
 
 func make_a_test(name: String, constructor: String, expected: String) {
@@ -88,7 +104,7 @@ func build_the_runner() {
 func heal() {
     var working = program.working_directory()
     crash working
-    var names = "tests/old_form,tests/expects_a_fix,conformance/refused,docs/heal_page"
+    var names = "tests/old_form,tests/expects_a_fix,tests/renamed_getter,tests/adds_up,conformance/refused,docs/heal_page,docs/keeps_its_if"
     var running = Process("{working}/{_made}/runner.exe", ["--heal=true", "--tests={names}", "--jobs=1"])
     running.working_directory = "{working}/{_made}/specification"
     var given = compiler()
@@ -108,6 +124,9 @@ func show() {
         "specification/tests/expects_a_fix/expects_a_fix.spite"
         "specification/conformance/refused/refused.spite"
         "documentation/page.md"
+        "specification/tests/renamed_getter/renamed_getter.spite"
+        "specification/tests/adds_up/adds_up.spite"
+        "documentation/kept.md"
     ]
     paths.each(show_one)
 }

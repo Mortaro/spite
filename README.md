@@ -9,7 +9,7 @@ and functions, and with a real standard library you rarely write a loop yourself
 compiles it, is written in Spite, builds itself and writes machine code directly.
 
 **One file is all you need.** The language, compiler, linter, formatter, linker, hot reload and standard library are a single executable of
-less than 200 MB. There's no toolchain to set up, no C compiler and no libc. Your program carries only what it uses:
+about 150 MB. There's no toolchain to set up, no C compiler and no libc. Your program carries only what it uses:
 a released hello world is one file of about 0.3 MB.
 
 **It reads like a high-level language and runs like a low-level one.** There is less to learn than in TypeScript, and every program
@@ -108,7 +108,7 @@ steps](documentation/getting_started.md#change-it-while-it-runs).
 
 You are new to Spite, or tired, or your fingers still speak another language. Your shop has products with a `price`, so you write this:
 
-```gdscript
+```gdscript error
 const console = new Console();
 
 func Shop() {
@@ -131,7 +131,7 @@ func show_total(products: List<Product>) {
 
 It compiles, it prints `total: 45`, and your file now says:
 
-```gdscript
+```gdscript piece
 uses console = Console()
 
 func Shop() {
