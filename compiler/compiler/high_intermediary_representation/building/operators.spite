@@ -1509,10 +1509,6 @@ func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         return decided
     }
     var tested = class_tested_value(binary)
-    var known_null = null_tests.answer_for_a_null_local(binary, tested)
-    if known_null {
-        return known_null
-    }
     var member = values.class_test_type_of(binary)
     var names = Model.LanguageNames()
     if names.is_the_null_class(member) {
@@ -1725,7 +1721,7 @@ func class_tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.Binary
 func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var left = binary.left
     if binary.compares_with_null and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return value_asked_for_null(left.target)
+        return NullTests(context, values).value_asked_for_null(left.target)
     }
     var asked = class_asked_of(left)
     if asked {
@@ -1754,15 +1750,6 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     }
     context.tell(rule_answer)
     return tested
-}
-
-# ../../../../documentation/control_flow.md#presence-is-asked-with-null
-func value_asked_for_null(asked: Compiler.Expression?): Compiler.Value {
-    var read = values.value_of(asked, null)
-    if read.value_type.kind == 'handle' and read.value_type.is_nullable {
-        return read
-    }
-    return values.result_of_handle(read)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
@@ -2115,8 +2102,7 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
     var calls = Calls(context, values)
     if unary.operator == 'not' {
         var negated = condition_of(unary.operand)
-        var null_tests = NullTests(context, values)
-        null_tests.note_a_not(unary)
+        NullTests(context, values).note_a_not(unary)
         if negated.class == HighIntermediaryRepresentation.Values.WholeNumber {
             var flipped = 1
             if negated.number != 0 {

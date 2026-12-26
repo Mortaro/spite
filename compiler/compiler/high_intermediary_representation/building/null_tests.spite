@@ -16,6 +16,10 @@ func answer_of(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     tested: Compiler.Value,
 ): Compiler.Value? {
+    var known = answer_for_a_null_local(binary, tested)
+    if known {
+        return known
+    }
     var there = presence_of(binary, tested)
     if not there {
         judge_a_value_never_null(binary, tested)
@@ -68,6 +72,15 @@ func answer_for_a_null_local(
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func value_asked_for_null(asked: Compiler.Expression?): Compiler.Value {
+    var read = values.value_of(asked, null)
+    if read.value_type.kind == 'handle' and read.value_type.is_nullable {
+        return read
+    }
+    return values.result_of_handle(read)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func note_a_not(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
     var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
     var answer = rule.check_a_not(context, unary)
@@ -87,7 +100,7 @@ func note_the_form(
 ) {
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.target
-    fallback not binary.is_a_maybe_comparison
+    fallback not binary.is_a_maybe_comparison and not answer_for_a_null_local(binary, tested)
     var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
     var answer = rule.check(context, binary, tested, member)
     fallback answer.is_fixable
