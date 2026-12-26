@@ -744,6 +744,21 @@ If no file differs from what the server knows and no file is new, the answer is 
 
 A new file is a new class, and it can be nearer than the one that a name meant until now: a `game/duration.spite` takes the place of the library's `Duration` for all of
 `game/`. So the server looks for new files at every save, also when other files changed with it (`QuickReload.adds_a_file`), and leaves such a save to a whole compile.
+New means that the file wasn't there when the server read the program's folder.
+
+### A file nothing uses changes nothing
+
+You often write a file before you use it. No build reads it, since nothing names it, so the program doesn't know it. The server does: it remembers every file that lay in the
+folder (`UnreadFiles`). Such a file is no change at a later save, and neither is new text in it (mortaro/spite#1571).
+
+Four things still make a save go to a whole compile:
+
+- a saved file names the unused class, or a nearer name now means it: `game/duration.spite` lay there unused, and `game/clock.spite` begins to write `Duration`,
+- a saved file asks for a list of classes (`instances`, `nested_classes`, `classes`), which may hold the unused one,
+- the unused file begins to `load` a folder, since a build follows the loads of every file,
+- it is `build.spite` or `environment.spite`, whose settings count without being named.
+
+A whole compile looks once more at the end whether a file was saved meanwhile. There only a file counts that wasn't in the folder when the compile began.
 
 ### A reload asks again which defaults a constructor leaves out
 

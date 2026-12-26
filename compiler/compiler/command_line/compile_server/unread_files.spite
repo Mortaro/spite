@@ -1,0 +1,200 @@
+# ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+
+var _library = Mapping.LibraryFile()
+var _load_word = Symbols.LoadWord()
+var _symbols: Symbols.SymbolTable? = null
+var _mapped = Dictionary<String, Boolean>()
+var _read = Dictionary<String, Boolean>()
+var _settings = Dictionary<String, String>()
+var _unread = Dictionary<String, Boolean>()
+var _there_at_a_compile = Dictionary<String, Boolean>()
+var _class_lists = ["classes", "instances", "nested_classes"]
+
+# ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+func keep(symbols: Symbols.SymbolTable, read: Dictionary<String, String>) {
+    _symbols = symbols
+    _mapped = paths_in(symbols.map)
+    _read = Dictionary<String, Boolean>()
+    var read_paths = read.keys()
+    read_paths.each(note_a_read)
+    _settings = Dictionary<String, String>()
+    var mapped_paths = _mapped.keys()
+    mapped_paths.each(keep_the_settings)
+}
+
+func note_a_read(path: String) {
+    _read[path] = true
+}
+
+func keep_the_settings(path: String) {
+    fallback is_a_settings_file(path) and not _read.contains(path)
+    _settings[path] = digest_of(path)
+}
+
+func kept_digest_of(path: String): String? {
+    var symbols = _symbols
+    fallback symbols
+    var asked = symbols.read_digests.digests[path]
+    if asked.class == String {
+        return asked
+    }
+    return _settings[path]
+}
+
+# ../../../documentation/programs.md#build-settings-build
+func is_a_settings_file(path: String): Boolean {
+    return path.ends_with("/build.spite") or path.ends_with("/environment.spite")
+}
+
+func digest_of(path: String): String {
+    var facts = Outputs.ReloadFacts()
+    return facts.digest_of_file(path)
+}
+
+# ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+func note_the_files_there(map: Mapping.FolderMap) {
+    _there_at_a_compile = paths_in(map)
+}
+
+# ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+func came_during_the_compile(map: Mapping.FolderMap, digests: Dictionary<String, String>): String {
+    var paths = paths_in(map).keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        if not digests.contains(path) and not _there_at_a_compile.contains(path) {
+            return "{path} is a new file"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../documentation/hot_reload.md#a-save-that-brings-a-new-file-is-compiled-whole
+func change_in(map: Mapping.FolderMap, digests: Dictionary<String, String>): String {
+    _unread = Dictionary<String, Boolean>()
+    var paths = paths_in(map).keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        if not digests.contains(path) {
+            var change = change_of(path)
+            if not change.is_empty {
+                return change
+            }
+            _unread[path] = true
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func change_of(path: String): String {
+    if not _mapped.contains(path) or _read.contains(path) {
+        return "{path} is a new file"
+    }
+    var kept = kept_digest_of(path)
+    if kept.class == String {
+        if kept != digest_of(path) {
+            return "{path} changed"
+        }
+        return ""
+    }
+    var text = text_of(path)
+    if _load_word.loads_in(text) {
+        return "{path} loads a folder now"
+    }
+    return ""
+}
+
+# ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+func first_use_in(changed: List<String>): String {
+    var symbols = _symbols
+    fallback symbols and not _unread.is_empty
+    var files = symbols.map.every_class()
+    var index = 0
+    while index < files.count {
+        var class_file = files[index]
+        var path = class_file.path.replace("\\", "/")
+        if changed.contains(path) {
+            var used = used_by(symbols, path, class_file.namespace)
+            if not used.is_empty {
+                return "{path} uses {used}"
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func used_by(symbols: Symbols.SymbolTable, path: String, namespace: String): String {
+    var first_line = 1
+    var text = text_of(path)
+    var lexer = AbstractSyntaxTree.Lexer(text, first_line)
+    var tokens = lexer.tokens_of()
+    var index = 0
+    while index < tokens.count {
+        var token = tokens[index]
+        if token.kind == 'class_name' {
+            var written = symbols.written_name_at(tokens, index)
+            if reaches_an_unread(symbols, written, namespace) {
+                return "{written} for the first time"
+            }
+            index = index + symbols.token_count(written)
+        } else {
+            if _class_lists.contains(token.text) {
+                return "a list of classes, which may hold one that nothing uses yet"
+            }
+            index = index + 1
+        }
+    }
+    return ""
+}
+
+func reaches_an_unread(symbols: Symbols.SymbolTable, written: String, namespace: String): Boolean {
+    var segments = written.split(".")
+    while not segments.is_empty {
+        var name = segments.join(".")
+        var found = symbols.class_files_of(name, namespace)
+        if not found.is_empty {
+            return found.any(is_unread)
+        }
+        segments.remove_last()
+    }
+    return false
+}
+
+func is_unread(class_file: Mapping.ClassFile): Boolean {
+    var path = class_file.path.replace("\\", "/")
+    return _unread.contains(path)
+}
+
+func paths_in(map: Mapping.FolderMap): Dictionary<String, Boolean> {
+    var paths = Dictionary<String, Boolean>()
+    var namespaces = map.classes_by_namespace.keys()
+    var index = 0
+    while index < namespaces.count {
+        var namespace = namespaces[index]
+        var files = map.classes_by_namespace[namespace]
+        crash files.class == List<Compiler.Mapping.ClassFile>
+        var file_index = 0
+        while file_index < files.count {
+            var path = files[file_index].path.replace("\\", "/")
+            if not path.is_empty and not _library.holds(path) and not _library.is_typed_code(path) {
+                paths[path] = true
+            }
+            file_index = file_index + 1
+        }
+        index = index + 1
+    }
+    return paths
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = path
+    fallback file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}
