@@ -13,6 +13,7 @@ var current = Model.FunctionModel("", "", null, null, null, null, null, false, f
 var line = 0
 var found = List<Found>()
 var high: HighIntermediaryRepresentation.HighProgram
+var alone: HighIntermediaryRepresentation.Building.HeldAlone
 
 var _by_itself = "what an object holds goes by itself, so take this out"
 var _by_name = "do it in a function called by name before the object goes"
@@ -20,6 +21,7 @@ var _of_its_own = "'drop' calls it, and what an object holds goes by itself, so 
 
 func Giving(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
+    alone = HighIntermediaryRepresentation.Building.HeldAlone(starting_high)
     high.built_functions.each(note_a_body)
     high.checked_functions.each(note_a_body)
 }
@@ -247,6 +249,10 @@ func note_a_call_of_more(receiver: Compiler.Value?, name: String) {
 func note_a_changed_receiver(receiver: Compiler.Value?, name: String) {
     if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and is_held(receiver) {
         var held = receiver.attribute.name
+        if name == language_names.clear_name and not alone.is_held_alone(receiver.attribute) {
+            note("empties '{held}', which another object may hold too", _by_name)
+            return
+        }
         if name == language_names.clear_name {
             var way = way_of_letting_go()
             note("lets go of what '{held}' holds", way)

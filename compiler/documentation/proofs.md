@@ -5599,7 +5599,10 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **The same answer in every build**: it reads the program before any optimisation, in a release build, a development
   build and the build of a save under hot reload.
 - **A line that only lets go is taken out**, not refused: `held = null`, an empty list or dictionary, `held.clear()`, an `if` of only
-  such lines whose condition calls nothing, and then a `drop()` left empty. Where the fixer may not write (another
+  such lines whose condition calls nothing, and then a `drop()` left empty. `held.clear()` also empties the list for
+  anyone else who holds it, so it is taken out only where nothing else can (`Building.HeldAlone`): every store of the
+  attribute gives it a new list, and every read of it calls a function that doesn't keep or answer the list.
+  Otherwise it is an error. Where the fixer may not write (another
   package's file), and in a function the drop calls, such a line is an error.
 - **Not read**: a drop the compiler wrote itself, and what C does when it calls back.
 - **Lives in**: `proofs/drops_only_give_back`, the texts in

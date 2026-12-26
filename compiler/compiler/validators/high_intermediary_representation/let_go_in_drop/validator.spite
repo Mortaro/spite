@@ -1,6 +1,7 @@
 var inner_calls = HighIntermediaryRepresentation.Building.InnerCalls()
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var language_names = Model.LanguageNames()
+var alone: HighIntermediaryRepresentation.Building.HeldAlone? = null
 
 # ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
 func check_a_removal(
@@ -99,11 +100,11 @@ func clears(context: HighIntermediaryRepresentation.Building.Context, value: Com
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback callee.name == language_names.clear_name
     var held = held_by(context, callee.target)
-    fallback held
-    return is_a_collection(held.attribute_type)
+    fallback held and alone
+    return is_a_collection(held.attribute_type) and alone.is_held_alone(held)
 }
 
 func is_a_collection(held: Model.Type): Boolean {
     var key = held.name
-    return key.starts_with("List<") or key.starts_with("Dictionary<")
+    return key.starts_with("List_of_") or key.starts_with("Dictionary_of_")
 }

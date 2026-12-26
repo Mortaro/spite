@@ -229,7 +229,7 @@ It is called for you and never by name.
 | reading anything, `if`, `while` and `crash` | yes |
 | writing the object's own numbers, `Boolean`s, enum values and texts | yes |
 | making a value for such a call, and changing that value | yes |
-| a line that only lets go, such as `list = null` or `list.clear()` | the compiler takes it out, since that happens by itself |
+| a line that only lets go, such as `list = null`, or `list.clear()` of a list nothing else holds | the compiler takes it out, since that happens by itself |
 | anything else, such as printing, counting or closing an object it holds | an error |
 
 ```gdscript title=a_drop_that_prints/resource.spite

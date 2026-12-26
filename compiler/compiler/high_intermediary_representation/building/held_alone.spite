@@ -1,0 +1,113 @@
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var touching = HighIntermediaryRepresentation.TouchingFunctions()
+var known = Dictionary<String, Boolean>()
+var reads = 0
+var called_on = 0
+var facts: Facts? = null
+var functions = List<HighIntermediaryRepresentation.HighFunction>()
+var high: HighIntermediaryRepresentation.HighProgram
+
+func HeldAlone(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+func add_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    functions.append(function)
+}
+
+func is_held_alone(attribute: Model.AttributeModel): Boolean {
+    var key = attribute.key
+    var answered = known[key]
+    if answered.class == Boolean {
+        return answered
+    }
+    var answer = nothing_else_holds(attribute)
+    known[key] = answer
+    return answer
+}
+
+func nothing_else_holds(attribute: Model.AttributeModel): Boolean {
+    if functions.is_empty {
+        high.built_functions.each(add_a_function)
+        high.checked_functions.each(add_a_function)
+    }
+    var asked = touching.of(attribute.key, functions)
+    reads = 0
+    called_on = 0
+    var index = 0
+    while index < asked.count {
+        var function = asked[index]
+        fallback gives_it_only_a_new_one(function, attribute)
+        fallback keeps_none(function, attribute)
+        index = index + 1
+    }
+    return reads == called_on
+}
+
+func gives_it_only_a_new_one(
+    function: HighIntermediaryRepresentation.HighFunction,
+    attribute: Model.AttributeModel,
+): Boolean {
+    var statements = walk.statements_in(function.body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and statement.attribute.key == attribute.key {
+            fallback statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func keeps_none(
+    function: HighIntermediaryRepresentation.HighFunction,
+    attribute: Model.AttributeModel,
+): Boolean {
+    var values = walk.values_in(function.body)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if is_a_read_of(value, attribute) {
+            reads = reads + 1
+        } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_a_read_of(value.object, attribute) {
+            fallback answers_no_object(value.value_type)
+            called_on = called_on + 1
+        } else if value.class == HighIntermediaryRepresentation.Values.Call and is_a_read_of(value.receiver, attribute) {
+            fallback keeps_no_receiver(value.function, attribute)
+            called_on = called_on + 1
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_read_of(value: Compiler.Value?, attribute: Model.AttributeModel): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return value.attribute.key == attribute.key
+}
+
+func keeps_no_receiver(function: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
+    if function.answer {
+        fallback function.answer.name != attribute.attribute_type.name
+    }
+    var key = function.key
+    var known_facts = studied_facts()
+    return not known_facts.callee_stores(function, key).contains("this")
+}
+
+func answers_no_object(answer: Model.Type): Boolean {
+    return answer.kind == 'scalar' or answer.kind == 'enumeration'
+}
+
+func studied_facts(): Facts {
+    if facts {
+        return facts
+    }
+    var no_exclusions = List<String>()
+    var made = Facts(high.model, functions, no_exclusions)
+    facts = made
+    return made
+}

@@ -93,6 +93,7 @@ shows you an error.
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
+| | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
 | | `retrun value` | `return value` |
 | | a file or folder with the wrong case | renamed, with each `load` of it |
