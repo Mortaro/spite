@@ -1,0 +1,105 @@
+# ../../documentation/hot_reload.md#the-manifest
+
+var unchanged = "# spite reload changes 1\nunchanged\n"
+
+var _heading = "# spite reload changes 1"
+var _same = "="
+var _new = "+"
+var _end = "."
+
+# ../../documentation/hot_reload.md#the-manifest
+func told(built: String, now: String): String {
+    if built == now {
+        return unchanged
+    }
+    var built_lines = built.split("\n")
+    var places = Dictionary<String, Integer>()
+    var place = 0
+    while place < built_lines.count {
+        var known = built_lines[place]
+        if not places.contains(known) {
+            places[known] = place
+        }
+        place = place + 1
+    }
+    var built_digest = digest_of(built)
+    var answer = [_heading, built_digest]
+    var now_lines = now.split("\n")
+    var from = 0
+    var count = 0
+    var index = 0
+    while index < now_lines.count {
+        var line = now_lines[index]
+        if built_lines[from + count] != line {
+            if count > 0 {
+                answer.append("{_same}\t{from}\t{count}")
+            }
+            from = from + count
+            count = 0
+            var found = places[line]
+            if found.class == Integer {
+                from = found
+            }
+        }
+        if built_lines[from + count] == line {
+            count = count + 1
+        } else {
+            answer.append("{_new}{line}")
+        }
+        index = index + 1
+    }
+    if count > 0 {
+        answer.append("{_same}\t{from}\t{count}")
+    }
+    answer.append(_end)
+    return answer.join("\n")
+}
+
+# ../../documentation/hot_reload.md#the-manifest
+func whole(built: String, changes: String): String? {
+    if changes == unchanged {
+        return built
+    }
+    var told_lines = changes.split("\n")
+    fallback told_lines.count > 2 and told_lines.last == _end
+    fallback told_lines[0] == _heading and told_lines[1] == digest_of(built)
+    var built_lines = built.split("\n")
+    var lines = List<String>()
+    var index = 2
+    while index < told_lines.count - 1 {
+        var line = told_lines[index]
+        if line.starts_with(_new) {
+            var length = line.length
+            var added = line.slice(1, length)
+            crash added.class == String
+            lines.append(added)
+        } else {
+            fallback took_the_same(line, built_lines, lines)
+        }
+        index = index + 1
+    }
+    return lines.join("\n")
+}
+
+func took_the_same(line: String, built_lines: List<String>, lines: List<String>): Boolean {
+    var parts = line.split("\t")
+    fallback parts.count == 3 and parts[0] == _same
+    var from: Integer? = parts[1]
+    var count: Integer? = parts[2]
+    fallback from.class == Integer and count.class == Integer
+    fallback from >= 0 and count >= 0 and count <= built_lines.count - from
+    var index = from
+    while index < from + count {
+        var kept = built_lines[index]
+        crash kept.class == String
+        lines.append(kept)
+        index = index + 1
+    }
+    return true
+}
+
+func digest_of(text: String): String {
+    var digest = Digest()
+    digest.add_text(text)
+    return digest.digest_text
+}

@@ -937,7 +937,7 @@ func decide_the_late_answers() {
 func build_the_waiting_defaults() {
     while defaults_built < context.made_classes.count {
         var class_key = context.made_classes[defaults_built]
-        var check = "the defaults of {class_key}"
+        var check = gathering.check_of_the_defaults(class_key)
         if not gathering.has_failed(check) {
             gathering.start_a_building_check(check)
             var queued_before = context.queued.count
@@ -1018,9 +1018,20 @@ func build_function(function: Model.FunctionModel) {
 # ../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func leading_defaults_of(owner: Model.ClassModel, function: Model.FunctionModel): Statements.Block? {
     fallback function.is_a_constructor and not function.wrapping
+    var check = gathering.running_check
+    var queued_before = context.queued.count
+    var waiting_before = context.waiting.count
+    var defaults_check = gathering.check_of_the_defaults(owner.key)
+    if gathering.builds_on {
+        gathering.start_a_building_check(defaults_check)
+    }
     var groups = default_groups_of(owner)
     var leading = joined_groups(groups)
     default_order.note_the_leading(owner.key, groups, leading)
+    if gathering.builds_on {
+        leave_what_a_failed_check_asked_for(defaults_check, queued_before, waiting_before)
+        gathering.start_a_building_check(check)
+    }
     return leading
 }
 

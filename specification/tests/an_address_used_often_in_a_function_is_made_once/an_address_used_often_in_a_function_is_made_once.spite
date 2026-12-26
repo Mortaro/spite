@@ -1,0 +1,94 @@
+var console = Console()
+var program = Program()
+var last_word = ""
+var kept = 0
+var telling = List<Function<Integer, Integer>>()
+
+# ../../../compiler/documentation/optimizations.md#common-subexpressions-across-blocks
+func AnAddressUsedOftenInAFunctionIsMadeOnce() {
+    var line = program.command_line()
+    telling.append(in_a_row)
+    telling.append(in_a_loop)
+    var index = 0
+    while index < telling.count {
+        var tell = telling[index]
+        crash tell
+        var answer = tell(3 + line.length % 1)
+        console.print("answer: {answer}")
+        index = index + 1
+    }
+    console.print("kept: {kept}, last: {last_word}")
+    var row = addresses_made_in("in_a_row")
+    var loop = addresses_made_in("in_a_loop")
+    console.print("made more than once: in a row {row}, in a loop {loop}")
+}
+
+func in_a_row(count: Integer): Integer {
+    keep("prickly pear")
+    if count > 2 {
+        keep("prickly pear")
+    }
+    keep("prickly pear")
+    return kept
+}
+
+func in_a_loop(count: Integer): Integer {
+    var index = 0
+    while index < count {
+        keep("prickly pear")
+        if index == 1 {
+            keep("prickly pear")
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func keep(word: String) {
+    if kept < 100 {
+        last_word = word
+        kept = kept + 1
+    }
+}
+
+func addresses_made_in(function_name: String): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var written = File(text_path).read_as_string()
+    crash written
+    var functions = written.split("\nfunction ")
+    var again = 0
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.contains(".{function_name}: ") {
+            again = again + repeated_in(function)
+        }
+        index = index + 1
+    }
+    return again
+}
+
+func repeated_in(function: String): Integer {
+    var seen = List<String>()
+    var again = 0
+    var lines = function.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split(" = address of data ")
+        if parts.count == 2 {
+            var label = parts[1].split(" | ")[0]
+            crash label
+            if seen.contains(label) {
+                again = again + 1
+            }
+            seen.append(label)
+        }
+        index = index + 1
+    }
+    return again
+}

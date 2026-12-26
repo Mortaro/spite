@@ -1,0 +1,29 @@
+var console = Console()
+
+# ../../../compiler/documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
+func AGuestStaysUntilItsBlockEnds() {
+    var shelf = Shelf()
+    var lone = Room()
+    shelf.keep_a_room(lone)
+    var first = Guest(lone)
+    lone.add_a_guest(first)
+    console.print("lone:", lone.told)
+    make_and_keep(shelf)
+    console.print("after")
+}
+
+func make_and_keep(shelf: Shelf) {
+    var guest = guest_in_a_lit_room(shelf.rooms.count)
+    console.print("made:", guest.told)
+    shelf.keep_a_guest(guest)
+    shelf.let_go()
+    console.print("the block goes on")
+}
+
+func guest_in_a_lit_room(label: Integer): Guest {
+    var room = Room()
+    room.lamp = Lamp("lamp")
+    var guest = Guest(room)
+    guest.label = label
+    return guest
+}

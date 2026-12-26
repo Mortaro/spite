@@ -3,10 +3,8 @@
 var operands = Operands()
 var register_total = 0
 var block_total = 0
-var live_in_keys = Dictionary<Long, Boolean>()
-var live_out_keys = Dictionary<Long, Boolean>()
-var entering = List<List<Integer>>()
-var leaving = List<List<Integer>>()
+var entering = BlockRegisters()
+var leaving = BlockRegisters()
 var defining_blocks = List<List<Integer>>()
 var definition_counts = List<Integer>()
 var root_blocks = List<List<Integer>>()
@@ -18,24 +16,14 @@ func read_the_lives(
 ) {
     register_total = starting_register_total
     block_total = function.blocks.count
-    live_in_keys = Dictionary<Long, Boolean>()
-    live_out_keys = Dictionary<Long, Boolean>()
-    entering = List<List<Integer>>()
-    leaving = List<List<Integer>>()
+    entering.make_room_for(block_total)
+    leaving.make_room_for(block_total)
     defining_blocks = List<List<Integer>>()
     definition_counts = List<Integer>()
     root_blocks = List<List<Integer>>()
-    var index = 0
-    while index < block_total {
-        var arriving = List<Integer>()
-        entering.append(arriving)
-        var departing = List<Integer>()
-        leaving.append(departing)
-        index = index + 1
-    }
     var last_defined = List<Integer>()
     var last_rooted = List<Integer>()
-    index = 0
+    var index = 0
     while index < register_total {
         var defining = List<Integer>()
         defining_blocks.append(defining)
@@ -148,14 +136,14 @@ func walk_one_life(
     while not waiting.is_empty {
         var block = waiting.remove_last()
         crash block.class == Integer
-        note_a_live_in(register, block)
+        entering.note(register, block)
         var coming = edges.predecessors[block]
         crash coming.class == List<Integer>
         var coming_index = 0
         while coming_index < coming.count {
             var predecessor = coming[coming_index]
             if edges.is_reachable(predecessor) {
-                note_a_live_out(register, predecessor)
+                leaving.note(register, predecessor)
                 var defined_there = defined_marks[predecessor] == register
                 var live_there = live_marks[predecessor] == register
                 if not defined_there and not live_there {
@@ -168,34 +156,8 @@ func walk_one_life(
     }
 }
 
-func key_of(register: Integer, block_index: Integer): Long {
-    var key: Long = register
-    return key * block_total + block_index
-}
-
-func note_a_live_in(register: Integer, block_index: Integer) {
-    var key = key_of(register, block_index)
-    live_in_keys[key] = true
-    var arriving = entering[block_index]
-    crash arriving.class == List<Integer>
-    arriving.append(register)
-}
-
-func note_a_live_out(register: Integer, block_index: Integer) {
-    var key = key_of(register, block_index)
-    fallback live_out_keys[key] != true
-    live_out_keys[key] = true
-    var departing = leaving[block_index]
-    crash departing.class == List<Integer>
-    departing.append(register)
-}
-
 func is_live_in(register: Integer, block_index: Integer): Boolean {
-    return live_in_keys[key_of(register, block_index)] == true
-}
-
-func is_live_out(register: Integer, block_index: Integer): Boolean {
-    return live_out_keys[key_of(register, block_index)] == true
+    return entering.holds(register, block_index)
 }
 
 func definition_count_of(register: Integer): Integer {
