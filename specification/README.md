@@ -178,6 +178,13 @@ a program in the documentation show a rule, and the rule holds in a function nob
 When the compiler corrects a test's source (`fixed:`), the runner compiles the corrected copy once more. That second compile
 must correct nothing and refuse nothing new, so a fix never writes code that the compiler then refuses.
 
+### Every block is a program or says what it is
+
+A Spite block of a page with a `title=` is compiled. A block without one says after its language what it is: `piece` (not
+a whole program) or `error` (it shows something wrong). Neither shows on GitHub. The blocks that still say nothing are
+counted, and `runner/untitled_blocks.txt` holds their number: a run that reads the pages fails when there are more, and
+when there are fewer it says to write the lower number there, so the number only goes down.
+
 ### The healed form is written back
 
 `runner.exe --heal=true --tests=...` writes the form the compiler healed a program to back into its source, so the

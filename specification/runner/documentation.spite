@@ -1,10 +1,12 @@
 var programs = List<DocumentationProgram>()
 var missing_folder = ""
+var untitled = List<String>()
 var unreadable = List<String>()
 var programs_folder = ".spite/docs"
 var expected_folder = ".spite/docs_expected"
 
 var _spite_languages = ["gdscript", "spite"]
+var _untitled_file = "runner/untitled_blocks.txt"
 var _page = ""
 var _current = Dictionary<String, DocumentationProgram>()
 var _last: DocumentationProgram? = null
@@ -35,6 +37,7 @@ func read_what_stands_above(repository: String) {
     }
     read_folder_if_there(repository, "standard_library/documentation")
     read_folder_if_there(repository, "skills")
+    read_folder_if_there(repository, "compiler/documentation")
 }
 
 func read_folder_if_there(root: String, inside: String) {
@@ -241,7 +244,10 @@ func take_spite_block(opening: Integer, information: String, text: String) {
         }
         index = index + 1
     }
-    fallback not title.is_empty
+    if title.is_empty {
+        note_an_untitled_block(opening, words)
+        return
+    }
     var parts = title.split("/")
     var folder = parts[0]
     crash folder.class == String
@@ -267,6 +273,30 @@ func take_spite_block(opening: Integer, information: String, text: String) {
         read_entry_words(program, words)
     }
     _last = program
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func note_an_untitled_block(opening: Integer, words: List<String>) {
+    fallback not words.contains("piece") and not words.contains("error")
+    untitled.append("{_path}:{opening + 1}")
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func untitled_problem(): String {
+    var file = file_at(_untitled_file)
+    fallback file.exists()
+    var written = file.read_as_string()
+    fallback written.class == String
+    var allowed: Integer? = written.trimmed
+    fallback allowed.class == Integer
+    var found = untitled.count
+    fallback found != allowed
+    if found < allowed {
+        return "{found} blocks have neither a title nor 'piece' or 'error', fewer than the {allowed} in {_untitled_file}: write {found} there"
+    }
+    var last = untitled[found - 1]
+    crash last.class == String
+    return "{found} blocks have neither a title nor 'piece' or 'error', and {_untitled_file} allows {allowed}, which only goes down: give the new block a title, or 'piece' after its language (one of them is {last})"
 }
 
 # ../README.md#the-documentations-programs
