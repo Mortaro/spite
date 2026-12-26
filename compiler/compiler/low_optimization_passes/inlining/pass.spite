@@ -87,13 +87,21 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
         doing_nothing.append(function.key)
     }
     fallback function.answer_decimal_size == 0 and function.parameter_decimal_sizes.is_empty
-    var defaults_want_a_loop = false
     if starts_with_defaults(function) {
-        var defaults_count = weigh(function, true)
-        fallback everything_copies and fits_as_defaults(defaults_count)
-        defaults_want_a_loop = defaults_count > largest_calling_callee
+        var defaults_count = weigh(function, true, false)
+        if everything_copies and fits_as_defaults(defaults_count) {
+            var own_count = weigh(function, false, true)
+            judge(function, own_count)
+        }
     }
-    var count = weigh(function, false)
+    fallback not inlinable.contains(function.key)
+    var count = weigh(function, true, true)
+    judge(function, count)
+}
+
+func judge(function: LowIntermediaryRepresentation.LowFunction, count: Integer) {
+    fallback everything_copies and (not is_late or not has_a_loop(function))
+    fallback function.has_a_written_place or not addresses_on or not calls_others_on
     var largest = largest_callee
     if calls_on {
         largest = largest_plain_calling_callee
@@ -108,25 +116,29 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
         largest = largest_quiet_callee
     }
     var looped = (count > largest or widened_on) and fits_a_loop(function, count)
-    if calls_on and not makes_on and count > largest and count <= largest_calling_callee {
+    var wants_a_made_argument = calls_on and not makes_on and count > largest and count <= largest_calling_callee
+    if wants_a_made_argument {
         largest = largest_calling_callee
-        wanting_a_made_argument.append(function.key)
     }
     var written = function.has_a_written_place
-    if written and not makes_on and count > largest and count <= largest_looping_callee {
+    var wants_one_in_a_loop = written and not makes_on and count > largest and count <= largest_looping_callee
+    if wants_one_in_a_loop {
         largest = largest_looping_callee
+    }
+    fallback count <= largest and not widened_on or looped
+    if wants_a_made_argument {
+        wanting_a_made_argument.append(function.key)
+    }
+    if wants_one_in_a_loop {
         wanting_a_made_argument_in_a_loop.append(function.key)
     }
-    fallback everything_copies and (not is_late or not has_a_loop(function))
-    fallback function.has_a_written_place or not addresses_on or not calls_others_on
-    fallback count <= largest and not widened_on or looped
     if looped {
         wanting_a_loop[function.key] = true
         if count > largest_looped_callee {
             wanting_to_be_the_only_call[function.key] = true
         }
     }
-    if widened_on or defaults_want_a_loop {
+    if widened_on {
         only_in_loops[function.key] = true
     }
     inlinable[function.key] = function
@@ -139,12 +151,16 @@ func starts_with_defaults(function: LowIntermediaryRepresentation.LowFunction): 
 }
 
 func fits_as_defaults(count: Integer): Boolean {
-    fallback not widened_on and (not addresses_on or not calls_others_on)
-    return count <= largest_calling_callee or not calls_on and count <= largest_looped_callee
+    fallback not addresses_on or not calls_others_on
+    return count <= largest_calling_callee and not widened_on
 }
 
 # ../../../documentation/optimizations.md#small-functions-are-inlined
-func weigh(function: LowIntermediaryRepresentation.LowFunction, defaults: Boolean): Integer {
+func weigh(
+    function: LowIntermediaryRepresentation.LowFunction,
+    with_the_defaults: Boolean,
+    with_its_own_lines: Boolean,
+): Integer {
     var count = 0
     everything_copies = true
     calls_on = false
@@ -156,7 +172,7 @@ func weigh(function: LowIntermediaryRepresentation.LowFunction, defaults: Boolea
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
-        if block.runs_defaults == defaults {
+        if block.runs_defaults and with_the_defaults or not block.runs_defaults and with_its_own_lines {
             count = count + weight_of(block)
         }
         block_index = block_index + 1

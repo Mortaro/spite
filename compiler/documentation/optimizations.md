@@ -3200,9 +3200,11 @@ the function where the call was, anywhere in the program:
 
 A constructor that starts with
 [defaults](../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor) is weighed as two
-functions: its own lines by the table, and the defaults, which may hold 40 instructions, or 96 in a loop when they call
-nothing. Counted together, an object with a few defaults that hold objects would never live in the frame of the function
-that makes it. The defaults are the blocks marked `runs_defaults`, and a copy of a block keeps the mark.
+functions: its own lines by the table, and the defaults, which may hold 40 instructions. Counted together, an object with
+a few defaults that hold objects would never live in the frame of the function that makes it. When the parts don't fit,
+the constructor may still fit as a whole, like any other function, for example [in a
+loop](#a-function-called-in-a-loop-is-inlined-into-it). The defaults are the blocks marked `runs_defaults`, and a copy
+of a block keeps the mark.
 
 What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
 4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
