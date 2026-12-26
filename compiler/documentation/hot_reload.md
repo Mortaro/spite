@@ -658,8 +658,8 @@ server lowers and writes for it (`LineReach`), before anything new is studied:
   stops the line and asks the server for a library of its own. The answer writes all of them into the line's one
   library. A save does not do this: its new code may never run.
 
-The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (their
-fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
+The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (the
+defaults of their kind and their fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
 server counts both: `2 functions studied, 18 brought along, 61 left aside`.
 `tests/repl_line_brings_along_what_it_reaches`.
 
