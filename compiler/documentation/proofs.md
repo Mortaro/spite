@@ -14,7 +14,7 @@ with it. Each section has the same parts:
   missing.
 - **Rule**: what is proven and how, with a link to the documentation page that teaches it.
 - **Buys**: the code accepted or refused, the check dropped, the cost saved.
-- **Falls back**: when it does not apply, what the compiler does and what the user writes.
+- **Falls back**: when it does not apply, what the compiler does and what the moron writes.
 - **Lives in**: the pass or the file that makes it. A proof is a pass of its own (D1086), in `proofs/<name>/`; a
   proof still made inside a step or another pass says "embedded", and moving it out is an issue.
 - **Checked by**: the `../spite_spec` programs that pin it (`tests/` must run, `conformance/` must be refused).

@@ -9,7 +9,7 @@ spite
 
 This compiles `game/game.spite` and the classes it uses, and runs the result. This page lists everything else you can ask of it.
 
-```
+```bash
 spite                               the development build, run: save a file and it changes while it runs
 spite --release                     the optimised build, run: what you ship and measure
 spite --build                       build without running (add --release for the optimised executable)
@@ -59,7 +59,7 @@ A program can ask which build it is: `Build.development` and `Build.hot_reload` 
 Every program has the standard library, and nothing has to be installed for it: a copy is inside the compiler. To use
 another, name the folder that holds its `common` and `windows` folders:
 
-```
+```bash
 spite --standard-library-path=../my_library
 ```
 
@@ -71,7 +71,7 @@ standard library isn't needed ([programs.md](programs.md#the-standard-library-ne
 Errors and crash reports name a file of the library by its place in the library, wherever that is on the disk, so a program
 prints the same words on every machine:
 
-```
+```text
 spite: the program stopped at spite_standard_library://common/spite/buffer.spite:431 in Buffer.append_buffer, site 50ee37c2 (start=1, wanted=-1, item_count=0)
 ```
 
@@ -297,7 +297,7 @@ func never_called(): Integer {
 }
 ```
 
-```
+```bash
 $ spite --validate-unreached
 game.spite:9: error: this class has no function 'missing_function' (in Game.never_called)
 ```
@@ -486,7 +486,7 @@ An error is printed as soon as the compiler is sure of it, and none is left out,
 
 A mistake is told in full once. The next places with the same mistake only get their line:
 
-```
+```text
 combat/attack.spite:12: error: unknown type 'Dictionry' (in Arena.Combat.Attack.strike)
 combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 ```
@@ -496,7 +496,7 @@ combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 The last line says how many errors are left, `3 errors`. When a file changed and the program was read again, an error that was
 already printed may be gone. Then a line before the last names those places, and they aren't counted:
 
-```
+```text
 void: combat/attack.spite:12
 ```
 

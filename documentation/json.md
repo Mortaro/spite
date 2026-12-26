@@ -298,7 +298,7 @@ func JsonOwn() {
 
 The compiler refuses it and names the attribute, however deep it is, together with your line that converts:
 
-```
+```text
 owner.spite:7: error: 'Owner.pet' is the union Pet, and JSON does not say which member a value is, and a conversion from Json at shop/shop.spite:7 reads it: make it private, '_pet', so it stays out, or convert a class without it
 ```
 
