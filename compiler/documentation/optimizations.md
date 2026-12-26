@@ -3394,7 +3394,9 @@ compares the address it holds with the first one and calls that function directl
 calls can then be [inlined](#a-function-called-in-a-loop-is-inlined-into-it). The functions are asked for while
 lowering (`FunctionValueReach.known_to_reach`), and `low_optimization_passes/direct_calls` writes the test. A value
 whose flow is not known (cast from a union, answered by foreign code) and one that three functions or more reach are
-called by address.
+called by address. A function that was [joined with a copy for another type](#copies-per-type-that-are-the-same-are-joined-first)
+before is looked for under the name it was joined into, since that is the address its values hold: looked for under its
+own name, it seemed not to reach the call, and the call went straight to the other function.
 
 Measured on 500 million calls of one of two small functions: 1.85 s before, 1.18 s after.
 

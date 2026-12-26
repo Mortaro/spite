@@ -194,8 +194,8 @@ func entries_that_reach(calling: LowIntermediaryRepresentation.Instructions.Call
         var key = calling.reaching_functions[index]
         var ending_index = 0
         while ending_index < entry_endings.count {
-            var entry = "{key}{entry_endings[ending_index]}"
-            if addressed.contains(entry) {
+            var entry = kept_entry("{key}{entry_endings[ending_index]}")
+            if addressed.contains(entry) and not entries.contains(entry) {
                 entries.append(entry)
             }
             ending_index = ending_index + 1
@@ -203,6 +203,15 @@ func entries_that_reach(calling: LowIntermediaryRepresentation.Instructions.Call
         index = index + 1
     }
     return entries
+}
+
+# ../../../documentation/optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is
+func kept_entry(entry: String): String {
+    var kept = program.folded_into[entry]
+    if kept.class == String {
+        return kept
+    }
+    return entry
 }
 
 # ../../../documentation/optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is
@@ -267,6 +276,7 @@ func block_like(block: LowIntermediaryRepresentation.LowBlock): LowIntermediaryR
     var made = LowIntermediaryRepresentation.LowBlock()
     made.place = block.place
     made.is_rare = block.is_rare
+    made.runs_defaults = block.runs_defaults
     return made
 }
 
