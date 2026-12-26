@@ -1772,6 +1772,8 @@ file), it hands it to the validator of that rule at once. The validator answers 
 or entry that called it tells a mistake through `Diagnostics.Failure` right after the call. A mistake with one fix is fixed before it is told: the layer's fix rule changes the tree
 first (below). The fixed files are written when the check ends, and a check that goes on building writes them only
 then, never from inside the build, so a restart for the fixes holds nothing the build made.
+A constructor starts with the defaults of its class, and those are a check of their own: a mistake in a default leaves the
+constructor's own lines to be judged in the same run.
 
 Reading a file judges nothing (D1975). The lexer reads every mark as a token of its own and keeps what starts no token
 (a character with no token, a text, symbol or hole that never closes, a `$` with no name) as an
