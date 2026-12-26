@@ -2626,7 +2626,7 @@ func ReflectionNames() {
 }
 ```
 ```diagnostic
-the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte conversions and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
+the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte cast constructors and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
 ```
 
 The same goes for an attribute named `class` or `functions`, and for `get_class`, `get_functions` and the `set_`

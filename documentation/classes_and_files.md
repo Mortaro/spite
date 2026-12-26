@@ -595,7 +595,7 @@ func PresetType() {
 }
 ```
 ```diagnostic
-'Float.Pi' is a preset of 'Float', not a type: call it with no arguments, 'Float.Pi()'
+'Float.Pi' is a preset constructor of 'Float', not a type: call it with no arguments, 'Float.Pi()'
 ```
 
 ## Singletons
