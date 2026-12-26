@@ -6930,6 +6930,40 @@ The block written right after such a head and entered from it (the body the copi
 fetch block; the padding runs once, on the way in from the head.
 **What a program can observe:** the time, and an executable a few bytes larger per loop.
 
+## A small hot loop begins on a cache line
+
+A loop runs up to 18 % slower only because of where it lands in memory: the same bytes of `compared_set_keeps_its_index`'s
+loop take 325 ms when they begin a 64-byte line and 378 ms when they begin in the middle of one, and any change to the
+code in front of the loop can move it there. So in a release build the code that a small hot loop repeats begins on a
+64-byte line: the head, or for [a loop that tests at the bottom](#a-loop-tests-its-condition-at-the-bottom) the block
+after it, which the copied test jumps back to.
+
+```spite
+var total = 0
+var value = 1
+var round = 0
+while round < rounds {
+    value = value * 7 % 1013
+    if value % 3 == 0 {
+        total = total + value
+    }
+    round = round + 1
+}
+```
+
+Such a loop is innermost (no other loop head lies between its head and its last jump back), its head is not
+[rare](#what-rarely-runs-is-written-after-the-function), it calls nothing in the blocks that are not rare, and
+those blocks hold at most 24 low instructions. A loop with a call spends its time in the call, and a large loop spans
+several lines wherever it begins. The padding in front of the line is jumped over when it is longer than one no-op of
+8 bytes, so the way into the loop runs a 2-byte jump instead of up to 63 bytes of no-ops
+(`Encoder.place_on_a_line`, `BlockAnalysis.find_the_hot_loop_starts`). The places count from the start of the code,
+which begins on a page in both executables, so Windows and Linux follow one rule.
+
+**When it does not apply:** a development build (`Allocation.OwnSlots` asks for no alignment), every other loop, which
+keeps its head on 32 bytes, and code outside functions, such as the slow halves and what a reload writes.
+**What a program can observe:** the time, and a larger executable: at most 63 bytes for each such loop.
+`tests/a_small_hot_loop_begins_on_a_cache_line` reads its own machine code.
+
 ## A block that only stops the program is written after the function
 
 The generator lays the blocks out along the likely path (see [Blocks are laid out along the likely
