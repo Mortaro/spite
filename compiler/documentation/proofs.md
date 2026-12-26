@@ -5600,7 +5600,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   build and the build of a save under hot reload.
 - **A line that only lets go is taken out**, not refused: `held = null`, an empty list or dictionary, `held.clear()`, an `if` of only
   such lines whose condition calls nothing, and then a `drop()` left empty. `held.clear()` also empties the list for
-  anyone else who holds it, so it is taken out only where nothing else can (`Building.HeldAlone`): every store of the
+  anyone else who holds it, so it is taken out only where nothing else can (`Building.SoleHolder`): every store of the
   attribute gives it a new list, and every read of it calls a function that doesn't keep or answer the list.
   Otherwise it is an error. Where the fixer may not write (another
   package's file), and in a function the drop calls, such a line is an error.
