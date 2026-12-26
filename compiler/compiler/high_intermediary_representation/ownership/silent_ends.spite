@@ -1,0 +1,141 @@
+# ../../../documentation/proofs.md#an-object-whose-end-no-drop-can-show
+
+var language_names = Model.LanguageNames()
+var silent = Dictionary<String, Boolean>()
+var waiting = List<String>()
+var seen = Dictionary<String, Boolean>()
+var model: Model.ProgramModel
+var knows_every_class: Boolean
+
+func SilentEnds(starting_model: Model.ProgramModel, starting_knows_every_class: Boolean) {
+    model = starting_model
+    knows_every_class = starting_knows_every_class
+}
+
+# ../../../documentation/proofs.md#an-object-whose-end-no-drop-can-show
+func shows_nothing(class_key: String): Boolean {
+    var known = silent[class_key]
+    if known.class == Boolean {
+        return known
+    }
+    var found = model.class_named(class_key)
+    var answer = found and not found.is_singleton and reaches_only_silent(class_key)
+    silent[class_key] = answer
+    return answer
+}
+
+# ../../../documentation/proofs.md#an-object-whose-end-no-drop-can-show
+func a_value_shows_nothing(of_type: Model.Type): Boolean {
+    if of_type.kind == 'object' {
+        return shows_nothing(of_type.name)
+    }
+    start_a_walk()
+    return may_be_held_silently(of_type) and all_that_wait_are_silent()
+}
+
+func reaches_only_silent(class_key: String): Boolean {
+    start_a_walk()
+    wait_for(class_key)
+    return all_that_wait_are_silent()
+}
+
+func start_a_walk() {
+    seen = Dictionary<String, Boolean>()
+    waiting = List<String>()
+}
+
+func all_that_wait_are_silent(): Boolean {
+    var index = 0
+    while index < waiting.count {
+        var key = waiting[index]
+        fallback holds_only_silent(key)
+        index = index + 1
+    }
+    waiting.each(note_a_silent_class)
+    return true
+}
+
+func note_a_silent_class(class_key: String) {
+    var found = model.class_named(class_key)
+    fallback found and not found.is_singleton
+    silent[class_key] = true
+}
+
+func wait_for(class_key: String) {
+    fallback not seen.contains(class_key)
+    seen[class_key] = true
+    waiting.append(class_key)
+}
+
+# ../../../documentation/proofs.md#an-object-whose-end-no-drop-can-show
+func holds_only_silent(class_key: String): Boolean {
+    if model.left_out_classes.contains(class_key) {
+        return true
+    }
+    var found = model.class_named(class_key)
+    fallback found
+    if found.is_singleton {
+        return true
+    }
+    fallback not found.function_named(language_names.drop_name)
+    var bound = found.bound_types.values()
+    return found.declared_attributes.all(is_held_silently) and bound.all(may_be_held_silently)
+}
+
+func is_held_silently(attribute: Model.AttributeModel): Boolean {
+    return may_be_held_silently(attribute.attribute_type)
+}
+
+func may_be_held_silently(of_type: Model.Type): Boolean {
+    var kind = of_type.kind
+    if kind == 'object' {
+        wait_for(of_type.name)
+        return true
+    }
+    if kind == 'union' {
+        return is_a_silent_union(of_type.name)
+    }
+    if kind == 'shape' {
+        return is_a_silent_shape(of_type.name)
+    }
+    return kind != 'function' and kind != 'handle'
+}
+
+func is_a_silent_union(union_key: String): Boolean {
+    if seen.contains(union_key) {
+        return true
+    }
+    seen[union_key] = true
+    var united = model.union_keyed(union_key)
+    fallback united
+    return united.members.all(may_be_held_silently)
+}
+
+func is_a_silent_shape(shape_key: String): Boolean {
+    fallback knows_every_class
+    if seen.contains(shape_key) {
+        return true
+    }
+    seen[shape_key] = true
+    var shape = model.shape_keyed(shape_key)
+    fallback shape and not shape.members.is_empty
+    var index = 0
+    while index < model.order.count {
+        var candidate = model.order[index]
+        if has_the_members_of(candidate, shape) {
+            wait_for(candidate.key)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func has_the_members_of(candidate: Model.ClassModel, shape: Model.ShapeModel): Boolean {
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        fallback candidate.attribute_named(member.name) or candidate.function_named(member.name)
+        index = index + 1
+    }
+    return true
+}

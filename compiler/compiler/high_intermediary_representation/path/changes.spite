@@ -275,7 +275,7 @@ func assigner_shown(value: Compiler.Value, attribute: Model.AttributeModel): Str
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func may_assign_there(index: Integer, value: Compiler.Value, attribute: Model.AttributeModel): Boolean {
     is_a_let_go = false
-    if assignments.value_may_assign(value, attribute) and assignments.call_reach.may_reach(value, attribute.owner, assignments) {
+    if not read.is_out_of_reach_of(value, attribute, assignments.call_reach) and reaches_and_assigns(value, attribute) {
         return true
     }
     fallback read.lets_go_at(index)
@@ -287,6 +287,11 @@ func may_assign_there(index: Integer, value: Compiler.Value, attribute: Model.At
     var shown = assignments.let_go_shown(written_keys)
     let_go_text = "{let_go_named(index)} runs {shown}, which"
     return true
+}
+
+# ../../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func reaches_and_assigns(value: Compiler.Value, attribute: Model.AttributeModel): Boolean {
+    return assignments.value_may_assign(value, attribute) and assignments.call_reach.may_reach(value, attribute.owner, assignments)
 }
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites

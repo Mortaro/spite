@@ -33,7 +33,7 @@ func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_t
     _leaves_out_what_ran = true
     _run_the_entry_class(_tested, started)
     _run_nested(_tested)
-    _run_classes(loaded)
+    loaded.each(_run_class)
     if not _some_ran() and _runs_them_all() {
         console.print(without_tests)
         program.exit(1)
@@ -61,22 +61,8 @@ func _runs_them_all(): Boolean {
 
 func _run_nested(walked: Spite.Class) {
     var classes = walked.nested_classes
-    _run_classes(classes)
-    var index = 0
-    while index < classes.count {
-        var inner = classes[index]
-        _run_nested(inner)
-        index = index + 1
-    }
-}
-
-func _run_classes(classes: List<Spite.Class>) {
-    var index = 0
-    while index < classes.count {
-        var tested = classes[index]
-        _run_class(tested)
-        index = index + 1
-    }
+    classes.each(_run_class)
+    classes.each(_run_nested)
 }
 
 func _run_class(tested: Spite.Class) {

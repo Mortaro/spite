@@ -60,7 +60,7 @@ original label b
 After `var box = boxes[0]`, `box.label = "b"` changes the box in the list. `box = replacement` doesn't, since it only makes the name stand for another
 box. If that is the last use of the name, you surely meant the list, and it is an error:
 
-```gdscript
+```gdscript piece
 var boxes = List<Box>()
 
 func relabel(replacement: Box) {
@@ -260,6 +260,9 @@ func ADropThatPrints() {
 So what your program does never depends on when an object is freed. Something that has to happen, such as saying goodbye to the other side
 of a connection, gets a function with a name, and you call it.
 
+What a statement makes and nothing keeps goes with that statement: in `var count = keeper.count_of([Lamp("a")])` the list and its lamp are gone, and the
+lamp's `drop()` has run, before the next line. So `room.lamp = null` frees a lamp only the room held, wherever the lamp was made.
+
 When a whole structure goes, an object's own `drop()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
 the order of the class. When a tree goes with the last hold on any of its objects, a leaf too, they run from the root down, as if the root had been
 let go.
@@ -376,6 +379,9 @@ the family is gone
 
 There is no weak reference to write. The compiler sees that a parent holds its children and that `parent` only points back. So `parent` isn't counted,
 and the family is freed with its parent.
+
+A program may also give `parent` an object that doesn't hold the child: `player.team = blues`, with no
+`blues.players.append(player)`. Then nothing else may hold `blues`, so `team` is counted in the whole program and keeps it.
 
 A child that is held from elsewhere [keeps its parent](#a-held-child-keeps-its-parent). Where the compiler can't do that,
 such a reference back is `null` once its object is gone, so it never points at freed memory. If a program goes on using one that it checked before the
@@ -590,7 +596,7 @@ parent is freed, so hold the parent as well where you need it:
 - somebody holds the parent's list itself (`var kept = team.players`) at the moment the parent goes;
 - two parents hold each other's children, and nobody holds either parent:
 
-```gdscript
+```gdscript piece
 reds.former.append(blues_player)
 blues.former.append(reds_player)
 ```
@@ -1055,7 +1061,7 @@ How much memory a buffer keeps, and when it grows, is up to the compiler. The li
 - Adding something first raises `filled_bytes` and then writes below it. Raising it makes the room.
 - A `List` writes its new item at `_length`, and that write makes the room.
 
-```gdscript
+```gdscript piece
 func append(value: Byte) {
     var at = filled_bytes
     filled_bytes = at + 1

@@ -120,9 +120,23 @@ func switch_chain(
     var conditions = List<Compiler.Value>()
     var bodies = List<HighIntermediaryRepresentation.Statements.Block>()
     var last: Compiler.Statement? = null
+    var filled_before = state.context.scope.fills_so_far()
+    var filled_in_each = List<Dictionary<String, Boolean>>()
     while not last and conditions.count < statement.cases.count {
+        var before_this_case = filled_before.copy()
+        state.context.scope.take_the_fills(before_this_case)
+        var case_count = bodies.count
         last = case_link(statement, subject, path, conditions, bodies)
+        var body = last
+        if bodies.count > case_count {
+            body = bodies[case_count]
+        }
+        if not leaves(body) {
+            var filled_here = state.context.scope.fills_so_far()
+            filled_in_each.append(filled_here)
+        }
     }
+    join_the_ways_of_the_cases(filled_before, filled_in_each, last)
     return chained(statement, conditions, bodies, last)
 }
 
@@ -180,6 +194,35 @@ func case_link(
     conditions.append(condition)
     bodies.append(body)
     return null
+}
+
+func leaves(body: Compiler.Statement?): Boolean {
+    fallback body.class == HighIntermediaryRepresentation.Statements.Block
+    return state.endings.always_leaves(body)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func join_the_ways_of_the_cases(
+    filled_before: Dictionary<String, Boolean>,
+    filled_in_each: List<Dictionary<String, Boolean>>,
+    last: Compiler.Statement?,
+) {
+    if not last {
+        filled_in_each.append(filled_before)
+    }
+    if filled_in_each.is_empty {
+        state.context.scope.take_the_fills(filled_before)
+        return
+    }
+    var first = filled_in_each[0]
+    var joined = first.copy()
+    state.context.scope.take_the_fills(joined)
+    var index = 1
+    while index < filled_in_each.count {
+        var other = filled_in_each[index]
+        state.context.scope.join_the_fills(other)
+        index = index + 1
+    }
 }
 
 func chained(

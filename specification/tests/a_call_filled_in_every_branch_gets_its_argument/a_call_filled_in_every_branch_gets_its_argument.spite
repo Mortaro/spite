@@ -1,0 +1,199 @@
+enum Size {
+    'small'
+    'middle'
+    'large'
+}
+
+var console = Console()
+
+func ACallFilledInEveryBranchGetsItsArgument() {
+    both_branches(5)
+    both_branches(-1)
+    else_leaves(3)
+    else_leaves(-3)
+    then_leaves(4)
+    then_leaves(-4)
+    chain(1)
+    chain(2)
+    chain(3)
+    looped(3)
+    words(true)
+    words(false)
+    decimals(true)
+    decimals(false)
+    lists(true)
+    lists(false)
+    objects(true)
+    objects(false)
+    maybe(true)
+    maybe(false)
+    by_case('small')
+    by_case('middle')
+    by_case('large')
+    cases_that_leave('small')
+    cases_that_leave('large')
+}
+
+func both_branches(points: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    if points > 0 {
+        call.arguments["points"] = points
+    } else {
+        call.arguments["points"] = 0
+    }
+    call.call()
+    console.print("both", troll.health)
+}
+
+func else_leaves(points: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    if points > 0 {
+        call.arguments["points"] = points
+    } else {
+        return
+    }
+    call.call()
+    console.print("else leaves", troll.health)
+}
+
+func then_leaves(points: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    if points < 0 {
+        return
+    } else {
+        call.arguments["points"] = points
+    }
+    call.call()
+    console.print("then leaves", troll.health)
+}
+
+func chain(points: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    if points == 1 {
+        call.arguments["points"] = 10
+    } else if points == 2 {
+        call.arguments["points"] = 20
+    } else {
+        call.arguments["points"] = 30
+    }
+    call.call()
+    console.print("chain", troll.health)
+}
+
+func looped(times: Integer) {
+    var troll = Troll()
+    var index = 0
+    while index < times {
+        var call = Call(Troll.functions["take"], troll)
+        if index == 1 {
+            call.arguments["points"] = 100
+        } else {
+            call.arguments["points"] = index
+        }
+        call.call()
+        index = index + 1
+    }
+    console.print("looped", troll.health)
+}
+
+func words(first: Boolean) {
+    var troll = Troll()
+    var call = Call(Troll.functions["called"], troll)
+    var other = Call(Troll.functions["wake"], troll)
+    if first {
+        call.arguments["title"] = "grim{troll.health}"
+        other.arguments["awake"] = false
+    } else {
+        call.arguments["title"] = "gub"
+        other.arguments["awake"] = true
+    }
+    call.call()
+    other.call()
+    console.print(troll.name, troll.alive)
+}
+
+func decimals(first: Boolean) {
+    var troll = Troll()
+    var call = Call(Troll.functions["weigh"], troll)
+    if first {
+        call.arguments["amount"] = 2.5
+    } else {
+        call.arguments["amount"] = 3.5
+    }
+    call.call()
+    console.print(troll.weight)
+}
+
+func lists(first: Boolean) {
+    var troll = Troll()
+    var call = Call(Troll.functions["tag"], troll)
+    if first {
+        var labels = ["big", "green"]
+        call.arguments["labels"] = labels
+    } else {
+        call.arguments["labels"] = ["small"]
+    }
+    call.call()
+    console.print(troll.tags)
+}
+
+func objects(first: Boolean) {
+    var troll = Troll()
+    var call = Call(Troll.functions["meet"], troll)
+    if first {
+        var other = Troll()
+        other.called("Ann")
+        call.arguments["other"] = other
+    } else {
+        var other = Troll()
+        other.called("Bob")
+        call.arguments["other"] = other
+    }
+    call.call()
+    fallback troll.friend
+    console.print(troll.friend.name)
+}
+
+func maybe(first: Boolean) {
+    var troll = Troll()
+    var call = Call(Troll.functions["promote"], troll)
+    if first {
+        call.arguments["place"] = 7
+    } else {
+        call.arguments["place"] = null
+    }
+    call.call()
+    if troll.rank.class == Integer {
+        console.print(troll.rank)
+    } else {
+        console.print("unranked")
+    }
+}
+
+func by_case(size: Size) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    switch size {
+        'small': call.arguments["points"] = 50
+        'middle': call.arguments["points"] = 60
+        'large': call.arguments["points"] = 70
+    }
+    call.call()
+    console.print("by case", troll.health)
+}
+
+func cases_that_leave(size: Size) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    switch size {
+        'small': call.arguments["points"] = 5
+        'middle': call.arguments["points"] = 6
+        'large': return
+    }
+    call.call()
+    console.print("cases that leave", troll.health)
+}

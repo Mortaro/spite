@@ -1,17 +1,24 @@
 var programs = List<DocumentationProgram>()
 var missing_folder = ""
+var untitled = List<String>()
 var unreadable = List<String>()
 var programs_folder = ".spite/docs"
 var expected_folder = ".spite/docs_expected"
 
 var _spite_languages = ["gdscript", "spite"]
+var _untitled_file = "runner/untitled_blocks.txt"
 var _page = ""
+var _pieces = Pieces()
 var _current = Dictionary<String, DocumentationProgram>()
 var _last: DocumentationProgram? = null
 var _lines = List<String>()
 var _previous_end = -1
 var _beside_names = List<String>()
 var _beside_texts = List<String>()
+var _beside_spans = List<BlockSpan>()
+var _path = ""
+var _closing = 0
+var _indent = ""
 var _beside_folder = "spite"
 
 func read_pages(root: String) {
@@ -31,6 +38,7 @@ func read_what_stands_above(repository: String) {
     }
     read_folder_if_there(repository, "standard_library/documentation")
     read_folder_if_there(repository, "skills")
+    read_folder_if_there(repository, "compiler/documentation")
 }
 
 func read_folder_if_there(root: String, inside: String) {
@@ -77,6 +85,7 @@ func read_child_file(root: String, inside: String, child: String) {
         unreadable.append(page)
         return
     }
+    _path = "{root}/{page}"
     read_page(page, text)
 }
 
@@ -95,6 +104,7 @@ func read_page(page: String, text: String) {
     _previous_end = -1
     _beside_names = List<String>()
     _beside_texts = List<String>()
+    _beside_spans = List<BlockSpan>()
     var index = 0
     while index < _lines.count {
         var line = _lines[index]
@@ -153,6 +163,8 @@ func read_block(opening: Integer, indent: String, rest: String): Integer {
     var joined = body.join("\n")
     var text = "{joined}\n"
     var is_adjacent = follows_the_last_block(opening)
+    _closing = index
+    _indent = indent
     take_block(opening, language, information, text, is_adjacent)
     _previous_end = index
     return index + 1
@@ -233,7 +245,10 @@ func take_spite_block(opening: Integer, information: String, text: String) {
         }
         index = index + 1
     }
-    fallback not title.is_empty
+    if title.is_empty {
+        note_an_untitled_block(opening, words, text)
+        return
+    }
     var parts = title.split("/")
     var folder = parts[0]
     crash folder.class == String
@@ -243,13 +258,15 @@ func take_spite_block(opening: Integer, information: String, text: String) {
     if relative.class != String {
         relative = ""
     }
+    var span = span_of(opening)
     if folder == _beside_folder {
         _beside_names.append(relative)
         _beside_texts.append(text)
+        _beside_spans.append(span)
         return
     }
     var program = program_for(folder, relative, opening)
-    program.add_file(relative, text)
+    program.add_file(relative, text, span)
     take_the_beside_files(program)
     if is_entry {
         program.entry = relative
@@ -259,18 +276,76 @@ func take_spite_block(opening: Integer, information: String, text: String) {
     _last = program
 }
 
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func note_an_untitled_block(opening: Integer, words: List<String>, text: String) {
+    fallback not words.contains("error")
+    if words.contains("piece") {
+        add_a_piece(opening, text)
+        return
+    }
+    untitled.append("{_path}:{opening + 1}")
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func add_a_piece(opening: Integer, text: String) {
+    var slashless = _page.replace("/", "_")
+    var dotless = slashless.replace(".", "_")
+    var slug = dotless.lower_case
+    var program = DocumentationProgram()
+    program.page = _page
+    program.line = opening + 1
+    program.name = "{slug}_line{program.line}"
+    program.is_piece = true
+    program.source_name = _pieces.source_name(text, program.name)
+    var relative = "{program.source_name}.spite"
+    var wrapped = _pieces.wrapped(text, program.source_name)
+    var span = span_of(opening)
+    program.add_file(relative, wrapped, span)
+    programs.append(program)
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func untitled_problem(): String {
+    var file = file_at(_untitled_file)
+    fallback file.exists()
+    var written = file.read_as_string()
+    fallback written.class == String
+    var allowed: Integer? = written.trimmed
+    fallback allowed.class == Integer
+    var found = untitled.count
+    fallback found != allowed
+    if found < allowed {
+        return "{found} blocks have neither a title nor 'piece' or 'error', fewer than the {allowed} in {_untitled_file}: write {found} there"
+    }
+    var last = untitled[found - 1]
+    crash last.class == String
+    return "{found} blocks have neither a title nor 'piece' or 'error', and {_untitled_file} allows {allowed}, which only goes down: give the new block a title, or 'piece' after its language (one of them is {last})"
+}
+
 # ../README.md#the-documentations-programs
 func take_the_beside_files(program: DocumentationProgram) {
     var index = 0
     while index < _beside_names.count {
         var relative = _beside_names[index]
         var text = _beside_texts[index]
+        var span = _beside_spans[index]
         crash text.class == String
-        program.add_beside_file(relative, text)
+        crash span
+        program.add_beside_file(relative, text, span)
         index = index + 1
     }
     _beside_names = List<String>()
     _beside_texts = List<String>()
+    _beside_spans = List<BlockSpan>()
+}
+
+func span_of(opening: Integer): BlockSpan {
+    var span = BlockSpan()
+    span.path = _path
+    span.opening = opening
+    span.closing = _closing
+    span.indent = _indent
+    return span
 }
 
 func program_for(folder: String, relative: String, opening: Integer): DocumentationProgram {
@@ -392,6 +467,9 @@ func write_program(program: DocumentationProgram) {
     if not program.beside_names.is_empty {
         folder = "{outer}/{program.name}"
     }
+    if program.is_piece {
+        folder = "{outer}/{program.source_name}"
+    }
     var expected = "{expected_folder}/{program.name}"
     make_folders(folder)
     make_folders(expected)
@@ -417,6 +495,9 @@ func write_program(program: DocumentationProgram) {
     write_text("{expected}/flags.txt", program.flags)
     write_text("{expected}/variables.txt", program.variables)
     write_text("{expected}/clash.txt", program.clash)
+    if program.is_piece {
+        write_text("{expected}/piece.txt", program.source_name)
+    }
     if program.is_error {
         write_text("{expected}/error.txt", "")
     }

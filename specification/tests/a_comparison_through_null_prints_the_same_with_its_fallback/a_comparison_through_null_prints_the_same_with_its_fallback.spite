@@ -1,0 +1,72 @@
+var console = Console()
+var kept: Box? = null
+
+func AComparisonThroughNullPrintsTheSameWithItsFallback() {
+    var box = Box(3)
+    var inner = Box(4)
+    inner.label = "ada"
+    box.inner = inner
+    ask(null)
+    ask(box)
+    kept = box
+    ask(inner)
+    inner.label = ""
+    inner.amount = -1
+    ask(inner)
+    ask(kept)
+}
+
+func ask(box: Box?) {
+    var three = is_three(box)
+    var deep = is_four_inside(box)
+    var named = is_ada(box)
+    var turned = is_three_turned(box)
+    var both = is_three_and_kept(box)
+    var same = are_alike(box, kept)
+    console.print(three, deep, named, turned, both, same)
+    var unnamed = has_an_empty_name(box)
+    var one = holds_one(box)
+    console.print(unnamed, one)
+    tell(box)
+    console.print("asked")
+}
+
+func is_three(box: Box?): Boolean {
+    return box.size == 3
+}
+
+func is_four_inside(box: Box?): Boolean {
+    return box.inner.size == 4
+}
+
+func is_ada(box: Box?): Boolean {
+    return box.label.length == 3
+}
+
+func is_three_turned(box: Box?): Boolean {
+    return 3 == box.size
+}
+
+func is_three_and_kept(box: Box?): Boolean {
+    return kept.size == 3 and box
+}
+
+func are_alike(box: Box?, other: Box?): Boolean {
+    return box.size == other.size
+}
+
+func tell(box: Box?) {
+    var trace = Trace("the box")
+    if box.size == 3 {
+        console.print(trace.name, "holds three")
+    }
+}
+
+func has_an_empty_name(box: Box?): Boolean {
+    var trace = Trace("the name")
+    return box.label.length == 0 and trace.name != ""
+}
+
+func holds_one(box: Box?): Boolean {
+    return box.amount.absolute == 1
+}

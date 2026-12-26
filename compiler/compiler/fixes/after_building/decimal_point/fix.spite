@@ -12,6 +12,58 @@ func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.Decim
         }
         index = index + 1
     }
+    index = 0
+    while index < rule.fraction_literals.count {
+        var answer = rule.check_a_fraction_rewrite(table, index)
+        if answer.is_fixable {
+            write_the_whole_number(table, rule, index)
+        } else {
+            answer.tell()
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../../documentation/values_and_types.md#a-written-decimal-is-never-cut
+func write_the_whole_number(
+    table: Symbols.SymbolTable,
+    rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator,
+    index: Integer,
+) {
+    var walk = rule.fraction_walks[index]
+    var literal = rule.fraction_literals[index]
+    var wanted = rule.fraction_types[index]
+    var class_name = rule.fraction_classes[index]
+    var function_name = rule.fraction_functions[index]
+    crash walk and literal and wanted.class == String and class_name.class == String and function_name.class == String
+    var given = literal.text
+    var written = rule.whole_form_of(literal)
+    var as_written = Symbols.FixesAsWritten(table)
+    var twin = as_written.twin_of(walk.file.path, literal)
+    write_a_whole(literal, written)
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        write_a_whole(twin, written)
+    }
+    var path = walk.file.path
+    var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+    var article = naming.article_of(wanted)
+    var problem = Diagnostics.Problem(
+        path,
+        literal.line,
+        "the number {given} goes into {article} {wanted}, which has no fraction; wrote {written}",
+    )
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_among_the_attributes = function_name.is_empty
+    problem.is_fix = true
+    problem.rewrites(given, written)
+    writer.found_later(walk.file, problem)
+}
+
+func write_a_whole(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression, written: String) {
+    literal.kind = 'integer_literal'
+    literal.text = written
+    literal.written = written
 }
 
 func rewrite(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: Integer) {

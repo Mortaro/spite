@@ -34,7 +34,7 @@ system in the same way, so before you call the system yourself, look whether `Fi
 
 The usual way is to give the library a class of its own that opens it and declares its functions. The rest of your program then sees only Spite:
 
-```gdscript
+```gdscript title=kernel32/kernel32.spite entry
 singleton
 
 var _library = DynamicLibrary()
@@ -85,7 +85,7 @@ The library is closed when the object goes. Each function is looked up once, at 
 
 ## Declaring a foreign function
 
-```gdscript
+```gdscript piece
 library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Long)
 ```
 
@@ -97,6 +97,22 @@ library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen",
 The compiler reads the declarations while compiling. Each value is cast to the type of its argument, and the call is as quick as a call from C.
 
 If you need one C function with different arguments, declare it twice under two names. One name with two different declarations is an error.
+
+### A name in a variable
+
+The name of the C function, or the whole declaration, may stand in a variable first:
+
+```gdscript piece
+var _prefix = "Get"
+
+func Kernel() {
+    var asking = DynamicLibrary.FunctionDeclaration("{_prefix}CurrentProcessId", [], Integer)
+    kernel.declarations["asked"] = asking
+}
+```
+
+The compiler has to know the name. So the variable or attribute gets its text where it is declared, and nothing gives it another one. A name that is known only
+while the program runs is an error: declare the entry of `library.exports()` that has it, as [below](#a-function-at-an-address).
 
 ### An entry filled on some paths
 
@@ -211,7 +227,7 @@ func wide_length(text: String): Integer {
 
 A `type` that holds only numbers is a struct with the same fields in the same order. The names don't matter. The order and the widths do.
 
-```gdscript
+```gdscript title=pointer/pointer.spite entry
 type Point {
     x: Integer
     y: Integer
@@ -254,7 +270,7 @@ If C wants to know how large a struct is, `Rectangle.size` is its size in bytes.
 | `String`, `DynamicLibrary.CWideString` | a pointer to the text |
 | `Buffer`, a list of numbers | a pointer to the contents |
 
-```gdscript
+```gdscript piece
 type UnicodeText {
     length: UnsignedShort
     room: UnsignedShort
@@ -327,7 +343,7 @@ true
 Other C functions give you memory of their own, such as a buffer of a graphics card. `DynamicLibrary.CMemory` stands for it, and becomes a `Buffer` that
 reads and writes right there:
 
-```gdscript
+```gdscript piece
 func fill(device: Long, memory: Long, vertices: List<Float>) {
     var size = vertices.count * 4
     var mapped = DynamicLibrary.CMemory(size)
@@ -359,7 +375,7 @@ Some C functions take a function, to compare two things or to tell you that some
 
 If C only calls it while the call runs, pass it like any other argument:
 
-```gdscript
+```gdscript piece
 var numbers = DynamicLibrary()
 var scale = 3
 
@@ -392,7 +408,7 @@ If C keeps it and calls it later, or from another thread, the program stops with
 
 `ForeignCallback(function, where_context)` makes a function that C can keep. Give C its `.address`:
 
-```gdscript
+```gdscript title=device/device.spite entry
 var vulkan = DynamicLibrary()
 var _messenger: ForeignCallback? = null
 
@@ -581,7 +597,7 @@ pub extern "C" fn sum_of(values: *const i32, count: i64) -> i64 {
 
 is called like any other:
 
-```gdscript
+```gdscript title=measure/measure.spite entry
 var measure = DynamicLibrary()
 
 func Measure() {
@@ -617,7 +633,7 @@ The class around a library is called a binding. Nobody who uses it should have t
 
 This is one for a library that compresses blocks:
 
-```gdscript
+```gdscript piece
 enum Packing {
     'packed'
     'output_too_small'

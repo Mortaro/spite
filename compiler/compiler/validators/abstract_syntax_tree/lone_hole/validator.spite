@@ -9,8 +9,9 @@ var walked = AbstractSyntaxTree.Walk(empty_file)
 var text_holes = List<String>()
 var other_holes = List<String>()
 var no_places = List<String>()
-var built = Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles(no_places)
+var built = AbstractSyntaxTree.BuiltHoles(no_places)
 var gathered = Validators.Answer()
+var table: Symbols.SymbolTable? = null
 
 # ../../../../../documentation/values_and_types.md
 func check(
@@ -18,7 +19,7 @@ func check(
     starting_class_name: String,
     built_text_holes: List<String>,
     built_other_holes: List<String>,
-    built_holes: Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles,
+    built_holes: AbstractSyntaxTree.BuiltHoles,
 ): Validators.Answer {
     built = built_holes
     gathered = Validators.Answer()
@@ -274,8 +275,8 @@ func check_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
     var right_hole = hole_of(binary.right)
     fallback binary.operator == 'plus' and right_hole.class == String
     var left = printed(binary.left)
-    var joined = check_a_text_join(walked, function_name, binary.left)
-    refuse(binary.right, joined.is_fixable, "join the value directly, '{left} + {right_hole}'")
+    var joins_a_text = is_known_text(binary.left)
+    refuse(binary.right, joins_a_text, "join the value directly, '{left} + {right_hole}'")
 }
 
 func hole_of(expression: Compiler.Expression?): String? {
@@ -302,10 +303,40 @@ func printed(expression: Compiler.Expression?): String {
 # ../../../../../documentation/values_and_types.md#values-in-text
 func refuse(literal: Compiler.Expression?, becomes_a_text: Boolean, fix: String) {
     var hole = hole_expression_of(literal)
-    var texts = Fixes.AbstractSyntaxTree.LoneHole.SurelyText()
+    var texts = AbstractSyntaxTree.SurelyText()
     var is_text = texts.is_surely_a_text(walked, function_name, hole)
-    fallback is_text or built.may_be_taken_out(path, literal, becomes_a_text)
+    fallback is_text or is_built_as_its_value(literal, becomes_a_text)
     refuse_always(literal, fix)
+}
+
+func is_built_as_its_value(literal: Compiler.Expression?, becomes_a_text: Boolean): Boolean {
+    var known = built.known_of(path, literal)
+    return known == 'wanted' or becomes_a_text and known == 'convertible'
+}
+
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func may_be_taken_out(literal: Compiler.Expression?, becomes_a_text: Boolean): Boolean {
+    if table {
+        var as_written = Symbols.FixesAsWritten(table)
+        return is_built_as_its_value(literal, becomes_a_text) and as_written.may_fix_at(path, line)
+    }
+    var texts = AbstractSyntaxTree.SurelyText()
+    var hole = hole_expression_of(literal)
+    return texts.is_surely_a_text(walked, function_name, hole)
+}
+
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func judge_what_is_built(built_holes: AbstractSyntaxTree.BuiltHoles, starting_table: Symbols.SymbolTable) {
+    built = built_holes
+    table = starting_table
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func stand_at(walk: AbstractSyntaxTree.Walk, starting_function_name: String, starting_line: Integer) {
+    walked = walk
+    path = walk.file.path
+    function_name = starting_function_name
+    line = starting_line
 }
 
 # ../../../../../documentation/style.md#one-call-per-line
@@ -332,9 +363,30 @@ func refuse_always(literal: Compiler.Expression?, fix: String) {
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_a_lone_hole(expression: Compiler.Expression?, file_path: String): Validators.Answer {
+func check_a_lone_hole(expression: Compiler.Expression?): Validators.Answer {
+    var answer = answer_for_a_hole(expression)
+    fallback answer.is_fixable and may_be_taken_out(expression, false)
+    return answer
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_declared_hole(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Validators.Answer {
+    var answer = answer_for_a_hole(statement.value)
+    fallback answer.is_fixable and may_be_taken_out(statement.value, not statement.declared_type)
+    return answer
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_joined_hole(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Validators.Answer {
+    var answer = answer_for_a_hole(binary.right)
+    fallback answer.is_fixable and may_be_taken_out(binary.right, true)
+    fallback binary.operator == 'plus' and is_known_text(binary.left)
+    return answer
+}
+
+func answer_for_a_hole(expression: Compiler.Expression?): Validators.Answer {
     var library = Mapping.LibraryFile()
-    fallback not library.is_written_by_the_compiler(file_path)
+    fallback not library.is_written_by_the_compiler(path)
     var hole = hole_of(expression)
     fallback hole.class == String
     var fixable = Validators.Answer()
@@ -360,21 +412,6 @@ func check_a_text_declaration(
     return fixable
 }
 
-# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_a_text_join(
-    walk: AbstractSyntaxTree.Walk,
-    starting_function_name: String,
-    left: Compiler.Expression?,
-): Validators.Answer {
-    walked = walk
-    path = walk.file.path
-    function_name = starting_function_name
-    fallback is_known_text(left)
-    var fixable = Validators.Answer()
-    fixable.fix = "join the value itself, since the text on the left joins it"
-    return fixable
-}
-
 func is_known_text(expression: Compiler.Expression?): Boolean {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         return true
@@ -386,8 +423,8 @@ func is_known_text(expression: Compiler.Expression?): Boolean {
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_a_passed_hole(expression: Compiler.Expression?, file_path: String): Validators.Answer {
-    var answer = check_a_lone_hole(expression, file_path)
+func check_a_passed_hole(expression: Compiler.Expression?): Validators.Answer {
+    var answer = check_a_lone_hole(expression)
     fallback answer.is_fixable
     var hole = hole_expression_of(expression)
     fallback hole and hole.class != AbstractSyntaxTree.Shapes.Expressions.CallExpression

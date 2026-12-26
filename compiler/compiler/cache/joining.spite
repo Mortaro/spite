@@ -1,0 +1,136 @@
+# ../../documentation/cache.md#small-packs-are-joined
+
+var clock = Clock()
+
+var packs: Packs
+
+var _limits: List<Long> = [32768, 1048576, 33554432]
+var _most_of_a_size = 32
+var _most_minutes: Long = 1
+var _most_bytes: Long = 67108864
+var _seal: Seal
+
+func Joining(starting_packs: Packs, starting_seal: Seal) {
+    packs = starting_packs
+    _seal = starting_seal
+}
+
+# ../../documentation/cache.md#small-packs-are-joined
+func run_when_due() {
+    var listed = packs.listed()
+    var size = 0
+    while size < _limits.count {
+        var members = of_the_size(listed, size)
+        if members.count >= _most_of_a_size {
+            var together = as_many_as_fit(members)
+            join_alone(together)
+            return
+        }
+        size = size + 1
+    }
+}
+
+func of_the_size(listed: List<Pack>, size: Integer): List<Pack> {
+    var found = List<Pack>()
+    var index = 0
+    while index < listed.count {
+        var pack = listed[index]
+        if size_of(pack) == size {
+            found.append(pack)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func as_many_as_fit(members: List<Pack>): List<Pack> {
+    var taken = List<Pack>()
+    var bytes: Long = 0
+    var index = 0
+    while index < members.count and bytes + members[index].byte_count <= _most_bytes {
+        var pack = members[index]
+        taken.append(pack)
+        bytes = bytes + pack.byte_count
+        index = index + 1
+    }
+    return taken
+}
+
+func size_of(pack: Pack): Integer {
+    var size = 0
+    while size < _limits.count {
+        var limit = _limits[size]
+        if pack.byte_count <= limit {
+            return size
+        }
+        size = size + 1
+    }
+    return size
+}
+
+# ../../documentation/cache.md#small-packs-are-joined
+func join_alone(members: List<Pack>) {
+    var claim: Path? = "{packs.tree}/joining"
+    var mine: Path? = "{packs.tree}/temporary/{packs.session}-joining"
+    crash claim and mine
+    var claimed = Directory(claim)
+    if claimed.exists() {
+        fallback is_left_behind("{claim}/since") and claimed.move_to(mine) and claimed.remove_all()
+    }
+    var made = Directory(mine)
+    fallback made.exists() or made.create()
+    var folders = Folders()
+    folders.touch("{mine}/since")
+    if not made.move_to(claim) {
+        fallback made.remove_all()
+        return
+    }
+    join(members)
+    fallback made.remove_all()
+}
+
+func is_left_behind(marker: String): Boolean {
+    var path: Path? = marker
+    fallback path
+    var file = File(path)
+    var since = file.last_written()
+    if not since {
+        return true
+    }
+    var most = Duration(_most_minutes, 'minutes')
+    return clock.now() - since > most
+}
+
+func join(members: List<Pack>) {
+    var writing = PackWriting(_seal)
+    var index = 0
+    while index < members.count {
+        var pack = members[index]
+        take_the_entries(pack, writing)
+        index = index + 1
+    }
+    crash members.first
+    var made_at = members.first.name.split("-").first
+    crash made_at
+    fallback not writing.is_empty and packs.write_a_pack(writing, made_at)
+    members.each(packs.remove)
+}
+
+# ../../documentation/cache.md#small-packs-are-joined
+func take_the_entries(pack: Pack, writing: PackWriting) {
+    var at = 0
+    while at < pack.entry_count() {
+        var entry_name = pack.name_at(at)
+        if entry_name.class == String and not writing.holds(entry_name) {
+            var sealed = pack.sealed_entry_at(at)
+            if sealed.class == Buffer {
+                var checked = sealed.read_buffer_at(0, sealed.filled_bytes)
+                crash checked.class == Buffer
+                if _seal.opened(checked, entry_name).class == Buffer {
+                    writing.add(entry_name, sealed)
+                }
+            }
+        }
+        at = at + 1
+    }
+}

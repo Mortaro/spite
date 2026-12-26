@@ -38,6 +38,22 @@ func may_be_written_in(text: String): Boolean {
     return false
 }
 
+func loads_in(text: String): Boolean {
+    fallback may_be_written_in(text)
+    var first_line = 1
+    var lexer = AbstractSyntaxTree.Lexer(text, first_line)
+    var tokens = lexer.tokens_of()
+    var index = 0
+    while index < tokens.count {
+        var token = tokens[index]
+        if token.kind == 'keyword_load' or token.kind == 'keyword_preload' {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func is_the_word_at(text: String, start: Integer): Boolean {
     fallback stands_at(text, start, _word)
     var end = start + _word.length

@@ -1,0 +1,331 @@
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var hidden_names = Dictionary<String, Boolean>()
+var replaced_name = ""
+var given_name = ""
+var model = Model.ProgramModel()
+var ends = HighIntermediaryRepresentation.Ownership.SilentEnds(model, false)
+var knows_every_class: Boolean
+
+func Pass(starting_knows_every_class: Boolean) {
+    knows_every_class = starting_knows_every_class
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    model = high.model
+    ends = HighIntermediaryRepresentation.Ownership.SilentEnds(model, knows_every_class)
+    high.built_functions.each(end_the_hidden_names_of)
+}
+
+func end_the_hidden_names_of(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback not built.hidden_names.is_empty
+    hidden_names = Dictionary<String, Boolean>()
+    built.hidden_names.each(note_a_hidden_name)
+    built.hidden_names = List<String>()
+    fallback built.function.name != "_attribute_defaults"
+    look_in_a_block(built.body, built.defaults)
+}
+
+func note_a_hidden_name(name: String) {
+    hidden_names[name] = true
+}
+
+func look_in_a_block(
+    block: HighIntermediaryRepresentation.Statements.Block?,
+    defaults: HighIntermediaryRepresentation.Statements.Block?,
+) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        close_the_lives_at(block, index)
+        crash index < block.statements.count
+        var statement = block.statements[index]
+        var is_the_defaults = false
+        if defaults and statement.class == HighIntermediaryRepresentation.Statements.Block {
+            is_the_defaults = statement === defaults
+        }
+        if not is_the_defaults {
+            look_inside(statement)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func close_the_lives_at(block: HighIntermediaryRepresentation.Statements.Block, index: Integer) {
+    var is_closed = true
+    while is_closed {
+        var statement = block.statements[index]
+        fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+        fallback is_shown_when_it_ends(statement, block)
+        is_closed = close_the_life_at(block, index)
+    }
+}
+
+func look_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        look_in_the_branches(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        look_in_a_block(statement.body, null)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        look_in_a_block(statement, null)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_in_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_in_a_block(current.then_branch, null)
+        link = current.else_if
+        if not link {
+            look_in_a_block(current.else_branch, null)
+        }
+    }
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func is_shown_when_it_ends(
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+    block: HighIntermediaryRepresentation.Statements.Block,
+): Boolean {
+    fallback hidden_names.contains(declared.name)
+    fallback shows_its_end(declared.declared_type)
+    return not holds_only_plain_values(declared.name, block)
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func shows_its_end(held: Model.Type): Boolean {
+    var may_gain_a_drop = not knows_every_class and may_hold_an_object_of_the_program(held)
+    return may_gain_a_drop or not ends.a_value_shows_nothing(held)
+}
+
+func may_hold_an_object_of_the_program(held: Model.Type): Boolean {
+    fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
+    if held.kind != 'object' {
+        return true
+    }
+    var found = model.class_named(held.name)
+    if not found or not library.holds(found.file.path) {
+        return true
+    }
+    var bound = found.bound_types.values()
+    return bound.any(may_hold_an_object_of_the_program)
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func holds_only_plain_values(name: String, block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var found = 0
+    var index = 0
+    while index < block.statements.count {
+        var given = value_appended_to(name, block.statements[index])
+        if given {
+            fallback is_plain(given)
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found > 0
+}
+
+func value_appended_to(name: String, statement: Compiler.Statement): Compiler.Value? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    var call = statement.value
+    fallback call.class == HighIntermediaryRepresentation.Values.Call and call.is_written_by_the_compiler
+    fallback call.function.name == library_members.list_append and uses.is_the_local(call.receiver, name)
+    return call.arguments.first
+}
+
+func is_plain(given: Compiler.Value): Boolean {
+    var value = given
+    while value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.converted
+        value = value.converted
+    }
+    var kind = value.value_type.kind
+    return kind == 'scalar' or kind == 'enumeration' or kind == 'object' and value.value_type.name == "String"
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func close_the_life_at(block: HighIntermediaryRepresentation.Statements.Block, first: Integer): Boolean {
+    var last = last_mention_after(block, first)
+    fallback last < block.statements.count - 1 and not takes_the_written_name(block, first, last)
+    fallback may_stand_apart(block, first, last)
+    var in_front = List<Compiler.Statement>()
+    var life = HighIntermediaryRepresentation.Statements.Block(0)
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if index < first {
+            kept.append(statement)
+        } else if index <= last {
+            var is_kept = outlives(statement, block, last)
+            put_into_the_life(statement, life, in_front, is_kept)
+        }
+        index = index + 1
+    }
+    in_front.each(kept.append)
+    kept.append(life)
+    index = last + 1
+    while index < block.statements.count {
+        kept.append(block.statements[index])
+        index = index + 1
+    }
+    block.statements = kept
+    return true
+}
+
+func last_mention_after(block: HighIntermediaryRepresentation.Statements.Block, first: Integer): Integer {
+    var last = first
+    var declared = block.statements[first]
+    if declared.class == HighIntermediaryRepresentation.Statements.Declare {
+        var index = first + 1
+        while index < block.statements.count {
+            if uses.in_statement(block.statements[index], declared.name) > 0 {
+                last = index
+            }
+            index = index + 1
+        }
+    }
+    return last
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func outlives(
+    statement: Compiler.Statement,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    last: Integer,
+): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var is_written = not hidden_names.contains(statement.name)
+    return is_read_after(block, last, statement) or is_written and shows_its_end(statement.declared_type)
+}
+
+func is_read_after(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    last: Integer,
+    statement: Compiler.Statement,
+): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var index = last + 1
+    while index < block.statements.count {
+        if uses.in_statement(block.statements[index], statement.name) > 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func takes_the_written_name(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+): Boolean {
+    var hidden = block.statements[first]
+    var written = block.statements[last]
+    fallback hidden.class == HighIntermediaryRepresentation.Statements.Declare and last > first
+    fallback written.class == HighIntermediaryRepresentation.Statements.Declare and written.hides.is_empty
+    fallback uses.is_the_local(written.value, hidden.name)
+    fallback written.declared_type.is_the_same_as(hidden.declared_type)
+    fallback not is_written_again(block, first, last, hidden.name)
+    replaced_name = hidden.name
+    given_name = written.name
+    hidden.name = written.name
+    var renaming = HighOptimizationPasses.Rewriting(this)
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if index > first and index < last {
+            renaming.rewrite_statement(statement)
+        }
+        if index != last {
+            kept.append(statement)
+        }
+        index = index + 1
+    }
+    block.statements = kept
+    return true
+}
+
+func is_written_again(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+    name: String,
+): Boolean {
+    var index = first + 1
+    while index < last and index < block.statements.count {
+        if uses.in_statement(block.statements[index], name) >= uses.many {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == replaced_name {
+        value.name = given_name
+    }
+    return value
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func may_stand_apart(block: HighIntermediaryRepresentation.Statements.Block, first: Integer, last: Integer): Boolean {
+    var index = first
+    while index <= last and index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and outlives(statement, block, last) {
+            var kind = statement.declared_type.kind
+            var is_known = kind == 'object' or kind == 'scalar' or kind == 'enumeration'
+            fallback statement.hides.is_empty and is_known
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func put_into_the_life(
+    statement: Compiler.Statement,
+    life: HighIntermediaryRepresentation.Statements.Block,
+    in_front: List<Compiler.Statement>,
+    is_kept: Boolean,
+) {
+    if statement.class != HighIntermediaryRepresentation.Statements.Declare or not is_kept {
+        life.statements.append(statement)
+        return
+    }
+    var line = statement.line
+    var name = statement.name
+    crash statement.value
+    var given = statement.value
+    var held_type = statement.declared_type
+    if held_type.kind == 'object' and not held_type.is_nullable {
+        held_type = held_type.nullable()
+        given = HighIntermediaryRepresentation.Values.Conversion(held_type, 'nullable', given, "")
+    }
+    var empty = empty_value_of(held_type)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, held_type, empty, line, "")
+    in_front.append(declared)
+    var assigned = HighIntermediaryRepresentation.Statements.Assign(name, given, line)
+    life.statements.append(assigned)
+}
+
+func empty_value_of(held_type: Model.Type): Compiler.Value {
+    if held_type.is_nullable {
+        return HighIntermediaryRepresentation.Values.NullConstant(held_type)
+    }
+    if held_type.name == "Double" or held_type.name == "Float" {
+        return HighIntermediaryRepresentation.Values.DecimalNumber(held_type, "0.0", false)
+    }
+    return HighIntermediaryRepresentation.Values.WholeNumber(held_type, 0, false)
+}

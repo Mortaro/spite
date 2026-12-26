@@ -92,7 +92,12 @@ var deferred_scalars = [
 var program_mentions = Dictionary<String, Mentions>()
 var mentioning: MentioningFunctions? = null
 var answer_slot: Compiler.Value? = null
+var settled_later = List<HighIntermediaryRepresentation.Values.Function.Value>()
+var settled_origins = List<Integer>()
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+var _copy_table = "Spite.CopyTable"
+var _copies_in_tables = "Spite.CopyTable.$copies"
 
 func Writes(
     starting_high: HighIntermediaryRepresentation.HighProgram,
@@ -198,6 +203,30 @@ func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean 
         return true
     }
     return held_by_no_count.any(reachable.contains)
+}
+
+func get_place_another_writes(): String {
+    var index = 0
+    while index < written_places.count {
+        var place = written_places[index]
+        if places_read_elsewhere.contains(place) {
+            return shown_place(place)
+        }
+        index = index + 1
+    }
+    return "an object"
+}
+
+func shown_place(place: String): String {
+    var parts = place.split(".")
+    var name = parts.remove_last()
+    crash name.class == String
+    var class_key = parts.join(".")
+    var shown_class = shown_class_of(class_key)
+    if name == "$items" {
+        return "the items of a `{shown_class}`"
+    }
+    return "`{name}` of a `{shown_class}`"
 }
 
 func note_a_write(place: String, origin: Integer) {
@@ -641,6 +670,9 @@ func read_statement(current: Study, statement: Compiler.Statement) {
 
 func read_a_declaration(current: Study, declared: HighIntermediaryRepresentation.Statements.Declare) {
     var origin = origin_of(current, declared.value)
+    if is_an_answer_of_a_table(declared.value) {
+        add_once(current.found_copies, declared.name)
+    }
     note_a_local(current, declared.name, origin)
 }
 
@@ -648,6 +680,9 @@ func read_a_local_write(current: Study, assigned: HighIntermediaryRepresentation
     var origin = origin_of(current, assigned.value)
     if current.is_a_loop_body and not current.declared_names.contains(assigned.name) {
         give_up("it assigns `{assigned.name}`, declared outside the loop")
+    }
+    if current.found_copies.contains(assigned.name) {
+        give_up("it assigns `{assigned.name}`, a copy a table found")
     }
     if current.bindings.names.contains(assigned.name) {
         give_up("it assigns `{assigned.name}`, a function it was handed")
@@ -1067,6 +1102,9 @@ func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresen
     if kind == 'into_shape' {
         return origin_of_a_shaped_object(current, conversion)
     }
+    if kind == 'address' and is_a_found_copy(current, conversion) {
+        return stored_at(_copies_in_tables)
+    }
     if kind == 'join' or kind == 'into_handle' or kind == 'address' {
         give_up("it holds the conversion `{kind}`")
         return shared
@@ -1155,6 +1193,9 @@ func filled_member(filler: Model.Type, name: String): Model.FunctionModel? {
 
 func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Values.Call): Integer {
     fallback not reads_its_own_slot(current, call)
+    if call.function.owner == _copy_table {
+        return origin_of_a_table_call(current, call)
+    }
     if is_a_deferred_call(current, call) {
         defer(call.function)
         return 0
@@ -1474,6 +1515,9 @@ func origin_of_a_bound_call(
     call: HighIntermediaryRepresentation.Values.Function.ValueCall,
     name: String,
 ): Integer {
+    if current.bindings.settles_the_copies {
+        return origin_of_the_settling(current, call)
+    }
     var bound = current.bindings.function_of(name)
     if not bound {
         return given_up_origin("it calls a function value it cannot name")
@@ -1482,6 +1526,108 @@ func origin_of_a_bound_call(
     var argument_origins = origins_of(current, call.arguments)
     var bindings = bindings_of(current, bound, call.arguments)
     return study(bound, receiver_origin, argument_origins, bindings)
+}
+
+# ../../../../documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
+func origin_of_a_table_call(current: Study, call: HighIntermediaryRepresentation.Values.Call): Integer {
+    if high.replaced_library_classes.contains(_copy_table) or not high.collections_are_the_librarys {
+        return given_up_origin("it copies through a table the program may have replaced")
+    }
+    var table_origin = origin_of(current, call.receiver)
+    if table_origin != fresh {
+        return given_up_origin("it copies through a table it did not make")
+    }
+    var bindings = Bindings()
+    var argument_origins = List<Integer>()
+    var name = call.function.name
+    if name == library_members.copy_table_settle {
+        bindings.settles_the_copies = true
+    } else if name == library_members.copy_table_later {
+        fallback notes_a_settling(current, call.arguments.first)
+        argument_origins.append(0)
+    } else {
+        var is_known_use = name == library_members.copy_table_remember or name == library_members.copy_table_copy_at
+        var index = 0
+        while index < call.arguments.count {
+            var argument = call.arguments[index]
+            var addressed = addressed_by(argument)
+            if not is_known_use or not addressed {
+                return given_up_origin("it uses a copy table in a way only a program could write")
+            }
+            var origin = origin_of(current, addressed)
+            if has(origin, own_copy) {
+                return given_up_origin("it keeps its own object in a copy table")
+            }
+            if index == 1 {
+                store(_copies_in_tables, origin)
+            }
+            argument_origins.append(0)
+            index = index + 1
+        }
+    }
+    return study(call.function, fresh, argument_origins, bindings)
+}
+
+func addressed_by(value: Compiler.Value): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion
+    fallback value.kind == 'address' and is_plain(value.value_type)
+    return value.converted
+}
+
+func is_an_answer_of_a_table(value: Compiler.Value?): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.Call
+    return value.function.owner == _copy_table and value.function.name == library_members.copy_table_copy_at
+}
+
+# ../../../../documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
+func is_a_found_copy(current: Study, conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    var found = conversion.converted
+    if found.class == HighIntermediaryRepresentation.Values.Conversion and found.kind == 'present' {
+        found = found.converted
+    }
+    fallback found.class == HighIntermediaryRepresentation.Values.LocalRead
+    return current.found_copies.contains(found.name)
+}
+
+# ../../../../documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
+func notes_a_settling(current: Study, settling: Compiler.Value?): Boolean {
+    if not settling or settling.class != HighIntermediaryRepresentation.Values.Function.Value {
+        give_up("it leaves a function it cannot name for the end of a copy")
+        return false
+    }
+    var origin = origin_of(current, settling.receiver)
+    if has(origin, own_copy) {
+        give_up("it settles its own object at the end of a copy")
+        return false
+    }
+    var index = 0
+    while index < settled_later.count {
+        var known = settled_later[index]
+        if known.function.key == settling.function.key and settled_origins[index] == origin {
+            return true
+        }
+        index = index + 1
+    }
+    settled_later.append(settling)
+    settled_origins.append(origin)
+    stored_changed = true
+    return true
+}
+
+# ../../../../documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
+func origin_of_the_settling(current: Study, call: HighIntermediaryRepresentation.Values.Function.ValueCall): Integer {
+    var argument_origins = origins_of(current, call.arguments)
+    var no_bindings = Bindings()
+    var index = 0
+    while index < settled_later.count {
+        var settling = settled_later[index]
+        var origin = settled_origins[index]
+        crash origin.class == Integer
+        var answered = study(settling.function, origin, argument_origins, no_bindings)
+        fallback is_known(answered)
+        index = index + 1
+    }
+    return 0
 }
 
 func is_plain_receiver(receiver: Compiler.Value?): Boolean {

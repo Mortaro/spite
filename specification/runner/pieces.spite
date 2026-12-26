@@ -1,0 +1,179 @@
+var _declaring = ["func ", "enum ", "union ", "type ", "load "]
+var _plain = ["var ", "func ", "enum ", "union ", "type ", "load ", "#", "}", ")", "]"]
+var _missing_rest = [
+    "error: 'X' is not a local, an attribute or a function of 'X'"
+    "error: unknown type 'X'"
+    "error: 'X' is the entry constructor, and it takes no arguments: a program reads its run-time settings through Environment() and what its build decided through Build(), anywhere"
+    "error: this class has no function 'X'"
+    "error: this class has no 'X' line, so 'X' cannot be used as a type"
+    "error: the attribute 'X' is never read: remove it"
+    "error: 'X' is never read: remove it"
+    "error: the folder 'X' does not exist"
+]
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func wrapped(text: String, name: String): String {
+    var lines = text.lines()
+    var runs = lines.any(is_a_statement)
+    if not runs {
+        return text
+    }
+    var outside = List<String>()
+    var inside = List<String>()
+    var is_open = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if starts_a_declaration(line) {
+            is_open = not line.starts_with("load ")
+            outside.append(line)
+        } else if is_open {
+            outside.append(line)
+            is_open = not line.starts_with("}")
+        } else {
+            var moved = indented(line)
+            inside.append(moved)
+        }
+        index = index + 1
+    }
+    var above = outside.join("\n")
+    var below = inside.join("\n")
+    var constructor = constructor_of(name)
+    return "{above}\nfunc {constructor}() \{\n{below}\n\}\n"
+}
+
+func is_a_statement(line: String): Boolean {
+    fallback not line.is_empty and not line.starts_with(" ")
+    var index = 0
+    while index < _plain.count {
+        var start = _plain[index]
+        fallback not line.starts_with(start)
+        index = index + 1
+    }
+    return true
+}
+
+func starts_a_declaration(line: String): Boolean {
+    var index = 0
+    while index < _declaring.count {
+        var start = _declaring[index]
+        if line.starts_with(start) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func indented(line: String): String {
+    fallback not line.is_empty
+    return "    {line}"
+}
+
+func constructor_of(name: String): String {
+    var words = name.split("_")
+    var made = ""
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        var first = word.slice(0, 1)
+        var length = word.length
+        var rest = word.slice(1, length)
+        crash first.class == String
+        crash rest.class == String
+        var upper = first.upper_case
+        made = "{made}{upper}{rest}"
+        index = index + 1
+    }
+    return made
+}
+
+func source_name(text: String, otherwise: String): String {
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var constructed = constructor_in(line)
+        if not constructed.is_empty {
+            return snake_of(constructed)
+        }
+        index = index + 1
+    }
+    return otherwise
+}
+
+func constructor_in(line: String): String {
+    fallback line.starts_with("func ")
+    var length = line.length
+    var after = line.slice(5, length)
+    crash after.class == String
+    var name = after.split("(")[0]
+    crash name.class == String
+    var first = name.slice(0, 1)
+    fallback first.class == String
+    var upper = first.upper_case
+    fallback first == upper
+    return name
+}
+
+func snake_of(name: String): String {
+    var made = ""
+    var index = 0
+    while index < name.length {
+        var after = index + 1
+        var letter = name.slice(index, after)
+        crash letter.class == String
+        var lower = letter.lower_case
+        if index > 0 and letter != lower {
+            made = "{made}_"
+        }
+        made = "{made}{lower}"
+        index = index + 1
+    }
+    return made
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func unexpected(printed: String, exit_code: Integer): String {
+    var lines = printed.split("\n")
+    var errors = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("fixed: ") {
+            return line
+        }
+        if line.contains("error: ") {
+            var shape = shape_of(line)
+            if not _missing_rest.contains(shape) {
+                return line
+            }
+            errors = errors + 1
+        }
+        index = index + 1
+    }
+    if exit_code != 0 and errors == 0 {
+        return "the compiler exited with {exit_code}: {printed}"
+    }
+    return ""
+}
+
+func shape_of(line: String): String {
+    var parts = line.split("error: ")
+    crash parts.last.class == String
+    var before = parts.last.split(" (in ")[0]
+    crash before.class == String
+    var quoted = before.split("'")
+    var kept = List<String>()
+    var index = 0
+    while index < quoted.count {
+        var part = quoted[index]
+        if index % 2 == 1 {
+            part = "X"
+        }
+        kept.append(part)
+        index = index + 1
+    }
+    var shape = kept.join("'")
+    return "error: {shape}"
+}

@@ -2,7 +2,7 @@
 
 A program brings in code by loading a folder:
 
-```gdscript
+```gdscript piece
 func Game() {
     load "package"
     load "../plugins/audio"
@@ -358,7 +358,7 @@ bytes.
 
 It can stand under an `if`, as long as the condition only uses [`Build`](programs.md#compile-time-settings-build) and values written in the code:
 
-```gdscript
+```gdscript piece
 var build = Build()
 
 func Engine() {

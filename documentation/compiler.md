@@ -148,8 +148,8 @@ spite --cache-path=D:/caches/spite
 [a folder inside the program's](#a-place-the-programs-files-name). The folder may be used by many compiles at once and deleted. A cache
 inside the program is sealed with a key only your user on this machine holds, so a `.spite` folder copied to another person is made
 again there. To share a cache, name it with `--cache-path` or with `CACHE_PATH` in your environment, outside the program: that folder can
-be sent to somebody else and used there. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
-oldest entries when the folder passes 8 GB.
+be sent to somebody else and used there. The compiler cleans it up itself: it removes what no build used for
+30 days, and past 2 GB what was used longest ago.
 
 ## Linux builds
 
@@ -305,9 +305,12 @@ that a line you type can still read it. It writes a function's machine code when
 
 A build looks only at what the program reaches. A mistake in a function that nothing calls, or in a file that nothing names,
 waits until something uses it. `--validate-unreached` looks at everything: every file of the program's folder and of the packages it loads,
-and every function in them.
+and every function in them, constructors and the values variables start with included, also in a class that nothing makes.
 
-```gdscript
+A class with `generic` values isn't checked until your program gives it a type: with nothing in the place of `$item`, there
+is nothing to check its code against. Its functions are checked where your program calls them.
+
+```gdscript piece
 func never_called(): Integer {
     return missing_function(2)
 }
@@ -378,7 +381,7 @@ written. What the compiler writes for itself, such as the REPL's prompt, is not 
 
 Add `--desugar` to see [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
 
-```gdscript
+```gdscript piece
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
     crash first.class == Integer

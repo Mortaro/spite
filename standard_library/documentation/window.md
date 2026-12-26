@@ -3,7 +3,7 @@
 A window on the screen. It gives you a place to draw and tells you what people do with mouse and keyboard. It doesn't draw anything
 itself: that is the job of a graphics library, such as Vulkan.
 
-```gdscript
+```gdscript title=viewer/viewer.spite entry
 var console = Console()
 
 var _width = 800

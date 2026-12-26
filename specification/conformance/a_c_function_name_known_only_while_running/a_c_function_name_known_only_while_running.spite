@@ -1,0 +1,26 @@
+var console = Console()
+
+var system = DynamicLibrary()
+var changing = "GetCurrentProcessId"
+
+func AcFunctionNameKnownOnlyWhileRunning() {
+    crash system.load_file("kernel32.dll")
+    changing = "GetCurrentThreadId"
+    system.declarations["asked"] = DynamicLibrary.FunctionDeclaration(changing, [], Integer)
+    var number = asked()
+    var other = declared_with("GetTickCount")
+    console.print(number, other)
+}
+
+func asked(): Integer {
+    var call = DynamicLibrary.Call(system.declarations["asked"])
+    return call.call()
+}
+
+func declared_with(name: String): Integer {
+    var kernel = DynamicLibrary()
+    crash kernel.load_file("kernel32.dll")
+    kernel.declarations["given"] = DynamicLibrary.FunctionDeclaration(name, [], Integer)
+    var call = DynamicLibrary.Call(kernel.declarations["given"])
+    return call.call()
+}

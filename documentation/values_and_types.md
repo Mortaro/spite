@@ -179,7 +179,7 @@ A decimal into a whole number loses its fraction, `3.75` becomes `3`, so it alwa
 
 You don't need the `?` when the compiler can see that it fits, because it is written out or a condition says so:
 
-```gdscript
+```gdscript piece
 if count >= smallest and count <= largest {
     var small: Tiny = count
 }
@@ -341,7 +341,7 @@ Don't rely on the last digits of a calculation with decimals. In a loop, the com
 another order, so that it can work on several numbers at once. The result then differs a little from the one you get by going through the numbers one by one. To
 compare two results, ask whether they are close enough:
 
-```gdscript
+```gdscript piece
 var difference = measured - expected
 if difference.absolute < 0.001 { }
 ```
@@ -442,6 +442,16 @@ says more: `var size: Long = 0`, `var maybe: Float? = 0.0`, `List<Integer>()`.
 ### A decimal is written with its point
 
 Where a decimal is wanted, write the point: `speed * 2.0` when `speed` is a `Float`. So a reader always sees which it is.
+
+### A written decimal is never cut
+
+A number you write never loses its fraction without a word:
+
+- `count = 3.9` and `show(3.9)`, where `count` and the parameter are whole numbers, are errors: write `3`, or make them decimals.
+- `count = 3.0` is rewritten to `count = 3`.
+- `[1, 2.5]` and `{"a": 1, "b": 2.5}` hold decimals, so `1` is rewritten to `1.0`.
+
+A line that writes the type, `var count: Integer = 2.5`, keeps the part before the point: you asked for it there.
 
 ## `String`
 
@@ -980,7 +990,9 @@ What all members have can be used directly. For the rest, find out which one it 
 Such an attribute or function can be used where the class is proven: inside a `case`, an `if` or a `while` that asks for it, or after a `fallback` or `crash`.
 Anywhere else the error names the classes that have it:
 
-    only Branch has 'depth', and a Tree may be another class: read it where its class is proven, like inside 'if value.class == Branch { }'
+    a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == Branch { }' (...): only Branch has 'depth', and a Tree may be another class
+
+At most three classes are named, then how many more there are.
 
 ### A member is read as each class answers it
 

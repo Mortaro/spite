@@ -17,10 +17,28 @@ func read_since_its_check(
     read.proven_in_frame = context.scope.frame_of(path)
     read.narrowed_type = narrowed_type
     read.line = context.line
+    note_the_list_it_reads(read, path)
     var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
     read.owner = every_rule.plain_class_name(context.current_class.shown)
     read.function_name = every_rule.shown_function_name(context.current_function)
     return read
+}
+
+# ../../../documentation/proofs.md#a-list-only-this-function-holds
+func note_the_list_it_reads(read: HighIntermediaryRepresentation.NarrowedRead, path: String) {
+    fallback not path.contains("[")
+    var parts = path.split(".")
+    fallback parts.count == 2
+    var root = parts[0]
+    crash root
+    var internal_name = context.scope.internal_name_of(root)
+    fallback internal_name.class == String
+    var held = context.scope.types[internal_name]
+    fallback held and held.kind == 'object' and not held.is_nullable
+    var shrunk = ShrunkLists()
+    fallback shrunk.holds_items(held.name)
+    read.own_list = internal_name
+    read.list_type = held
 }
 
 func read_so_far(path: String, attribute: Model.AttributeModel): HighIntermediaryRepresentation.NarrowedRead {

@@ -381,6 +381,9 @@ func fills_an_argument(target: Compiler.Expression?, call_name: String): Boolean
 }
 
 func needs_it_here(expression: Compiler.Expression?, name: String, passed_walkers: List<String>): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return reads_its_name(expression, name)
+    }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         return a_call_needs_it(expression, name, passed_walkers)
     }
@@ -400,6 +403,15 @@ func a_call_needs_it(
         return walks_its_arguments(callee, call, name, passed_walkers) or appends_a_wrapper(callee, name)
     }
     return false
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func reads_its_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, name: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    var target = member.target
+    fallback context.plan.unrolls_walks_that_read_names and member.name == library_members.written(library_members.declaration_get_name)
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return target.name == name
 }
 
 # ../../../../documentation/metaprogramming.md#adding-a-wrapper

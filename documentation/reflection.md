@@ -277,7 +277,7 @@ declares one. The value of an attribute is always `troll.attributes[attribute].v
 
 An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
-```gdscript
+```gdscript piece
 func copied(attribute: AttributeDeclaration) {
     copy.attributes[attribute].value = price.attributes[attribute].value
 }
@@ -309,7 +309,7 @@ troll health 10 1
 
 With a class `Rat` that declares a `health` of its own:
 
-```gdscript
+```gdscript piece
 var rat = Rat()
 var bound = rat.attributes[health]
 ```
@@ -394,7 +394,7 @@ text psst
 Calling a function value calls it, as always: `greet("Ann")`, `tick()`. To fill a call's arguments one at a time,
 by name, before running it, make a `Call` from the function's declaration and the instance to run it on:
 
-```gdscript
+```gdscript piece
 var call = Call(MoveSystem.functions["run_each"], system)
 call.arguments["position"] = position
 call.arguments["velocity"] = velocity
@@ -442,6 +442,47 @@ the class object is held: `part()` with `part: Class`, an attribute `kind()`, or
 is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through, and
 `if made.class == Gear` narrows it. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
 the same way. It halts, saying why, for the program's entry class and for a class whose constructor takes arguments. In a walk over classes each copy knows its class, so `part()` there is that class.
+
+#### A call filled in the branches of an `if`
+
+An `if` may fill an argument, when every way to `call()` fills it exactly once: each branch fills it, or the branches
+that don't leave the function. The call then gets what the branch that ran filled it with, and nothing is added at run
+time for it. A way that reaches `call()` without a fill is refused (`'call.arguments["points"]' is filled in a branch
+that may not run`), and so is a way that fills the argument twice. A `switch` is a choice like an `if`: every case fills
+it, or the cases that don't leave the function, and there is no way past the cases. A fill inside a `while` doesn't
+count after it, since the loop may run no time:
+
+```gdscript title=filled_by_branches/troll.spite
+var points = 10
+
+func take(amount: Integer) {
+    points = points + amount
+}
+```
+```gdscript title=filled_by_branches/filled_by_branches.spite entry
+var console = Console()
+
+func FilledByBranches() {
+    give(5)
+    give(-1)
+}
+
+func give(amount: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    if amount > 0 {
+        call.arguments["amount"] = amount
+    } else {
+        call.arguments["amount"] = 0
+    }
+    call.call()
+    console.print(troll.points)
+}
+```
+```output
+15
+10
+```
 
 ### A name built while compiling
 
@@ -508,7 +549,8 @@ it fills no arguments.
 ### A call filled in each copy of a walk
 
 A walk over the functions of a class named in the code makes one copy of the walker per function when the walker fills a
-`Call` built from the function it is handed. In each copy the declaration is known, so a call is filled as if the
+`Call` built from the function it is handed, or reads its `.name`, so each copy knows the name and no name is asked
+while the program runs (except in a build that swaps code, where a save can add a function). In each copy the declaration is known, so a call is filled as if the
 declaration and the name were written out. What a function's arguments are called and which class each one is are known
 there too, so nothing has to be looked up:
 
@@ -623,6 +665,78 @@ func hurt_by(points: Integer) {
 ```diagnostic
 'call.arguments["amount"]' is filled in a branch that may not run, so 'call.call()' can be reached without it: choose the value into a 'var' first, and fill the argument with it before the call, outside the 'if'
 ```
+
+An object held as a `type` is handed to every function it fits, by asking for the class of the argument:
+
+```gdscript title=told_to_a_room/guest.spite
+var name = "Ann"
+var weight = 60
+```
+```gdscript title=told_to_a_room/crate.spite
+var weight = 20
+```
+```gdscript title=told_to_a_room/room.spite
+var console = Console()
+
+func welcome(guest: Guest) {
+    console.print("welcome", guest.name)
+}
+
+func stack(crate: Crate) {
+    console.print("stacked", crate.weight)
+}
+
+func weigh(thing: ToldToARoom.Thing) {
+    console.print("weighed", thing.weight)
+}
+
+func count_to(last: Integer) {
+    console.print("counted to", last)
+}
+```
+```gdscript title=told_to_a_room/told_to_a_room.spite entry
+type Thing {
+    weight: Integer
+}
+
+var room = Room()
+var _held: Thing? = null
+
+func ToldToARoom() {
+    var guest = Guest()
+    tell(guest)
+    var crate = Crate()
+    tell(crate)
+    room.count_to(3)
+}
+
+func tell(thing: Thing) {
+    _held = thing
+    Room.functions.each(hand_over)
+}
+
+func hand_over(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    var argument = function.arguments[0]
+    var held = _held
+    fallback argument and held
+    fallback held.class.satisfies_type(argument.class)
+    var call = Call(function, room)
+    call.arguments[argument.name] = held
+    call.call()
+}
+```
+```output
+welcome Ann
+weighed 60
+stacked 20
+weighed 20
+counted to 3
+```
+
+`satisfies_type` takes the class of an argument, since each copy knows it. In the copy for `count_to` no `Thing` is ever an `Integer`, so the
+`fallback` ends that copy and the call behind it isn't checked. `held.class == argument.class` does the same where the argument takes a class; for one that takes a
+`type`, like `weigh`, the compiler writes `satisfies_type`.
 
 A name known only while running fills nothing, since the compiler can't tell which argument's type to check the value
 against.
@@ -1830,7 +1944,8 @@ var written = update_each.writes.map_names()
 ## Known while compiling
 
 Most reflection is asked of something the compiler can already identify: a class (a folder's included) or an enum
-named in the code, `$T`, `class`, and everything read from one of them. Such an object is a **constant**, and
+named in the code, `$T`, `class`, a local given one of them that nothing assigns again (`var kind = Gear.Axle`,
+`var kind: Class = Axle`), and everything read from one of them. Such an object is a **constant**, and
 reflection on it is ordinary code that costs nothing at run time:
 
 - **A question folds.** `Monster.is_singleton`, `update.is_resumable` or `argument.is_mutated` is a `true` or a
@@ -2027,7 +2142,7 @@ test on it decides which copies are made as the test written inline would. The b
 answering a `Boolean`, `var` locals, `fallback`s (the rest answers only where the test holds) and `if`s with no `else`
 whose one statement returns `true` or `false`, ending in a `return`:
 
-```gdscript
+```gdscript piece
 func read_if_sized(part: Class) {
     if is_sized(part) {
         var reader = Reader<part>()
@@ -2046,7 +2161,7 @@ as `if part.satisfies_type(Sized)` does. The answer may call another such functi
 (`return is_sized(asked) and not asked.name.starts_with("Test")`), eight calls deep at most. So a wrapper's guard
 may ask a function:
 
-```gdscript
+```gdscript piece
 func wrap(function: FunctionDeclaration) {
     fallback crosses(function)
     function.wrappers.append(cross)
@@ -2467,7 +2582,7 @@ package's folder is (`load "../shared"` too), but not the standard library, in t
 `Class.instances.each(bind)`, is one copy of `bind` per class, in which the class is a type, and a library finds
 the classes it serves with no registration line:
 
-```gdscript
+```gdscript piece
 func bind(part: Class) {
     if part.has_function("describe") {
         var describer = Describer<part>()
