@@ -3211,8 +3211,9 @@ the constructor may still fit as a whole, like any other function, for example [
 loop](#a-function-called-in-a-loop-is-inlined-into-it). The defaults are the blocks marked `runs_defaults`, and a copy
 of a block keeps the mark.
 
-What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
-4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
+What only stops the program, such as the report of a `crash`, doesn't count. How much a caller takes goes by
+[its own size](#a-program-is-copied-only-so-far), and it takes no more once it holds 4000 instructions or 64 copies.
+A crash report still names the function as if it had been called. A build that swaps
 code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).
 
 ## A function called in a loop is inlined into it
@@ -3239,7 +3240,8 @@ holds at most 24 instructions and only calls a [cold part](#a-crashs-report-is-a
 loop of its own, other than a lock's wait that sleeps until another thread lets go (its call costs little beside the
 loop, and the loop is [run in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) or [in
 bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) where it stands), to a call outside every loop, or
-when the caller already holds 4000 instructions or has inlined 64 calls.
+when the caller already holds 4000 instructions, has inlined 64 calls or has
+[no room left](#a-program-is-copied-only-so-far).
 
 "The only call" is asked when the call is copied, not once before all copying. When a copy brings calls of its own along, those
 count from then on, and when it takes the place of the last call, that call is gone. A function that took in
@@ -3267,6 +3269,52 @@ func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
 
 `transform_point` is written into the loop, and the `Vector3` it answers is three registers: the loop makes no
 object.
+
+## A program is copied only so far
+
+A copy saves a call and costs the callee's instructions once more, so what copies may add goes by the size of the
+function that takes them:
+
+- What is copied is the callee as it was before it took copies itself. A function that calls the one before it
+  twice, which calls the one before it twice, would otherwise double at every step. The calls in the copy are
+  looked at again where they now stand, against the room that is left there.
+- Calls in loops come first. They may add as many instructions as the function has, and 400.
+- Calls outside loops may then add a quarter of the function's own instructions, and 40.
+- A callee with one call in the whole program is free, and so is one no larger than the call it replaces: nothing
+  is written twice.
+- A block that only stops the program takes no copies.
+
+```
+func step_2(number: Integer): Integer {
+    var first = step_1(number + 1)
+    var second = step_1(first)
+    return (first + second) % 1000
+}
+
+func step_3(number: Integer): Integer {
+    var first = step_2(number + 2)
+    var second = step_2(first)
+    return (first + second) % 1000
+}
+```
+
+However many steps follow, each is about as large as the one before it, and the program grows in a line with the
+number of its functions.
+
+The numbers were chosen by measuring. Three programs were built with each setting: six loops that call small functions,
+a list searched as a set, and a small set searched in a loop. Where a loop lies in the executable alone can change its
+time by a sixth, so each program was built four times with a few lines more at its start, and the middle of the four
+counts. Nothing may take more than 3 % longer than when every call that fits is copied, unless its own four builds
+differ by more. Of the settings that keep to it, the smallest program wins:
+
+| Outside loops | In loops | Program | Small set | Dictionary | Texts | Grid |
+|---|---|---|---|---|---|---|
+| **a quarter and 40** | **as much again and 400** | **91 %** | **-1 %** | **0 %** | **-1 %** | **0 %** |
+| a quarter and 20 | as much again and 400 | 89 % | +3.3 % | -5 % | -5 % | 0 % |
+| a quarter and 20 | as much again and 200 | 88 % | +5 % | +17 % | -13 % | -24 % |
+
+The last one shows what size alone can't tell: with less room a loop over a grid gains a quarter, and one that counts in
+a dictionary loses a sixth.
 
 ## The class of an object made in the function is known
 

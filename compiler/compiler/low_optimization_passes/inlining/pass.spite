@@ -52,7 +52,14 @@ var adds_its_calls = false
 var caller_size = 0
 var made_registers = Dictionary<Integer, Boolean>()
 var knows_the_made = false
+var weights = Dictionary<String, Integer>()
+var room_left = 0
+var takes_the_rest = false
 
+var _size_of_a_call = 6
+var _room_outside_loops = 40
+var _part_outside_loops = 4
+var _room_in_loops = 400
 var _drop_point = "_cycle_drop_point"
 var _most_successor_steps = 4000
 
@@ -91,11 +98,13 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
         var defaults_count = weigh(function, true, false)
         if everything_copies and fits_as_defaults(defaults_count) {
             var own_count = weigh(function, false, true)
+            weights[function.key] = defaults_count + own_count
             judge(function, own_count)
         }
     }
     fallback not inlinable.contains(function.key)
     var count = weigh(function, true, true)
+    weights[function.key] = count
     judge(function, count)
 }
 
@@ -141,7 +150,21 @@ func judge(function: LowIntermediaryRepresentation.LowFunction, count: Integer) 
     if widened_on {
         only_in_loops[function.key] = true
     }
-    inlinable[function.key] = function
+    inlinable[function.key] = as_it_is_now(function)
+}
+
+# ../../../documentation/optimizations.md#a-program-is-copied-only-so-far
+func as_it_is_now(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
+    var kept = function.copy()
+    kept.blocks = function.blocks.map(block_as_it_is_now)
+    kept.framed_sites = function.framed_sites.copy()
+    return kept
+}
+
+func block_as_it_is_now(block: LowIntermediaryRepresentation.LowBlock): LowIntermediaryRepresentation.LowBlock {
+    var kept = block.copy()
+    kept.instructions = block.instructions.copy()
+    return kept
 }
 
 func starts_with_defaults(function: LowIntermediaryRepresentation.LowFunction): Boolean {
@@ -390,9 +413,22 @@ func calls_a_function(): Boolean {
 
 func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     fallback not function.is_resumable and function.has_a_written_place
-    var inlined = 0
-    caller_size = size_of(function)
+    var own_size = size_of(function)
+    caller_size = own_size
     knows_the_made = false
+    room_left = own_size + _room_in_loops
+    takes_the_rest = false
+    var inlined = inlined_calls(function, 0)
+    room_left = own_size / _part_outside_loops + _room_outside_loops
+    takes_the_rest = true
+    inlined = inlined_calls(function, inlined)
+    if inlined > 0 {
+        changed_keys.append(function.key)
+    }
+}
+
+func inlined_calls(function: LowIntermediaryRepresentation.LowFunction, inlined_before: Integer): Integer {
+    var inlined = inlined_before
     var block_index = 0
     while block_index < function.blocks.count and inlined < most_inlined {
         if inlined_in_block(function, block_index) {
@@ -401,9 +437,7 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
             block_index = block_index + 1
         }
     }
-    if inlined > 0 {
-        changed_keys.append(function.key)
-    }
+    return inlined
 }
 
 func size_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
@@ -439,6 +473,7 @@ func changed_in_block(
     block_index: Integer,
     block: LowIntermediaryRepresentation.LowBlock,
 ): Boolean {
+    fallback not only_halts(block)
     var index = 0
     while index < block.instructions.count {
         var instruction = block.instructions[index]
@@ -666,8 +701,9 @@ func guard_the_call(
     }
     before.append(branch)
     block.instructions = before
-    call.is_guarded = true
-    calling.instructions.append(call)
+    var only_past_the_guard = call.copy()
+    only_past_the_guard.is_guarded = true
+    calling.instructions.append(only_past_the_guard)
     var onward = LowIntermediaryRepresentation.Instructions.Jump(after_index)
     calling.instructions.append(onward)
     function.blocks.append(calling)
@@ -790,7 +826,7 @@ func callee_of(
         var found = inlinable[instruction.function]
         if found and found.key != caller.key {
             var fits = instruction.arguments.count == found.parameter_count
-            if fits and is_worth_it(found, instruction, caller, block_index) {
+            if fits and is_worth_it(found, instruction, caller, block_index) and has_room_for(found, caller, block_index) {
                 return found
             }
         }
@@ -819,6 +855,27 @@ func is_worth_it(
         return passes_a_made_object(call, caller)
     }
     return not looped
+}
+
+# ../../../documentation/optimizations.md#a-program-is-copied-only-so-far
+func has_room_for(
+    callee: LowIntermediaryRepresentation.LowFunction,
+    caller: LowIntermediaryRepresentation.LowFunction,
+    block_index: Integer,
+): Boolean {
+    if calls_of(callee.key) == 1 {
+        return true
+    }
+    var weight = weights[callee.key]
+    crash weight.class == Integer
+    var grown = weight - _size_of_a_call
+    if grown <= 0 {
+        return true
+    }
+    fallback grown <= room_left
+    fallback takes_the_rest or is_in_a_loop(caller, block_index)
+    room_left = room_left - grown
+    return true
 }
 
 func passes_a_made_object(
