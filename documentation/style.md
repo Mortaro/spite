@@ -50,7 +50,7 @@ A file holds, from top to bottom: `singleton`, `generic` lines, enums, unions, t
 three groups: singletons, public ones, private ones. In each group, those with a default come first. Public functions stand before private ones.
 
 ```gdscript title=grouped_file/grouped_file.spite entry
-var console = Console()
+uses console = Console()
 
 var total: Integer = _count * 10
 
@@ -97,7 +97,7 @@ Words that other languages reserve, such as `default`, `register` or `static`, a
 A single letter says nothing about what it holds:
 
 ```gdscript title=single_letter/single_letter.spite entry error
-var console = Console()
+uses console = Console()
 
 var n = 0
 
@@ -120,7 +120,7 @@ A well-known short name may stand before a full word, as in `Http.Client`. It is
 What nobody reads is work for nothing, so it is an error:
 
 ```gdscript title=unused_error/unused_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func UnusedError() {
     var greeting = "hello"
@@ -135,7 +135,7 @@ func UnusedError() {
 Only reading counts. A variable that is written and never read is unused too:
 
 ```gdscript title=written_not_read/written_not_read.spite entry error
-var console = Console()
+uses console = Console()
 
 func WrittenNotRead() {
     var total = 1
@@ -160,7 +160,7 @@ because the program prints something else without it:
 var health = 10
 ```
 ```gdscript title=only_listed/only_listed.spite entry error
-var console = Console()
+uses console = Console()
 
 func OnlyListed() {
     Monster.attributes.each(show)
@@ -178,16 +178,16 @@ The same holds for `Monster.attributes.keys()`, for `Monster.attributes.count` a
 leaves out isn't listed by it: one whose class the walk's function doesn't take (`Attribute<Integer>`), or one that a `fallback` or an `if` on its name or class skips.
 When nothing else reads it, it is removed.
 
-A line that only binds a singleton [is in no such list](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute). It is an error when nothing reads it:
+A line that only binds a singleton [is in no such list](reflection.md#a-singleton-a-class-uses-is-not-an-attribute). It is an error when nothing reads it:
 
 ```gdscript title=unused_marker/world.spite
 singleton
 ```
 ```gdscript title=unused_marker/mover.spite
-var world = World()
+uses world = World()
 ```
 ```gdscript title=unused_marker/unused_marker.spite entry error
-var console = Console()
+uses console = Console()
 
 var mover = Mover()
 
@@ -228,7 +228,7 @@ GitHub makes: lowercase, no punctuation, hyphens for spaces, and `-1` for a seco
 Any other comment is an error:
 
 ```gdscript title=prose_comment_error/prose_comment_error.spite entry error
-var console = Console()
+uses console = Console()
 
 # prints a greeting
 func ProseCommentError() {
@@ -326,7 +326,7 @@ line. The function is up to you.
 **A call is never an argument.** Give the result a name and pass that:
 
 ```gdscript title=call_argument_error/call_argument_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func CallArgumentError() {
     var source = "spite is small"
@@ -345,7 +345,7 @@ func Token(new_text: String) {
 }
 ```
 ```gdscript title=call_argument_fixed/call_argument_fixed.spite entry
-var console = Console()
+uses console = Console()
 
 func CallArgumentFixed() {
     var source = "spite is small"
@@ -386,7 +386,7 @@ func Label(starting_text: String) {
 }
 ```
 ```gdscript title=constructor_argument_error/constructor_argument_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func ConstructorArgumentError() {
     var label = "old"
@@ -404,7 +404,7 @@ func ConstructorArgumentError() {
 **An `if` and its `else` don't start with the same call.** Make it once, before the `if`:
 
 ```gdscript title=repeated_branch_error/repeated_branch_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func RepeatedBranchError() {
     var source = "spite"
@@ -425,7 +425,7 @@ func RepeatedBranchError() {
 **A function is called on something with a name.** Name a calculation before you call something on its result:
 
 ```gdscript title=computed_receiver_error/computed_receiver_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func ComputedReceiverError() {
     var first = 3

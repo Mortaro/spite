@@ -228,8 +228,8 @@ func is_alive(): Boolean {
 ```
 
 - The file name is the class name (`monster.spite` is `Monster`). A file holds declarations only, in this
-  order: a `singleton` line, `generic $name` lines, enums, unions, types, variables holding singletons
-  (`var console = Console()`), public variables, private variables (`_name`), each group with a default before
+  order: a `singleton` line, `generic $name` lines, enums, unions, types, the singletons it uses
+  (`uses console = Console()`), public variables, private variables (`_name`), each group with a default before
   those without one, the constructor, cast constructors, preset constructors, public functions, then private functions (`a file holds
   declarations and nothing else` for a statement at file level). One blank line stands between two groups of
   variables that both have some, none inside a group. A class of another system's library (`Windows.Kernel32` in a
@@ -322,7 +322,7 @@ func is_alive(): Boolean {
   Its name written in `attributes["..."]` (`Tag.attributes["label"]`, `attributes["_open"]` in its own class) counts as a read, so it is kept.
   Assigning it is not reading it, and a read counts only for its own class: `tag.label` reads `Tag.label`, not
   the entry's `label`, in a function nobody calls too, and the standard library's `x.filled_bytes` reads no program class's `filled_bytes`. In a generic class's function nobody calls, `first.label` reads `label` only of the classes that template can reach: the classes its copies are made for (`Shelf<Box>`), the classes its file names, and the classes those hold or answer. A public attribute of a folder the program `load`s is not checked, since
-  code the program does not load may read it, except a singleton binding (`var world = World()`), which is an
+  code the program does not load may read it, except a singleton binding (`uses world = World()`), which is an
   error unread anywhere: a class that needs the singleton binds it itself (`the attribute 'world' is never read: remove it, or read something of it if what making it does must stay`: removing it also removes what its making does, adding wrappers for one). Listing an attribute (a walk that asks only for
   `attribute.name` or `attribute.class`, `.keys()`, `.count`, a filter, a stored list) does not read it: if nothing reads its value, it is an error that names the function that lists it
   (`nothing reads the value of the attribute 'health', which 'show' in game.spite only lists: read its value, or remove it`). For names alone, write an `enum`. What a walk leaves out while compiling
@@ -848,8 +848,8 @@ its read is the error everywhere.
 - `Monster?` is a value that may be `null`. It must be narrowed before use: `if target { }` (with `else`),
   `fallback target`, `crash target`, `while target { }`, or `switch target { Monster: ... Null: ... }`. One
   `fallback a.b.c` narrows the whole path. `null` is the one instance of the library's `Null` singleton (a `T?` is a
-  `T` or `Null`, still a null pointer or flag in memory). `null` is never compared against: `value == null` is an error.
-  `value.class == Null` works but is rewritten (`fixed:`) to `if not value` in an `if` or `while`; write that form. Two `T?` values compare without narrowing, and two missing ones are equal.
+  `T` or `Null`, still a null pointer or flag in memory). `value != null` asks whether a value is there and narrows to what is left (`if count != null`, `fallback count != null`), `value == null` the opposite;
+  on a value that can't be null either is an error. `value.class == Integer` on an `Integer?` and `value.class == Null` are rewritten (`fixed:`) to them, and `monster != null` in a condition to `monster`, since a class without a `Boolean` cast can't be false. Two `T?` values compare without narrowing, and two missing ones are equal.
   Narrow the name or the path itself (`fallback target`, `fallback target.weapon`), never a local copied from it,
   which is an error (rewritten with a `fixed:` line in a program's own file). A local read past a call handed anything on
   the copied path, as an argument or the receiver (`clean(crate)` or `crate.clean()` after `var lid = crate.lid`), keeps a
@@ -864,7 +864,7 @@ its read is the error everywhere.
   made to narrow and stays. Comparing needs no narrowing: `target.name == "rat"` needs `target` narrowed, but
   `maybe_name == "rat"` is simply false when it is null. After an `if` (with or without `else`, or a chain) a path is
   what every way reaching the next line proved, the same type on each, a way that returns or halts left out:
-  `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does an assignment proven again in the
+  `if name == null { name = "none" }` leaves `name` a `String`, and so does an assignment proven again in the
   block; a way that only learns more takes nothing away (after `crash fighter`, `if fighter.class == Golem { }` leaves
   `fighter` proven); a loop's body hands nothing on. A branch's end lets go of its locals: a proof made in it after its
   local's older holder let go (`var kept = holder.items`, then `swap_items()`, then `crash keeper.current`) is
@@ -911,8 +911,7 @@ its read is the error everywhere.
   `null` are false (emptiness is `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a program's
   own collection with `is_empty` is false when empty with nothing written); any other class is false only when null. A program gives its class a false value by reopening
   `Boolean` (`spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`), and that cast may only read. So
-  `if count` on an `Integer?` is false for `0`: ask presence alone with `count.class == Integer` (also `held.class == $item_type`
-  in generic code, or `value.class == Console.Shown` on a `Console.Shown?`: presence for the type it is held as).
+  `if count` on an `Integer?` is false for `0`: ask presence alone with `count != null` (in generic code too, where a `$item_type` may be a number or a `Boolean`).
 - `value.class == Monster` is a class test (false for `null`), and `if value.class == Monster { }` narrows `value` inside. An `or` of
   class tests of one value (`if value.class == Monster or value.class == Player { }`, through a union or a `type` too) compiles the block
   once per class, each copy narrowed to its class, so a use is refused only where one of them does not fit, in that
@@ -991,10 +990,10 @@ its read is the error everywhere.
     `Boolean?` there and `false` (a `crash` needs it there and `true`) shows its value: `flags[0]=false`. A
     `fallback` taken prints nothing as it fails; it shows up only in a crash's trace, unless the program is built with `--trace-fallbacks`, which prints each one as it fails.
 - A condition on a `T?` is false for `null` and otherwise tests the value's cast (`0`, `0.0`, `""`, an empty
-  collection are false), and a passing one narrows. Presence alone is `value.class == T`: `crash keys[index].class == Double` passes on
-  `0.0`, `if count.class == Integer` runs on `0`.
+  collection are false), and a passing one narrows. Presence alone is `value != null`: `crash keys[index] != null` passes on
+  `0.0`, `if count != null` runs on `0`.
 - Reading a number from text answers a `T?`: `var read: Integer? = text` is an `Integer?`, `null` for `"forty two"`,
-  `"12abc"`, `""` or a number the type cannot hold, so narrow it (`crash count.class == Integer` where the text is yours, `if`/`fallback`
+  `"12abc"`, `""` or a number the type cannot hold, so narrow it (`crash count != null` where the text is yours, `if`/`fallback`
   where it came from outside). `var age: Integer = text` is an error; `var age: Integer? = text` reads it, and a literal is read while compiling
   (`var age: Integer = "42"`; `"forty two"` is a compile error).
 - Text is read as an enum value the same way: `var mood: Cat.Mood? = text`, `null` when no value is spelled that
@@ -1059,9 +1058,9 @@ its read is the error everywhere.
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
   filter refuses may take arguments `run` could not handle.
-  A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A line that only binds a singleton (`var console = Console()`)
+  A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A `uses` line (`uses console = Console()`)
   is no attribute: `.attributes`, a walk, `.index`, `.reads`, `.writes`, `.functions`'s `get_`/`set_` and `is_stateful`
-  pass over it, and `attributes["console"]` is an error; a function that changes a singleton still makes its class stateful. A walk sees private `_` attributes and
+  pass over it, and `attributes["console"]` is an error; `Writer.used_singletons` lists them by name, known while compiling (`.each(show)`, `["console"]`, `.keys()`, `.count`, `.is_empty`, `.contains("console")`; the walked function is the one that may take a singleton); a function that changes a singleton still makes its class stateful. A walk sees private `_` attributes and
   reads and writes them through the walked attribute; a serializer skips them with
   `if not attribute.name.starts_with("_")`, which folds. So do
   `attribute.name == "health"` and `attribute.class == List<Integer>`, which compares the generic arguments too
@@ -1331,13 +1330,12 @@ its read is the error everywhere.
   answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
   singleton whose constructor takes arguments has one instance per literal argument list: `Channel(1)` is the same
-  object everywhere, `Channel(2)` a second one, and a non-literal argument is an error. A singleton is bound as an attribute (`var journal = Journal()` beside the
-  others) and used through the name. `Journal().record(entry)`, `Build().program`, `keep(Console())` and
-  `return Console()` are fixed for you (`fixed:`): the compiler binds it once beside the attributes, `var console =
+  object everywhere, `Channel(2)` a second one, and a non-literal argument is an error. A singleton is bound above the attributes (`uses journal = Journal()`) and used through the name. `Journal().record(entry)`, `Build().program`, `keep(Console())` and
+  `return Console()` are fixed for you (`fixed:`): the compiler binds it once above the attributes, `uses console =
   Console()`, and uses that name, unless the name is taken by something else, which stays the error (`'Console' is a
-  singleton: bind it once beside the attributes`); a binding inside a function (`var build = Build()`) moves beside
-  the attributes the same way. A binding nothing reads is an error, even in a loaded package, except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
-  binds it as a local `var`, made the first time that line runs. A number class holds nothing but its value: beside its room (`var _buffer = Buffer(8)`) and its named numbers, any attribute it reads or writes is an error naming the attribute (`'_digits' is a List<Integer> kept in Double, and a Double is only the 8 bytes of its value, so it carries nothing beside them: keep the List<Integer> in a singleton class and bind that singleton as a local where it is used`); a number it writes is a local. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go), except that one goes before every singleton it, or anything it holds, uses in a `drop()`, so a `drop()` may use any singleton; only singletons using each other on their way out halt, naming the circle; their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
+  singleton: bind it once beside the attributes`); a binding inside a function, and a `var` that only holds a singleton, become a
+  `uses` line the same way (one that is assigned, or has a written getter or setter, stays a `var`). A binding nothing reads is an error, even in a loaded package. A file that adds to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`)
+  writes the same `uses` line at its top, and the value stays its own size. A number class holds nothing but its value: beside its room (`var _buffer = Buffer(8)`) and its named numbers, any attribute it reads or writes is an error naming the attribute (`'_digits' is a List<Integer> kept in Double, and a Double is only the 8 bytes of its value, so it carries nothing beside them: keep the List<Integer> in a singleton class and bind that singleton with a 'uses' line`); a number it writes is a local. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go), except that one goes before every singleton it, or anything it holds, uses in a `drop()`, so a `drop()` may use any singleton; only singletons using each other on their way out halt, naming the circle; their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
   shares a singleton one of them writes. Singletons whose attributes bind each other, even through an ordinary object
   (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`; a literal default makes its class,
 `var home: Path = "home"`), are allowed while no default or
@@ -1787,7 +1785,7 @@ compile error at the attribute, once for each, naming the line that converts (`o
 make it private (`_pet`), which leaves it out, or convert a class without it. An attribute of the library or of a loaded package is
 told at your converting line instead. `Json.Value` as an attribute is refused too: type it `Json`; and a `Json` attribute of a class
 that crosses as bytes: hold its `text`.
-Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
+Measure with `clock.elapsed()` (`uses clock = Clock()` above the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
 readings: `benchmark.answer` is what it answered (a `Benchmark<Nothing>` for one that answers nothing) and
 `benchmark.duration` a `Duration` (`benchmark.duration.total('microseconds')`). There is no `clock.benchmark(...)`.
@@ -1943,8 +1941,8 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `class Monster { }` | `there is no 'class' keyword: a file is a class` | nothing: the file *is* the class |
 | `func greet(name: String = "world")` | `a parameter is declared 'name: Type', and found '='` | a second function, or an attribute holding the value |
 | `func one() { return 1 }` | `'one' answers nothing, so 'return' takes no value` | `func one(): Integer { return 1 }` |
-| `print(value)` | `this class has no function 'print'` | `var console = Console()` beside the attributes, then `console.print(value)` |
-| `Console().print(value)`, `Build().program` | `'Console' is a singleton: bind it once beside the attributes` | `var console = Console()`, `var build = Build()`, then `console.print(value)`, `build.program` |
+| `print(value)` | `this class has no function 'print'` | `uses console = Console()` above the attributes, then `console.print(value)` |
+| `Console().print(value)`, `Build().program` | `'Console' is a singleton: bind it once beside the attributes` | `uses console = Console()`, `uses build = Build()`, then `console.print(value)`, `build.program` |
 | `Report(text)` as a statement, to "do" something | `'Report(text)' makes a 'Report' and drops it` | a function (`report(text)`) on the class that needs it |
 | `toString()`, `__str__`, `Display` | (nothing calls it) | `func String(from: Game.Monster): String` in the program's `spite/string.spite`, which `console.print`, text holes and `String` places apply |
 | `console.log(object)`, `dbg!`, `__repr__`, `{:?}` | | `console.debug(value)`: library code over reflection; a class's text is its `String(from:)` |
@@ -1962,7 +1960,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Heap<Node>`, `&Node` | `unknown type 'Heap'`; `&Node` is fixed for you to `Node` | `Node`: every class is a reference already |
 | `if value do name { }` | `Spite has no 'do'` | `if value { }`: the name itself is narrowed inside |
 | `items.map(item => item * 2)` | `expected a value and found '='` | no lambdas: pass a function of yours, `items.map(doubled)` with `func doubled(item: Integer): Integer`, or give the element's class a read-only attribute, `get_double()`, and write `items.map_doubles()` |
-| `value == null`, `value != null`, `value === null` | `'null' is not a value to compare against or pass around` | `if value.class == T { } else { }`, `fallback value.class == T`, `crash value.class == T`, or `switch` |
+| `value.class == Null`, `null != value`, `value === null` | rewritten | `value == null`, `value != null`, `value == null` |
 | `price == "cost"` (a `Price` with no cast from text) | `a String cannot be used where a Price is needed: a value is cast to the class a place wants through that class's conversion, and Price declares no 'Price(from: String)'` | compare what you mean (`price.label == "cost"`), or declare `func Price(from: String): Price?` |
 | `Thread(...)`, `task.wait()`, `await task` | `unknown type 'Thread'` | call the function itself |
 | `new Date()`, `DateTime.Now`, `datetime.now()` | | `clock.now()`, an `Instant`; shown through a zone from `TimeZones()`, never stored as a local reading |

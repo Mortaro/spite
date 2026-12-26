@@ -32,7 +32,7 @@ type Drawn {
     text: String
 }
 
-var console = Console()
+uses console = Console()
 
 var order = Order()
 
@@ -277,7 +277,7 @@ func Camera() {
 }
 ```
 ```gdscript title=passed_where_placed/bloom.spite
-var console = Console()
+uses console = Console()
 
 var intensity = 0
 
@@ -330,7 +330,7 @@ What you append to the list is placed, what you remove leaves the tree, and the 
 short one:
 
 ```gdscript title=a_followed_list/a_followed_list.spite entry
-var console = Console()
+uses console = Console()
 
 func AFollowedList() {
     var shelf = Shelf()

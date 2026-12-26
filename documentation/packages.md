@@ -39,7 +39,7 @@ The entry class of a program can therefore be called `Entry`, although `Director
 var name = "mine"
 ```
 ```gdscript title=own_entry_class/own_entry_class.spite entry
-var console = Console()
+uses console = Console()
 
 func OwnEntryClass() {
     var entry = Entry()
@@ -84,7 +84,7 @@ func taunt(): String {
 }
 ```
 ```gdscript title=package_demo/package_demo.spite entry
-var console = Console()
+uses console = Console()
 
 func PackageDemo() {
     load "package"
@@ -137,7 +137,7 @@ func describe(): String {
 }
 ```
 ```gdscript title=patched_world/patched_world.spite entry
-var console = Console()
+uses console = Console()
 
 func PatchedWorld() {
     load ".packages/physics_3_d"
@@ -169,7 +169,7 @@ func doubled(): Integer {
 }
 ```
 ```gdscript title=patched_repository/patched_repository.spite entry
-var console = Console()
+uses console = Console()
 
 func PatchedRepository() {
     load ".packages/kit"
@@ -206,7 +206,7 @@ func shouted(): String {
 }
 ```
 ```gdscript title=reopen_string/reopen_string.spite entry
-var console = Console()
+uses console = Console()
 
 func ReopenString() {
     load "../spite"
@@ -238,7 +238,7 @@ enum Phase {
     'render'
 }
 
-var console = Console()
+uses console = Console()
 
 func run_every_phase() {
     Phase.values.each(run_phase)
@@ -280,7 +280,7 @@ name wins:
 var red = 200
 ```
 ```gdscript title=nearest_class_wins/nearest_class_wins.spite entry
-var console = Console()
+uses console = Console()
 
 func NearestClassWins() {
     var mine = Color()
@@ -316,7 +316,7 @@ func dotted_name(): String {
 }
 ```
 ```gdscript title=reopen_spite_class/reopen_spite_class.spite entry
-var console = Console()
+uses console = Console()
 
 func ReopenSpiteClass() {
     load "../spite"
@@ -336,7 +336,7 @@ func is_singleton(): Boolean {
 }
 ```
 ```gdscript title=reopened_reflection_function/reopened_reflection_function.spite entry error
-var console = Console()
+uses console = Console()
 
 func ReopenedReflectionFunction() {
     load "../spite"
@@ -359,7 +359,7 @@ bytes.
 It can stand under an `if`, as long as the condition only uses [`Build`](programs.md#compile-time-settings-build) and values written in the code:
 
 ```gdscript
-var build = Build()
+uses build = Build()
 
 func Engine() {
     if build.target_operating_system == "windows" {
@@ -440,7 +440,7 @@ same whether you build the package or a program that pins it. A `load` without a
 This program loads a folder of Spite's own repository as it was at one commit:
 
 ```gdscript title=pinned_widgets/pinned_widgets.spite entry
-var console = Console()
+uses console = Console()
 
 func PinnedWidgets() {
     load "../../../..@26e6476/tests/namespaces_load/package"

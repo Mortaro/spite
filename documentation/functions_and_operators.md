@@ -37,7 +37,7 @@ func shout(text: String): String {
 }
 ```
 ```gdscript title=function_values_doc/function_values_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func FunctionValuesDoc() {
     var shouter = Shouter()
@@ -80,7 +80,7 @@ A function value also describes itself: `.name`, `.arguments`, `.returns`, `.dec
 You can keep functions in a list. Reading one with `[]` gives something that may be missing, as always, and here the loop shows that it is there:
 
 ```gdscript title=function_list/function_list.spite entry
-var console = Console()
+uses console = Console()
 
 var steps = List<Function<Integer, Integer>>()
 
@@ -114,7 +114,7 @@ An attribute can hold a function, often one that may be missing: `var on_press: 
 The default can be a function of the class itself. It then belongs to the new object, and a copy of the object gets its own:
 
 ```gdscript title=own_function_default_doc/holder.spite
-var console = Console()
+uses console = Console()
 
 var name = "nobody"
 var act: Function<Nothing> = rest
@@ -149,7 +149,7 @@ Such an attribute doesn't keep its own object alive ([memory.md](memory.md#cycle
 **A variable never has the name of a function it can see**, since that name already means the function:
 
 ```gdscript title=shadowed_function_error/shadowed_function_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func ShadowedFunctionError() {
     var file_stem = file_stem("notes/today.txt")
@@ -184,7 +184,7 @@ func enter(body: Body) {
 var mass = 1
 ```
 ```gdscript title=wider_parameter_doc/wider_parameter_doc.spite entry
-var console = Console()
+uses console = Console()
 
 var _body: Body? = null
 
@@ -244,7 +244,7 @@ var mass = 1
 It is the same the other way round. A function named without `()` is the function and not what it answers, so its answer can't be read from it:
 
 ```gdscript title=uncalled_function_error/uncalled_function_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func UncalledFunctionError() {
     var item = Item()
@@ -270,7 +270,7 @@ If the function takes arguments, the error lists them. A function of the standar
 Two function values are equal when they are the same function on equal objects. `===` asks for the very same object:
 
 ```gdscript title=function_value_compare_doc/listener.spite
-var console = Console()
+uses console = Console()
 
 var name: String
 
@@ -283,7 +283,7 @@ func heard(amount: Integer) {
 }
 ```
 ```gdscript title=function_value_compare_doc/function_value_compare_doc.spite entry
-var console = Console()
+uses console = Console()
 
 var handlers = List<Function<Integer, Nothing>>()
 
@@ -316,7 +316,7 @@ type Named {
     name: String
 }
 
-var console = Console()
+uses console = Console()
 
 func VariadicDoc() {
     var line = joined("-", "a", "b", "c")
@@ -357,7 +357,7 @@ hello Bram
 `console.print` is such a function. Give the values one by one; a whole list is not one of them:
 
 ```gdscript title=variadic_not_a_list/variadic_not_a_list.spite entry error
-var console = Console()
+uses console = Console()
 
 func VariadicNotAList() {
     shout("a", "b")
@@ -435,7 +435,7 @@ func String(from: Shelf.Crate): String {
 var count = 4
 ```
 ```gdscript title=shelf/shelf.spite entry
-var console = Console()
+uses console = Console()
 var crate = Crate()
 
 func Shelf() {
@@ -497,7 +497,7 @@ func greater_than(other: Money): Boolean {
 }
 ```
 ```gdscript title=operators_as_functions/operators_as_functions.spite entry
-var console = Console()
+uses console = Console()
 
 var _wallet_cents = 150
 var _expected_total_cents = 200
@@ -529,7 +529,7 @@ func Money(starting_cents: Integer) {
 }
 ```
 ```gdscript title=operator_missing_error/operator_missing_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func OperatorMissingError() {
     var one = Money(1)
@@ -559,7 +559,7 @@ the wider number stands on the left.
 When neither side fits into the other, such as an unsigned number beside one that may be negative, it is an error. Cast one of them first:
 
 ```gdscript title=comparison_call/comparison_call.spite entry error
-var console = Console()
+uses console = Console()
 
 var _huge: UnsignedLong = 7
 var _below_zero = -1
@@ -612,7 +612,7 @@ type Part {
     name_of: Function<String>
 }
 
-var console = Console()
+uses console = Console()
 
 func SameInstanceDoc() {
     var parts = List<Part>()
@@ -655,7 +655,7 @@ type Region {
     width: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func SameInstanceBetweenTypesDoc() {
     var panel = Panel()
@@ -710,7 +710,7 @@ func get_owner(): String {
 ```
 
 ```gdscript title=interception/interception.spite entry
-var console = Console()
+uses console = Console()
 
 func Interception() {
     var account = Account(100, "ann")
@@ -745,7 +745,7 @@ type Lived {
     lives: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func SettersThroughAType() {
     var tom = Cat()
@@ -792,7 +792,7 @@ func warm_up() {
 }
 ```
 ```gdscript title=interception_inside/interception_inside.spite entry
-var console = Console()
+uses console = Console()
 
 func InterceptionInside() {
     var thermostat = Thermostat(25)
@@ -839,7 +839,7 @@ func wire(loader: Loader) {
 Inside its own setter, writing `age = value` would run the setter again. There you write to the storage, `attributes["age"].value`:
 
 ```gdscript title=storage_behind_the_accessors/lamp.spite
-var console = Console()
+uses console = Console()
 
 var level = 0
 
@@ -884,7 +884,7 @@ func get_fahrenheit(): Float {
 }
 ```
 ```gdscript title=read_only_doc/read_only_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func ReadOnlyDoc() {
     var boiling = Temperature(100.0)
@@ -935,7 +935,7 @@ func get_full_name(): String {
 }
 ```
 ```gdscript title=computed_attribute_doc/computed_attribute_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func ComputedAttributeDoc() {
     var hero = Hero()
@@ -964,7 +964,7 @@ func mirrored(): Body {
 }
 ```
 ```gdscript title=getter_rule/getter_rule.spite entry
-var console = Console()
+uses console = Console()
 
 func GetterRule() {
     var body = Body()
@@ -1003,7 +1003,7 @@ There is no overloading. Two functions with one name in a file are an error. An 
 takes a `Float` takes an `Integer` as well:
 
 ```gdscript title=argument_casting/argument_casting.spite entry
-var console = Console()
+uses console = Console()
 
 func ArgumentCasting() {
     var whole = 7
@@ -1029,7 +1029,7 @@ A function may call itself, as long as some way through it returns first. If eve
 error. Functions that always call each other are one too:
 
 ```gdscript title=endless_grow_error/endless_grow_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func EndlessGrowError() {
     var grown = grow(3)
@@ -1071,7 +1071,7 @@ func drop(_reason: Integer) {
 }
 ```
 ```gdscript title=drop_with_parameter/drop_with_parameter.spite entry error
-var console = Console()
+uses console = Console()
 
 func DropWithParameter() {
     var handle = Handle()

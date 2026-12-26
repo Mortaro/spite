@@ -227,7 +227,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A file is a class named after the file; a program is a folder whose entry file is named after the folder. A file
   holds declarations only, in a fixed order, and at most 1200 statements (its file content budget: split a concern
   into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
-  one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
+  one blank line between them: the singletons it uses (`uses console = Console()`), public, then private (`_name`);
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
   so a public default may read a private attribute declared below it. A making works out its arguments, then the
   defaults run, then the constructor's body, which sees them.
@@ -301,7 +301,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   a list of numbers with `var total: Integer = prices.sum()`.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. A union asks
   the member it holds (`0` in an `Integer | String` is false). Presence
-  alone is `x.class == T` (`if count.class == Integer` holds for `0`); see reference.md.
+  alone is `x != null` (`if count != null` holds for `0`), its opposite `x == null`; see reference.md.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
   `while running` and set `running = false` where it ends. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too.
@@ -386,8 +386,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   function on the stack, named as you wrote it (an attribute's getter or setter at the attribute's line, a tag, brace
   or attribute default as its constructor at its own line, a compiler-written `Json(from:)` at its class's file and
   line 1); what the compiler needs only for itself is left out.
-  An `if` with no `else` that only returns what a `fallback` would is rewritten into that `fallback` (`fixed:`), its
-  condition turned around: `<` becomes `>=` only between whole numbers (`fallback count >= 0 and count <= limit`), and a
+  An `if` with no `else` that only returns what a `fallback` would is rewritten into that `fallback` (`fixed:`), and so
+  is the last `if` of a function that answers nothing, or one with only the empty answer after it, whose code moves
+  left below it (`fallback monster`, then `monster.attack()`; never in a constructor, and several such `if`s in a row stay). `if`s in a
+  row that can't both be true are one `if`/`else if` chain, unless the first body ends in `return` or `crash false`: then
+  what follows stands on lines of its own, with no `else`. The condition is
+  turned around: `<` becomes `>=` only between whole numbers (`fallback count >= 0 and count <= limit`), and a
   comparison of decimals stays under `not` (`fallback not (scaled > limit)`), since NaN fails every comparison.
 - `crash flag` and `fallback flag` on a `Boolean?` pass only when it is there and `true`: `crash flags[index]` on a
   `List<Boolean?>` halts on `false` too. To test that it is there alone, write `crash flag == true or flag == false`.
@@ -513,7 +517,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
   `copy()` binds the copy's value to the copy. Freeing takes no stack per level: a structure a million levels deep
   frees wherever its depth is (first child, `left`, last link), so build it the way that reads best.
-- Singletons are bound once beside the attributes (`var console = Console()`), never called inline and never passed: a
+- Singletons are bound once above the attributes (`uses console = Console()`), never called inline and never passed: a
   parameter typed by a singleton class is removed by the compiler, or refused when it can't tell what to write. A `type`
   or `$name` parameter takes a singleton like any other class.
 - `console.print` and `console.error` end a line; `console.write('output', "", text)` writes without one (`'error'` for the

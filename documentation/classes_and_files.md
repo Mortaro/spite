@@ -10,7 +10,7 @@ func Person(new_age: Integer) {
 }
 ```
 ```gdscript title=person_basics/person_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func PersonBasics() {
     var person = Person(30)
@@ -55,7 +55,7 @@ The texts `snake_case` and `pascal_case` follow the same rule
 ([text.md](../standard_library/documentation/text.md#names-in-another-form)):
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
-var console = Console()
+uses console = Console()
 
 func CapitalsInARow() {
     var name = "XYPlot"
@@ -93,7 +93,7 @@ func label(): String {
 }
 ```
 ```gdscript title=folder_class/folder_class.spite entry
-var console = Console()
+uses console = Console()
 
 func FolderClass() {
     var button = Framework.Button()
@@ -130,8 +130,8 @@ A file holds declarations and nothing else, in this order:
 2. `generic $name` lines, for values filled in by whoever uses the class
    ([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-));
 3. `enum`, `union` and `type` declarations;
-4. attributes (`var`): first those that hold a singleton, then the public ones, then the private ones, with a blank line between the
-   groups;
+4. the singletons it uses (`uses`), then the attributes (`var`): first the public ones, then the private ones, with a blank line
+   between the groups;
 5. the constructor;
 6. the other functions, public ones first.
 
@@ -168,7 +168,7 @@ func Crate(new_count: Integer) {
 }
 ```
 ```gdscript title=ordered_file/ordered_file.spite entry
-var console = Console()
+uses console = Console()
 
 func OrderedFile() {
     var inventory = Inventory<Crate>()
@@ -187,7 +187,7 @@ func OrderedFile() {
 There are no statements outside a function:
 
 ```gdscript title=file_scope_error/file_scope_error.spite entry error
-var console = Console()
+uses console = Console()
 
 console.print("not allowed")
 
@@ -235,7 +235,7 @@ func name(): String {
 }
 ```
 ```gdscript title=named_through_its_class/named_through_its_class.spite entry
-var console = Console()
+uses console = Console()
 
 func NamedThroughItsClass() {
     var shelter = Shelter()
@@ -276,7 +276,7 @@ var name = "unnamed"
 var level = 1
 ```
 ```gdscript title=team_roster/team_roster.spite entry
-var console = Console()
+uses console = Console()
 
 func TeamRoster() {
     var members = List<Member>()
@@ -319,7 +319,7 @@ constructor calls. The error names the attribute and the path or line. A default
 calls it yet:
 
 ```gdscript title=default_names_a_function/holder.spite
-var console = Console()
+uses console = Console()
 
 var act: Function<Nothing> = rest
 var name: String
@@ -354,7 +354,7 @@ attributes, so the compiler doesn't sort those.
 A default may use another attribute, even one written below it. The compiler works out the order:
 
 ```gdscript title=default_order/default_order.spite entry
-var console = Console()
+uses console = Console()
 
 var tripled: Integer = _hundred * 3
 
@@ -371,7 +371,7 @@ func DefaultOrder() {
 This counts for writes as well. Here `start()` sets `_ready`, so `_ready` gets its own default first:
 
 ```gdscript title=default_write_order/default_write_order.spite entry
-var console = Console()
+uses console = Console()
 
 var started: Boolean = start()
 
@@ -393,7 +393,7 @@ true true
 Defaults that don't need each other run from top to bottom. When they need each other in a circle, no order works:
 
 ```gdscript title=default_circle/default_circle.spite entry error
-var console = Console()
+uses console = Console()
 
 var _first: Integer = _second + 1
 var _second: Integer = _first + 1
@@ -412,7 +412,7 @@ When an object is made, the arguments are worked out first, then the attributes 
 lines run. So the constructor can read every default:
 
 ```gdscript title=defaults_first/defaults_first.spite entry
-var console = Console()
+uses console = Console()
 
 var greeting = shown("the default")
 
@@ -438,7 +438,7 @@ constructor](#constructors-cast-constructors-and-preset-constructors) makes.
 `Report(text)` as a statement of its own makes an object and throws it away. Write a function instead:
 
 ```gdscript title=dropped_report/report.spite
-var console = Console()
+uses console = Console()
 
 func Report(text: String) {
     console.print("report: {text}")
@@ -473,7 +473,7 @@ func flow_grid_name(): String {
 }
 ```
 ```gdscript title=making_circle/making_circle.spite entry error
-var console = Console()
+uses console = Console()
 
 func MakingCircle() {
     var flow = Flow()
@@ -515,7 +515,7 @@ func Marathon(): Meters {
 }
 ```
 ```gdscript title=distances/distances.spite entry
-var console = Console()
+uses console = Console()
 
 func Distances() {
     var run = Meters.Marathon()
@@ -587,7 +587,7 @@ runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Rando
 It is called like any function: `Float.Pi()`. It isn't a type, and it takes no argument:
 
 ```gdscript title=preset_type/preset_type.spite entry error
-var console = Console()
+uses console = Console()
 
 func PresetType() {
     var angle: Float.Pi = 1.5
@@ -612,9 +612,9 @@ func score(amount: Integer) {
 }
 ```
 ```gdscript title=singleton_basics/singleton_basics.spite entry
-var console = Console()
-var home = Scoreboard()
-var away = Scoreboard()
+uses console = Console()
+uses home = Scoreboard()
+uses away = Scoreboard()
 
 func SingletonBasics() {
     home.score(2)
@@ -629,11 +629,11 @@ func SingletonBasics() {
 
 `Console`, `Program`, `Environment`, `Build` and `Clock` are singletons. `File` and `Directory` aren't, since there are many files.
 
-**Bind it once, as an attribute.** `var console = Console()` stands with the other attributes, so the top of a file shows every
-singleton the class uses.
+**Say that you use it.** `uses console = Console()` stands above the attributes and gives the singleton a name in this file, so the top of
+a file shows every singleton the class uses. The object isn't part of the class: `var` declares what an object holds itself, and `uses` names what
+the whole program shares. So the name can't be assigned.
 
-Only a function you add to `String`, a number, `List`, `Dictionary` or `Buffer` binds a singleton as a local, since every text or
-list would otherwise carry the attribute.
+A file that adds to `String`, a number, `List`, `Dictionary` or `Buffer` writes it at its top too, and a text stays as small as it was.
 
 **It is made when first asked for**, and lives until the program ends. One the program never reaches costs nothing
 ([optimizations.md](optimizations.md#a-singleton-is-made-on-first-use-by-a-function-of-its-own)). You need no lock when work runs at
@@ -642,7 +642,7 @@ once ([concurrency.md](concurrency.md#no-lock-to-write)).
 **At the end, `drop()` runs**, first for your program's and its packages' singletons, then for the library's, and the newest first in each.
 One that uses another as it goes is let go before the other, so a `drop()` may use any singleton. If two use each other while going, the second one stops the program and names the circle.
 
-**Singletons may know each other.** `Flow` may have `var grid = Grid()` while `Grid` has `var flow = Flow()`, as long as neither uses
+**Singletons may know each other.** `Flow` may have `uses grid = Grid()` while `Grid` has `uses flow = Flow()`, as long as neither uses
 the other while it is being made. That would be a half-made object, so it is an error.
 A singleton whose constructor makes an object that has the same singleton as an attribute is one as well, since it asks for itself before it is there.
 
@@ -661,10 +661,10 @@ func Channel(channel_number: Integer) {
 }
 ```
 ```gdscript title=radio/radio.spite entry
-var console = Console()
-var news = Channel(1)
-var music = Channel(2)
-var news_again = Channel(1)
+uses console = Console()
+uses news = Channel(1)
+uses music = Channel(2)
+uses news_again = Channel(1)
 
 func Radio() {
     news.messages.append("storm tonight")
@@ -693,7 +693,7 @@ generic $component_type
 var values = List<$component_type>()
 ```
 ```gdscript title=generic_singleton/generic_singleton.spite entry
-var console = Console()
+uses console = Console()
 var numbers = Column<Integer>()
 var again = Column<Integer>()
 var words = Column<String>()
@@ -717,7 +717,7 @@ way to the same object: a function that prints reads its class's own `console`.
 
 A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a `$name`. Write one of these when other
 classes should fit as well. A cast constructor, `X(from: Y)`, may name a singleton, because the class of the value picks it.
-A written setter, `set_console(value: Console)` beside `var console = Console()`, takes the type of its attribute, as every setter does.
+A written setter, `set_console(value: Console)` beside `var console: Console? = null`, takes the type of its attribute, as every setter does.
 
 ## Classes are references
 
@@ -733,7 +733,7 @@ func Member(new_name: String) {
 }
 ```
 ```gdscript title=level_up/level_up.spite entry
-var console = Console()
+uses console = Console()
 
 func LevelUp() {
     var hero = Member("Aria")
@@ -756,7 +756,7 @@ Two names can hold one object. When you want a second one, `copy()` it
 var level = 1
 ```
 ```gdscript title=shared_member/shared_member.spite entry
-var console = Console()
+uses console = Console()
 
 func SharedMember() {
     var original = Member()
@@ -797,7 +797,7 @@ func join(registry: Registry) {
 }
 ```
 ```gdscript title=this_basics/this_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func ThisBasics() {
     var registry = Registry()
@@ -838,7 +838,7 @@ func Lamp(starting_room: String) {
 }
 ```
 ```gdscript title=printing_a_class/printing_a_class.spite entry
-var console = Console()
+uses console = Console()
 
 func PrintingAClass() {
     load "../spite"
@@ -903,7 +903,7 @@ A class of yours may have the name of a library class. Yours is the nearer one, 
 var height = 2.5
 ```
 ```gdscript title=own_vector/geometry/meter.spite
-var console = Console()
+uses console = Console()
 
 func measure() {
     var mine = Vector3()

@@ -4,7 +4,7 @@ Asks web servers. It speaks plain HTTP, without encryption: it can't open an `ht
 what is sent. It is good for servers on your own computer or in your own network.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 var http = Http.Client()
 
 var _port = 80
@@ -57,8 +57,8 @@ func answer_two(port: Integer) {
 }
 ```
 ```gdscript title=asked_twice/asked_twice.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var http = Http.Client()
 
@@ -116,7 +116,7 @@ no answer that is small enough
 Answers browsers and other programs. It takes one request after the other, in a loop you write.
 
 ```gdscript title=small_server/small_server.spite entry
-var console = Console()
+uses console = Console()
 
 var _port = 47433
 
@@ -163,7 +163,7 @@ Answer each request once, also when something went wrong: otherwise the visitor 
 | `server.largest_waiting = 200` | how many such connections it keeps. It starts at 64 |
 
 ```gdscript title=strict_server/strict_server.spite entry network
-var console = Console()
+uses console = Console()
 
 var _port = 47448
 
@@ -230,7 +230,7 @@ Everything in a request comes from a stranger: the path, the headers and the bod
 in [files.md](files.md#file-names-from-other-people).
 
 ```gdscript title=filled_request/filled_request.spite entry
-var console = Console()
+uses console = Console()
 
 func FilledRequest() {
     var request = Http.Request()
@@ -280,7 +280,7 @@ anything but letters, digits and a few signs such as `-`. The headers that say w
 `transfer-encoding`, are always the library's own.
 
 ```gdscript title=filled_response/filled_response.spite entry
-var console = Console()
+uses console = Console()
 
 func FilledResponse() {
     var response = Http.Response()
@@ -305,7 +305,7 @@ A connection that stays open, where both sides send messages whenever they like:
 arrives whole or not at all. A `WebSocket.Client` calls, a [`WebSocket.Server`](#websocketserver) gets a `WebSocket.Connection`.
 
 ```gdscript
-var console = Console()
+uses console = Console()
 var chat = WebSocket.Client()
 
 var _port = 8080
@@ -416,8 +416,8 @@ func answer_one(port: Integer) {
 }
 ```
 ```gdscript title=short_chat/short_chat.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var chat = WebSocket.Client()
 

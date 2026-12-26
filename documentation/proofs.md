@@ -4,7 +4,7 @@ The compiler works out facts about your program while it compiles. It knows, for
 inside its list. Such a fact is called a proof. You never write one. You write ordinary checks, and the compiler sees what follows from them:
 
 ```gdscript title=narrowing/narrowing.spite entry
-var console = Console()
+uses console = Console()
 
 func Narrowing() {
     var names = ["ada", "grace"]
@@ -93,7 +93,7 @@ console.print(monster.weapon.name)
 A loop ends only when its condition is false, so the next line knows that:
 
 ```gdscript title=after_a_while/after_a_while.spite entry
-var console = Console()
+uses console = Console()
 
 func AfterAWhile() {
     var word: String? = null
@@ -132,7 +132,7 @@ loop, since the next pass would read the new value. Check inside the loop then.
 After an `if`, a value is whatever every way to the next line made it. A way that returns or crashes doesn't count:
 
 ```gdscript
-if name.class == Null {
+if name == null {
     name = "none"
 }
 console.print(name.length)
@@ -215,7 +215,7 @@ A `switch` names every class of a union, every value of an enum, and `Null` wher
 `list[index]` is a `T?`, because there may be nothing there. With a check of the count or of the index before it, it is a `T`:
 
 ```gdscript title=proven_read/proven_read.spite entry
-var console = Console()
+uses console = Console()
 
 func ProvenRead() {
     var values = [4, 8, 15]
@@ -264,7 +264,7 @@ The compiler knows between which values a number lies: from its type, from what 
 test:
 
 ```gdscript title=ranged/ranged.spite entry
-var console = Console()
+uses console = Console()
 
 var _two_billion = 2000000000
 

@@ -3,7 +3,7 @@
 The console is where your program writes to and where you type. There is one, so make it once with `var console = Console()`.
 
 ```gdscript title=greeting_line/greeting_line.spite entry
-var console = Console()
+uses console = Console()
 
 func GreetingLine() {
     console.write('output', "", "What is your name? ")
@@ -41,7 +41,7 @@ func Ship(starting_name: String) {
 }
 ```
 ```gdscript title=shown_ship/shown_ship.spite entry
-var console = Console()
+uses console = Console()
 
 func ShownShip() {
     var ship = Ship("Gull")
@@ -66,7 +66,7 @@ more, it is lost and the program goes on.
 | `console.is_a_terminal('output')` | whether that stream goes to a person's terminal. `false` for a file, for another program and for a stream nobody reads (`nul`, `/dev/null`) |
 
 ```gdscript title=no_terminal/no_terminal.spite entry
-var console = Console()
+uses console = Console()
 
 func NoTerminal() {
     if not console.is_a_terminal('output') {
@@ -85,7 +85,7 @@ and this to the stream for errors
 A value with a colour. `Console.Styled("careful", look)` is written like the value itself, but in that look.
 
 ```gdscript title=careful_step/careful_step.spite entry
-var console = Console()
+uses console = Console()
 
 func CarefulStep() {
     var warning = Console.Look()
@@ -105,7 +105,7 @@ Only a terminal gets the look. A file or another program gets the plain text, as
 what its own look sets.
 
 ```gdscript title=nested_look/nested_look.spite entry
-var console = Console()
+uses console = Console()
 
 func NestedLook() {
     var underlined = Console.Look()

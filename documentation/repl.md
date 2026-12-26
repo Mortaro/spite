@@ -23,7 +23,7 @@ func is_alive(): Boolean {
 }
 ```
 ```gdscript title=repl_program/repl_program.spite entry
-var console = Console()
+uses console = Console()
 
 var player_name = "Hero"
 var player_age = 20
@@ -233,7 +233,7 @@ func roar(): String {
 }
 ```
 ```gdscript title=hot_counter/hot_counter.spite entry
-var console = Console()
+uses console = Console()
 
 var monster = Monster("Goblin")
 var visits: Integer
@@ -359,8 +359,8 @@ Some programs make things with their own code, such as pictures or sounds, and w
 `generation()` is how many reloads there have been, and `rebuilt_since(generation)` names the classes that were rebuilt after that one:
 
 ```gdscript title=recooking/recooking.spite entry
-var console = Console()
-var reload = Reload()
+uses console = Console()
+uses reload = Reload()
 
 var cooked = 0
 

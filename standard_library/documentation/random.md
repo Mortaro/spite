@@ -4,7 +4,7 @@ Numbers for games: dice, shuffled cards, scattered trees. `Random(42)` always gi
 a level looks the same each time, and a recorded game plays back.
 
 ```gdscript title=game_random_basics/game_random_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func GameRandomBasics() {
     var dice = Random(42)
@@ -54,7 +54,7 @@ true 42 true
 | `dice.chance(0.25)` | `true` in a quarter of all cases |
 
 ```gdscript title=tall_people/tall_people.spite entry
-var console = Console()
+uses console = Console()
 
 var average = 170.0
 
@@ -85,7 +85,7 @@ about 170 true
 | `dice.distinct_indices(3, count)` | three different ones of these places, to draw some without putting them back |
 
 ```gdscript title=drawn_names/drawn_names.spite entry
-var console = Console()
+uses console = Console()
 
 func DrawnNames() {
     var dice = Random(5)
@@ -109,7 +109,7 @@ Barbara null
 | `dice.rotation()` | any [rotation](matrices.md#quaternion) |
 
 ```gdscript title=scattered_trees/scattered_trees.spite entry
-var console = Console()
+uses console = Console()
 
 func ScatteredTrees() {
     var dice = Random(5)
@@ -141,7 +141,7 @@ all of length 1: true
 | `dice.child()` | makes a second one, so that one part of the game doesn't change the numbers of another |
 
 ```gdscript title=same_dice/same_dice.spite entry
-var console = Console()
+uses console = Console()
 
 func SameDice() {
     var dice = Random(5)
@@ -162,7 +162,7 @@ A bag gives out each item once, in a random order, and then fills up again. So n
 block game.
 
 ```gdscript title=game_random_bag/game_random_bag.spite entry
-var console = Console()
+uses console = Console()
 
 func GameRandomBag() {
     var pieces = Random.Bag<String>()

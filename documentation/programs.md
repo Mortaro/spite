@@ -22,7 +22,7 @@ The command line isn't handed to the entry class. A program reads it by name, wh
 | `Build()` | what was decided when the program was compiled ([below](#compile-time-settings-build)) |
 
 ```gdscript title=entry_arguments_error/entry_arguments_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func EntryArgumentsError(name: String) {
     console.print(name)
@@ -40,7 +40,7 @@ allowed. When the constructor grows, split it into functions, and it reads like 
 Only the constructor starts a program. A function called `main` doesn't, so a program without a constructor is an error:
 
 ```gdscript title=turns/turns.spite entry error
-var console = Console()
+uses console = Console()
 
 func main() {
     console.print("never shown")
@@ -74,9 +74,9 @@ var worker_count = 1
 var serve = false
 ```
 ```gdscript title=two_settings/two_settings.spite entry build=serve:true vars=worker-count:4
-var console = Console()
-var environment = Environment()
-var build = Build()
+uses console = Console()
+uses environment = Environment()
+uses build = Build()
 
 func TwoSettings() {
     load "../spite"
@@ -115,8 +115,8 @@ var worker_count = 1
 var verbose = false
 ```
 ```gdscript title=program_settings/program_settings.spite entry vars=endpoint:production,worker-count:4,verbose:true
-var console = Console()
-var environment = Environment()
+uses console = Console()
+uses environment = Environment()
 
 func ProgramSettings() {
     load "../spite"
@@ -169,8 +169,8 @@ func set_worker_count(value: Integer) {
 }
 ```
 ```gdscript title=setting_in_bounds/setting_in_bounds.spite entry vars=worker-count:500,most-workers:16
-var console = Console()
-var environment = Environment()
+uses console = Console()
+uses environment = Environment()
 
 func SettingInBounds() {
     load "../spite"
@@ -189,8 +189,8 @@ func SettingInBounds() {
 ### A `.env` file
 
 ```gdscript
-var console = Console()
-var environment = Environment()
+uses console = Console()
+uses environment = Environment()
 
 func Server() {
     var loaded = environment.load_from_file(".env")
@@ -212,8 +212,8 @@ skipped.
 var workers = List<String>()
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
-var console = Console()
-var environment = Environment()
+uses console = Console()
+uses environment = Environment()
 
 func SettingTypeError() {
     load "../spite"
@@ -239,9 +239,9 @@ var serve = false
 var name = "client"
 ```
 ```gdscript title=build_settings/build_settings.spite entry build=serve:true vars=name:tester
-var console = Console()
-var build = Build()
-var environment = Environment()
+uses console = Console()
+uses build = Build()
+uses environment = Environment()
 
 func BuildSettings() {
     load "../spite"
@@ -282,8 +282,8 @@ var mood: Mood = 'calm'
 var paint: Color = "#ffffff"
 ```
 ```gdscript title=build_types/build_types.spite entry build=mood:angry,paint:#ff0000
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func BuildTypes() {
     load "../spite"
@@ -311,8 +311,8 @@ enum Mood {
 var mood: Mood = 'calm'
 ```
 ```gdscript title=build_wrong_value/build_wrong_value.spite entry error build=mood:furious
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func BuildWrongValue() {
     load "../spite"
@@ -326,7 +326,7 @@ the setting Build.mood was given 'furious', which is not one of its values: calm
 A flag that names no field is an error too:
 
 ```gdscript title=unknown_flag_error/unknown_flag_error.spite entry error build=verbos:true
-var console = Console()
+uses console = Console()
 
 func UnknownFlagError() {
     console.print("never built")
@@ -352,8 +352,8 @@ var engine_plugins_folder = "plugins"
 var engine_name = "forge"
 ```
 ```gdscript title=build_over_package/build_over_package.spite entry build=engine_name:ember
-var build = Build()
-var console = Console()
+uses build = Build()
+uses console = Console()
 
 func BuildOverPackage() {
     load "engine"
@@ -388,15 +388,15 @@ func update(life: Components.Life) {
 }
 ```
 ```gdscript title=arena/systems/draw.spite
-var console = Console()
+uses console = Console()
 
 func update(life: Components.Life, sprite: Components.Sprite) {
     console.print(sprite.image, life.health)
 }
 ```
 ```gdscript title=arena/arena.spite entry build=serve:true
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func Arena() {
     load "../spite"
@@ -439,8 +439,8 @@ A build knows only itself. If the client has to know what the server writes, let
 the compiler runs on. An `if` on them leaves only one branch in the program:
 
 ```gdscript title=target_system/target_system.spite entry
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func TargetSystem() {
     var target = build.target_operating_system
@@ -460,8 +460,8 @@ The compiler reads the standard library, the program's folder and the folders th
 class:
 
 ```gdscript title=loaded_program/loaded_program.spite entry
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func LoadedProgram() {
     var named_folder = build.program.ends_with("loaded_program")
@@ -491,8 +491,8 @@ Loading another copy of it is an error that names the flag for that, `--standard
 file it stands in. The files are read through a `Volume` with the name of their folder:
 
 ```gdscript
-var console = Console()
-var assets = Volume("assets")
+uses console = Console()
+uses assets = Volume("assets")
 
 func Game() {
     preload "assets"

@@ -33,7 +33,7 @@ func alive(): Boolean {
 }
 ```
 ```gdscript title=battle/battle.spite entry
-var console = Console()
+uses console = Console()
 
 func Battle() {
     var monsters = [Monster("slime", 12), Monster("ghost", 0), Monster("troll", 30)]

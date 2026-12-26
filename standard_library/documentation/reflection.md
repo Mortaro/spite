@@ -8,7 +8,7 @@ var name = "Rex"
 var age = 3
 ```
 ```gdscript title=pet_form/pet_form.spite entry
-var console = Console()
+uses console = Console()
 
 func PetForm() {
     Pet.attributes.each(describe)
@@ -73,7 +73,7 @@ func bark(times: Integer): String {
 }
 ```
 ```gdscript title=class_facts/class_facts.spite entry
-var console = Console()
+uses console = Console()
 
 func ClassFacts() {
     console.print(Pet.name, Pet.name_with_outer_classes)
@@ -95,7 +95,7 @@ false
 
 | Write | You get |
 |---|---|
-| `Pet.attributes` | its attributes by name, as [`AttributeDeclaration`s](#attribute-attributedeclaration), in the order you wrote them. A line that [only binds a singleton](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute) is none |
+| `Pet.attributes` | its attributes by name, as [`AttributeDeclaration`s](#attribute-attributedeclaration), in the order you wrote them. A line that [only binds a singleton](../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute) is none |
 | `Pet.functions` | its functions by name, as [`FunctionDeclaration`s](#function-functiondeclaration-argument-call) |
 | `Pet.enums`, `Pet.unions`, `Pet.types` | the enums, unions and types it declares, by name |
 | `Shop.nested_classes` | the classes in its folder |
@@ -113,7 +113,7 @@ enum Phase {
     'closed'
 }
 
-var console = Console()
+uses console = Console()
 
 func ToyShop() {
     var nested = ToyShop.nested_classes
@@ -161,7 +161,7 @@ type Named {
     name: String
 }
 
-var console = Console()
+uses console = Console()
 
 func AskedClass() {
     var is_named = Pet.satisfies_type(Named)
@@ -200,7 +200,7 @@ Setting `attribute.value` goes past a `set_` function that the class may have. I
 var age = 3
 ```
 ```gdscript title=older_pet/older_pet.spite entry
-var console = Console()
+uses console = Console()
 
 func OlderPet() {
     var rex = Pet()
@@ -280,7 +280,7 @@ func sleep() {
 }
 ```
 ```gdscript title=called_by_name/called_by_name.spite entry
-var console = Console()
+uses console = Console()
 
 func CalledByName() {
     var rex = Pet()
@@ -327,7 +327,7 @@ func get_sound(): String {
 }
 ```
 ```gdscript title=known_functions/known_functions.spite entry
-var console = Console()
+uses console = Console()
 
 func KnownFunctions() {
     var rex = Pet()
@@ -379,7 +379,7 @@ func Picture(file_name: String) {
 }
 ```
 ```gdscript title=found_pictures/found_pictures.spite entry
-var console = Console()
+uses console = Console()
 
 func FoundPictures() {
     var tree = Picture("tree.png")
@@ -430,7 +430,7 @@ enum Phase {
     'evening'
 }
 
-var console = Console()
+uses console = Console()
 
 func ListedPhases() {
     var phase: Phase = 'evening'
@@ -471,7 +471,7 @@ type Named {
     name: String
 }
 
-var console = Console()
+uses console = Console()
 
 func DeclaredShapes() {
     var answer = DeclaredShapes.unions["Answer"]

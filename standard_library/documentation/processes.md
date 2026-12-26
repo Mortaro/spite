@@ -3,7 +3,7 @@
 Runs another program and gives you what it printed.
 
 ```gdscript title=run_echo/run_echo.spite entry
-var console = Console()
+uses console = Console()
 
 func RunEcho() {
     var process = Process("echo", ["build", "finished"])
@@ -57,7 +57,7 @@ once your program ends, also while the other one still runs.
 `run` and `run_attached` hold up the whole thread. In a game or a server nothing else happens until the program is done.
 
 ```gdscript title=shared_terminal/shared_terminal.spite entry
-var console = Console()
+uses console = Console()
 
 func SharedTerminal() {
     var attached = Process("echo", ["ready"])
@@ -92,7 +92,7 @@ Set these before you run it.
 errors go. `process.command` and `process.arguments` are what you made it with, and you may change them.
 
 ```gdscript title=told_process/told_process.spite entry
-var console = Console()
+uses console = Console()
 
 func ToldProcess() {
     var process = Process("echo", ["one"])
@@ -116,7 +116,7 @@ errors: 0
 ```
 
 ```gdscript title=told_as_errors/told_as_errors.spite entry
-var console = Console()
+uses console = Console()
 
 func ToldAsErrors() {
     var process = Process("echo one two 1>&2", [])
@@ -148,7 +148,7 @@ The text ends as the program ended it, usually with a new line: `output.trimmed`
 characters, `\r\n`. All of the output is kept in memory, with no limit.
 
 ```gdscript title=not_run_yet/not_run_yet.spite entry
-var console = Console()
+uses console = Console()
 
 func NotRunYet() {
     var process = Process("echo", ["hello"])

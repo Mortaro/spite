@@ -1,10 +1,10 @@
 # Time
 
 ```gdscript
-var clock = Clock()
+uses clock = Clock()
 var now = clock.now()                       # an exact moment
 var meeting = now + Duration(90, 'minutes')
-var zones = TimeZones()
+uses zones = TimeZones()
 var zone = zones.find("America/New_York")
 crash zone
 console.print("{meeting.to_string_in(zone)}")   # what a clock in New York shows then
@@ -35,7 +35,7 @@ Three mistakes can't happen:
 The first one is an error while compiling:
 
 ```gdscript title=time_reading_is_not_instant/time_reading_is_not_instant.spite entry error
-var console = Console()
+uses console = Console()
 
 func TimeReadingIsNotInstant() {
     var meeting_day = Date(2024, 3, 10)
@@ -63,9 +63,9 @@ To measure how long something takes, use `elapsed` and not `now`. It only ever g
 `var taken = clock.elapsed() - started`. To measure one function, [`Benchmark`](testing.md#benchmark) does that for you.
 
 ```gdscript title=measured_nap/measured_nap.spite entry
-var console = Console()
-var clock = Clock()
-var program = Program()
+uses console = Console()
+uses clock = Clock()
+uses program = Program()
 
 func MeasuredNap() {
     var before = clock.now()
@@ -109,7 +109,7 @@ An `Instant` usually comes from `clock.now()` or from a text. `Instant(since_197
 | `moment.to_string_in(zone)` | the same as a text: `2024-03-10T03:00:00-04:00` |
 
 ```gdscript title=time_instants/time_instants.spite entry
-var console = Console()
+uses console = Console()
 
 var _launch_seconds_since_1970 = 1710054000
 var _lap_milliseconds = 90500
@@ -141,7 +141,7 @@ true true
 ```
 
 ```gdscript title=song_length/song_length.spite entry
-var console = Console()
+uses console = Console()
 
 func SongLength() {
     var song: Duration = "PT1.5S"
@@ -202,7 +202,7 @@ A `Period` is a number of days, months or years: `Period(2, 'weeks')`. The units
 | `period == other` | whether all parts are the same. `<` doesn't exist, since a month may be longer than 30 days or not |
 
 ```gdscript title=time_calendar/time_calendar.spite entry
-var console = Console()
+uses console = Console()
 
 var _leap_year = 2024
 var _common_year = 2023
@@ -236,7 +236,7 @@ P33Y9M24D 12353 true 31
 Months are added first, then days. January 31 and one month is the last day of February. To go back, add a negative one: `day + -month`.
 
 ```gdscript title=calendar_parts/calendar_parts.spite entry
-var console = Console()
+uses console = Console()
 
 func CalendarParts() {
     var day: Date = "2024-03-10"
@@ -292,8 +292,8 @@ When clocks go forward, some readings never happen. When they go back, some happ
 `'compatible'` is what most calendars do. A meeting at 02:30 on the night when the clock jumps from 02:00 to 03:00 is at 03:30.
 
 ```gdscript title=time_zones_named/time_zones_named.spite entry
-var console = Console()
-var zones = TimeZones()
+uses console = Console()
+uses zones = TimeZones()
 
 var _launch_seconds_since_1970 = 1710054000
 var _clock_change_year = 2024
@@ -336,8 +336,8 @@ no such zone
 "The same time tomorrow" may be 23 or 25 hours away. Read the date and time, add a `Period`, and go back to a moment:
 
 ```gdscript title=time_tomorrow/time_tomorrow.spite entry
-var console = Console()
-var zones = TimeZones()
+uses console = Console()
+uses zones = TimeZones()
 
 var _saturday_seconds_since_1970 = 1709996400
 
@@ -359,8 +359,8 @@ func TimeTomorrow() {
 ```
 
 ```gdscript title=moon_base/moon_base.spite entry
-var console = Console()
-var zones = TimeZones()
+uses console = Console()
+uses zones = TimeZones()
 
 func MoonBase() {
     var offset = Duration(90, 'minutes')
@@ -390,8 +390,8 @@ these bytes are no zone
 A fixed offset, such as `+05:30`, suits a text that holds one. It isn't right for a place, whose distance to UTC changes over the year:
 
 ```gdscript title=time_offsets/time_offsets.spite entry
-var console = Console()
-var zones = TimeZones()
+uses console = Console()
+uses zones = TimeZones()
 
 var _launch_seconds_since_1970 = 1710054000
 var _india_offset_minutes = 330
@@ -437,7 +437,7 @@ A text with an offset is a moment, and one without is what a clock shows. Readin
 an offset and a zone that don't fit together, it is `null` as well.
 
 ```gdscript title=time_text_reading/time_text_reading.spite entry
-var console = Console()
+uses console = Console()
 
 func TimeTextReading() {
     var exact: Instant? = "2024-03-10T03:00:00-04:00[America/New_York]"

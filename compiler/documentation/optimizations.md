@@ -1023,7 +1023,7 @@ one line instead, at the place that breaks it or at the entry
 ## A text read from a preloaded file is a constant
 
 ```spite
-var console = Console()
+uses console = Console()
 var shaders = Volume("shaders")
 
 func draw() {
@@ -2422,7 +2422,7 @@ It applies to the library's classes and to attributes read only from functions t
 program's own attributes must be read somewhere, or the compiler refuses them as never read.
 
 ```spite
-var console = Console()
+uses console = Console()
 
 func Inventory() {
     var name = "sword"
@@ -2808,7 +2808,7 @@ enum Part {
     'wing'
 }
 
-var console = Console()
+uses console = Console()
 
 func Parts() {
     console.print(Part.owner)
@@ -2836,7 +2836,7 @@ enum Part {
     'wing'
 }
 
-var console = Console()
+uses console = Console()
 
 func Parts() {
     console.print(Part.owner, Part.name)
@@ -2867,7 +2867,7 @@ the function that reads another class object. Statements that differ only in tho
 program, and one loop, `_filled_from_a_table`, walks the rows.
 
 ```spite
-var console = Console()
+uses console = Console()
 
 func Ledger() {
     console.print(Ledger.functions["entries"])
@@ -9477,7 +9477,7 @@ A field of a class (`var paint: Color = "#ffffff"`) is read from the singleton, 
 (`tests/a_build_setting_takes_every_type_a_text_becomes`).
 
 ```spite
-var console = Console()
+uses console = Console()
 var build = Build()
 
 func Serve() {
@@ -9517,7 +9517,7 @@ executable is smaller: what nothing reaches is half the code of a program that p
 runner's and an eighth of the compiler's.
 
 ```spite
-var console = Console()
+uses console = Console()
 
 func Doubling() {
     var twice = doubled(21)
@@ -9595,7 +9595,7 @@ and a fourth field `folded into <kept>`, and a native fault in shared code names
 (`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB.
 
 ```spite
-var console = Console()
+uses console = Console()
 var left = Left()
 var right = Right()
 
@@ -9636,7 +9636,7 @@ a missing function stops the program naming it from the same constant text.
 but the time (`tests/foreign_names`).
 
 ```spite
-var console = Console()
+uses console = Console()
 var kernel = DynamicLibrary("kernel32.dll", 'identity', "")
 
 func ForeignNames() {
@@ -9662,7 +9662,7 @@ Everything that exists to look inside a running program is compiled only into th
 observe:** an ordinary build's executable holds none of it, and runs as if those flags did not exist.
 
 ```spite
-var console = Console()
+uses console = Console()
 
 func Plain() {
     console.print("no prompt, no reload slots, no allocation table")

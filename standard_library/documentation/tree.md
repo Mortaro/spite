@@ -4,7 +4,7 @@ With a `TreeNode`, objects form a tree: a window with its buttons, a car with it
 beside it.
 
 ```gdscript title=car_parts/car_parts.spite entry
-var console = Console()
+uses console = Console()
 
 func CarParts() {
     var car = Part("car")
@@ -68,7 +68,7 @@ func Person(starting_name: String) {
 }
 ```
 ```gdscript title=family_tree/family_tree.spite entry
-var console = Console()
+uses console = Console()
 
 func FamilyTree() {
     var ada = Person("Ada")
@@ -144,7 +144,7 @@ union Piece {
     Gun
 }
 
-var console = Console()
+uses console = Console()
 
 func FoundGuns() {
     var ship = Ship()

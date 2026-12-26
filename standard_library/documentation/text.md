@@ -4,7 +4,7 @@ A `String` is a text. It never changes: what looks like changing one gives you a
 surprised.
 
 ```gdscript title=guest_names/guest_names.spite entry
-var console = Console()
+uses console = Console()
 
 func GuestNames() {
     var line = "  Ada, Grace, Barbara "
@@ -28,7 +28,7 @@ Put a value between `{` and `}` in a text, or use it where a text is wanted. Num
 how they are written:
 
 ```gdscript title=written_values/written_values.spite entry
-var console = Console()
+uses console = Console()
 
 func WrittenValues() {
     var count: String = 12
@@ -57,7 +57,7 @@ A text becomes a number the same way, but only into a `T?`, since it may not be 
 | `text < other`, `text > other` | which comes first, byte by byte: `"B"` before `"a"`, and `"é"` after `"z"` |
 
 ```gdscript title=page_address/page_address.spite entry
-var console = Console()
+uses console = Console()
 
 func PageAddress() {
     var address = "http://example.com/books/ada.md"
@@ -98,7 +98,7 @@ true false
 What `index_of` gives you always fits into `slice`, so you seldom have to think about it. To go letter by letter, use `runes()`.
 
 ```gdscript title=poem_lines/poem_lines.spite entry
-var console = Console()
+uses console = Console()
 
 func PoemLines() {
     var poem = "roses\r\nviolets\n"
@@ -134,7 +134,7 @@ Each gives a new text.
 | `text.upper_case`, `text.lower_case` | in capitals, in small letters. Only A to Z change: `"é"` stays |
 
 ```gdscript title=new_pet/new_pet.spite entry
-var console = Console()
+uses console = Console()
 
 func NewPet() {
     var story = "The cat sleeps. Good cat!"
@@ -179,7 +179,7 @@ repeat what you want to keep:
 var irregulars = {"person": "people", "hoof": "hoofs"}
 ```
 ```gdscript title=name_forms/name_forms.spite entry
-var console = Console()
+uses console = Console()
 
 func NameForms() {
     load "../spite"
@@ -196,7 +196,7 @@ ActiveQuests hoofs
 ```
 
 ```gdscript title=table_names/table_names.spite entry
-var console = Console()
+uses console = Console()
 
 func TableNames() {
     var class_name = "HTTPServer"
@@ -223,7 +223,7 @@ there are none ([network.md](network.md)).
 A rune is one character. You get it from a text, or from its number in [Unicode](https://home.unicode.org), the list of all characters.
 
 ```gdscript title=letters_of_cafe/letters_of_cafe.spite entry
-var console = Console()
+uses console = Console()
 
 var e_with_accent = 233
 

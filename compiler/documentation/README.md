@@ -21,7 +21,7 @@ func Item(new_name: String, new_price: Integer) {
 ```
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Shop() {
     var items = [Item("rope", 12), Item("lamp", 30)]

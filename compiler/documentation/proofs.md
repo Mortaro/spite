@@ -1280,7 +1280,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   (D1765): nothing, `null` for a `T?`, `0` for a number, `false`, `""`, an empty collection, or the object of a class
   with no constructor or a constructor without parameters. It is refused where the answer type has no such value (an
   enum, a class whose constructor takes arguments, a singleton) and in a constructor; an `if` that only returns that
-  value, or a last `if` with no `else` that only checks presence, is refused naming the `fallback`
+  value, or a last `if` with no `else` or one with only that value after it, is refused naming the `fallback`
   ([failure.md](../../documentation/failure.md#fallback-is-a-guard)).
 - **Buys**: a guard written once, whose answer the answer type states.
 - **Falls back**: refused, "'fallback' returns what the answer type builds with no arguments, and a ... has none ...".
@@ -1291,6 +1291,32 @@ The names and places of all skipped tests are written into the text that `Spite.
   conformance/fallback_built_with_arguments, conformance/default_guard, conformance/returning_guard,
   conformance/empty_collection_guard, conformance/terminal_if, conformance/library_terminal_if, conformance/fallback_in_constructor,
   conformance/constructor_guard, conformance/guard_de_morgan, conformance/guard_inside_loop.
+
+### Ifs that can't both be true are one chain
+
+- **Status**: built.
+- **Rule**: `if`s in a row whose conditions can't both be true are written `if`/`else if`, and the last one, when it asks the exact
+  opposite of an earlier one, `else`. Two conditions exclude each other when one path is compared with two different constants,
+  enum values or classes, or one is the exact opposite of the other; in an `and` one side is enough, in an `or` every side must
+  exclude. Decimals are never compared. Nothing a body or a call in it writes may change what a later condition reads, so the
+  run is judged when the whole build is known.
+- **Falls back**: the `if`s stay as they are: when every body leaves the function, when a body holds an `if` with an `else`, when
+  the branches would share a call under a final `else`, or when a write can't be ruled out.
+- **Lives in**: `proofs/guard_asserts/if_runs.spite`, `building/exclusive_conditions.spite`, `fixes/after_building/if_chain`.
+- **Checked by**: conformance/ifs_never_both_true_are_one_chain, conformance/a_chain_asks_nothing_twice,
+  conformance/a_chain_inside_a_choice_stays_apart, conformance/a_body_that_leaves_needs_no_else, tests/ifs_that_stay_apart.
+
+### A text only used as a path is a `Path`
+
+- **Status**: built.
+- **Rule**: a text is a path when what it is given to becomes a `Path`, followed through locals, attributes, parameters and
+  answers, never by its name. A declaration is rewritten only when all it is given is a literal or already a `Path`; elsewhere the
+  text is refused where it becomes one.
+- **Falls back**: a function kept as a value, a member of a `type`, a generic class and the library's own files are left alone.
+- **Lives in**: `proofs/path_texts` (`flow.spite` follows what is handed on), `validators/high_intermediary_representation/path_text`,
+  `fixes/after_building/path_text`.
+- **Checked by**: conformance/a_text_only_used_as_a_path_is_fixed, conformance/a_path_from_outside_is_asked,
+  tests/a_text_that_is_no_path_stays, tests/a_name_handed_on_until_it_is_a_path_stays_a_text.
 
 ### A switch covers every case
 
@@ -5460,7 +5486,7 @@ when something lists it, and is an error that names the function that lists it. 
   object of a known class with `.attributes`, lists every attribute, whatever the walked function leaves out.
 
 A line that only binds a singleton is in no list
-([a walk skips it](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute)).
+([a walk skips it](../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute)).
 
 - **Checked by**: conformance/a_listed_attribute_nobody_reads, conformance/a_listed_attribute_nobody_reads_in_development,
   conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_lists_its_attributes,

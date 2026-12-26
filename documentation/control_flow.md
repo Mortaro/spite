@@ -18,7 +18,7 @@ Before you write a loop, look for a [member template](collections.md#member-temp
 ## `if`
 
 ```gdscript title=if_chains/if_chains.spite entry
-var console = Console()
+uses console = Console()
 
 func IfChains() {
     var grades = [95, 72, 40]
@@ -67,7 +67,7 @@ if count { }      # count isn't 0
 if target { }     # target isn't null
 ```
 
-To ask only whether a value is there, whatever it is, [ask for its class](#presence-is-asked-with-the-class).
+To ask only whether a value is there, whatever it is, [compare it with `null`](#presence-is-asked-with-null).
 
 What decides is the cast constructor `Boolean(from: value)`. It works for your own collections as soon as they have an `is_empty`. For another
 class, write one in `spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`. It may only read
@@ -105,7 +105,7 @@ if stall and stall.animal and stall.animal.class == Dog {
 An `if`/`else` directly inside a branch of another `if`/`else` is an error. The reader would have to keep both in mind:
 
 ```gdscript title=nested_decision_error/nested_decision_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func NestedDecisionError() {
     var label = label_for(3, true)
@@ -132,7 +132,7 @@ this 'if'/'else' is inside a branch of another 'if'/'else': move it into a funct
 Give the inner decision a name:
 
 ```gdscript title=nested_decision/nested_decision.spite entry
-var console = Console()
+uses console = Console()
 
 func NestedDecision() {
     var label = label_for(3, true)
@@ -217,7 +217,7 @@ func stamp_of(path: Path): String {
 ## `while` is the only loop
 
 ```gdscript title=while_basics/while_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func WhileBasics() {
     var names = ["alpha", "beta", "gamma"]
@@ -241,7 +241,7 @@ The condition `index < names.count` proves that `names[index]` is there, so you 
 To stop early, say so in the condition:
 
 ```gdscript title=early_exit/early_exit.spite entry
-var console = Console()
+uses console = Console()
 
 func EarlyExit() {
     var words = ["alpha", "beta", "stop", "gamma"]
@@ -262,7 +262,7 @@ stopped at 2
 There is no `for`, so that you reach for a function with the member's name before you write a loop:
 
 ```gdscript title=for_rejected/for_rejected.spite entry error
-var console = Console()
+uses console = Console()
 
 func ForRejected() {
     var numbers = [1, 2, 3]
@@ -317,7 +317,7 @@ union Creature {
     Fish
 }
 
-var console = Console()
+uses console = Console()
 
 func SwitchCases() {
     var dog = Dog()
@@ -371,7 +371,7 @@ enum Light {
     'green'
 }
 
-var console = Console()
+uses console = Console()
 
 func ValueSwitchDoc() {
     var wait = seconds_for('amber')
@@ -419,7 +419,7 @@ enum Light {
     'green'
 }
 
-var console = Console()
+uses console = Console()
 
 func MissingValueError() {
     var wait = seconds_for('red')
@@ -453,7 +453,7 @@ enum Kind {
     'potion'
 }
 
-var console = Console()
+uses console = Console()
 
 func OneExceptionAndAValueLeftOut() {
     var blade = family('sword')
@@ -491,7 +491,7 @@ union Creature {
     Fish
 }
 
-var console = Console()
+uses console = Console()
 
 func ClassTestDoc() {
     var pet: Creature = Fish()
@@ -542,7 +542,7 @@ type Counted {
     held_count: Function<Integer>
 }
 
-var console = Console()
+uses console = Console()
 
 func GenericClassTestDoc() {
     var words = Storage<String>()
@@ -586,7 +586,7 @@ type Shown {
     class: Class
 }
 
-var console = Console()
+uses console = Console()
 
 func CodegenClassTestDoc() {
     var items = List<Shown>()
@@ -605,12 +605,12 @@ func CodegenClassTestDoc() {
 hello 43
 ```
 
-## Presence is asked with the class
+## Presence is asked with `null`
 
-`if count` is false for `0`. To know whether there is a number at all, ask for its class:
+`if count` is false for `0`. To know whether there is a number at all, compare it with `null`:
 
 ```gdscript title=is_doc/is_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func IsDoc() {
     var scores = {"ana": 0, "bo": 3}
@@ -620,10 +620,9 @@ func IsDoc() {
 
 func show(scores: Dictionary<String, Integer>, name: String) {
     var found = scores[name]
-    if found.class == Integer {
+    if found != null {
         console.print(name, "has", found)
-    }
-    if found.class == Null {
+    } else {
         console.print(name, "has no points")
     }
 }
@@ -633,8 +632,10 @@ ana has 0
 cy has no points
 ```
 
-`value.class == Null` asks the opposite. In a generic class, where `$value_type` may be a number or a `Boolean`, this is the only way that is
-right for all of them.
+`value == null` asks the opposite. Both narrow like any other question, and `fallback count != null` and `crash count != null` work too.
+
+A class that can't be false, such as a `Monster`, needs no `null`: `if monster` already asks whether it is there. In a generic class, where
+`$value_type` may be a number or a `Boolean`, `value != null` is the only way that is right for all of them.
 
 ## A value narrowed by a type it may fit
 
@@ -674,7 +675,7 @@ type AnyCustom {
     strength: Function<Float>
 }
 
-var console = Console()
+uses console = Console()
 
 func TypeTestDoc() {
     var glow = Custom<Glow>()
@@ -749,7 +750,7 @@ A statement after a `return` can never run, so a `return` is the last line of it
 `return` turns its value into the type the function answers. So a local that only waits to be returned isn't needed:
 
 ```gdscript title=returned_conversion/returned_conversion.spite entry
-var console = Console()
+uses console = Console()
 
 func ReturnedConversion() {
     var total = doubled(21)
@@ -768,7 +769,7 @@ A decimal that has to become a whole number may not fit, so that needs a line of
 ([values_and_types.md](values_and_types.md#a-number-that-may-not-fit-is-narrowed)):
 
 ```gdscript title=returned_local_narrowing/returned_local_narrowing.spite entry error
-var console = Console()
+uses console = Console()
 
 func ReturnedLocalNarrowing() {
     var whole = rounded(2.6)
