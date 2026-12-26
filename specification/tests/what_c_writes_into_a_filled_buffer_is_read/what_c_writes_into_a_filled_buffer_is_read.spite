@@ -1,0 +1,83 @@
+# ../../../compiler/documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
+
+var console = Console()
+var build = Build()
+
+var library = DynamicLibrary()
+
+func WhatCWritesIntoAFilledBufferIsRead() {
+    var name = "msvcrt.dll"
+    if build.target_operating_system == "linux" {
+        name = "libc.so.6"
+    }
+    var opened = library.load_file(name)
+    crash opened
+    library.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("room", Buffer)
+            DynamicLibrary.Argument("byte", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        Nothing,
+    )
+    library.declarations["fill_a_room"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("byte", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        Nothing,
+    )
+    write_into_a_buffer()
+    write_into_a_room()
+    write_into_one_of_two()
+}
+
+func write_into_a_buffer() {
+    var filled = sevens(80)
+    var before = filled.read_long_little_endian_at(72)
+    var call = DynamicLibrary.Call(library.declarations["fill"])
+    call.arguments["room"] = filled
+    call.arguments["byte"] = 1
+    call.arguments["size"] = 80
+    call.call()
+    var after = filled.read_long_little_endian_at(72)
+    console.print("a buffer:", before, after)
+}
+
+func write_into_a_room() {
+    var room = DynamicLibrary.CBuffer(80)
+    var call = DynamicLibrary.Call(library.declarations["fill_a_room"])
+    call.arguments["room"] = room
+    call.arguments["byte"] = 2
+    call.arguments["size"] = 80
+    call.call()
+    room.count = 80
+    var written: Buffer? = room
+    crash written
+    var after = written.read_long_little_endian_at(72)
+    console.print("a room:", after)
+}
+
+func write_into_one_of_two() {
+    var handed = sevens(16)
+    var kept = sevens(16)
+    var call = DynamicLibrary.Call(library.declarations["fill"])
+    call.arguments["room"] = handed
+    call.arguments["byte"] = 3
+    call.arguments["size"] = 16
+    call.call()
+    var changed = handed.read_long_little_endian_at(8)
+    var unchanged = kept.read_long_little_endian_at(8)
+    console.print("one of two:", changed, unchanged)
+}
+
+func sevens(size: Integer): Buffer {
+    var made = Buffer()
+    while made.filled_bytes < size {
+        made.append_long_little_endian(7)
+    }
+    return made
+}

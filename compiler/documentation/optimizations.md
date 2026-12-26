@@ -4501,7 +4501,9 @@ to, and keep them, so those are forgotten from there on, for good. Nothing else 
 was ever stored where the compiler cannot see, or handed to a thread, made the function forget everything then. So
 the other known objects keep what is known of them across the call. An argument that may point at a known object
 without saying which, or a known object one of whose words may point at one without saying which, still forgets
-every object. This is what lets the copy of a walk that fills a list keep its closure known: `list.map(shown)`
+every object. A pick with no branch may point wherever either side does. A foreign call is handed its `Buffer` through one
+(the bytes, or an empty room when there are none), and C may write what it is handed, so what was known of those bytes is
+forgotten there. This is what lets the copy of a walk that fills a list keep its closure known: `list.map(shown)`
 appends each answer to the list it makes, a call the evaluation does not run, and before, that append forgot the
 closure too, so the call through it stayed a call through a pointer and no copy was kept
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),

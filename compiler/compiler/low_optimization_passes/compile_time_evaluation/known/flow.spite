@@ -464,7 +464,7 @@ func stepped(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.ThreadIdentity: return opaque_step(instruction)
         LowIntermediaryRepresentation.Instructions.FrameRoom: return frame_room_step(instruction)
         LowIntermediaryRepresentation.Instructions.VectorLoop: return opaque_step(instruction)
-        LowIntermediaryRepresentation.Instructions.Select: return opaque_step(instruction)
+        LowIntermediaryRepresentation.Instructions.Select: return select_step(instruction)
     }
 }
 
@@ -586,6 +586,22 @@ func check_step(check: LowIntermediaryRepresentation.Instructions.Check): Boolea
     if kept.last and kept.last.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         kept.append(check)
     }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
+func select_step(picking: LowIntermediaryRepresentation.Instructions.Select): Boolean {
+    keep(picking)
+    var first = picking.when_true
+    var second = picking.when_false
+    if state.holds_a_number(picking.condition) {
+        if state.value_of(picking.condition) != 0 {
+            second = first
+        } else {
+            first = second
+        }
+    }
+    state.take_either(picking.target, first, second)
     return false
 }
 
