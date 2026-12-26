@@ -481,13 +481,16 @@ func is_a_default_fixed_before(tree: AbstractSyntaxTree.Shapes.SourceFile, probl
     return false
 }
 
+# ../../documentation/fixes.md#a-default-is-fixed-once
 func declaration_at(tree: AbstractSyntaxTree.Shapes.SourceFile, line: Integer): Compiler.Declaration? {
     var holder: Compiler.Declaration? = null
+    var starts_at = -1
     var index = 0
     while index < tree.declarations.count {
         var candidate = tree.declarations[index]
-        if candidate.line <= line {
+        if candidate.line <= line and candidate.line > starts_at {
             holder = candidate
+            starts_at = candidate.line
         }
         index = index + 1
     }

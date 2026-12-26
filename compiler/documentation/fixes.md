@@ -62,7 +62,9 @@ do something. So does one that is converted to the written type: `var gate: Gate
 
 A constructor starts with the [defaults](../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor), so the line of a default is built twice:
 in the constructor, and alone. The first build that finds something to fix writes and reports it, and names its own function. The other one reads the line as it is
-fixed by then, so what it finds there is left out. In a file with tags it is the default that is compared with what is written, not the constructor it is built in.
+fixed by then, so what it finds there is left out. The holder of a line is the declaration that starts nearest above it: what the compiler writes for the class
+(`copy()`, `==`) stands behind the last declaration, with the line of the first attribute. In a file with tags it is the default that is compared with what is
+written, not the constructor it is built in.
 
 ### A union declared twice
 
