@@ -8,6 +8,9 @@ when both are morons. There is one way to do each thing. Powerful metaprogrammin
 and functions, and with a real standard library you rarely write a loop yourself. The compiler heals your code while it
 compiles it, is written in Spite, builds itself and writes machine code directly.
 
+**One file is all you need.** The language, compiler, linter, formatter, linker, hot reload and standard library are a single executable of
+less than 200 MB. There's no toolchain to set up, no C compiler and no libc.
+
 **It reads like a high-level language and runs like a low-level one.** There is less to learn than in TypeScript, and every program
 looks single-threaded: no threads, no locks, no `async`, no memory to manage. Underneath, the compiler finds what can run at once,
 proves that it is safe, spreads it over your processor's cores and lays out memory for them, as an expert would do by hand in a
@@ -163,8 +166,8 @@ author included. It is said with affection, and the language is built so a moron
 
 ## Try it
 
-[Getting started](documentation/getting_started.md) walks through a first program, and says how to get the compiler, which
-runs on Windows and on Linux (x64) and needs no C toolchain. Then put `monster.spite` and `battle.spite` from above in a `battle` folder and run
+[Getting started](documentation/getting_started.md) walks through a first program, and says how to get the one executable that is all of
+Spite, for Windows and for Linux (x64). Then put `monster.spite` and `battle.spite` from above in a `battle` folder and run
 `spite` inside it.
 
 Your system or processor is missing? What differs per system is one small folder of the compiler, so

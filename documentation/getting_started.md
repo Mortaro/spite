@@ -1,7 +1,11 @@
 # Getting started
 
-This page takes you from an installed compiler to a program of two classes that changes while it runs. If you have no compiler
-yet, [install it first](#install-the-compiler).
+Spite is one executable of less than 200 MB. It's the language, the compiler, the linter, the formatter, the linker, hot reload and the
+standard library, and it needs nothing beside it: no C compiler, no libc, no package to install first. What you build with it needs
+nothing either: it's one executable that runs on its own, unless you load a C library of your choice.
+
+This page takes you from there to a program of two classes that changes while it runs. If you have no compiler yet,
+[install it first](#install-the-compiler).
 
 ## Hello world
 
@@ -195,8 +199,8 @@ abbreviated name, a result nobody reads, a call written inside another call. The
 
 ## Install the compiler
 
-There is no public release yet. If you have a compiler for Windows or Linux on x64, and the `spite.functions` that belongs to it,
-you can build the current compiler from its source. You need no C compiler, linker or other tool.
+There is no public release yet. If you have a compiler for Windows or Linux on x64, you can build the current one from its source. You need
+no other tool, only the `spite.functions` that was built with that compiler: with it, a crash of the compiler names the function.
 
 ```bash
 gh repo clone mortaro/spite
