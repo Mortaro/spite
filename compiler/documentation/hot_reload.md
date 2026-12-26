@@ -52,7 +52,7 @@ One fact on each line, with tabs between the fields:
 | `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
 | `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
 | `standard <class>` | a class that only the library writes: [a save doesn't name it](#a-save-names-only-what-you-wrote) |
-| `made <key>` | a function the compiler made out of your code: a reload that drops one doesn't say `removed` |
+| `made <key>` | a function the compiler made out of your code, such as the copy of a walked function for one item: a reload that drops one doesn't say `removed` |
 | `removed <key>` | a function a save took away and an answer named: later saves don't name it again, until one brings it back |
 | `state <name> <address>` | a singleton, a static object, a counter |
 | `import <name> <address>`, `library <name> <address>` | the system functions it can call |
