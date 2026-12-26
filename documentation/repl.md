@@ -271,7 +271,7 @@ Goblin roars louder
 ```
 
 `visits` is still 42. Each save prints one line that says what was rebuilt, or why the save was refused. It names the classes of
-your program whose functions were rebuilt. A class of the standard library is only named if its own code changed, and not when your new code is the first to
+your program whose functions were rebuilt, in alphabetical order. A class of the standard library is only named if its own code changed, and not when your new code is the first to
 use a part of it.
 
 A development build refuses what a release build refuses, with the same words. The difference is only in speed: it starts soon and runs slower.
