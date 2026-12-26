@@ -422,18 +422,26 @@ func is_written_by_a_build(path: String): Boolean {
     return forward.starts_with("{program_folder}/.spite/")
 }
 
+# ../../documentation/cache.md#the-last-program-is-moved-aside
 func remove_the_last_build() {
     var path = executable_path()
-    var last_path: Path? = path
-    crash last_path
-    var last = File(last_path)
-    if last.exists() {
-        var removed = last.remove()
-        var writable = Validators.CommandLine.WritableFile.Validator()
-        var writing = Attempt(path, removed)
-        var writable_answer = writable.check(writing)
-        writable_answer.tell()
+    var last = last_program()
+    var removed = false
+    if is_written_by_a_build(path) {
+        removed = last.set_aside()
+    } else {
+        removed = last.remove()
     }
+    var writable = Validators.CommandLine.WritableFile.Validator()
+    var writing = Attempt(path, removed)
+    var writable_answer = writable.check(writing)
+    writable_answer.tell()
+}
+
+func last_program(): Mapping.WrittenProgram {
+    var path: Path? = executable_path()
+    crash path
+    return Mapping.WrittenProgram(path)
 }
 
 func executable_path(): String {

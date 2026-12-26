@@ -40,6 +40,13 @@ What is written wears an SSD out, so a build writes a file only when its bytes d
 build with nothing changed therefore writes nothing at all, and `tests/a_build_writes_only_what_is_new` counts it. What a save writes stands in
 [hot reload](hot_reload.md#the-manifest).
 
+#### The last program is moved aside
+
+A build that is refused must not leave an older program that looks like its result. So the program of the last build goes at the start: it is moved to
+`<program>.exe.last` beside it (`<program>.last` on Linux), which writes none of its bytes. When the new program has the same bytes it's moved back, and otherwise it is removed
+and the new one written. After a refused build it waits there for the next one. A program that runs can't be moved aside: it is removed as far as the system allows it, so on
+Windows the build is refused. A program that `--executable-path` puts outside `.spite/` is removed and written anew at each build, so that nothing is left in a folder of yours.
+
 ## Units
 
 The unit is a file, not a program or a library. A library needs no entry of its own: it is the entries of its files. So a

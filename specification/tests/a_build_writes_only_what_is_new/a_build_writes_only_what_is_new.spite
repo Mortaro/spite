@@ -29,7 +29,31 @@ func ABuildWritesOnlyWhatIsNew() {
     tell("another program with the same cache", second, development, _files_of_a_change, _bytes_of_a_change)
     tell("a first release build", second, release, _files_of_a_change, _bytes_of_a_change)
     tell("the release again", second, release, 0, 0)
+    tell_a_refused_build(second)
     tell_a_session()
+}
+
+# ../../../compiler/documentation/cache.md#the-last-program-is-moved-aside
+func tell_a_refused_build(folder: String) {
+    write_a_program(folder, "second_words", "SecondWords", "\" + missing_words + \"")
+    var code = answered(folder, ["--build", "--release"])
+    var there = has_a_program(folder, "second_words")
+    write_a_program(folder, "second_words", "SecondWords", "two")
+    var code_after = answered(folder, ["--build", "--release"])
+    var there_after = has_a_program(folder, "second_words")
+    console.print("a refused build answers {code} and leaves a program: {there}")
+    console.print("the next one answers {code_after} and leaves a program: {there_after}")
+}
+
+func has_a_program(folder: String, name: String): Boolean {
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var path: Path? = "{folder}/.spite/build/{name}{ending}"
+    crash path
+    var file = File(path)
+    return file.exists()
 }
 
 func tell(what: String, folder: String, flags: List<String>, most_files: Integer, most_bytes: Long) {
@@ -51,6 +75,11 @@ func tell(what: String, folder: String, flags: List<String>, most_files: Integer
 }
 
 func built(folder: String, flags: List<String>) {
+    var code = answered(folder, flags)
+    crash code == 0
+}
+
+func answered(folder: String, flags: List<String>): Integer {
     var here = program.working_directory()
     crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
@@ -61,7 +90,8 @@ func built(folder: String, flags: List<String>) {
     building.working_directory = folder
     building.with_errors = true
     var code = building.run()
-    crash code == 0
+    crash code.class == Integer
+    return code
 }
 
 # ../../../compiler/documentation/hot_reload.md#the-manifest
