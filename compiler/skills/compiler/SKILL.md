@@ -164,6 +164,41 @@ how each change came about.
 8. **The credit stays with the model that did the work.** Each commit names the model that wrote it, and the text of the pull request begins with
    it: `Written by Claude Haiku 5.5`. Join with a merge, never a squash. A repair by somebody else is a commit of its own.
 
+## Giving work to a smaller model
+
+What we saw when Claude Haiku 5.5, mostly at low reasoning effort, worked on a few features and open bugs of this compiler in
+December 2026. It's a handful of tasks and not a study, so correct this when you see something else.
+
+**What it does well**
+- **A small feature with a clear description, from start to end.** Two library functions took 20 minutes, with tests and pages, the
+  edge cases handled, and a list of what it had not touched.
+- **Finding the place.** Given a program that shows the fault, it names the function that decides wrongly within minutes, also in the
+  scheduler and the code for frames.
+- **Patient checking.** It ran one test 120 times in four separate copies to catch a fault that shows in 7 of them.
+- **Saying what it doubts.** Twice the last lines of a report named the very thing that was wrong with its conclusion. Read them first.
+
+**Where it goes wrong**
+- **It stops too early.** With "stopping is a good result too" in the task, several gave up within three minutes, before they had read the
+  function they named. Say what finished means: repaired, built, tested, committed. Say too that a file it hasn't read is a next
+  step and no reason to report.
+- **"Already fixed" may be about another program.** Twice it called a bug gone that was still there: once it read past one word of a box,
+  once its test asked a slightly different question. A test for a repair has to **fail with the compiler the bug was reported
+  with**. If it passes there, it tests something else.
+- **It sees where, not always why.** It explained a deadlock as a lost wake-up time, and for another bug it proposed two repairs that were both
+  larger than needed. Let it bring the place and the cause, and have a stronger model choose the repair.
+
+**So this is how to split the work**
+1. The stronger model picks the task and checks that no newer decision has overtaken it. It gives one issue and one worktree, and says
+   what is decided already.
+2. The smaller one shows the fault with a test, finds the cause and proves it, before it changes anything.
+3. The stronger one reads the code at that place and answers with a design in a few sentences: the rule, what must stay as it is,
+   and which wrong repair would look right.
+4. The smaller one builds, tests and writes the pages. It often needs a second precise answer on the way.
+5. The stronger one goes through each box word by word, runs the issue's own program, and reads every line. Bad work isn't merged.
+
+**What doesn't fit:** a bug whose repair needs a new idea in many places at once. Two of the first six were like that. What comes back is
+still worth having, the cause and sometimes a failing test, and it goes on the issue.
+
 ## Changing what the cache keeps
 
 A wrong cache entry gives a wrong build with no message, so ([the cache](../../documentation/cache.md)):
