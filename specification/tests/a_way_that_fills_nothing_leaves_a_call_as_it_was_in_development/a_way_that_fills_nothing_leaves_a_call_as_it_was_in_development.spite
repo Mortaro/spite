@@ -1,0 +1,101 @@
+enum Size {
+    'small'
+    'middle'
+    'large'
+}
+
+var console = Console()
+
+# ../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func AWayThatFillsNothingLeavesACallAsItWasInDevelopment() {
+    no_case_fills('small')
+    no_case_fills('large')
+    no_branch_fills(1)
+    no_branch_fills(4)
+    filled_before_the_switch('middle')
+    some_cases_fill('small')
+    some_cases_fill('middle')
+    some_cases_fill('large')
+    one_branch_fills(1)
+    one_branch_fills(2)
+    nothing_to_fill('middle')
+}
+
+func no_case_fills(size: Size) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    var word = "many"
+    switch size {
+        'small': word = "one"
+        'middle': word = "two"
+        'large': console.print("the rest")
+    }
+    call.arguments["points"] = 4
+    call.call()
+    console.print("no case fills", word, troll.health)
+}
+
+func no_branch_fills(points: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    var word = "many"
+    if points == 1 {
+        word = "one"
+    } else if points == 2 {
+        word = "two"
+    } else {
+        console.print("the rest")
+    }
+    call.arguments["points"] = points
+    call.call()
+    console.print("no branch fills", word, troll.health)
+}
+
+func filled_before_the_switch(size: Size) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    call.arguments["points"] = 2
+    var word = "many"
+    switch size {
+        'small': word = "one"
+        'middle': word = "two"
+        'large': word = "more"
+    }
+    call.call()
+    console.print("filled before", word, troll.health)
+}
+
+func some_cases_fill(size: Size) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    switch size {
+        'small': call.arguments["points"] = 5
+        'large': call.arguments["points"] = 7
+        'middle': return
+    }
+    call.call()
+    console.print("some cases fill", troll.health)
+}
+
+func one_branch_fills(points: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    if points == 1 {
+        call.arguments["points"] = 5
+    } else if points == 2 {
+        console.print("two leaves")
+        return
+    } else {
+        return
+    }
+    call.call()
+    console.print("one branch fills", troll.health)
+}
+
+func nothing_to_fill(size: Size) {
+    switch size {
+        'small': console.print("one")
+        'middle': console.print("two")
+        'large': console.print("more")
+    }
+}
