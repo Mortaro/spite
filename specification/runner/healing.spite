@@ -17,7 +17,7 @@ func start() {
     make_the_folder(notes_folder)
 }
 
-func heal_test(folder: String, copy: String) {
+func heal_test(folder: String, copy: String, printed: String) {
     var originals = sources_in(folder)
     var copied = sources_in(copy)
     var changed = List<String>()
@@ -40,6 +40,21 @@ func heal_test(folder: String, copy: String) {
         write_the_notes(folder)
         return
     }
+    var is_listed = false
+    var checked = 0
+    while checked < changed.count {
+        var name = changed[checked]
+        var written = text_of("{folder}/{name}")
+        var healed = text_of("{copy}/{name}")
+        if is_for_a_person("{folder}/{name}", 0, written, healed, printed) {
+            is_listed = true
+        }
+        checked = checked + 1
+    }
+    if is_listed {
+        write_the_notes(folder)
+        return
+    }
     var at = 0
     while at < changed.count {
         var name = changed[at]
@@ -48,6 +63,40 @@ func heal_test(folder: String, copy: String) {
         at = at + 1
     }
     write_the_notes(folder)
+}
+
+# ../README.md#the-healed-form-is-written-back
+func is_for_a_person(path: String, above: Integer, written: String, healed: String, printed: String): Boolean {
+    var before = Spelling(written)
+    var after = Spelling(healed)
+    fallback not before.is_spelled_the_same(after)
+    var at = before.first_difference(after)
+    var line = before.line_number(at) + above
+    var was = before.line_at(at)
+    var becomes = after.line_at(at)
+    var repairs = repairs_in(printed)
+    note("for a person: {path}:{line}: '{was}' would become '{becomes}' ({repairs})")
+    return true
+}
+
+func repairs_in(printed: String): String {
+    var repairs = List<String>()
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("fixed: ") {
+            var message = line.split("fixed: ").last
+            crash message.class == String
+            var repair = message.split(" (in ")[0]
+            crash repair.class == String
+            if not repairs.contains(repair) {
+                repairs.append(repair)
+            }
+        }
+        index = index + 1
+    }
+    return repairs.join("; ")
 }
 
 func keep_if_changed(changed: List<String>, folder: String, copy: String, name: String) {
@@ -173,8 +222,46 @@ func read_a_healed_program(documentation: Documentation, program: DocumentationP
         note("not healed: {program.where}: the compiler made files the page has no block for ({listed})")
         return
     }
+    var printed = text_of("{documentation.expected_folder}/{program.name}/healed.txt")
+    var is_listed = lists_a_block(folder, program.file_names, program.file_texts, program.spans, printed)
+    var is_listed_beside = lists_a_block(
+        beside,
+        program.beside_names,
+        program.beside_texts,
+        program.beside_spans,
+        printed,
+    )
+    fallback not is_listed and not is_listed_beside
     keep_the_changed_blocks(folder, program.file_names, program.file_texts, program.spans)
     keep_the_changed_blocks(beside, program.beside_names, program.beside_texts, program.beside_spans)
+}
+
+func lists_a_block(
+    folder: String,
+    names: List<String>,
+    texts: List<String>,
+    spans: List<BlockSpan>,
+    printed: String,
+): Boolean {
+    var is_listed = false
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var text = texts[index]
+        var span = spans[index]
+        crash text.class == String
+        crash span
+        var file = file_at("{folder}/{name}")
+        if file.exists() {
+            var healed = text_of("{folder}/{name}")
+            var above = span.opening + 1
+            if is_for_a_person(span.path, above, text, healed, printed) {
+                is_listed = true
+            }
+        }
+        index = index + 1
+    }
+    return is_listed
 }
 
 func keep_the_changed_blocks(folder: String, names: List<String>, texts: List<String>, spans: List<BlockSpan>) {
