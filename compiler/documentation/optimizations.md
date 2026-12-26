@@ -1257,7 +1257,9 @@ where the buffers, the starts and the end are names the loop does not assign. `S
 `read_buffer_at` and `read_string_at` are each one copy per run instead of a call per byte. `equals`, `starts_with`, `ends_with`,
 `contains`, `index_of`, `split` and `replace` compare eight bytes at a time (one 64-bit load from each side), and
 look for a match only where the first byte matches. `last_index_of` searches from the end, so it stops at the
-place it answers (`tests/a_texts_last_place_is_searched_from_its_end`). A number's text counts its digits, makes room once
+place it answers (`tests/a_texts_last_place_is_searched_from_its_end`). A text compared with itself, or with a copy
+that shares its bytes, is equal without reading them: `equals` and a dictionary's look at a key first ask whether both
+read the same `Buffer` (`tests/the_same_text_equals_itself_at_once`). A number's text counts its digits, makes room once
 and writes them from the last, into the text it answers.
 
 ```gdscript piece
