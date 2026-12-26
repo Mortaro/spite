@@ -112,7 +112,8 @@ can't be written) has no key: nothing is kept in a sealed cache there, and the b
 A tree belongs to a compiler's source, not to its executable. While building, the compiler digests every text it reads,
 and [writes the digest of them all into the executable](#an-executable-says-its-own-source). A running compiler reads those 32 bytes of
 its own file and uses them as the name of its tree, so a Windows and a Linux compiler of the same source share
-one. The library's folder for one system is left out of the digest, since only its system calls differ.
+one. The library's folder for one system is left out of the digest, since only its system calls differ. So is a class the compiler writes
+itself, such as `Build`: it holds the program's folder, and the same source would have another name in every folder.
 
 A compiler whose executable says nothing names its tree by its executable's bytes. It reads them on every compile, since a file's
 size and time prove nothing, and mixes them a word at a time into two 64-bit numbers (`QuickDigest`). That takes well under a
@@ -131,7 +132,7 @@ The first 512 bytes of an executable are its headers on every system, and the la
 | Bytes | What it is | Who reads it |
 |---|---|---|
 | 464 to 479 | a quick digest of the program's `.functions` file, whose second line says the same: `# build <digest>` | a [crash report](../../documentation/failure.md#where-the-names-come-from) |
-| 480 to 511 | the digest of every text the build read | the compiler, for the name of its tree |
+| 480 to 511 | the digest of every source text the build read | the compiler, for the name of its tree |
 
 A name in the executable can't be parted from it, but a file beside it can. A `spite.exe` copied without its `.functions` file lies beside
 another compiler's. If it believed that file, it would use the other compiler's entries: wrong errors, or old code in the program,

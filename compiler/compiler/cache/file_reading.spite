@@ -12,7 +12,7 @@ var _desugared_version = 10
 # ../../documentation/cache.md#units
 func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile {
     var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
-    cache.sources.note(parsing.path, parsing.namespace, digest)
+    note_the_source(parsing, digest)
     if not cache.is_on() {
         return parsing.run()
     }
@@ -37,11 +37,17 @@ func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile 
     return tree
 }
 
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func note_the_source(parsing: AbstractSyntaxTree, digest: String) {
+    fallback not parsing.is_generated
+    cache.sources.note(parsing.path, parsing.namespace, digest)
+}
+
 # ../../documentation/cache.md#the-file-entry
 func keep_the_read_back(read_back: Fixes.ReadBack) {
     var parsing = read_back.parsing
     var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
-    cache.sources.note(parsing.path, parsing.namespace, digest)
+    note_the_source(parsing, digest)
     fallback cache.is_on() and read_back.is_clean
     var key = key_of_the_digest(parsing, digest)
     var bytes = bytes_of(parsing, read_back.tree)
