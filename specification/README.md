@@ -105,7 +105,7 @@ threads needs that, since it makes more objects on a machine with more processor
 
 ### Output that is no text
 
-If a program prints bytes that aren't UTF-8, the runner shows each as a question mark and says so. The test then fails like any other whose output is wrong.
+If a program prints bytes that aren't UTF-8, the runner shows each as a question mark and says so. On Windows such bytes are read as the console writes them first, so there it happens only when a zero byte is among them. The test then fails like any other whose output is wrong.
 
 A file of the test that isn't UTF-8 is read the same way, and `git` or a compiler that prints such bytes too.
 
