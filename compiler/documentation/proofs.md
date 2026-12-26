@@ -3816,12 +3816,14 @@ refuses nothing (D1781).
   item of a list of that class nor an attribute on the path, and
   [what is read after it for the same call](#a-value-read-for-a-call-is-there-when-the-call-runs) can't either. Where
   nothing runs between the read of the item and the read through it (a number, a count, an item of the item), the
-  index alone decides.
+  index alone decides. In a list whose items may be missing, the test `tracks[at]` reads the slot without counting it,
+  and `tracks[at].name` after it is read in the slot too, stopping with the words of its place if the slot is empty.
 - **Missing**: an index that is computed, a call through a function value, and a function that waits.
 - **Falls back**: a counted read. An item whose list was itself counted for the read (a singleton's list read under its
   lock) is counted too.
 - **Lives in**: the lowering, `item_paths.spite`.
-- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted.
+- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted,
+  tests/a_path_through_an_item_that_may_be_missing_is_not_counted.
 
 ### A value read for a call is there when the call runs
 
