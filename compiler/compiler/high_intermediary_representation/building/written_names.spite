@@ -1,0 +1,163 @@
+# ../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var context = Context(no_program, no_resolver)
+var walk = AbstractSyntaxTree.Walk(no_file)
+var asked = List<String>()
+var owner: Model.ClassModel?
+var function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?
+
+func WrittenNames(
+    starting_context: Context,
+    starting_owner: Model.ClassModel?,
+    starting_function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
+) {
+    context = starting_context
+    owner = starting_owner
+    function = starting_function
+    if starting_function {
+        walk.read_function(starting_function)
+    }
+}
+
+# ../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+func text_of(written: Compiler.Expression?): String? {
+    asked = List<String>()
+    return text_behind(written)
+}
+
+func text_behind(written: Compiler.Expression?): String? {
+    fallback written
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return text_put_together(written)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not asked.contains(written.name)
+    asked.append(written.name)
+    var value = value_named(written.name)
+    var text = text_behind(value)
+    asked.remove(written.name)
+    return text
+}
+
+func value_named(name: String): Compiler.Expression? {
+    if is_a_local(name) {
+        return value_of_a_local(name)
+    }
+    return value_of_an_attribute(name)
+}
+
+func text_put_together(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String? {
+    var whole = ""
+    var index = 0
+    while index < literal.pieces.count {
+        var piece = literal.pieces[index]
+        var part: String? = piece.value
+        if piece.hole {
+            part = text_behind(piece.hole)
+        }
+        fallback part.class == String
+        whole = "{whole}{part}"
+        index = index + 1
+    }
+    return whole
+}
+
+func is_a_local(name: String): Boolean {
+    if is_a_parameter(name) {
+        return true
+    }
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if declares(found.statement, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_parameter(name: String): Boolean {
+    fallback function
+    var index = 0
+    while index < function.parameters.count {
+        if function.parameters[index].name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares(statement: Compiler.WrittenStatement?, name: String): Boolean {
+    return statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name
+}
+
+# ../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+func value_of_a_local(name: String): Compiler.Expression? {
+    fallback not is_a_parameter(name)
+    var value: Compiler.Expression? = null
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            fallback not value
+            value = statement.value
+        }
+        fallback not gives_anew(statement, name)
+        index = index + 1
+    }
+    return value
+}
+
+func gives_anew(statement: Compiler.WrittenStatement?, name: String): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = statement.target
+    return target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == name
+}
+
+# ../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+func value_of_an_attribute(name: String): Compiler.Expression? {
+    fallback owner
+    var attribute = owner.attribute_named(name)
+    fallback attribute
+    fallback attribute.declaration
+    var table = context.resolver.state.symbols
+    var trees = table.files.values()
+    var index = 0
+    while index < trees.count {
+        var tree = trees[index]
+        var is_the_owners = tree.path == owner.file.path
+        fallback not is_given_anew_in(tree, name, is_the_owners)
+        index = index + 1
+    }
+    return attribute.declaration.value
+}
+
+func is_given_anew_in(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String, is_the_owners: Boolean): Boolean {
+    var reading = AbstractSyntaxTree.Walk(tree)
+    tree.declarations.each(reading.read_declaration)
+    var index = 0
+    while index < reading.statements.count {
+        var found = reading.statements[index]
+        if is_the_owners and gives_anew(found.statement, name) {
+            return true
+        }
+        if gives_a_member_anew(found.statement, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func gives_a_member_anew(statement: Compiler.WrittenStatement?, name: String): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = statement.target
+    return target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and target.name == name
+}
