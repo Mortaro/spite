@@ -383,7 +383,7 @@ Everywhere else, check it first.
 
 `null` is never turned into `0`, `""` or an empty object for you. Returning it from a function that promises a `Crate` is an error:
 
-```spite
+```gdscript
 func packed(): Crate {
     return null
 }
@@ -400,7 +400,7 @@ written for a `Cat`, so nothing is looked up while the program runs. Versions th
 
 You notice it in one place. Each version has to be right for its class, so an error can name a line inside the function and the call that led to it:
 
-```spite
+```gdscript
 type Stocked {
     class: Class
 }

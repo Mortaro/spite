@@ -1,0 +1,70 @@
+var console = Console()
+var program = Program()
+
+var kept_slice = ""
+var kept_join = ""
+
+var _letters = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+func ATextTakesTheRoomItsBytesNeed() {
+    var lengths = [0, 1, 7, 8, 15, 16, 40, 47, 48, 60]
+    lengths.each(measure)
+    append_in_place()
+    append_to_a_slice()
+    read_out_of_a_buffer()
+}
+
+func measure(length: Integer) {
+    kept_slice = ""
+    kept_join = ""
+    var before_slice = program.live_bytes()
+    var part = _letters.slice(0, length)
+    crash part.class == String
+    kept_slice = part
+    var after_slice = program.live_bytes()
+    kept_join = "{part}{part}"
+    var after_join = program.live_bytes()
+    var is_whole = kept_slice == part and kept_join == part + part
+    console.print(length, "sliced", after_slice - before_slice, "joined", after_join - after_slice, is_whole)
+}
+
+func append_in_place() {
+    var kept = List<String>()
+    var built = _letters.slice(0, 3)
+    crash built.class == String
+    var index = 0
+    while index < 60 {
+        built = "{built}{index % 10}"
+        if index % 12 == 0 {
+            kept.append(built)
+        }
+        index = index + 1
+    }
+    kept.append(built)
+    kept.each(show)
+}
+
+func show(text: String) {
+    console.print(text)
+}
+
+func append_to_a_slice() {
+    var start = _letters.slice(0, 2)
+    crash start.class == String
+    var kept = start
+    start = "{start}, and then some more than the room a short text has"
+    var length = start.length
+    console.print(kept, start, length)
+}
+
+func read_out_of_a_buffer() {
+    var bytes = Buffer()
+    bytes.append_string(_letters)
+    var short = bytes.read_string_at(2, 5)
+    var long = bytes.read_string_at(1, 58)
+    crash short and long
+    var words = "one two  three".split(" ")
+    var listed = words.join("|")
+    var count = words.count
+    console.print(short, long, count, listed)
+}

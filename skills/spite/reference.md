@@ -28,7 +28,7 @@ one of them is Spite, not GDScript: write `.spite` files.
 Run every command in the program's folder (`cd program`): the compiler builds the folder it runs in, and nothing
 is given by position.
 
-```
+```bash
 spite                                   the development build, run: reloads every save, listens for lines on a free port it prints
 spite --release                         the optimised build, run: what you ship and measure (every pass, no port, no swap)
 spite --connect --command="..."         send a line to the program a plain spite runs in this folder (it finds the port)
