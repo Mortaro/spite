@@ -106,6 +106,10 @@ const console = new Console();
 
 func Shop() {
     let prices = [3, 12, 30];
+    show_total(prices);
+}
+
+func show_total(prices: List<Integer>) {
     let total = 0;
     let idx = 0;
     while (idx < prices.count) {
@@ -121,14 +125,17 @@ func Shop() {
 It compiles, it prints `total: 45`, and your file now says:
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Shop() {
     var prices = [3, 12, 30]
+    show_total(prices)
+}
+
+func show_total(prices: List<Integer>) {
     var total: Integer = prices.sum()
-    if total > 40 and not prices.is_empty {
-        console.print("total:", total)
-    }
+    fallback total > 40 and not prices.is_empty
+    console.print("total:", total)
 }
 ```
 

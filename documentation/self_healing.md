@@ -10,6 +10,10 @@ const console = new Console();
 
 func Shop() {
     let prices = [3, 12, 30];
+    show_total(prices);
+}
+
+func show_total(prices: List<Integer>) {
     let total = 0;
     let idx = 0;
     while (idx < prices.count) {
@@ -31,14 +35,17 @@ fixed: Spite has no '+='; wrote 'total = total + value'
 Afterwards the file on your disk says:
 
 ```gdscript
-var console = Console()
+uses console = Console()
 
 func Shop() {
     var prices = [3, 12, 30]
+    show_total(prices)
+}
+
+func show_total(prices: List<Integer>) {
     var total: Integer = prices.sum()
-    if total > 40 and not prices.is_empty {
-        console.print("total:", total)
-    }
+    fallback total > 40 and not prices.is_empty
+    console.print("total:", total)
 }
 ```
 
@@ -88,7 +95,12 @@ shows you an error.
 | | a file or folder with the wrong case | renamed, with each `load` of it |
 | | `Request()` when only `Http.Request` can be meant | `Http.Request()` |
 | Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
-| Singletons made in place | `Console().print(text)` | `var console = Console()` and `console.print(text)` |
+| Singletons made in place | `Console().print(text)` | `uses console = Console()` and `console.print(text)` |
+| | `var console = Console()` | `uses console = Console()` |
+| Endings | the last `if` of a function | a `fallback`, and its code moves left |
+| | `if`s in a row that can't both be true | `else if` |
+| | an `else` behind a body that returns | lines of their own |
+| Texts that are a value | `Path("../notes")`, `Color("#ff8800")` | `"../notes"`, `"#ff8800"` |
 | Order | an attribute below a function | moved to its place, with its comment |
 | Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
 | | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |
