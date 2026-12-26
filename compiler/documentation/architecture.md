@@ -851,6 +851,12 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
 
+## A key names its owner before its last dot
+
+The key of a function, an attribute, a union or an enum is its owner's key, a dot and its own name.
+`Model.KeyNames.owner_of(key)` cuts it at the last dot and answers `""` for a key with none. Splitting the key and joining
+all but the last piece makes a text for every piece, and the studies ask this for every function they walk.
+
 ## A root named like a class of the library has its own key
 
 A program's folder, or a loaded one, may be named like a class of the library (`json/json.spite`, whose class is `Json`),
