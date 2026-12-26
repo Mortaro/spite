@@ -39,9 +39,18 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var last = state.scopes.count - 1
     state.scopes.remove_at(last)
     state.lowers_the_defaults = lowered_the_defaults
-    if state.high_function and state.high_function.is_its_defaults(block) and not block.statements.is_empty {
+    if state.high_function and state.high_function.is_its_defaults(block) {
+        note_the_fresh_attributes_again()
+        fallback not block.statements.is_empty
         end_the_defaults(first_block)
     }
+}
+
+# ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
+func note_the_fresh_attributes_again() {
+    fallback state.high_function and not state.high_function.runs_only_its_defaults
+    var lowering = FunctionLowering(state)
+    lowering.note_the_fresh_attributes(state.high_function.function)
 }
 
 # ../../../documentation/optimizations.md#small-functions-are-inlined
