@@ -9,6 +9,7 @@ var resolved = List<List<Integer>>()
 var is_resolved = List<Boolean>()
 var writers = Dictionary<String, List<Integer>>()
 var reaches = Dictionary<Integer, Reached>()
+var effects = Effects()
 var taken_as_values = List<String>()
 var drops = List<String>()
 var callbacks = List<String>()
@@ -78,6 +79,7 @@ func read_the_program(high: HighProgram) {
     is_resolved = List<Boolean>()
     writers = Dictionary<String, List<Integer>>()
     reaches = Dictionary<Integer, Reached>()
+    effects = Effects()
     taken_as_values = List<String>()
     drops = List<String>()
     callbacks = List<String>()
@@ -184,6 +186,7 @@ func forget_the_reaches() {
         index = index + 1
     }
     reaches = Dictionary<Integer, Reached>()
+    effects = Effects()
     held_drops.forget_what_drops_run()
 }
 
@@ -519,25 +522,7 @@ func read_for_narrowings(high: HighProgram) {
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func may_have_an_effect(key: String): Boolean {
-    if not indices.contains(key) {
-        return true
-    }
-    var reached = reach_of(key)
-    var foreign = indices["$foreign"]
-    crash foreign.class == Integer
-    if reached.holds(foreign) {
-        return true
-    }
-    var written = writers.keys()
-    var index = 0
-    while index < written.count {
-        var attribute_key = written[index]
-        if any_written(reached, attribute_key) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return effects.has_one(key, this)
 }
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads

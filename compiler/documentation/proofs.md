@@ -1921,7 +1921,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   The fixed point is reached from the callees up (mortaro/spite#737, mortaro/spite#831): a question about functions with
   no body to read (or left out) adds no fact and runs no pass; the newly asked bodies are read in the order of
   `CallCycles.callees_first`, the functions of one cycle of calls until nothing in it grows before the next cycle is
-  read, and one last pass over all of them confirms nothing grows. Both are one loop, `read_until_nothing_grows`: it
+  read, and one last pass over all of them confirms nothing grows. A function that is alone and doesn't call itself is
+  read once: its callees are finished, so a second reading would find the same, and the last pass would see it if it
+  didn't. Both are one loop, `read_until_nothing_grows`: it
   keeps no list of what changed. On the compiler's own source (28,084 functions) it takes 21.3 s, where the list of
   the callers of what grew, kept by hand before, took 40.4 s, and one loop over every function in the program's order
   takes 75.2 s: that is what the compiler would have to make up by itself (mortaro/spite#421). A body
@@ -2105,7 +2107,8 @@ it calls is no such way: it ends the program only as a failure, never as the way
 call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
-are walked, and only the program's own functions are told of. It runs in every build.
+are walked, and only the program's own functions are told of. Which functions are on a cycle of certain calls is found
+in one walk of them all (`CallCycles`), and the way back is looked for only from those. It runs in every build.
 
 ### A call gives every argument
 
@@ -4392,7 +4395,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   union that may hold one) orders the loop, and so does a singleton that remembers answers, since its function may read the list.
 - **Buys**: loops over columns of numbers run in bands, and give the numbers they give in order.
 - **Falls back**: the loop in order, listed under "Loops run in order".
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `position_loops.spite`
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `same_list_guards.spite`
   (`guard_the_slot_list`).
 - **Checked by**: tests/a_pass_that_writes_its_number_reads_no_other_slot,
   tests/a_light_loop_over_numbers_runs_in_bands.
@@ -5030,7 +5033,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Missing**: lists held by attributes; appends made by a function the pass calls.
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
-  `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
+  `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
 - **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
   tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
@@ -5067,6 +5070,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   is walked whole.
 - **Missing**: calls from overlapped work (they keep the lock); arguments that are decimal numbers,
   lists, dictionaries, values that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
+- **Costs**: whether a singleton keeps a list to itself is asked of the functions that touch the list, found through one
+  reading of the program (`high_intermediary_representation/touching_functions.spite`), not of every function for each list.
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`, `give_up_on_a_write_a_call_reads`), `owned/deferred_confinement.spite`,
@@ -5240,6 +5245,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
   take are judged the same way: a band waits for it at most while another thread finishes a call that never waits
   for the band.
+- **Costs**: each function on these walks is read once for all bands (`LockStep`), and a walk goes from number to number.
 - **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
 - **Falls back**: the loop runs in order, listed under "Loops run in order".
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
