@@ -963,6 +963,10 @@ func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: 
     var old = lowering.new_register()
     var is_made_here = state.lowers_the_defaults
     if state.layout.keeps_a_parent(attribute) and not is_made_here {
+        var is_a_node = state.layout.kept_trees.contains(attribute.owner)
+        if is_a_node and not state.program.uses_threads {
+            return moved_when_marked(object, attribute, value.value)
+        }
         var arguments = List<Integer>()
         arguments.append(object)
         arguments.append(value.value)
@@ -976,6 +980,27 @@ func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: 
     lowering.emit(loaded_old)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', "", false)
     lowering.emit(stored)
+    return old
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func moved_when_marked(object: Integer, attribute: Model.AttributeModel, parent: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var marks = NodeMarks(lowering)
+    var offset = state.layout.offset_of(attribute)
+    var before = machine.loaded(object, offset)
+    var old = machine.kept(before)
+    var is_marked = marks.is_on(object, attribute.owner)
+    var is_unmarked = machine.is_zero(is_marked)
+    var moving = machine.opened_when(is_marked)
+    var passed = machine.two_listed(object, parent)
+    var moved = machine.called("_family_move_{attribute.owner}", passed)
+    machine.copied(old, moved)
+    machine.closed(moving)
+    var writing = machine.opened_when(is_unmarked)
+    machine.stored(object, offset, parent)
+    machine.closed(writing)
     return old
 }
 

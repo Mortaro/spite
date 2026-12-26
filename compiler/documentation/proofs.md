@@ -3173,6 +3173,10 @@ every build.
   that stands in an attribute, in a class that has a list of nodes too, may stand in both: its mark waits for that count.
 - **Costs**: a node freed by itself is asked for the nodes below it. A family that goes is walked twice before it is
   freed, once down and once up; no program code runs in between. A back word is written, nothing is allocated per node.
+  A node that moves pays one test of its own mark for each store of its link, one of the old node's mark where an attribute takes
+  another node, and one where a count goes down and stays; the functions are called only when the mark is set
+  (`NodeMarks`). An object of another class pays the test of its class. Beside threads a store of the link still takes
+  the lock.
 - **Threads**: the looks, the marks and a link read on a node whose count is zero take the lock of the cycles. A node is
   only looked into while nobody else can reach it: its count is hidden first, in one step that fails when somebody holds
   it. A node held elsewhere is marked without looking below it, and handed to the count that knows a cycle.
@@ -3181,8 +3185,9 @@ every build.
   link reads `null`, as does the link of a node of which another class keeps its parent.
 - **Lives in**: `model/parent_pair_study.spite` (`refusal_in_a_tree`), `Layout.kept_trees`, and in
   `low_intermediary_representation/lowering`: `one_class_families.spite` (the functions `_tree_*`),
-  `nearby_nodes.spite`, `tree_reads.spite` (reads beside threads), `suspect_walks.spite` (the link in the cycle's walk).
-- **Checked by**: tests/a_held_node_keeps_the_whole_way_up, tests/a_leaf_far_below_keeps_its_root,
+  `nearby_nodes.spite`, `node_marks.spite`, `tree_reads.spite` (reads beside threads), `suspect_walks.spite` (the link
+  in the cycle's walk).
+- **Checked by**: tests/a_held_node_keeps_the_whole_way_up, tests/a_node_moved_unmarked_makes_no_call, tests/a_leaf_far_below_keeps_its_root,
   tests/a_held_node_lets_its_tree_go_at_once_after_a_jump, tests/trees_holding_each_others_nodes_are_freed,
   tests/held_nodes_keep_their_trees_beside_threads,
   tests/hot_reload_refuses_to_let_a_kept_root_go, tests/links_to_a_parent_are_reported.

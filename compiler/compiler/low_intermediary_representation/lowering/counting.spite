@@ -106,17 +106,16 @@ func may_end_in_a_goodbye(of_type: Model.Type): Boolean {
 func follow_the_new_node(old: Integer, new: Integer, of_type: Model.Type) {
     fallback of_type.kind == 'object' and state.layout.kept_trees.contains(of_type.name)
     var lowering = FunctionLowering(state)
-    var passed = List<Integer>()
-    passed.append(old)
-    passed.append(new)
-    var following = LowIntermediaryRepresentation.Instructions.Call(
-        -1,
-        "_tree_follow_{of_type.name}",
-        passed,
-        -1,
-        false,
-    )
-    lowering.emit(following)
+    var machine = MachineWriting(lowering)
+    var marks = NodeMarks(lowering)
+    var missing = machine.is_zero(old)
+    var present = machine.opened_unless(missing)
+    var is_marked = marks.is_on(old, of_type.name)
+    var following = machine.opened_when(is_marked)
+    var passed = machine.two_listed(old, new)
+    machine.called_for_nothing("_tree_follow_{of_type.name}", passed)
+    machine.closed(following)
+    machine.closed(present)
 }
 
 func release_counted_at(register: Integer, of_type: Model.Type, site: LowIntermediaryRepresentation.DropSite) {

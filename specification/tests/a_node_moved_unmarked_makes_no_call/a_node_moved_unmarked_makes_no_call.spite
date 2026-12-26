@@ -1,0 +1,66 @@
+# ../../../compiler/documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+
+var console = Console()
+var program = Program()
+
+var top = Crate()
+var left = Crate()
+var right = Crate()
+var beside = Board()
+
+var _moves = 5
+var _nearby = 3
+
+func ANodeMovedUnmarkedMakesNoCall() {
+    top.tree_node.append_child(beside.heard)
+    top.tree_node.append_child(left)
+    top.tree_node.append_child(right)
+    move_a_box()
+    var labels = beside.tree_node.children()
+    console.print("listeners beside:", labels.count)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var unasked = calls_with_no_test(text)
+    console.print("calls made without a test:", unasked)
+}
+
+func calls_with_no_test(text: String): Integer {
+    var lines = text.split("\n")
+    var unasked = 0
+    var lines_since = _nearby
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        lines_since = lines_since + 1
+        if line.contains(" = _family_move_") or line.contains(" = _tree_follow_") {
+            unasked = unasked + 1
+            lines_since = 0
+        } else if line.contains("jump to block") and lines_since < _nearby {
+            unasked = unasked - 1
+            lines_since = _nearby
+        }
+        index = index + 1
+    }
+    return unasked
+}
+
+func move_a_box() {
+    var box = Crate()
+    left.tree_node.append_child(box)
+    var moved = 0
+    while moved < _moves {
+        if moved % 2 == 0 {
+            right.tree_node.append_child(box)
+        } else {
+            left.tree_node.append_child(box)
+        }
+        moved = moved + 1
+    }
+    var held = right.tree_node.children()
+    console.print("boxes on the right:", held.count)
+}
