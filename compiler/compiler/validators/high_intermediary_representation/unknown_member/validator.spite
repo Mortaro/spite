@@ -305,6 +305,10 @@ func advice_for_member(shown: String, name: String): String {
     if shown == "String" and (name == "upper" or name == "lower") {
         return "text has no '{name}()': write '{name}_case()', which names what it does without abbreviating"
     }
+    var turned = template_the_other_way(shown, name)
+    if not turned.is_empty {
+        return "{shown} has no function '{name}': a member template names the word first, '{turned}()'"
+    }
     if shown.starts_with("List<") {
         return list_advice(name)
     }
@@ -407,6 +411,20 @@ func maths_spelling(name: String): String {
         index = index + 1
     }
     return ""
+}
+
+# ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
+func template_the_other_way(shown: String, name: String): String {
+    var is_a_collection = shown.starts_with("List<") or shown.starts_with("Dictionary<")
+    fallback is_a_collection
+    var words = name.split("_")
+    fallback words.count > 1
+    var last = words.remove_last()
+    crash last
+    var templates = ["each", "map", "filter", "count", "sum", "any", "all"]
+    fallback templates.contains(last)
+    var member = words.join("_")
+    return "{last}_{member}"
 }
 
 func list_advice(name: String): String {

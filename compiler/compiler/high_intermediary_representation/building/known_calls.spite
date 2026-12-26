@@ -32,6 +32,9 @@ func made_from(
         var declarations = LibraryDeclarations(context, values)
         return declarations.made_from(statement, written)
     }
+    if joined == "DynamicLibrary.Call" or joined == "Spite.Call" {
+        forget_the_fills(statement.name)
+    }
     fallback joined == "Spite.Call" and written.arguments.count == 2
     var declared_written = written.arguments[0]
     var instance_written = written.arguments[1]
@@ -45,7 +48,111 @@ func made_from(
     context.known_calls[statement.name] = declared
     context.known_call_instances[statement.name] = hidden
     context.known_call_types[statement.name] = instance_type
+    declare_before_the_branches(statement.name, declared)
     return HighIntermediaryRepresentation.Statements.Declare(hidden, instance_type, instance, statement.line, "")
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func forget_the_fills(call_name: String) {
+    var keys = context.known_call_arguments.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if key.starts_with("{call_name}.") {
+            context.known_call_arguments.remove_at(key)
+        }
+        index = index + 1
+    }
+    var passed = context.known_call_fills.keys()
+    var passed_index = 0
+    while passed_index < passed.count {
+        var key = passed[passed_index]
+        if key.starts_with("{call_name}.") {
+            context.known_call_fills.remove_at(key)
+        }
+        passed_index = passed_index + 1
+    }
+    context.scope.forget_the_fills_of(call_name)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func declare_before_the_branches(call_name: String, declared: Model.FunctionModel) {
+    fallback is_filled_in_an_inner_block(call_name)
+    var wrappings = Wrappings(context, values)
+    var signature = wrappings.signature_of(declared)
+    var collections = Collections(context, values)
+    var index = 0
+    while index < signature.parameters.count {
+        var parameter = signature.parameters[index]
+        var hidden = context.scope.declare("{call_name}_{parameter.name}", parameter.parameter_type)
+        context.known_call_arguments["{call_name}.{parameter.name}"] = hidden
+        var nothing = collections.empty_of(parameter.parameter_type)
+        var declaration = HighIntermediaryRepresentation.Statements.Declare(
+            hidden,
+            parameter.parameter_type,
+            nothing,
+            context.line,
+            "",
+        )
+        context.pending.append(declaration)
+        index = index + 1
+    }
+}
+
+func is_filled_in_an_inner_block(call_name: String): Boolean {
+    fallback context.current_function.declaration
+    if context.walked_for_fills !== context.current_function {
+        note_the_calls_filled_in_an_inner_block()
+    }
+    var filled = context.calls_filled_inside["{call_name}:{context.line}"]
+    return filled.class == Boolean
+}
+
+func note_the_calls_filled_in_an_inner_block() {
+    context.walked_for_fills = context.current_function
+    context.calls_filled_inside = Dictionary<String, Boolean>()
+    fallback context.current_function.declaration
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(context.current_function.declaration)
+    var made_in = Dictionary<String, AbstractSyntaxTree.Shapes.Statements.Block>()
+    var made_at = Dictionary<String, Integer>()
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.holder {
+            made_in[found.statement.name] = found.holder
+            made_at[found.statement.name] = found.statement.line
+        }
+        var call_name = call_filled_by(found.statement)
+        if call_name {
+            note_a_fill_from(made_in[call_name], made_at[call_name], found.holder, call_name)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_fill_from(
+    made_in: AbstractSyntaxTree.Shapes.Statements.Block?,
+    made_at: Integer?,
+    filled_in: AbstractSyntaxTree.Shapes.Statements.Block?,
+    call_name: String,
+) {
+    fallback made_in
+    fallback made_at.class == Integer
+    fallback filled_in !== made_in
+    context.calls_filled_inside["{call_name}:{made_at}"] = true
+}
+
+func call_filled_by(statement: Compiler.WrittenStatement?): String? {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = statement.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var listed = target.target
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var named = listed.target
+    fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return named.name
 }
 
 func declaration_named_by(written: Compiler.Expression?): Model.FunctionModel? {
@@ -441,12 +548,15 @@ func fill_named(
         return replaced
     }
     var key = "{call_name}.{argument_name}"
-    var filled = context.known_call_arguments[key]
-    rule_answer = rule.check_a_refill(context, filled, call_name, argument_name)
+    var is_filled = context.scope.is_filled_on_some_way(key)
+    rule_answer = rule.check_a_refill(context, is_filled, call_name, argument_name)
     context.tell(rule_answer)
     var value = fitting.fitted_value_of(statement.value, parameter.parameter_type)
-    crash context.scope.open_blocks.last
-    context.known_call_blocks[key] = context.scope.open_blocks.last
+    context.scope.note_a_fill(key)
+    var declared_before = context.known_call_arguments[key]
+    if declared_before.class == String {
+        return HighIntermediaryRepresentation.Statements.Assign(declared_before, value, statement.line)
+    }
     if passes_itself(statement, call_name) {
         context.known_call_arguments[key] = key
         context.known_call_fills[key] = value
@@ -568,28 +678,19 @@ func calls_through(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, c
     return target.name == call_name
 }
 
-# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
-func is_filled_in_a_branch(key: String): Boolean {
-    var block = context.known_call_blocks[key]
-    fallback block.class == Integer
-    return not context.scope.open_blocks.contains(block)
-}
-
-# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
-func carry_the_fills_out(left_block: Integer): Boolean {
-    var keys = context.known_call_blocks.keys()
-    var carried = false
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        if context.known_call_blocks[key] == left_block {
-            crash context.scope.open_blocks.last
-            context.known_call_blocks[key] = context.scope.open_blocks.last
-            carried = true
-        }
-        index = index + 1
+# ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if
+func is_given_on_every_way(call_name: String, argument: String, function_name: String): Boolean {
+    var key = "{call_name}.{argument}"
+    var is_filled = context.scope.is_filled_on_some_way(key)
+    var rule_answer = rule.check_a_filled_argument(context, is_filled, call_name, argument, function_name)
+    context.tell(rule_answer)
+    fallback is_filled
+    if not context.scope.is_filled_on_every_way(key) {
+        rule_answer = rule.check_a_fill_in_a_branch(context, call_name, argument)
+        context.tell(rule_answer)
+        return false
     }
-    return carried
+    return true
 }
 
 func filled_value(key: String, filled_type: Model.Type, hidden: String): Compiler.Value {
@@ -641,17 +742,11 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
     while index < declared.parameters.count {
         var parameter = declared.parameters[index]
         var key = "{call_name}.{parameter.name}"
+        if not is_given_on_every_way(call_name, parameter.name, declared.name) {
+            return values.unbuilt()
+        }
         var filled = context.known_call_arguments[key]
-        rule_answer = rule.check_a_filled_argument(context, filled, call_name, parameter.name, declared.name)
-        context.tell(rule_answer)
-        if filled.class != String {
-            return values.unbuilt()
-        }
-        if is_filled_in_a_branch(key) {
-            rule_answer = rule.check_a_fill_in_a_branch(context, call_name, parameter.name)
-            context.tell(rule_answer)
-            return values.unbuilt()
-        }
+        crash filled.class == String
         var passed = filled_value(key, parameter.parameter_type, filled)
         arguments.append(passed)
         index = index + 1

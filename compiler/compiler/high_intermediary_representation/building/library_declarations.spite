@@ -60,6 +60,8 @@ func made_from(
     context.known_foreign_symbols[statement.name] = symbol_of(entry, known_symbol)
     context.known_foreign_holders[statement.name] = named.target.target
     context.known_foreign_files[statement.name] = loaded_file
+    var known = KnownCalls(context, values)
+    known.declare_before_the_branches(statement.name, declared)
     if known_symbol.is_empty {
         var holder_name = name_of_a_holder(named.target.target)
         if is_a_local_only_calls_read(entry, holder_name) {
@@ -392,30 +394,17 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
     crash holder
     var file_name = context.known_foreign_files[call_name]
     crash file_name.class == String
-    var known_call = Validators.HighIntermediaryRepresentation.KnownCall.Validator()
     var arguments = List<Compiler.Value>()
     var index = 0
     while index < declared.parameters.count {
         var parameter = declared.parameters[index]
         var key = "{call_name}.{parameter.name}"
-        var filled = context.known_call_arguments[key]
-        var filled_answer = known_call.check_a_filled_argument(
-            context,
-            filled,
-            call_name,
-            parameter.name,
-            declared.name,
-        )
-        context.tell(filled_answer)
-        if filled.class != String {
-            return values.unbuilt()
-        }
         var known = KnownCalls(context, values)
-        if known.is_filled_in_a_branch(key) {
-            filled_answer = known_call.check_a_fill_in_a_branch(context, call_name, parameter.name)
-            context.tell(filled_answer)
+        if not known.is_given_on_every_way(call_name, parameter.name, declared.name) {
             return values.unbuilt()
         }
+        var filled = context.known_call_arguments[key]
+        crash filled.class == String
         var passed = known.filled_value(key, parameter.parameter_type, filled)
         arguments.append(passed)
         index = index + 1

@@ -383,6 +383,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
   declared) it is a compile error, never a silent `0`, `""`, first enum value or default object.
+  `if x`, `fallback x` and `crash x` on a `T?` ask its truth, so a `0`, `false`, `""` or empty list that is there is
+  turned away too; to ask only whether it is there, `x.class == T` (`fallback next.class == Integer`); an object is never false, so it is
+  written bare.
   `fallback condition` ends the function with what its answer type builds with no arguments (`null` for a `T?`,
   `0`, `false`, `""`, an empty list, or a fresh object of a class made with no arguments; an enum or a class whose
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
@@ -396,6 +399,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   comparison of decimals stays under `not` (`fallback not (scaled > limit)`), since NaN fails every comparison.
 - `crash flag` and `fallback flag` on a `Boolean?` pass only when it is there and `true`: `crash flags[index]` on a
   `List<Boolean?>` halts on `false` too. To test that it is there alone, write `crash flag == true or flag == false`.
+- An `if`/`else` directly inside a branch of another `if`/`else` is an error, unless it places markup tags: name the
+  inner choice in a function, or write one `switch` when both ask which member or value a thing is.
 - A narrowing, a `[]` proof included, lasts until a write or a call that may undo it or shrink the list (the compiler follows the call, whatever its answer is used for). Narrow again after
   one: the new check stays and tests at run time. A write or a call inside a branch that returns leaves it standing
   below the branch. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about `rack.item`
@@ -482,8 +487,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   function it calls (`{badge()}`), takes back the object that tag made on its last run (by `key`, else position), so
   rows keep their state. Where tags are placed, an `if`/`else` may sit directly inside a
   branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }
-  else { <Plain /> }`); anywhere else, and for an inner choice that only picks a value, that nesting is an error:
-  name the inner choice in a function. A live piece
+  else { <Plain /> }`). A live piece
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
   refused (write in a handler). Writing the value an attribute already has runs nothing; a new object always counts as
   a change. The fixer reaches props, braces and statements among tags like any other code
