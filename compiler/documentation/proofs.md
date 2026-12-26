@@ -3058,9 +3058,6 @@ every build.
 - **Checked by**: tests/a_link_beside_a_counted_one_keeps_its_own, tests/links_to_a_parent_are_reported,
   tests/a_link_given_a_new_object_spares_its_sibling, tests/a_link_given_in_a_helper_spares_its_sibling,
   tests/a_counted_link_spares_both_its_siblings, tests/a_link_never_tied_both_ways_spares_its_sibling.
-||||||| d48e7eb9e
-  tests/a_link_to_a_choice_keeps_its_object, tests/a_link_beside_a_counted_one_keeps_its_own,
-  tests/links_to_a_parent_are_reported.
 
 ### A link is known by its class and its attribute
 
