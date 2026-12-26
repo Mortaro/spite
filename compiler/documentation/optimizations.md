@@ -3198,6 +3198,10 @@ the function where the call was, anywhere in the program:
 | was written by the compiler and calls others | 12 |
 | anything else | 24 |
 
+A constructor that starts with [defaults](../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor) is two functions put together,
+the defaults and its own lines, so it may hold twice as many. Otherwise an object with a few defaults that hold objects
+would never live in the frame of the function that makes it.
+
 What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
 4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
 code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).

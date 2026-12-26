@@ -54,6 +54,7 @@ var knows_the_made = false
 
 var _drop_point = "_cycle_drop_point"
 var _most_successor_steps = 4000
+var _functions_in_one = 2
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -127,6 +128,9 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     }
     if not calls_on and not makes_on and not addresses_on and not has_a_loop(function) {
         largest = largest_quiet_callee
+    }
+    if function.starts_with_defaults {
+        largest = largest * _functions_in_one
     }
     var looped = (count > largest or widened_on) and fits_a_loop(function, count)
     if calls_on and not makes_on and count > largest and count <= largest_calling_callee {
