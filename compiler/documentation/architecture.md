@@ -175,7 +175,11 @@ their narrowed types, the block and the statement's place in it); `proofs.md` li
 
 ### The high passes, in order
 
-Before all of them, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
+Before all of them, in every build, `hidden_holds`: a name the compiler made for a statement goes with that statement
+([high_representation.md](high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement)), so every proof
+after it sees the life the name has.
+
+Then, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
 file is a constant ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). It runs while the library's loops over
 bytes still stand as written. Then the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
 fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped

@@ -5,6 +5,7 @@ var stamps = List<Dictionary<String, Integer>>()
 var stamp = 0
 var checks = List<Dictionary<String, String>>()
 var used_names = List<String>()
+var hidden_names = List<String>()
 var copied_sources = Dictionary<String, String>()
 var copied_names = Dictionary<String, String>()
 var copied_lines = Dictionary<String, Integer>()
@@ -62,6 +63,7 @@ func clear() {
     stamp = 0
     checks = List<Dictionary<String, String>>()
     used_names = List<String>()
+    hidden_names = List<String>()
     copied_sources = Dictionary<String, String>()
     copied_names = Dictionary<String, String>()
     copied_lines = Dictionary<String, Integer>()
@@ -521,7 +523,14 @@ func root_of(path: String): String {
 }
 
 # ../../../documentation/high_representation.md#a-made-up-local-answers-for-no-written-name
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 func declare(name: String, declared_type: Model.Type): String {
+    var internal_name = one_more_name(name, declared_type)
+    hidden_names.append(internal_name)
+    return internal_name
+}
+
+func one_more_name(name: String, declared_type: Model.Type): String {
     var internal_name = name
     var count = 1
     while used_names.contains(internal_name) {
@@ -546,7 +555,7 @@ func declare_written(name: String, declared_type: Model.Type): String {
 }
 
 func add_written(name: String, declared_type: Model.Type) {
-    var internal_name = declare(name, declared_type)
+    var internal_name = one_more_name(name, declared_type)
     give_the_name(name, internal_name)
     written_names.append(name)
     written_internal_names.append(internal_name)
