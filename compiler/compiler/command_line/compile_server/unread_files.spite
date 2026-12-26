@@ -32,9 +32,8 @@ func keep_the_settings(path: String) {
 }
 
 func kept_digest_of(path: String): String? {
-    var symbols = _symbols
-    fallback symbols
-    var asked = symbols.read_digests.digests[path]
+    fallback _symbols
+    var asked = _symbols.read_digests.digests[path]
     if asked.class == String {
         return asked
     }
@@ -109,15 +108,14 @@ func change_of(path: String): String {
 
 # ../../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
 func first_use_in(changed: List<String>): String {
-    var symbols = _symbols
-    fallback symbols and not _unread.is_empty
-    var files = symbols.map.every_class()
+    fallback _symbols and not _unread.is_empty
+    var files = _symbols.map.every_class()
     var index = 0
     while index < files.count {
         var class_file = files[index]
         var path = class_file.path.replace("\\", "/")
         if changed.contains(path) {
-            var used = used_by(symbols, path, class_file.namespace)
+            var used = used_by(_symbols, path, class_file.namespace)
             if not used.is_empty {
                 return "{path} uses {used}"
             }
