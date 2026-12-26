@@ -33,7 +33,8 @@ func show_grade(grade: Integer) {
 func letter_for(grade: Integer): String {
     if grade >= 90 {
         return "A"
-    } else if grade >= 70 {
+    }
+    if grade >= 70 {
         return "B"
     }
     return "C"
@@ -160,6 +161,42 @@ func said(text: String, loud: Boolean): String {
 
 A chain of `else if` is fine, and so is an `if` without `else` inside a branch. In [markup](markup.md#a-choice-inside-a-choice), branches that
 place tags may be nested.
+
+### No `else` behind a body that leaves
+
+A body that ends in a `return` or a bare `crash` never reaches the line after it. So whatever comes next is written as lines of its own, without
+an `else`, as in `letter_for` above. `else if` and `else` are for bodies that go on:
+
+```gdscript title=chain_that_goes_on/chain_that_goes_on.spite entry
+uses console = Console()
+
+func ChainThatGoesOn() {
+    var counts = [1, 2, 7]
+    counts.each(show)
+}
+
+func show(count: Integer) {
+    if count == 1 {
+        console.print("one")
+    } else if count == 2 {
+        console.print("a pair")
+    } else {
+        console.print("many:", count)
+    }
+    console.print("shown")
+}
+```
+```output
+one
+shown
+a pair
+shown
+many: 7
+shown
+```
+
+`if`s in a row that can't both be true are such a chain. They can't both be true when they compare one value with two different constants, enum
+values or classes, or when one asks the opposite of the other. An `if` whose body may change what the next one asks stays on its own.
 
 ### An `if` inside an `if` is one `and`
 

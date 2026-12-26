@@ -721,6 +721,46 @@ func announce() {
 Aria
 ```
 
+### An `if` before the empty answer
+
+The same goes for an `if` with nothing after it but an answer that says nothing, `return null`, `return false`, `return 0` or `return ""`. That is
+what a `fallback` returns by itself:
+
+```gdscript title=if_before_the_empty_answer/if_before_the_empty_answer.spite entry
+uses console = Console()
+
+func IfBeforeTheEmptyAnswer() {
+    var ages = Dictionary<String, Integer>()
+    ages["ada"] = 36
+    console.print(described(ages, "ada"))
+    console.print(described(ages, "bo") == "")
+}
+
+func described(ages: Dictionary<String, Integer>, name: String): String {
+    var age = ages[name]
+    fallback age != null
+    return "{name} is {age}"
+}
+```
+```output
+ada is 36
+true
+```
+
+Several such `if`s in a row stay as they are, since each asks its own question:
+
+```gdscript
+func word_for(count: Integer): String {
+    if count == 1 {
+        return "one"
+    }
+    if count == 2 {
+        return "two"
+    }
+    return ""
+}
+```
+
 ### `fallback` is not allowed in a constructor
 
 The caller would get an object that is only half set up and couldn't tell. Use `crash` when something must be there:

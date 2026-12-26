@@ -42,6 +42,7 @@ func finish() {
         var site = if_sites[index]
         if not may_join_a_run(site) and not if_runs.is_in_a_run(site) {
             check_a_terminal_if(site)
+            check_an_if_before_the_empty_answer(site)
         }
         index = index + 1
     }
@@ -134,6 +135,19 @@ func check_a_terminal_if(site: HighIntermediaryRepresentation.Building.GuardSite
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     rules.tell(context, answer)
+}
+
+# ../../../../documentation/failure.md#an-if-before-the-empty-answer
+func check_an_if_before_the_empty_answer(site: HighIntermediaryRepresentation.Building.GuardSite) {
+    fallback not site.has_an_else and site.function.answer and not is_made(site)
+    var rule = Validators.HighIntermediaryRepresentation.GuardAssert.Validator()
+    fallback rule.empty_answer_after(site)
+    entered.enter(site.owner, site.function, site.line)
+    context.is_in_made_code = site.is_in_made_code
+    var printer = Printers.Spite.ExpressionPrinter(site.written)
+    var written = printer.text()
+    var fixing = Fixes.AfterBuilding.EveryFix()
+    fixing.fixed_an_if_before_the_empty_answer(context, site, written)
 }
 
 # ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments

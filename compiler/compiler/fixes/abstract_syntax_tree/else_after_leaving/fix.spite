@@ -1,0 +1,81 @@
+var code = Printers.Spite.WrittenCode()
+var rule = Validators.AbstractSyntaxTree.ElseAfterLeaving.Validator()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var class_name = ""
+var found_problems = List<Diagnostics.Problem>()
+
+# ../../../../../documentation/control_flow.md#no-else-behind-a-body-that-leaves
+func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    walk = starting_walk
+    class_name = starting_class_name
+    found_problems = List<Diagnostics.Problem>()
+    rule.start(walk, class_name)
+    walk.statements.each(fix_found)
+    return found_problems
+}
+
+func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var answer = rule.check(found)
+    fallback answer.is_fixable and not walk.waits(found)
+    var statement = found.statement
+    crash statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and found.holder
+    var written = taken_apart(found, statement)
+    walk.mark_replaced(found, written)
+    var before = code.of_a_statement(statement)
+    var after = code.of_statements(written)
+    put_in_place(found.holder.statements, statement, written)
+    var problem = Diagnostics.Problem(
+        walk.file.path,
+        statement.line,
+        "the body of this 'if' always leaves, so what follows needs no 'else'; wrote it as lines of its own",
+    )
+    problem.class_name = class_name
+    problem.function_name = found.function_name
+    problem.is_fix = true
+    problem.rewrites(before, after)
+    found_problems.append(problem)
+}
+
+func taken_apart(
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    first: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): List<Compiler.WrittenStatement> {
+    var written = List<Compiler.WrittenStatement>()
+    var link: AbstractSyntaxTree.Shapes.Statements.IfStatement? = first
+    while link {
+        var current = link
+        crash current.condition and current.then_branch
+        if not rule.needs_no_else(found, current) {
+            written.append(current)
+            return written
+        }
+        var alone = AbstractSyntaxTree.Shapes.Statements.IfStatement(current.condition, current.then_branch, null)
+        alone.line = current.line
+        written.append(alone)
+        link = current.else_if
+        if not link and current.else_branch {
+            current.else_branch.statements.each(written.append)
+        }
+    }
+    return written
+}
+
+func put_in_place(
+    statements: List<Compiler.WrittenStatement>,
+    replaced: Compiler.WrittenStatement,
+    written: List<Compiler.WrittenStatement>,
+) {
+    var place = 0
+    while place < statements.count and statements[place] !== replaced {
+        place = place + 1
+    }
+    fallback place < statements.count
+    statements.remove_at(place)
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        statements.insert(place + index, statement)
+        index = index + 1
+    }
+}

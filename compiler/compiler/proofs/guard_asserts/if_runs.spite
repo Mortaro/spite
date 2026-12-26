@@ -9,6 +9,7 @@ var no_values = HighIntermediaryRepresentation.Building.Values(no_context)
 var condition_links = HighIntermediaryRepresentation.Building.ConditionLinks(no_context, no_values)
 var exclusive = HighIntermediaryRepresentation.Building.ExclusiveConditions(no_context, no_values)
 var links = Validators.HighIntermediaryRepresentation.SwitchChain.Validator()
+var endings = AbstractSyntaxTree.Endings()
 var repeated_calls = Validators.AbstractSyntaxTree.RepeatedBranchCall.Validator()
 var sites_by_place = Dictionary<String, HighIntermediaryRepresentation.Building.GuardSite>()
 var runs_by_place = Dictionary<String, IfRun>()
@@ -55,6 +56,7 @@ func join(
     exclusive = HighIntermediaryRepresentation.Building.ExclusiveConditions(context, values)
     condition_links = HighIntermediaryRepresentation.Building.ConditionLinks(context, values)
     var run = run_of(before_site)
+    fallback goes_on_somewhere(run)
     fallback not run.ends_with_the_opposite and never_meets(run, site) and is_asked_the_same(run, site)
     var ends_the_chain = is_the_opposite_of_one(run, site)
     fallback not ends_the_chain or computes_nothing_twice(run, site)
@@ -63,6 +65,25 @@ func join(
     run.sites.append(site)
     var place = place_of(site.function, site.statement_line)
     runs_by_place[place] = run
+}
+
+# ../../../../documentation/control_flow.md#no-else-behind-a-body-that-leaves
+func goes_on_somewhere(run: IfRun): Boolean {
+    var index = 0
+    while index < run.sites.count {
+        var site = run.sites[index]
+        crash site.statement
+        var links_held = links_of(site.statement)
+        if links_held.any(goes_on) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func goes_on(link: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    return not endings.always_leaves(link.then_branch)
 }
 
 # ../../../../documentation/control_flow.md

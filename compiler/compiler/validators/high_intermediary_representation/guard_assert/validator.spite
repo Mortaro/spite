@@ -1,4 +1,6 @@
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
+var endings = AbstractSyntaxTree.Endings()
+var defaults = AbstractSyntaxTree.DefaultGuard.Defaults()
 
 # ../../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
 func check_a_default(
@@ -60,6 +62,61 @@ func check_a_terminal_if(
         context.line,
         "this 'if' is the last thing the function does and has no 'else', so it only checks '{written}': write 'fallback {written}' and let the rest of the function run unindented",
     )
+}
+
+# ../../../../../documentation/failure.md#an-if-before-the-empty-answer
+func check_an_if_before_the_empty_answer(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GuardSite,
+    written: String,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    var returned = empty_answer_after(site)
+    var statement = site.statement
+    fallback returned and statement and tree_of_the_last_if(context, site)
+    fallback not follows_another_guard(site) and not reads_what_it_tests_per_class(statement)
+    fallback not sites.changes_the_line(context, site.statement_line) and not sites.changes_the_line(context, returned.line)
+    fallback not defaults.asks_an_unwritten_question(statement.condition)
+    crash statement.then_branch
+    fallback not sites.moves_a_name_onto_another(context, statement, statement.then_branch.statements)
+    var path = context.path
+    var written_tree = context.resolver.state.symbols.files[path]
+    fallback written_tree and not holds_a_comment(written_tree, statement.then_branch.end_line, returned.line)
+    answer.fix = "write 'fallback {written}' and move the code it runs left"
+    return answer
+}
+
+# ../../../../../documentation/failure.md#an-if-before-the-empty-answer
+func empty_answer_after(
+    site: HighIntermediaryRepresentation.Building.GuardSite,
+): AbstractSyntaxTree.Shapes.Statements.ReturnStatement? {
+    fallback site.function.declaration and site.function.declaration.body and site.function.declaration.result
+    fallback site.function.declaration.body.statements === site.block
+    fallback site.block_index == site.block.count - 2
+    var last = site.block.last
+    fallback last.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and last.value
+    fallback defaults.is_the_default(site.function.declaration, last.value)
+    return last
+}
+
+# ../../../../../documentation/failure.md#an-if-before-the-empty-answer
+func follows_another_guard(site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    fallback site.block_index > 0
+    var before = site.block[site.block_index - 1]
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and not before.else_branch
+    return endings.always_leaves(before.then_branch)
+}
+
+func holds_a_comment(tree: AbstractSyntaxTree.Shapes.SourceFile, first_line: Integer, last_line: Integer): Boolean {
+    var index = 0
+    while index < tree.comments.count {
+        var comment = tree.comments[index]
+        if comment.line >= first_line and comment.line <= last_line {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../../documentation/failure.md#the-last-if-of-a-function

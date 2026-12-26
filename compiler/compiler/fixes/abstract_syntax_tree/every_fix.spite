@@ -81,6 +81,12 @@ func fixed(
     var nested = NestedIf.Fix()
     var joined_ifs = nested.fixed(walk, class_name)
     found.add_all(joined_ifs)
+    var leaving = ElseAfterLeaving.Fix()
+    var taken_apart = leaving.fixed(walk, class_name)
+    found.add_all(taken_apart)
+    if not taken_apart.is_empty {
+        walk = AbstractSyntaxTree.Walk(file)
+    }
     var guards = DefaultGuard.Fix()
     var guarded = guards.fixed(walk, class_name)
     found.add_all(guarded)
