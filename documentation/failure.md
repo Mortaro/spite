@@ -497,6 +497,39 @@ func is_short(name: String): Boolean {
 1 0
 ```
 
+#### `fallback next` and `fallback next != null`
+
+A number, a text or a list can be there and still count as false. `fallback next` goes on only with a value that is there and isn't `0` or empty.
+`fallback next != null` goes on with every value that is there:
+
+```gdscript title=a_first_number_of_zero/a_first_number_of_zero.spite entry
+uses console = Console()
+
+func AFirstNumberOfZero() {
+    var waiting = [0, 7]
+    greet_the_first(waiting)
+    serve_the_first(waiting)
+}
+
+func greet_the_first(waiting: List<Integer>) {
+    var next = waiting.first
+    fallback next
+    console.print("greeted", next)
+}
+
+func serve_the_first(waiting: List<Integer>) {
+    var next = waiting.remove_first()
+    fallback next != null
+    console.print("served", next)
+}
+```
+```output
+served 0
+```
+
+So ask `!= null` when `0` or an empty text is a value like any other. A class that can't be false, such as a `Monster`, is asked with `fallback monster`.
+`if` and `crash` make the same difference.
+
 ### A fallback returns what its answer type builds with no arguments
 
 | The function returns | A `fallback` returns |

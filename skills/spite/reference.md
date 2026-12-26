@@ -952,8 +952,8 @@ its read is the error everywhere.
 - A `Boolean?` is not a condition (`which would only test that it is there, not that it is true`): narrow it
   first, or compare it `== true`. The exceptions are `fallback flag` and `crash flag`, which mean the flag is there
   and `true` (as on a `Boolean`), so `crash flags[index]` on a `List<Boolean?>` halts on `false` as well as on a
-  missing element: a missing flag is never a yes, and the line checks the same on a `Boolean` and a `Boolean?`. There
-  is no `flag != null`: to test that it is there alone, `crash flag == true or flag == false`
+  missing element: a missing flag is never a yes, and the line checks the same on a `Boolean` and a `Boolean?`. To
+  test only that it is there, `crash flag != null`
   ([failure.md](../../documentation/failure.md#crash-on-a-boolean-halts-on-false-too)).
 - There are no exceptions and no error values. Three outcomes only:
   - the compiler can know it: a compile error;

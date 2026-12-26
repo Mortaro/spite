@@ -381,7 +381,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `fallback condition` ends the function with what its answer type builds with no arguments (`null` for a `T?`,
   `0`, `false`, `""`, an empty list, or a fresh object of a class made with no arguments; an enum or a class whose
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
-  caller must tell that from a real answer. `crash condition` halts on
+  caller must tell that from a real answer. On an `Integer?`, a `String?` or a list, `fallback next` also leaves at `0` or
+  empty; `fallback next != null` leaves only when nothing is there. `crash condition` halts on
   a developer mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
   function on the stack, named as you wrote it (an attribute's getter or setter at the attribute's line, a tag, brace
   or attribute default as its constructor at its own line, a compiler-written `Json(from:)` at its class's file and
