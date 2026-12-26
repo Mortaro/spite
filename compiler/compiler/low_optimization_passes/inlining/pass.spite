@@ -53,6 +53,7 @@ var made_registers = Dictionary<Integer, Boolean>()
 var knows_the_made = false
 
 var _drop_point = "_cycle_drop_point"
+var _trail_key = "_trail_note"
 var _most_successor_steps = 4000
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
@@ -547,12 +548,28 @@ func only_returns(callee: LowIntermediaryRepresentation.LowFunction, block_index
     fallback block_index != 0
     var block = callee.blocks[block_index]
     fallback block
-    fallback block.instructions.count == 1
-    var only = block.instructions[0]
-    if only.class == LowIntermediaryRepresentation.Instructions.Return {
-        return only.source < 0 and only.presence < 0 and not only.is_a_suspension
+    var last = block.instructions.last
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Return
+    fallback last.source < 0 and last.presence < 0 and not last.is_a_suspension
+    return only_notes_before_it_returns(block)
+}
+
+# ../../../documentation/optimizations.md#a-loop-makes-the-first-test-of-a-call-itself
+func only_notes_before_it_returns(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var index = 0
+    while index + 1 < block.instructions.count {
+        fallback is_a_step_of_a_note(block.instructions[index])
+        index = index + 1
     }
-    return false
+    return true
+}
+
+func is_a_step_of_a_note(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return instruction.function == _trail_key
+    }
+    var is_a_constant = instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    return is_a_constant or instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress
 }
 
 func guard_the_call(
@@ -611,9 +628,15 @@ func guard_the_call(
     }
     guarded.instructions.each(before.append)
     var condition = guard_condition(entry, last_index)
-    var branch = LowIntermediaryRepresentation.Instructions.Branch(condition, after_index, calling_index)
+    var leaving = leaving_block(callee, entry, side, after_index)
+    leaving.place = block.place
+    var leaving_index = after_index
+    if leaving.instructions.count > 1 {
+        leaving_index = after_index + 1
+    }
+    var branch = LowIntermediaryRepresentation.Instructions.Branch(condition, leaving_index, calling_index)
     if side == 0 {
-        branch = LowIntermediaryRepresentation.Instructions.Branch(condition, calling_index, after_index)
+        branch = LowIntermediaryRepresentation.Instructions.Branch(condition, calling_index, leaving_index)
     }
     before.append(branch)
     block.instructions = before
@@ -623,6 +646,44 @@ func guard_the_call(
     calling.instructions.append(onward)
     function.blocks.append(calling)
     function.blocks.append(after)
+    if leaving_index > after_index {
+        function.blocks.append(leaving)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-loop-makes-the-first-test-of-a-call-itself
+func leaving_block(
+    callee: LowIntermediaryRepresentation.LowFunction,
+    entry: LowIntermediaryRepresentation.LowBlock,
+    side: Integer,
+    after_index: Integer,
+): LowIntermediaryRepresentation.LowBlock {
+    var leaving = LowIntermediaryRepresentation.LowBlock()
+    var last = entry.instructions.last
+    crash last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var side_index = last.when_false
+    if side == 1 {
+        side_index = last.when_true
+    }
+    var returning = callee.blocks[side_index]
+    crash returning
+    leaving.is_rare = returning.is_rare
+    var index = 0
+    while index + 1 < returning.instructions.count {
+        var instruction = returning.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+            var noted = instruction.copy()
+            noted.arguments = moved_every(instruction.arguments)
+            leaving.instructions.append(noted)
+            count_a_call(noted)
+        } else {
+            copy_into(leaving, instruction)
+        }
+        index = index + 1
+    }
+    var onward = LowIntermediaryRepresentation.Instructions.Jump(after_index)
+    leaving.instructions.append(onward)
+    return leaving
 }
 
 func guard_condition(entry: LowIntermediaryRepresentation.LowBlock, last_index: Integer): Integer {

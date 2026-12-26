@@ -3255,6 +3255,26 @@ func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
 `transform_point` is written into the loop, and the `Vector3` it answers is three registers: the loop makes no
 object.
 
+## A loop makes the first test of a call itself
+
+A function too large to be inlined into the loop that calls it, but that opens with a cheap test and leaves at once when it fails,
+is called only when the test passes: the loop makes the test itself.
+
+```spite
+func push(mover: Mover, place_in_line: Integer) {
+    fallback mover.speed > 0.0
+    ...
+}
+```
+
+`push(movers[index], index)` in a loop reads `speed` in the loop and calls `push` for the movers that move. The function keeps
+its test, for every other caller. When it leaves through a `fallback`, the loop notes that
+([a taken `fallback` is noted](#a-taken-fallback-is-noted-on-a-trail-of-the-thread)) the way the function would have.
+
+It applies when the first block holds at most 12 steps that only read and compute, and the failing side returns nothing and
+does nothing but note a `fallback`. It lives in `low_optimization_passes/inlining` (`guarded_call`). What a program can observe:
+only the time; a crash report lists the same fallbacks in the same order (`tests/decimal_steps_are_judged_by_what_they_do`).
+
 ## The class of an object made in the function is known
 
 An object made in the function has its class number written into its first word once, right after it is made, and
