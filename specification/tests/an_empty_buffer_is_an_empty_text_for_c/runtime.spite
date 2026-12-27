@@ -1,7 +1,13 @@
+uses build = Build()
+
 var library = DynamicLibrary()
 
 func Runtime() {
-    var opened = library.load_file("ucrtbase.dll")
+    var library_file = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "libc.so.6"
+    }
+    var opened = library.load_file(library_file)
     crash opened
     library.declarations["length"] = DynamicLibrary.FunctionDeclaration(
         "strlen",

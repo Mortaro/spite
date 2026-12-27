@@ -1,4 +1,5 @@
 uses console = Console()
+uses build = Build()
 
 var plain = DynamicLibrary()
 var name: String
@@ -6,7 +7,11 @@ var name: String
 var _ticking: ForeignCallback? = null
 
 func Listener(starting_name: String) {
-    var plain_opened = plain.load_file("tests/foreign_callback_kept_by_its_owner_is_freed/fixture.dll")
+    var library_file = "tests/foreign_callback_kept_by_its_owner_is_freed/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callback_kept_by_its_owner_is_freed/fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["keep_tick"] = DynamicLibrary.FunctionDeclaration(
         "keep_tick",

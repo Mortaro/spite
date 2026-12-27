@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
 func MemoryCHandsOutWrittenPastItsSize() {
-    var opened = fixture.load_file("tests/memory_c_hands_out/fixture.dll")
+    var library_file = "tests/memory_c_hands_out/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/memory_c_hands_out/fixture.so"
+    }
+    var opened = fixture.load_file(library_file)
     crash opened
     fixture.declarations["block_address"] = DynamicLibrary.FunctionDeclaration(
         "block_address",
