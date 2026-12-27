@@ -24,13 +24,13 @@ func read_the_function(function: LowIntermediaryRepresentation.LowFunction) {
 
 func find_the_latches_at(block: Integer) {
     var leaving = flow.successors[block]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     var index = 0
     while index < leaving.count {
         var target = leaving[index]
         if _dominance.dominates(target, block) {
             var ending = latches[target]
-            crash ending.class == List<Integer>
+            crash ending != null
             ending.append(block)
         }
         index = index + 1
@@ -39,7 +39,7 @@ func find_the_latches_at(block: Integer) {
 
 func fill_the_loop_of(header: Integer) {
     var ending = latches[header]
-    crash ending.class == List<Integer>
+    crash ending != null
     fallback not ending.is_empty
     _around[header] = innermost_of(header)
     _last_header_seen[header] = header
@@ -47,7 +47,7 @@ func fill_the_loop_of(header: Integer) {
     var waiting = ending.copy()
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken.class == Integer
+        crash taken != null
         if _last_header_seen[taken] != header {
             _last_header_seen[taken] = header
             _innermost[taken] = header
@@ -70,13 +70,13 @@ func holds(header: Integer, block: Integer): Boolean {
 
 func innermost_of(block: Integer): Integer {
     var header = _innermost[block]
-    crash header.class == Integer
+    crash header != null
     return header
 }
 
 func around(header: Integer): Integer {
     var outer = _around[header]
-    crash outer.class == Integer
+    crash outer != null
     return outer
 }
 
@@ -92,7 +92,7 @@ func outermost_of(header: Integer): Integer {
 
 func runs_in_every_pass(block: Integer, header: Integer): Boolean {
     var ending = latches[header]
-    crash ending.class == List<Integer>
+    crash ending != null
     var index = 0
     while index < ending.count {
         var latch = ending[index]

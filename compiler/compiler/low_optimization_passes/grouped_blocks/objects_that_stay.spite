@@ -8,8 +8,6 @@ var _definitions = List<List<Standing>>()
 var _copies = List<List<Integer>>()
 var _stores = List<List<Standing>>()
 var _largest_size: Long = 1000
-var _steps_left = 0
-var _most_steps = 32
 
 func ObjectsThatStay(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
@@ -27,7 +25,7 @@ func found(): List<MadeInALoop> {
     }
     read_the_registers()
     made = made.filter(has_a_small_size)
-    return made.filter(stays_after_its_pass)
+    return made.filter(is_linked_to_another_pass)
 }
 
 func every_object_made(): List<MadeInALoop> {
@@ -86,18 +84,18 @@ func read_an_instruction(block: Integer, instruction: Compiler.Instruction) {
     while index < _operands.defines.count {
         var register = _operands.defines[index]
         var definitions = _definitions[register]
-        crash definitions.class == List<Standing>
+        crash definitions != null
         var definition = Standing(block, instruction)
         definitions.append(definition)
         index = index + 1
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
         var copies = _copies[instruction.source]
-        crash copies.class == List<Integer>
+        crash copies != null
         copies.append(instruction.target)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.width == 'bits_64' {
         var stores = _stores[instruction.source]
-        crash stores.class == List<Standing>
+        crash stores != null
         var store = Standing(block, instruction)
         stores.append(store)
     }
@@ -105,29 +103,27 @@ func read_an_instruction(block: Integer, instruction: Compiler.Instruction) {
 
 func has_a_small_size(made: MadeInALoop): Boolean {
     var definitions = _definitions[made.allocation.size]
-    crash definitions.class == List<Standing>
+    crash definitions != null
     fallback definitions.count == 1
     var definition = definitions[0]
     var constant = definition.instruction
-    if constant.class == LowIntermediaryRepresentation.Instructions.Constant {
-        made.size = constant.number
-        return constant.number > 0 and constant.number <= _largest_size
-    }
-    return false
+    fallback constant.class == LowIntermediaryRepresentation.Instructions.Constant
+    made.size = constant.number
+    return constant.number > 0 and constant.number <= _largest_size
 }
 
-func stays_after_its_pass(made: MadeInALoop): Boolean {
+func is_linked_to_another_pass(made: MadeInALoop): Boolean {
     var header = nests.innermost_of(made.block)
     var names = names_of(made.allocation.target)
     var index = 0
     while index < names.count {
         var name = names[index]
         var stores = _stores[name]
-        crash stores.class == List<Standing>
+        crash stores != null
         var place = 0
         while place < stores.count {
             var store = stores[place]
-            if nests.holds(header, store.block) and keeps_it(store.instruction, names, header) {
+            if nests.holds(header, store.block) and links_it_to_another_pass(store.instruction, names) {
                 return true
             }
             place = place + 1
@@ -144,7 +140,7 @@ func names_of(object: Integer): List<Integer> {
     while index < names.count {
         var name = names[index]
         var copies = _copies[name]
-        crash copies.class == List<Integer>
+        crash copies != null
         var place = 0
         while place < copies.count {
             var copy = copies[place]
@@ -158,20 +154,14 @@ func names_of(object: Integer): List<Integer> {
     return names
 }
 
-func keeps_it(instruction: Compiler.Instruction, names: List<Integer>, header: Integer): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        if names.contains(instruction.address) {
-            return instruction.address != instruction.source
-        }
-        _steps_left = _most_steps
-        return changes_in_the_loop(instruction.address, header) and was_there_before(instruction.address, header)
-    }
-    return false
+func links_it_to_another_pass(instruction: Compiler.Instruction, names: List<Integer>): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Store
+    return names.contains(instruction.address) and instruction.address != instruction.source
 }
 
 func changes_in_the_loop(address: Integer, header: Integer): Boolean {
     var definitions = _definitions[address]
-    crash definitions.class == List<Standing>
+    crash definitions != null
     var index = 0
     while index < definitions.count {
         var definition = definitions[index]
@@ -183,50 +173,13 @@ func changes_in_the_loop(address: Integer, header: Integer): Boolean {
     return false
 }
 
-func was_there_before(register: Integer, header: Integer): Boolean {
-    fallback _steps_left > 0
-    _steps_left = _steps_left - 1
-    var definitions = _definitions[register]
-    crash definitions.class == List<Standing>
-    if register < function.parameter_count or definitions.is_empty {
-        return true
-    }
-    var index = 0
-    while index < definitions.count {
-        var definition = definitions[index]
-        if not nests.holds(header, definition.block) {
-            return true
-        }
-        index = index + 1
-    }
-    fallback definitions.count == 1
-    var only = definitions[0]
-    return leads_to_what_was_there(only.instruction, header)
-}
-
-func leads_to_what_was_there(instruction: Compiler.Instruction, header: Integer): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        return true
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return was_there_before(instruction.source, header)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        return was_there_before(instruction.address, header)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        return was_there_before(instruction.left, header) and was_there_before(instruction.right, header)
-    }
-    return false
-}
-
 func known_count_of(header: Integer): KnownCount? {
     var at_the_start = count_tested_in(header, header)
     if at_the_start {
         return at_the_start
     }
     var ending = nests.latches[header]
-    crash ending.class == List<Integer>
+    crash ending != null
     fallback ending.count == 1
     var latch = ending[0]
     return count_tested_in(latch, header)
@@ -236,16 +189,15 @@ func count_tested_in(tested: Integer, header: Integer): KnownCount? {
     var block = function.blocks[tested]
     crash block
     var last = block.instructions.last
-    if last and last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        fallback nests.holds(header, last.when_true) and not nests.holds(header, last.when_false)
-        var index = block.instructions.count - 1
-        while index >= 0 {
-            var instruction = block.instructions[index]
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target == last.condition {
-                return count_in(instruction, header)
-            }
-            index = index - 1
+    fallback last and last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback nests.holds(header, last.when_true) and not nests.holds(header, last.when_false)
+    var index = block.instructions.count - 1
+    while index >= 0 {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target == last.condition {
+            return count_in(instruction, header)
         }
+        index = index - 1
     }
     return null
 }
@@ -271,7 +223,7 @@ func is_set_outside(register: Integer, header: Integer): Boolean {
         return true
     }
     var definitions = _definitions[register]
-    crash definitions.class == List<Standing>
+    crash definitions != null
     var index = 0
     while index < definitions.count {
         var definition = definitions[index]
