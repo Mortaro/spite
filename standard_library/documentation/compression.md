@@ -12,7 +12,7 @@ func PackAText() {
     var bytes: Buffer = text
     var packed = gzip.compress(bytes)
     var opened = gzip.decompress(packed)
-    crash opened.class == Buffer
+    crash opened != null
     var is_smaller = packed.filled_bytes < bytes.filled_bytes
     var is_same = opened == bytes
     console.print("smaller", is_smaller, "same", is_same)
@@ -55,7 +55,7 @@ func ThreeWrappings() {
     var packed = gzip.compress(bytes)
     packed.truncate(10)
     var cut_off = gzip.decompress(packed)
-    console.print("cut off:", cut_off.class == Buffer)
+    console.print("cut off:", cut_off != null)
 }
 ```
 ```output

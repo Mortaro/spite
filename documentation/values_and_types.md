@@ -126,7 +126,7 @@ func WrappingByName() {
     var index = 0
     while index < text.length {
         var code: UnsignedLong? = text.byte_at(index)
-        crash code.class == UnsignedLong
+        crash code != null
         var mixed = hash.bits_exclusive_or(code)
         hash = mixed.wrapping_multiply(_hash_prime)
         index = index + 1
@@ -477,7 +477,7 @@ func StringBasics() {
     console.print("parsed", age)
     var typed = "not a number"
     var not_a_number: Integer? = typed
-    if not_a_number.class == Integer {
+    if not_a_number != null {
         console.print("parsed", not_a_number)
     } else {
         console.print("not a number")

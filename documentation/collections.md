@@ -59,9 +59,9 @@ func DictionaryLiterals() {
     var plurals = {"cactus": "cacti", "foot": "feet"}
     var squares = {1: 1, 2: 4, 3: 9}
     var weights: Dictionary<String, Float> = {"feather": 0.01, "anvil": 50.0}
-    crash plurals["cactus"].class == String
-    crash squares[3].class == Integer
-    crash weights["anvil"].class == Float
+    crash plurals["cactus"] != null
+    crash squares[3] != null
+    crash weights["anvil"] != null
     console.print(plurals["cactus"], squares[3], weights["anvil"])
 }
 ```
@@ -143,7 +143,7 @@ func ListHelpers() {
     var all_done = chores.all_done()
     console.print("all done", all_done)
     var titles = chores.map_titles()
-    crash titles[0].class == String
+    crash titles[0] != null
     console.print("first title", titles[0])
     chores.each_finish()
     all_done = chores.all_done()
@@ -376,7 +376,7 @@ func PassedFunction() {
     var letters = names.filter(is_short).sum_by(doubled_length)
     console.print("letters, doubled:", letters)
     var first_long = names.find(is_long)
-    crash first_long.class == String
+    crash first_long != null
     console.print("first long name:", first_long)
 }
 
@@ -443,7 +443,7 @@ func PlainVector() {
     var found = List<Float>()
     weights.each(found.append)
     var heavy = weights.filter(is_heavy).sum_by(double_of)
-    crash weights[0].class == Float
+    crash weights[0] != null
     var first = weights[0]
     weights.append(8.0)
     var joined = found.join(", ")

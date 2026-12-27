@@ -74,7 +74,7 @@ uses console = Console()
 func NullableNarrowing() {
     report_health()
     var name = find_name(false)
-    if name.class == String {
+    if name != null {
         console.print("found", name)
     } else {
         console.print("missing")
@@ -251,12 +251,12 @@ uses console = Console()
 
 func ShadowingDoc() {
     var first_line = read_first_line("  spite\nsecond  ")
-    crash first_line.class == String
+    crash first_line != null
     console.print("[{first_line}]")
 }
 
 func read_first_line(text: String?): String? {
-    fallback text.class == String
+    fallback text != null
     var text = text.trimmed
     var lines = text.lines()
     return lines.first
@@ -326,7 +326,7 @@ func IndexReadsDoc() {
     }
     var ages = Dictionary<String, Integer>()
     ages["ada"] = 36
-    crash ages["ada"].class == Integer
+    crash ages["ada"] != null
     console.print("ada is", ages["ada"])
 }
 ```
@@ -369,7 +369,7 @@ func KeptRead() {
 
 func show_next_year(ages: Dictionary<String, Integer>, name: String) {
     var age = ages[name]
-    if age.class == Integer {
+    if age != null {
         console.print(name, "turns", age + 1)
     } else {
         console.print(name, "is not listed")
@@ -503,7 +503,7 @@ func FallbackGuard() {
 
 func report(index: Integer) {
     var name = name_at(index)
-    fallback name.class == String
+    fallback name != null
     console.print(index, name)
 }
 
@@ -584,7 +584,7 @@ func first_name(name: String): String {
     fallback not name.is_empty
     var words = name.split(" ")
     var first = words.first
-    crash first.class == String
+    crash first != null
     return first
 }
 
@@ -641,7 +641,7 @@ func LeavingIf() {
 }
 
 func price_or_zero(name: String): Integer {
-    fallback prices[name].class == Integer
+    fallback prices[name] != null
     return prices[name] * 100
 }
 ```
@@ -774,7 +774,7 @@ func try_get_name(): String? {
 
 func announce() {
     var name = try_get_name()
-    fallback name.class == String
+    fallback name != null
     console.print(name)
 }
 ```
@@ -864,7 +864,7 @@ func CrashGuard() {
 }
 
 func full_name_length(key: String): Integer {
-    crash names[key].class == String
+    crash names[key] != null
     return names[key].length
 }
 

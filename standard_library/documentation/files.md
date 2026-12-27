@@ -11,7 +11,7 @@ func HighScoreFile() {
     crash file.write_string("Ada 12\n")
     crash file.append_string("Grace 7\n")
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     console.print(text.trimmed)
     var removed = file.remove()
     var is_there = file.exists()
@@ -62,7 +62,7 @@ func LookAtAFile() {
     var rest = part.read_as_string()
     console.print(bytes.filled_bytes, rest)
     var written = file.last_written()
-    console.print(written.class == Instant)
+    console.print(written != null)
     crash file.remove()
     var gone = file.read_as_string()
     console.print(file, gone)
@@ -214,9 +214,7 @@ You can use paths longer than 260 letters on Windows too.
 uses console = Console()
 
 func TypedPaths() {
-    var typed = "/games/./levels/../first.txt"
-    var level: Path? = typed
-    crash level
+    var level: Path = "/games/./levels/../first.txt"
     console.print(level, level.written)
     console.print(level.is_rooted, level.is_on_a_volume)
     var nothing = ""
@@ -292,7 +290,7 @@ func is_plain(name: String): Boolean {
     var index = 0
     while index < name.length {
         var letter = name[index]
-        fallback letter.class == Rune
+        fallback letter
         var written: String = letter
         fallback _allowed.contains(written)
         index = index + 1
@@ -319,7 +317,7 @@ func LevelFolder() {
     crash Directory(".spite/documentation_levels/desert").create()
     crash File(".spite/documentation_levels/forest.txt").write_string("trees")
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -483,7 +481,7 @@ func Game() {
     preload "assets"
     var level = assets.file("levels/first.txt")
     var text = level.read_as_string()
-    crash text.class == String
+    crash text != null
     console.print(text)
 }
 ```
@@ -512,7 +510,7 @@ func PinnedEngine() {
     console.print(engine.repository, engine.commit, engine.folder)
     var branch = "github.com/example/engine@main"
     var unpinned: GitPath? = branch
-    if not unpinned {
+    if unpinned == null {
         console.print("a branch is not a commit")
     }
 }

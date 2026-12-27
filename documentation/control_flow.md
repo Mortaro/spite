@@ -207,7 +207,7 @@ func stamp_of(path: Path): String {
     var file = File(path)
     var modified = file.last_written()
     var size = file.byte_count()
-    if modified and size.class == Long {
+    if modified and size != null {
         return "{modified}-{size}"
     }
     return "missing"
@@ -509,10 +509,8 @@ func can_swim(creature: Creature): Boolean {
 }
 
 func fins_of(creature: Creature): Integer {
-    if creature.class == Fish {
-        return creature.fins
-    }
-    return 0
+    fallback creature.class == Fish
+    return creature.fins
 }
 ```
 ```output
@@ -553,7 +551,7 @@ func GenericClassTestDoc() {
     console.print(holds_words, holds_numbers)
     if counted.class == Storage<String> {
         var first = counted.items.first
-        crash first.class == String
+        crash first != null
         console.print(first)
     }
 }
@@ -594,10 +592,10 @@ func CodegenClassTestDoc() {
     items.append(42)
     var find_text = Find<String>()
     var text = find_text.first(items)
-    crash text.class == String
+    crash text != null
     var find_number = Find<Integer>()
     var number = find_number.first(items)
-    crash number.class == Integer
+    crash number != null
     console.print(text, number + 1)
 }
 ```

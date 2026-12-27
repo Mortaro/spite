@@ -384,7 +384,7 @@ Add `--desugar` to see [the function behind every operator](functions_and_operat
 ```gdscript piece
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
-    crash first.class == Integer
+    crash first != null
     if first >= step {
         sizes[0] = first - step
     }
@@ -397,7 +397,7 @@ is written as
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes.get_at(0)
-    crash first.class == Integer
+    crash first != null
     if not first.less_than(step) {
         sizes.set_at(0, first.subtract(step))
     }

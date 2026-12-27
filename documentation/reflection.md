@@ -1118,12 +1118,11 @@ func SentAppearance() {
 }
 
 func wear_if_received(part: Class) {
-    if _received.contains(part.fingerprint) {
-        var worn = part()
-        var shown_description = Console.Description()
-        var shown = shown_description.of(worn)
-        console.print("received", shown)
-    }
+    fallback _received.contains(part.fingerprint)
+    var worn = part()
+    var shown_description = Console.Description()
+    var shown = shown_description.of(worn)
+    console.print("received", shown)
 }
 ```
 ```output
@@ -2307,7 +2306,7 @@ func FirstCrate() {
     console.print(picked.name)
     var numbers = [4, 5]
     var number: Integer? = first_item(numbers)
-    crash number.class == Integer
+    crash number != null
     console.print(number + 1)
 }
 

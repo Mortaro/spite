@@ -64,7 +64,7 @@ func PartsOfBytes() {
     console.print(written, name == same)
     var too_much = bytes.read_string_at(6, 4)
     var at_the_end = bytes.slice(9)
-    crash at_the_end.class == Buffer
+    crash at_the_end != null
     console.print(too_much, at_the_end.is_empty)
 }
 ```
@@ -141,7 +141,7 @@ func LyingLength() {
 
 func show(message: Buffer) {
     var reply = answer_to(message)
-    if reply.class == Buffer {
+    if reply != null {
         var text = reply.read_as_string()
         console.print(text)
         return
@@ -151,9 +151,9 @@ func show(message: Buffer) {
 
 func answer_to(message: Buffer): Buffer? {
     var count = message.read_integer_little_endian_at(0)
-    fallback count.class == Integer
+    fallback count != null
     var piece = message.read_buffer_at(4, count)
-    fallback piece.class == Buffer
+    fallback piece != null
     var reply: Buffer = "you said "
     reply.append_buffer(piece, 0, piece.filled_bytes)
     return reply
@@ -230,7 +230,7 @@ func BytesAsLetters() {
     var letters = base64.encode(bytes)
     console.print(letters)
     var read = base64.decode(letters)
-    crash read.class == Buffer
+    crash read != null
     var text = read.read_as_string()
     console.print(text)
 }
@@ -258,7 +258,7 @@ func LettersInALink() {
     console.print(usual, letters)
     var read = base64.decode_url(letters)
     var wrong = base64.decode("not base64")
-    console.print(read == bytes, wrong.class == Buffer)
+    console.print(read == bytes, wrong != null)
 }
 ```
 ```output

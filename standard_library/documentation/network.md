@@ -11,7 +11,7 @@ func ReadAnAddress() {
     console.print(printer, "is IPv4:", printer.is_ipv4)
     var typed = "192.168.1.300"
     var address: IpAddress? = typed
-    if not address {
+    if address == null {
         console.print("that isn't an address")
     }
 }

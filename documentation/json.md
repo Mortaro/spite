@@ -49,7 +49,7 @@ uses console = Console()
 
 func JsonEachClassCasts() {
     var json: Json? = "\{\"age\": 3, \"level\": \"12\", \"name\": \"Ada\"}"
-    crash json.class == Json
+    crash json != null
     var shown: String? = json["age"]
     var level: Integer? = json["level"]
     var not_a_number: Integer? = json["name"]
@@ -84,7 +84,7 @@ uses console = Console()
 
 func JsonBasics() {
     var json: Json? = "\{\"name\": \"potion\", \"buyPrice\": 30, \"vendor\": \{\"id\": 2}}"
-    crash json.class == Json
+    crash json != null
     var item: Item? = json
     crash item
     console.print(item.name, item.buy_price, item.stock)
@@ -116,7 +116,7 @@ var celsius = 0.0
 func Temperature(from: Json): Temperature? {
     var made = Temperature()
     var degrees: Float? = from
-    if degrees.class == Float {
+    if degrees != null {
         made.celsius = degrees
         return made
     }
@@ -135,12 +135,12 @@ uses console = Console()
 
 func JsonValue() {
     var measured_json: Json? = "\{\"place\": \"Lisbon\", \"temperature\": 21.5}"
-    crash measured_json.class == Json
+    crash measured_json != null
     var measured: Reading? = measured_json
     crash measured
     console.print(measured.place, measured.temperature.celsius)
     var boiled_json: Json? = "\{\"place\": \"kettle\", \"temperature\": \"boiling\"}"
-    crash boiled_json.class == Json
+    crash boiled_json != null
     var boiled: Reading? = boiled_json
     crash boiled
     console.print(boiled.place, boiled.temperature.celsius)
@@ -205,7 +205,7 @@ func Version(from: String): Version? {
     var minor_text = parts[1]
     var read_major: Integer? = major_text
     var read_minor: Integer? = minor_text
-    fallback read_major.class == Integer and read_minor.class == Integer
+    fallback read_major != null and read_minor != null
     return Version(read_major, read_minor)
 }
 ```
@@ -219,10 +219,10 @@ uses console = Console()
 func JsonConverted() {
     var release: Release? = null
     var release_json: Json? = "\{\"name\": \"spite\", \"version\": \"2.7\"}"
-    if release_json.class == Json {
+    if release_json != null {
         release = release_json
     }
-    crash release.class == Release
+    crash release
     console.print(release.name, release.version.major, release.version.minor)
 }
 ```
@@ -262,7 +262,7 @@ var side = 2
 ```gdscript title=json_own/spite/json/json.spite
 func Json(from: JsonOwn.Circle): Json? {
     var radius: Json? = from.radius
-    fallback radius.class == Json
+    fallback radius != null
     var members = Dictionary<String, Json>()
     members["circle"] = radius
     var made = Json()
@@ -286,7 +286,7 @@ func JsonOwn() {
     var square = Square()
     shapes.append(square)
     var written: Json? = shapes
-    crash written.class == Json
+    crash written != null
     console.print(written.text)
 }
 ```
@@ -435,12 +435,12 @@ var note = "plain"
 
 func Plank(from: Buffer): Plank? {
     var text = from.read_as_string()
-    fallback text.class == String
+    fallback text != null
     fallback text.starts_with("wide:")
     var digits = text.slice(5, text.length)
-    fallback digits.class == String
+    fallback digits != null
     var read_width: Integer? = digits
-    fallback read_width.class == Integer
+    fallback read_width != null
     var made = Plank()
     made.width = read_width
     made.note = "read by hand"
@@ -558,7 +558,7 @@ func ClassCrossesAsItsFingerprint() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Class>? = bytes
-    crash read.class == List<Class>
+    crash read != null
     read.each(wear)
 }
 
@@ -637,7 +637,7 @@ func VectorsInAList() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Vector3<Float>>? = bytes
-    crash read.class == List<Vector3<Float>>
+    crash read != null
     var last = read.last
     crash last
     console.print(last.x, last.y, last.z)

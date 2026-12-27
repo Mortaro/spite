@@ -137,7 +137,7 @@ func UsedMatrices() {
     var nothing = Vector3(1.0, 1.0, 0.0)
     flat.scale = nothing
     var undone = flat.inverse()
-    if not undone {
+    if undone == null {
         console.print("a flat world can't be undone")
     }
 }

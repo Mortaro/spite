@@ -18,9 +18,8 @@ func Viewer() {
 }
 
 func answer(event: Window.Event) {
-    if event.kind == 'key_pressed' {
-        console.print("pressed", event.key)
-    }
+    fallback event.kind == 'key_pressed'
+    console.print("pressed", event.key)
 }
 ```
 

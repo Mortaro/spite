@@ -14,10 +14,8 @@ func Narrowing() {
 
 func first_length(names: List<String>): Integer {
     var first = names[0]
-    if first.class == String {
-        return first.length
-    }
-    return 0
+    fallback first != null
+    return first.length
 }
 ```
 ```output

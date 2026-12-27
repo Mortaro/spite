@@ -292,7 +292,7 @@ func load_each(path: String, into: List<String>) {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     into.append(path)
     loaded.append(text)
 }
@@ -904,19 +904,21 @@ generic $kind_type
 func name(): String {
     if $kind_type == String {
         return "text"
-    } else if $kind_type == Integer {
+    }
+    if $kind_type == Integer {
         return "a whole number"
-    } else if $kind_type == Null {
+    }
+    if $kind_type == Null {
         var inner = Kind<$kind_type.value_type>()
         var inner_name = inner.name()
         return "{inner_name}, or nothing"
-    } else if $kind_type == List {
+    }
+    if $kind_type == List {
         var element = Kind<$kind_type.element_type>()
         var element_name = element.name()
         return "a list of {element_name}"
-    } else {
-        return "something else"
     }
+    return "something else"
 }
 ```
 ```gdscript title=describe_kind/describe_kind.spite entry
@@ -940,16 +942,14 @@ text, or nothing
 something else
 ```
 
-A test for the class of a value works the same way. In a `Detector<Label>`, `item.class == Health` is never true, so its branch goes:
+A test for the class of a value works the same way. In a `Detector<Label>`, `item.class == Health` is never true, so the line after it goes:
 
 ```gdscript title=generic_never_true/detector.spite
 generic $item_type
 
 func is_health(item: $item_type): Boolean {
-    if item.class == Health {
-        return true
-    }
-    return false
+    fallback item.class == Health
+    return true
 }
 ```
 ```gdscript title=generic_never_true/health.spite

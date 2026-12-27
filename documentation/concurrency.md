@@ -133,7 +133,7 @@ func fetch() {
     program.sleep(a_hundred_milliseconds)
     var file = File(".spite/documentation_report.txt")
     var read = file.read_as_string()
-    crash read.class == String
+    crash read != null
     text = read
 }
 ```
@@ -169,14 +169,12 @@ The answer can also be used right where you ask for it:
 ```gdscript title=frame_answers/archive.spite
 uses program = Program()
 
-func read_slowly(path: String): String {
+func read_slowly(path: Path): String {
     var a_hundred_milliseconds = Duration(100, 'milliseconds')
     program.sleep(a_hundred_milliseconds)
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+    var file = File(path)
     var read = file.read_as_string()
-    crash read.class == String
+    crash read != null
     return read
 }
 ```

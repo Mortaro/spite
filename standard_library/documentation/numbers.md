@@ -12,7 +12,7 @@ func PagesNeeded() {
     console.print(pages, "pages, the last one with", photos % 4)
     var typed = " 30 "
     var asked: Integer? = typed
-    if asked.class == Integer {
+    if asked != null {
         var allowed = asked.minimum(20)
         console.print("at most 20:", allowed)
     }

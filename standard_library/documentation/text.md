@@ -10,7 +10,7 @@ func GuestNames() {
     var line = "  Ada, Grace, Barbara "
     var names = line.trimmed.split(", ")
     var first = names.first
-    crash first.class == String
+    crash first != null
     var loud = first.upper_case
     console.print("{loud} and {names.count - 1} more")
 }

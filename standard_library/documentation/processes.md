@@ -9,7 +9,7 @@ func RunEcho() {
     var process = Process("echo", ["build", "finished"])
     var code = process.run()
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print("code", code, "output", output.trimmed)
 }
 ```
@@ -104,9 +104,9 @@ func ToldProcess() {
     var code = process.run()
     var output = process.read_output_as_string()
     var errors = process.read_errors_as_string()
-    crash output.class == String
+    crash output != null
     console.print(process.command, code, output.trimmed, process.was_stopped)
-    crash errors.class == String
+    crash errors != null
     console.print("errors:", errors.length)
 }
 ```
@@ -123,11 +123,11 @@ func ToldAsErrors() {
     process.keeps_errors_apart = true
     crash process.run() == 0
     var errors = process.read_errors_as_buffer()
-    crash errors.class == Buffer
+    crash errors != null
     var text = errors.read_as_string()
-    crash text.class == String
+    crash text != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print("errors:", text.trimmed, "output:", output.length)
 }
 ```

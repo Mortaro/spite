@@ -186,9 +186,9 @@ func number_at(address: Long): Integer {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = 4
     var bytes: Buffer? = memory
-    crash bytes.class == Buffer
+    crash bytes != null
     var number = bytes.read_integer_little_endian_at(0)
-    crash number.class == Integer
+    crash number != null
     return number
 }
 ```

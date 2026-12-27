@@ -8,7 +8,7 @@ uses console = Console()
 func GreetingLine() {
     console.write('output', "", "What is your name? ")
     var name = console.read_line()
-    if name.class == String {
+    if name != null {
         console.print("Hello,", name)
     } else {
         console.print("Nobody there.")

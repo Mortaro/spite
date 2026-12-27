@@ -65,7 +65,7 @@ var http = Http.Client()
 var _port = 47447
 
 func AskedTwice() {
-    if program.environment("ANSWERS").class == String {
+    if program.environment("ANSWERS") != null {
         var answering = Answering()
         answering.answer_two(_port)
         return
@@ -81,7 +81,7 @@ func AskedTwice() {
 
 func start_the_server() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var other = Process(path, [])
     other.environment_variables["ANSWERS"] = "true"
     crash other.start()
@@ -411,7 +411,7 @@ func answer_one(port: Integer) {
     var bytes = message.read_as_buffer()
     crash visitor.send_buffer(bytes)
     var nothing = visitor.receive()
-    crash not nothing
+    crash nothing == null
     http.close()
 }
 ```
@@ -424,7 +424,7 @@ var chat = WebSocket.Client()
 var _port = 47449
 
 func ShortChat() {
-    if program.environment("ANSWERS").class == String {
+    if program.environment("ANSWERS") != null {
         var answering = Answering()
         answering.answer_one(_port)
         return
@@ -443,7 +443,7 @@ func ShortChat() {
 
 func start_the_server() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var other = Process(path, [])
     other.environment_variables["ANSWERS"] = "true"
     crash other.start()

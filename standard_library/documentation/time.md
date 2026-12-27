@@ -374,7 +374,7 @@ func MoonBase() {
     }
     var data: Buffer = "no zone at all"
     var wrong = zones.read_tzif("Moon/Base", data)
-    if not wrong {
+    if wrong == null {
         console.print("these bytes are no zone")
     }
 }

@@ -40,7 +40,7 @@ func first_of(rows: List<Integer>, at: Integer): Integer {
 
 func second_of(rows: List<Integer>, at: Integer): Integer {
     var found = rows[at]
-    crash found.class == Integer
+    crash found != null
     return found
 }
 ```
@@ -838,7 +838,7 @@ func initials(names: List<String>): List<String> {
     var index = 0
     while index < names.count {
         var first = names[index].slice(0, 1)
-        if first.class == String {
+        if first != null {
             made.append("{first}.")
         }
         index = index + 1
@@ -7402,7 +7402,7 @@ func count_words(words: List<String>): Dictionary<String, Integer> {
     while index < words.count {
         var word = words[index]
         var seen = counts[word]
-        if seen.class == Integer {
+        if seen != null {
             counts[word] = seen + 1
         } else {
             counts[word] = 1

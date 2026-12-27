@@ -204,10 +204,8 @@ func WiderParameterDoc() {
 }
 
 func doubled_or_zero(number: Integer?): Integer {
-    if number.class == Integer {
-        return number * 2
-    }
-    return 0
+    fallback number != null
+    return number * 2
 }
 ```
 ```output

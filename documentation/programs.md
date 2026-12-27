@@ -498,7 +498,7 @@ func Game() {
     preload "assets"
     var level = assets.file("levels/first.txt")
     var text = level.read_as_string()
-    crash text.class == String
+    crash text != null
     console.print(text)
 }
 ```
