@@ -1,6 +1,7 @@
 var inner_calls = HighIntermediaryRepresentation.Building.InnerCalls()
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var language_names = Model.LanguageNames()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var alone: HighIntermediaryRepresentation.Building.SoleHolder? = null
 
 # ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
@@ -8,8 +9,35 @@ func check_a_removal(
     context: HighIntermediaryRepresentation.Building.Context,
     statement: Compiler.WrittenStatement,
 ): Validators.Answer {
-    fallback only_lets_go(context, statement)
+    var tree = sites.tree_of(context)
+    fallback tree and only_lets_go(context, statement)
     return every_rule.fix_in_the_writing(context, "take out what only lets go of what the object holds")
+}
+
+# ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func check_a_whole_block(
+    context: HighIntermediaryRepresentation.Building.Context,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+): Validators.Answer {
+    var tree = sites.tree_as_written(context)
+    fallback tree and goes_whole(context, block)
+    return every_rule.fix_in_the_writing(context, "take out what gives nothing back to C")
+}
+
+func goes_whole(
+    context: HighIntermediaryRepresentation.Building.Context,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+): Boolean {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if not does_nothing(statement) {
+            var removal = check_a_removal(context, statement)
+            fallback removal.is_fixable
+        }
+        index = index + 1
+    }
+    return true
 }
 
 func only_lets_go(

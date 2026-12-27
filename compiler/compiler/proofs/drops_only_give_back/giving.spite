@@ -16,6 +16,7 @@ var found = List<Found>()
 var high: HighIntermediaryRepresentation.HighProgram
 var alone: HighIntermediaryRepresentation.Building.SoleHolder
 
+var _c_classes = "DynamicLibrary."
 var _by_itself = "what an object holds goes by itself, so take this out"
 var _by_name = "do it in a function called by name before the object goes"
 var _of_its_own = "'drop' calls it, and what an object holds goes by itself, so call a function that only gives back"
@@ -165,6 +166,7 @@ func study_a_reached_function(
     receiver: Compiler.Value?,
     arguments: List<Compiler.Value>,
 ) {
+    fallback not is_made_for_c(function)
     var key = function.key
     var body = bodies[key]
     if function.owner == owner and receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
@@ -207,6 +209,13 @@ func study_a_reached_function(
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
+func is_made_for_c(function: Model.FunctionModel): Boolean {
+    var answer = function.answer
+    fallback answer
+    return answer.name == function.owner and answer.name.starts_with(_c_classes)
 }
 
 func is_a_function(value: Compiler.Value): Boolean {
@@ -370,7 +379,7 @@ func only_prepares_or_calls(statement: Compiler.Statement): Boolean {
         HighIntermediaryRepresentation.Statements.Stop: return true
         HighIntermediaryRepresentation.Statements.If: return true
         HighIntermediaryRepresentation.Statements.Assign: return false
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return false
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return is_made_here(statement.object)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return false
         HighIntermediaryRepresentation.Statements.While: return false
     }
@@ -381,6 +390,9 @@ func only_reads(value: Compiler.Value): Boolean {
     fallback value.class != HighIntermediaryRepresentation.Values.ShapeCall
     fallback value.class != HighIntermediaryRepresentation.Values.Function.ValueCall
     if value.class == HighIntermediaryRepresentation.Values.Call {
+        if is_made_for_c(value.function) {
+            return true
+        }
         var studied = studied_purity()
         if is_made_here(value.receiver) {
             return studied.impurity_past_its_object(value.function).is_empty

@@ -6,47 +6,24 @@ var rule = Validators.HighIntermediaryRepresentation.LetGoInDrop.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
 # ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
-func fixed(
+func take_out(
     context: HighIntermediaryRepresentation.Building.Context,
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
-): Boolean {
+) {
     fallback declaration.body
     var tree = sites.tree_of(context)
     fallback tree
-    if goes_whole(context, declaration.body) {
-        return remove_the_drop(context, declaration)
+    var whole = rule.check_a_whole_block(context, declaration.body)
+    if whole.is_fixable {
+        remove_the_drop(context, declaration)
+        return
     }
     var blocks = [declaration.body]
-    var has_fixed = false
     while not blocks.is_empty {
         var block = blocks.remove_last()
         crash block
-        if look_in(context, tree, block, blocks) {
-            has_fixed = true
-        }
+        look_in(context, tree, block, blocks)
     }
-    return has_fixed
-}
-
-func goes_whole(
-    context: HighIntermediaryRepresentation.Building.Context,
-    block: AbstractSyntaxTree.Shapes.Statements.Block,
-): Boolean {
-    var index = 0
-    while index < block.statements.count {
-        var statement = block.statements[index]
-        fallback rule.does_nothing(statement) or is_taken_out(context, statement)
-        index = index + 1
-    }
-    return true
-}
-
-func is_taken_out(
-    context: HighIntermediaryRepresentation.Building.Context,
-    statement: Compiler.WrittenStatement,
-): Boolean {
-    var answer = rule.check_a_removal(context, statement)
-    return answer.is_fixable
 }
 
 func look_in(
@@ -54,14 +31,13 @@ func look_in(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     block: AbstractSyntaxTree.Shapes.Statements.Block,
     blocks: List<AbstractSyntaxTree.Shapes.Statements.Block>,
-): Boolean {
-    var has_fixed = false
+) {
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
-        if is_taken_out(context, statement) {
+        var removal = rule.check_a_removal(context, statement)
+        if removal.is_fixable {
             remove_a_statement(context, tree, block, statement)
-            has_fixed = true
         } else if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
             add_a_block(context, blocks, statement.then_branch)
             add_a_block(context, blocks, statement.else_branch)
@@ -70,7 +46,6 @@ func look_in(
         }
         index = index + 1
     }
-    return has_fixed
 }
 
 # ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
@@ -93,7 +68,8 @@ func add_lines(
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
-        var is_one = is_within_one or is_taken_out(context, statement)
+        var removal = rule.check_a_removal(context, statement)
+        var is_one = is_within_one or removal.is_fixable
         if is_one {
             lines.append(statement.line)
         }
@@ -113,7 +89,8 @@ func add_a_block(
     block: AbstractSyntaxTree.Shapes.Statements.Block?,
 ) {
     fallback block
-    fallback not goes_whole(context, block)
+    var whole = rule.check_a_whole_block(context, block)
+    fallback not whole.is_fixable
     blocks.append(block)
 }
 
@@ -134,7 +111,7 @@ func remove_a_statement(
 func remove_the_drop(
     context: HighIntermediaryRepresentation.Building.Context,
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
-): Boolean {
+) {
     var tree = sites.tree_as_written(context)
     fallback tree
     var index = 0
@@ -150,11 +127,10 @@ func remove_the_drop(
             )
             problem.removes(removed)
             writer.found_later(tree, problem)
-            return true
+            return
         }
         index = index + 1
     }
-    return false
 }
 
 func problem_at(
