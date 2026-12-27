@@ -1349,10 +1349,12 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Rule**: a text is a path when what it is given to becomes a `Path`, followed through locals, attributes, parameters and
   answers, never by its name. A declaration is rewritten only when all it is given is a literal or already a `Path`; elsewhere the
   text is refused where it becomes one.
-- **Falls back**: a function kept as a value, a member of a `type`, a generic class and the library's own files are left alone.
+- **Falls back**: a function kept as a value, a member of a `type`, a generic class, the library's own files and the texts of a `Build`
+  are left alone. A release writes [the value of a `Build` setting](optimizations.md#build-settings-are-constants) in its place, so there
+  nothing can follow it, and both kinds of build answer the same.
 - **Lives in**: `proofs/path_texts` (`flow.spite` follows what is handed on), `validators/high_intermediary_representation/path_text`,
   `fixes/after_building/path_text`.
-- **Checked by**: conformance/a_text_only_used_as_a_path_is_fixed, conformance/a_path_from_outside_is_asked,
+- **Checked by**: conformance/a_text_only_used_as_a_path_is_fixed, conformance/a_path_from_outside_is_asked, conformance/a_path_setting_stays_a_text_in_development,
   tests/a_text_that_is_no_path_stays, tests/a_name_handed_on_until_it_is_a_path_stays_a_text.
 
 ### A switch covers every case
