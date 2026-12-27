@@ -3097,7 +3097,7 @@ every build.
 
 ### A parent that can hold itself is counted by every link
 
-- **Status**: written, not measured (mortaro/spite#1529).
+- **Status**: built (mortaro/spite#1529, #1578).
 - **Rule**: a link to a parent holds no count only while the parent can't hold itself. When a way of holds that count
   leads from the parent back to it, every link to that parent counts, whatever the reason those holds count for.
 - **Why**: a team holds its players and its coaches, and both name the team. When `coach.team` counts, a coach is one
