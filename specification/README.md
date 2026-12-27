@@ -166,7 +166,8 @@ fails now and then when another test is built at the same moment.
 A test of something only one system has, such as one of its libraries, says so in the program: the constructor calls a function whose first line is
 `fallback build.target_operating_system == "windows"` (or `"linux"`). The C functions it needs are declared in a class of their own. On the other system
 it is built and run like any other test, has to print nothing and end with 0, and is reported as `skipped: <test>: it is about windows only`.
-Everything general runs on both systems, as one test with one expected output.
+Everything general runs on both systems, as one test with one expected output. Where such a test needs a library of its
+own, `fixture.dll` and `fixture.so` are built from one `fixture.c`, and the program picks by `build.target_operating_system`.
 
 ### A program for another system is built and not run
 
