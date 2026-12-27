@@ -19,6 +19,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | objects of whole numbers in a list, each walk reads one or two of their attributes | [A list's objects sit in one array per attribute](optimizations.md#a-lists-objects-sit-in-one-array-per-attribute) | 6.6 ms to 4.4 ms |
 | a list whose length is known, used in one function | [A local list of known size lives in the frame](optimizations.md#a-local-list-of-known-size-lives-in-the-frame) | 695 ms to 98 ms |
 | an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |
+| many objects let go in any order, then a loop makes many new ones that stay, and they are walked | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
 | a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
 
 ## Counting who holds an object
@@ -63,10 +64,15 @@ case first.
 | Technique | Where it wins | Where it loses |
 |---|---|---|
 | whole objects stored in the list instead of beside it | a list read many times: 64 ms to 39 ms | a list filled once and read once: 6.6 ms to 14.6 ms, because growing it moves more |
-| freed memory sorted by where it lies, so that new objects lie together | a million objects made from scattered free memory, then walked: up to 35 times as long without it | the compiler itself: 8 % slower, because every object that is freed pays for the sorting |
+| freed memory sorted at every free, so that new objects lie together | a million objects made from scattered free memory, then walked: up to 35 times as long without it | the compiler itself: 8 % slower, because every object that is freed paid for the sorting |
 
-The second one was built for every program, and taken out again for that reason. It may come back for the classes it
-helps ([#1533](https://github.com/Mortaro/spite/issues/1533)).
+The second one was built for every program first, and taken out again. What it taught:
+
+- **Pay where the gain is.** Now only a loop that makes many objects that stay [asks for the
+  sorting](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay), once. Freeing costs what it
+  always did.
+- **The case alone is not enough.** Sorting 1.3 million free blocks for 90000 new objects took 140 ms and saved 6 ms a walk.
+  So the loop has to use at least half of the free blocks.
 
 ## What a technique needs before it joins
 

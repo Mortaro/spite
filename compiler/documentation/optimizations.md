@@ -2110,7 +2110,18 @@ func queue_of(length: Integer): Order {
 }
 ```
 
-TIMES
+Measured with 1.5 million orders made and 1.3 million of them cancelled in any order, then a million new ones (middle of
+7 runs):
+
+| | made | walked once |
+|---|---|---|
+| each order holds the next, before | 82 ms | 80 ms |
+| each order holds the next, grouped | 156 ms | 5.5 ms |
+| a list of orders, before | 409 ms | 22.6 ms |
+| a list of orders, grouped | 482 ms | 5.7 ms |
+
+So grouping has a price, and the walks pay it back: the chain after the first walk, the list after the fifth. A program
+that makes the objects and never looks at them again gets slower.
 
 The compiler finds such a loop and groups the free blocks once, just before they are used: all the free blocks of one
 64 KiB chunk in the order of their addresses, then all of the next. The new objects then lie nearly as they would in fresh
@@ -2126,8 +2137,10 @@ A loop that knows how often it runs asks once, before it starts, and is not chan
 objects down in a register and asks after 1024.
 
 **What happens when a loop asks** (`emit_the_grouping_routine` in `generators/x64/small_blocks.spite`). The routine does nothing unless
-the thread has at least 16384 free blocks and the loop makes at least one for every 16 of them. Then it looks at the free
-list, 64 blocks at a time. If they lie in more than 16 stretches, they are put with the others of their chunk, and it
+the thread has at least 16384 free blocks and the loop makes at least one for every two of them. Otherwise most of the
+grouped blocks would lie unused: 250000 new orders walked 17 times as fast, but needed eight walks to earn the grouping
+back. A loop that counts asks again once it made half as many objects as there were free blocks. Then the routine looks at
+the free list, 64 blocks at a time. If they lie in more than 16 stretches, they are put with the others of their chunk, and it
 looks at the next 64. It stops at the first 64 that lie together, so a block is grouped at most once until it is used and
 freed again.
 
