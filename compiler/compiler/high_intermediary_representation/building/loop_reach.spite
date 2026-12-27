@@ -1,4 +1,4 @@
-var library = Mapping.LibraryFile()
+var own_classes = Model.ProgramClasses()
 var owners = List<Model.ClassModel>()
 var program_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var places = Dictionary<String, List<Integer>>()
@@ -26,14 +26,8 @@ func follow(context: Context, core: Compiler.WrittenStatement) {
 }
 
 func gather(context: Context) {
-    var index = 0
-    while index < context.program.order.count {
-        var model = context.program.order[index]
-        if not library.holds(model.file.path) {
-            gather_the_functions_of(model)
-        }
-        index = index + 1
-    }
+    var written = own_classes.of(context.program)
+    written.each(gather_the_functions_of)
 }
 
 func gather_the_functions_of(model: Model.ClassModel) {
