@@ -1,0 +1,17 @@
+uses console = Console()
+
+var system = DynamicLibrary()
+var declared = DynamicLibrary.FunctionDeclaration("GetCurrentProcessId", [], Integer)
+
+func ADeclarationThatChangesIsRefused() {
+    crash system.load_file("kernel32.dll")
+    declared = DynamicLibrary.FunctionDeclaration("GetCurrentProcessId", [], Long)
+    system.declarations["asked"] = declared
+    var number = asked()
+    console.print("a number above nothing:", number > 0)
+}
+
+func asked(): Integer {
+    var call = DynamicLibrary.Call(system.declarations["asked"])
+    return call.call()
+}
