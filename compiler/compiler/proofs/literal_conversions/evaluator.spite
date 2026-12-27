@@ -10,6 +10,9 @@ var nothing = Held('nothing')
 var frame = Frame(nothing)
 var answered_and_dropped = Held('nothing')
 var failed = false
+var stopped_at = ""
+var running_name = ""
+var running_line = 0
 var steps = 0
 var total_steps = 0
 var depth = 0
@@ -35,6 +38,9 @@ func answer_of(call: HighIntermediaryRepresentation.Values.Call): Held? {
     failed = false
     steps = 0
     depth = 0
+    stopped_at = ""
+    running_name = ""
+    running_line = 0
     frame = Frame(nothing)
     var answer = evaluated_call(call)
     fallback not failed
@@ -54,10 +60,22 @@ func counts_a_step(): Boolean {
     }
     var is_over_the_literal = counts_its_steps and steps > _most_steps_of_a_literal
     var is_over_the_program = counts_for_the_program and total_steps > _most_steps_of_a_program
-    if is_over_the_literal or is_over_the_program {
-        failed = true
+    if is_over_the_literal {
+        stops_at("step {_most_steps_of_a_literal}, the most one literal gets")
+    }
+    if is_over_the_program {
+        stops_at("step {_most_steps_of_a_program}, the most all the literals of a program get")
     }
     return not failed
+}
+
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+func stops_at(what: String) {
+    failed = true
+    fallback stopped_at.is_empty
+    stopped_at = what
+    fallback not running_name.is_empty
+    stopped_at = "{what}, in {running_name} line {running_line}"
 }
 
 func run_block(block: HighIntermediaryRepresentation.Statements.Block) {
@@ -72,6 +90,7 @@ func run_block(block: HighIntermediaryRepresentation.Statements.Block) {
 
 func run_statement(statement: Compiler.Statement) {
     fallback counts_a_step()
+    running_line = statement.line
     switch statement {
         HighIntermediaryRepresentation.Statements.Declare: run_a_declaration(statement)
         HighIntermediaryRepresentation.Statements.Assign: run_a_local_assignment(statement)
@@ -84,6 +103,8 @@ func run_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.Stop: given_up_on_a_statement()
         HighIntermediaryRepresentation.Statements.Block: run_block(statement)
     }
+    fallback failed
+    stops_at("a write or a stop it cannot follow")
 }
 
 func given_up_on_a_statement() {
@@ -171,6 +192,43 @@ func evaluated(value: Compiler.Value?): Held {
     if value == null or not counts_a_step() {
         return given_up()
     }
+    var held = evaluated_by_its_kind(value)
+    if failed {
+        var what = described(value)
+        stops_at(what)
+    }
+    return held
+}
+
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+func described(value: Compiler.Value): String {
+    switch value {
+        HighIntermediaryRepresentation.Values.Call: return "a call of '{value.function.owner}.{value.function.name}'"
+        HighIntermediaryRepresentation.Values.ForeignCall: return "a foreign call"
+        HighIntermediaryRepresentation.Values.MakeObject: return "making a '{value.value_type.name}'"
+        HighIntermediaryRepresentation.Values.AttributeRead: return "reading '{value.attribute.name}'"
+        HighIntermediaryRepresentation.Values.MachineOperation: return "an operator"
+        HighIntermediaryRepresentation.Values.Function.Value: return "a function value"
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return "calling a function value"
+        HighIntermediaryRepresentation.Values.Class.Object: return "reflection"
+        HighIntermediaryRepresentation.Values.Class.OfValue: return "reflection"
+        HighIntermediaryRepresentation.Values.Function.Fact: return "reflection"
+        HighIntermediaryRepresentation.Values.WholeNumber: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.DecimalNumber: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.TextConstant: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.NullConstant: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.LocalRead: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.ThisRead: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.Negation: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.Class.Membership: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.PresenceTest: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.Conversion: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.NumberRoom: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.ShapeCall: return "a value it cannot work out"
+    }
+}
+
+func evaluated_by_its_kind(value: Compiler.Value): Held {
     switch value {
         HighIntermediaryRepresentation.Values.TextConstant: return text_held(value.text)
         HighIntermediaryRepresentation.Values.WholeNumber: return numbers.whole_held(value.number)
@@ -369,12 +427,17 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
         index = index + 1
     }
     depth = depth + 1
+    var caller_name = running_name
+    var caller_line = running_line
+    running_name = function.owner
     var ran = found.body
     if not found.runs_only_its_defaults {
         ran = found.rest_after_the_defaults()
     }
     run_block(ran)
     depth = depth - 1
+    running_name = caller_name
+    running_line = caller_line
     var answer = frame.answer
     frame = caller
     return answer

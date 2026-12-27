@@ -1156,6 +1156,8 @@ long chain still reads each left side once, as below. The building itself reads 
   which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
   against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
   `===` between two objects it made is worked out; one that may be a singleton stays for the run.
+  Where it stops, the "may be null" error of the line adds what stopped it and in which class and line: a kind of value
+  (a call, a foreign call, a function value, reflection, an attribute, an object being made) or the step budget.
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
