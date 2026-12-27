@@ -131,6 +131,10 @@ A pull request that makes the compiler or the programs it builds slower is sent 
 | reading, checking, a fix, a proof | how long a **build** takes |
 | a pass, the lowering, the machine code, the library | how long a build takes, and how long a **program** runs |
 
+A small program doesn't show everything. If you changed the machine code or how memory is taken and given back, write "second round not measured"
+under your doubts: whoever reviews it lets both compilers build the compiler first and compares those. One such change looked free
+in its own test and cost 8 % there.
+
 **Both sides are built the same way, by the same compiler, from the same commit.** Your new compiler and the one you started with are not
 such a pair: one is a development build and the other a release. So build the commit you started from too:
 
