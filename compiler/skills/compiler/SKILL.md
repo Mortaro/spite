@@ -91,6 +91,7 @@ As little code as it takes, in the style of the file. Look at how the neighbouri
 - a changed or deleted test, so that it passes
 - the same logic written once for Windows and once for Linux
 - a second walk over the whole program for one rare case
+- a proof or a search that starts again for each function, class or statement it meets: twice the program must not take four times as long
 
 Let the compiler check the source before you build it. This takes a few minutes:
 
@@ -114,16 +115,130 @@ mv spite_next.exe spite.exe; mv spite_next.functions spite.functions
 
 Run your test, then the tests of what you touched: `git grep -l "a word of your feature" -- specification` finds them.
 
-**Check:** your test passes now. For every other failed test, put `spite_before` back and run it again. Fails there too: name it in
-the report. Passes there: your change broke it, so go back to step 5.
+Your compiler is a development build and works about eight times slower than the one you started with. So give the runner more time, with
+`--time-limit=600`: "stopped after 100 seconds" says nothing about your change.
 
-### 8. Go through the boxes
+**Check:** your test passes now. For every other failed test, put `spite_before` back and run it again. Fails there too: name it in
+the report. Passes there: your change broke it, so go back to step 5. Only a test that ran out of time is run once more, alone, before you believe it.
+
+### 8. Show that nothing got slower
+
+A pull request that makes the compiler or the programs it builds slower is sent back, however right it is. So you find out first.
+
+| You changed | Measure |
+|---|---|
+| only words: a page, an error's text, a test | nothing. Write "no code changed that runs" |
+| reading, checking, a fix, a proof | how long a **build** takes |
+| a pass, the lowering, the machine code, the library | how long a build takes, and how long a **program** runs |
+
+A small program doesn't show everything. If you changed the machine code or how memory is taken and given back, write "second round not measured"
+under your doubts: whoever reviews it lets both compilers build the compiler first and compares those. One such change looked free
+in its own test and cost 8 % there.
+
+**Both sides are built the same way, by the same compiler, from the same commit.** Your new compiler and the one you started with are not
+such a pair: one is a development build and the other a release. So build the commit you started from too:
+
+```bash
+git worktree add --detach ../spite_N_before "$(git merge-base HEAD origin/master)"
+mkdir -p ../spite_N_before/compiler/.spite
+cd ../spite_N_before/compiler/compiler
+../../../spite_N/compiler/.spite/spite_before.exe --build --development --hot-reload=false --standard-library-path=../../standard_library --executable-path=../.spite/spite.exe < /dev/null
+```
+
+Then let the two take turns, six times each. Paste this once into your shell:
+
+```bash
+compare() {
+  for round in 1 2 3 4 5 6; do
+    for side in before after; do
+      command=$1; [ $side = after ] && command=$2
+      begin=$(date +%s%N)
+      eval "$command" < /dev/null > last_$side.txt 2>&1 || echo "$side FAILED"
+      echo "$side $(( ($(date +%s%N) - begin) / 1000000 )) ms"
+    done
+  done | sort -k1,1r -k2,2n
+}
+```
+
+**A build:** in the folder of [a program that takes the changed way](#a-program-to-measure-with), outside of the repository.
+
+```bash
+flags='--release --hot-reload=false --build --cache-path=./cache_now'
+old=/path/to/spite_N_before; new=/path/to/spite_N
+compare "rm -rf ./cache_now; $old/compiler/.spite/spite.exe $flags --standard-library-path=$old/standard_library --executable-path=./before.exe" \
+        "rm -rf ./cache_now; $new/compiler/.spite/spite.exe $flags --standard-library-path=$new/standard_library --executable-path=./after.exe"
+```
+
+**A program:** the build has just made both, so they can take turns.
+
+```bash
+compare "./before.exe --items=100000 --rounds=20000" "./after.exe --items=100000 --rounds=20000"
+```
+
+**Check:** no line says `FAILED`, and `last_before.txt` and `last_after.txt` say the same. Now look at the two groups:
+
+- **They overlap:** no difference was shown. Write that, not "it's faster".
+- **Every `after` is slower than every `before`:** it got slower. Compare the middle of each group. By more than 3 %, there is no pull request yet: go
+  back to step 6. By less, say so with both numbers.
+- **Every `after` is faster:** it got faster, by the difference of the middles.
+
+One run of each proves nothing: the same compiler, twice on the same source, has differed by 10 %. Nothing else may run meanwhile, no build
+and no test. If you can't have a quiet machine, write "not measured" and why. That's an honest answer, and a guess isn't.
+
+#### A program to measure with
+
+It takes one to five seconds, uses what you changed, and prints its result, or the compiler leaves the work out. Its sizes come from
+the command line, or the compiler works the result out while it builds. Two files, `speed/speed.spite` and `spite/environment.spite` beside that folder:
+
+```gdscript title="speed/speed.spite" piece
+var console = Console()
+var environment = Environment()
+
+func Speed() {
+    load "../spite"
+    var numbers = List<Integer>()
+    var index = 0
+    while index < environment.items {
+        numbers.append(index)
+        index = index + 1
+    }
+    var total: Long = 0
+    var round = 0
+    while round < environment.rounds {
+        total = total + sum_above(numbers, round)
+        round = round + 1
+    }
+    console.print("total {total}")
+}
+
+func sum_above(numbers: List<Integer>, least: Integer): Long {
+    var sum: Long = 0
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        if number > least {
+            sum = sum + number
+        }
+        index = index + 1
+    }
+    return sum
+}
+```
+
+```gdscript title="spite/environment.spite" piece
+var items = 0
+var rounds = 0
+```
+
+Put what you changed into `sum_above`. Then measure this one, too, as it stands: it shows whether programs pay for something they don't use.
+
+### 9. Go through the boxes
 
 **Check:** for each box, you can name the test or the output that shows it. Read every word of the box: "also in a loop", "on both systems", "and says so".
 A box without proof stays open, and you say so. Then read `git diff` from top to bottom, and take out everything that the issue doesn't
 need. The page that describes the feature must be true now.
 
-### 9. Open the pull request
+### 10. Open the pull request
 
 ```bash
 git add <each file by its name>
@@ -146,6 +261,7 @@ What changed: in two or three sentences.
 | the words of the box | the test, or "open: why" |
 
 Tests run: which, where, how many failed.
+Speed: middle before and after of six runs each, for the build and the program, or "not measured" and why.
 Doubts: what you did not run, what you only think, where this may be wrong.
 
 Ready: <the commit>
@@ -357,6 +473,29 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
   trusts that. A new place that starts it (`handle_of("Parallel"...)`) proves it and is listed in
   tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts (D5605).
 - Development builds do none of this: they translate plainly and quickly, and give the same results (D4530).
+
+### An optimisation that helps only one case
+
+That is a win (D5644). Don't drop it because it slows down other programs: make the compiler find its case.
+
+1. **Name the case in one sentence** by what the program does: "a list whose smallest item is taken again and again". If the
+   sentence needs the name of a class, it isn't a case yet.
+2. **Find it while compiling.** A program without the case gets the same code as before, byte for byte. Nothing asks while the program runs.
+3. **Write two tests.** In one the case is there, and the test reads in the low IR (`--low-ir` in `flags.txt`) that the technique was
+   used. In the other the program looks similar and the case is missing by one detail, and the test reads that it was left alone.
+4. **Write a third test if two techniques can meet** at the same list, object or loop: a program with both cases, which shows that both are
+   still used, or which one wins and why.
+5. **Run every test that reads optimised code**, not only yours. This lists them:
+
+   ```bash
+   git grep -lE "low-ir|optimization-report" -- specification/tests specification/conformance | cut -d/ -f2,3 | sort -u | paste -sd,
+   ```
+
+   One of them fails: your change took a technique away from another program. Don't change what that test expects. Find out why the
+   other case is no longer found, and repair that.
+6. **Measure both programs of step 3**, as step 8 above says. The one without the case may not get slower.
+7. **Add a line to [techniques.md](../../documentation/techniques.md)**: the case, the technique, the two times. If it lost somewhere, write that
+   down under "Good in one case, bad in another". A failed try with numbers helps the next one.
 
 ## Never do
 

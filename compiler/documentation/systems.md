@@ -127,6 +127,7 @@ calendar of the system, and Linux opens none.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
 - `working_directory()`: the folder the program runs in; `null` when it is gone.
 - `executable_path()`: the program's own file; `null` when the system can't say.
+- `_executable_ending()`: what a program's file name ends in: `.exe` on Windows, nothing on Linux.
 - `environment(name)`: the variable; `null` when there is none.
 - `command_line()`: the line that started the program.
 

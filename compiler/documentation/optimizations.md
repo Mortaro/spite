@@ -4,6 +4,11 @@ What the compiler does on its own to make a program faster or smaller, worked ou
 says what the optimisation does, when it applies, when it does not, what a program can observe of it, and shows a
 small program. None of them changes what a program prints, returns or crashes with: only its time and its memory.
 
+Not every optimisation here helps every program, and none has to. They are a collection of techniques, and the
+compiler applies each one where it finds the case it was made for. It finds that case by what the program does, never
+by the name of a class, and it looks while compiling, so a program without the case pays nothing. Which technique helps
+which program, with measured times, is on [a page of its own](techniques.md).
+
 ## A function does not count its own parameters
 
 A function's parameters are held by its caller for the whole call, so the function does not count them: it reads
