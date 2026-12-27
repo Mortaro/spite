@@ -129,7 +129,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
   An `else`, what follows an `if` that leaves and what follows a `while` take the right column. A `while` body starts with
   the left one, tested again by every pass, until something in the body may change it.
-- **Buys**: `if is_open and node.next.next { }` and `if not rig.skeleton.heights[0].class == Float { } else { }` need no check of
+- **Buys**: `if is_open and node.next.next { }` and `if rig.skeleton.heights[0] == null { } else { }` need no check of
   their own for each link.
 - **Falls back**: a read that needs a link nothing proves is refused. So `if not shelf.items.is_empty { shelf.items[0] }` is
   refused while `shelf` may be null: the condition holds when `shelf` is missing. A path with a call in it gets no links.
@@ -811,7 +811,7 @@ long chain still reads each left side once, as below. The building itself reads 
   that way, the class's `drop()` never runs at a call, and no call counts it.
 - **Buys**: a development build proves what a release build proves. Its hot reload keeps a `FileSystemWatcher` in
   the `HotReload` singleton, whose drop reaches a write of a list's length; counted at every call, it took back every
-  proof of a list read through a getter (`if names.first.class == String { return names.first }`), in development builds
+  proof of a list read through a getter (`fallback names.first != null`, `return names.first`), in development builds
   only (D4530).
 - **Falls back**: a class made any other way, or kept in an attribute something writes again, keeps its drop as
   [A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)

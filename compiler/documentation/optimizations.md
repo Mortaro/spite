@@ -3218,7 +3218,7 @@ check, and the memory is free for the rest of the function (`tests/reported_answ
 
 ## A failed class test shows nothing present
 
-`crash called.class == List<String>` on a `List<String>?` fails only when `called` is missing, so its report names what is
+`crash called != null` on a `List<String>?` fails only when `called` is missing, so its report names what is
 missing and writes no code that would show a present value. A condition asking anything else beside presence still
 shows its values. Without it every such crash built the text of its list, and a fixed-point loop holding one was no
 longer proven (`tests/fixpoint_loops_reported`). What a moron can observe: a smaller executable.
