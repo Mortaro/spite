@@ -5489,6 +5489,15 @@ as above, for calls of every frame. It waits in place, since no frame is running
 
 In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.
 
+## A line of a later frame may end a call
+
+A started call may have a loop of its own that goes on until a flag changes, and the line that changes it may stand in the same frame loop, in
+another branch: `if frames == 1 { server.serve() … } else if frames == 50 { server.close() }`. In the pass that starts the call, that line never
+runs. In a later pass it does. So for what stands right after the call, every line of the frame loop's body counts as a later one, also those
+above it and those in the other branches (`AfterLoops.look_at_the_next_frame`). Such a line only answers whether it ends the call and never
+gets a wait itself. Without this the line after `server.serve()` waited in the first frame for a flag that only the fiftieth sets, and the program stood
+still (tests/a_call_that_runs_until_it_is_told_holds_no_other_call, tests/a_call_ended_in_a_later_frame_is_not_waited_for).
+
 ## A call that can't end is never waited for
 
 A game starts `server.serve()`, whose loop asks a flag that nothing sets, in its frame loop and prints `server.visitors` when the player quits. If that line waited for the

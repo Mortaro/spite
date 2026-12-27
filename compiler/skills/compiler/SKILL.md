@@ -162,7 +162,7 @@ tick its boxes: that comes after the [review](reviewing.md).
 | `console.print(boxes.count_of(1))`, a call inside a call | `var number = boxes.count_of(1)`, then `console.print(number)`. The same inside `[ ]` |
 | `items[0].name` | `items[0]` may be missing: `crash items[0]` or `fallback items[0]` first |
 | `if size > 255` | a private attribute that names the number: `var _largest_byte = 255` |
-| `console.print` or `program.exit` in a class that doesn't have it | `var console = Console()` at the top of that class's file |
+| `console.print` or `program.exit` in a class that doesn't have it | `uses console = Console()` at the top of that class's file |
 | an attribute or parameter that nothing reads | take it out, or read it. In a test, print it |
 | a comment that explains | a better name. A comment is one link to a page, outside of functions |
 | several runs of one test at once | one after the other: they share the test's folder |
