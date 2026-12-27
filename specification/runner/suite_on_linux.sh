@@ -26,7 +26,7 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   if [ ! -f "$folder/expected_exit_code.txt" ]; then echo "FAIL $folder: it has no expected_exit_code.txt"; exit 0; fi
   system=""
   [ -f "$folder/runs_on.txt" ] && system=$(tr -d '\r\n' < "$folder/runs_on.txt")
-  if [ -n "$system" ] && [ "$system" != linux ]; then echo "REFUSED $folder: it runs on $system only (runs_on.txt)"; exit 0; fi
+  if [ -n "$system" ] && [ "$system" != linux ]; then echo "SKIPPED $folder: it runs on $system only (runs_on.txt)"; exit 0; fi
   # ../README.md#a-test-on-the-whole-network-says-so
   if [ ! -f "$folder/listens_on_the_network.txt" ] && grep -rqE --include='*.spite' '\.(listen|open)_everywhere\(' "$folder"; then
     echo "FAIL $folder: it listens on the whole network and no mark says so: use 127.0.0.1 or ::1, or say why in its listens_on_the_network.txt"
@@ -51,7 +51,7 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   errors=$(cd "$project" && "$compiler" $library_flag $release_flag $cache_flag $flags --target-operating-system=linux --build 2>&1 1>/dev/null)
   if [ $? != 0 ]; then
     refusal=$(printf '%s\n' "$errors" | grep -m1 -E '_built_for_linux|a Linux build|for another system than this compiler')
-    if [ -n "$refusal" ]; then echo "REFUSED $folder: $refusal"; exit 0; fi
+    if [ -n "$refusal" ]; then echo "SKIPPED $folder: $refusal"; exit 0; fi
     echo "FAIL $folder: it did not compile for Linux: $(printf '%s\n' "$errors" | sed "s#$copy#$folder#g" | head -5)"
     exit 0
   fi
@@ -111,7 +111,7 @@ if [ -s .spite/suite_rules.txt ]; then
   fi
 fi
 started=$(date +%s)
-printf '%s\n' "$@" | SUITE_ON_LINUX_ONE=1 xargs -P "$jobs" -n 1 sh "$0" "$compiler" | tee .spite/suite_built.txt | grep --line-buffered -E '^(FAIL|REFUSED)'
+printf '%s\n' "$@" | SUITE_ON_LINUX_ONE=1 xargs -P "$jobs" -n 1 sh "$0" "$compiler" | tee .spite/suite_built.txt | grep --line-buffered -E '^(FAIL|SKIPPED)'
 # ../README.md#every-failed-test-is-named
 printf '%s\n' "$@" | sed 's#/$##' | awk 'FILENAME != "-" { sub(/:$/, "", $2); told[$2] = 1; next }
   !told[$0] { print "FAIL " $0 ": its build ended and never said whether it passed" }' .spite/suite_built.txt - > .spite/suite_silent.txt
@@ -119,9 +119,9 @@ cat .spite/suite_silent.txt
 cat .spite/suite_silent.txt >> .spite/suite_built.txt
 built_lines=$(cat .spite/suite_built.txt)
 built=$(printf '%s\n' "$built_lines" | grep -c '^BUILT')
-refused=$(printf '%s\n' "$built_lines" | grep -c '^REFUSED')
+refused=$(printf '%s\n' "$built_lines" | grep -c '^SKIPPED')
 build_failed=$(printf '%s\n' "$built_lines" | grep -c '^FAIL')
-echo "$built built for Linux, $refused refused for Linux, $build_failed failed to build ($(( $(date +%s) - started )) s)"
+echo "$built built for Linux, $refused skipped on Linux, $build_failed failed to build ($(( $(date +%s) - started )) s)"
 asked=""
 if [ "$whole" = 0 ]; then
   printf '%s\n' "$@" | sed 's#/$##' > .spite/suite_asked.txt
