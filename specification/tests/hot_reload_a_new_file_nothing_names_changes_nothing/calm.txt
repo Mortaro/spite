@@ -6,6 +6,7 @@ var teller = Teller()
 var greeter = Game.Greeter()
 
 var _most_waits = 2400
+var _time_for_a_second_compile = 2000
 
 func Calm() {
     wait_for_a_server("")
@@ -25,6 +26,27 @@ func Calm() {
         waited = waited + 1
     }
     console.print("greeter:", reached)
+    wait_for_a_whole_build()
+    var used = whole_compiles()
+    console.print("whole compiles after the file is used:", used)
+}
+
+func wait_for_a_whole_build() {
+    var waited = 0
+    var told = whole_compiles()
+    while told == 0 and waited < _most_waits {
+        wait_a_little()
+        told = whole_compiles()
+        waited = waited + 1
+    }
+    var settled = Duration(_time_for_a_second_compile, 'milliseconds')
+    program.sleep(settled)
+}
+
+func whole_compiles(): Integer {
+    var log = text_of(".spite/build/calm.compile_server.log")
+    var parts = log.split("compiled by the server's own compiler")
+    return parts.count - 1
 }
 
 func wait_until_it_tells(wanted: String) {
