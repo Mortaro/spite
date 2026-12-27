@@ -7,9 +7,13 @@ var function_names = List<String>()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var gathered = Validators.Answer()
+var proposed = List<String>()
+var proposed_in = ""
 
 func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
     gathered = Validators.Answer()
+    proposed = List<String>()
+    proposed_in = ""
     walked = walk
     path = walk.file.path
     function_names = walk.function_declarations.map_names()
@@ -19,6 +23,10 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
 }
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    if found.function_name != proposed_in {
+        proposed = List<String>()
+        proposed_in = found.function_name
+    }
     var expression = found.expression
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     check_arguments(found, expression)
@@ -143,7 +151,8 @@ func refuse(
     var made_class = constructed_class(inner)
     if not made_class.is_empty {
         var plain_name = name_for(made_class)
-        var named = untaken_name(plain_name, found.function_name)
+        var named = untaken_name(walked, found.function_name, plain_name, proposed)
+        proposed.append(named)
         text = "'{inner_text}' is constructed inside an argument of '{outer_text}': a constructor call is never an argument, so make it first on a line of its own, 'var {named} = {inner_text}', and pass '{named}'"
     }
     var problem = Diagnostics.Problem(path, found.line, text)
@@ -154,29 +163,36 @@ func refuse(
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func untaken_name(wanted: String, function_name: String): String {
+func untaken_name(walk: AbstractSyntaxTree.Walk, function_name: String, wanted: String, taken: List<String>): String {
     var name = wanted
     var count = 1
-    while is_taken(name, function_name) {
+    while is_taken(walk, function_name, name, taken) {
         count = count + 1
         name = "{wanted}_{count}"
     }
     return name
 }
 
-func is_taken(name: String, function_name: String): Boolean {
-    var attribute = walked.attribute_declarations.find_by_name(name)
-    if function_names.contains(name) or attribute {
+func is_taken(walk: AbstractSyntaxTree.Walk, function_name: String, name: String, taken: List<String>): Boolean {
+    if taken.contains(name) {
         return true
     }
-    if is_a_parameter(name, function_name) {
-        return true
-    }
-    return declares_in(walked, function_name, name)
+    return is_declared(walk, function_name, name)
 }
 
-func is_a_parameter(name: String, function_name: String): Boolean {
-    var function = walked.function_named(function_name)
+func is_declared(walk: AbstractSyntaxTree.Walk, function_name: String, name: String): Boolean {
+    var attribute = walk.attribute_declarations.find_by_name(name)
+    if walk.function_named(name) or attribute {
+        return true
+    }
+    if is_a_parameter(walk, name, function_name) {
+        return true
+    }
+    return declares_in(walk, function_name, name)
+}
+
+func is_a_parameter(walk: AbstractSyntaxTree.Walk, name: String, function_name: String): Boolean {
+    var function = walk.function_named(function_name)
     fallback function
     var parameter = function.parameters.find_by_name(name)
     fallback parameter
@@ -224,15 +240,11 @@ func check_a_hoist(
     var may_be_a_text = made.arguments.count == 1 or is_a_color_as_a_text(made, made_class)
     fallback not may_be_a_text or not questions.may_be_a_conversion(made_written, walk.file.namespace)
     fallback not questions.is_a_singleton(made_written, walk.file.namespace)
-    var named = name_for(made_class)
-    fallback not taken.contains(named) and walk.function_named(named) == null
-    var attribute = walk.attribute_declarations.find_by_name(named)
-    fallback attribute == null
     var function = walk.function_named(function_name)
     fallback function
-    var parameter = function.parameters.find_by_name(named)
-    fallback parameter == null
-    fallback not declares_in(walk, function_name, named)
+    var plain_name = name_for(made_class)
+    fallback not is_declared(walk, function_name, plain_name)
+    var named = hoisted_name(walk, function_name, made, taken)
     var fixable = Validators.Answer()
     fixable.fix = "make it first on a line of its own, as '{named}'"
     return fixable
@@ -247,9 +259,15 @@ func is_a_color_as_a_text(made: AbstractSyntaxTree.Shapes.Expressions.CallExpres
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func hoisted_name(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+func hoisted_name(
+    walk: AbstractSyntaxTree.Walk,
+    function_name: String,
+    made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    taken: List<String>,
+): String {
     var made_class = constructed_class(made)
-    return name_for(made_class)
+    var plain_name = name_for(made_class)
+    return untaken_name(walk, function_name, plain_name, taken)
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
