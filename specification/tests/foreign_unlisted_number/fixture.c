@@ -1,5 +1,9 @@
 /* The library tests/foreign_unlisted_number declares: built with zig cc -shared -target x86_64-windows-gnu fixture.c -o fixture.dll */
+#ifdef _WIN32
 #define EXPORTED __declspec(dllexport)
+#else
+#define EXPORTED
+#endif
 
 typedef struct { int x; int y; } Point;
 

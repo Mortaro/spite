@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var library = DynamicLibrary()
 
 func ForeignCallbackReenteredSite() {
-    var library_opened = library.load_file("tests/foreign_callback_reentered_site/fixture.dll")
+    var library_file = "tests/foreign_callback_reentered_site/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callback_reentered_site/fixture.so"
+    }
+    var library_opened = library.load_file(library_file)
     crash library_opened
     library.declarations["call_with"] = DynamicLibrary.FunctionDeclaration(
         "call_with",

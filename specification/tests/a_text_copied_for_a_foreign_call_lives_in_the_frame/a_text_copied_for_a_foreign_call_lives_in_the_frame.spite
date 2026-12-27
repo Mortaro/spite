@@ -1,4 +1,5 @@
 uses console = Console()
+uses build = Build()
 
 var c_runtime = DynamicLibrary()
 
@@ -6,7 +7,11 @@ var _past_the_frame_room = 300
 var _short_lines = 100
 
 func ATextCopiedForAForeignCallLivesInTheFrame() {
-    var opened = c_runtime.load_file("ucrtbase.dll")
+    var library_file = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "libc.so.6"
+    }
+    var opened = c_runtime.load_file(library_file)
     crash opened
     c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
         "strlen",

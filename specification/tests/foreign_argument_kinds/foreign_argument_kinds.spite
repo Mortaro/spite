@@ -4,12 +4,17 @@ enum Mode {
 }
 
 uses console = Console()
+uses build = Build()
 
 var plain = DynamicLibrary()
 var windows = DynamicLibrary()
 
 func ForeignArgumentKinds() {
-    var windows_opened = windows.load_file("tests/foreign_argument_kinds/fixture.dll")
+    var library_file = "tests/foreign_argument_kinds/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_argument_kinds/fixture.so"
+    }
+    var windows_opened = windows.load_file(library_file)
     crash windows_opened
     windows.declarations["widths_added"] = DynamicLibrary.FunctionDeclaration(
         "WidthsAdded",
@@ -28,7 +33,7 @@ func ForeignArgumentKinds() {
         [DynamicLibrary.Argument("value", Integer)],
         Nothing,
     )
-    var plain_opened = plain.load_file("tests/foreign_argument_kinds/fixture.dll")
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["fill_bytes"] = DynamicLibrary.FunctionDeclaration(
         "fill_bytes",

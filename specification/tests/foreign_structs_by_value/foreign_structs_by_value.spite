@@ -22,11 +22,16 @@ type Vector {
 }
 
 uses console = Console()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
 func ForeignStructsByValue() {
-    var opened = fixture.load_file("tests/foreign_structs_by_value/fixture.dll")
+    var library_file = "tests/foreign_structs_by_value/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_structs_by_value/fixture.so"
+    }
+    var opened = fixture.load_file(library_file)
     crash opened
     fixture.declarations["point_sum"] = DynamicLibrary.FunctionDeclaration(
         "point_sum",

@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
 func NativeFaultHeap() {
-    var fixture_opened = fixture.load_file("tests/native_fault_heap/fixture.dll")
+    var library_file = "tests/native_fault_heap/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/native_fault_heap/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["free_inside"] = DynamicLibrary.FunctionDeclaration("free_inside", [], Nothing)
     console.print("before the fault")

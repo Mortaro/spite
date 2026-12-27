@@ -568,7 +568,8 @@ under an [`if` on the build](packages.md#load-is-a-bundle-boundary).
 ### A library that needs the C library
 
 A Spite program on Linux uses no C library, but nearly every other library there does. You don't have to do anything about it. When you open such a
-library, Spite has the system's own dynamic linker load it, together with the C library that it needs. Threads, callbacks and the reports of crashes work as
+library, or one that has code to run as it is opened (every library that a C compiler builds with its usual settings has), Spite has the
+system's own dynamic linker load it, together with the C library that it needs. Threads, callbacks and the reports of crashes work as
 with any other.
 
 A name without a `/` is looked for in the folder in which the program runs, and then where the system looks for its libraries.

@@ -1,5 +1,6 @@
 uses console = Console()
 uses program = Program()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
@@ -7,7 +8,11 @@ var _two = 2
 var _three = 3
 
 func ForeignCallWithoutCallbacksCarriesNoTrampoline() {
-    var fixture_opened = fixture.load_file("tests/foreign_call_without_callbacks_carries_no_trampoline/fixture.dll")
+    var library_file = "tests/foreign_call_without_callbacks_carries_no_trampoline/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_call_without_callbacks_carries_no_trampoline/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["add_numbers"] = DynamicLibrary.FunctionDeclaration(
         "add_numbers",

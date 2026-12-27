@@ -1,5 +1,6 @@
 uses console = Console()
 uses voices = Voices()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 var starting = ForeignCallback(voices.started, 'no_context')
@@ -9,7 +10,11 @@ var _first_voice = 7
 var _second_voice = 9
 
 func ForeignComTableFromAnotherThread() {
-    var fixture_opened = fixture.load_file("tests/foreign_com_table_from_another_thread/fixture.dll")
+    var library_file = "tests/foreign_com_table_from_another_thread/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_com_table_from_another_thread/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["keep_table"] = DynamicLibrary.FunctionDeclaration(
         "keep_table",

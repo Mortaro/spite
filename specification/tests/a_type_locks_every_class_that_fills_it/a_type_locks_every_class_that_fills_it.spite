@@ -1,6 +1,7 @@
 uses console = Console()
 uses program = Program()
 uses scale = Scale()
+uses build = Build()
 
 var far = FarWeight()
 var linked = LinkedWeight()
@@ -19,7 +20,11 @@ var _wait_for_ever = -1
 
 # ../../../compiler/documentation/proofs.md#a-type-nothing-fills-holds-nothing
 func ATypeLocksEveryClassThatFillsIt() {
-    var opened = kernel.load_file("kernel32.dll")
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/a_type_locks_every_class_that_fills_it/fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
     crash opened
     kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
         "CreateThread",

@@ -1,5 +1,6 @@
 uses witness = Witness()
 uses clicks = Clicks()
+uses build = Build()
 
 var plain = DynamicLibrary()
 var clicking = ForeignCallback(clicks.clicked, 'no_context')
@@ -8,7 +9,11 @@ var heard = 1
 var _last = 9
 
 func Speaker() {
-    var plain_opened = plain.load_file("tests/foreign_callback_owner_drops_before_its_attributes/fixture.dll")
+    var library_file = "tests/foreign_callback_owner_drops_before_its_attributes/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callback_owner_drops_before_its_attributes/fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["keep_click"] = DynamicLibrary.FunctionDeclaration(
         "keep_click",

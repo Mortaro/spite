@@ -1,5 +1,6 @@
 uses console = Console()
 uses hits = Hits()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
@@ -7,7 +8,11 @@ var _threads = 4
 var _calls = 2000
 
 func ForeignCallbacksCountReferencesAtomically() {
-    var fixture_opened = fixture.load_file("tests/foreign_callbacks_count_references_atomically/fixture.dll")
+    var library_file = "tests/foreign_callbacks_count_references_atomically/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callbacks_count_references_atomically/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["report_from_threads"] = DynamicLibrary.FunctionDeclaration(
         "report_from_threads",

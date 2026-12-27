@@ -1,5 +1,6 @@
 uses console = Console()
 uses hits = Hits()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 var counting = ForeignCallback(hits.hit, 'no_context')
@@ -8,7 +9,11 @@ var _threads = 4
 var _calls = 5000
 
 func ForeignThreadsCallIntoASingleton() {
-    var fixture_opened = fixture.load_file("tests/foreign_threads_call_into_a_singleton/fixture.dll")
+    var library_file = "tests/foreign_threads_call_into_a_singleton/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_threads_call_into_a_singleton/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["hit_from_threads"] = DynamicLibrary.FunctionDeclaration(
         "hit_from_threads",
