@@ -32,6 +32,9 @@ Read the whole difference, commit by commit, and the function around each change
 
 ## 4. What does it cost?
 
+The text says what the author measured ([how](SKILL.md#8-show-that-nothing-got-slower)). Were both sides built the same way? Does the program really take the changed
+way? Without numbers, or with one run of each, it goes back before you read further.
+
 A change to the machine code or to a proof is measured, with nothing beside it: time and memory of the baseline programs, and the
 compiler building its own source. **Measure the compiler that the new one has built, too.** A new compiler can work as fast as before and still write
 slower programs, and only the second round shows it.
