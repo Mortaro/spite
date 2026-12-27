@@ -46,7 +46,7 @@ Rules for agents. People start at [README.md](README.md).
 
 ## Commits
 
-A gitmoji, a lowercase summary of what the change does, then the model that wrote it:
+A gitmoji, a lowercase summary of what the change does, then the model that wrote it. The title of a pull request starts the same way:
 
     ✨ the switch statement is lowered
 
