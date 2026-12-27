@@ -1,6 +1,8 @@
 uses console = Console()
 uses program = Program()
-uses kernel = Windows.Kernel32()
+uses build = Build()
+
+var kernel = DynamicLibrary()
 
 var server = Tcp.Server()
 var client = Tcp.Client()
@@ -11,6 +13,13 @@ var _look_pause_milliseconds = 50
 
 # ../../../standard_library/documentation/processes.md
 func APortIsFreeOnceItsProgramEnds() {
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/a_port_is_free_once_its_program_ends/fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
+    crash opened
+    kernel.declarations["current_process_id"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcessId", [], Integer)
     var listener = program.environment("ENDS_THE_LISTENER")
     if listener != null {
         end_the_listener(listener)
@@ -44,7 +53,7 @@ func look_at(way: String) {
 func listen_and_start(way: String) {
     crash server.listen_locally(_port)
     var child = itself()
-    var own = kernel.current_process_id()
+    var own = current_process_id()
     child.environment_variables["ENDS_THE_LISTENER"] = own
     var ended: Integer? = null
     if way == "run" {
@@ -56,7 +65,13 @@ func listen_and_start(way: String) {
 }
 
 func end_the_listener(listener: String) {
-    var ending = Process("taskkill", ["/F", "/PID", listener])
+    var command = "taskkill"
+    var flags = ["/F", "/PID", listener]
+    if build.target_operating_system == "linux" {
+        command = "/bin/kill"
+        flags = ["-9", listener]
+    }
+    var ending = Process(command, flags)
     var ended = ending.run()
     crash ended == 0
     write("ended")
@@ -96,4 +111,9 @@ func came(name: String): Boolean {
         looks = looks + 1
     }
     return file.exists()
+}
+
+func current_process_id(): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["current_process_id"])
+    return call.call()
 }

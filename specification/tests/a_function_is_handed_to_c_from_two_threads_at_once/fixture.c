@@ -1,6 +1,28 @@
 /* The foreign library for the foreign callback tests of tests/foreign_*: built with zig cc -shared next to the program. */
+#ifdef _WIN32
 #include <windows.h>
 #define EXPORTED __declspec(dllexport)
+#else
+#include <pthread.h>
+#define EXPORTED
+#define WINAPI
+#define INFINITE 0
+#define TRUE 1
+typedef unsigned int DWORD;
+typedef void* LPVOID;
+typedef pthread_t HANDLE;
+typedef DWORD (*ThreadBody)(LPVOID);
+static HANDLE CreateThread(void* security, int stack, ThreadBody body, LPVOID argument, int flags, void* identifier) {
+    HANDLE thread;
+    pthread_create(&thread, 0, (void* (*)(void*))body, argument);
+    return thread;
+}
+#define WaitForSingleObject(thread, time) pthread_join(thread, 0)
+#define CloseHandle(thread)
+static void WaitForMultipleObjects(int count, HANDLE* threads, int all, int time) {
+    for (int index = 0; index < count; index = index + 1) pthread_join(threads[index], 0);
+}
+#endif
 
 /* Kept without user data and called later, the way Windows keeps a window procedure. */
 static void (*kept_click)(int count) = 0;
