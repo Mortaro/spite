@@ -35,7 +35,7 @@ func Shop() {
 total: 45
 ```
 ```diagnostic
-fixed: Spite has no '+='; wrote 'total = total + value'
+fixed: Spite has no '+='; wrote 'total = total + products[idx].price'
 ```
 
 Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`:
