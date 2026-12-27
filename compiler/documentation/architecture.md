@@ -1967,8 +1967,10 @@ the command ends there: a fix taken back is not tried again.
 - An error that leaves the program right as written (`Problem.runs_as_written`, a function that only answers a member:
   `conformance/template_walk`; a local, a parameter or an attribute nothing reads any more:
   `conformance/a_decided_if_leaves_a_local_that_runs`) refuses no fix: the fix stays, and the author removes the rest.
-- Fixes written while a file is read, or beside an error, are not kept: the program was not accepted yet, so an error
-  after them may be the author's. Neither are fixes that move a file.
+- Fixes written while a file is read, or beside an error, are not taken back: the program was not accepted yet, so an error
+  after them may be the author's. Neither are fixes that move a file. What a fix beside an error replaced is still kept, for
+  [the next section](#a-test-a-fix-made-needless-is-taken-out); the part `accepted` is there only when the program was accepted. The texts
+  of an accepted program stay while a later round fixes something beside an error, so its fixes can still be taken back.
 
 Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 
@@ -1980,7 +1982,9 @@ compiler made it needless itself. So before it refuses, it looks into what the l
 (`Fixes.TextsBeforeTheFixes.has_taken_out`): if they took the `?` from this very declaration, there is no error, and the test goes like
 any other that is decided while compiling.
 
-Checked by conformance/a_null_check_of_a_number_that_always_fits.
+That holds beside a mistake of the author's elsewhere in the program too.
+
+Checked by conformance/a_null_check_of_a_number_that_always_fits and conformance/a_null_check_a_fix_made_needless_beside_a_mistake.
 
 ### A compile nobody waits for ends
 

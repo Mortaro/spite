@@ -6,6 +6,7 @@ uses error_lines = Diagnostics.ErrorLines()
 var restarts = Restarts()
 
 var _folder_name = "before_the_fixes"
+var _accepted_part = "accepted"
 var _kept_count = 0
 
 # ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
@@ -22,16 +23,29 @@ func forget() {
     crash folder.remove_all()
 }
 
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func takes_new_texts(was_accepted: Boolean): Boolean {
+    return was_accepted or not holds_an_accepted_program()
+}
+
+func holds_an_accepted_program(): Boolean {
+    return part_of(0, _accepted_part) != null
+}
+
+# ../../documentation/architecture.md#a-test-a-fix-made-needless-is-taken-out
+func start(was_accepted: Boolean) {
+    forget()
+    var folder_path = kept_folder()
+    var holder_path = folder_path.parent()
+    var holder = Directory(holder_path)
+    crash holder.exists() or holder.create()
+    var folder = Directory(folder_path)
+    crash folder.create()
+    fallback was_accepted
+    write_a_part(0, _accepted_part, "")
+}
+
 func keep(path: String, before: String, after: String, problems: List<Diagnostics.Problem>) {
-    if _kept_count == 0 {
-        forget()
-        var folder_path = kept_folder()
-        var holder_path = folder_path.parent()
-        var holder = Directory(holder_path)
-        crash holder.exists() or holder.create()
-        var folder = Directory(folder_path)
-        crash folder.create()
-    }
     var fixes_here = List<String>()
     var index = 0
     while index < problems.count {
@@ -65,7 +79,7 @@ func note_a_later_text(path: String, text: String) {
 
 # ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
 func take_back(refused: List<Diagnostics.Problem>) {
-    fallback restarts.so_far() > 0 and is_refused(refused)
+    fallback restarts.so_far() > 0 and holds_an_accepted_program() and is_refused(refused)
     var taken = Diagnostics.Report()
     var rule = Validators.CommandLine.FixThatBreaksTheProgram.Validator()
     var index = 0
