@@ -39,6 +39,9 @@ A change to the machine code or to a proof is measured, with nothing beside it: 
 compiler building its own source. **Measure the compiler that the new one has built, too.** A new compiler can work as fast as before and still write
 slower programs, and only the second round shows it.
 
+An optimisation made for one case needs more: a test where its technique is used, one where the case is just missed and nothing changes, and a
+run of every test that reads optimised code. If one of those tests got a new expected result, ask which technique that program lost.
+
 ## 5. Decide
 
 - **It lands** when every claim holds. Join it with a merge, never a squash, so the credit stays with whoever wrote it.

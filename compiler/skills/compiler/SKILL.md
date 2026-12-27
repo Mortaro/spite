@@ -474,6 +474,29 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
   tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts (D5605).
 - Development builds do none of this: they translate plainly and quickly, and give the same results (D4530).
 
+### An optimisation that helps only one case
+
+That is a win (D5644). Don't drop it because it slows down other programs: make the compiler find its case.
+
+1. **Name the case in one sentence** by what the program does: "a list whose smallest item is taken again and again". If the
+   sentence needs the name of a class, it isn't a case yet.
+2. **Find it while compiling.** A program without the case gets the same code as before, byte for byte. Nothing asks while the program runs.
+3. **Write two tests.** In one the case is there, and the test reads in the low IR (`--low-ir` in `flags.txt`) that the technique was
+   used. In the other the program looks similar and the case is missing by one detail, and the test reads that it was left alone.
+4. **Write a third test if two techniques can meet** at the same list, object or loop: a program with both cases, which shows that both are
+   still used, or which one wins and why.
+5. **Run every test that reads optimised code**, not only yours. This lists them:
+
+   ```bash
+   git grep -lE "low-ir|optimization-report" -- specification/tests specification/conformance | cut -d/ -f2,3 | sort -u | paste -sd,
+   ```
+
+   One of them fails: your change took a technique away from another program. Don't change what that test expects. Find out why the
+   other case is no longer found, and repair that.
+6. **Measure both programs of step 3**, as step 8 above says. The one without the case may not get slower.
+7. **Add a line to [techniques.md](../../documentation/techniques.md)**: the case, the technique, the two times. If it lost somewhere, write that
+   down under "Good in one case, bad in another". A failed try with numbers helps the next one.
+
 ## Never do
 
 - Write C, or standard library code, in the compiler.
