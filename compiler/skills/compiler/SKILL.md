@@ -247,7 +247,7 @@ git push -u origin a_name_for_the_change
 gh pr create -R mortaro/spite --base master --title "🐛 what works now" --body-file ../text_of_the_pull_request.md
 ```
 
-The commit's form stands in [AGENTS.md](../../../AGENTS.md#commits), with the name of the model you really are. The text of the pull request:
+The title starts with a gitmoji, as a commit does: 🐛 for a repair, ✨ for something new, ⚡ for speed, 📝 for pages. The commit's form stands in [AGENTS.md](../../../AGENTS.md#commits), with the name of the model you really are. The text of the pull request:
 
 ```text
 Written by <your model>.

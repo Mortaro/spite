@@ -768,13 +768,16 @@ If no file differs from what the server knows and no file is new, the answer is 
 ### A save that brings a new file is compiled whole
 
 A new file is a new class, and it can be nearer than the one that a name meant until now: a `game/duration.spite` takes the place of the library's `Duration` for all of
-`game/`. So the server looks for new files at every save, also when other files changed with it (`QuickReload.adds_a_file`), and leaves such a save to a whole compile.
+`game/`. So the server looks for new files at every save, also when other files changed with it (`QuickReload.adds_a_file`). A new file leaves the save to a whole
+compile only when the program names its class: a name the last build looked up, such as `Duration` in `greeter.spite`. A new file that no name looks for is only remembered
+(see the next section).
 New means that the file wasn't there when the server read the program's folder.
 
 ### A file nothing uses changes nothing
 
 You often write a file before you use it. No build reads it, since nothing names it, so the program doesn't know it. The server does: it remembers every file that lay in the
-folder (`UnreadFiles`). Such a file is no change at a later save, and neither is new text in it (mortaro/spite#1571).
+folder (`UnreadFiles`). Such a file is no change at a later save, and neither is new text in it, nor a new file whose class no name of the program looks for
+(mortaro/spite#1571).
 
 Four things still make a save go to a whole compile:
 
