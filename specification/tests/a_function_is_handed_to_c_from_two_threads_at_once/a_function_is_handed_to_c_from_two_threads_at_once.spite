@@ -1,5 +1,6 @@
 uses console = Console()
 uses tally = Tally()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
@@ -8,7 +9,11 @@ var _calls = 500
 
 # ../../../standard_library/documentation/foreign_libraries.md
 func AFunctionIsHandedToCFromTwoThreadsAtOnce() {
-    var opened = fixture.load_file("tests/a_function_is_handed_to_c_from_two_threads_at_once/fixture.dll")
+    var fixture_path = "tests/a_function_is_handed_to_c_from_two_threads_at_once/fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_path = "tests/a_function_is_handed_to_c_from_two_threads_at_once/fixture.so"
+    }
+    var opened = fixture.load_file(fixture_path)
     crash opened
     fixture.declarations["report_from_threads"] = DynamicLibrary.FunctionDeclaration(
         "report_from_threads",

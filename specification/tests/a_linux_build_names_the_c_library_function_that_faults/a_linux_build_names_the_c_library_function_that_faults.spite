@@ -1,11 +1,16 @@
 # ../../../documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 
 uses console = Console()
+uses build = Build()
 
 var c_library = DynamicLibrary()
 
 func ALinuxBuildNamesTheCLibraryFunctionThatFaults() {
-    var opened = c_library.load_file("libc.so.6")
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    var opened = c_library.load_file(library_name)
     crash opened
     c_library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
         "strlen",

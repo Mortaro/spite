@@ -1,6 +1,7 @@
 # ../../../documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 
 uses console = Console()
+uses build = Build()
 
 var c_library = DynamicLibrary()
 var fixture = DynamicLibrary()
@@ -10,7 +11,11 @@ var _count = 2000
 var _step = 7919
 
 func ALinuxBuildCallsTheCLibraryFromThreadsAtOnce() {
-    var c_library_opened = c_library.load_file("libc.so.6")
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    var c_library_opened = c_library.load_file(library_name)
     crash c_library_opened
     c_library.declarations["sort"] = DynamicLibrary.FunctionDeclaration(
         "qsort",
@@ -22,7 +27,11 @@ func ALinuxBuildCallsTheCLibraryFromThreadsAtOnce() {
         ],
         Nothing,
     )
-    var fixture_opened = fixture.load_file("tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.so")
+    var fixture_path = "tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_path = "tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(fixture_path)
     crash fixture_opened
     fixture.declarations["sort_on_threads"] = DynamicLibrary.FunctionDeclaration(
         "sort_on_threads",
