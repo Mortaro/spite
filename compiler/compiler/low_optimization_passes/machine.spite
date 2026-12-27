@@ -1264,7 +1264,9 @@ func constant_text(label: Integer): Integer {
     var buffer_at = program.constant_text_buffers[label]
     crash buffer_at != null
     var object = object_of_the_data(label)
-    fallback object >= 0
+    if object < 0 {
+        return -1
+    }
     class_ids[object] = program.text_class_id
     var count_slots = [1, buffer_at / _word_size + 1]
     note_a_constant_object(object, label, count_slots)
@@ -1278,7 +1280,9 @@ func constant_table(label: Integer): Integer {
         return known
     }
     var object = object_of_the_data(label)
-    fallback object >= 0
+    if object < 0 {
+        return -1
+    }
     var places = program.table_counts[label]
     crash places != null
     var count_slots = List<Integer>()
@@ -1297,7 +1301,9 @@ func object_of_the_data(label: Integer): Integer {
     var held = program.data[label]
     crash held != null
     var object = allocated(held.filled_bytes)
-    fallback object >= 0
+    if object < 0 {
+        return -1
+    }
     var slot = 0
     while slot * _word_size < held.filled_bytes {
         var word = held.read_long_little_endian_at(slot * _word_size)
