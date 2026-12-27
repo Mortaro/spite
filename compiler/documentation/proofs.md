@@ -721,13 +721,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
   and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
   `may_write_items`, `note_the_drops_reached`).
-- **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
-  tests/a_made_object_that_cannot_hold_a_dropping_one_keeps_a_proof,
-  tests/an_object_is_not_let_go_where_it_is_made,
-  tests/reading_a_list_lets_go_of_none_of_its_items,
-  conformance/an_item_taken_out_or_written_over_undoes_a_proof,
-  conformance/a_drop_that_empties_a_proven_list_undoes_its_proof,
-  conformance/a_drop_that_runs_another_drop_undoes_a_proof.
+- **Checked by**: tests/reading_a_list_lets_go_of_none_of_its_items,
+  conformance/an_item_taken_out_or_written_over_undoes_a_proof.
 
 ### A block that answers before its crash is studied
 
@@ -800,10 +795,7 @@ long chain still reads each left side once, as below. The building itself reads 
   ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
 - **Lives in**: `high_intermediary_representation/local_drops.spite` (`LocalDrops`), asked by `assignments.spite`
   (`read_a_function`, `keep_the_local_drops_apart`, `note_the_drops_that_may_run`).
-- **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds, tests/a_drop_kept_local_keeps_a_proof,
-  conformance/a_drop_of_an_object_called_on_runs_anywhere, conformance/a_drop_that_lets_go_of_fields_runs_anywhere,
-  conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
-  tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
+- **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds.
 
 ### A drop of an object a singleton keeps never runs
 
@@ -860,13 +852,9 @@ long chain still reads each left side once, as below. The building itself reads 
   (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
   `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
   `proofs/proven_checks/kept_copies.spite`.
-- **Checked by**: conformance/an_assignment_lets_go_of_a_drop_that_shrinks_a_proven_list,
-  conformance/an_assignment_lets_go_of_a_drop_that_assigns_a_narrowed_attribute,
-  tests/a_block_end_cannot_break_a_proven_read,
-  conformance/a_blocks_end_lets_go_of_a_borrowed_local,
+- **Checked by**: conformance/a_blocks_end_lets_go_of_a_borrowed_local,
   conformance/a_loop_pass_end_lets_go_of_a_borrowed_local,
-  conformance/a_branchs_end_lets_go_before_its_proof_is_handed_on,
-  tests/a_branch_with_plain_locals_hands_its_proof_on.
+  conformance/a_branchs_end_lets_go_before_its_proof_is_handed_on.
 
 ### An accessor is called where its attribute is written and read
 
@@ -2052,6 +2040,8 @@ value it is given, a call from what its function's answer comes from, and `null`
 nothing. An object made on any path, the answer of a function value, and a function that reaches itself in a circle
 are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
+A branch decided while compiling is read like any other, so a program is judged the same for every system
+(conformance/a_getter_is_judged_alike_for_every_system).
 
 What a function writes is known only once everything it reaches is studied. So a function that makes a new object, or whose
 own lines change its object or a singleton, is left out before that study: it stays a function whatever it calls.
@@ -3117,10 +3107,8 @@ every build.
 - **A default** that isn't `null` counts, and so does every link of a class the program calls `copy()` on: the copy names
   the same object, which holds the first one and not the copy. Which classes those are is known once the build has
   read every call, and the study is [made again](#a-deep-copy-is-written-when-every-class-is-known) when one is new.
-- **A second class with a link to the same parent** counts too once one link of the parent's own children counts
-  (`another_link_counts`). A counted `coach.team` is one more way to hold the team, so
-  [a held child keeps its parent](#a-held-child-keeps-its-parent) would refuse `player.team`, and a player held from
-  elsewhere would lose the team it had without the coach.
+- **Another class with a link to the same parent** may lose its parent once this link counts, so its link
+  [counts too](#a-parent-that-can-hold-itself-is-counted-by-every-link).
 - **Costs**: nothing where every store is answered: the link holds no count, as before. A link that counts costs one
   count up and one down at each store, and its cycle is freed by the count that knows it.
 - **Missing**: `child.deep_copy()` names the parent of the first child without a count when the copy doesn't hold it.
@@ -3128,10 +3116,32 @@ every build.
   link such an object, under "Links to a parent".
 - **Lives in**: `model/given_links.spite`, `model/open_store.spite` and the judging in `model/back_references.spite`.
 - **Checked by**: tests/a_link_keeps_what_it_is_given, the same one in development,
-  tests/a_link_to_a_choice_keeps_its_object, tests/a_link_beside_a_counted_one_keeps_its_own,
+  tests/a_link_to_a_choice_keeps_its_object, tests/links_to_a_parent_are_reported.
+
+### A parent that can hold itself is counted by every link
+
+- **Status**: built (mortaro/spite#1529, #1578).
+- **Rule**: a link to a parent holds no count only while the parent can't hold itself. When a way of holds that count
+  leads from the parent back to it, every link to that parent counts, whatever the reason those holds count for.
+- **Why**: a team holds its players and its coaches, and both name the team. When `coach.team` counts, a coach is one
+  more way to hold the team, so [a held child keeps its parent](#a-held-child-keeps-its-parent) refuses
+  `player.team`. A player held from elsewhere then read `null` where it had its team, because of a coach it never met.
+- **How**: `SelfHoldingParents` reads once which class holds which, through attributes, the bound types of a list or a
+  dictionary, and the classes that the program gives to a union or a `type`. A class that fits a `type` and is never
+  given to it is no way: a box with a `name` holds a list of things with a `name`, and no box is ever put in it. The
+  `type` knows them as its fillers, a union by `GivenMembers`, which the builder writes where a value becomes one of the
+  union. A link that holds no count is no way. `CallCycles` finds the classes that lie on a ring. A link to one of them
+  counts from then on and is a way itself, so the search goes on until no link joins. A
+  [deep copy](#a-deep-copy-is-written-when-every-class-is-known) asks before everything is built, so a class given after
+  that has the study made again, as a new class does.
+- **When it does not apply**: a tree of one class, which has [its own way](#a-held-node-keeps-the-whole-way-up); a link
+  that is never `null`; and a way through a function value, which the pair still refuses and the report names.
+- **Costs**: one count up and one down at each store of such a link, and the count for cycles frees the ring.
+- **Lives in**: `model/self_holding_parents.spite`, asked by `BackReferences.holds_no_count`.
+- **Checked by**: tests/a_link_beside_a_counted_one_keeps_its_own, tests/links_to_a_parent_are_reported,
   tests/a_link_given_a_new_object_spares_its_sibling, tests/a_link_given_in_a_helper_spares_its_sibling,
-  tests/a_counted_link_spares_both_its_siblings,
-  tests/links_to_a_parent_are_reported.
+  tests/a_counted_link_spares_both_its_siblings, tests/a_link_never_tied_both_ways_spares_its_sibling,
+  tests/back_reference_type_items, tests/back_reference_union_items.
 
 ### A link is known by its class and its attribute
 
@@ -3440,8 +3450,7 @@ every build.
   `low_intermediary_representation/lowering/statements.spite` (`store_a_link_to_its_maker`).
 - **Checked by**: tests/a_helper_its_maker_keeps_is_freed_with_it,
   tests/a_helper_that_leaves_its_maker_keeps_it, tests/a_maker_let_go_while_its_helper_works_stays,
-  tests/a_maker_that_leaves_through_its_helper_is_kept,
-  tests/a_drop_that_reaches_its_helper_keeps_the_count.
+  tests/a_maker_that_leaves_through_its_helper_is_kept.
 
 ### An object whose end no `drop()` can show
 
@@ -3927,7 +3936,7 @@ refuses nothing (D1781).
   or write a list of the element's class.
 - **Falls back**: a counted read.
 - **Lives in**: the lowering, `statements.spite` (`is_a_borrowed_local`, `gather_the_sources`).
-- **Checked by**: tests/template_lend_drop, tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
+- **Checked by**: tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
   tests/member_templates.
 
 ### A count taken across an `if` that only computes is not taken
@@ -4735,10 +4744,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   known, and in a build that swaps code.
 - **Lives in**: `proofs/no_thread_counts/proof.spite` (`add_what_started_work_runs`).
 - **Checked by**: tests/a_helper_thread_counts_with_a_lock (bytes started work writes are locked, a class it never
-  reaches is not), tests/a_helper_locks_only_what_started_work_counts (a path only the program and its helpers count is
-  plain; a class counted only in a `drop()` started work runs, and one only in a singleton's constructor it runs, are
-  locked), tests/a_drop_beside_a_helper_loses_no_count (300 writes beside a `drop()` that counts the same file 20,000 times:
-  without the rule every run loses a count).
+  reaches is not).
 
 ### A band counts of its own object only what it reads
 
@@ -5020,8 +5026,7 @@ everywhere, each for a reason:
   singleton may take a lock it does not need.
 - **Lives in**: `high_intermediary_representation/waits.spite` (`drops_run_in`), which asks `held_drops.spite` through
   the assignments the pass `call_assignments` leaves.
-- **Checked by**: tests/a_drop_on_another_thread_locks_the_singleton_it_changes,
-  tests/singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock.
+- **Checked by**: tests/singletons_crossed_through_a_value_or_a_type_share_a_lock.
 
 ### No other thread touches a singleton
 
@@ -5461,7 +5466,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   (`lock_label_of`).
 - **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock,
   singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock),
-  singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock. The optimisation report names, under "Singletons
+  singletons_crossed_through_a_value_or_a_type_share_a_lock. The optimisation report names, under "Singletons
   other threads reach", the singletons a lock is shared with and why.
 
 ### Reading functions share the lock
@@ -5753,11 +5758,44 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Lives in**: `validators/abstract_syntax_tree/dropped_construction`.
 - **Checked by**: conformance/dropped_construction.
 
+### A drop only gives things back to C
+
+- **Status**: built (D5619, mortaro/spite#1543).
+- **Rule**: a written `drop()` calls C or a function that does nothing but one such call, reads anything, writes its own numbers,
+  `Boolean`s, enum values and texts, and makes and changes values for the call
+  ([memory.md](../../documentation/memory.md#drop-only-gives-back-what-c-gave)). Anything else is refused. The proof reads the built
+  body of the drop, and of each function of the same class that it calls on `this`, once each. The branch of a
+  `crash` that reports and stops isn't read.
+- **What a called function does decides, never its name**: a function of another class is fine when its whole body makes exactly
+  one foreign call and otherwise only reads and makes values (`Windows.Kernel32.close_handle`). Any other is fine when
+  it doesn't wait, doesn't reach the system, writes no singleton, and changes its receiver and arguments only where the
+  drop made them: a local declared from a new object and never assigned again.
+- **What belongs to the one call**: the object C's answer is put in (`DynamicLibrary.CPointer`), and a value turned into a
+  C class to hand it over. On Windows a `DynamicLibrary.CWideString` asks the system to convert its text, and that is
+  no second call of the drop's.
+- **Why a buffer the object holds may not be written**: two objects can hold the same one, so a write would be a counter
+  others read. C may write into it.
+- **The same answer in every build**: it reads the program before any optimisation, in a release build, a development
+  build and the build of a save under hot reload.
+- **A line that only lets go is taken out**, not refused: `held = null`, an empty list or dictionary, `held.clear()`, an `if` of only
+  such lines whose condition calls nothing, and then a `drop()` left empty. `held.clear()` also empties the list for
+  anyone else who holds it, so it is taken out only where nothing else can (`Building.SoleHolder`): every store of the
+  attribute gives it a new list, and every read of it calls a function that doesn't keep or answer the list.
+  Otherwise it is an error. Where the fixer may not write (another
+  package's file), and in a function the drop calls, such a line is an error.
+- **Not read**: a drop the compiler wrote itself, and what C does when it calls back.
+- **Lives in**: `proofs/drops_only_give_back`, the texts in
+  `validators/high_intermediary_representation/more_than_giving_back` and `validators/high_intermediary_representation/let_go_in_drop`,
+  the removal in `fixes/after_building/let_go_in_drop`.
+- **Checked by**: conformance/a_drop_that_does_more_than_give_back, conformance/a_drop_that_does_more_in_a_function_it_calls,
+  conformance/a_line_that_only_lets_go_leaves_the_drop; tests/a_drop_gives_back_through_functions,
+  tests/a_drop_tells_its_moment_through_c.
+
 ### A drop keeps nothing of its object
 
 - **Status**: built (D2792).
 - **Rule**: a `drop()` runs right before its object is freed, so it may not keep `this`
-  ([memory.md](../../documentation/memory.md#drop-runs-once-right-before-the-object-is-freed)). The proof follows
+  ([memory.md](../../documentation/memory.md#drop-only-gives-back-what-c-gave)). The proof follows
   `this` through the drop's body: the locals that hold it, a function value bound to it, an object made in the drop
   that holds it (a list literal or a variadic argument among them, since those are lists the drop makes), a call
   that answers it back. It refuses a store of any of these into an attribute or through a `type`, and a call or a
@@ -5773,9 +5811,9 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Lives in**: `proofs/drops_keep_nothing_of_this`, the rule in
   `validators/high_intermediary_representation/kept_this_in_drop`.
 - **Checked by**: conformance/drop_keeps_this_in_a_list, conformance/drop_keeps_this_in_an_attribute,
-  conformance/drop_keeps_this_through_a_call, conformance/drop_keeps_a_function_value_bound_to_this,
+  conformance/drop_keeps_this_through_a_call,
   conformance/drop_keeps_a_list_holding_this,
-  conformance/drop_keeps_this_in_a_name_made_first; tests/drop_keeps_a_copy_of_this.
+  conformance/drop_keeps_this_in_a_name_made_first.
 
 ### Singletons that make each other in a circle are an error
 

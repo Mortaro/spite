@@ -29,7 +29,8 @@ func fix_the_assignment(
     var written = "{operator.lexeme}{second.lexeme}"
     var shown = "{target} = {target} {operator.lexeme} 1"
     if second.kind == 'equals' {
-        shown = "{target} = {target} {operator.lexeme} value"
+        var value = value_text(tokens, index + 2, operator.kind)
+        shown = "{target} = {target} {operator.lexeme} {value}"
     }
     var problem = Diagnostics.Problem(path, operator.line, "Spite has no '{written}'; wrote '{shown}'")
     problem.class_name = class_name
@@ -64,6 +65,47 @@ func fix_the_assignment(
     }
     var added = written_again.join(" ")
     problem.adds(added)
+}
+
+# ../../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
+func value_text(
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    start: Integer,
+    operator: AbstractSyntaxTree.Tokens.Token.Kind,
+): String {
+    var end = rule.value_end(tokens, start)
+    var text = ""
+    var reach = 0
+    var depth = 0
+    var is_split = false
+    var follows_an_operand = false
+    var index = start
+    while index < end {
+        var token = tokens[index]
+        crash token
+        var word = token.as_written
+        if index > start and token.column > reach {
+            text = "{text} "
+        }
+        text = "{text}{word}"
+        reach = token.column + word.length
+        if depth == 0 and follows_an_operand and rule.binds_no_tighter(token.kind, operator) {
+            is_split = true
+        }
+        if token.kind == 'open_parenthesis' or token.kind == 'open_bracket' or token.kind == 'open_brace' {
+            depth = depth + 1
+        }
+        var closes = token.kind == 'close_parenthesis' or token.kind == 'close_bracket' or token.kind == 'close_brace'
+        if closes {
+            depth = depth - 1
+        }
+        follows_an_operand = closes or rule.ends_an_operand(token.kind)
+        index = index + 1
+    }
+    if is_split {
+        return "({text})"
+    }
+    return text
 }
 
 func wrap_the_value(tokens: List<AbstractSyntaxTree.Tokens.Token>, place: Integer) {

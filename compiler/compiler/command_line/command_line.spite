@@ -48,11 +48,13 @@ func run() {
     reloads = plan.reloads
     choose_the_standard_library()
     take_the_library_as_the_program()
-    open_the_cache()
-    if not reloads and not only_checks and not may_start_the_kept_build {
+    if has_an_entry_file() {
+        open_the_cache()
+    }
+    if not reloads and not only_checks and not may_start_the_kept_build and has_an_entry_file() {
         remove_the_last_build()
     }
-    fallback plan.has_a_session and runs_the_program
+    fallback plan.has_a_session and runs_the_program and has_an_entry_file()
     remove_a_left_port_file()
 }
 
@@ -434,6 +436,12 @@ func beside_the_executable(extension: String): Path {
 func is_written_by_a_build(path: String): Boolean {
     var forward = path.replace("\\", "/")
     return forward.starts_with("{program_folder}/.spite/")
+}
+
+func has_an_entry_file(): Boolean {
+    var entry_path: Path? = "{program_folder}/{program_name}.spite"
+    crash entry_path
+    return File(entry_path).exists()
 }
 
 # ../../documentation/cache.md#the-last-program-is-moved-aside

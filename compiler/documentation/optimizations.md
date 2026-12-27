@@ -1589,7 +1589,9 @@ be null, a held-back function value) is freed by a count that knows it, written 
   its components; a class is cycle capable when its component has two classes or it holds itself. A store closes a
   cycle when its holder is cycle capable and its value may be a class of the holder's component: an attribute store
   that is not the constructor's first store of a fresh slot and not an attribute default, and `append`, `prepend`,
-  `insert` and `set_at` on a `List` or a `Dictionary`. A store into an object no other object reaches yet can never
+  `insert` and `set_at` on a `List` or a `Dictionary`. A list of a union or a `type` appends through
+  [a copy for the class it is given](proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type),
+  which closes a cycle as the written function does. A store into an object no other object reaches yet can never
   close a cycle, so a function value made, an object literal or a default costs nothing.
 - **The suspects.** A closing store calls `_cycle_suspect(holder)`: bit 63 of the holder's count marks it, and it goes
   into a hash set (on the process heap, never counted by `--debug-memory`). Every runtime cycle holds the holder of
@@ -1711,7 +1713,8 @@ their drop points and walked.
 **Checked by:** tests/a_function_value_leads_only_to_what_flows_into_it,
 tests/a_function_value_stored_in_another_object_is_freed, tests/an_own_function_value_set_by_index_is_freed,
 tests/a_copied_class_keeping_its_own_function_value_is_freed, tests/function_value_read_through_a_type_is_freed,
-tests/a_cycle_through_a_function_that_also_takes_null_is_freed.
+tests/a_cycle_through_a_function_that_also_takes_null_is_freed,
+tests/a_ring_in_a_list_of_a_type_is_freed, tests/a_link_from_a_list_of_a_type_keeps_its_parent.
 
 ## A store into an object no object holds closes no cycle
 
@@ -5423,12 +5426,9 @@ More than 62 such places share bits, which only waits for too much.
 A call that starts others before its own first wait isn't in the table yet. What it starts is marked (`_has_no_family`), and joins its family
 when that call returns to its starter (`begin_a_family`). A started call that runs a frame loop of its own is a frame for what the loop starts: each such call begins a family.
 
-Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out
-(tests/a_call_waits_for_what_an_earlier_one_started), and two calls could wait for each other when the starter wasn't in the table yet
-(tests/a_call_started_before_the_first_wait_knows_its_starter). tests/calls_started_in_any_nesting_keep_their_order makes 300 nestings of up to four
-levels and compares each with the same calls run one after the other.
-
-A starter itself doesn't stop for what it started: a `drop()` can't pause, so its later lines run beside the call.
+Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out,
+and two calls could wait for each other when the starter wasn't in the table yet. Only a `drop()` that starts calls showed it, and a `drop()`
+only gives things back to C now (mortaro/spite#1543).
 
 **A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
 writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
@@ -6977,7 +6977,7 @@ code in front of the loop can move it there. So in a release build the code that
 64-byte line: the head, or for [a loop that tests at the bottom](#a-loop-tests-its-condition-at-the-bottom) the block
 after it, which the copied test jumps back to.
 
-```spite
+```gdscript
 var total = 0
 var value = 1
 var round = 0
@@ -8032,12 +8032,15 @@ A share gains nothing where the readers then compete for something else. So a lo
 machine-near form of the loop and of every function it calls: when one of them counts an object that other threads can
 have, or changes anything else in one step, the share is taken out again. Two threads that each count the same two texts
 200 times would take three times as long with it. Most reads count nothing:
-[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted.
+[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted. What runs only on
+the way to a crash isn't looked at: a block from which no `return` can be reached ends the program, whatever it counts.
 
 A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
 the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
 functions takes the lock alone: through a `type`, a function value, a foreign call, a helper of another class, a started
 call, the constructor of something it makes, or a `drop()` [it can run](proofs.md#a-call-runs-only-the-drops-it-can-let-go-of). So does one that reaches any other lock.
+What only a crash runs doesn't count: its report asks for the fallbacks the program took, which have a lock of their own, but the
+program ends there.
 
 A writer is not starved: it claims the lock first and then waits for the readers inside, and a reader that comes later
 steps back until the writer is done.

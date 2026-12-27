@@ -605,8 +605,7 @@ new code may assume.
 Three facts come out while the functions of the whole program are lowered: that it runs threads, that it uses the pool, and that its waits are watched. The server
 keeps them and hands them to the small lowering before it starts (`LowIntermediaryRepresentation.threads_like_the_running` and its neighbours). So `_release` and every
 `_free_<class>` it writes count atomically where the running ones do (`tests/repl_line_keeps_the_counting_of_the_running_program`). It also knows every singleton the
-running program has before it lowers anything (`Lowering.know_the_running_singletons`), so `_ends` lets them go in the order as before
-(`tests/repl_line_keeps_the_order_singletons_are_let_go`).
+running program has before it lowers anything (`Lowering.know_the_running_singletons`), so `_ends` lets them go in the order as before.
 
 ### A class the program never made is made
 
@@ -768,13 +767,16 @@ If no file differs from what the server knows and no file is new, the answer is 
 ### A save that brings a new file is compiled whole
 
 A new file is a new class, and it can be nearer than the one that a name meant until now: a `game/duration.spite` takes the place of the library's `Duration` for all of
-`game/`. So the server looks for new files at every save, also when other files changed with it (`QuickReload.adds_a_file`), and leaves such a save to a whole compile.
+`game/`. So the server looks for new files at every save, also when other files changed with it (`QuickReload.adds_a_file`). A new file leaves the save to a whole
+compile only when the program names its class: a name the last build looked up, such as `Duration` in `greeter.spite`. A new file that no name looks for is only remembered
+(see the next section).
 New means that the file wasn't there when the server read the program's folder.
 
 ### A file nothing uses changes nothing
 
 You often write a file before you use it. No build reads it, since nothing names it, so the program doesn't know it. The server does: it remembers every file that lay in the
-folder (`UnreadFiles`). Such a file is no change at a later save, and neither is new text in it (mortaro/spite#1571).
+folder (`UnreadFiles`). Such a file is no change at a later save, and neither is new text in it, nor a new file whose class no name of the program looks for
+(mortaro/spite#1571).
 
 Four things still make a save go to a whole compile:
 

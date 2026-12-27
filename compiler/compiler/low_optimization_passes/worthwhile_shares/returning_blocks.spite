@@ -1,0 +1,43 @@
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+
+var edges = LowOptimizationPasses.BlockEdges()
+var indices = Dictionary<Integer, Boolean>()
+
+func ReturningBlocks(function: LowIntermediaryRepresentation.LowFunction) {
+    edges.read_the_function(function)
+    var waiting = List<Integer>()
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        if block.instructions.any(is_a_return) {
+            note(index, waiting)
+        }
+        index = index + 1
+    }
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken != null
+        note_who_leads_to(taken, waiting)
+    }
+}
+
+func note_who_leads_to(block_index: Integer, waiting: List<Integer>) {
+    var arriving = edges.predecessors[block_index]
+    crash arriving != null
+    var position = 0
+    while position < arriving.count {
+        var from = arriving[position]
+        note(from, waiting)
+        position = position + 1
+    }
+}
+
+func note(block_index: Integer, waiting: List<Integer>) {
+    fallback not indices.contains(block_index)
+    indices[block_index] = true
+    waiting.append(block_index)
+}
+
+func is_a_return(instruction: Compiler.Instruction): Boolean {
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Return
+}

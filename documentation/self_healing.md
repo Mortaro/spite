@@ -35,7 +35,7 @@ func Shop() {
 total: 45
 ```
 ```diagnostic
-fixed: Spite has no '+='; wrote 'total = total + value'
+fixed: Spite has no '+='; wrote 'total = total + products[idx].price'
 ```
 
 Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`:
@@ -94,13 +94,14 @@ shows you an error.
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
+| | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
 | | `retrun value` | `return value` |
 | | a file or folder with the wrong case | renamed, with each `load` of it |
 | | `Request()` when only `Http.Request` can be meant | `Http.Request()` |
 | Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
 | Singletons made in place | `Console().print(text)` | `uses console = Console()` and `console.print(text)` |
-| | `var console = Console()` | `uses console = Console()` |
+| | `uses console = Console()` | `uses console = Console()` |
 | Endings | the last `if` of a function | a `fallback`, and its code moves left |
 | | `if`s in a row that can't both be true | `else if` |
 | | an `else` behind a body that returns | lines of their own |

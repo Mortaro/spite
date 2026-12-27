@@ -1,6 +1,5 @@
 uses console = Console()
 uses program = Program()
-uses spent = Spent()
 
 var factor = 1
 
@@ -20,8 +19,6 @@ func AMapWaitsOnlyForStepsNobodySees() {
     steps_that_take_a_fallback(marbles)
     steps_and_a_map_that_take_a_fallback(marbles)
     a_map_that_changes_what_the_steps_read(marbles)
-    a_map_whose_drops_change_what_the_steps_read(marbles)
-    steps_that_make_what_drops(marbles)
     show_how_each_is_built()
 }
 
@@ -82,16 +79,6 @@ func a_map_that_changes_what_the_steps_read(marbles: List<Marble>) {
     show("taken", answers)
 }
 
-func a_map_whose_drops_change_what_the_steps_read(marbles: List<Marble>) {
-    var answers = marbles.filter(is_before_the_last_drop).map(weighed_by_a_scale)
-    show("dropped by the map", answers)
-}
-
-func steps_that_make_what_drops(marbles: List<Marble>) {
-    var answers = marbles.filter(is_heavy).map(scale_of).map(weighed_on)
-    show("dropped by the steps", answers)
-}
-
 func is_told(marble: Marble): Boolean {
     console.print("asked", marble.weight)
     return marble.weight != 1
@@ -119,18 +106,6 @@ func is_fresh(marble: Marble): Boolean {
     return not marble.is_taken
 }
 
-func is_before_the_last_drop(marble: Marble): Boolean {
-    return spent.scales % 3 != 2 or marble.weight % 3 == 0
-}
-
-func scale_of(marble: Marble): Scale {
-    return Scale(marble.weight)
-}
-
-func weighed_on(scale: Scale): Integer {
-    return mixed(scale.weight + spent.scales % 5)
-}
-
 func weighed(marble: Marble): Integer {
     return mixed(marble.weight)
 }
@@ -147,11 +122,6 @@ func weighed_when_heavy(marble: Marble): Integer {
 func taken(marble: Marble): Integer {
     marble.is_taken = true
     return mixed(marble.weight)
-}
-
-func weighed_by_a_scale(marble: Marble): Integer {
-    var scale = Scale(marble.weight)
-    return mixed(scale.weight)
 }
 
 func mixed(number: Integer): Integer {

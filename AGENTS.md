@@ -38,15 +38,22 @@ Rules for agents. People start at [README.md](README.md).
 
 ## Issues
 
-- Every issue has labels (a kind, an urgency, an area) and a checklist of `- [ ]` boxes that say what done means. Tick a box
-  when its work is on `master`; close the issue when every box is ticked.
+- **One issue is one change that lands in one pull request.** With more than about five boxes, or boxes that could land without each
+  other, it is several issues. Each one names the related ones (`Related: mortaro/spite#12`) and makes sense without reading them.
+  An issue that is done except for a part closes, and the part gets an issue of its own.
+- Every issue has labels: a kind, an area, one `urgency:` and one `difficulty:`. Its checklist of `- [ ]` boxes says what done
+  means. Tick a box when its work is on `master`; close the issue when every box is ticked.
+- The difficulty says how strong a model the issue needs, not how long it takes. `difficulty: easy`: a small model can do it, because the
+  change is small and clear. `difficulty: medium`: a mid-size model, for several files or one part of the compiler to understand first.
+  `difficulty: hard`: the strongest model, for memory, threads, proofs or the whole compiler. An issue that a model of its level
+  couldn't finish goes one level up, with a comment that says where it got stuck.
 - An issue being worked on is assigned to Mortaro and has a comment naming the branch. Unassign it when the work lands or stops.
 - A commit says `Refs mortaro/spite#12`, never `Closes`: an issue is closed by hand, once its code is on `master` and every box has its proof.
 - A subagent reports what it finds; the session that started it checks the finding against the decisions and files it.
 
 ## Commits
 
-A gitmoji, a lowercase summary of what the change does, then the model that wrote it:
+A gitmoji, a lowercase summary of what the change does, then the model that wrote it. The title of a pull request starts the same way:
 
     ✨ the switch statement is lowered
 
