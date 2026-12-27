@@ -35,6 +35,41 @@ func answers_in(from_namespace: String): Dictionary<String, List<Mapping.ClassFi
     return answers
 }
 
+# ../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+func names_a_class(simple: String): Boolean {
+    var roots = map.root_namespaces()
+    var namespaces = kept.keys()
+    var index = 0
+    while index < namespaces.count {
+        var namespace = namespaces[index]
+        var answers = kept[namespace]
+        if answers.class == Dictionary<String, List<Compiler.Mapping.ClassFile>> and is_in_a_root(namespace, roots) {
+            var written = answers.keys()
+            var name_index = 0
+            while name_index < written.count {
+                if written[name_index].split(".").last == simple {
+                    return true
+                }
+                name_index = name_index + 1
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_in_a_root(namespace: String, roots: List<String>): Boolean {
+    var index = 0
+    while index < roots.count {
+        var root = roots[index]
+        if namespace == root or namespace.starts_with("{root}.") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func looked_up(written: String, from_namespace: String): List<Mapping.ClassFile> {
     var found = files_named(written, from_namespace)
     if not found.is_empty or not names.has_two_capitals_in_a_row(written) {
