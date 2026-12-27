@@ -1073,7 +1073,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Rule**: a check is taken out of a file, or refused, only when every build of that file proves it. A branch on a `Build`
   setting that doesn't run in this build isn't built, so what it gives away isn't seen: after `if build.development { found = null }`
   a release build still knows `found`, and a development build doesn't.
-- **How**: a function with such a branch is left open (`Context.folded_functions`). A check in it that rests on an earlier check, a
+- **How**: a function with such a branch is left open (`Context.open_functions`). A check in it that rests on an earlier check, a
   class or a divisor stays. A check of a value proven present asks a second set of facts (`Proofs.ProvenPresent.facts_of_every_build`). In
   those, nothing a left-open function gives a local, an attribute or its caller counts as present, and neither does an attribute that is
   given something in a function this build never made (`Proofs.LeftOutCode`).

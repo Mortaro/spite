@@ -10,6 +10,8 @@ var blocked = Dictionary<String, Boolean>()
 var blocked_members = List<String>()
 var ignored = List<String>()
 var left_out = Proofs.LeftOutCode()
+var is_left_open = false
+var defaults: HighIntermediaryRepresentation.Statements.Block? = null
 var value_keys = List<String>()
 var assigned_values = List<Compiler.Value>()
 var assigned_in = List<Model.FunctionModel>()
@@ -28,6 +30,8 @@ func gather(
     while index < built_functions.count {
         var built = built_functions[index]
         function = built.function
+        is_left_open = left_out.is_left_open(function)
+        defaults = built.defaults
         read_block(built.body)
         index = index + 1
     }
@@ -45,11 +49,21 @@ func read_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_a_shape_assignment(statement)
         HighIntermediaryRepresentation.Statements.If: read_an_if(statement)
         HighIntermediaryRepresentation.Statements.While: read_block(statement.body)
-        HighIntermediaryRepresentation.Statements.Block: read_block(statement)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block_inside(statement)
         HighIntermediaryRepresentation.Statements.Evaluate: return
         HighIntermediaryRepresentation.Statements.Return: return
         HighIntermediaryRepresentation.Statements.Stop: return
     }
+}
+
+# ../../../documentation/proofs.md#a-check-another-build-needs-stays
+func read_a_block_inside(block: HighIntermediaryRepresentation.Statements.Block) {
+    var outer = is_left_open
+    if defaults and block === defaults {
+        is_left_open = false
+    }
+    read_block(block)
+    is_left_open = outer
 }
 
 func read_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
@@ -134,7 +148,7 @@ func note_a_key(key: String, kind: String) {
 
 func note_a_value(key: String, value: Compiler.Value?) {
     fallback not ignored.contains(key)
-    if value == null or left_out.is_left_open(function) {
+    if value == null or is_left_open {
         blocked[key] = true
         return
     }
