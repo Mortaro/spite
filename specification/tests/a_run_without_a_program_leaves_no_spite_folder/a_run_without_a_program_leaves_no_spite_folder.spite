@@ -1,0 +1,45 @@
+var console = Console()
+var program = Program()
+
+var root = ".spite/a_run_without_a_program_leaves_no_spite_folder"
+
+func ARunWithoutAProgramLeavesNoSpiteFolder() {
+    clear(root)
+    make_a_folder(root)
+    make_a_folder("{root}/empty")
+    var none = List<String>()
+    report("no flag", none)
+    var misspelt = List<String>()
+    misspelt.append("--relase")
+    report("misspelt flag", misspelt)
+}
+
+func report(name: String, arguments: List<String>) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var process = Process(compiler, arguments)
+    process.working_directory = "{root}/empty"
+    process.with_errors = true
+    var code = process.run()
+    crash code.class == Integer
+    var output = process.read_output_as_string()
+    crash output.class == String
+    var spite_path: Path? = "{root}/empty/.spite"
+    crash spite_path
+    var left = Directory(spite_path).exists()
+    console.print(name, "exit", code, "left a .spite folder:", left)
+}
+
+func clear(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    crash Directory(folder_path).create()
+}
