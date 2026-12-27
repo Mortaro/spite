@@ -5953,7 +5953,7 @@ can observe: nothing but the time.
 
 ## A call to a system library is an import
 
-A declared call through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
+A call that the standard library declares through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
 `ntdll.dll`, `user32.dll`, `gdi32.dll`, `advapi32.dll`, `bcrypt.dll`, `crypt32.dll`, `ncrypt.dll`, `secur32.dll`,
 `ws2_32.dll`, `ucrtbase.dll`; the list is `system_libraries` in `generators/windows_x64/system_names.spite`)
 reads the function's address from the executable's import table, filled by Windows when the program starts, instead
@@ -5962,6 +5962,11 @@ of asking `GetProcAddress` at the call's first run and keeping the answer in a s
 costs what a call of the C library costs. The generator (`generators/x64/instructions/foreign_address.spite`, with `windows_x64/windows_emitting.spite` for a system library's import)
 gives every library its own import descriptor (`portable_executable.spite`: `laid_out_the_imports`), and folds
 `kernel32.dll` and `ucrtbase.dll` into the two it already has.
+
+**A call that the program declares** is no import, because Windows refuses to start a program with one it doesn't have, and says nothing. A name written wrong,
+or one that only a newer Windows has, would do that to a program that may never call it. So its address is looked up at the first call, which stops the program with
+the function's name when there is none, and kept in a slot. A system library is always the same one, so a later call only reads the slot and asks whether it is
+filled, without comparing the library (`look_up_once`). **Checked by**: tests/a_c_function_the_system_lacks_stops_with_its_name.
 
 **When it does not apply:** a development or hot-reload build (it keeps looking each address up, so a reload library
 needs nothing new from its host), a Linux build (`Linux.Kernel` already makes its system calls directly), a call
