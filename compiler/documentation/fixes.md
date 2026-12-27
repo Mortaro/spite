@@ -125,7 +125,7 @@ The loop stays when
 
 A loop may give the item, or a value it reads from it, a name before using it:
 
-```gdscript
+```gdscript piece
 while index < heroes.count {
     var hero = heroes[index]
     var age = hero.age
