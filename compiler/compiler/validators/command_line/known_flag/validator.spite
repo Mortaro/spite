@@ -162,6 +162,30 @@ func check_a_written_flag(written: String, seen: List<String>): Validators.Answe
     return check_once(written, seen)
 }
 
+# ../../../../../documentation/programs.md#compile-time-settings-build
+func unknown_compiler_flags(): List<String> {
+    var names = environment.flag_names()
+    var unknown = List<String>()
+    var flags = environment.given_flags
+    var index = 0
+    while index < flags.count {
+        var flag = flags[index]
+        var parts = flag.split("=")
+        var written = parts.first
+        crash written.class == String
+        if written.starts_with("--") {
+            var setting = written.slice(2, written.length)
+            crash setting.class == String
+            var name = setting.replace("-", "_")
+            if not names.contains(name) {
+                unknown.append(written)
+            }
+        }
+        index = index + 1
+    }
+    return unknown
+}
+
 func check_separator(written: String): Validators.Answer {
     fallback written.is_empty
     return mistake(
