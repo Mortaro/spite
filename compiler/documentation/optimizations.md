@@ -5426,12 +5426,9 @@ More than 62 such places share bits, which only waits for too much.
 A call that starts others before its own first wait isn't in the table yet. What it starts is marked (`_has_no_family`), and joins its family
 when that call returns to its starter (`begin_a_family`). A started call that runs a frame loop of its own is a frame for what the loop starts: each such call begins a family.
 
-Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out
-(tests/a_call_waits_for_what_an_earlier_one_started), and two calls could wait for each other when the starter wasn't in the table yet
-(tests/a_call_started_before_the_first_wait_knows_its_starter). tests/calls_started_in_any_nesting_keep_their_order makes 300 nestings of up to four
-levels and compares each with the same calls run one after the other.
-
-A starter itself doesn't stop for what it started: a `drop()` can't pause, so its later lines run beside the call.
+Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out,
+and two calls could wait for each other when the starter wasn't in the table yet. Only a `drop()` that starts calls showed it, and a `drop()`
+only gives things back to C now (mortaro/spite#1543).
 
 **A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
 writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
