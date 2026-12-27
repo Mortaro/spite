@@ -115,8 +115,11 @@ mv spite_next.exe spite.exe; mv spite_next.functions spite.functions
 
 Run your test, then the tests of what you touched: `git grep -l "a word of your feature" -- specification` finds them.
 
+Your compiler is a development build and works about eight times slower than the one you started with. So give the runner more time, with
+`--time-limit=600`: "stopped after 100 seconds" says nothing about your change.
+
 **Check:** your test passes now. For every other failed test, put `spite_before` back and run it again. Fails there too: name it in
-the report. Passes there: your change broke it, so go back to step 5.
+the report. Passes there: your change broke it, so go back to step 5. Only a test that ran out of time is run once more, alone, before you believe it.
 
 ### 8. Show that nothing got slower
 
