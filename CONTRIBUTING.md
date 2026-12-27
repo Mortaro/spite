@@ -82,7 +82,7 @@ in the standard library ([Written by AI, decided by a person](documentation/WHY.
 4. Open a pull request. Say in two lines what you found and how sure you are. Then say what you measured and how, or that you only read the code. A finding that
    turned out wrong is worth writing down too, with why.
 
-Commits start with a gitmoji, such as 🐛 for a repair. If a model wrote one, it ends with a `Co-authored-by:` line that names the model.
+Commits and the titles of pull requests start with a gitmoji, such as 🐛 for a repair. If a model wrote one, it ends with a `Co-authored-by:` line that names the model.
 
 ## Changing a page
 
