@@ -358,16 +358,21 @@ func asked_the_server(executable: String, address: Long): Boolean {
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
-func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): Boolean {
-    compiler_output = ""
-    _compiler_status = 0
-    var stem = executable
+func _without_exe(executable: String): String {
     if executable.ends_with(".exe") {
         var length = executable.length
         var sliced = executable.slice(0, length - 4)
         crash sliced != null
-        stem = sliced
+        return sliced
     }
+    return executable
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
+func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): Boolean {
+    compiler_output = ""
+    _compiler_status = 0
+    var stem = _without_exe(executable)
     var port_text = text_of("{stem}.compile_server")
     var parts = port_text.split(" ")
     fallback parts.count == 2
@@ -477,13 +482,7 @@ func refused(why: String): String {
 func session_path(): String {
     var executable = program.executable_path()
     crash executable != null
-    if executable.ends_with(".exe") {
-        var length = executable.length
-        var stem = executable.slice(0, length - 4)
-        crash stem != null
-        return "{stem}.reload_session"
-    }
-    return "{executable}.reload_session"
+    return "{_without_exe(executable)}.reload_session"
 }
 
 func forget_the_left_session() {
