@@ -486,18 +486,24 @@ func walk_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assign.
     }
 }
 
-# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+# ../../../../documentation/optimizations.md#a-line-of-a-later-frame-may-end-a-call
 func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var every_way_met_one = true
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
         walk_a_condition(current.condition)
+        var had_met_one = has_met_a_loop
         walk_a_block(current.then_branch)
+        every_way_met_one = every_way_met_one and has_met_a_loop
+        has_met_a_loop = had_met_one
         link = current.else_if
         if link == null {
             walk_a_block(current.else_branch)
+            every_way_met_one = every_way_met_one and has_met_a_loop
         }
     }
+    has_met_a_loop = every_way_met_one
 }
 
 func walk_a_condition(condition: Compiler.Value?) {

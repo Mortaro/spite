@@ -5495,7 +5495,9 @@ A started call may have a loop of its own that goes on until a flag changes, and
 another branch: `if frames == 1 { server.serve() … } else if frames == 50 { server.close() }`. In the pass that starts the call, that line never
 runs. In a later pass it does. So for what stands right after the call, every line of the frame loop's body counts as a later one, also those
 above it and those in the other branches (`AfterLoops.look_at_the_next_frame`). Such a line only answers whether it ends the call and never
-gets a wait itself. Without this the line after `server.serve()` waited in the first frame for a flag that only the fiftieth sets, and the program stood
+gets a wait itself. The look at such a line ends where a loop begins that waits, as in `server.serve()`, since nothing behind that loop runs yet.
+Each branch of an `if` starts that look anew, so a first branch that starts the call doesn't hide the second one that ends it
+(`Touches.walk_an_if`). Without this the line after `server.serve()` waited in the first frame for a flag that only the fiftieth sets, and the program stood
 still (tests/a_call_that_runs_until_it_is_told_holds_no_other_call, tests/a_call_ended_in_a_later_frame_is_not_waited_for).
 
 ## A call that can't end is never waited for
