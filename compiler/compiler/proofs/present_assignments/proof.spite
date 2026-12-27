@@ -9,6 +9,7 @@ var declared = Dictionary<String, Boolean>()
 var blocked = Dictionary<String, Boolean>()
 var blocked_members = List<String>()
 var ignored = List<String>()
+var left_out = Proofs.LeftOutCode()
 var value_keys = List<String>()
 var assigned_values = List<Compiler.Value>()
 var assigned_in = List<Model.FunctionModel>()
@@ -18,9 +19,11 @@ func gather(
     built_functions: List<HighIntermediaryRepresentation.HighFunction>,
     starting_model: Model.ProgramModel,
     starting_facts: HighIntermediaryRepresentation.PresenceFacts,
+    starting_left_out: Proofs.LeftOutCode,
 ) {
     model = starting_model
     facts = starting_facts
+    left_out = starting_left_out
     var index = 0
     while index < built_functions.count {
         var built = built_functions[index]
@@ -131,7 +134,7 @@ func note_a_key(key: String, kind: String) {
 
 func note_a_value(key: String, value: Compiler.Value?) {
     fallback not ignored.contains(key)
-    if value == null {
+    if value == null or left_out.is_left_open(function) {
         blocked[key] = true
         return
     }
@@ -201,7 +204,7 @@ func is_present_here(key: String, value: Compiler.Value, assigned_function: Mode
 func is_a_blocked_member(key: String): Boolean {
     var name = attribute_names[key]
     fallback name != null
-    return blocked_members.contains(name)
+    return blocked_members.contains(name) or left_out.gives(name)
 }
 
 func is_proven(key: String): Boolean {

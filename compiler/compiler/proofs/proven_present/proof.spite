@@ -11,10 +11,30 @@ func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whol
     literals.prove(context, is_the_whole_build)
     var placed = Proofs.PlacedLookups.Proof()
     placed.prove(context, is_the_whole_build)
+    var nothing_open = Proofs.LeftOutCode()
+    learn(context, facts, nothing_open)
+}
+
+# ../../../documentation/proofs.md#a-check-another-build-needs-stays
+func facts_of_every_build(
+    context: HighIntermediaryRepresentation.Building.Context,
+): HighIntermediaryRepresentation.PresenceFacts {
+    var facts = HighIntermediaryRepresentation.PresenceFacts()
+    var left_out = Proofs.LeftOutCode()
+    left_out.read(context)
+    learn(context, facts, left_out)
+    return facts
+}
+
+func learn(
+    context: HighIntermediaryRepresentation.Building.Context,
+    facts: HighIntermediaryRepresentation.PresenceFacts,
+    left_out: Proofs.LeftOutCode,
+) {
     var assignments = Proofs.PresentAssignments.Proof()
     var answers = Proofs.PresentAnswers.Proof()
-    assignments.gather(context.built_so_far, context.program, facts)
-    answers.gather(context.built_so_far, context.program, facts)
+    assignments.gather(context.built_so_far, context.program, facts, left_out)
+    answers.gather(context.built_so_far, context.program, facts, left_out)
     var learned = true
     while learned {
         var by_assignments = assignments.proved()
