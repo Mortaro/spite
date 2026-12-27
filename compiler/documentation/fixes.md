@@ -115,6 +115,34 @@ The loop stays when
 
 `sum()` of decimals answers `0`, never `-0`, as adding to `0.0` does.
 
+### A value that is named first
+
+A loop may give the item, or a value it reads from it, a name before using it:
+
+```gdscript
+while index < heroes.count {
+    var hero = heroes[index]
+    var age = hero.age
+    ages.append(age)
+    index = index + 1
+}
+```
+
+This is `heroes.map_ages()`, the same as with `ages.append(heroes[index].age)`. The loop stays when
+
+- the value is used twice, or the name has a written type;
+- the value isn't worked out every time and first, as when it is only appended inside an `if`.
+
+### A loop over a list another object holds
+
+The list may be reached through attributes, as in `team.ages`, which becomes `team.ages.sum()`. The path holds plain attributes only, none of which can be
+`null` or has a getter.
+
+A template takes its list once. So where the loop calls something, a function or a getter, it stays if anything that call can reach assigns an attribute of
+that name, since it could put another list in its place. That goes for a list in an attribute of the object itself too. A list in a parameter or a `var` can't
+be replaced. What a call reaches is followed by name, so a function of the same name in another class counts, and so does every function the program passes
+around as a value.
+
 ### A `while` that runs once is an `if`
 
 A `while` whose first round is surely its last becomes an `if`. `AbstractSyntaxTree.Walk.Round` works through the body as it is written and

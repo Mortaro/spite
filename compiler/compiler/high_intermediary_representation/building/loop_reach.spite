@@ -1,0 +1,148 @@
+var library = Mapping.LibraryFile()
+var owners = List<Model.ClassModel>()
+var program_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var reached = List<Integer>()
+var waiting = List<String>()
+var seen = Dictionary<String, Boolean>()
+
+var _called_without_their_name = ["equals", "to_string", "sum"]
+
+# ../../../documentation/fixes.md#a-loop-over-a-list-another-object-holds
+func follow(context: Context, core: Compiler.WrittenStatement) {
+    gather(context)
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_statement(core)
+    note_the_names(walk)
+    _called_without_their_name.each(wait_for)
+    wait_for_what_is_held()
+    while not waiting.is_empty {
+        var name = waiting.remove_last()
+        crash name.class == String
+        reach(name)
+    }
+}
+
+func gather(context: Context) {
+    var index = 0
+    while index < context.program.order.count {
+        var model = context.program.order[index]
+        if not library.holds(model.file.path) {
+            gather_the_functions_of(model)
+        }
+        index = index + 1
+    }
+}
+
+func gather_the_functions_of(model: Model.ClassModel) {
+    var index = 0
+    while index < model.file.declarations.count {
+        var declaration = model.file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            owners.append(model)
+            program_functions.append(declaration)
+        }
+        index = index + 1
+    }
+}
+
+func wait_for_what_is_held() {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    program_functions.each(walk.read_function)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if not found.is_called {
+            wait_for_the_name_of(found.expression)
+        }
+        index = index + 1
+    }
+}
+
+func note_the_names(walk: AbstractSyntaxTree.Walk) {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        wait_for_the_name_of(found.expression)
+        index = index + 1
+    }
+}
+
+func wait_for_the_name_of(expression: Compiler.Expression?) {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        wait_for(expression.name)
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    wait_for(expression.name)
+}
+
+func wait_for(name: String) {
+    fallback not seen.contains(name)
+    seen[name] = true
+    waiting.append(name)
+}
+
+func reach(name: String) {
+    var index = 0
+    while index < program_functions.count {
+        var function = program_functions[index]
+        if answers_to(name, function.name) and not reached.contains(index) {
+            reached.append(index)
+            var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+            var walk = AbstractSyntaxTree.Walk(no_file)
+            walk.read_function(function)
+            note_the_names(walk)
+        }
+        index = index + 1
+    }
+}
+
+func answers_to(name: String, function: String): Boolean {
+    var is_it = name == function or function == "get_{name}" or function == "set_{name}"
+    return is_it or name.ends_with("_{function}")
+}
+
+func assigns(owner: Model.ClassModel, name: String): Boolean {
+    var index = 0
+    while index < reached.count {
+        var place = reached[index]
+        var model = owners[place]
+        var function = program_functions[place]
+        crash model
+        crash function
+        var class_name = model.shown.split(".").last
+        crash class_name.class == String
+        var is_its_own = model.key == owner.key and not function.is_a_constructor_of(class_name)
+        if holds_an_assignment(function, name, is_its_own) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_an_assignment(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+    is_its_own: Boolean,
+): Boolean {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(function)
+    var index = 0
+    while index < walk.statements.count {
+        var statement = walk.statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+            crash statement.target
+            if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and statement.target.name == name {
+                return true
+            }
+            if is_its_own and statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and statement.target.name == name {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
