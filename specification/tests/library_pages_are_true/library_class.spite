@@ -44,7 +44,8 @@ func read(text: String) {
 }
 
 func read_a_declaration(line: String, opening: String, declared: String) {
-    var member = first_word(declared)
+    var filled = with_its_slot_named(line, declared)
+    var member = first_word(filled)
     fallback not member.is_empty and not member.starts_with("_")
     if opening == "var" or opening == "enum" or opening == "union" {
         keep_a_member(member)
@@ -59,6 +60,22 @@ func read_a_declaration(line: String, opening: String, declared: String) {
         member = read_name
     }
     keep_a_member(member)
+}
+
+func with_its_slot_named(line: String, declared: String): String {
+    var parts = declared.split("_<")
+    if parts.count != 2 {
+        return declared
+    }
+    var before = parts[0]
+    var slot = parts[1]
+    crash before != null and slot != null
+    var is_plural = line.contains(">s(")
+    var word = slot.replace(":", "")
+    if is_plural {
+        return "{before}_{word}s"
+    }
+    return "{before}_{word}"
 }
 
 func is_a_setter(line: String): Boolean {
