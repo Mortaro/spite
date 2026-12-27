@@ -1,7 +1,7 @@
 uses build = Build()
 
-var _clear_refs = "/proc/self/clear_refs"
-var _references = "/proc/self/smaps_rollup"
+var _clear_refs: Path = "/proc/self/clear_refs"
+var _references: Path = "/proc/self/smaps_rollup"
 var _kilobytes_a_page = 4
 
 func put_every_page_aside() {
@@ -23,7 +23,7 @@ func pages_touched(): Long {
     var path: Path? = _references
     crash path
     var text = File(path).read_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.lines()
     var index = 0
     while index < lines.count {
@@ -31,13 +31,13 @@ func pages_touched(): Long {
         if line.starts_with("Referenced:") {
             var parts = line.split(" ")
             var written = parts[parts.count - 2]
-            crash written.class == String
+            crash written != null
             var kilobytes: Long? = written
-            crash kilobytes.class == Long
+            crash kilobytes != null
             return kilobytes / _kilobytes_a_page
         }
         index = index + 1
     }
-    crash false
+    crash
     return 0
 }
