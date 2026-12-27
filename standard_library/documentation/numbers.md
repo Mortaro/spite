@@ -46,6 +46,13 @@ or `-` before it are fine, anything else isn't: `"30 cm"` is `null`.
 
 From [`Json`](json.md) it works the same way. A number there has to be whole.
 
+## Write in hexadecimal
+
+`a.hexadecimal()` is the number in base 16, in lowercase and without a `0x` in front: `255` gives `ff` and `0` gives `0`. A
+minus sign comes first, as in decimal: `-255` gives `-ff`. The smallest number is written too: `Integer.Smallest()` gives
+`-80000000`. No number stops the program. It is a function with `()`,
+since it builds a text.
+
 ## Calculate
 
 | Write | You get |

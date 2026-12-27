@@ -14,6 +14,168 @@ is changed there too.
 Every code block of a page names its language, or GitHub shows it without colours: `gdscript` for Spite (GitHub doesn't know `spite`),
 `bash` for commands, `text` for messages and folder trees, and `output` or `diagnostic` for what a tested example prints.
 
+## From an issue to a pull request
+
+Do the steps in this order. Each ends with a **check**. Go on only when it holds, and never skip one because the answer seems clear.
+`N` is the number of the issue. The commands are for Git Bash and start in the folder of the repository.
+
+### 1. Read the issue
+
+```bash
+gh issue view N -R mortaro/spite --json title,body,comments --jq '.title, .body, (.comments[]|"--- comment", .body)'
+git grep -n "spite#N\b" -- decisions
+```
+
+The newest comment wins over the text, and a later decision wins over both. Copy every open box (`- [ ]`) into a file of your own.
+
+**Check:** you can say for each box what somebody would see when it's done. When two of the sources disagree, or a box needs new syntax or
+a new public name, stop here and ask. Name both sentences.
+
+### 2. Make a place to work
+
+```bash
+git fetch origin
+git worktree add ../spite_N -b a_name_for_the_change origin/master
+mkdir -p ../spite_N/compiler/.spite
+cp compiler/.spite/spite.exe compiler/.spite/spite.functions ../spite_N/compiler/.spite/
+cd ../spite_N
+(cd specification/runner && ../../compiler/.spite/spite.exe --build)
+```
+
+**Check:** `git status` is clean, and `git branch --show-current` answers your new name.
+
+### 3. See the fault
+
+Write the issue's program into a folder outside the repository. The folder, the file and the constructor have the same name:
+`order_total/order_total.spite` starts with `func OrderTotal()`. Then, in that folder:
+
+```bash
+/path/to/spite_N/compiler/.spite/spite.exe --release --hot-reload=false < /dev/null
+```
+
+The compiler repairs your file while it reads it, so keep a copy for the next try.
+
+**Check:** you see what the issue describes, word for word. If you don't, you may have a different program: use the issue's own text.
+Only when every open box works with the issue's own program has the fault gone. Then go on with step 4, and your test shows it.
+
+### 4. Write the test, and see it fail
+
+| The program should | Folder | Files beside `<name>.spite` |
+|---|---|---|
+| run | `specification/tests/<name>/` | `expected_output.txt` and `expected_exit_code.txt` (`0`) |
+| be refused | `specification/conformance/<name>/` | `expected_errors.txt` |
+
+```bash
+cd specification
+runner/.spite/build/runner.exe --tests=tests/<name>
+```
+
+**Check:** it says `FAILED`, and the reason is the fault of the issue. "It has no expected_exit_code.txt", "it did not compile" or a missing
+word in your own expected text are faults of the test. If it passes, it doesn't test the issue.
+
+Then add the relatives: another type, an attribute as well as a local, a call through a function value.
+
+### 5. Find the cause
+
+Start from what you can see: search for the words of the message with `git grep -n "words" -- compiler`, and read the whole function that
+decides. Then read who calls it.
+
+**Check:** write one sentence: "`function` in `file` decides X, but it should decide Y, because Z." If you can't fill in the Z, you have
+found the place and not the cause: read on.
+
+### 6. Repair it there
+
+As little code as it takes, in the style of the file. Look at how the neighbouring case does it. Never do one of these:
+
+- a special case for the test, or the name of a library class in the compiler
+- a changed or deleted test, so that it passes
+- the same logic written once for Windows and once for Linux
+- a second walk over the whole program for one rare case
+
+Let the compiler check the source before you build it. This takes a few minutes:
+
+```bash
+cd compiler/compiler
+../.spite/spite.exe --validate-unreached --development --hot-reload=false --standard-library-path=../../standard_library < /dev/null
+```
+
+**Check:** no line with `error:` and none with `fixed:`. After a `fixed:` line, look at `git diff`, keep what is right, and check again.
+
+### 7. Build the compiler and run your test again
+
+This can take 20 minutes, so start it in the background. Only one such build at a time.
+
+```bash
+../.spite/spite.exe --build --development --hot-reload=false --standard-library-path=../../standard_library --executable-path=../.spite/spite_next.exe < /dev/null
+cd ../.spite
+mv spite.exe spite_before.exe; mv spite.functions spite_before.functions
+mv spite_next.exe spite.exe; mv spite_next.functions spite.functions
+```
+
+Run your test, then the tests of what you touched: `git grep -l "a word of your feature" -- specification` finds them.
+
+**Check:** your test passes now. For every other failed test, put `spite_before` back and run it again. Fails there too: name it in
+the report. Passes there: your change broke it, so go back to step 5.
+
+### 8. Go through the boxes
+
+**Check:** for each box, you can name the test or the output that shows it. Read every word of the box: "also in a loop", "on both systems", "and says so".
+A box without proof stays open, and you say so. Then read `git diff` from top to bottom, and take out everything that the issue doesn't
+need. The page that describes the feature must be true now.
+
+### 9. Open the pull request
+
+```bash
+git add <each file by its name>
+git commit
+git push -u origin a_name_for_the_change
+gh pr create -R mortaro/spite --base master --title "🐛 what works now" --body-file ../text_of_the_pull_request.md
+```
+
+The commit's form stands in [AGENTS.md](../../../AGENTS.md#commits), with the name of the model you really are. The text of the pull request:
+
+```text
+Written by <your model>.
+Refs mortaro/spite#N
+
+What was wrong: the sentence from step 5.
+What changed: in two or three sentences.
+
+| Box | Shown by |
+|---|---|
+| the words of the box | the test, or "open: why" |
+
+Tests run: which, where, how many failed.
+Doubts: what you did not run, what you only think, where this may be wrong.
+
+Ready: <the commit>
+```
+
+**Check:** `gh pr view --json files` lists only files that belong to the change. Then stop. Don't merge it, don't close the issue and don't
+tick its boxes: that comes after the [review](reviewing.md).
+
+### What costs the most tries
+
+| You write | It has to be |
+|---|---|
+| `for item in items` | a `while` with an index, or `items.each(function)` |
+| `console.print(boxes.count_of(1))`, a call inside a call | `var number = boxes.count_of(1)`, then `console.print(number)`. The same inside `[ ]` |
+| `items[0].name` | `items[0]` may be missing: `crash items[0]` or `fallback items[0]` first |
+| `if size > 255` | a private attribute that names the number: `var _largest_byte = 255` |
+| `console.print` or `program.exit` in a class that doesn't have it | `var console = Console()` at the top of that class's file |
+| an attribute or parameter that nothing reads | take it out, or read it. In a test, print it |
+| a comment that explains | a better name. A comment is one link to a page, outside of functions |
+| several runs of one test at once | one after the other: they share the test's folder |
+
+### When you get stuck
+
+- **The fault comes and goes:** run the test a hundred times and count. Look for the order of events that makes it happen every time, and
+  test that order.
+- **Two repairs have failed:** the cause is another one. Go back to step 5 and write a new sentence.
+- **The repair grows over many places:** open the pull request as a draft with the failing test and your sentence from step 5, and
+  ask for a design. That's a good result.
+- **Something stands still:** stop it, find out where it stands, and say so. Don't wait for it.
+
 ## Where a change goes
 
 - **One path.** Anything that is only a shorter way to write something becomes plain Spite when it is desugared, and every
@@ -159,7 +321,7 @@ how each change came about.
    may have read. Search for conflict markers afterwards, `|||||||` too.
 6. **`Ready: <commit>`** as the last line of the text, and the draft taken off, mean: finished, and nothing more is coming. Then stop. What comes up
    later is a new pull request. If it isn't ready, say which test fails.
-7. **Whoever lands it reads the change**, joins it with the others that are ready, and builds and tests them as one. A change with a
+7. **Whoever lands it reads the change** ([how](reviewing.md)), joins it with the others that are ready, and builds and tests them as one. A change with a
    step back, a covered symptom or a weakened test stays out, with a comment that says what is missing. The rest lands without it.
 8. **The credit stays with the model that did the work.** Each commit names the model that wrote it, and the text of the pull request begins with
    it: `Written by Claude Haiku 5.5`. Join with a merge, never a squash. A repair by somebody else is a commit of its own.
@@ -205,40 +367,20 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - Hold a refactor back for a benchmark. The same results are enough; a slowdown is an optimisation issue.
 - Fix a renamed library name in programs (D5052).
 
-## Repairing an issue
+## While you work on the compiler
 
-1. Read the issue with its newest comments: they say which boxes are left and what was tried. Try it with the compiler in use
-   (`compiler/.spite/spite.exe`; on Linux the one you were given). When it no longer happens there, say so in the issue instead
-   of changing code.
-2. Write the test first, in `specification/`: `tests/<name>` for a program that must run, `conformance/<name>` for one that must
-   be refused ([what stands in its folder](../../../specification/README.md#adding-one)). **It must fail with the compiler from
-   before the repair, for the reason the issue names, and pass after.** Run it with both. A test that already passes shows
-   nothing.
-3. Cover the family, not the one program in the issue: other types and classes, an attribute as well as a local, the call through
-   a `type` or a function value. When the build kinds could differ, compare them with the runner's `--both`.
-4. Repair the cause where it lives, never the one test. Every open box needs a test or a measurement that shows it.
-5. Let the new compiler check its own source: a build of `compiler/compiler/` with `--validate-unreached --release --build` ends
-   with no error and no `fixed:` line. After a change to the library, and before every install, run `--validate-unreached` alone in
-   `standard_library/`, once as it is and once with `--target-operating-system=linux`; do it in a copy that has `documentation/` beside it, since
-   it rewrites files and checks the links in comments. A build
-   looks only at the library functions it reaches.
-6. Run the issue's tests, then those of every feature you touched, then what failed before (`--failed`). The whole suite
-   runs once per landing, not once per issue.
-7. When a test fails, run it with the compiler in use too. **It passes there: your change broke it, and it is repaired before
-   the change lands.** It fails there as well: it isn't yours, so name it in the report. Never change what a test expects to make
-   it pass, unless a decision changed the answer.
-8. A new fault that only your build has is repaired with the change. It becomes an issue when the compiler in use has it.
+- Before every install, and after a change to the library, run `--validate-unreached` alone in `standard_library/`, once as it is and
+  once with `--target-operating-system=linux`. Do it in a copy that has `documentation/` beside it, since it rewrites files and
+  checks the links in comments.
+- When the kinds of builds could differ, compare them with the runner's `--both`.
+- The whole suite runs once per landing, not once per issue.
+- A new fault that only your build has is repaired with the change. It becomes an issue when the compiler in use has it.
+- One build of the compiler at a time on a machine with 16 GB or less. A test that depends on time runs alone, and more than once.
 
 **Code that writes out again what the standard library already does is a finding too** (D5440), in any program you read: Slop,
 a test, the compiler itself. Report the code as it stands, the library's way, how often you saw it, and where the two would
 answer differently: that decides between a fix and an error. Don't build the fix along the way; each pattern becomes its own
 issue, as #1403 did for paths written as text.
-
-A build or test that stands still is a finding, not something to wait for: stop it, find out where it stands, and say so. Run
-one build of the compiler at a time on a machine with 16 GB or less. A test that depends on time runs alone, and more than once.
-
-In the pull request or report, say for each issue: what was wrong, what changed, which tests show it, which box is left. Then
-which tests ran and which failed. A step that was left out is named.
 
 On Linux the tests run with `sh runner/suite_on_linux.sh <compiler> tests/<name> conformance/<name>`
 ([the suite on Linux](../../../specification/README.md#the-suite-on-linux)). Hot reload and the REPL can only be tried on

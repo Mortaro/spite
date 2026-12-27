@@ -257,6 +257,31 @@ func _as_text(): String {
     return made
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/numbers.md#write-in-hexadecimal
+func hexadecimal(): String {
+    var value = get_this()
+    var sign = ""
+    var magnitude = value
+    if value < 0 {
+        sign = "-"
+        var zero: Long = 0
+        magnitude = zero.wrapping_subtract(value)
+    }
+    var digits = "0123456789abcdef"
+    var text = ""
+    var shift = 60
+    while shift >= 0 {
+        var digit = magnitude.shifted_right(shift).bits_and(15)
+        if not text.is_empty or digit != 0 or shift == 0 {
+            var character = digits.slice(digit, digit + 1)
+            crash character != null
+            text = "{text}{character}"
+        }
+        shift = shift - 4
+    }
+    return "{sign}{text}"
+}
+
 func get_one_bits(): Integer {
     var count = 0
     var index = 0

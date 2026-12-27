@@ -112,6 +112,7 @@ func ready_the_repository() {
         var checked_out = "+HEAD:refs/spite/head"
         var updating = ["--git-dir={git_folder}", "fetch", "--quiet"]
         add_how_it_is_read(updating)
+        add_the_history_if_shallow(updating)
         ["--", source, heads, tags, checked_out].each(updating.append)
         var updated = git_run_with_errors(updating)
         check_a_fetch(updated)
@@ -126,6 +127,15 @@ func add_how_it_is_read(arguments: List<String>) {
     var written = source.lower_case
     fallback place.is_local or written.starts_with("file:")
     arguments.append("--upload-pack={_reading_side}")
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func add_the_history_if_shallow(arguments: List<String>) {
+    var shallow_path: Path? = "{git_folder}/shallow"
+    crash shallow_path
+    var shallow = File(shallow_path)
+    fallback shallow.exists()
+    arguments.append("--unshallow")
 }
 
 func check_a_fetch(fetching: GitRun) {
