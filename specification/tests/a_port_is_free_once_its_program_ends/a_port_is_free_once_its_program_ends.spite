@@ -1,6 +1,6 @@
 uses console = Console()
 uses program = Program()
-uses kernel = Windows.Kernel32()
+uses build = Build()
 
 var server = Tcp.Server()
 var client = Tcp.Client()
@@ -44,7 +44,7 @@ func look_at(way: String) {
 func listen_and_start(way: String) {
     crash server.listen_locally(_port)
     var child = itself()
-    var own = kernel.current_process_id()
+    var own = current_process_id()
     child.environment_variables["ENDS_THE_LISTENER"] = own
     var ended: Integer? = null
     if way == "run" {
@@ -56,12 +56,28 @@ func listen_and_start(way: String) {
 }
 
 func end_the_listener(listener: String) {
-    var ending = Process("taskkill", ["/F", "/PID", listener])
+    var ending = ending_of(listener)
     var ended = ending.run()
     crash ended == 0
     write("ended")
     fallback came("looked")
     write("left")
+}
+
+func ending_of(listener: String): Process {
+    if build.target_operating_system == "windows" {
+        return Process("taskkill", ["/F", "/PID", listener])
+    }
+    return Process("kill", ["-9", listener])
+}
+
+func current_process_id(): Integer {
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.current_process_id()
+    }
+    var linux = OnLinux()
+    return linux.current_process_id()
 }
 
 func itself(): Process {
