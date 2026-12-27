@@ -43,7 +43,7 @@ func check_comment(comment: AbstractSyntaxTree.Shapes.Comment) {
     }
     var parts = comment.text.split("#")
     var linked = parts[0]
-    crash linked.class == String
+    crash linked != null
     if linked.starts_with("https://") or linked.starts_with("http://") {
         check_an_absolute_link(comment, linked, parts)
         return
@@ -74,11 +74,10 @@ func check_a_supplier_link(linked: String) {
             "this comment links to '{linked}', a .spite file, and only a file '--final-classes' wrote may link one, to name the file that supplied a declaration: anywhere else a comment links a markdown section",
         )
     }
-    if not links.suppliers.contains(linked) {
-        refuse(
-            "this comment links to '{linked}', which does not exist (the path is relative to the folder of the file the comment is in, like load)",
-        )
-    }
+    fallback not links.suppliers.contains(linked)
+    refuse(
+        "this comment links to '{linked}', which does not exist (the path is relative to the folder of the file the comment is in, like load)",
+    )
 }
 
 # ../../../../../documentation/style.md#comments-are-links
@@ -92,7 +91,7 @@ func check_an_absolute_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: 
     }
     fallback not links.unchecked.contains(linked)
     var linked_contents = links.contents[linked]
-    if linked_contents.class != String {
+    if linked_contents == null {
         refuse("this comment links to '{linked}', which does not exist in the repository this file is in")
         return
     }
@@ -103,9 +102,8 @@ func note_if_inside(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     fallback function.body
     var after_start = comment_line > function.line
     var before_end = comment_line < function.body.end_line
-    if after_start and before_end {
-        is_inside = true
-    }
+    fallback after_start and before_end
+    is_inside = true
 }
 
 func note_if_inside_a_body(declaration: Compiler.Declaration) {
@@ -121,14 +119,13 @@ func note_if_inside_a_body(declaration: Compiler.Declaration) {
 }
 
 func note_if_between(start_line: Integer, end_line: Integer) {
-    if comment_line > start_line and comment_line < end_line {
-        is_inside = true
-    }
+    fallback comment_line > start_line and comment_line < end_line
+    is_inside = true
 }
 
 func check_the_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, parts: List<String>) {
     var content = links.contents[linked]
-    if content.class != String {
+    if content == null {
         refuse(
             "this comment links to '{linked}', which does not exist (the path is relative to the folder of the file the comment is in, like load)",
         )
@@ -143,7 +140,7 @@ func check_the_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, 
 
 func anchors_of_the_page(linked: String, content: String): List<String> {
     var known = page_anchors[linked]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var found = anchors_of(content)
@@ -187,7 +184,7 @@ func anchor_of(heading: String): String {
     while text.starts_with("#") {
         var text_length = text.length
         var sliced_text = text.slice(1, text_length)
-        crash sliced_text.class == String
+        crash sliced_text != null
         text = sliced_text
     }
     var lowered = text.trimmed
@@ -210,15 +207,13 @@ func anchor_letter(letter: String): String {
         return "-"
     }
     var allowed = "abcdefghijklmnopqrstuvwxyz0123456789-_"
-    if allowed.contains(letter) {
-        return letter
-    }
-    return ""
+    fallback allowed.contains(letter)
+    return letter
 }
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     return segments.join("/")
 }
 

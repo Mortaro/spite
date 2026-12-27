@@ -31,7 +31,7 @@ func place_the_waits() {
     var index = 0
     while index < turns.reach.loop_bodies.count {
         var holder = turns.reach.loop_holders[index]
-        crash holder.class == String
+        crash holder != null
         target_loop = turns.reach.loop_bodies[index]
         target_key = ""
         seen = Dictionary<String, Boolean>()
@@ -153,7 +153,7 @@ func follow_the_callers(holder: String) {
     pending.append(holder)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not seen.contains(key) {
             seen[key] = true
             target_key = key
@@ -259,7 +259,7 @@ func is_found_in_branches(branch: HighIntermediaryRepresentation.Statements.If):
             is_found = true
         }
         link = current.else_if
-        if not link and find_in(current.else_branch) {
+        if link == null and find_in(current.else_branch) {
             is_found = true
         }
     }
@@ -273,7 +273,10 @@ func is_found_in_a_while(loop: HighIntermediaryRepresentation.Statements.While):
     }
     var is_asked = is_asked_by(loop.condition)
     fallback find_in(loop.body) or is_asked
-    fallback not turns.reach.is_a_frame_loop(loop.body)
+    if turns.reach.is_a_frame_loop(loop.body) {
+        look_at_the_next_frame(loop.body)
+        return false
+    }
     look_after(loop.body, 0)
     var asked = turns.touches.of_a_value(loop.condition, walked_key)
     note_a_line(asked, null, loop.line, loop.body)
@@ -287,6 +290,19 @@ func look_after(block: HighIntermediaryRepresentation.Statements.Block, first: I
         var statement = block.statements[index]
         var touched = turns.touches.of_a_statement(statement, walked_key, null)
         note_a_line(touched, statement, statement.line, block)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-line-of-a-later-frame-may-end-a-call
+func look_at_the_next_frame(block: HighIntermediaryRepresentation.Statements.Block) {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var touched = turns.touches.of_a_statement(statement, walked_key, null)
+        var later = LaterLine(walked_key, statement.line, block)
+        later.ended = turns.numbers_ended_by(touched, walked_key)
+        lines.append(later)
         index = index + 1
     }
 }

@@ -39,23 +39,17 @@ func maker_called_in(making: LowIntermediaryRepresentation.LowBlock, after: Inte
     fallback making.instructions.count == 2
     var called = making.instructions[0]
     var leaving = making.instructions[1]
-    if leaving.class == LowIntermediaryRepresentation.Instructions.Jump {
-        fallback leaving.block == after
-        return maker_key_of(called)
-    }
-    return ""
+    fallback leaving.class == LowIntermediaryRepresentation.Instructions.Jump
+    fallback leaving.block == after
+    return maker_key_of(called)
 }
 
 func maker_key_of(called: Compiler.Instruction): String {
-    if called.class == LowIntermediaryRepresentation.Instructions.Call {
-        return maker_named_by(called)
-    }
-    return ""
+    fallback called.class == LowIntermediaryRepresentation.Instructions.Call
+    return maker_named_by(called)
 }
 
 func maker_named_by(called: LowIntermediaryRepresentation.Instructions.Call): String {
-    if called.function.starts_with("_make_") and called.arguments.is_empty {
-        return called.function
-    }
-    return ""
+    fallback called.function.starts_with("_make_") and called.arguments.is_empty
+    return called.function
 }

@@ -6,10 +6,10 @@ type FailureTelling {
     tell_a_failure: Function<Nothing>
 }
 
-var fixes = Fixes()
-var typed = TypedLines()
-var generated = GeneratedLines()
-var error_lines = ErrorLines()
+uses fixes = Fixes()
+uses typed = TypedLines()
+uses generated = GeneratedLines()
+uses error_lines = ErrorLines()
 
 var problems = List<Problem>()
 var raised = 0
@@ -23,21 +23,22 @@ var goes_on = false
 var failure_telling: FailureTelling = ToldAtTheEnd()
 var answers_a_question = false
 var reading_broke = false
-var program_folder = ""
+var program_folder: Path? = null
 var entry_path = ""
 var reload_changed = List<String>()
 var reload_running = List<String>()
-var shown_lines = ShownLines("")
+var shown_lines = ShownLines(".")
 var full_texts = List<String>()
 var error_mark = ": error: "
 
 var _defaults_check = "the defaults of "
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
-func start(starting_folder: String) {
+func start(starting_folder: Path, holds_a_program: Boolean) {
     program_folder = starting_folder
     told_notes.clear()
     shown_lines = ShownLines(starting_folder)
+    shown_lines.holds_a_program = holds_a_program
     shown_lines.start()
 }
 
@@ -119,9 +120,9 @@ func line_to_print(problem: Problem, full: String): String {
     }
     var head = problem.text
     var advice_at = head.index_of(": ")
-    if advice_at.class == Integer {
+    if advice_at != null {
         var cut = head.slice(0, advice_at)
-        crash cut.class == String
+        crash cut != null
         head = cut
     }
     var short = Problem(problem.file_path, problem.line, "{head} (as above)")
@@ -215,10 +216,9 @@ func start_reading(path: String) {
     running_check = ""
     builds_on = false
     var must_be_read = path == entry_path or path.contains("/.spite/")
-    if not must_be_read {
-        running_check = reading_check_of(path)
-        builds_on = true
-    }
+    fallback not must_be_read
+    running_check = reading_check_of(path)
+    builds_on = true
 }
 
 func reading_check_of(path: String): String {
@@ -272,7 +272,11 @@ func tell() {
     builds_on = false
     running_check = ""
     var reload_rules = Validators.CommandLine.HotReload.Validator()
-    var reload_answer = reload_rules.check_the_unchanged_files(problems, reload_changed, reload_running, program_folder)
+    var around = ""
+    if program_folder {
+        around = program_folder
+    }
+    var reload_answer = reload_rules.check_the_unchanged_files(problems, reload_changed, reload_running, around)
     reload_answer.mistakes.each(problems.append)
     reload_running = List<String>()
     fixes.run()
@@ -344,7 +348,7 @@ func name_what_is_void(places: List<String>) {
 
 func place_in(line: String): String {
     var parts = line.split(error_mark)
-    crash parts.first.class == String
+    crash parts.first != null
     return parts.first
 }
 

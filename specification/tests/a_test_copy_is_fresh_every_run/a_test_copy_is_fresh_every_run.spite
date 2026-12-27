@@ -1,15 +1,17 @@
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func ATestCopyIsFreshEveryRun() {
     var marker_path: Path? = "{build.program}/marker.txt"
     crash marker_path
     var marker = File(marker_path)
     var text = marker.read_as_string()
-    crash text.class == String
+    crash text != null
     console.print(text)
-    var rewritten = read_file("{build.program}/rewritten.txt")
-    write_file("{build.program}/marker.txt", rewritten)
+    var rewritten_path: Path? = "{build.program}/rewritten.txt"
+    crash rewritten_path
+    var rewritten = read_file(rewritten_path)
+    write_file(marker_path, rewritten)
     var stamped = same_time_as_checked_in("{build.program}/marker.txt")
     if stamped != 0 {
         console.print("marker.txt could not be rewritten")
@@ -26,22 +28,18 @@ func same_time_as_checked_in(path: String): Integer {
         stamping = Process("powershell", ["-NoProfile", "-Command", same_time])
     }
     var code = stamping.run()
-    crash code.class == Integer
+    crash code != null
     return code
 }
 
-func read_file(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_file(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

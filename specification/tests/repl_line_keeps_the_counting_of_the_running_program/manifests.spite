@@ -1,4 +1,4 @@
-var program = Program()
+uses program = Program()
 
 func compared(prefix: String): String {
     var built = text_beside("build_host")
@@ -35,14 +35,14 @@ func lowered_in(text: String, prefix: String): List<String> {
 
 func text_beside(extension: String): String {
     var executable = program.executable_path()
-    crash executable.class == String
+    crash executable != null
     var stem = executable.replace(".exe", "")
     var file_path: Path? = "{stem}.{extension}"
     crash file_path
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }
 
@@ -60,21 +60,21 @@ func running_manifest(): String {
         var line = told_lines[index]
         if line.starts_with("+") {
             var added = line.slice(1, line.length)
-            crash added.class == String
+            crash added != null
             lines.append(added)
         }
         var parts = line.split("\t")
         if parts[0] == "=" {
             var from_text = parts[1]
             var count_text = parts[2]
-            crash from_text.class == String and count_text.class == String
+            crash from_text != null and count_text != null
             var from: Integer? = from_text
             var count: Integer? = count_text
-            crash from.class == Integer and count.class == Integer
+            crash from != null and count != null
             var taken = 0
             while taken < count {
                 var kept = built_lines[from + taken]
-                crash kept.class == String
+                crash kept != null
                 lines.append(kept)
                 taken = taken + 1
             }

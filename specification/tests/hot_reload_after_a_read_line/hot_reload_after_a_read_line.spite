@@ -1,7 +1,7 @@
-var console = Console()
-var build = Build()
-var program = Program()
-var reload = Reload()
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses reload = Reload()
 
 var greeter = Greeter()
 
@@ -14,7 +14,7 @@ func HotReloadAfterAReadLine() {
     var still = greeter.greeting
     console.print(still)
     var line = console.read_line()
-    crash line.class == String
+    crash line != null
     var trimmed = line.trimmed
     console.print("read", trimmed)
     wait_for_the_reload()
@@ -28,11 +28,10 @@ func save_the_new_greeter() {
     crash changed_path and saved_path
     var changed = File(changed_path)
     var text = changed.read_as_string()
-    crash text.class == String
+    crash text != null
     var saved = File(saved_path)
-    if not saved.write_string(text) {
-        console.print("greeter.spite could not be replaced")
-    }
+    fallback not saved.write_string(text)
+    console.print("greeter.spite could not be replaced")
 }
 
 func wait_for_the_reload() {

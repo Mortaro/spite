@@ -45,7 +45,7 @@ func object_read_by(
     fallback not spoiled.contains(key) and not shape_members.contains(attribute.name)
     fallback not skipping_owners.contains(attribute.owner)
     var written = default_writes[key]
-    fallback written.class == Integer and written == defaults_counts[attribute.owner]
+    fallback written != null and written == defaults_counts[attribute.owner]
     return objects[key]
 }
 
@@ -54,7 +54,7 @@ func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var owner = function.function.owner
     if function.defaults {
         var counted = defaults_counts[owner]
-        if counted.class == Integer {
+        if counted != null {
             defaults_counts[owner] = counted + 1
         } else {
             defaults_counts[owner] = 1
@@ -95,7 +95,7 @@ func is_a_default_write(statement: Compiler.Statement): Boolean {
 func note_a_default(written: HighIntermediaryRepresentation.Statements.Assign.Attribute, is_escaped: Boolean) {
     var key = written.attribute.key
     var object = written_object_of(written.value)
-    if is_escaped or not object {
+    if is_escaped or object == null {
         spoiled[key] = true
         return
     }
@@ -109,7 +109,7 @@ func note_a_default(written: HighIntermediaryRepresentation.Statements.Assign.At
         objects[key] = object
     }
     var count = default_writes[key]
-    if count.class == Integer {
+    if count != null {
         default_writes[key] = count + 1
     } else {
         default_writes[key] = 1
@@ -167,7 +167,7 @@ func spoil_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         spoil_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             spoil_a_block(current.else_branch)
         }
     }

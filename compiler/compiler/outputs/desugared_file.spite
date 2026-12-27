@@ -216,9 +216,9 @@ func function_of(operator: AbstractSyntaxTree.Tokens.Token.Kind): String {
         "less_than"
     ]
     var position = operators.index_of(operator)
-    fallback position.class == Integer
+    fallback position != null
     var name = names[position]
-    crash name.class == String
+    crash name != null
     return name
 }
 
@@ -260,18 +260,14 @@ func attribute_in_the_storage(stored: Compiler.Expression?): Model.AttributeMode
 
 func is_null(expression: Compiler.Expression?): Boolean {
     fallback expression
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return expression.kind == 'keyword_null'
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return expression.kind == 'keyword_null'
 }
 
 func reads_a_class(expression: Compiler.Expression?): Boolean {
     fallback expression
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return expression.name == "class"
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return expression.name == "class"
 }
 
 # ../../../documentation/functions_and_operators.md#every-operator-is-a-function
@@ -346,7 +342,7 @@ func type_a_standing_name(written: AbstractSyntaxTree.Shapes.Types.NamedType?) {
     fallback written
     fallback written.names_an_attributes_type
     var name = written.path.first
-    crash name.class == String
+    crash name != null
     var held = model.attribute_named(name)
     fallback held
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)

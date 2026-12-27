@@ -39,7 +39,7 @@ func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func is_taken(key: String, index: Integer): Boolean {
     var found = taken[key]
-    fallback found.class == List<Integer>
+    fallback found != null
     return found.contains(index)
 }
 
@@ -73,7 +73,7 @@ func add_taken(key: String, index: Integer) {
         taken[key] = none_yet
     }
     var known = taken[key]
-    crash known.class == List<Integer>
+    crash known != null
     known.append(index)
 }
 
@@ -182,11 +182,9 @@ func is_an_intrinsic(function: Model.FunctionModel): Boolean {
 
 func is_the_length(value: Compiler.Value?): Boolean {
     var library_members = Symbols.LibraryMembers()
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var on_this = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
-        return on_this and value.attribute.name == library_members.length
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var on_this = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return on_this and value.attribute.name == library_members.length
 }
 
 func a_making_keeps(made: HighIntermediaryRepresentation.Values.MakeObject, name: String): Boolean {
@@ -222,13 +220,13 @@ func frees_quietly(class_key: String): Boolean {
         return true
     }
     var found = model.class_named(class_key)
-    if not found or found.is_singleton or found.function_named(language_names.drop_name) {
+    if found == null or found.is_singleton or found.function_named(language_names.drop_name) {
         quiet[class_key] = false
         return false
     }
     visiting.append(class_key)
     var answer = holds_only_quiet(found)
-    crash visiting.remove_last().class == String
+    crash visiting.remove_last() != null
     quiet[class_key] = answer
     if not visiting.is_empty {
         quiet_on_trust.append(class_key)
@@ -289,7 +287,7 @@ func holds_only_quiet_members(union_key: String): Boolean {
         answer = is_quietly_held(member)
         index = index + 1
     }
-    crash visiting.remove_last().class == String
+    crash visiting.remove_last() != null
     return answer
 }
 
@@ -341,7 +339,7 @@ func visit_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         visit_both(current.condition, current.decided_condition)
         visit_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             visit_block(current.else_branch)
         }
     }

@@ -18,17 +18,14 @@ func check(
 }
 
 func name_of(expression: Compiler.Expression?): String {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return expression.name
-    }
-    return ""
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name
 }
 
 func walks_the_attributes(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
-    var words = function.name.split("_")
-    fallback words.contains(name)
-    var parameter = function.parameters.find_by_name(name)
-    fallback parameter
+    fallback function.slot_at >= 0
+    var parameter = function.parameters[0]
+    fallback parameter and parameter.name == name
     var declared = class_written(parameter.declared_type)
     return declared == "AttributeDeclaration" or declared == "Spite.AttributeDeclaration"
 }
@@ -84,8 +81,6 @@ func class_given(
 }
 
 func class_written(declared: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
-    if declared.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        return declared.path.join(".")
-    }
-    return ""
+    fallback declared
+    return declared.path.join(".")
 }

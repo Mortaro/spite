@@ -1,4 +1,5 @@
-var kernel = Windows.Kernel32()
+uses kernel = Windows.Kernel32()
+
 var _find_data_bytes = 592
 var _longest_path_characters = 260
 var _reparse_point = 1024
@@ -62,13 +63,13 @@ func _let_go(held: Long) {
 func name_on_disk(): String {
     var written_name = get_folder_name()
     var folder: Path? = path
-    if not folder {
+    if folder == null {
         return written_name
     }
     var above = folder.parent()
     var parent = Directory(above)
     var names = parent._entry_names(true)
-    if names.class != List<String> {
+    if names == null {
         return written_name
     }
     var lowered = written_name.lower_case
@@ -108,11 +109,11 @@ func _entry_names_on_the_disk(want_folders: Boolean): List<String>? {
     while more and readable {
         found._take_written(_find_data_bytes)
         var attributes = found.read_integer_little_endian_at(0)
-        crash attributes.class == Integer
+        crash attributes != null
         var is_folder = attributes.bits_and(16) != 0
         var characters = found._wide_characters_before_zero(44, _longest_path_characters)
         var name = found._read_wide_string_at(44, characters)
-        if name.class == String {
+        if name != null {
             var listed = name != "." and name != ".."
             if is_folder == want_folders and listed {
                 names.append(name)

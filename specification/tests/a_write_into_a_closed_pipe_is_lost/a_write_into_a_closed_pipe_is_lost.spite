@@ -1,18 +1,21 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var writer = "var console = Console()\n\nvar _line_count = 200000\n\nfunc ClosedPipeWriter() \{\n    var index = 0\n    while index < _line_count \{\n        console.print(\"line \{index}\")\n        index = index + 1\n    }\n    console.error(\"finished after the pipe closed\")\n}\n"
+var writer = "uses console = Console()\n\nvar _line_count = 200000\n\nfunc ClosedPipeWriter() \{\n    var index = 0\n    while index < _line_count \{\n        console.print(\"line \{index}\")\n        index = index + 1\n    }\n    console.error(\"finished after the pipe closed\")\n}\n"
 var through_a_closed_pipe = "w=; for f in .spite/build/closed_pipe_writer.exe .spite/build/closed_pipe_writer; do [ -f \"$f\" ] && w=$f; done; \{ \"$w\" 2> errors.txt; echo $? > code.txt; } | head -c 5 > /dev/null; cat code.txt errors.txt"
-var folder: String
+var folder: Path
 
 # ../../../standard_library/documentation/console.md
 func AWriteIntoAClosedPipeIsLost() {
-    folder = "{build.program}/closed_pipe_writer"
+    var closed_pipe_writer_path: Path? = "{build.program}/closed_pipe_writer"
+    crash closed_pipe_writer_path
+    folder = closed_pipe_writer_path
     make_the_folder()
-    write_a_file("{folder}/closed_pipe_writer.spite", writer)
+    var closed_pipe_writer_path = folder.joined("closed_pipe_writer.spite")
+    write_a_file(closed_pipe_writer_path, writer)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var building = Process(compiler, ["--build", "--release"])
     building.working_directory = folder
     var built = building.run()
@@ -20,26 +23,21 @@ func AWriteIntoAClosedPipeIsLost() {
     var running = Process("sh", ["-c", through_a_closed_pipe])
     running.working_directory = folder
     var ran = running.run()
-    crash ran.class == Integer
+    crash ran != null
     var shown = running.read_output_as_string()
-    crash shown.class == String
+    crash shown != null
     var lines = shown.trimmed.split("\n")
     console.print("the writer's exit code:", lines[0])
     console.print("what it wrote to its errors:", lines[1])
 }
 
 func make_the_folder() {
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

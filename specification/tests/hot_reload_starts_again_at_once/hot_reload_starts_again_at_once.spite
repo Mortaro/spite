@@ -1,6 +1,6 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var _system = DynamicLibrary()
 var _starts = 20
@@ -33,16 +33,19 @@ func HotReloadStartsAgainAtOnce() {
         [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
         Nothing,
     )
-    var child = "{build.program}/quick"
+    var child: Path? = "{build.program}/quick"
+    crash child
     make_a_folder(child)
-    copy_a_text("quick.txt", "{child}/quick.spite")
+    var quick_file = child.joined("quick.spite")
+    copy_a_text("quick.txt", quick_file)
     var ran = 0
     var start = 0
     while start < _starts {
         if ran_once(child) {
             ran = ran + 1
         }
-        hold_what_the_watcher_reads("{child}/.spite/build")
+        var build_folder = child.joined(".spite/build")
+        hold_what_the_watcher_reads(build_folder)
         start = start + 1
     }
     let_go_of_everything()
@@ -50,11 +53,9 @@ func HotReloadStartsAgainAtOnce() {
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func hold_what_the_watcher_reads(folder: String) {
+func hold_what_the_watcher_reads(folder: Path) {
     let_go_of_everything()
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
+    var directory = Directory(folder)
     var entries = directory.entries()
     crash entries
     var index = 0
@@ -79,9 +80,8 @@ func hold(path: String) {
     call.arguments["flags"] = _normal
     call.arguments["template"] = _nothing
     var handle: Long = call.call()
-    if handle != -1 {
-        _held.append(handle)
-    }
+    fallback handle != -1
+    _held.append(handle)
 }
 
 func let_go_of_everything() {
@@ -97,20 +97,18 @@ func let_go(handle: Long) {
     call.call()
 }
 
-func ran_once(child: String): Boolean {
+func ran_once(child: Path): Boolean {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
-    var folder: Path? = child
-    crash folder
-    running.working_directory = folder
+    running.working_directory = child
     running.with_errors = true
     var code = running.run()
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.trimmed.split("\n")
     if code == 0 and lines.last == "ran" {
         return true
@@ -120,22 +118,18 @@ func ran_once(child: String): Boolean {
     return false
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

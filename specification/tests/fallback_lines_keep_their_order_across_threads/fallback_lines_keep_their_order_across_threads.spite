@@ -1,5 +1,5 @@
-var console = Console()
-var visitor = Visitor()
+uses console = Console()
+uses visitor = Visitor()
 
 var kernel = DynamicLibrary()
 var visiting = ForeignCallback(visitor.run, 'no_context')
@@ -27,21 +27,20 @@ func FallbackLinesKeepTheirOrderAcrossThreads() {
         [DynamicLibrary.Argument("thread", Long), DynamicLibrary.Argument("milliseconds", Integer)],
         Integer,
     )
-    refuse(1)
-    refuse(2)
+    var refused = refuse(1) + refuse(2)
     visit()
-    refuse(3)
+    refused = refused + refuse(3)
     visit()
     visit()
-    refuse(4)
-    refuse(5)
-    console.print("visits:", visitor.visits)
+    refused = refused + refuse(4) + refuse(5)
+    console.print("visits:", visitor.visits, "refused:", refused)
     crash visitor.visits == 0
 }
 
-func refuse(value: Integer) {
+func refuse(value: Integer): Integer {
     fallback value < 0
     console.print("never printed", value)
+    return value
 }
 
 func visit() {

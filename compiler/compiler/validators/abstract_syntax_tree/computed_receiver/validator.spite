@@ -73,7 +73,7 @@ func inner_read_of_either(
     }
     var found = inner_read_of(lowest.left)
     var index = links.count - 1
-    while not found and index >= 0 {
+    while found == null and index >= 0 {
         var link = links[index]
         crash link
         found = inner_read_of(link.right)
@@ -115,10 +115,8 @@ func check_receiver(
 }
 
 func is_a_negative_literal(target: Compiler.Expression?): Boolean {
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-        var operand = target.operand
-        var is_a_literal = operand.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
-        return target.operator == 'minus' and is_a_literal
-    }
-    return false
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression
+    var operand = target.operand
+    var is_a_literal = operand.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return target.operator == 'minus' and is_a_literal
 }

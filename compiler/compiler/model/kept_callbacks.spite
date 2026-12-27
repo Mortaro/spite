@@ -81,7 +81,7 @@ func stays_in_its_owner(walk: AbstractSyntaxTree.Walk, candidate: KeptCallback):
     var walked = AbstractSyntaxTree.Walk(no_file)
     walked.read_function(candidate.declaration)
     var stored = stores[candidate.site]
-    crash stored.class == Integer
+    crash stored != null
     return only_kept(walked, candidate.local, stored)
 }
 
@@ -193,7 +193,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         var current = link
         read_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_block(current.else_branch)
         }
     }
@@ -242,8 +242,7 @@ func own_attribute_of(target: Compiler.Expression): String {
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         fallback not locals.contains(target.name)
         name = target.name
-    }
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         fallback is_this(target.target)
         name = target.name
     }
@@ -256,12 +255,12 @@ func note_a_candidate(attribute: String, value: Compiler.Expression) {
     var site = ""
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var waited = waiting[value.name]
-        fallback waited.class == String
+        fallback waited != null
         local = value.name
         site = waited
         var counted = stores[waited]
         var count = 1
-        if counted.class == Integer {
+        if counted != null {
             count = counted + 1
         }
         stores[waited] = count
@@ -290,8 +289,7 @@ func is_an_own_function(handed: Compiler.Expression): Boolean {
     if handed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         fallback not locals.contains(handed.name)
         name = handed.name
-    }
-    if handed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if handed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         fallback is_this(handed.target)
         name = handed.name
     }

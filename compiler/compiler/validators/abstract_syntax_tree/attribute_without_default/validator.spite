@@ -1,4 +1,4 @@
-var standard_library = Mapping.StandardLibrary()
+uses standard_library = Mapping.StandardLibrary()
 
 var class_name = ""
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
@@ -42,12 +42,12 @@ func check_the_merged(merged: AbstractSyntaxTree.Shapes.SourceFile, starting_cla
 }
 
 func has_no_default(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Boolean {
-    return not attribute.value
+    return attribute.value == null
 }
 
 func is_an_attribute_without_a_default(declaration: Compiler.Declaration): Boolean {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    return not declaration.value
+    return declaration.value == null
 }
 
 func gather_about(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
@@ -68,7 +68,7 @@ func gather_about_the_merged(attribute: AbstractSyntaxTree.Shapes.Declarations.A
 # ../../../../../documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
 func answer_for(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Validators.Answer {
     var answer = Validators.Answer()
-    fallback not attribute.value and attribute.name != tree_names.variable
+    fallback attribute.value == null and attribute.name != tree_names.variable
     var gap = paths.path_without(attribute.name)
     var advice = "give it a value on every path of the constructor, or write a default"
     if gap.is_empty {

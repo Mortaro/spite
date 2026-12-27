@@ -27,7 +27,7 @@ func WrittenByCalls(starting_places: Dictionary<String, Integer>, starting_regio
 func write(place: Integer, region: Integer) {
     var at = place * _words_per_place + region / _word_bits
     var held = _words[at]
-    crash held.class == UnsignedLong
+    crash held != null
     var mask = _one.shifted_left(region % _word_bits)
     _words[at] = held.bits_or(mask)
 }
@@ -47,8 +47,8 @@ func write_what_it_writes(caller: Integer, called: Integer): Boolean {
         var at = caller * _words_per_place + word
         var held = _words[at]
         var added = _words[called * _words_per_place + word]
-        crash held.class == UnsignedLong
-        crash added.class == UnsignedLong
+        crash held != null
+        crash added != null
         var both = held.bits_or(added)
         if both != held {
             _words[at] = both
@@ -64,11 +64,11 @@ func may_write(function_key: String, region: String): Boolean {
     var place = place_of(function_key)
     var asked = plain(region)
     var number = _regions[asked]
-    if place.class != Integer or number.class != Integer {
+    if place == null or number == null {
         return true
     }
     var held = _words[place * _words_per_place + number / _word_bits]
-    crash held.class == UnsignedLong
+    crash held != null
     var mask = _one.shifted_left(number % _word_bits)
     return held.bits_and(mask) != _none
 }
@@ -80,7 +80,7 @@ func stays_beside_threads(function_key: String, region: String): Boolean {
         return _regions.contains(asked)
     }
     var place = place_of(function_key)
-    fallback place.class == Integer and _runs_beside[place] == false
+    fallback place != null and _runs_beside[place] == false
     return not may_write(_beside, region)
 }
 
@@ -97,7 +97,7 @@ func note_what_runs_beside(reached: List<Boolean>) {
 
 func place_of(function_key: String): Integer? {
     var known = _places[function_key]
-    if known.class == Integer {
+    if known != null {
         return known
     }
     var parts = function_key.split("$")

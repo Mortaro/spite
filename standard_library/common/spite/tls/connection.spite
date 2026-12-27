@@ -55,10 +55,10 @@ func read_as_buffer(): Buffer? {
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var text = bytes.read_as_string()
     var missing = _missing_from_last_character(bytes)
-    while text.class != String and missing > 0 and not closed {
+    while text == null and missing > 0 and not closed {
         if _plain.is_empty {
             _take_more()
         }
@@ -100,13 +100,19 @@ func write_buffer(bytes: Buffer): Boolean {
 
 func close() {
     _handshake_waits = false
-    _end_session(not closed)
+    if not closed and _session_up {
+        _say_goodbye()
+    }
+    _session_up = false
     closed = true
+    _free_the_session()
+    _forget_what_came()
     _transport.close()
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md#read-and-write
 func drop() {
-    close()
+    _free_the_session()
 }
 
 func get_remote_address(): IpAddress {
@@ -161,7 +167,7 @@ func _take_more() {
         return
     }
     var arrived = _receive_plain()
-    if arrived.class != Buffer {
+    if arrived == null {
         closed = true
         return
     }
@@ -199,7 +205,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
     var lead = 0
     while at >= 0 and at >= oldest and lead == 0 {
         var read = bytes[at]
-        crash read.class == Byte
+        crash read != null
         var code: Integer = read
         fallback code >= 128
         if code >= _first_lead_byte {
@@ -217,7 +223,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
         length = 3
     }
     var before = bytes.read_string_at(0, at)
-    fallback before.class == String
+    fallback before != null
     return length - (count - at)
 }
 
@@ -245,4 +251,8 @@ func _receive_plain(): Buffer?
 
 func _send_plain(bytes: Buffer): Boolean
 
-func _end_session(notify: Boolean)
+func _say_goodbye()
+
+func _free_the_session()
+
+func _forget_what_came()

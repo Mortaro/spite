@@ -1,8 +1,8 @@
-var gathering = Diagnostics.Gathering()
-var scalar_answers = Model.ScalarAnswers()
-var byte_enums = Model.ByteEnums()
-var error_lines = Diagnostics.ErrorLines()
-var awaited = Diagnostics.Awaited()
+uses gathering = Diagnostics.Gathering()
+uses scalar_answers = Model.ScalarAnswers()
+uses byte_enums = Model.ByteEnums()
+uses error_lines = Diagnostics.ErrorLines()
+uses awaited = Diagnostics.Awaited()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -191,7 +191,7 @@ func judge_the_tree_reads() {
         var line = context.tree_read_lines[index]
         var reading_class = context.tree_read_classes[index]
         var reading_function = context.tree_read_functions[index]
-        crash line.class == Integer and reading_class and reading_function
+        crash line != null and reading_class and reading_function
         var owner = context.program.class_named(class_key)
         if owner and not context.program.standing.stands(class_key) {
             context.current_class = reading_class
@@ -319,7 +319,7 @@ func make_a_wrapping_class(key: String) {
 func mark_a_wrapped_function(key: String) {
     var parts = key.split(".")
     var name = parts.remove_last()
-    crash name.class == String
+    crash name != null
     var joined = parts.join(".")
     var owner = context.program.class_named(joined)
     fallback owner
@@ -513,7 +513,7 @@ func start_the_frame_calls() {
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     return segments.join("/")
 }
 
@@ -550,7 +550,7 @@ func fill_the_reflection() {
     while index < context.filled.count {
         var known = context.filled[index]
         var counted = context.filled_counts[index]
-        crash counted.class == Integer
+        crash counted != null
         var now = repeated.functions_counted(known)
         if now != counted {
             refill(known)
@@ -559,17 +559,16 @@ func fill_the_reflection() {
     }
     while not context.unfilled.is_empty {
         var waiting_fill = context.unfilled.remove_first()
-        crash waiting_fill.class == String
+        crash waiting_fill != null
         fill_one(waiting_fill)
     }
     var reaches_settled_again = reflection.wrappers.settle_the_reaches(program.built_functions)
     var calls_settled_again = reflection.wrappers.settle_the_calls(program.built_functions)
-    if reaches_settled_again or calls_settled_again {
-        repeated.reaches_changed = reaches_settled_again
-        repeated.calls_changed = calls_settled_again
-        repeated.wrappers_changed = false
-        describe_again(reflection, repeated)
-    }
+    fallback reaches_settled_again or calls_settled_again
+    repeated.reaches_changed = reaches_settled_again
+    repeated.calls_changed = calls_settled_again
+    repeated.wrappers_changed = false
+    describe_again(reflection, repeated)
 }
 
 # ../../documentation/proofs.md#what-a-function-reads-and-writes
@@ -598,9 +597,8 @@ func describe_again(reflection: Building.Reflection, repeated: Building.Repeated
 
 # ../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
 func refill(known: String) {
-    if not context.unfilled.contains(known) {
-        context.unfilled.append(known)
-    }
+    fallback not context.unfilled.contains(known)
+    context.unfilled.append(known)
 }
 
 func fill_one(known: String) {
@@ -724,8 +722,8 @@ func follow_the_shape_links() {
             var ends = link.split(">")
             var given_name = ends[0]
             var wanted_name = ends[1]
-            crash given_name.class == String
-            crash wanted_name.class == String
+            crash given_name != null
+            crash wanted_name != null
             var given = Model.Type('shape', given_name)
             var wanted = Model.Type('shape', wanted_name)
             var only_the_fitting = ends.count == 3
@@ -739,7 +737,7 @@ func go_to_the_link(link: String) {
     var linked_class = context.shape_link_classes[link]
     var linked_function = context.shape_link_functions[link]
     var linked_line = context.shape_link_lines[link]
-    fallback linked_class and linked_function and linked_line.class == Integer
+    fallback linked_class and linked_function and linked_line != null
     context.current_class = linked_class
     context.current_function = linked_function
     context.line = linked_line
@@ -854,17 +852,13 @@ func answers_false(filter: Model.FunctionModel): Boolean {
 func returns_false(body: Statements.Block): Boolean {
     fallback body.statements.count == 1
     var only = body.statements[0]
-    if only.class == Statements.Return {
-        return is_false(only.value)
-    }
-    return false
+    fallback only.class == Statements.Return
+    return is_false(only.value)
 }
 
 func is_false(value: Compiler.Value?): Boolean {
-    if value.class == Values.WholeNumber {
-        return value.number == 0 and value.value_type.name == "Boolean"
-    }
-    return false
+    fallback value.class == Values.WholeNumber
+    return value.number == 0 and value.value_type.name == "Boolean"
 }
 
 # ../../documentation/proofs.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
@@ -1018,7 +1012,7 @@ func build_function(function: Model.FunctionModel) {
 
 # ../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func leading_defaults_of(owner: Model.ClassModel, function: Model.FunctionModel): Statements.Block? {
-    fallback function.is_a_constructor and not function.wrapping
+    fallback function.is_a_constructor and function.wrapping == null
     var check = gathering.running_check
     var queued_before = context.queued.count
     var waiting_before = context.waiting.count
@@ -1038,7 +1032,7 @@ func leading_defaults_of(owner: Model.ClassModel, function: Model.FunctionModel)
 
 # ../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func finish_after_the_defaults(function: Model.FunctionModel, defaults: Statements.Block?, body: Statements.Block) {
-    if not defaults {
+    if defaults == null {
         finish(function, body)
         return
     }
@@ -1163,11 +1157,9 @@ func check_the_body_reads() {
         var answer = read_again(first)
         if answer == "same" {
             same = same + 1
-        }
-        if answer == "noticed" {
+        } else if answer == "noticed" {
             noticed = noticed + 1
-        }
-        if answer == "missed" {
+        } else if answer == "missed" {
             var shown = first.function.shown_owner
             var name = first.function.written_name
             missed.append("{shown}.{name}")
@@ -1208,12 +1200,12 @@ func check_the_fills() {
     var index = 0
     while index < kept.count {
         var known = context.filled[index]
-        crash known.class == String
+        crash known != null
         var fresh = made_fill(known)
         var fresh_text = printed(fresh)
         var kept_text = printed(kept[index])
         var first_text = context.first_fills[known]
-        crash first_text.class == String
+        crash first_text != null
         var read = context.fills_read[index]
         if read and read.times_made > 1 {
             made_again = made_again + 1
@@ -1254,7 +1246,7 @@ func first_difference(kept: String, fresh: String): String {
 
 func line_at(lines: List<String>, index: Integer): String {
     var line = lines[index]
-    fallback line.class == String
+    fallback line != null
     return line.trimmed
 }
 
@@ -1380,10 +1372,8 @@ func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
 
 func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
     var given = context.build_value_given(attribute.name)
-    if given.class == String {
-        return attribute.owner == "Build"
-    }
-    return false
+    fallback given != null
+    return attribute.owner == "Build"
 }
 
 func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
@@ -1392,7 +1382,7 @@ func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
     }
     fallback attribute.declaration
     var line = attribute.declaration.line
-    if not attribute.declaration.value {
+    if attribute.declaration.value == null {
         return nothing_yet(attribute)
     }
     context.line = line
@@ -1403,10 +1393,12 @@ func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
     }
     var fitting = Building.Fitting(values.context, values)
     var literals = Building.Literals(values.context, values)
+    var literals_before = context.literal_sites.count
     var value = fitting.fitted_value_of(attribute.declaration.value, attribute.attribute_type)
+    context.note_a_default_literal(attribute, literals_before)
     if owner_is_the_build(attribute) {
         var given = context.build_value_given(attribute.name)
-        crash given.class == String
+        crash given != null
         var reads = Building.BuildSettingReads(context, values)
         value = reads.value_of_a_text(attribute, given)
     }

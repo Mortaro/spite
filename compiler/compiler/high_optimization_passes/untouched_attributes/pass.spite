@@ -68,7 +68,7 @@ func shrink_a_class(model: Model.ClassModel) {
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
-        crash span.class == List<Compiler.Statement>
+        crash span != null
         var key = attribute.key
         var leaves = false
         if program.absent_attributes.contains(key) {
@@ -106,7 +106,7 @@ func leave_out_what_the_class_left(block: HighIntermediaryRepresentation.Stateme
         while index < model.declared_attributes.count {
             var attribute = model.declared_attributes[index]
             var span = spans[index]
-            crash span.class == List<Compiler.Statement>
+            crash span != null
             if kept_keys.contains(attribute.key) {
                 span.each(left.append)
             }
@@ -262,10 +262,8 @@ func holds_a_text_in_the_data(span: List<Compiler.Statement>): Boolean {
 }
 
 func assigned_value(statement: Compiler.Statement): Compiler.Value? {
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        return statement.value
-    }
-    return null
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return statement.value
 }
 
 func is_a_constant(value: Compiler.Value?): Boolean {
@@ -391,7 +389,7 @@ func the_program_drops(): Boolean {
 
 func is_the_programs(owner: String): Boolean {
     var model = context.program.class_named(owner)
-    if not model {
+    if model == null {
         return true
     }
     return not library.holds(model.file.path)
@@ -401,10 +399,8 @@ func holds_a_quiet_singleton(span: List<Compiler.Statement>): Boolean {
     fallback span.count == 1
     crash span.first
     var value = assigned_value(span.first)
-    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        return is_a_quiet_singleton(value)
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    return is_a_quiet_singleton(value)
 }
 
 func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
@@ -414,7 +410,7 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     var model = context.program.class_named(made.value_type.name)
     fallback model
     fallback model.is_singleton
-    fallback not model.function_named(language_names.drop_name)
+    fallback model.function_named(language_names.drop_name) == null
     if program.quiet_singletons.contains(model.key) {
         return true
     }
@@ -464,19 +460,17 @@ func makes_only_its_own(owner: String, name: String): Boolean {
 
 # ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
 func runs_only_quiet_statements(function: HighIntermediaryRepresentation.HighFunction): Boolean {
-    fallback not function.defaults or function.defaults.statements.all(is_a_quiet_statement)
+    fallback function.defaults == null or function.defaults.statements.all(is_a_quiet_statement)
     var rest = function.rest_after_the_defaults()
     return rest.statements.all(is_a_quiet_statement)
 }
 
 func is_a_quiet_statement(statement: Compiler.Statement): Boolean {
     span_locals = List<String>()
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        var object = statement.object
-        var is_its_own = object.class == HighIntermediaryRepresentation.Values.ThisRead
-        return is_its_own and is_pure_value(statement.value)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    var object = statement.object
+    var is_its_own = object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return is_its_own and is_pure_value(statement.value)
 }
 
 func is_a_pure_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
@@ -489,7 +483,7 @@ func is_a_pure_making(made: HighIntermediaryRepresentation.Values.MakeObject): B
         return true
     }
     fallback is_a_pure_owner(made.value_type.name)
-    fallback not made.constructor or is_a_pure_owner(made.constructor.owner)
+    fallback made.constructor == null or is_a_pure_owner(made.constructor.owner)
     return made.arguments.all(is_a_pure_argument)
 }
 
@@ -506,15 +500,15 @@ func is_a_pure_argument(value: Compiler.Value): Boolean {
 func is_a_pure_owner(owner: String): Boolean {
     var simple = owner
     var opening = owner.index_of("<")
-    if opening.class == Integer and opening > 0 {
+    if opening != null and opening > 0 {
         var sliced_simple = owner.slice(0, opening)
-        crash sliced_simple.class == String
+        crash sliced_simple != null
         simple = sliced_simple
     }
     var bound = simple.index_of("_of_")
-    if bound.class == Integer and bound > 0 {
+    if bound != null and bound > 0 {
         var sliced_simple = simple.slice(0, bound)
-        crash sliced_simple.class == String
+        crash sliced_simple != null
         simple = sliced_simple
     }
     return pure_owners.contains(simple)

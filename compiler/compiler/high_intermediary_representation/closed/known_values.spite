@@ -65,7 +65,7 @@ func bytes_behind_the_locals_in(value: Compiler.Value): Long {
 
 func bytes_behind_a_local(name: String): Long {
     var behind = _bytes_behind[name]
-    fallback behind.class == Long
+    fallback behind != null
     return behind
 }
 
@@ -140,12 +140,10 @@ func know_a_local(name: String) {
     fallback held.kind != 'unknown'
     _bytes_behind[name] = bytes_behind(given, bytes_before)
     _locals[name] = held
-    if held.object and not held_texts.settle(held.object) {
-        held.object.freeze()
-        if not is_only_looked_at(name) {
-            _locals[name] = Value('unknown')
-        }
-    }
+    fallback held.object and not held_texts.settle(held.object)
+    held.object.freeze()
+    fallback not is_only_looked_at(name)
+    _locals[name] = Value('unknown')
 }
 
 # ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
@@ -174,10 +172,8 @@ func looked_at_in(statement: Compiler.Statement): List<String> {
 }
 
 func names_in_a_condition(condition: Compiler.Value?): List<String> {
-    if condition {
-        return names_in(condition)
-    }
-    return List<String>()
+    fallback condition
+    return names_in(condition)
 }
 
 # ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
@@ -247,7 +243,7 @@ func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements
             look_through(current.then_branch)
         }
         link = current.else_if
-        if not link {
+        if link == null {
             look_through(current.else_branch)
         }
     }

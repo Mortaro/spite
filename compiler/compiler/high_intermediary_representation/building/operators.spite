@@ -48,7 +48,8 @@ func is_a_decimal_constant(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 
 func is_a_decimal_bottom(lowest: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     fallback values.is_a_number_literal(lowest.left)
-    return holds_a_decimal(lowest.left) or holds_a_decimal(lowest.right)
+    var literals = DecimalLiterals()
+    return literals.stand_in(lowest.left) or literals.stand_in(lowest.right)
 }
 
 func left_link_of(
@@ -68,40 +69,6 @@ func is_a_literal_tree(expression: Compiler.Expression?): Boolean {
         return is_a_decimal_constant(expression)
     }
     return values.is_a_number_literal(expression)
-}
-
-func holds_a_decimal(expression: Compiler.Expression?): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return expression.kind == 'decimal_literal'
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-        return holds_a_decimal(expression.operand)
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        return holds_either_decimal(expression)
-    }
-    return false
-}
-
-# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
-func holds_either_decimal(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
-    var links = [binary]
-    var lowest = binary
-    var next = left_link_of(lowest)
-    while next {
-        links.append(next)
-        lowest = next
-        next = left_link_of(lowest)
-    }
-    var found = holds_a_decimal(lowest.left)
-    var index = links.count - 1
-    while not found and index >= 0 {
-        var link = links[index]
-        crash link
-        found = holds_a_decimal(link.right)
-        index = index - 1
-    }
-    return found
 }
 
 func double_constant(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
@@ -125,7 +92,7 @@ func is_a_value_path(expression: Compiler.Expression?): Boolean {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var is_known = context.scope.internal_name_of(expression.name)
         var is_an_attribute = context.current_class.attribute_named(expression.name)
-        return is_known.class == String or is_an_attribute
+        return is_known != null or is_an_attribute
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return not expression.is_a_class_name and is_a_value_path(expression.target)
@@ -449,10 +416,8 @@ func decided_comparison(
     var is_left_written = binary.left.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     var is_right_written = binary.right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     fallback not is_left_written or not is_right_written
-    if left.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return decided_with_a_left(operator, left, right)
-    }
-    return null
+    fallback left.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return decided_with_a_left(operator, left, right)
 }
 
 func decided_with_a_left(
@@ -460,10 +425,8 @@ func decided_with_a_left(
     left: HighIntermediaryRepresentation.Values.WholeNumber,
     right: Compiler.Value,
 ): Compiler.Value? {
-    if right.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return compared_numbers(operator, left.number, right.number)
-    }
-    return null
+    fallback right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return compared_numbers(operator, left.number, right.number)
 }
 
 func compared_numbers(
@@ -564,8 +527,8 @@ func folded_left_link_of(
 }
 
 func folded_link(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: Long?, right: Long?): Long? {
-    fallback left.class == Long
-    fallback right.class == Long
+    fallback left != null
+    fallback right != null
     switch operation.operator {
         'add': return left + right
         'subtract': return left - right
@@ -623,7 +586,7 @@ func codegen_member_test(
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares
     var first = codegen_path[0]
-    crash first.class == String
+    crash first != null
     var found = context.current_class.bound_types[first]
     fallback found
     var bound: Model.Type = found
@@ -671,7 +634,7 @@ func codegen_member_of(bound: Model.Type, member: String): Model.Type {
         member,
     )
     member_rule_answer.tell()
-    if not inner {
+    if inner == null {
         values.go_on_past_a_mistake()
         return Model.Type('nothing', "")
     }
@@ -699,11 +662,9 @@ func bound_class_test(
     }
     var binding = function.binding_or_empty()
     fallback binding.member_type
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == function.bound_parameter {
-        judge_a_type_compared(binary)
-        return decided_class_test(binary, binding.member_type)
-    }
-    return null
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == function.bound_parameter
+    judge_a_type_compared(binary)
+    return decided_class_test(binary, binding.member_type)
 }
 
 # ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
@@ -712,7 +673,7 @@ func decided_argument_test(
     asked: Model.Type,
 ): Compiler.Value? {
     var compared = values.walked_class_type_of(binary.right)
-    if not compared {
+    if compared == null {
         return decided_class_test(binary, asked)
     }
     var is_the_same = asked.is_the_same_as(compared)
@@ -794,19 +755,22 @@ func is_the_made_class(
 
 func bound_is(bound: Model.Type, written: String): Boolean {
     var names = Model.LanguageNames()
-    if written == names.null_class {
+    if written == names.null_class or written == "{names.owner}.{names.null_class}" {
         return bound.is_nullable
-    } else if written == "List" {
-        return bound.name.starts_with("List_of_") and not bound.is_nullable
-    } else if written == "Dictionary" {
-        return bound.name.starts_with("Dictionary_of_") and not bound.is_nullable
-    } else if written == "Enum" {
-        return bound.kind == 'enumeration' and not bound.is_nullable
-    } else if written == names.empty {
-        return bound.kind == 'nothing'
-    } else {
-        return is_the_class(bound, written)
     }
+    if written == "List" {
+        return bound.name.starts_with("List_of_") and not bound.is_nullable
+    }
+    if written == "Dictionary" {
+        return bound.name.starts_with("Dictionary_of_") and not bound.is_nullable
+    }
+    if written == "Enum" {
+        return bound.kind == 'enumeration' and not bound.is_nullable
+    }
+    if written == names.empty {
+        return bound.kind == 'nothing'
+    }
+    return is_the_class(bound, written)
 }
 
 func is_the_class(bound: Model.Type, written: String): Boolean {
@@ -1014,27 +978,17 @@ func is_the_same_read(left: Compiler.Value, right: Compiler.Value): Boolean {
         return right.class == HighIntermediaryRepresentation.Values.ThisRead
     }
     fallback left.class == HighIntermediaryRepresentation.Values.LocalRead
-    if right.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return read_name_of(left) == right.name
-    }
-    return false
+    fallback right.class == HighIntermediaryRepresentation.Values.LocalRead
+    return read_name_of(left) == right.name
 }
 
 func read_name_of(value: Compiler.Value): String {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return value.name
-    }
-    return ""
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name
 }
 
 func holds_nothing_compared(model: Model.ClassModel): Boolean {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        fallback attribute.is_a_key_slot
-        index = index + 1
-    }
-    return true
+    return model.declared_attributes.all_is_a_key_slot()
 }
 
 # ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
@@ -1042,11 +996,11 @@ func type_equals_takes(left_type: Model.Type): Model.Type {
     var language_names = Model.LanguageNames()
     var owner = context.class_of(left_type)
     var equals = owner.function_named(language_names.equals_name)
-    if not equals {
+    if equals == null {
         return left_type
     }
     var parameter = equals.parameters[0]
-    if not parameter {
+    if parameter == null {
         return left_type
     }
     return parameter.parameter_type.present()
@@ -1341,7 +1295,7 @@ func judge_an_operator_function(
     var owner = context.class_of(operand_type)
     var function = owner.function_named(name)
     var template: Model.FunctionModel? = null
-    if not function {
+    if function == null {
         template = templates.member_template_of(owner, name)
     }
     var rule = Validators.HighIntermediaryRepresentation.OperatorFunction.Validator()
@@ -1398,7 +1352,7 @@ func class_compares_identity(left_type: Model.Type): Boolean {
     var language_names = Model.LanguageNames()
     var model = context.class_of(left_type)
     var equals = model.function_named(language_names.equals_name)
-    fallback not equals or not equals.is_synthetic
+    fallback equals == null or not equals.is_synthetic
     return declares_no_equals(left_type)
 }
 
@@ -1407,11 +1361,11 @@ func declares_no_equals(left_type: Model.Type): Boolean {
     var language_names = Model.LanguageNames()
     var model = context.class_of(left_type)
     var equals = model.function_named(language_names.equals_name)
-    if not equals or equals.is_synthetic {
+    if equals == null or equals.is_synthetic {
         return true
     }
     var parameter = equals.parameters[0]
-    if not parameter {
+    if parameter == null {
         return true
     }
     return parameter.parameter_type.kind != 'object'
@@ -1449,7 +1403,7 @@ func operator_function_name(operator: HighIntermediaryRepresentation.Values.Mach
     }
 }
 
-# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func asks_its_own_type(tested: Compiler.Value, member: Model.Type): Boolean {
     fallback tested.value_type.is_nullable
     var present = tested.value_type.present()
@@ -1481,7 +1435,7 @@ func note_a_loops_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.Binar
     var as_proven = HighIntermediaryRepresentation.Values.Conversion(narrowed_type, 'present', declared, "")
     var is_told_as_declared = site_of_an_answered_class_test(binary, declared, member)
     var site = site_of_an_answered_class_test(binary, as_proven, member)
-    fallback site and not is_told_as_declared
+    fallback site and is_told_as_declared == null
     context.note_a_check_site(site)
     loop_tests.note(site, path, narrowed_type)
 }
@@ -1503,18 +1457,24 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
 }
 
 func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
+    var null_tests = NullTests(context, values)
+    var decided = null_tests.decided_by(binary)
+    if decided {
+        return decided
+    }
     var tested = class_tested_value(binary)
     var member = values.class_test_type_of(binary)
     var names = Model.LanguageNames()
-    if names.is_the_null_class(member) and tested.value_type.is_nullable {
-        var there = HighIntermediaryRepresentation.Values.PresenceTest(tested)
-        if binary.operator == 'equal_equal' {
-            return HighIntermediaryRepresentation.Values.Negation(there)
+    if names.is_the_null_class(member) {
+        var asked = null_tests.answer_of(binary, tested)
+        if asked {
+            null_tests.note_the_form(binary, tested, member)
+            return asked
         }
-        return there
     }
     var present = TypeTests(context, values).presence_asked_by(binary, tested, member)
     if present {
+        null_tests.note_the_form(binary, tested, member)
         return present
     }
     check_a_tested_class(binary, member)
@@ -1595,6 +1555,9 @@ func site_of_an_answered_class_test(
     member: Model.Type,
 ): CheckSite? {
     var tested_type = tested.value_type
+    var names = Model.LanguageNames()
+    var asks_whether_it_is_there = tested_type.is_nullable and names.is_the_null_class(member)
+    fallback not asks_whether_it_is_there
     var present_type = tested_type.present()
     var is_unrelated = is_an_unrelated_class(present_type, member)
     var is_one_class = tested_type.kind == 'object' and not tested_type.is_nullable and context.has_a_class(present_type)
@@ -1606,7 +1569,7 @@ func site_of_an_answered_class_test(
     var path = context.path
     var library = Mapping.LibraryFile()
     var is_generated = library.is_written_by_the_compiler(path) or library.holds(path)
-    fallback not is_a_walk and not is_generic and not is_generated and function.typed_copy.class == Null
+    fallback not is_a_walk and not is_generic and not is_generated and function.typed_copy == null
     var tested_written = binary.left
     var asked = class_tested_of_a_test(binary)
     if asked {
@@ -1621,7 +1584,7 @@ func site_of_an_answered_class_test(
     if tested_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var internal_name = context.scope.internal_name_of(tested_written.name)
         fact_path = "this.{tested_written.name}"
-        if internal_name.class == String {
+        if internal_name != null {
             fact_path = internal_name
         }
     }
@@ -1669,10 +1632,10 @@ func is_answered_as_written(
     fallback context.has_a_class(member) and not names.is_the_null_class(member)
     var site = site_of_an_answered_class_test(binary, tested, member)
     fallback site
-    return not site.kept_read
+    return site.kept_read == null
 }
 
-# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func is_an_unrelated_class(present_type: Model.Type, member: Model.Type): Boolean {
     fallback present_type.kind == 'enumeration' or context.has_a_class(present_type)
     fallback not member.is_nullable and context.has_a_class(member)
@@ -1714,11 +1677,14 @@ func class_tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.Binary
 }
 
 func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
-    var asked = class_asked_of(binary.left)
+    var left = binary.left
+    if binary.compares_with_null and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return NullTests(context, values).value_asked_for_null(left.target)
+    }
+    var asked = class_asked_of(left)
     if asked {
         return asked
     }
-    var left = binary.left
     if reads_the_class_of_its_value(binary) and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return values.value_of(left.target, null)
     }
@@ -1744,14 +1710,17 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     return tested
 }
 
-# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func reads_the_class_of_its_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     fallback binary.is_a_type_test
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    if binary.compares_with_null {
+        return true
+    }
     var target = left.target
     var target_type = Written.Getters().written_type_of(context, target)
-    if target.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target_type.class == Null {
+    if target.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target_type == null {
         return true
     }
     var built = values.value_of(target, null)
@@ -1845,6 +1814,8 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     var work_before = context.pending.count
     var left = side_condition_of(binary.left)
     var left_ran_nothing = context.pending.count == work_before
+    var null_tests = NullTests(context, values)
+    null_tests.note_a_flag_asked_twice(binary, left)
     if left.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var decides_an_and = binary.operator == 'and' and left.number == 0
         var decides_an_or = binary.operator == 'or' and left.number != 0
@@ -2008,6 +1979,7 @@ func folded_with_a_left(
 }
 
 func condition_of(expression: Compiler.Expression?): Compiler.Value {
+    context.asked_type = null
     var lookups = Folded.WalkedLookups(context, values)
     var looked_up = lookups.decided_presence(expression)
     if looked_up {
@@ -2017,7 +1989,9 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     if argument_presence {
         return argument_presence
     }
+    context.asked_condition = expression
     var written_value = values.value_of(expression, null)
+    context.asked_type = null
     var is_a_maybe_handle = written_value.value_type.kind == 'handle' and written_value.value_type.is_nullable
     if is_a_maybe_handle {
         return HighIntermediaryRepresentation.Values.PresenceTest(written_value)
@@ -2026,6 +2000,7 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead and context.null_locals.contains(value.name) {
         return values.boolean_constant(false)
     }
+    context.asked_type = value.value_type
     var present_type = value.value_type.present()
     if present_type.kind == 'union' and context.can_count_as_false(present_type) {
         var held_union = held_in_a_local(value)
@@ -2085,6 +2060,7 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
     var calls = Calls(context, values)
     if unary.operator == 'not' {
         var negated = condition_of(unary.operand)
+        NullTests(context, values).note_a_not(unary)
         if negated.class == HighIntermediaryRepresentation.Values.WholeNumber {
             var flipped = 1
             if negated.number != 0 {

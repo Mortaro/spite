@@ -23,7 +23,7 @@ func study(asked: String) {
     pending.append(asked)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not studied.contains(key) {
             studied.append(key)
             read_item(key)
@@ -38,21 +38,20 @@ func study(asked: String) {
 
 func read_item(key: String) {
     current_key = key
-    if callees[key].class != List<String> {
+    if callees[key] == null {
         callees[key] = List<String>()
     }
     var tree = trees[key]
     crash tree
     tree.children.each(list_a_callee)
     tree.children.each(copy_marks)
-    if tree.children.is_empty {
-        note("leaf")
-    }
+    fallback tree.children.is_empty
+    note("leaf")
 }
 
 func list_a_callee(node: Node) {
     var called = callees[current_key]
-    crash called.class == List<String>
+    crash called != null
     if not called.contains(node.name) {
         called.append(node.name)
     }
@@ -71,20 +70,19 @@ func copy_marks(node: Node) {
 
 func has_a_leaf(key: String): Boolean {
     var found = marks[key]
-    fallback found.class == List<String>
+    fallback found != null
     return found.contains("leaf")
 }
 
 func note(mark: String) {
-    if marks[current_key].class != List<String> {
+    if marks[current_key] == null {
         marks[current_key] = List<String>()
     }
     var own = marks[current_key]
-    crash own.class == List<String>
-    if not own.contains(mark) {
-        own.append(mark)
-        changed = true
-    }
+    crash own != null
+    fallback not own.contains(mark)
+    own.append(mark)
+    changed = true
 }
 
 func get_count(): Integer {
@@ -93,7 +91,7 @@ func get_count(): Integer {
     while index < studied.count {
         var key = studied[index]
         var own = marks[key]
-        if own.class == List<String> {
+        if own != null {
             total = total + own.count
         }
         index = index + 1

@@ -74,7 +74,7 @@ func lay_out_the_data() {
     while index < imports.count {
         var name = imports[index]
         var routine = system.routines.routine_offsets[name]
-        crash routine.class == Integer
+        crash routine != null
         var address = layout.code_address(routine)
         layout.data.write_long_little_endian_at(layout.address_table_offset + 8 * index, address)
         index = index + 1
@@ -180,13 +180,13 @@ func write_the_section_headers() {
     }
     var code_count = code.filled_bytes
     var text_name = section_name_offsets[0]
-    crash text_name.class == Integer
+    crash text_name != null
     write_a_section(text_name, _program_bits, _allocated_and_runnable, layout.text_address, code_count, 16)
     var data_name = section_name_offsets[1]
-    crash data_name.class == Integer
+    crash data_name != null
     write_a_section(data_name, _program_bits, _allocated_and_writable, layout.data_address, layout.read_only_start, 8)
     var read_only_name = section_name_offsets[2]
-    crash read_only_name.class == Integer
+    crash read_only_name != null
     var read_only_size = layout.data.filled_bytes - layout.read_only_start
     write_a_section(
         read_only_name,
@@ -197,7 +197,7 @@ func write_the_section_headers() {
         8,
     )
     var names_name = section_name_offsets[3]
-    crash names_name.class == Integer
+    crash names_name != null
     layout.dword(names_name)
     layout.dword(_string_table)
     layout.qword(0)

@@ -1,4 +1,4 @@
-var _clock = Clock()
+uses _clock = Clock()
 
 var handle: Long = -1
 var pending = ""
@@ -39,10 +39,10 @@ func read_as_buffer(): Buffer? {
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var text = bytes.read_as_string()
     var missing = _missing_from_last_character(bytes)
-    while text.class != String and missing > 0 and not closed {
+    while text == null and missing > 0 and not closed {
         var more = _chunk(true, missing)
         var more_count = more.filled_bytes
         fallback more_count > 0
@@ -116,7 +116,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
     var lead = 0
     while at >= 0 and at >= oldest and lead == 0 {
         var read = bytes[at]
-        crash read.class == Byte
+        crash read != null
         var code: Integer = read
         fallback code >= 128
         if code >= _first_lead_byte {
@@ -134,7 +134,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
         length = 3
     }
     var before = bytes.read_string_at(0, at)
-    fallback before.class == String
+    fallback before != null
     return length - (count - at)
 }
 
@@ -171,7 +171,7 @@ func _take_over(accepted: Long, peer: Buffer) {
 
 func _read_line_now(): String? {
     var newline = pending.index_of("\n")
-    if newline.class != Integer and not closed {
+    if newline == null and not closed {
         var room = Buffer(4096)
         var received = _receive_now(room, 4096)
         if received > 0 {
@@ -187,9 +187,9 @@ func _gather_what_is_there(room: Buffer, first_received: Integer): Integer? {
     var gathered: Buffer = pending
     var received = first_received
     var newline: Integer? = null
-    while newline.class != Integer and received > 0 and gathered.filled_bytes <= _longest_line {
+    while newline == null and received > 0 and gathered.filled_bytes <= _longest_line {
         newline = _take_in(gathered, room, received)
-        if newline.class != Integer {
+        if newline == null {
             received = _receive_now(room, 4096)
         }
     }
@@ -237,7 +237,7 @@ func _pending_line(): String? {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md#a-line-has-an-end
 func _line_within(newline: Integer?, longest: Integer): String? {
     var length = pending.length
-    if newline.class == Integer {
+    if newline != null {
         length = newline
     }
     if length > longest {
@@ -245,7 +245,7 @@ func _line_within(newline: Integer?, longest: Integer): String? {
         pending = ""
         return null
     }
-    fallback newline.class == Integer
+    fallback newline != null
     var line = _take_line(newline)
     var bytes: Buffer = line
     return bytes.read_as_string()
@@ -253,11 +253,11 @@ func _line_within(newline: Integer?, longest: Integer): String? {
 
 func _read_line_within(longest: Integer): String? {
     var newline = pending.index_of("\n")
-    if newline.class != Integer and not closed {
+    if newline == null and not closed {
         var room = Buffer(4096)
         _receive_text(room)
         newline = pending.index_of("\n")
-        if newline.class != Integer and not closed {
+        if newline == null and not closed {
             newline = _gather_a_line(room, longest)
         }
     }
@@ -268,7 +268,7 @@ func _gather_a_line(room: Buffer, longest: Integer): Integer? {
     var begun = _clock.elapsed()
     var gathered: Buffer = pending
     var newline: Integer? = null
-    while newline.class != Integer and not closed and gathered.filled_bytes <= longest {
+    while newline == null and not closed and gathered.filled_bytes <= longest {
         _use_blocking_calls()
         var received = _receive_into(room, 4096)
         if received > 0 {
@@ -277,7 +277,7 @@ func _gather_a_line(room: Buffer, longest: Integer): Integer? {
             closed = true
         }
         var taken = _clock.elapsed() - begun
-        if idle_limit and newline.class != Integer and _is_too_slow(taken, idle_limit, gathered.filled_bytes) {
+        if idle_limit and newline == null and _is_too_slow(taken, idle_limit, gathered.filled_bytes) {
             closed = true
         }
     }
@@ -292,7 +292,7 @@ func _take_in(gathered: Buffer, room: Buffer, received: Integer): Integer? {
     gathered.append_buffer(room, 0, received)
     var piece = _text_of(room, received)
     var newline = piece.index_of("\n")
-    fallback newline.class == Integer
+    fallback newline != null
     return held + newline
 }
 
@@ -384,15 +384,15 @@ func _joined(bytes: Buffer, piece: Buffer, whole: Integer): Buffer {
 func _take_line(newline: Integer): String {
     _lines_taken = _lines_taken + 1
     var line = pending.slice(0, newline)
-    crash line.class == String
+    crash line != null
     var pending_length = pending.length
     var sliced_pending = pending.slice(newline + 1, pending_length)
-    crash sliced_pending.class == String
+    crash sliced_pending != null
     pending = sliced_pending
     if line.ends_with("\r") {
         var line_length = line.length
         var sliced = line.slice(0, line_length - 1)
-        crash sliced.class == String
+        crash sliced != null
         return sliced
     }
     return line
@@ -448,13 +448,13 @@ func _take_pending(count: Integer): Buffer {
     while index < taken {
         var code = pending.byte_at(index)
         var narrow_code: Byte? = code
-        crash narrow_code.class == Byte
+        crash narrow_code != null
         bytes.append(narrow_code)
         index = index + 1
     }
     if taken > 0 {
         var sliced_pending = pending.slice(taken, pending_length)
-        crash sliced_pending.class == String
+        crash sliced_pending != null
         pending = sliced_pending
     }
     return bytes
@@ -476,7 +476,7 @@ func _milliseconds_of_the_limit(): Integer {
     fallback idle_limit
     var milliseconds = idle_limit.total('milliseconds')
     var fitting: Integer? = milliseconds.clamp(1, _longest_wait)
-    crash fitting.class == Integer
+    crash fitting != null
     return fitting
 }
 

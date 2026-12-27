@@ -15,7 +15,7 @@ func get_declared_tree(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclar
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func get_waits_for_its_tree(): Boolean {
     fallback declared_tree
-    return not declared_tree.value
+    return declared_tree.value == null
 }
 
 func declared_attribute(wanted: String): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
@@ -42,12 +42,12 @@ func tree_type_in(written: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
     var printer = Printers.Spite.TypePrinter(written)
     var text = printer.text()
     var opening = text.index_of("<")
-    fallback opening.class == Integer and text.ends_with(">")
+    fallback opening != null and text.ends_with(">")
     var class_written = text.slice(0, opening)
     fallback class_written == "TreeNode" or class_written == tree_names.node_class
     var last = text.length - 1
     var given = text.slice(opening + 1, last)
-    crash given.class == String
+    crash given != null
     return given
 }
 
@@ -57,7 +57,7 @@ func add_the_place() {
     var place = place_of_the_first_plain_attribute
     var line = 1
     var declared = declared_tree
-    if declared and not declared.value {
+    if declared and declared.value == null {
         var written = tree_type()
         line = declared.line
         declared.value = generated.parsed_expression("{tree_names.node_class}<{written}>({tree_names.place})", line)
@@ -140,7 +140,7 @@ func declares_the_type(wanted: String): Boolean {
         return true
     }
     var written = union_named(wanted)
-    return written.class != Null
+    return written != null
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
@@ -251,9 +251,8 @@ func note_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?, tags: L
         }
         index = index + 1
     }
-    if holds_children and not element.calls_a_function and not tags.contains(element.tag) {
-        tags.append(element.tag)
-    }
+    fallback holds_children and not element.calls_a_function and not tags.contains(element.tag)
+    tags.append(element.tag)
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
@@ -338,8 +337,7 @@ func names_it(declaration: Compiler.Declaration, wanted: String): Boolean {
     var name = ""
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
         name = declaration.name
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         name = declaration.name
     }
     return name == wanted or name == "get_{wanted}" or name == "set_{wanted}"

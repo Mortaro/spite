@@ -76,11 +76,11 @@ func is_the_default(
         return is_null(value)
     }
     var first = function.result.path[0]
-    crash first.class == String
+    crash first != null
     if collection_names.contains(first) {
         return is_an_empty_collection(value)
     }
-    crash function.result.path.last.class == String
+    crash function.result.path.last != null
     return is_the_default_named(function.result.path.last, value)
 }
 
@@ -98,47 +98,36 @@ func is_the_default_named(name: String, value: Compiler.Expression): Boolean {
 }
 
 func is_a_zero(value: Compiler.Expression): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return value.text == "0" or value.text == "0.0"
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.text == "0" or value.text == "0.0"
 }
 
 func is_false(value: Compiler.Expression): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return value.kind == 'keyword_false'
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.kind == 'keyword_false'
 }
 
 func is_empty_text(value: Compiler.Expression): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        return value.pieces.is_empty or is_one_empty_piece(value.pieces)
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    return value.pieces.is_empty or is_one_empty_piece(value.pieces)
 }
 
 func is_one_empty_piece(pieces: List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>): Boolean {
     fallback pieces.count == 1
     var only = pieces[0]
-    return only.text.is_empty and not only.hole
+    return only.text.is_empty and only.hole == null
 }
 
 func is_built_bare(value: Compiler.Expression, answer_name: String): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        var callee = value.callee
-        if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-            return value.arguments.is_empty and callee.name == answer_name
-        }
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var callee = value.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.arguments.is_empty and callee.name == answer_name
 }
 
 func is_null(value: Compiler.Expression): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return value.kind == 'keyword_null'
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.kind == 'keyword_null'
 }
 
 func is_an_empty_collection(value: Compiler.Expression): Boolean {
@@ -153,8 +142,6 @@ func is_an_empty_collection(value: Compiler.Expression): Boolean {
 
 func is_an_empty_constructor(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return call.arguments.is_empty and collection_names.contains(callee.name)
-    }
-    return false
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return call.arguments.is_empty and collection_names.contains(callee.name)
 }

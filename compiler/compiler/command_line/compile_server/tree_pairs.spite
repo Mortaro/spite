@@ -1,6 +1,6 @@
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 
-var gathering = Diagnostics.Gathering()
+uses gathering = Diagnostics.Gathering()
 
 var file_reading = Cache.FileReading()
 var file_shapes = FileShapes()
@@ -102,7 +102,7 @@ func only_adds_functions(
         var declaration = typed.declarations[index]
         var line = file_shapes.shape_line(declaration)
         var place = kept_lines.index_of(line)
-        if place.class == Integer {
+        if place != null {
             kept_lines.remove_at(place)
         } else {
             fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
@@ -215,14 +215,14 @@ func note_a_new_function(path: String, declaration: AbstractSyntaxTree.Shapes.De
         new_functions[path] = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     }
     var noted = new_functions[path]
-    crash noted.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
+    crash noted != null
     noted.append(declaration)
 }
 
 # ../../../documentation/hot_reload.md#a-new-private-function-is-swapped-in
 func read_the_new_functions(owner: Model.ClassModel, path: String) {
     var noted = new_functions[path]
-    fallback noted.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
+    fallback noted != null
     crash high.context
     var reading = NameResolution.Reading(high.context.resolver.state)
     var outer = reading.state.context

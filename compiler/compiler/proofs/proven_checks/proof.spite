@@ -10,11 +10,13 @@ var rule = Validators.HighIntermediaryRepresentation.ProvenCheck.Validator()
 var fixing = Fixes.AfterBuilding.EveryFix()
 var rules = Validators.HighIntermediaryRepresentation.EveryRule()
 var judges_the_whole_build = false
+var facts_of_every_build: HighIntermediaryRepresentation.PresenceFacts? = null
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var kept_copies = KeptCopies(no_high)
 
 func start(starting_context: HighIntermediaryRepresentation.Building.Context) {
     context = starting_context
+    facts_of_every_build = null
     entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
 }
 
@@ -25,7 +27,7 @@ func finish() {
 func check_a_site(site: HighIntermediaryRepresentation.Building.CheckSite) {
     entered.enter(site.owner, site.function, site.line)
     context.is_in_made_code = site.is_in_made_code
-    fallback proves_the_check(site)
+    fallback proves_the_check(site) and holds_in_every_build(site)
     var answer = rule.check(context, site)
     if answer.is_fixable {
         fixing.fixed_a_check(context, site)
@@ -52,7 +54,7 @@ func proves_the_check(site: HighIntermediaryRepresentation.Building.CheckSite): 
         return proves_a_copy(site)
     }
     if site.kind == "repeated check" or site.kind == "proven divisor" {
-        crash site.check.class == String
+        crash site.check != null
         return true
     }
     if site.kind == "always holds" or site.kind == "decided condition" {
@@ -64,8 +66,34 @@ func proves_the_check(site: HighIntermediaryRepresentation.Building.CheckSite): 
     return false
 }
 
+# ../../../documentation/proofs.md#a-check-another-build-needs-stays
+func holds_in_every_build(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
+    var asks_the_type_alone = site.kind == "plain value"
+    var asks_its_condition_alone = site.kind == "always holds" or site.kind == "decided condition"
+    if asks_the_type_alone or asks_its_condition_alone or context.open_functions.is_empty {
+        return true
+    }
+    if site.kind == "proven value" {
+        return is_present_in_every_build(site)
+    }
+    var key = site.function.key
+    return not context.open_functions.contains(key)
+}
+
+# ../../../documentation/proofs.md#a-check-another-build-needs-stays
+func is_present_in_every_build(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
+    var facts = facts_of_every_build
+    if facts == null {
+        var proven_present = Proofs.ProvenPresent.Proof()
+        facts = proven_present.facts_of_every_build(context)
+        facts_of_every_build = facts
+    }
+    fallback site.tested
+    return facts.is_present(site.tested, site.function)
+}
+
 func proves_a_narrowed_check(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    fallback site.check.class == String
+    fallback site.check != null
     return not is_a_new_proof(site)
 }
 
@@ -80,7 +108,7 @@ func is_a_new_proof(site: HighIntermediaryRepresentation.Building.CheckSite): Bo
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func proves_a_read_check(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    fallback site.check.class == String
+    fallback site.check != null
     return not site.is_narrowed_outside
 }
 
@@ -107,7 +135,7 @@ func proves_a_check_of_a_proven_value(site: HighIntermediaryRepresentation.Build
 }
 
 func proves_a_copy(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    crash site.source.class == String
+    crash site.source != null
     fallback judges_the_whole_build
     fallback not kept_copies.keeps_a_value(site)
     var is_generic = not site.owner.bound_types.is_empty

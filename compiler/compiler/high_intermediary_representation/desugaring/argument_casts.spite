@@ -19,7 +19,7 @@ func plain_argument(
     called.line = written.line
     called.column = written.column
     var places = HighIntermediaryRepresentation.Building.TreePlaces(context, values)
-    fallback not places.above_given_in(called, made)
+    fallback places.above_given_in(called, made) == null
     return called
 }
 
@@ -75,10 +75,8 @@ func casts_a_number(
     fallback context.is_a_number(given) and context.has_a_class(made)
     var target = context.class_of(made)
     var cast = target.conversion_from(given)
-    if cast {
-        return true
-    }
-    return false
+    fallback cast
+    return true
 }
 
 # ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
@@ -123,7 +121,7 @@ func converts_by_its_class(
     fallback exact
     var calls = HighIntermediaryRepresentation.Building.Calls(context, values)
     fallback calls.may_be_converted(made)
-    var shown = calls.conversion_answer_shown(made, given)
+    var shown = calls.conversion_answer_shown(made, given, false)
     return not shown.is_empty
 }
 
@@ -147,7 +145,7 @@ func class_named_for(made: Model.Type, context: HighIntermediaryRepresentation.B
         return class_named_by(written_owner)
     }
     var segments = made.name.split(".")
-    crash segments.last.class == String
+    crash segments.last != null
     var declared = owner.enum_named(segments.last)
     fallback declared and declared.key == made.name
     return class_named_by("{written_owner}.{segments.last}")
@@ -188,7 +186,7 @@ func converted_argument(
 func class_named_by(key: String): Compiler.Expression {
     var path = key.split(".")
     var first = path[0]
-    crash first.class == String
+    crash first != null
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
     identifier.is_a_class_name = true
     var named: Compiler.Expression = identifier

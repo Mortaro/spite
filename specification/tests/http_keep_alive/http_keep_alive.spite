@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var server = Http.Server()
 var served = 0
@@ -47,28 +47,28 @@ func ask(client: Tcp.Client, path: String, headers: String) {
     crash client.write_string(request)
     serve_one()
     var status_line = client.read_line()
-    crash status_line.class == String
+    crash status_line != null
     var said = ""
     var body_length = 0
     var ended = false
     while not ended {
         var line = client.read_line()
-        crash line.class == String
+        crash line != null
         ended = line.is_empty
         if not ended {
             var colon = line.index_of(":")
-            crash colon.class == Integer
+            crash colon != null
             var line_length = line.length
             var name = line.slice(0, colon)
-            crash name.class == String
+            crash name != null
             var raw_value = line.slice(colon + 1, line_length)
-            crash raw_value.class == String
+            crash raw_value != null
             var value = raw_value.trimmed
             if name == "connection" {
                 said = value
             } else if name == "content-length" {
                 var length: Integer? = value
-                crash length.class == Integer
+                crash length != null
                 body_length = length
             }
         }
@@ -76,11 +76,11 @@ func ask(client: Tcp.Client, path: String, headers: String) {
     var body_bytes = Buffer()
     while body_bytes.filled_bytes < body_length {
         var more = client.read_as_buffer()
-        crash more.class == Buffer
+        crash more != null
         var more_count = more.filled_bytes
         body_bytes.append_buffer(more, 0, more_count)
     }
     var body = body_bytes.read_as_string()
-    crash body.class == String
+    crash body != null
     console.print("{path}: {body}, connection: {said}")
 }

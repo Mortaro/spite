@@ -108,7 +108,7 @@ func placed_whole_number_value(
 
 # ../../../../documentation/values_and_types.md#a-decimal-is-written-with-its-point
 func get_is_written_for_one_class(): Boolean {
-    fallback not context.current_function.typed_copy
+    fallback context.current_function.typed_copy == null
     return context.current_class.bound_types.is_empty
 }
 
@@ -116,8 +116,7 @@ func whole_number_value(written: String, expected: Model.Type?): Compiler.Value 
     var made = plain_whole_number_value(written, expected)
     if made.class == HighIntermediaryRepresentation.Values.WholeNumber {
         made.is_written = true
-    }
-    if made.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+    } else if made.class == HighIntermediaryRepresentation.Values.DecimalNumber {
         made.is_written = true
     }
     return made
@@ -125,17 +124,17 @@ func whole_number_value(written: String, expected: Model.Type?): Compiler.Value 
 
 func plain_whole_number_value(written: String, expected: Model.Type?): Compiler.Value {
     var number: Long? = written
-    if number.class != Long and expected {
+    if number == null and expected {
         var wanted_type = expected.present()
         var unsigned_bits = top_unsigned_bits(written, wanted_type)
-        if unsigned_bits.class == Long {
+        if unsigned_bits != null {
             return HighIntermediaryRepresentation.Values.WholeNumber(wanted_type, unsigned_bits, false)
         }
     }
     var too_large = Validators.HighIntermediaryRepresentation.LiteralTooLarge.Validator()
     var too_large_answer = too_large.check(context, written, number)
     context.tell(too_large_answer)
-    if number.class != Long {
+    if number == null {
         return values.unbuilt()
     }
     var number_type = context.scalar_type("Integer")
@@ -167,7 +166,7 @@ func top_unsigned_bits(written: String, wanted: Model.Type): Long? {
     var widest = 8
     fallback not scalar.is_signed and not scalar.is_decimal and scalar.size == widest
     var unsigned: UnsignedLong? = written
-    fallback unsigned.class == UnsignedLong
+    fallback unsigned != null
     return unsigned.bits_as_signed
 }
 
@@ -338,18 +337,18 @@ func enum_value(name: String, expected: Model.Type): Compiler.Value {
     var rule = Validators.HighIntermediaryRepresentation.UnknownEnumValue.Validator()
     var rule_answer = rule.check(context, name, made, place)
     context.tell(rule_answer)
-    if place.class != Integer {
+    if place == null {
         return values.unbuilt()
     }
     var number = made.numbers[place]
-    crash number.class == Long
+    crash number != null
     var present = expected.present()
     return HighIntermediaryRepresentation.Values.WholeNumber(present, number, false)
 }
 
 func first_enum_value(enum_type: Model.Type): Compiler.Value {
     var made = values.enum_model_of(enum_type)
-    crash made.values.first.class == String
+    crash made.values.first != null
     return enum_value(made.values.first, enum_type)
 }
 
@@ -366,7 +365,7 @@ func this_value(): Compiler.Value {
 # ../../../documentation/high_representation.md#a-text-template-is-its-joins
 func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, expected: Model.Type?): Compiler.Value {
     var only = literal.pieces.first
-    if literal.pieces.count == 1 and only.class == AbstractSyntaxTree.Shapes.Expressions.TextPiece and not only.hole {
+    if literal.pieces.count == 1 and only and only.hole == null {
         need_text_constants()
         var is_written = not literal.is_desugared
         var value_type = Model.Type('object', "String")
@@ -387,6 +386,8 @@ func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, expe
     var plain = templates.plain_template(literal, hole_types, context)
     var built = values.built_value_of(plain, null)
     context.let_go_of_prebuilt_after(kept_count)
+    var path_texts = PathTexts(context)
+    path_texts.note_a_join(literal, built)
     return built
 }
 
@@ -463,7 +464,7 @@ func asks_for_no_text(given: Model.Type): Boolean {
     var shape = context.program.shape_keyed(given.name)
     fallback shape
     var names = Model.LanguageNames()
-    return not shape.member_named(names.value_text)
+    return shape.member_named(names.value_text) == null
 }
 
 # ../../../../documentation/values_and_types.md#values-in-text
@@ -487,7 +488,7 @@ func known_of_a_lone_hole(value: Compiler.Value, expected: Model.Type?): Abstrac
     if value.value_type.is_the_same_as(string_type) {
         return 'wanted'
     }
-    if not cast_text_of(value, string_type) {
+    if cast_text_of(value, string_type) == null {
         return 'kept'
     }
     var names = Model.LanguageNames()
@@ -549,7 +550,7 @@ func cast_text_of(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
 func joined_with(joined: Compiler.Value?, next: Compiler.Value): Compiler.Value {
     var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
-    if not joined {
+    if joined == null {
         return next
     }
     var arguments = List<Compiler.Value>()
@@ -574,10 +575,8 @@ func need_the_join_in_one_piece() {
 }
 
 func symbol_text_of(written: Compiler.Expression?): String? {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return symbol_literal_text(written)
-    }
-    return null
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return symbol_literal_text(written)
 }
 
 func symbol_literal_text(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String? {

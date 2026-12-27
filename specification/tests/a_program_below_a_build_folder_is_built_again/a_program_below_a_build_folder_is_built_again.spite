@@ -1,12 +1,10 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 # ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func AProgramBelowABuildFolderIsBuiltAgain() {
-    var folder = ".spite/below"
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
+    var folder: Path = ".spite/below"
+    var made = Directory(folder)
     if made.exists() {
         crash made.remove_all()
     }
@@ -17,33 +15,31 @@ func AProgramBelowABuildFolderIsBuiltAgain() {
     tell_a_start(folder)
 }
 
-func write_the_program(folder: String, word: String) {
+func write_the_program(folder: Path, word: String) {
     var lines = List<String>()
-    lines.append("var console = Console()")
+    lines.append("uses console = Console()")
     lines.append("")
     lines.append("func Below() \{")
     lines.append("    console.print(\"{word}\")")
     lines.append("}")
     lines.append("")
-    var file_path: Path? = "{folder}/below.spite"
-    crash file_path
+    var file_path = folder.joined("below.spite")
     var file = File(file_path)
     var joined = lines.join("\n")
     crash file.write_string(joined)
 }
 
-func tell_a_start(folder: String) {
+func tell_a_start(folder: Path) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var no_arguments = List<String>()
     var starting = Process(compiler, no_arguments)
     starting.working_directory = folder
     var code = starting.run()
-    crash code.class == Integer
+    crash code != null
     var printed = starting.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.trimmed.split("\n")
-    var last = lines.last
-    crash last.class == String
-    console.print("exit", code, "printed", last.trimmed)
+    crash lines.last != null
+    console.print("exit", code, "printed", lines.last.trimmed)
 }

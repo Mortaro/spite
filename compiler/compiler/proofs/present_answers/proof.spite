@@ -2,6 +2,7 @@
 
 var model = Model.ProgramModel()
 var facts = HighIntermediaryRepresentation.PresenceFacts()
+var left_out = Proofs.LeftOutCode()
 var candidates = List<String>()
 var blocked = Dictionary<String, Boolean>()
 var returned_keys = List<String>()
@@ -14,14 +15,17 @@ func gather(
     built_functions: List<HighIntermediaryRepresentation.HighFunction>,
     starting_model: Model.ProgramModel,
     starting_facts: HighIntermediaryRepresentation.PresenceFacts,
+    starting_left_out: Proofs.LeftOutCode,
 ) {
     model = starting_model
     facts = starting_facts
+    left_out = starting_left_out
     built_functions.each(read_a_function)
 }
 
 func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     function = built.function
+    fallback not left_out.is_left_open(function)
     fallback function.answer and function.answer.is_nullable and is_an_eligible_function(function)
     function_key = function.key
     candidates.append(function_key)
@@ -63,14 +67,14 @@ func read_an_if(made: HighIntermediaryRepresentation.Statements.If) {
         read_block(current.then_branch)
         fallback current.else_branch
         link = current.else_if
-        if not link {
+        if link == null {
             read_block(current.else_branch)
         }
     }
 }
 
 func read_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
-    if not returned.value {
+    if returned.value == null {
         blocked[function_key] = true
         return
     }

@@ -19,7 +19,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | objects of whole numbers in a list, each walk reads one or two of their attributes | [A list's objects sit in one array per attribute](optimizations.md#a-lists-objects-sit-in-one-array-per-attribute) | 6.6 ms to 4.4 ms |
 | a list whose length is known, used in one function | [A local list of known size lives in the frame](optimizations.md#a-local-list-of-known-size-lives-in-the-frame) | 695 ms to 98 ms |
 | an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |
-| many objects let go in any order, then a loop makes many new ones that stay, and they are walked | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
+| many objects let go in any order, then a loop makes many new ones that are linked to each other | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
 | a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
 
 ## Counting who holds an object
@@ -68,11 +68,13 @@ case first.
 
 The second one was built for every program first, and taken out again. What it taught:
 
-- **Pay where the gain is.** Now only a loop that makes many objects that stay [asks for the
+- **Pay where the gain is.** Now only a loop that makes many linked objects [asks for the
   sorting](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay), once. Freeing costs what it
   always did.
 - **The case alone is not enough.** Sorting 1.3 million free blocks for 90000 new objects took 140 ms and saved 6 ms a walk.
   So the loop has to use at least half of the free blocks.
+- **Ask who pays it back.** A list of new objects needed five walks to earn the sorting, and a program that never walked its list got
+  8 % slower. A chain earns it with its first walk. So only chains ask.
 
 ## What a technique needs before it joins
 

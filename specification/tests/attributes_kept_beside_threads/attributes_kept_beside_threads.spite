@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var runs = List<Function<Integer, Nothing>>()
 
@@ -7,7 +7,7 @@ func AttributesKeptBesideThreads() {
     var left = blend(3)
     var right = blend(5)
     var whole: Long? = left + right
-    crash whole.class == Long
+    crash whole != null
     console.print(whole)
     var meter = Meter()
     meter.step_size = 3
@@ -17,7 +17,10 @@ func AttributesKeptBesideThreads() {
     run(1000)
     var mark_count = meter.marks.count
     console.print(meter.total, mark_count)
-    var meter_away = accesses_away_from_calls("function AttributesKeptBesideThreads.Meter.run:", "in AttributesKeptBesideThreads.Meter.")
+    var meter_away = accesses_away_from_calls(
+        "function AttributesKeptBesideThreads.Meter.run:",
+        "in AttributesKeptBesideThreads.Meter.",
+    )
     console.print("accesses in the loop away from its calls:", meter_away)
 }
 
@@ -34,13 +37,13 @@ func blend(seed: Integer): Double {
 
 func accesses_away_from_calls(heading: String, marker: String): Integer {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var written_path: Path? = low_path
     crash written_path
     var written = File(written_path).read_as_string()
-    crash written.class == String
+    crash written != null
     var lines = written.split("\n")
     var in_the_function = false
     var was_found = false

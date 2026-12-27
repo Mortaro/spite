@@ -40,10 +40,9 @@ func note_a_reader(region: String, function_index: Integer) {
         _readers[region] = made
     }
     var reading = _readers[region]
-    crash reading.class == List<Integer>
-    if reading.last != function_index {
-        reading.append(function_index)
-    }
+    crash reading != null
+    fallback reading.last != function_index
+    reading.append(function_index)
 }
 
 func waits_for_a_look(function_index: Integer): Boolean {
@@ -59,9 +58,8 @@ func look_again_at(function_index: Integer) {
 }
 
 func look_again_at_the_readers_of(region: String) {
-    if _readers.contains(region) {
-        var reading = _readers[region]
-        crash reading.class == List<Integer>
-        reading.each(look_again_at)
-    }
+    fallback _readers.contains(region)
+    var reading = _readers[region]
+    crash reading != null
+    reading.each(look_again_at)
 }

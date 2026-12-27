@@ -3,22 +3,31 @@ var class_name = ""
 var names = Mapping.Names()
 var lexer = AbstractSyntaxTree.Lexer("", 0)
 var borrowed = Validators.AbstractSyntaxTree.BorrowedWord.Validator()
-var function_names = List<String>()
+var argument_templates = List<String>()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var gathered = Validators.Answer()
+var proposed = List<String>()
+var proposed_in = ""
 
 func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
     gathered = Validators.Answer()
+    proposed = List<String>()
+    proposed_in = ""
     walked = walk
     path = walk.file.path
-    function_names = walk.function_declarations.map_names()
     class_name = starting_class_name
+    argument_templates = List<String>()
+    walk.function_declarations.each(note_an_argument_template)
     walk.expressions.each(check_found)
     return gathered
 }
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    if found.function_name != proposed_in {
+        proposed = List<String>()
+        proposed_in = found.function_name
+    }
     var expression = found.expression
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     check_arguments(found, expression)
@@ -43,29 +52,29 @@ func check_arguments(
 func is_a_spread(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     fallback call.arguments.count == 1
     var only = call.arguments[0]
-    if only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        return walks_a_template(only)
-    }
-    return false
+    fallback only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return walks_a_template(only)
 }
 
 func walks_a_template(spreading: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var callee = spreading.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var name = callee.name
-        fallback not function_names.contains(name) and name.ends_with("s")
-        var length = name.length
-        var singular = name.slice(0, length - 1)
-        crash singular.class == String
-        return function_names.contains(singular)
-    }
-    return false
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return argument_templates.contains(callee.name)
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-over-arguments
+func note_an_argument_template(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback function.slot_at >= 0
+    var slot = function.parameters[0]
+    fallback slot and slot.declared_type
+    fallback slot.declared_type.path.last == "Argument"
+    argument_templates.append(function.name)
 }
 
 func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
     crash expression
     switch expression {
-        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return expression
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return call_that_is_no_name(expression)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return first_call_in(expression.target)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return first_call_in_index(expression)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return first_call_in_binary(expression)
@@ -77,6 +86,14 @@ func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return null
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
     }
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func call_that_is_no_name(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    fallback call.bound_as.is_empty
+    return call
 }
 
 func first_call_in_index(
@@ -103,7 +120,7 @@ func first_call_in_binary(
     }
     var found = first_call_in(lowest.left)
     var index = links.count - 1
-    while not found and index >= 0 {
+    while found == null and index >= 0 {
         var link = links[index]
         crash link
         found = first_call_in(link.right)
@@ -139,7 +156,8 @@ func refuse(
     var made_class = constructed_class(inner)
     if not made_class.is_empty {
         var plain_name = name_for(made_class)
-        var named = untaken_name(plain_name, found.function_name)
+        var named = untaken_name(walked, found.function_name, plain_name, proposed)
+        proposed.append(named)
         text = "'{inner_text}' is constructed inside an argument of '{outer_text}': a constructor call is never an argument, so make it first on a line of its own, 'var {named} = {inner_text}', and pass '{named}'"
     }
     var problem = Diagnostics.Problem(path, found.line, text)
@@ -150,35 +168,40 @@ func refuse(
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func untaken_name(wanted: String, function_name: String): String {
+func untaken_name(walk: AbstractSyntaxTree.Walk, function_name: String, wanted: String, taken: List<String>): String {
     var name = wanted
     var count = 1
-    while is_taken(name, function_name) {
+    while is_taken(walk, function_name, name, taken) {
         count = count + 1
         name = "{wanted}_{count}"
     }
     return name
 }
 
-func is_taken(name: String, function_name: String): Boolean {
-    var attribute = walked.attribute_declarations.find_by_name(name)
-    if function_names.contains(name) or attribute {
+func is_taken(walk: AbstractSyntaxTree.Walk, function_name: String, name: String, taken: List<String>): Boolean {
+    if taken.contains(name) {
         return true
     }
-    if is_a_parameter(name, function_name) {
-        return true
-    }
-    return declares_in(walked, function_name, name)
+    return is_declared(walk, function_name, name)
 }
 
-func is_a_parameter(name: String, function_name: String): Boolean {
-    var function = walked.function_named(function_name)
-    fallback function
-    var parameter = function.parameters.find_by_name(name)
-    if parameter {
+func is_declared(walk: AbstractSyntaxTree.Walk, function_name: String, name: String): Boolean {
+    var attribute = walk.attribute_declarations.find_by_name(name)
+    if walk.function_named(name) or attribute {
         return true
     }
-    return false
+    if is_a_parameter(walk, name, function_name) {
+        return true
+    }
+    return declares_in(walk, function_name, name)
+}
+
+func is_a_parameter(walk: AbstractSyntaxTree.Walk, name: String, function_name: String): Boolean {
+    var function = walk.function_named(function_name)
+    fallback function
+    var parameter = function.parameters.find_by_name(name)
+    fallback parameter
+    return true
 }
 
 func constructed_class(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
@@ -193,17 +216,13 @@ func constructed_class(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
 }
 
 func class_name_of_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): String {
-    if identifier.is_a_class_name {
-        return identifier.name
-    }
-    return ""
+    fallback identifier.is_a_class_name
+    return identifier.name
 }
 
 func class_name_of_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String {
-    if member.is_a_class_name {
-        return member.name
-    }
-    return ""
+    fallback member.is_a_class_name
+    return member.name
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -223,26 +242,37 @@ func check_a_hoist(
     crash made.callee
     var callee_printer = Printers.Spite.ExpressionPrinter(made.callee)
     var made_written = callee_printer.text()
-    fallback made.arguments.count != 1 or not questions.may_be_a_conversion(made_written, walk.file.namespace)
+    var may_be_a_text = made.arguments.count == 1 or is_a_color_as_a_text(made, made_class)
+    fallback not may_be_a_text or not questions.may_be_a_conversion(made_written, walk.file.namespace)
     fallback not questions.is_a_singleton(made_written, walk.file.namespace)
-    var named = name_for(made_class)
-    fallback not taken.contains(named) and not walk.function_named(named)
-    var attribute = walk.attribute_declarations.find_by_name(named)
-    fallback not attribute
     var function = walk.function_named(function_name)
     fallback function
-    var parameter = function.parameters.find_by_name(named)
-    fallback not parameter
-    fallback not declares_in(walk, function_name, named)
+    var plain_name = name_for(made_class)
+    fallback not is_declared(walk, function_name, plain_name)
+    var named = hoisted_name(walk, function_name, made, taken)
     var fixable = Validators.Answer()
     fixable.fix = "make it first on a line of its own, as '{named}'"
     return fixable
 }
 
+# ../../../../../documentation/values_and_types.md
+func is_a_color_as_a_text(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, made_class: String): Boolean {
+    fallback made_class == "Color"
+    var literals = Validators.NameResolution.PseudoLiteral.Validator()
+    fallback literals.color_written_by(made)
+    return true
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func hoisted_name(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+func hoisted_name(
+    walk: AbstractSyntaxTree.Walk,
+    function_name: String,
+    made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    taken: List<String>,
+): String {
     var made_class = constructed_class(made)
-    return name_for(made_class)
+    var plain_name = name_for(made_class)
+    return untaken_name(walk, function_name, plain_name, taken)
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -275,7 +305,7 @@ func may_be_a_conversion(symbols: Symbols.SymbolTable, written: String, namespac
     while index < found.count {
         var class_file = found[index]
         var tree = symbols.files[class_file.path]
-        if not tree {
+        if tree == null {
             tree = symbols.tree_to_ask_about(class_file)
         }
         if tree and tree.declarations.any(declares_a_conversion) {
@@ -287,8 +317,6 @@ func may_be_a_conversion(symbols: Symbols.SymbolTable, written: String, namespac
 }
 
 func declares_a_conversion(declaration: Compiler.Declaration): Boolean {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        return declaration.is_a_conversion
-    }
-    return false
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return declaration.is_a_conversion
 }

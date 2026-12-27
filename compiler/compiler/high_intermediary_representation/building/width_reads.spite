@@ -1,6 +1,6 @@
 # ../../../documentation/proofs.md#a-proven-count-or-bound-proves-a-read-of-a-width
 
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -27,12 +27,12 @@ func proven(
     }
     var present_type = made.value_type.present()
     var scalar = scalars.of(present_type.name)
-    if not scalar {
+    if scalar == null {
         return made
     }
     var width = scalar.size
     var position = call.arguments[0]
-    if not callee.target {
+    if callee.target == null {
         return made
     }
     var values = Values(context)
@@ -48,7 +48,7 @@ func proven(
     var target_text = target_printer.text()
     var path = "{target_text}[{last}]"
     var narrowed_type = context.scope.narrowed_type_of(path)
-    if not narrowed_type {
+    if narrowed_type == null {
         return made
     }
     return proven_number(made, call)
@@ -83,7 +83,7 @@ func offset_name(name: String, offset: Integer): String {
 
 func literal_last(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression, width: Integer): String {
     var number: Integer? = literal.text
-    fallback literal.kind == 'integer_literal' and number.class == Integer
+    fallback literal.kind == 'integer_literal' and number != null
     return number + width - 1
 }
 
@@ -93,10 +93,8 @@ func sum_last(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, width
 }
 
 func offset_last(left: Compiler.Expression?, right: Compiler.Expression?, width: Integer): String {
-    if left.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return literal_offset(left.name, right, width)
-    }
-    return ""
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return literal_offset(left.name, right, width)
 }
 
 func literal_offset(
@@ -105,7 +103,7 @@ func literal_offset(
     width: Integer,
 ): String {
     var number: Integer? = literal.text
-    fallback literal.kind == 'integer_literal' and number.class == Integer
+    fallback literal.kind == 'integer_literal' and number != null
     var last = number + width - 1
     return offset_name(name, last)
 }

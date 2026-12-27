@@ -55,8 +55,8 @@ func decide_what_was_made_before() {
         var key = unit.once_keys[index]
         var kind = unit.once_kinds[index]
         var parent = unit.once_parents[index]
-        crash kind.class == String
-        crash parent.class == Integer
+        crash kind != null
+        crash parent != null
         var made_before = program.has_made(key, kind) or is_dropped(parent)
         dropped_once.append(made_before)
         index = index + 1
@@ -73,12 +73,12 @@ func join_a_datum(bytes: Buffer, index: Integer) {
     write_the_class_words(bytes, label)
     var kind = unit.interned_kinds[label]
     var name = unit.interned_names[label]
-    if kind.class == String and name.class == String {
+    if kind != null and name != null {
         join_an_interned_datum(bytes, kind, name)
         return
     }
     var owner = unit.data_owners[index]
-    crash owner.class == Integer
+    crash owner != null
     if is_dropped(owner) {
         mapped.append(-1)
         appended.append(false)
@@ -94,9 +94,9 @@ func write_the_class_words(bytes: Buffer, label: Integer) {
         if unit.class_word_labels[index] == label {
             var place = unit.class_word_places[index]
             var key = unit.class_word_keys[index]
-            crash place.class == Integer and key.class == String
+            crash place != null and key != null
             var number: UnsignedShort? = layout.class_id_of(key)
-            crash number.class == UnsignedShort
+            crash number != null
             bytes.write_unsigned_short_little_endian_at(place, number)
         }
         index = index + 1
@@ -127,17 +127,14 @@ func interned_label(kind: String, name: String): Integer {
     var known: Integer? = null
     if kind == "text" {
         known = program.constant_texts[name]
-    }
-    if kind == "static" {
+    } else if kind == "static" {
         known = program.static_objects[name]
-    }
-    if kind == "singleton" {
+    } else if kind == "singleton" {
         known = singleton_slots[name]
-    }
-    if kind == "empty_room" {
+    } else if kind == "empty_room" {
         known = program.empty_room
     }
-    if known.class == Integer {
+    if known != null {
         return known
     }
     return -1
@@ -146,14 +143,11 @@ func interned_label(kind: String, name: String): Integer {
 func keep_interned(kind: String, name: String, label: Integer) {
     if kind == "text" {
         program.constant_texts[name] = label
-    }
-    if kind == "static" {
+    } else if kind == "static" {
         program.static_objects[name] = label
-    }
-    if kind == "singleton" {
+    } else if kind == "singleton" {
         singleton_slots[name] = label
-    }
-    if kind == "empty_room" {
+    } else if kind == "empty_room" {
         program.empty_room = label
     }
 }
@@ -165,7 +159,7 @@ func global_label(label: Integer): Integer {
     }
     var index = unit.index_of(label)
     var global = mapped[index]
-    crash global.class == Integer
+    crash global != null
     crash global >= 0
     return global
 }
@@ -193,9 +187,9 @@ func join_a_pointer(index: Integer, label: Integer) {
     var place = unit.pointer_places[index]
     var target_label = unit.pointer_target_labels[index]
     var target = unit.pointer_targets[index]
-    crash place.class == Integer
-    crash target_label.class == Integer
-    crash target.class == Integer
+    crash place != null
+    crash target_label != null
+    crash target != null
     var global = global_label(label)
     var global_target = global_label(target_label)
     program.note_a_pointer_to(global, place, global_target, target)
@@ -219,7 +213,7 @@ func join_a_constant_mark(label: Integer) {
 func join_a_text_buffer(label: Integer) {
     fallback is_kept(label)
     var size = unit.text_buffers[label]
-    crash size.class == Integer
+    crash size != null
     var global = global_label(label)
     program.constant_text_buffers[global] = size
 }
@@ -227,7 +221,7 @@ func join_a_text_buffer(label: Integer) {
 func join_a_table_count(label: Integer, index: Integer) {
     fallback is_kept(label)
     var place = unit.table_count_places[index]
-    crash place.class == Integer
+    crash place != null
     var global = global_label(label)
     program.note_a_table_count(global, place)
 }
@@ -235,7 +229,7 @@ func join_a_table_count(label: Integer, index: Integer) {
 func join_a_state_name(label: Integer) {
     fallback is_kept(label)
     var name = unit.state_names[label]
-    crash name.class == String
+    crash name != null
     var global = global_label(label)
     program.name_state(global, name)
 }
@@ -246,7 +240,7 @@ func join_the_functions() {
     while index < unit.unit_functions.count {
         var function = unit.unit_functions[index]
         var owner = unit.function_owners[index]
-        crash owner.class == Integer
+        crash owner != null
         if not is_dropped(owner) {
             relabel(function)
             program.lowered_functions.append(function)
@@ -257,7 +251,7 @@ func join_the_functions() {
     while index < unit.once_keys.count {
         var key = unit.once_keys[index]
         var kind = unit.once_kinds[index]
-        crash kind.class == String
+        crash kind != null
         if dropped_once[index] != true {
             program.note_made_once(key, kind)
         }
@@ -280,11 +274,9 @@ func relabel_an_instruction(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and not instruction.class_key.is_empty {
         var number = layout.class_id_of(instruction.class_key)
         instruction.number = number
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and not instruction.class_key.is_empty {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and not instruction.class_key.is_empty {
         instruction.class_id = layout.class_id_of(instruction.class_key)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
         instruction.label = global_label(instruction.label)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Stop
@@ -297,11 +289,9 @@ func relabel_an_instruction(instruction: Compiler.Instruction) {
 func share_the_texts(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
         instruction.region = shared_texts.shared(instruction.region)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
         instruction.region = shared_texts.shared(instruction.region)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         instruction.function = shared_texts.shared(instruction.function)
         instruction.place = shared_texts.shared(instruction.place)
     }
@@ -318,7 +308,7 @@ func join_the_notes() {
     while index < unit.handed_callees.count {
         var callee = unit.handed_callees[index]
         var owner = unit.handed_owners[index]
-        crash owner.class == Integer
+        crash owner != null
         if not is_dropped(owner) {
             add_a_handed_call(callee)
         }
@@ -329,8 +319,8 @@ func join_the_notes() {
         var text = unit.foreign_sites[index]
         var number = unit.foreign_site_numbers[index]
         var owner = unit.foreign_owners[index]
-        crash number.class == Long
-        crash owner.class == Integer
+        crash number != null
+        crash owner != null
         if not is_dropped(owner) {
             program.foreign_sites.append(text)
             program.foreign_site_numbers.append(number)
@@ -341,7 +331,7 @@ func join_the_notes() {
     while index < unit.logged_root_calls.count {
         var call = unit.logged_root_calls[index]
         var owner = unit.logged_owners[index]
-        crash owner.class == Integer
+        crash owner != null
         if not is_dropped(owner) {
             program.logged_root_calls.append(call)
         }
@@ -351,14 +341,13 @@ func join_the_notes() {
 }
 
 func join_an_unguarded_key(key: String) {
-    if not program.unguarded_keys.contains(key) {
-        program.unguarded_keys.append(key)
-    }
+    fallback not program.unguarded_keys.contains(key)
+    program.unguarded_keys.append(key)
 }
 
 func add_a_handed_call(callee: String) {
     var known = program.handed_calls[callee]
-    if known.class == Integer {
+    if known != null {
         program.handed_calls[callee] = known + 1
     } else {
         program.handed_calls[callee] = 1
@@ -375,7 +364,6 @@ func join_the_flags() {
     if unit.enters_the_cycles {
         program.enters_the_cycles = true
     }
-    if unit.marks_suspects {
-        program.marks_suspects = true
-    }
+    fallback unit.marks_suspects
+    program.marks_suspects = true
 }

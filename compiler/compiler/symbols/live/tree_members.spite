@@ -41,7 +41,7 @@ func read_a_path(path: String) {
     while index < written.tree_tags.count {
         var tag = written.tree_tags[index]
         var line = written.tree_tag_lines[index]
-        crash line.class == Integer
+        crash line != null
         tree.note_a_tree_tag(tag, line)
         var tagged = watches.class_tree_of(tag, tree)
         if tagged {
@@ -55,11 +55,11 @@ func read_a_path(path: String) {
 }
 
 func note_a_writer(tagged: AbstractSyntaxTree.Shapes.SourceFile, writer: AbstractSyntaxTree.Shapes.SourceFile) {
-    if written_by[tagged.path].class != List<AbstractSyntaxTree.Shapes.SourceFile> {
+    if written_by[tagged.path] == null {
         written_by[tagged.path] = List<AbstractSyntaxTree.Shapes.SourceFile>()
     }
     var writers = written_by[tagged.path]
-    crash writers.class == List<AbstractSyntaxTree.Shapes.SourceFile>
+    crash writers != null
     writers.append(writer)
 }
 
@@ -144,7 +144,7 @@ func whole_name_of(named: String, where: AbstractSyntaxTree.Shapes.SourceFile): 
         return itself.namespace
     }
     var holder = holder_of(named, where)
-    if not holder {
+    if holder == null {
         return named
     }
     var simple_name = last_name_of(named)
@@ -185,7 +185,7 @@ func declares_the_type(path: String, named: String): Boolean {
 
 func last_name_of(named: String): String {
     var last = named.split(".").last
-    crash last.class == String
+    crash last != null
     return last
 }
 
@@ -244,7 +244,7 @@ func add_the_trees_above(tree: AbstractSyntaxTree.Shapes.SourceFile, found: List
     fallback not visited.contains(tree.path)
     visited.append(tree.path)
     var writers = written_by[tree.path]
-    fallback writers.class == List<AbstractSyntaxTree.Shapes.SourceFile>
+    fallback writers != null
     var index = 0
     while index < writers.count {
         var writer = writers[index]
@@ -265,22 +265,21 @@ func add_the_trees_of_a_writer(writer: AbstractSyntaxTree.Shapes.SourceFile, fou
         add_the_trees_above(writer, found)
         return
     }
-    if not found.contains(named) {
-        found.append(named)
-    }
+    fallback not found.contains(named)
+    found.append(named)
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func check_its_tags(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     fallback tree.trees.count == 1
     var own = tree.trees.first
-    crash own.class == String
+    crash own != null
     var rule = Validators.AbstractSyntaxTree.OtherTree.Validator()
     var index = 0
     while index < tree.tree_tags.count {
         var tag = tree.tree_tags[index]
         var line = tree.tree_tag_lines[index]
-        crash line.class == Integer
+        crash line != null
         visited = List<String>()
         var held = tree_of_a_tag(tag, tree)
         var answer = rule.check(tree.path, line, tag, held, own)

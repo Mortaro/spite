@@ -129,7 +129,7 @@ func lister_in(path: String, name: String): String {
 
 func file_name_of(path: String): String {
     var steps = path.replace("\\", "/").split("/")
-    crash steps.last.class == String
+    crash steps.last != null
     return steps.last
 }
 
@@ -143,10 +143,8 @@ func attributes_filled_by(function: Model.FunctionModel): List<Model.AttributeMo
     var made = function.parameters[0]
     crash made
     var model = program.class_named(made.parameter_type.name)
-    if model {
-        return model.declared_attributes.filter(is_carried)
-    }
-    return []
+    fallback model
+    return model.declared_attributes.filter(is_carried)
 }
 
 func is_carried(attribute: Model.AttributeModel): Boolean {
@@ -156,5 +154,5 @@ func is_carried(attribute: Model.AttributeModel): Boolean {
         return true
     }
     var model = program.class_named(held.name)
-    return not model or not model.is_singleton
+    return model == null or not model.is_singleton
 }

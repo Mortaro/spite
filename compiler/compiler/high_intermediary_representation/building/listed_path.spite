@@ -1,0 +1,71 @@
+# ../../../documentation/fixes.md#a-loop-over-a-list-another-object-holds
+func type_of(context: Context, listed: String): Model.Type? {
+    var parts = listed.split(".")
+    crash parts.first != null
+    var held = type_of_the_root(context, parts.first)
+    var index = 1
+    while index < parts.count {
+        fallback held
+        var owner = class_holding(context, held)
+        fallback owner
+        var part = parts[index]
+        var attribute = owner.attribute_named(part)
+        fallback attribute and is_read_as_stored(owner, part)
+        held = attribute.attribute_type
+        index = index + 1
+    }
+    return held
+}
+
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func is_read_as_stored(owner: Model.ClassModel, name: String): Boolean {
+    var getter = owner.getter_of(name)
+    if getter {
+        return not getter.is_the_authors_own
+    }
+    return true
+}
+
+# ../../../documentation/fixes.md#a-loop-over-a-list-another-object-holds
+func may_be_replaced(context: Context, listed: String, core: Compiler.WrittenStatement): Boolean {
+    var loop_reach = LoopReach()
+    loop_reach.follow(context, core)
+    var parts = listed.split(".")
+    crash parts.first != null
+    var held = type_of_the_root(context, parts.first)
+    var is_a_local = context.scope.internal_name_of(parts.first) != null
+    if not is_a_local and loop_reach.assigns(context.current_class, parts.first) {
+        return true
+    }
+    var index = 1
+    while index < parts.count {
+        fallback held
+        var owner = class_holding(context, held)
+        fallback owner
+        var part = parts[index]
+        if loop_reach.assigns(owner, part) {
+            return true
+        }
+        var attribute = owner.attribute_named(part)
+        fallback attribute
+        held = attribute.attribute_type
+        index = index + 1
+    }
+    return false
+}
+
+func type_of_the_root(context: Context, root: String): Model.Type? {
+    var internal_name = context.scope.internal_name_of(root)
+    if internal_name != null {
+        return context.scope.type_of(internal_name)
+    }
+    var attribute = context.current_class.attribute_named(root)
+    fallback attribute
+    return attribute.attribute_type
+}
+
+func class_holding(context: Context, held: Model.Type): Model.ClassModel? {
+    var is_an_object = held.kind == 'object' and not held.is_nullable
+    fallback is_an_object and context.has_a_class(held)
+    return context.class_of(held)
+}

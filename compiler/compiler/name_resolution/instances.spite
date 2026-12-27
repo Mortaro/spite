@@ -76,7 +76,7 @@ func simple_name_of(file: AbstractSyntaxTree.Shapes.SourceFile): String {
     var base_length = segment.length - extension_length
     fallback base_length >= 0
     var base = segment.slice(0, base_length)
-    crash base.class == String
+    crash base != null
     return names.class_name_of(base)
 }
 
@@ -84,7 +84,7 @@ func list_type_of(element: Model.Type): Model.Type {
     var found = state.symbols.find("Spite.List", state.context.file.namespace)
     crash found
     var file = state.symbols.file_for(found.path)
-    if not file {
+    if file == null {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -104,7 +104,7 @@ func text_dictionary_type_of(value: Model.Type): Model.Type {
     var found = state.symbols.find("Spite.Dictionary", state.context.file.namespace)
     crash found
     var file = state.symbols.file_for(found.path)
-    if not file {
+    if file == null {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -127,7 +127,7 @@ func generic_instance_of(written: String, given: List<Model.Type>): Model.Type {
     var found = state.symbols.find(written, state.context.file.namespace)
     crash found
     var file = state.symbols.file_for(found.path)
-    if not file {
+    if file == null {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -212,7 +212,7 @@ func instance_named(written: String, given: List<Model.Type>): Model.Type {
     var found = state.symbols.find(written, "")
     crash found
     var file = state.symbols.file_for(found.path)
-    if not file {
+    if file == null {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -241,7 +241,7 @@ func class_model_named(written: String): Model.ClassModel? {
 func read_class_named(written: String) {
     var found = state.symbols.find(written, "")
     fallback found
-    fallback not state.symbols.file_for(found.path)
+    fallback state.symbols.file_for(found.path) == null
     read_later_class(found)
     fill_the_waiting()
 }
@@ -294,7 +294,7 @@ func resolve_the_grown(watches: Symbols.Live.Watches) {
     while index < watches.grown.count {
         var tree = watches.grown[index]
         var before = watches.grown_before[index]
-        crash before.class == List<Compiler.Declaration>
+        crash before != null
         state.program.standing.note_a_growth_by_reading(tree, before)
         resolve_again(tree, before)
         index = index + 1
@@ -309,7 +309,7 @@ func fill_the_growth_again(from: Integer) {
     while index < standing.grown_by_reading.count {
         var tree = standing.grown_by_reading[index]
         var before = standing.declared_before[index]
-        crash before.class == List<Compiler.Declaration>
+        crash before != null
         resolve_again_among(models, tree, before)
         index = index + 1
     }
@@ -360,7 +360,7 @@ func inferred_instance(
     var found = state.symbols.find(written, state.context.file.namespace)
     state.context = outer
     fallback found
-    if not state.symbols.file_for(found.path) {
+    if state.symbols.file_for(found.path) == null {
         read_later_class(found)
     }
     var file = state.symbols.file_for(found.path)
@@ -459,7 +459,7 @@ func bound_by_the_arguments(
 
 # ../../../documentation/collections.md#a-range-of-numbers
 func wider_of(bound: Model.Type?, found: Model.Type): Model.Type {
-    if not bound {
+    if bound == null {
         return found
     }
     if decimal_rank(found) > decimal_rank(bound) {
@@ -493,7 +493,7 @@ func bound_inside(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: Str
     if names_the_generic(written, name) {
         return given.present()
     }
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+    if written {
         return bound_inside_a_named(written, name, given)
     }
     return null
@@ -516,8 +516,7 @@ func bound_inside_a_named(
     var names = List<String>()
     if joined == "List" {
         names.append("$element_type")
-    }
-    if joined == "Dictionary" {
+    } else if joined == "Dictionary" {
         names.append("$key_type")
         names.append("$value_type")
     }
@@ -558,7 +557,7 @@ func bound_inside_a_function(
     }
     var answered = written.arguments[last]
     fallback answered
-    if not signature.answer {
+    if signature.answer == null {
         return bound_to_nothing(answered.type_reference, name)
     }
     return bound_inside(answered.type_reference, name, signature.answer)
@@ -570,11 +569,9 @@ func bound_to_nothing(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name:
 }
 
 func names_the_generic(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Boolean {
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        var joined = written.path.join(".")
-        return joined == name
-    }
-    return false
+    fallback written
+    var joined = written.path.join(".")
+    return joined == name
 }
 
 func instance_key(class_key: String, given: List<Model.Type>): String {

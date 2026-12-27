@@ -191,9 +191,8 @@ func proves_a_loop(
 
 # ../../../../documentation/proofs.md#passes-that-write-only-what-they-alone-reach
 func give_up_on_a_read_element_a_pass_writes() {
-    if element_written and not shared_element_read.is_empty {
-        give_up(shared_element_read)
-    }
+    fallback element_written and not shared_element_read.is_empty
+    give_up(shared_element_read)
 }
 
 # ../../../../documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
@@ -220,7 +219,7 @@ func get_place_another_writes(): String {
 func shown_place(place: String): String {
     var parts = place.split(".")
     var name = parts.remove_last()
-    crash name.class == String
+    crash name != null
     var class_key = parts.join(".")
     var shown_class = shown_class_of(class_key)
     if name == "$items" {
@@ -234,23 +233,20 @@ func note_a_write(place: String, origin: Integer) {
     if has(origin, fresh) {
         add_once(places_written_after_making, place)
     }
-    if has(origin, owned) or has(origin, item) {
-        add_once(written_places, place)
-    }
+    fallback has(origin, owned) or has(origin, item)
+    add_once(written_places, place)
 }
 
 func note_a_read(place: String, origin: Integer) {
     note_a_use(place, origin)
-    if has(origin, shared) {
-        add_once(places_read_elsewhere, place)
-    }
+    fallback has(origin, shared)
+    add_once(places_read_elsewhere, place)
 }
 
 # ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
 func note_a_use(place: String, origin: Integer) {
-    if origin != fresh {
-        add_once(used_places, place)
-    }
+    fallback origin != fresh
+    add_once(used_places, place)
 }
 
 # ../../../../documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
@@ -270,7 +266,7 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         return
     }
     var dropping = own_written.filter(drops_with_work)
-    if dropping.first.class == String {
+    if dropping.first != null {
         give_up("its passes write `{dropping.first}`, whose values may run a `drop` when a copy lets go of them")
         return
     }
@@ -285,7 +281,7 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         var mentions = mentions_of(model)
         var readers = LateReaders(high, model, body, holder, mentions)
         var kept = sometimes.filter(readers.may_read)
-        if kept.first.class == String {
+        if kept.first != null {
             give_up("a pass may leave `{kept.first}` unwritten, and it may be read after the loop")
             return
         }
@@ -323,7 +319,7 @@ func may_run_a_drop(of_type: Model.Type): Boolean {
     }
     if of_type.kind == 'object' {
         var model = high.model.class_named(of_type.name)
-        if not model or model.function_named(language_names.drop_name) {
+        if model == null or model.function_named(language_names.drop_name) {
             return true
         }
         var children = high.model.children_keeping_their_parent()
@@ -335,9 +331,8 @@ func may_run_a_drop(of_type: Model.Type): Boolean {
 }
 
 func hold_an_attribute(attribute: Model.AttributeModel) {
-    if not is_plain(attribute.attribute_type) {
-        hold(attribute.attribute_type)
-    }
+    fallback not is_plain(attribute.attribute_type)
+    hold(attribute.attribute_type)
 }
 
 func give_up(reason: String) {
@@ -349,8 +344,8 @@ func give_up(reason: String) {
 }
 
 func get_studied_place(): String {
-    fallback studying_names.last.class == String
-    if studying_the_programs.last.class == String and studying_the_programs.last != studying_names.last {
+    fallback studying_names.last != null
+    if studying_the_programs.last != null and studying_the_programs.last != studying_names.last {
         return " (in `{studying_names.last}`, reached from `{studying_the_programs.last}`)"
     }
     return " (in `{studying_names.last}`)"
@@ -358,7 +353,7 @@ func get_studied_place(): String {
 
 func shown_name(function: Model.FunctionModel): String {
     var parts = function.owner.split(".")
-    crash parts.last.class == String
+    crash parts.last != null
     return "{parts.last}.{function.name}"
 }
 
@@ -464,7 +459,7 @@ func study(
     var key = context_key(function, this_origin, argument_origins, bindings)
     if answers.contains(key) {
         var known = answers[key]
-        crash known.class == Integer
+        crash known != null
         return known
     }
     if studying.contains(key) {
@@ -475,7 +470,7 @@ func study(
     }
     var function_key = function.key
     var built = built_by_key[function_key]
-    if not built {
+    if built == null {
         var missing = shown_name(function)
         give_up("it calls `{missing}`, which has no built body")
         return shared
@@ -502,11 +497,11 @@ func study(
         current.changed = false
         read_block(current, built.body)
     }
-    crash studying_names.remove_last().class == String
+    crash studying_names.remove_last() != null
     if is_the_programs {
-        crash studying_the_programs.remove_last().class == String
+        crash studying_the_programs.remove_last() != null
     }
-    crash studying.remove_last().class == String
+    crash studying.remove_last() != null
     answers[key] = current.answer
     return current.answer
 }
@@ -552,13 +547,12 @@ func supplied(
     }
     note_a_write(items_key, this_origin)
     write_through(this_origin, receiver, function.owner)
-    if name == library_members.list_write_value {
-        crash argument_origins.last.class == Integer
-        if has(argument_origins.last, own_copy) {
-            give_up("it keeps its own object in a list")
-        }
-        store(items_key, argument_origins.last)
+    fallback name == library_members.list_write_value
+    crash argument_origins.last != null
+    if has(argument_origins.last, own_copy) {
+        give_up("it keeps its own object in a list")
     }
+    store(items_key, argument_origins.last)
     return 0
 }
 
@@ -571,17 +565,16 @@ func follow(of_type: Model.Type?) {
 func stored_at(key: String): Integer {
     fallback stored.contains(key)
     var known = stored[key]
-    crash known.class == Integer
+    crash known != null
     return known
 }
 
 func store(key: String, origin: Integer) {
     var before = stored_at(key)
     var after = joined(before, origin)
-    if after != before {
-        stored[key] = after
-        stored_changed = true
-    }
+    fallback after != before
+    stored[key] = after
+    stored_changed = true
 }
 
 func write_through(origin: Integer, target: Compiler.Value?, class_key: String) {
@@ -607,7 +600,7 @@ func write_through(origin: Integer, target: Compiler.Value?, class_key: String) 
 
 func shown_class_of(class_key: String): String {
     var model = high.model.class_named(class_key)
-    if not model {
+    if model == null {
         return class_key
     }
     return model.shown
@@ -624,19 +617,17 @@ func edge_of(target: Compiler.Value?): String {
 }
 
 func add_once(names: List<String>, name: String) {
-    if not names.contains(name) {
-        names.append(name)
-    }
+    fallback not names.contains(name)
+    names.append(name)
 }
 
 func note_a_local(current: Study, name: String, origin: Integer) {
     var before = current.noted_origin_of(name)
     var after = joined(before, origin)
     var is_new = not current.locals.contains(name)
-    if after != before or is_new {
-        current.locals[name] = after
-        current.changed = true
-    }
+    fallback after != before or is_new
+    current.locals[name] = after
+    current.changed = true
 }
 
 func read_block(current: Study, block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -711,9 +702,8 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
     if has(object_origin, owned) {
         follow(attribute.attribute_type)
     }
-    if has(object_origin, fresh) or has(object_origin, owned) {
-        store(attribute.key, value_origin)
-    }
+    fallback has(object_origin, fresh) or has(object_origin, owned)
+    store(attribute.key, value_origin)
 }
 
 # ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -805,10 +795,9 @@ func guard_against_the_slot_list(current: Study, value: Compiler.Value) {
         return
     }
     var key = place_key(value)
-    if not guarded_keys.contains(key) {
-        guarded_keys.append(key)
-        guarded_places.append(value)
-    }
+    fallback not guarded_keys.contains(key)
+    guarded_keys.append(key)
+    guarded_places.append(value)
 }
 
 func may_be_the_slot_list(of_type: Model.Type): Boolean {
@@ -855,7 +844,7 @@ func read_a_branch(current: Study, branch: HighIntermediaryRepresentation.Statem
         fallback reads(current, reading.condition) and reads(current, reading.decided_condition)
         read_block(current, reading.then_branch)
         link = reading.else_if
-        if not link {
+        if link == null {
             read_block(current, reading.else_branch)
         }
         fallback not gave_up
@@ -1114,9 +1103,8 @@ func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresen
 
 # ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
 func note_a_shaped(converted: Model.Type) {
-    if shaped_in_a_pass.takes_a_new_one(converted) {
-        stored_changed = true
-    }
+    fallback shaped_in_a_pass.takes_a_new_one(converted)
+    stored_changed = true
 }
 
 # ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
@@ -1288,7 +1276,7 @@ func is_a_deferred_call(current: Study, call: HighIntermediaryRepresentation.Val
     var made_here = call.receiver.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback made_here or reads(current, call.receiver)
     var function = call.function
-    fallback not function.answer and not function.is_a_constructor
+    fallback function.answer == null and not function.is_a_constructor
     var function_key = function.key
     fallback built_by_key.contains(function_key)
     fallback call.arguments.count == function.parameters.count
@@ -1361,7 +1349,7 @@ func is_a_call_on_another_singleton(call: HighIntermediaryRepresentation.Values.
     var model = high.model.class_named(owner)
     fallback model and model.is_singleton
     var function = call.function
-    fallback not function.answer and not function.is_a_constructor
+    fallback function.answer == null and not function.is_a_constructor
     replayed_elsewhere.append(function)
     return true
 }
@@ -1388,9 +1376,8 @@ func note_a_set_call(current: Study, call: HighIntermediaryRepresentation.Values
 func note_a_shared_call(call: HighIntermediaryRepresentation.Values.Call) {
     shared_set_calls.append(call)
     var is_a_search = index_writing_names.contains(call.function.name)
-    if is_a_search and call.function.owner.starts_with("List_of_") {
-        shared_searches.append(call)
-    }
+    fallback is_a_search and call.function.owner.starts_with("List_of_")
+    shared_searches.append(call)
 }
 
 # ../../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
@@ -1519,7 +1506,7 @@ func origin_of_a_bound_call(
         return origin_of_the_settling(current, call)
     }
     var bound = current.bindings.function_of(name)
-    if not bound {
+    if bound == null {
         return given_up_origin("it calls a function value it cannot name")
     }
     var receiver_origin = current.bindings.origin_of(name)
@@ -1551,7 +1538,7 @@ func origin_of_a_table_call(current: Study, call: HighIntermediaryRepresentation
         while index < call.arguments.count {
             var argument = call.arguments[index]
             var addressed = addressed_by(argument)
-            if not is_known_use or not addressed {
+            if not is_known_use or addressed == null {
                 return given_up_origin("it uses a copy table in a way only a program could write")
             }
             var origin = origin_of(current, addressed)
@@ -1591,7 +1578,7 @@ func is_a_found_copy(current: Study, conversion: HighIntermediaryRepresentation.
 
 # ../../../../documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
 func notes_a_settling(current: Study, settling: Compiler.Value?): Boolean {
-    if not settling or settling.class != HighIntermediaryRepresentation.Values.Function.Value {
+    if settling == null or settling.class != HighIntermediaryRepresentation.Values.Function.Value {
         give_up("it leaves a function it cannot name for the end of a copy")
         return false
     }
@@ -1622,7 +1609,7 @@ func origin_of_the_settling(current: Study, call: HighIntermediaryRepresentation
     while index < settled_later.count {
         var settling = settled_later[index]
         var origin = settled_origins[index]
-        crash origin.class == Integer
+        crash origin != null
         var answered = study(settling.function, origin, argument_origins, no_bindings)
         fallback is_known(answered)
         index = index + 1
@@ -1652,7 +1639,7 @@ func origin_of_a_making(current: Study, made: HighIntermediaryRepresentation.Val
     var argument_origins = origins_of(current, made.arguments)
     var class_key = made.value_type.name
     var model = high.model.class_named(class_key)
-    if not model or not made.foreign_place.is_empty {
+    if model == null or not made.foreign_place.is_empty {
         give_up("it makes a `{class_key}` it cannot follow")
         return shared
     }
@@ -1715,7 +1702,7 @@ func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_o
     fallback memos.is_a_memo(call.function)
     var function_key = call.function.key
     var made_singletons = high.memo_made_singletons[function_key]
-    if made_singletons.class == List<String> and not made_singletons.is_empty {
+    if made_singletons != null and not made_singletons.is_empty {
         fallback guards_made_singletons
         made_singletons.each(guard_a_made_singleton)
     }
@@ -1746,7 +1733,7 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
     if of_type.kind == 'object' and not seen.contains(of_type.name) {
         seen.append(of_type.name)
         var model = high.model.class_named(of_type.name)
-        if not model or model.function_named(language_names.drop_name) {
+        if model == null or model.function_named(language_names.drop_name) {
             return true
         }
         var index = 0
@@ -1797,13 +1784,13 @@ func give_up_on_a_write_a_call_reads() {
         var function = deferred[index]
         var key = function.key
         var places = high.deferred_reads[key]
-        if places.class == List<String> {
+        if places != null {
             var read = places.filter(is_written_by_a_pass)
             if handed_objects.contains(key) {
                 places.filter(places_written_after_making.contains).each(read.append)
             }
             var name = shown_name(function)
-            if read.first.class == String {
+            if read.first != null {
                 give_up(
                     "its passes write `{read.first}`, which `{name}` reads, a call it writes down for after the join",
                 )
@@ -1820,7 +1807,7 @@ func is_written_by_a_pass(place: String): Boolean {
     }
     var parts = place.split(".")
     var name = parts.last
-    crash name.class == String
+    crash name != null
     if place == "{own_class}.{name}" {
         return own_written.contains(name)
     }
@@ -1895,7 +1882,7 @@ func add_the_reached(reached: List<String>) {
     while index < keys.count {
         var context = keys[index]
         var parts = context.split("|")
-        crash parts.first.class == String
+        crash parts.first != null
         if not reached.contains(parts.first) {
             reached.append(parts.first)
         }

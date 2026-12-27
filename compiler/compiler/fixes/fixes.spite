@@ -6,11 +6,11 @@ type FixedFiles {
     fixes: Function<String, Boolean>
 }
 
-var gathering = Diagnostics.Gathering()
-var generated = Diagnostics.GeneratedLines()
+uses gathering = Diagnostics.Gathering()
+uses generated = Diagnostics.GeneratedLines()
+uses replacements = Printers.Spite.Replacements()
+uses error_lines = Diagnostics.ErrorLines()
 var program = Program()
-var replacements = Printers.Spite.Replacements()
-var error_lines = Diagnostics.ErrorLines()
 
 var most_restarts = 8
 var most_fix_passes = 8
@@ -32,6 +32,8 @@ var later_problems = List<Diagnostics.Problem>()
 var later_rewritings = List<Diagnostics.Rewriting>()
 var later_path = ""
 var later_changes = List<LaterChange>()
+var block_last_named = List<Compiler.WrittenStatement>()
+var block_last_changed = List<Compiler.WrittenStatement>()
 var later_renamings = List<Renaming>()
 var later_moves = List<Move>()
 var later_followers = Dictionary<String, Boolean>()
@@ -182,7 +184,7 @@ func tree_as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSynta
         return held
     }
     var text = read_texts[built.path]
-    fallback text.class == String
+    fallback text != null
     var reading = AbstractSyntaxTree.TextReading(built.path, built.namespace)
     var tree = reading.tree_of(text)
     tree.take_the_singleton_marks(built)
@@ -345,7 +347,7 @@ func written_block_of(
         return block
     }
     var target = statement_at(block, line)
-    if not target {
+    if target == null {
         return block
     }
     var walk = AbstractSyntaxTree.Walk(written)
@@ -382,7 +384,7 @@ func written_holder_at(walk: AbstractSyntaxTree.Walk, line: Integer): Compiler.W
         var found = walk.statements[index]
         crash found.statement
         if found.statement.line == line and found.holder {
-            fallback not held
+            fallback held == null
             held = found.statement
         }
         index = index + 1
@@ -537,11 +539,38 @@ func replaced_later(
     problem: Diagnostics.Problem,
 ) {
     var changed = written_block_of(tree, block, line)
+    block_last_named = block
+    block_last_changed = changed
     var change = LaterChange(changed, line, written, moved, false)
     change.problem = problem
     change.path = tree.path
     later_changes.append(change)
     found_later(tree, problem)
+}
+
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func declares_later(path: String, name: String): Boolean {
+    var index = 0
+    while index < later_changes.count {
+        var change = later_changes[index]
+        if change.path == path and declares_a_local(change.written, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_a_local(written: List<Compiler.WrittenStatement>, name: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -561,11 +590,15 @@ func cut_later(
     found_later(tree, problem)
 }
 
-# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+# ../../documentation/fixes.md#a-fix-of-a-statement-reaches-a-tag
 func removed_with_the_last_fix(block: List<Compiler.WrittenStatement>, line: Integer) {
     var nothing = List<Compiler.WrittenStatement>()
     var none_moved = List<Compiler.WrittenStatement>()
-    var change = LaterChange(block, line, nothing, none_moved, false)
+    var changed = block
+    if block === block_last_named {
+        changed = block_last_changed
+    }
+    var change = LaterChange(changed, line, nothing, none_moved, false)
     change.path = later_path
     later_changes.append(change)
 }
@@ -602,6 +635,18 @@ func has_fixed(path: String, line: Integer): Boolean {
     while index < later_problems.count {
         var problem = later_problems[index]
         if problem.file_path == path and problem.line == line {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changes_a_statement(path: String, line: Integer): Boolean {
+    var index = 0
+    while index < later_changes.count {
+        var change = later_changes[index]
+        if change.path == path and change.line == line {
             return true
         }
         index = index + 1
@@ -648,27 +693,27 @@ func rests_on_a_narrowing(
 func a_narrowing_was_taken_back() {
     while not resting_changes.is_empty {
         var change_index = resting_changes.remove_last()
-        crash change_index.class == Integer
+        crash change_index != null
         later_changes.remove_at(change_index)
     }
     while not resting_problems.is_empty {
         var problem_index = resting_problems.remove_last()
-        crash problem_index.class == Integer
+        crash problem_index != null
         later_problems.remove_at(problem_index)
     }
     while not resting_renamings.is_empty {
         var renaming_index = resting_renamings.remove_last()
-        crash renaming_index.class == Integer
+        crash renaming_index != null
         later_renamings.remove_at(renaming_index)
     }
     while not resting_replacements.is_empty {
         var replacement_index = resting_replacements.remove_last()
-        crash replacement_index.class == Integer
+        crash replacement_index != null
         replacements.remove_at(replacement_index)
     }
     while not resting_rewritings.is_empty {
         var rewriting_index = resting_rewritings.remove_last()
-        crash rewriting_index.class == Integer
+        crash rewriting_index != null
         later_rewritings.remove_at(rewriting_index)
     }
 }
@@ -725,7 +770,7 @@ func wrote_what_was_found(): Boolean {
             every_one_reads_back = false
         }
         var read = read_texts[tree.path]
-        if read.class == String {
+        if read != null {
             var read_again = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, read)
             var printed_tokens = tokens_written_again(read_again)
             var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
@@ -748,15 +793,18 @@ func wrote_what_was_found(): Boolean {
         follow_the_moves(paths, texts)
     }
     before_the_fixes.forget_an_earlier_command()
-    var is_kept = was_accepted and later_moves.is_empty
+    var is_kept = later_moves.is_empty and before_the_fixes.takes_new_texts(was_accepted)
+    if is_kept {
+        before_the_fixes.start(was_accepted)
+    }
     index = 0
     while index < paths.count {
         var path = paths[index]
         var text = texts[index]
-        crash text.class == String
+        crash text != null
         text = text_to_write(text)
         var before = read_texts[path]
-        if is_kept and before.class == String {
+        if is_kept and before != null {
             before_the_fixes.keep(path, before, text, problems)
         }
         save(path, text)
@@ -797,7 +845,7 @@ func remove_what_only_they_read(problems: List<Diagnostics.Problem>) {
 # ../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func follow_the_moves(paths: List<String>, texts: List<String>) {
     var working = program.working_directory()
-    crash working.class == String
+    crash working != null
     var following = FollowedMoves(later_moves, working)
     var followers = later_followers.keys()
     var index = 0
@@ -812,16 +860,16 @@ func follow_the_moves(paths: List<String>, texts: List<String>) {
 
 func follow_in_a_file(following: FollowedMoves, path: String, paths: List<String>, texts: List<String>) {
     var place = paths.index_of(path)
-    if place.class == Integer {
+    if place != null {
         var printed = texts[place]
-        crash printed.class == String
+        crash printed != null
         texts[place] = following.followed(path, printed)
         return
     }
     var written = path.replace("\\", "/")
     fallback fixed_files.fixes(written)
     var text = text_before_the_moves(path)
-    fallback text.class == String
+    fallback text != null
     var changed = following.followed(path, text)
     fallback changed != text
     paths.append(path)
@@ -833,7 +881,7 @@ func text_before_the_moves(path: String): String? {
         var file_path: Path? = path
         crash file_path
         var text = File(file_path).read_as_string()
-        fallback text.class == String
+        fallback text != null
         read_texts[path] = text
     }
     return read_texts[path]
@@ -853,14 +901,14 @@ func take_back_what_was_refused(refused: List<Diagnostics.Problem>) {
 func text_to_write(text: String): String {
     var instead_path = program.environment(instead_name)
     var restarts = Restarts()
-    if instead_path.class != String or restarts.so_far() > 0 {
+    if instead_path == null or restarts.so_far() > 0 {
         return text
     }
     var source_path: Path? = instead_path
     crash source_path
     var source = File(source_path)
     var instead = source.read_as_string()
-    crash instead.class == String
+    crash instead != null
     return instead
 }
 
@@ -937,7 +985,7 @@ func remove_when_empty(path: String) {
     crash folder_path
     var folder = Directory(folder_path)
     var entries = folder.entries()
-    fallback entries.class == List<Directory.Entry> and entries.is_empty
+    fallback entries != null and entries.is_empty
     var removed = folder.remove_all()
     var removing = CommandLine.Attempt(path, removed)
     var writable = Validators.CommandLine.WritableFile.Validator()
@@ -952,6 +1000,7 @@ func remove_the_statements() {
         crash change
         change.run()
         if change.was_made {
+            follow_what_moved(change, index)
             var rewriting = Diagnostics.Rewriting(change.path, change.removed_text, change.placed_text)
             later_rewritings.append(rewriting)
         }
@@ -961,6 +1010,19 @@ func remove_the_statements() {
         index = index - 1
     }
     rename_every_use()
+}
+
+# ../../documentation/fixes.md#a-fix-follows-the-lines-another-fix-moves
+func follow_what_moved(change: LaterChange, made: Integer) {
+    var index = 0
+    while index < made {
+        var waiting = later_changes[index]
+        crash waiting
+        if waiting.block === change.moved {
+            waiting.block = change.block
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -1075,7 +1137,7 @@ func words_read_by(reading: Compiler.AbstractSyntaxTree, text: String): Abstract
 func words_as_read(path: String): AbstractSyntaxTree.Words {
     var words = AbstractSyntaxTree.Words()
     var text = read_texts[path]
-    if text.class == String {
+    if text != null {
         words.read_a_file(text)
     }
     return words
@@ -1083,7 +1145,7 @@ func words_as_read(path: String): AbstractSyntaxTree.Words {
 
 func is_only_reported(answer: Validators.Answer): Boolean {
     var report_path = program.environment(report_words_name)
-    fallback report_path.class == String
+    fallback report_path != null
     var file_path: Path? = report_path
     crash file_path
     var report = File(file_path)
@@ -1151,7 +1213,7 @@ func keeps_the_code(
     problems: List<Diagnostics.Problem>,
 ): Boolean {
     var rewrites = tree.rewrites
-    if rewrites.conditions_before.class != AbstractSyntaxTree.Walk.Conditions {
+    if rewrites.conditions_before == null {
         return true
     }
     var walk = AbstractSyntaxTree.Walk(reread)
@@ -1177,7 +1239,7 @@ func tokens_written_again(reading: Compiler.AbstractSyntaxTree): List<AbstractSy
     var printer = Printers.Spite.Printer(tree)
     var printed = printer.text()
     var dropped = program.environment(dropped_name)
-    if dropped.class == String {
+    if dropped != null {
         printed = printed.replace(dropped, "")
     }
     if printed == reading.text {
@@ -1233,28 +1295,28 @@ func changed_by_the_test(text: String, problems: List<Diagnostics.Problem>): Str
         return text
     }
     var broken_path = program.environment(break_words_name)
-    if broken_path.class != String {
+    if broken_path == null {
         return text
     }
     var source_path: Path? = broken_path
     crash source_path
     var source = File(source_path)
     var broken = source.read_as_string()
-    crash broken.class == String
+    crash broken != null
     return broken
 }
 
 # ../../../documentation/compiler.md#formatting
 func edit_before_writing(file: File) {
     var editor_path = program.environment(edit_name)
-    fallback editor_path.class == String
+    fallback editor_path != null
     var restarts = Restarts()
     fallback restarts.so_far() == 0
     var source_path: Path? = editor_path
     crash source_path
     var source = File(source_path)
     var edited = source.read_as_string()
-    crash edited.class == String
+    crash edited != null
     var written = file.write_string(edited)
     crash written
 }

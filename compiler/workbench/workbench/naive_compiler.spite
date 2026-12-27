@@ -1,12 +1,14 @@
-var console = Console()
-var clock = Clock()
-var environment = Environment()
-var disk = Disk()
-var checkout = Checkout()
-var telling = Telling()
-var leftovers = Leftovers()
+uses console = Console()
+uses clock = Clock()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses leftovers = Leftovers()
 
-var _work = "{checkout.root}/compiler/.spite/naive_check"
+var naive = _work.joined("naive.exe")
+
+var _work = checkout.root.joined("compiler/.spite/naive_check")
 var _last_lines = 20
 var _is_good = true
 
@@ -29,10 +31,6 @@ func run(): Boolean {
     return _is_good
 }
 
-func get_naive(): String {
-    return "{_work}/naive.exe"
-}
-
 func check(what: String, is_true: Boolean) {
     if is_true {
         console.print("ok: {what}")
@@ -42,35 +40,38 @@ func check(what: String, is_true: Boolean) {
     _is_good = false
 }
 
-func builds(compiler: String): Boolean {
+func builds(compiler: Path): Boolean {
     var building = Process(
         compiler,
         ["--hot-reload", "--build", "--standard-library-path={checkout.library}", "--executable-path={naive}"],
     )
-    building.working_directory = "{checkout.root}/compiler/compiler"
+    building.working_directory = checkout.root.joined("compiler/compiler")
     building.with_errors = true
     var started = clock.elapsed()
     var code = building.run()
     var taken = clock.elapsed() - started
     var seconds = telling.seconds(taken)
     console.print("the naive compiler built in {seconds}")
-    var made = disk.file_at(naive)
+    var made = File(naive)
     if code == 0 and made.exists() {
         return true
     }
     var said = building.read_output_as_string()
-    if said.class == String {
-        disk.write("{_work}/build.txt", said)
+    if said != null {
+        var build_file = _work.joined("build.txt")
+        disk.write(build_file, said)
     }
-    var last = telling.last_lines("{_work}/build.txt", _last_lines)
+    var another_build_file = _work.joined("build.txt")
+    var last = telling.last_lines(another_build_file, _last_lines)
     console.print("{last}\nFAILED: the source does not build with --hot-reload")
     return false
 }
 
 func look_at_the_helpers() {
-    var host = disk.file_at("{_work}/naive.reload_host")
+    var naive_file = _work.joined("naive.reload_host")
+    var host = File(naive_file)
     var bytes = host.read_as_buffer()
-    crash bytes.class == Buffer
+    crash bytes != null
     var leaves_out_fitting = holds(bytes, "Building.Fitting.Fitting$defaults")
     var leaves_out_context = holds(bytes, "Building.Context.Context$defaults")
     check("Building.Fitting leaves out the defaults its constructor replaces", leaves_out_fitting)
@@ -91,10 +92,11 @@ func holds(bytes: Buffer, text: String): Boolean {
 }
 
 func time_a_test() {
-    var test = "{checkout.root}/specification/tests/console_error"
-    var copy = "{_work}/console_error"
+    var test = checkout.root.joined("specification/tests/console_error")
+    var copy = _work.joined("console_error")
     disk.copy_fresh(test, copy)
-    var words = disk.text_of("{test}/flags.txt").trimmed.split(" ")
+    var flags_file = test.joined("flags.txt")
+    var words = disk.text_of(flags_file).trimmed.split(" ")
     words.remove_where_is_empty()
     words.append("--standard-library-path={checkout.library}")
     words.append("--build")
@@ -109,8 +111,9 @@ func time_a_test() {
     var shown = telling.seconds(taken)
     console.print("console_error compiled by the naive compiler in {shown} (exit {code})")
     var said = compiling.read_output_as_string()
-    if said.class == String {
-        disk.write("{_work}/console_error.txt", said)
+    if said != null {
+        var console_error_file = _work.joined("console_error.txt")
+        disk.write(console_error_file, said)
     }
     check("console_error compiles with the naive compiler", code == 0)
     var limit = Duration(environment.naive_limit, 'seconds')

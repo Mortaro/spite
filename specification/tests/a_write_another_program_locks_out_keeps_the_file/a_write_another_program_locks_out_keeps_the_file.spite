@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var file = File(".spite/locked_by_another.txt")
 var second_starts = File(".spite/locked_by_another_starts.txt")
@@ -19,7 +19,7 @@ func AWriteAnotherProgramLocksOutKeepsTheFile() {
     crash file.write_string("content")
     crash second_starts.write_string("start")
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var no_arguments = List<String>()
     var second = Process(path, no_arguments)
     crash second.start()
@@ -30,7 +30,7 @@ func AWriteAnotherProgramLocksOutKeepsTheFile() {
     crash second_lets_go.write_string("go")
     wait_for(second_holds)
     var found = file.read_as_string()
-    crash found.class == String
+    crash found != null
     var is_kept = not shorter and not emptied and found == "content"
     var is_replaced = shorter and emptied and found.is_empty
     console.print("the file holds what the answers say", is_kept or is_replaced)
@@ -61,7 +61,6 @@ func leave_nothing_behind() {
     if second_holds.exists() {
         crash second_holds.remove()
     }
-    if second_lets_go.exists() {
-        crash second_lets_go.remove()
-    }
+    fallback second_lets_go.exists()
+    crash second_lets_go.remove()
 }

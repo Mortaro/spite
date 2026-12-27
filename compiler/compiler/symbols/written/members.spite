@@ -33,10 +33,9 @@ func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
         var shallow = copy_of(tree, written, "copy", "_copy_of_this", first_line)
         tree.declarations.append(shallow)
     }
-    if not declares_by_name(written, "deep_copy") {
-        var deep = copy_of(tree, written, "deep_copy", "_deep_copy_of_this", first_line)
-        tree.declarations.append(deep)
-    }
+    fallback not declares_by_name(written, "deep_copy")
+    var deep = copy_of(tree, written, "deep_copy", "_deep_copy_of_this", first_line)
+    tree.declarations.append(deep)
 }
 
 func remove_the_written(tree: AbstractSyntaxTree.Shapes.SourceFile) {
@@ -69,10 +68,9 @@ func write_the_accessors(
         var getter = getter_of(tree, attribute, getter_name)
         tree.declarations.append(getter)
     }
-    if not declares(written, setter_name) {
-        var setter = setter_of(tree, attribute, setter_name)
-        tree.declarations.append(setter)
-    }
+    fallback not declares(written, setter_name)
+    var setter = setter_of(tree, attribute, setter_name)
+    tree.declarations.append(setter)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
@@ -111,7 +109,7 @@ func declares(written: List<Compiler.Declaration>, name: String): Boolean {
 
 func note_a_template(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    fallback declaration.parameters.any(is_a_declaration)
+    fallback declaration.slot_at >= 0 and declaration.parameters.any(is_a_declaration)
     templates.append(declaration)
 }
 
@@ -120,32 +118,10 @@ func is_a_template_fitting(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     name: String,
 ): Boolean {
-    var words = declaration.name.split("_")
-    var index = 0
-    while index < declaration.parameters.count {
-        var parameter = declaration.parameters[index]
-        if is_a_declaration(parameter) {
-            var place = place_of(words, parameter.name)
-            if place >= 0 and fits_around(words, place, name) {
-                return true
-            }
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func place_of(words: List<String>, named: String): Integer {
-    var plural = "{named}s"
-    var index = 0
-    while index < words.count {
-        var word = words[index]
-        if word == named or word == plural {
-            return index
-        }
-        index = index + 1
-    }
-    return -1
+    var prefix = declaration.name_before_the_slot
+    var suffix = declaration.name_after_the_slot
+    var fixed_length = prefix.length + suffix.length
+    return name.starts_with(prefix) and name.ends_with(suffix) and name.length > fixed_length
 }
 
 func is_a_declaration(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
@@ -153,32 +129,6 @@ func is_a_declaration(parameter: AbstractSyntaxTree.Shapes.Declarations.Paramete
     var last = parameter.declared_type.path.last
     fallback last == "AttributeDeclaration"
     return parameter.declared_type.path.count == 1 or parameter.declared_type.path.count == 2 and parameter.declared_type.path.first == "Spite"
-}
-
-func fits_around(words: List<String>, place: Integer, name: String): Boolean {
-    var before = List<String>()
-    var after = List<String>()
-    var index = 0
-    while index < words.count {
-        var word = words[index]
-        if index < place {
-            before.append(word)
-        }
-        if index > place {
-            after.append(word)
-        }
-        index = index + 1
-    }
-    var prefix = before.join("_")
-    if not prefix.is_empty {
-        prefix = "{prefix}_"
-    }
-    var suffix = after.join("_")
-    if not suffix.is_empty {
-        suffix = "_{suffix}"
-    }
-    var fixed_length = prefix.length + suffix.length
-    return name.starts_with(prefix) and name.ends_with(suffix) and name.length > fixed_length
 }
 
 # ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter

@@ -1,0 +1,80 @@
+uses program = Program()
+uses build = Build()
+uses console = Console()
+
+var teller = Teller()
+var greeter = Game.Greeter()
+
+var _most_waits = 2400
+
+func Calm() {
+    wait_for_a_server("")
+    write_over("teller.spite", "teller_two.txt")
+    wait_until_it_tells("two 1")
+    write_over("game/clock.spite", "clock.txt")
+    write_over("teller.spite", "teller_three.txt")
+    wait_until_it_tells("three 1")
+    var whole = whole_builds()
+    console.print("whole builds after a new unused file:", whole)
+    write_over("game/greeter.spite", "greeter_names_clock.txt")
+    var waited = 0
+    var reached = greeter.which(1)
+    while reached.contains("nothing") and waited < _most_waits {
+        wait_a_little()
+        reached = greeter.which(1)
+        waited = waited + 1
+    }
+    console.print("greeter:", reached)
+}
+
+func wait_until_it_tells(wanted: String) {
+    var waited = 0
+    var now = teller.told(1)
+    while now != wanted and waited < _most_waits {
+        wait_a_little()
+        now = teller.told(1)
+        waited = waited + 1
+    }
+    console.print("teller:", now)
+}
+
+func wait_for_a_server(last: String) {
+    var waited = 0
+    while waited < _most_waits and (server().is_empty or server() == last) {
+        wait_a_little()
+        waited = waited + 1
+    }
+}
+
+func wait_a_little() {
+    var pause = Duration(50, 'milliseconds')
+    program.sleep(pause)
+}
+
+func server(): String {
+    return text_of(".spite/build/calm.compile_server")
+}
+
+func whole_builds(): Integer {
+    var log = text_of(".spite/build/calm.compile_server.log")
+    var parts = log.split("answered full")
+    return parts.count - 1
+}
+
+func text_of(name: String): String {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var file = File(path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text != null
+    return text
+}
+
+func write_over(target: String, source: String) {
+    var text = text_of("../../{source}")
+    var target_path: Path? = "{build.program}/{target}"
+    crash target_path
+    var target_file = File(target_path)
+    crash target_file.write_string(text)
+}

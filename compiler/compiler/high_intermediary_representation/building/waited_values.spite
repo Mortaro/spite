@@ -53,11 +53,10 @@ func note_a_waited_target(key: String) {
 
 func note_a_waited_key(key: String) {
     var waited = facts.waits_callees[facts.current_key]
-    crash waited.class == List<String>
-    if not waited.contains(key) {
-        waited.append(key)
-        facts.note_a_waited_call(facts.current_key, key)
-    }
+    crash waited != null
+    fallback not waited.contains(key)
+    waited.append(key)
+    facts.note_a_waited_call(facts.current_key, key)
 }
 
 func note_a_parameter_target(key: String) {
@@ -65,8 +64,7 @@ func note_a_parameter_target(key: String) {
         facts.parameter_callees[facts.current_key] = List<String>()
     }
     var reached = facts.parameter_callees[facts.current_key]
-    crash reached.class == List<String>
-    if not reached.contains(key) {
-        reached.append(key)
-    }
+    crash reached != null
+    fallback not reached.contains(key)
+    reached.append(key)
 }

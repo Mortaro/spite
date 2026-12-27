@@ -1,9 +1,9 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var plain = ".spite/a_flag_plain"
-var with_the_line = ".spite/a_flag_more"
+var plain: Path = ".spite/a_flag_plain"
+var with_the_line: Path = ".spite/a_flag_more"
 
 # ../../../compiler/documentation/settings_and_plan.md#the-settings
 func ACompilerFlagIsOneLine() {
@@ -16,11 +16,11 @@ func ACompilerFlagIsOneLine() {
     tell("with it", with_the_line, "--other-flag")
 }
 
-func make(folder: String, line: String) {
+func make(folder: Path, line: String) {
     var made = MadeSettings(folder)
     made.write(line)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var building = Process(compiler, ["--release", "--build"])
     building.working_directory = made.program_folder
     building.with_errors = true
@@ -38,8 +38,8 @@ func tell(when: String, folder: String, flag: String) {
     var asking = Process("{folder}/reading/.spite/build/reading{ending}", [flag])
     asking.with_errors = true
     var code = asking.run()
-    crash code.class == Integer
+    crash code != null
     var said = asking.read_output_as_string()
-    crash said.class == String
+    crash said != null
     console.print("{when}: {flag}\n  {said.trimmed}")
 }

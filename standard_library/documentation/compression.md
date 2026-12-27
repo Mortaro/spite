@@ -4,15 +4,15 @@ These make bytes smaller and bring them back. All three do the same and only wra
 read or write a format that says otherwise.
 
 ```gdscript title=pack_a_text/pack_a_text.spite entry
-var console = Console()
-var gzip = Gzip()
+uses console = Console()
+uses gzip = Gzip()
 
 func PackAText() {
     var text = "la la la la la la la la la la la la la la la la la la"
     var bytes: Buffer = text
     var packed = gzip.compress(bytes)
     var opened = gzip.decompress(packed)
-    crash opened.class == Buffer
+    crash opened != null
     var is_smaller = packed.filled_bytes < bytes.filled_bytes
     var is_same = opened == bytes
     console.print("smaller", is_smaller, "same", is_same)
@@ -39,9 +39,9 @@ smaller true same true
 from strangers before you open them: each byte can become about a thousand. The room grows with what is really unpacked, never by a size the bytes claim.
 
 ```gdscript title=three_wrappings/three_wrappings.spite entry
-var console = Console()
-var gzip = Gzip()
-var zlib = Zlib()
+uses console = Console()
+uses gzip = Gzip()
+uses zlib = Zlib()
 
 var deflate = Deflate()
 
@@ -55,7 +55,7 @@ func ThreeWrappings() {
     var packed = gzip.compress(bytes)
     packed.truncate(10)
     var cut_off = gzip.decompress(packed)
-    console.print("cut off:", cut_off.class == Buffer)
+    console.print("cut off:", cut_off != null)
 }
 ```
 ```output

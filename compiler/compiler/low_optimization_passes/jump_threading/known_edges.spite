@@ -68,7 +68,7 @@ func find_the_steady() {
             while index < operands.defines.count {
                 var register = operands.defines[index]
                 var count = written[register]
-                crash count.class == Integer
+                crash count != null
                 written[register] = count + 1
                 index = index + 1
             }
@@ -98,7 +98,7 @@ func known_value(register: Integer): Long {
     if known[register] != true {
         value = steady_values[register]
     }
-    crash value.class == Long
+    crash value != null
     return value
 }
 
@@ -127,7 +127,7 @@ func note_the_readers(block_index: Integer) {
     while index < operands.uses.count {
         var register = operands.uses[index]
         var earlier = readers[register]
-        crash earlier.class == Integer
+        crash earlier != null
         if earlier == -1 {
             readers[register] = block_index
         } else if earlier != block_index {
@@ -290,7 +290,7 @@ func is_a_release(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
 func releases_nothing(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         var released = instruction.arguments[0]
-        crash released.class == Integer
+        crash released != null
         fallback is_known(released)
         return known_value(released) == 0
     }
@@ -303,7 +303,7 @@ func kept_inside(instruction: Compiler.Instruction, target: Integer): Boolean {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var reader = readers[register]
-        crash reader.class == Integer
+        crash reader != null
         fallback reader == -1 or reader == target
         index = index + 1
     }
@@ -341,7 +341,7 @@ func forget(register: Integer) {
     while index < copy_targets.count {
         var copied = copy_targets[index]
         var source = copy_sources[index]
-        crash source.class == Integer
+        crash source != null
         if copied != register and source != register {
             targets.append(copied)
             sources.append(source)
@@ -448,7 +448,7 @@ func learn_the_condition(condition: Integer, value: Long) {
     while index < copy_targets.count {
         var copied = copy_targets[index]
         var source = copy_sources[index]
-        crash source.class == Integer
+        crash source != null
         if source == condition {
             learn(copied, value)
         }

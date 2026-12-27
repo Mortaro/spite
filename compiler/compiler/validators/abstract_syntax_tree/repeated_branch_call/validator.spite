@@ -22,7 +22,7 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
 # ../../../../../documentation/metaprogramming.md#templates-over-arguments
 func note_an_argument_template(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback dictated.is_a_template(function)
-    argument_lists.append("{function.name}s")
+    argument_lists.append(function.name)
 }
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
@@ -48,13 +48,7 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         }
     }
     fallback has_a_last_else
-    var shared = calls_of(branches[0])
-    var index = 1
-    while index < branches.count {
-        var others = calls_of(branches[index])
-        shared = kept_in(shared, others)
-        index = index + 1
-    }
+    var shared = calls_in_every(branches)
     fallback not shared.is_empty
     var repeated = shared[0]
     var where = "every branch"
@@ -69,13 +63,23 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     gathered.mistakes.append(problem)
 }
 
+func calls_in_every(branches: List<AbstractSyntaxTree.Shapes.Statements.Block>): List<String> {
+    var shared = calls_of(branches[0])
+    var index = 1
+    while index < branches.count {
+        var others = calls_of(branches[index])
+        shared = kept_in(shared, others)
+        index = index + 1
+    }
+    return shared
+}
+
 func add_the_last_else(
     branches: List<AbstractSyntaxTree.Shapes.Statements.Block>,
     else_branch: AbstractSyntaxTree.Shapes.Statements.Block,
 ) {
-    if not else_branch.is_an_else_if {
-        branches.append(else_branch)
-    }
+    fallback not else_branch.is_an_else_if
+    branches.append(else_branch)
 }
 
 func next_link(
@@ -83,10 +87,8 @@ func next_link(
 ): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
     fallback else_branch.is_an_else_if
     var inner = else_branch.statements[0]
-    if inner.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        return inner
-    }
-    return null
+    fallback inner.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    return inner
 }
 
 func calls_of(branch: AbstractSyntaxTree.Shapes.Statements.Block?): List<String> {
@@ -244,12 +246,11 @@ func is_a_construction(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
     var name = ""
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         name = callee.name
-    }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    } else if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         name = callee.name
     }
     var initial = name.slice(0, 1)
-    crash initial.class == String
+    crash initial != null
     return not name.is_empty and initial != initial.lower_case
 }
 

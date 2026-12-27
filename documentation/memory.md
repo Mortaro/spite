@@ -39,7 +39,7 @@ func Box(starting_label: String) {
 }
 ```
 ```gdscript title=sharing_basics/sharing_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func SharingBasics() {
     var original = Box("a")
@@ -88,7 +88,7 @@ func Box(starting_label: String) {
 }
 ```
 ```gdscript title=copy_basics/copy_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func CopyBasics() {
     var original = Box("a")
@@ -123,7 +123,7 @@ func Box(new_left: Leaf, new_right: Leaf) {
 }
 ```
 ```gdscript title=shared_leaf/shared_leaf.spite entry
-var console = Console()
+uses console = Console()
 
 func SharedLeaf() {
     var leaf = Leaf("shared")
@@ -163,7 +163,7 @@ func Part(starting_name: String) {
 }
 ```
 ```gdscript title=copied_branch/copied_branch.spite entry
-var console = Console()
+uses console = Console()
 
 func CopiedBranch() {
     var world = Part("world")
@@ -191,83 +191,74 @@ a copy: tower 0
 the original: world 1
 ```
 
-## `drop()` runs once, right before the object is freed
+## `drop()` only gives back what C gave
 
-Write `func drop()` to clean up, for example to close a file. It is called for you and never by name:
+When the last reference to an object goes, everything it holds goes with it, in the same line. A file lock shows it: `lock()` waits until nobody
+holds the lock, and here it doesn't have to wait, because the first lock went when `write_first` ended.
 
-```gdscript title=drop_basics/resource.spite
-var console = Console()
+```gdscript title=a_lock_goes_with_its_name/a_lock_goes_with_its_name.spite entry
+uses console = Console()
+var turn = File(".spite/documentation_memory.lock")
+
+func ALockGoesWithItsName() {
+    write_first()
+    var locked = turn.lock()
+    crash locked
+    console.print("second")
+    locked.unlock()
+}
+
+func write_first() {
+    var locked = turn.lock()
+    crash locked
+    console.print("first")
+}
+```
+```output
+first
+second
+```
+
+You write nothing for this, and most classes never need more. Only a class that holds something C gave it, such as a handle, has a `func drop()`
+that gives it back ([foreign_libraries.md](foreign_libraries.md#a-binding-speaks-spite) shows one). It runs once, right before the object is freed.
+It is called for you and never by name.
+
+| In a `drop()` | |
+|---|---|
+| calling C, or a function that does nothing but one such call | yes |
+| reading anything, `if`, `while` and `crash` | yes |
+| writing the object's own numbers, `Boolean`s, enum values and texts | yes |
+| making a value for such a call, and changing that value | yes |
+| a line that only lets go, such as `list = null`, or `list.clear()` of a list nothing else holds | the compiler takes it out, since that happens by itself |
+| anything else, such as printing, counting or closing an object it holds | an error |
+
+```gdscript title=a_drop_that_prints/resource.spite
+uses console = Console()
 
 var name: String
 
-func Resource(new_name: String) {
-    name = new_name
+func Resource(starting_name: String) {
+    name = starting_name
 }
 
 func drop() {
     console.print("dropped", name)
 }
 ```
-```gdscript title=drop_basics/drop_basics.spite entry
-var console = Console()
+```gdscript title=a_drop_that_prints/a_drop_that_prints.spite entry error
+uses console = Console()
 
-func DropBasics() {
+func ADropThatPrints() {
     var resource = Resource("first")
     console.print("using", resource.name)
 }
 ```
-```output
-using first
-dropped first
+```diagnostic
+'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes
 ```
 
-The object is freed when `drop()` returns, so `drop()` can't store `this` anywhere. Reading it is fine. If something should survive, keep a copy:
-
-```gdscript title=drop_keeps_a_copy/note.spite
-var keeper = Keeper()
-
-var is_a_copy = false
-var name: String
-
-func Note(starting_name: String) {
-    name = starting_name
-}
-
-func drop() {
-    fallback not is_a_copy
-    var kept = copy()
-    kept.is_a_copy = true
-    keeper.keep(kept)
-}
-```
-```gdscript title=drop_keeps_a_copy/keeper.spite
-singleton
-
-var kept = List<Note>()
-
-func keep(note: Note) {
-    kept.append(note)
-}
-```
-```gdscript title=drop_keeps_a_copy/drop_keeps_a_copy.spite entry
-var console = Console()
-var keeper = Keeper()
-
-func DropKeepsACopy() {
-    make_and_let_go("first")
-    var kept_count = keeper.kept.count
-    console.print("kept", kept_count)
-}
-
-func make_and_let_go(name: String) {
-    var note = Note(name)
-    console.print("made", note.name)
-}
-```
-```output
-made first
-kept 1
-```
+So what your program does never depends on when an object is freed. Something that has to happen, such as saying goodbye to the other side
+of a connection, gets a function with a name, and you call it.
 
 What a statement makes and nothing keeps goes with that statement: in `var count = keeper.count_of([Lamp("a")])` the list and its lamp are gone, and the
 lamp's `drop()` has run, before the next line. So `room.lamp = null` frees a lamp only the room held, wherever the lamp was made.
@@ -319,7 +310,7 @@ union TreeNode {
     Branch
 }
 
-var console = Console()
+uses console = Console()
 
 func TreeBasics() {
     var first_leaf = Leaf(1)
@@ -343,8 +334,6 @@ Two objects that point at each other would keep each other alive if only referen
 ways:
 
 ```gdscript title=back_reference_family/parent.spite
-var console = Console()
-
 var children = List<Child>()
 var name: String
 
@@ -355,10 +344,6 @@ func Parent(new_name: String) {
 func adopt(child_name: String) {
     var child = Child(child_name, this)
     children.append(child)
-}
-
-func drop() {
-    console.print("{name} is freed")
 }
 ```
 ```gdscript title=back_reference_family/child.spite
@@ -371,7 +356,7 @@ func Child(new_name: String, new_parent: Parent) {
 }
 ```
 ```gdscript title=back_reference_family/back_reference_family.spite entry
-var console = Console()
+uses console = Console()
 
 func BackReferenceFamily() {
     visit()
@@ -389,7 +374,6 @@ func visit() {
 ```
 ```output
 grace belongs to ada
-ada is freed
 the family is gone
 ```
 
@@ -411,25 +395,15 @@ The same holds for a class that subscribes one of its functions to something it 
 Here neither side is the parent. If both are made in one function and stay there, they are freed at its end:
 
 ```gdscript title=partner_pair_doc/person.spite
-var console = Console()
-
 var partner: Person? = null
 var name: String
 
 func Person(new_name: String) {
     name = new_name
 }
-
-func drop() {
-    if partner {
-        console.print(name, "is freed, still with", partner.name)
-    } else {
-        console.print(name, "is freed alone")
-    }
-}
 ```
 ```gdscript title=partner_pair_doc/partner_pair_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func PartnerPairDoc() {
     pair_up()
@@ -446,8 +420,6 @@ func pair_up() {
 ```
 ```output
 ann and bob are partners
-ann is freed, still with bob
-bob is freed alone
 the pair is gone
 ```
 
@@ -456,8 +428,6 @@ the pair is gone
 The reference back may also be a plain `Parent`. That works when no child is used after its parent has gone, which the compiler finds out:
 
 ```gdscript title=parent_without_null_doc/parent.spite
-var console = Console()
-
 var children = List<Child>()
 var name: String
 
@@ -469,14 +439,8 @@ func adopt(child_name: String) {
     var child = Child(child_name, this)
     children.append(child)
 }
-
-func drop() {
-    console.print(name, "is freed")
-}
 ```
 ```gdscript title=parent_without_null_doc/child.spite
-var console = Console()
-
 var parent: Parent
 var name: String
 
@@ -488,13 +452,9 @@ func Child(new_name: String, new_parent: Parent) {
 func describe(): String {
     return "{name} of {parent.name}"
 }
-
-func drop() {
-    console.print(name, "is freed")
-}
 ```
 ```gdscript title=parent_without_null_doc/parent_without_null_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func ParentWithoutNullDoc() {
     visit()
@@ -516,9 +476,6 @@ func introduce(child: Child) {
 ```output
 grace of ada
 linus of ada
-ada is freed
-grace is freed
-linus is freed
 the family is gone
 ```
 
@@ -527,8 +484,6 @@ the family is gone
 Whoever holds a child can reach its parent, even when nothing else holds the parent any more:
 
 ```gdscript title=held_child_doc/team.spite
-var console = Console()
-
 var players = List<Player>()
 var name: String
 
@@ -542,10 +497,6 @@ func sign(player_name: String): Player {
     players.append(player)
     return player
 }
-
-func drop() {
-    console.print(name, "is freed")
-}
 ```
 ```gdscript title=held_child_doc/player.spite
 var team: Team? = null
@@ -556,7 +507,7 @@ func Player(starting_name: String) {
 }
 ```
 ```gdscript title=held_child_doc/held_child_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func HeldChildDoc() {
     play()
@@ -576,7 +527,6 @@ func signed(name: String): Player {
 ```
 ```output
 ada plays for reds
-reds is freed
 nobody is left
 ```
 
@@ -608,7 +558,7 @@ func grow(child_name: String): Panel {
 }
 ```
 ```gdscript title=held_node_doc/held_node_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func HeldNodeDoc() {
     var button = made()
@@ -664,8 +614,6 @@ When the compiler can't tell who holds whom, it counts, and it looks for cycles 
 outside holds any more is freed. First every `drop()` in it runs, while all the objects are still there, and then the memory goes:
 
 ```gdscript title=joined_pair_doc/person.spite
-var console = Console()
-
 var partner: Person? = null
 var name: String
 
@@ -676,17 +624,9 @@ func Person(new_name: String) {
 func join(other: Person) {
     partner = other
 }
-
-func drop() {
-    if partner {
-        console.print(name, "is freed, still with", partner.name)
-    } else {
-        console.print(name, "is freed alone")
-    }
-}
 ```
 ```gdscript title=joined_pair_doc/joined_pair_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func JoinedPairDoc() {
     pair_up()
@@ -703,8 +643,6 @@ func pair_up() {
 ```
 ```output
 ann and bob are partners
-ann is freed, still with bob
-bob is freed, still with ann
 the pair is gone
 ```
 
@@ -766,7 +704,7 @@ func update_each(moving: Moving) {
 }
 ```
 ```gdscript title=row_doc/row_doc.spite entry
-var console = Console()
+uses console = Console()
 
 var positions = List<Position>()
 var velocities = List<Velocity>()
@@ -823,26 +761,26 @@ var velocity = List<Velocity>()
 ```gdscript title=walked_row_doc/runner.spite
 generic $row_type
 
-var columns = Columns()
+uses columns = Columns()
 
 func run(mover: Mover) {
     var index = 0
     while index < columns.position.count {
         var row = $row_type()
-        fill_attributes(row, index)
+        fill_attribute(row, index)
         mover.update_each(row)
         index = index + 1
     }
 }
 
-func fill_attribute(attribute: AttributeDeclaration, row: $row_type, index: Integer) {
+func fill_<attribute: AttributeDeclaration>(row: $row_type, index: Integer) {
     crash columns.attributes[attribute].value[index]
     row.attributes[attribute].value = columns.attributes[attribute].value[index]
 }
 ```
 ```gdscript title=walked_row_doc/walked_row_doc.spite entry
-var console = Console()
-var columns = Columns()
+uses console = Console()
+uses columns = Columns()
 
 var runner = Runner<Mover.Moving>()
 var mover = Mover()
@@ -914,7 +852,7 @@ func insert(entity: Integer, value: $component_type) {
 }
 
 func dense_index(entity: Integer): Integer {
-    crash dense_of[entity].class == Integer
+    crash dense_of[entity] != null
     return dense_of[entity]
 }
 ```
@@ -928,29 +866,29 @@ func run(mover: Mover, entity_count: Integer) {
     while entity < entity_count {
         found.clear()
         var row = $row_type()
-        find_attributes(row, entity)
-        fill_attributes(row, found, entity)
+        find_attribute(row, entity)
+        fill_attribute(row, found, entity)
         mover.update_each(row)
         entity = entity + 1
     }
 }
 
-func find_attribute(attribute: AttributeDeclaration, row: $row_type, entity: Integer) {
+func find_<attribute: AttributeDeclaration>(row: $row_type, entity: Integer) {
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
         found.append(entity)
     } else {
-        var column = Column<attribute.class>()
+        uses column = Column<attribute.class>()
         var dense = column.dense_index(entity)
         found.append(dense)
     }
 }
 
-func fill_attribute(attribute: AttributeDeclaration, row: $row_type, rows: List<Integer>, entity: Integer) {
+func fill_<attribute: AttributeDeclaration>(row: $row_type, rows: List<Integer>, entity: Integer) {
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
     } else {
-        crash rows[attribute.index].class == Integer
+        crash rows[attribute.index] != null
         var stored_row = rows[attribute.index]
         crash Column<attribute.class>().values[stored_row]
         row.attributes[attribute].value = Column<attribute.class>().values[stored_row]
@@ -965,10 +903,10 @@ type Moving {
     trail: Trail
 }
 
-var console = Console()
-var positions = Column<Position>()
-var velocities = Column<Velocity>()
-var trails = Column<Trail>()
+uses console = Console()
+uses positions = Column<Position>()
+uses velocities = Column<Velocity>()
+uses trails = Column<Trail>()
 
 var runner = Runner<Moving>()
 var mover = Mover()
@@ -998,6 +936,9 @@ func SparseRowDoc() {
 0 8 2
 1 2 2
 ```
+
+`SparseRowDoc` binds its three columns with `uses`. `Runner` can't: `Column<attribute.class>()` is another column at each step of the walk, so it is named there,
+in a `var`.
 
 ### Arguments filled for one call
 
@@ -1040,24 +981,24 @@ func run(index: Integer) {
     found.clear()
     found.append(index)
     found.append(index)
-    run_phases_each()
+    run_phase_each()
 }
 
-func run_phase_each(phase: FunctionDeclaration) {
-    system.phase_each(made_arguments(found))
+func run_<phase: FunctionDeclaration>_each() {
+    system.phase_each(made_argument(found))
 }
 
-func made_argument(argument: Argument, rows: List<Integer>): argument.class {
-    crash rows[argument.index].class == Integer
+func made_<argument: Argument>(rows: List<Integer>): argument.class {
+    crash rows[argument.index] != null
     var stored_row = rows[argument.index]
     crash Column<argument.class>().values[stored_row]
     return Column<argument.class>().values[stored_row]
 }
 ```
 ```gdscript title=filled_arguments_doc/filled_arguments_doc.spite entry
-var console = Console()
-var positions = Column<Position>()
-var velocities = Column<Velocity>()
+uses console = Console()
+uses positions = Column<Position>()
+uses velocities = Column<Velocity>()
 
 var runner = Runner<Mover>()
 

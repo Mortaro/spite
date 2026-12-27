@@ -51,7 +51,7 @@ func assign_a_name(
     var known = KnownCalls(state.context, state.values)
     known.forget_a_declaration(target.name)
     var internal_name = state.context.scope.internal_name_of(target.name)
-    if internal_name.class == String {
+    if internal_name != null {
         var declared_type = state.context.scope.types[internal_name]
         crash declared_type
         fitting.is_on_its_own_line = true
@@ -80,12 +80,12 @@ func assign_a_name(
     }
     var attribute = state.context.current_class.attribute_named(target.name)
     var setter = own_setter_of(target.name, attribute)
-    var through_the_setter = not attribute and setter
+    var through_the_setter = attribute == null and setter
     if attribute and setter {
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
     }
-    fallback not attribute or not setter or not store_and_tell(statement, attribute, setter, target.name)
+    fallback attribute == null or setter == null or not store_and_tell(statement, attribute, setter, target.name)
     if through_the_setter and setter {
         var own_object = literals.this_value()
         state.context.scope.forget("this.{target.name}")
@@ -95,7 +95,7 @@ func assign_a_name(
     var unknown_name = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
     var unknown_name_answer = unknown_name.check_an_assigned(state.context, attribute, target.name)
     state.context.tell(unknown_name_answer)
-    if not attribute {
+    if attribute == null {
         state.values.go_on_past_a_mistake()
         return
     }
@@ -116,7 +116,7 @@ func assign_a_name(
 # ../../../../documentation/functions_and_operators.md#settergetter-interception
 func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.FunctionModel? {
     var templates = Templates(state.values.context, state.values)
-    if not attribute {
+    if attribute == null {
         return templates.setter_answering(state.context.current_class, name)
     }
     var own_storage = Validators.HighIntermediaryRepresentation.OwnStorage.Validator()
@@ -159,14 +159,17 @@ func assign_a_member(
     var build_write = Validators.HighIntermediaryRepresentation.BuildWrite.Validator()
     var build_write_answer = build_write.check(state.context, owner, attribute, target.name)
     state.context.tell(build_write_answer)
+    var assigned_use = Validators.HighIntermediaryRepresentation.AssignedUse.Validator()
+    var assigned_use_answer = assigned_use.check(state.context, attribute)
+    state.context.tell(assigned_use_answer)
     var setter = templates.setter_answering(owner, target.name)
     var accessors = Accessors()
     setter = accessors.setter_to_run(state.context, owner, setter, attribute)
-    var writes_through_a_setter = is_outside or not attribute
+    var writes_through_a_setter = is_outside or attribute == null
     if setter and attribute and (not writes_through_a_setter or not setter.is_synthetic) {
         writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
     }
-    fallback not attribute or not setter or not store_and_tell_in(statement, object, attribute, setter)
+    fallback attribute == null or setter == null or not store_and_tell_in(statement, object, attribute, setter)
     if writes_through_a_setter and setter {
         var set_printer = Printers.Spite.ExpressionPrinter(target)
         var set_path = set_printer.text()
@@ -188,7 +191,7 @@ func assign_a_member(
         target.target,
     )
     state.context.tell(unknown_member_answer)
-    if not attribute {
+    if attribute == null {
         state.values.go_on_past_a_mistake()
         return
     }
@@ -210,7 +213,7 @@ func assign_through_a_shape(
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(state.context, member, shown, name)
     state.context.tell(unknown_member_answer)
-    if not member {
+    if member == null {
         state.values.go_on_past_a_mistake()
         return
     }
@@ -231,7 +234,7 @@ func assign_through_a_union(
 ) {
     var members = UnitedMembers(state.context, state.values)
     var wanted = members.type_written_through(object.value_type, name)
-    if not wanted {
+    if wanted == null {
         state.values.go_on_past_a_mistake()
         return
     }
@@ -308,10 +311,8 @@ func assigns_a_walked_value(
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.walked_object and target.name == "value"
     var described = target.target
-    if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return assigned_through_the_walk(statement, described, function)
-    }
-    return false
+    fallback described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return assigned_through_the_walk(statement, described, function)
 }
 
 func assigned_through_the_walk(
@@ -322,11 +323,9 @@ func assigned_through_the_walk(
     var reads = Reads(state.values.context, state.values)
     fallback described.name == function.bound_parameter
     var read = reads.walked_field(function)
-    if read.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        assign_the_bound_attribute(statement, read)
-        return true
-    }
-    return false
+    fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    assign_the_bound_attribute(statement, read)
+    return true
 }
 
 # ../../../documentation/optimizations.md#a-buffer-grows-where-its-count-does
@@ -453,6 +452,7 @@ func store(
     if kept_name {
         assigned = assigned_after_comparing(statement, target, attribute, assigned, kept_name)
     }
+    var was_null = state.context.scope.was_asked_for_null(path)
     var was_narrowed = state.context.scope.narrowed_type_of(path)
     take_back_the_loop_tests_of(path, value)
     if was_narrowed and takes_the_proof_back(value, was_narrowed) {
@@ -475,7 +475,7 @@ func store(
     }
     var made = HighIntermediaryRepresentation.Statements.Assign.Attribute(target, attribute, assigned, statement.line)
     statements.add(made)
-    fallback was_narrowed
+    fallback was_narrowed or was_null
     narrow_a_present_assignment(value, attribute.attribute_type, path)
 }
 
@@ -483,7 +483,7 @@ func forget_the_printed_path(path: String) {
     fallback path.starts_with("this.")
     var length = path.length
     var printed = path.slice(5, length)
-    crash printed.class == String
+    crash printed != null
     state.context.scope.forget(printed)
 }
 
@@ -517,7 +517,7 @@ func may_be_null(value: Compiler.Value): Boolean {
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
     var site = CheckSite("undone in the loop", state.context)
-    if state.context.loop_bases.last.class == Integer {
+    if state.context.loop_bases.last != null {
         var frame = state.context.scope.frame_of(path)
         site.has_a_loop = true
         site.is_narrowed_outside = frame >= 0 and frame < state.context.loop_bases.last
@@ -531,7 +531,7 @@ func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.A
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
-    fallback state.context.loop_bases.last.class == Integer
+    fallback state.context.loop_bases.last != null
     var frame = state.context.scope.frame_of(path)
     fallback frame >= 0 and frame < state.context.loop_bases.last
     fallback state.context.loop_reads.contains(path)
@@ -553,7 +553,7 @@ func note_what_the_loop_left_undone() {
     var index = state.context.undone_paths.count - 1
     while index >= 0 {
         var undone_depth = state.context.undone_depths[index]
-        crash undone_depth.class == Integer
+        crash undone_depth != null
         if undone_depth == depth {
             note_an_undone_path(index)
             state.context.undone_paths.remove_at(index)
@@ -568,11 +568,11 @@ func note_what_the_loop_left_undone() {
 
 func note_an_undone_path(index: Integer) {
     var path = state.context.undone_paths[index]
-    crash path.class == String
+    crash path != null
     var line = state.context.undone_lines[index]
     var written = state.context.undone_texts[index]
-    crash line.class == Integer
-    crash written.class == String
+    crash line != null
+    crash written != null
     var site = CheckSite("left undone", state.context)
     var narrowed_type = state.context.scope.narrowed_type_of(path)
     var undone_type = state.context.undone_types[index]
@@ -600,20 +600,17 @@ func is_present(value: Compiler.Value): Boolean {
 
 # ../../../documentation/proofs.md#a-number-that-may-not-fit-is-narrowed
 func answers_null(converted: Compiler.Value): Boolean {
-    if converted.class == HighIntermediaryRepresentation.Values.Conversion {
-        return converted.answers_null_when_it_does_not_fit and not converted.is_proven_to_fit
-    }
-    return false
+    fallback converted.class == HighIntermediaryRepresentation.Values.Conversion
+    return converted.answers_null_when_it_does_not_fit and not converted.is_proven_to_fit
 }
 
 func narrow_a_present_assignment(value: Compiler.Value, held: Model.Type, path: String) {
     fallback held.is_nullable
     fallback value.class == HighIntermediaryRepresentation.Values.Conversion
     crash value.converted
-    if not value.converted.value_type.is_nullable and not answers_null(value.converted) {
-        var present = held.present()
-        state.context.scope.narrow(path, present)
-    }
+    fallback not value.converted.value_type.is_nullable and not answers_null(value.converted)
+    var present = held.present()
+    state.context.scope.narrow(path, present)
 }
 
 # ../../../../documentation/markup.md#another-objects-attribute
@@ -720,10 +717,8 @@ func assigns_a_bound_value(
     var reads = Reads(state.values.context, state.values)
     fallback reads.is_a_bound_value(target)
     var indexed = target.target
-    if indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return assign_the_bound_member(statement, indexed)
-    }
-    return false
+    fallback indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return assign_the_bound_member(statement, indexed)
 }
 
 func assign_the_bound_member(
@@ -738,11 +733,9 @@ func assign_the_bound_member(
         return assign_through_the_shape(statement, target, function)
     }
     var read = reads.bound_member_read(target)
-    if read.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        assign_what_was_read(statement, read)
-        return true
-    }
-    return false
+    fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    assign_what_was_read(statement, read)
+    return true
 }
 
 # ../../../../documentation/json.md#a-value-from-outside-goes-through-the-setters
@@ -766,11 +759,9 @@ func assign_through_the_shape(
     function: Model.FunctionModel,
 ): Boolean {
     var attributes = target.target
-    if attributes.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        assign_a_shape_member(statement, attributes, function)
-        return true
-    }
-    return false
+    fallback attributes.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    assign_a_shape_member(statement, attributes, function)
+    return true
 }
 
 func assign_a_shape_member(
@@ -857,7 +848,7 @@ func assign_an_index(
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_write(state.context, function, object.value_type, target)
     state.context.tell(not_indexed_answer)
-    if not function or function.parameters.count != not_indexed.set_at_parameters {
+    if function == null or function.parameters.count != not_indexed.set_at_parameters {
         state.values.go_on_past_a_mistake()
         return
     }
@@ -901,7 +892,7 @@ func assign_an_item_through_a_type(
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_write_through_a_type(state.context, member, object.value_type)
     state.context.tell(not_indexed_answer)
-    if not member or member.parameters.count != not_indexed.set_at_parameters {
+    if member == null or member.parameters.count != not_indexed.set_at_parameters {
         state.values.go_on_past_a_mistake()
         return
     }

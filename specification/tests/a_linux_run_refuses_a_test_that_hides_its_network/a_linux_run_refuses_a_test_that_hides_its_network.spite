@@ -1,28 +1,30 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../README.md#a-test-on-the-whole-network-says-so
 func ALinuxRunRefusesATestThatHidesItsNetwork() {
-    var root = "{build.program}/.spite/checkout"
-    var tests = "{root}/specification/tests"
+    var root: Path? = "{build.program}/.spite/checkout"
+    crash root
+    var tests = root.joined("specification/tests")
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     run_a_command("mkdir -p \"{tests}\" && ln -sfn \"{here}/runner\" \"{root}/specification/runner\"")
     run_a_command("ln -sfn \"{here}/../standard_library\" \"{root}/standard_library\"")
     run_a_command("ln -sfn \"{here}/.suite_cache\" \"{root}/specification/.suite_cache\"")
     copy_a_test(tests, "is_marked", "IsMarked", "prints_text.txt")
-    write("{tests}/is_marked/listens_on_the_network.txt", "it stands for a server\n")
+    var listens_on_the_network_text = tests.joined("is_marked/listens_on_the_network.txt")
+    write(listens_on_the_network_text, "it stands for a server\n")
     copy_a_test(tests, "hides_it", "HidesIt", "listens_everywhere.txt")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var suite = "env -u RUN_ON_LINUX_ONE sh runner/suite_on_linux.sh \"{compiler}\" tests/is_marked tests/hides_it"
     var no_arguments = List<String>()
     var running = Process("cd \"{root}/specification\" && {suite}", no_arguments)
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     var told = lines.filter(is_a_failure)
     told.each(show)
@@ -44,14 +46,18 @@ func run_a_command(command: String) {
     crash code == 0
 }
 
-func copy_a_test(tests: String, name: String, class_name: String, from: String) {
-    var folder = "{tests}/{name}"
+func copy_a_test(tests: Path, name: Path, class_name: String, from: String) {
+    var folder = tests.joined(name)
     run_a_command("mkdir -p \"{folder}\"")
     var program_text = text_of(from)
     var named_text = program_text.replace("ProgramName", class_name)
-    write("{folder}/{name}.spite", named_text)
-    write("{folder}/expected_exit_code.txt", "0\n")
-    write("{folder}/expected_output.txt", "said\n")
+    var made_file: Path? = "{folder}/{name}.spite"
+    crash made_file
+    write(made_file, named_text)
+    var expected_exit_code_text = folder.joined("expected_exit_code.txt")
+    write(expected_exit_code_text, "0\n")
+    var expected_output_text = folder.joined("expected_output.txt")
+    write(expected_output_text, "said\n")
 }
 
 func text_of(name: String): String {
@@ -59,13 +65,11 @@ func text_of(name: String): String {
     crash path
     var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func write(to: String, text: String) {
-    var path: Path? = to
-    crash path
-    var file = File(path)
+func write(to: Path, text: String) {
+    var file = File(to)
     crash file.write_string(text)
 }

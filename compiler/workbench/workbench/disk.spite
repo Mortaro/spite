@@ -3,87 +3,81 @@ singleton
 var _part = 4194304
 var _first_part = 65536
 
-func file_at(text: String): File {
-    var path: Path? = text
-    crash path
-    return File(path)
-}
-
-func folder_at(text: String): Directory {
-    var path: Path? = text
-    crash path
-    return Directory(path)
-}
-
-func text_of(path: String): String {
-    var file = file_at(path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }
 
-func write(path: String, text: String) {
-    var file = file_at(path)
+func write(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
 # ../../documentation/workbench.md#folders-it-makes
-func make_folder(path: String) {
-    var folder = folder_at(path)
+func make_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
-    var place: Path? = path
-    crash place
-    var above: String = place.parent()
+    var above = path.parent()
     make_folder(above)
     crash folder.create()
 }
 
-func remove_folder(path: String) {
-    var folder = folder_at(path)
+func remove_folder(path: Path) {
+    var folder = Directory(path)
     fallback folder.exists()
     crash folder.remove_all()
 }
 
-func clear_folder(path: String) {
+func clear_folder(path: Path) {
     remove_folder(path)
     make_folder(path)
 }
 
-func remove_file(path: String) {
-    var file = file_at(path)
+func remove_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func move_file(from: String, to: String) {
-    var file = file_at(from)
-    var place: Path? = to
-    crash place
-    crash file.move_to(place)
+func move_file(from: Path, to: Path) {
+    var file = File(from)
+    crash file.move_to(to)
 }
 
-func move_folder(from: String, to: String) {
-    var folder = folder_at(from)
-    var place: Path? = to
-    crash place
-    crash folder.move_to(place)
+func move_folder(from: Path, to: Path) {
+    var folder = Directory(from)
+    crash folder.move_to(to)
 }
 
-func copy_file(from: String, to: String) {
-    var source = file_at(from)
-    var copy = file_at(to)
+func copy_file(from: Path, to: Path) {
+    var source = File(from)
+    var copy = File(to)
+    copy_bytes(source, copy)
+}
+
+func copy_into(source: File, folder: Path) {
+    var name: Path? = source.file_name
+    crash name
+    var place = folder.joined(name)
+    var copy = File(place)
+    copy_bytes(source, copy)
+}
+
+func copy_bytes(source: File, copy: File) {
     var start = Buffer()
     crash copy.write_buffer(start)
     var place: Long = 0
     var is_reading = true
     while is_reading {
         var bytes = source.read_buffer_at(place, _part)
-        crash bytes.class == Buffer
+        crash bytes != null
         if bytes.is_empty {
             is_reading = false
         } else {
             var written = copy.append_buffer(bytes)
-            crash written.class == Long
+            crash written != null
             place = place + bytes.filled_bytes
         }
     }
@@ -92,45 +86,47 @@ func copy_file(from: String, to: String) {
 }
 
 # ../../documentation/workbench.md#folders-it-makes
-func copy_fresh(from: String, to: String) {
+func copy_fresh(from: Path, to: Path) {
     remove_folder(to)
     make_folder(to)
-    copy_what_is_in(from, to)
+    var folder = Directory(from)
+    copy_what_is_in(folder, to)
 }
 
-func copy_what_is_in(from: String, to: String) {
-    var folder = folder_at(from)
+func copy_what_is_in(folder: Directory, to: Path) {
     var entries = folder.entries()
-    crash entries.class != Null
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
         switch entry {
             Directory: copy_a_folder(entry, to)
-            File: copy_file(entry.path, "{to}/{entry.file_name}")
+            File: copy_into(entry, to)
         }
         index = index + 1
     }
 }
 
-func copy_a_folder(folder: Directory, to: String) {
+func copy_a_folder(folder: Directory, to: Path) {
     var name = folder.folder_name
     fallback name != ".spite" and name != ".git"
-    var copy = "{to}/{name}"
+    var inside: Path? = name
+    crash inside
+    var copy = to.joined(inside)
     make_folder(copy)
-    copy_what_is_in(folder.path, copy)
+    copy_what_is_in(folder, copy)
 }
 
 # ../../documentation/workbench.md#what-the-same-bytes-means
-func first_difference(first: String, second: String): Long? {
-    var left = file_at(first)
-    var right = file_at(second)
+func first_difference(first: Path, second: Path): Long? {
+    var left = File(first)
+    var right = File(second)
     var place: Long = 0
     var is_reading = true
     while is_reading {
         var left_bytes = left.read_buffer_at(place, _part)
         var right_bytes = right.read_buffer_at(place, _part)
-        if left_bytes.class != Buffer or right_bytes.class != Buffer {
+        if left_bytes == null or right_bytes == null {
             return place + 1
         }
         if left_bytes != right_bytes {
@@ -151,7 +147,7 @@ func first_difference_in(left: Buffer, right: Buffer): Integer {
     return index
 }
 
-func are_the_same(first: String, second: String): Boolean {
+func are_the_same(first: Path, second: Path): Boolean {
     var difference = first_difference(first, second)
-    return difference.class != Long
+    return difference == null
 }

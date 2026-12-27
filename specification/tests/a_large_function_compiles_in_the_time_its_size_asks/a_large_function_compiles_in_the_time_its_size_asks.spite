@@ -1,14 +1,15 @@
-var clock = Clock()
-var console = Console()
-var program = Program()
-var build = Build()
+uses clock = Clock()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var _large = 5000
 var _most_times_an_empty_program = 5
 
 # ../../../compiler/documentation/proofs.md#a-round-looks-only-where-something-was-learned
 func ALargeFunctionCompilesInTheTimeItsSizeAsks() {
-    var outside = "{build.program}/sizes"
+    var outside: Path? = "{build.program}/sizes"
+    crash outside
     make_a_folder(outside)
     var warming = time_of_a_build(outside, "warm", "Warm", 1)
     var small = time_of_a_build(outside, "small", "Small", 1)
@@ -20,11 +21,13 @@ func ALargeFunctionCompilesInTheTimeItsSizeAsks() {
     }
 }
 
-func time_of_a_build(outside: String, name: String, entry: String, conditions: Integer): Duration {
-    var folder = "{outside}/{name}"
+func time_of_a_build(outside: Path, name: Path, entry: String, conditions: Integer): Duration {
+    var folder = outside.joined(name)
     make_a_folder(folder)
     var text = program_of(entry, conditions)
-    write_a_text("{folder}/{name}.spite", text)
+    var made_file: Path? = "{folder}/{name}.spite"
+    crash made_file
+    write_a_text(made_file, text)
     var before = clock.elapsed()
     make_the_build(folder, "{outside}/cache")
     return clock.elapsed() - before
@@ -39,7 +42,7 @@ func program_of(entry: String, conditions: Integer): String {
     }
     var joined = chain.join(" or ")
     var lines = [
-        "var console = Console()"
+        "uses console = Console()"
         ""
         "func {entry}() \{"
         "    var count = 0"
@@ -60,10 +63,10 @@ func program_of(entry: String, conditions: Integer): String {
     return "{text}\n"
 }
 
-func make_the_build(folder: String, cache: String) {
+func make_the_build(folder: Path, cache: String) {
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
-    crash here.class == String and compiler.class == String
+    crash here != null and compiler != null
     var arguments = [
         "--release"
         "--build"
@@ -79,14 +82,10 @@ func make_the_build(folder: String, cache: String) {
     crash code == 0
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    crash Directory(folder_path).create()
+func make_a_folder(path: Path) {
+    crash Directory(path).create()
 }
 
-func write_a_text(path: String, text: String) {
-    var text_path: Path? = path
-    crash text_path
-    crash File(text_path).write_string(text)
+func write_a_text(path: Path, text: String) {
+    crash File(path).write_string(text)
 }

@@ -1,42 +1,51 @@
 singleton
 
-var program = Program()
-var environment = Environment()
-var disk = Disk()
-var checkout = Checkout()
-var processes = RunningProcesses()
+uses program = Program()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses processes = RunningProcesses()
 
 var starter: Long = environment.starter
+var mark: Path = "."
+var notes: Path = "."
 
-var _folder = "{checkout.root}/compiler/.spite/running"
+var _folder = checkout.root.joined("compiler/.spite/running")
 var _held: LockedFile? = null
 var _written = List<String>()
 var _most_looks = 5
 
 # ../../documentation/workbench.md#nothing-is-left-running
+func Leftovers() {
+    name_its_files()
+}
+
+# ../../documentation/workbench.md#nothing-is-left-running
 func end_with_this_one() {
-    fallback not _held
+    fallback _held == null
     var every = processes.listed()
     var this_one = every.find_by_identifier(processes.own_identifier)
     crash this_one
     starter = this_one.identifier
+    name_its_files()
     disk.make_folder(_folder)
     disk.write(notes, "")
-    var file = disk.file_at(mark)
+    var file = File(mark)
     _held = file.lock()
     crash _held
     var own = program.executable_path()
-    crash own.class == String
+    crash own != null
     var waiting = Process(own, ["--task=end_what_is_left", "--starter={starter}", "--starter-began={this_one.started}"])
     crash waiting.start()
 }
 
-func get_mark(): String {
-    return "{_folder}/{starter}"
-}
-
-func get_notes(): String {
-    return "{_folder}/{starter}.started"
+func name_its_files() {
+    var marked: Path? = "{_folder}/{starter}"
+    crash marked
+    var noted: Path? = "{_folder}/{starter}.started"
+    crash noted
+    mark = marked
+    notes = noted
 }
 
 # ../../documentation/workbench.md#nothing-is-left-running
@@ -57,7 +66,7 @@ func note(every: List<RunningProcess>) {
 func write_down(process: RunningProcess) {
     var line = "{process.identifier}|{process.started}"
     fallback process.identifier != starter and not _written.contains(line)
-    var file = disk.file_at(notes)
+    var file = File(notes)
     fallback file.append_string("{line}\n")
     _written.append(line)
 }
@@ -97,7 +106,7 @@ func ends_some(): Boolean {
 
 # ../../documentation/workbench.md#nothing-is-left-running
 func run(): Boolean {
-    var file = disk.file_at(mark)
+    var file = File(mark)
     var ended = file.lock()
     crash ended
     note_its_last_children()
@@ -111,7 +120,7 @@ func run(): Boolean {
 # ../../documentation/workbench.md#nothing-is-left-running
 func note_its_last_children() {
     var every = processes.listed()
-    fallback not every.find_by_identifier(starter)
+    fallback every.find_by_identifier(starter) == null
     var index = 0
     while index < every.count {
         var process = every[index]

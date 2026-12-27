@@ -1,13 +1,13 @@
 # ../../documentation/cache.md#units
 
-var cache = Cache()
-var gathering = Diagnostics.Gathering()
-var generated_lines = Diagnostics.GeneratedLines()
+uses cache = Cache()
+uses gathering = Diagnostics.Gathering()
+uses generated_lines = Diagnostics.GeneratedLines()
 
 var desugared_key = ""
 
-var _version = 8
-var _desugared_version = 10
+var _version = 11
+var _desugared_version = 13
 
 # ../../documentation/cache.md#units
 func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile {
@@ -18,7 +18,7 @@ func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile 
     }
     var key = key_of_the_digest(parsing, digest)
     var kept = cache.entry(key)
-    if kept.class == Buffer {
+    if kept != null {
         var reading = FileEntry.TreeReading(kept, parsing.path)
         var entry = reading.entry()
         if entry {
@@ -95,7 +95,7 @@ func desugared(
         var answers = desugaring.answers_now(record.questions, tree)
         var answered_key = answered_key_of(early_key, record.questions, answers)
         var kept = cache.entry(answered_key)
-        if kept.class == Buffer {
+        if kept != null {
             var reading = FileEntry.TreeReading(kept, parsing.path)
             var entry = reading.desugared_entry()
             if entry {
@@ -119,7 +119,7 @@ func desugared(
         var writing = FileEntry.TreeWriting(parsing.path)
         var bytes = writing.bytes_of_a_desugared(tree, held)
         cache.keep(key, bytes)
-        if not record {
+        if record == null {
             cache.keep_record(early_key, asked)
         }
         desugared_key = key

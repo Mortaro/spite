@@ -68,14 +68,15 @@ func failure_branch(
 func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): Compiler.WrittenStatement? {
     var symbols = state.context.resolver.state.symbols
     var path = state.context.path
-    fallback not symbols.is_library_path(path)
+    var is_traced = state.context.plan.fallback_trace_streams != 0
+    fallback not symbols.is_library_path(path) and (state.context.current_function.answer or is_traced)
     var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
     var ring = crashes.assert_ring()
     fallback ring
     var site = crashes.site_line(statement.condition, statement.line, "spite.fallback")
     var answered = answered_by_a_fallback
     var site_text = text_literal("{site}\treturned={answered}")
-    var streams = flag_literal(state.context.plan.fallback_trace_streams != 0)
+    var streams = flag_literal(is_traced)
     var spite = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Spite")
     spite.is_a_class_name = true
     var named_ring = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(spite, "Asserts")
@@ -137,7 +138,7 @@ func scalar_answered_by(answer: Model.Type): String {
 func plain_return(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): Compiler.WrittenStatement {
     is_refused = false
     var leaving = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(null)
-    if not state.context.current_function.answer {
+    if state.context.current_function.answer == null {
         return leaving
     }
     var answer: Model.Type = state.context.current_function.answer
@@ -193,7 +194,7 @@ func scalar_default_of(answer: Model.Type): Compiler.Expression {
 # ../../../documentation/high_representation.md#a-fallback-is-an-if-that-notes-and-returns
 func class_named_by(named: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.Expression {
     var first = named.path[0]
-    crash first.class == String
+    crash first != null
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
     identifier.is_a_class_name = is_a_class_name(first)
     var callee: Compiler.Expression = identifier

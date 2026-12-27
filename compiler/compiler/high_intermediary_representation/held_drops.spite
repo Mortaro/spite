@@ -105,7 +105,7 @@ func is_the_first_write(written: Statements.Assign.Attribute): Boolean {
         return true
     }
     fallback makes_its_object and not has_looped
-    fallback written.attribute.declaration and not written.attribute.declaration.value
+    fallback written.attribute.declaration and written.attribute.declaration.value == null
     var name = written.attribute.name
     fallback not written_first.contains(name)
     written_first.append(name)
@@ -149,9 +149,8 @@ func end_the_defaults() {
 func note_an_unwritten_call(called: Model.FunctionModel) {
     var library_members = Symbols.LibraryMembers()
     fallback shrunk_lists.holds_items(called.owner) and called.name != library_members.list_read_value
-    if not called.declaration or not called.declaration.body {
-        calls_an_unwritten_function = true
-    }
+    fallback called.declaration == null or called.declaration.body == null
+    calls_an_unwritten_function = true
 }
 
 func note_a_drop(drop_key: String, owner: String) {
@@ -184,14 +183,14 @@ func drops_held_now(among: List<String>): List<String> {
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func drops_run_in(key: String, drops: List<String>): List<String> {
     var known = drops_run_by[key]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var found = List<String>()
     var held = held_by[key]
     if key == "$unknown" {
         drops.each(found.append)
-    } else if held.class == List<Compiler.Model.Type> {
+    } else if held != null {
         found = drops_held_in(held, drops)
     }
     drops_run_by[key] = found
@@ -213,7 +212,7 @@ func drops_held_in(held: List<Model.Type>, among: List<String>): List<String> {
 
 func may_hold_the_class_of(held: List<Model.Type>, drop_key: String): Boolean {
     var class_key = class_of_drop[drop_key]
-    if class_key.class != String {
+    if class_key == null {
         return true
     }
     var index = 0
@@ -236,7 +235,7 @@ func may_hold(held: Model.Type, class_key: String): Boolean {
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func holders_of_class(class_key: String): List<String> {
     var known = holders_of[class_key]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var holders = [class_key]
@@ -304,7 +303,7 @@ func names_a_holder(name: String, holders: List<String>): Boolean {
         return true
     }
     var known = model.class_named(name)
-    return not known
+    return known == null
 }
 
 func add_the_drops_among(reached: List<String>, among: List<String>, found: List<String>) {
@@ -343,7 +342,7 @@ func note_a_runner(runner: Integer, run: List<String>, drops: List<String>) {
         var drop_key = drops[index]
         if run.contains(drop_key) {
             var runners = drop_runners[index]
-            crash runners.class == List<Integer>
+            crash runners != null
             runners.append(runner)
         }
         index = index + 1
@@ -358,7 +357,7 @@ func drops_run_in_the_reach(key: String, reached: Reached, keys: List<String>, d
     while index < drops.count {
         var drop_key = drops[index]
         var runners = drop_runners[index]
-        crash runners.class == List<Integer>
+        crash runners != null
         if reaches_one_of(reached, runners) {
             found.append(drop_key)
         }

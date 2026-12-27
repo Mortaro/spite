@@ -22,7 +22,7 @@ var _sum_bytes = 16
 func SipSum(key: Buffer) {
     var first = key.read_unsigned_long_little_endian_at(0)
     var second = key.read_unsigned_long_little_endian_at(_word_bytes)
-    crash first.class == UnsignedLong and second.class == UnsignedLong
+    crash first != null and second != null
     first_key = first
     second_key = second
 }
@@ -85,7 +85,7 @@ func of(bytes: Buffer): Buffer {
 func word_at(bytes: Buffer, at: Integer, count: Integer): UnsignedLong {
     if at + _word_bytes <= count {
         var read = bytes.read_unsigned_long_little_endian_at(at)
-        crash read.class == UnsignedLong
+        crash read != null
         return read
     }
     return last_word(bytes, at, count)
@@ -93,16 +93,16 @@ func word_at(bytes: Buffer, at: Integer, count: Integer): UnsignedLong {
 
 func last_word(bytes: Buffer, at: Integer, count: Integer): UnsignedLong {
     var length: UnsignedLong? = count
-    crash length.class == UnsignedLong
+    crash length != null
     var length_byte = length.bits_and(_length_byte)
     var word = length_byte.shifted_left(_length_place)
     var place = at
     var shift = 0
     while place < count {
         var read = bytes[place]
-        crash read.class == Byte
+        crash read != null
         var widened: UnsignedLong? = read
-        crash widened.class == UnsignedLong
+        crash widened != null
         var placed = widened.shifted_left(shift)
         word = word.bits_or(placed)
         shift = shift + _byte_bits

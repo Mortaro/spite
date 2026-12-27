@@ -1,4 +1,4 @@
-var waiting = Fixes.Symbols.MisnamedMember.WaitingRenames()
+uses waiting = Fixes.Symbols.MisnamedMember.WaitingRenames()
 
 var path = ""
 var class_name = ""
@@ -69,9 +69,8 @@ func check_function(declaration: AbstractSyntaxTree.Shapes.Declarations.Function
     fallback declaration.source == "written"
     var is_built_by_name = declaration.is_a_conversion or declaration.is_a_preset_of(class_name)
     if is_built_by_name and declaration.name != class_name {
-        check_type_name(declaration.name, "preset")
-    }
-    if declaration.name != class_name and not is_built_by_name {
+        check_type_name(declaration.name, "preset constructor")
+    } else if declaration.name != class_name and not is_built_by_name {
         check_value_name(declaration.name, "function")
         check_reflection_name(declaration.name, "function")
     }
@@ -99,7 +98,7 @@ func check_value_name(name: String, what: String) {
     if bare.starts_with("_") {
         var bare_length = bare.length
         var sliced_bare = bare.slice(1, bare_length)
-        crash sliced_bare.class == String
+        crash sliced_bare != null
         bare = sliced_bare
     }
     if not is_a_lowercase_name(bare) {
@@ -139,7 +138,7 @@ func waits_for_a_rename(name: String, what: String): Boolean {
 func check_a_rename(table: Symbols.SymbolTable, index: Integer): Validators.Answer {
     var spelled = waiting.new_names[index]
     var misnamed = waiting.old_names[index]
-    crash spelled.class == String and misnamed.class == String
+    crash spelled != null and misnamed != null
     var index_of_the_walk = 0
     while index_of_the_walk < table.walks.count {
         var walk = table.walks[index_of_the_walk]
@@ -207,7 +206,7 @@ func respelled(name: String): String {
         prefix = "_"
         var rest_length = rest.length
         var cut = rest.slice(1, rest_length)
-        crash cut.class == String
+        crash cut != null
         rest = cut
     }
     var snake = spelling.snake_case_of(rest)
@@ -222,7 +221,7 @@ func is_a_good_value_name(spelled: String): Boolean {
     if bare.starts_with("_") {
         var bare_length = bare.length
         var cut = bare.slice(1, bare_length)
-        crash cut.class == String
+        crash cut != null
         bare = cut
     }
     fallback bare.length > 1 and is_a_lowercase_name(bare)
@@ -247,8 +246,7 @@ func check_abbreviations(name: String) {
         var full = abbreviations.full_word_of(word)
         if full.is_empty {
             spelled.append(word)
-        }
-        if not full.is_empty {
+        } else {
             spelled.append(full)
             replaced.append("write '{full}' instead of '{word}'")
         }
@@ -268,7 +266,7 @@ func refuse_a_word_of_several_meanings(name: String, word: String) {
     var meanings = abbreviations.meanings_of(word)
     fallback not meanings.is_empty
     var last = meanings.remove_last()
-    crash last.class == String
+    crash last != null
     var listed = meanings.join("', '")
     refuse(
         "'{name}' abbreviates '{word}', which could mean '{listed}' or '{last}': write the word you mean. Spite has no abbreviations outside its own keywords",
@@ -290,10 +288,10 @@ func spelled_like(name: String, spelled: List<String>): String {
         var word = spelled[index]
         var word_length = word.length
         var head = word.slice(0, 1)
-        crash head.class == String
+        crash head != null
         var upper_head = head.upper_case
         var rest = word.slice(1, word_length)
-        crash rest.class == String
+        crash rest != null
         capitalised.append("{upper_head}{rest}")
         index = index + 1
     }
@@ -307,10 +305,10 @@ func check_reflection_name(name: String, what: String) {
     if name.starts_with("get_") or name.starts_with("set_") {
         var name_length = name.length
         var sliced_member = name.slice(4, name_length)
-        crash sliced_member.class == String
+        crash sliced_member != null
         member = sliced_member
         var sliced_accessor = name.slice(0, 4)
-        crash sliced_accessor.class == String
+        crash sliced_accessor != null
         accessor = sliced_accessor
     }
     var meaning = reflection_meaning(member)
@@ -331,15 +329,17 @@ func check_reflection_name(name: String, what: String) {
 func reflection_meaning(member: String): String {
     if member == "class" {
         return "'value.class' is its class"
-    } else if member == "attributes" {
-        return "'value.attributes' lists its attributes, and the JSON and byte conversions and every attribute walk read through it"
-    } else if member == "functions" {
-        return "'value.functions' lists its functions"
-    } else if member == "instances" {
-        return "'Monster.instances' lists every live instance of a class"
-    } else {
-        return ""
     }
+    if member == "attributes" {
+        return "'value.attributes' lists its attributes, and the JSON and byte cast constructors and every attribute walk read through it"
+    }
+    if member == "functions" {
+        return "'value.functions' lists its functions"
+    }
+    if member == "instances" {
+        return "'Monster.instances' lists every live instance of a class"
+    }
+    return ""
 }
 
 func words_of(name: String): List<String> {

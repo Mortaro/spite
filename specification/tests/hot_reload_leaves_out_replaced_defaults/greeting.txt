@@ -1,6 +1,6 @@
-var console = Console()
-var build = Build()
-var program = Program()
+uses console = Console()
+uses build = Build()
+uses program = Program()
 
 var _most_waits = 1200
 
@@ -89,9 +89,8 @@ func write_holder() {
     var file_path: Path? = "{build.program}/holder.spite"
     crash file_path
     var file = File(file_path)
-    var text = "var program = Program()\n\nvar helper = Helper(\"default\")\nvar live_at_start: Long\n\nfunc Holder() \{\n    live_at_start = program.live_allocations()\n    helper = Helper(\"first again\")\n}\n\nfunc get_word(): String \{\n    return \"\{helper.word} word\"\n}\n"
+    var text = "uses program = Program()\n\nvar helper = Helper(\"default\")\nvar live_at_start: Long\n\nfunc Holder() \{\n    live_at_start = program.live_allocations()\n    helper = Helper(\"first again\")\n}\n\nfunc get_word(): String \{\n    return \"\{helper.word} word\"\n}\n"
     var written = file.write_string(text)
-    if not written {
-        console.print("holder.spite could not be written")
-    }
+    fallback not written
+    console.print("holder.spite could not be written")
 }

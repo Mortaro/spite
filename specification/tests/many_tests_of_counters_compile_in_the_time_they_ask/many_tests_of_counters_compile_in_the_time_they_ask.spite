@@ -1,7 +1,7 @@
-var clock = Clock()
-var console = Console()
-var program = Program()
-var build = Build()
+uses clock = Clock()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var _names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 var _more_names = ["thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
@@ -12,7 +12,8 @@ var _most_times_an_empty_program = 3
 # ../../../compiler/documentation/proofs.md#a-test-a-dominating-test-already-made-is-answered
 func ManyTestsOfCountersCompileInTheTimeTheyAsk() {
     _more_names.each(_names.append)
-    var outside = "{build.program}/sizes"
+    var outside: Path? = "{build.program}/sizes"
+    crash outside
     make_a_folder(outside)
     var warming = time_of_a_build(outside, "warm", "Warm", 0)
     var small = time_of_a_build(outside, "small", "Small", 0)
@@ -24,10 +25,10 @@ func ManyTestsOfCountersCompileInTheTimeTheyAsk() {
     }
 }
 
-func time_of_a_build(outside: String, name: String, entry: String, class_count: Integer): Duration {
-    var folder = "{outside}/{name}"
+func time_of_a_build(outside: Path, name: Path, entry: String, class_count: Integer): Duration {
+    var folder = outside.joined(name)
     make_a_folder(folder)
-    var lines = ["var program = Program()", "var console = Console()", "", "func {entry}() \{"]
+    var lines = ["uses program = Program()", "uses console = Console()", "", "func {entry}() \{"]
     lines.append("    var start = 0")
     lines.append("    if program.live_allocations() < 0 \{")
     lines.append("        start = 1")
@@ -37,16 +38,20 @@ func time_of_a_build(outside: String, name: String, entry: String, class_count: 
     var index = 0
     while index < class_count {
         var class_name = _classes[index]
-        crash class_name.class == String
+        crash class_name != null
         var file_name = class_name.lower_case
-        write_a_text("{folder}/{file_name}.spite", tests)
+        var made_file: Path? = "{folder}/{file_name}.spite"
+        crash made_file
+        write_a_text(made_file, tests)
         lines.append("    var found_{file_name} = {class_name}().answer_of(start)")
         lines.append("    console.print(found_{file_name})")
         index = index + 1
     }
     lines.append("}")
     var text = lines.join("\n")
-    write_a_text("{folder}/{name}.spite", "{text}\n")
+    var another_made_file: Path? = "{folder}/{name}.spite"
+    crash another_made_file
+    write_a_text(another_made_file, "{text}\n")
     var before = clock.elapsed()
     make_the_build(folder, "{outside}/cache")
     return clock.elapsed() - before
@@ -86,10 +91,10 @@ func add_a_step(name: String) {
     _lines.append("        counted_{name} = counted_{name} + 1")
 }
 
-func make_the_build(folder: String, cache: String) {
+func make_the_build(folder: Path, cache: String) {
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
-    crash here.class == String and compiler.class == String
+    crash here != null and compiler != null
     var arguments = [
         "--release"
         "--build"
@@ -105,14 +110,10 @@ func make_the_build(folder: String, cache: String) {
     crash code == 0
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    crash Directory(folder_path).create()
+func make_a_folder(path: Path) {
+    crash Directory(path).create()
 }
 
-func write_a_text(path: String, text: String) {
-    var text_path: Path? = path
-    crash text_path
-    crash File(text_path).write_string(text)
+func write_a_text(path: Path, text: String) {
+    crash File(path).write_string(text)
 }

@@ -19,7 +19,7 @@ func known_singleton(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpress
     var held = type_of_an_attribute(asked.target)
     fallback held
     var model = context.program.class_named(held.name)
-    if not model or held.is_nullable {
+    if model == null or held.is_nullable {
         return constants.truth(false, true)
     }
     return constants.truth(model.is_singleton, true)
@@ -31,13 +31,13 @@ func known_function(
     asked: Compiler.Expression?,
 ): Model.KnownValue? {
     var name = values.known_key_name_of(asked)
-    fallback name.class == String
+    fallback name != null
     var described = constants.known_described(callee.target)
     fallback described and described.kind == 'class'
     var model = context.program.class_named(described.text)
     fallback model
     var found = model.function_named(name)
-    if not found {
+    if found == null {
         return constants.truth(false, true)
     }
     context.note_a_function_used_by_name(found)

@@ -30,7 +30,7 @@ func check_a_function(
     member: String,
     function: Model.FunctionModel?,
 ): Validators.Answer {
-    fallback not function
+    fallback function == null
     return no_function(context, shown, shape, member)
 }
 
@@ -41,7 +41,7 @@ func check_an_attribute(
     member: String,
     attribute: Model.AttributeModel?,
 ): Validators.Answer {
-    fallback not attribute
+    fallback attribute == null
     return mistake(context, "'{shown}' does not fit type '{shape}': it has no attribute '{member}'")
 }
 
@@ -52,7 +52,7 @@ func check_an_assigned_member(
     member: String,
     attribute: Model.AttributeModel?,
 ): Validators.Answer {
-    fallback not attribute
+    fallback attribute == null
     return mistake(
         context,
         "'{shown}' does not fit type '{shape}': this program assigns '{member}' through the type, and only an attribute holding a function can be assigned, so '{shown}' needs one",
@@ -156,7 +156,7 @@ func check_a_write_beside_a_getter(
     getter: Model.FunctionModel?,
     setter: String,
 ): Validators.Answer {
-    fallback not attribute and getter
+    fallback attribute == null and getter
     return mistake(
         context,
         "'{shown}' does not fit type '{shape}': this program writes '{member}' through the type, and '{shown}' meets '{member}' only with its getter '{getter.name}', with no attribute '{member}' and so no setter '{setter}' to take the write: write it through '{shown}' itself, or give '{shown}' the attribute",
@@ -239,7 +239,7 @@ func shown_with_an_article(context: HighIntermediaryRepresentation.Building.Cont
     }
     var name = context.shown(of_type)
     var first_letter = name.slice(0, 1)
-    crash first_letter.class == String
+    crash first_letter != null
     var vowels = ["A", "E", "I", "O", "U"]
     if vowels.contains(first_letter) {
         return "an {name}"

@@ -25,8 +25,7 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
         line = found.line
         check_arguments(expression.generic_arguments)
         check_member(found, expression)
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         line = found.line
         check_arguments(expression.generic_arguments)
     }
@@ -48,15 +47,14 @@ func check_member(
 
 func stands_in_written_code(function_name: String): Boolean {
     var function = walk.function_named(function_name)
-    return not function or function.source == "written"
+    return function == null or function.source == "written"
 }
 
 func check_declaration(declaration: Compiler.Declaration) {
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
         line = declaration.line
         check_type(declaration.declared_type)
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+    } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
         line = declaration.line
         declaration.members.each(check_type_member)
     }
@@ -69,7 +67,7 @@ func check_union_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Uni
     while index < declaration.member_names.count {
         var written = declaration.member_names[index]
         var member_line = declaration.member_lines[index]
-        crash member_line.class == Integer
+        crash member_line != null
         line = member_line
         check_written(written)
         index = index + 1

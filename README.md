@@ -37,7 +37,7 @@ func alive(): Boolean {
 }
 ```
 ```gdscript title=battle/battle.spite entry
-var console = Console()
+uses console = Console()
 
 func Battle() {
     var monsters = [Monster("slime", 12), Monster("ghost", 0), Monster("troll", 30)]
@@ -49,7 +49,7 @@ func Battle() {
     show_health(troll)
 }
 
-func show_attribute(attribute: AttributeDeclaration, monster: Monster) {
+func show_<attribute: AttributeDeclaration>(monster: Monster) {
     console.print(attribute.name, "=", monster.attributes[attribute].value)
 }
 ```
@@ -111,7 +111,7 @@ You are new to Spite, or tired, or your fingers still speak another language. Yo
 ```gdscript error
 const console = new Console();
 
-func Shop() {
+func show_total() {
     let products = [new Product(3), new Product(12), new Product(30)];
     let total = 0;
     let idx = 0;
@@ -125,17 +125,16 @@ func Shop() {
 }
 ```
 
-It compiles, it prints `total: 45`, and your file now says:
+It compiles, `show_total()` prints `total: 45`, and your file now says:
 
 ```gdscript piece
-var console = Console()
+uses console = Console()
 
-func Shop() {
+func show_total() {
     var products = [Product(3), Product(12), Product(30)]
     var total = products.sum_price()
-    if total > 40 and not products.is_empty {
-        console.print("total:", total)
-    }
+    fallback total > 40 and not products.is_empty
+    console.print("total:", total)
 }
 ```
 

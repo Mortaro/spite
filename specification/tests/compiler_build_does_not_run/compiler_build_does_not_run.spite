@@ -1,6 +1,6 @@
-var console = Console()
-var program = Program()
-var compiled_for = Build()
+uses console = Console()
+uses program = Program()
+uses compiled_for = Build()
 
 var folder = ".spite/built_only"
 
@@ -13,12 +13,12 @@ func CompilerBuildDoesNotRun() {
         crash marker.remove()
     }
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--build", "--release"]
     var building = Process(compiler, arguments)
     building.working_directory = folder
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     var executable_path: Path? = "{folder}/.spite/build/built_only{executable_ending()}"
     crash executable_path
     var executable = File(executable_path)
@@ -36,7 +36,7 @@ func CompilerBuildDoesNotRun() {
     var placing = Process(compiler, placed)
     placing.working_directory = folder
     var placed_code = placing.run()
-    crash placed_code.class == Integer
+    crash placed_code != null
     var placed_path: Path? = "{folder}/placed/elsewhere.exe"
     crash placed_path
     var at_path = File(placed_path)
@@ -57,7 +57,7 @@ func CompilerBuildDoesNotRun() {
     var running = Process(compiler, release_arguments)
     running.working_directory = folder
     var run_code = running.run()
-    crash run_code.class == Integer
+    crash run_code != null
     var has_run_now = marker.exists()
     console.print("no flag", run_code, "ran", has_run_now)
 }
@@ -70,7 +70,7 @@ func write_the_program() {
         crash made.create()
     }
     var lines = List<String>()
-    lines.append("var console = Console()")
+    lines.append("uses console = Console()")
     lines.append("")
     lines.append("func BuiltOnly() \{")
     lines.append("    var marker = File(\"ran.txt\")")

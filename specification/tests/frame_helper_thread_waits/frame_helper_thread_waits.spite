@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var locker = Locker()
 var gate = Gate()
@@ -8,8 +8,8 @@ var frames = 0
 
 var _frames_held = 20
 var _port = 47321
-var _lock_path = ".spite/frame_helper_thread_waits.lock"
-var _note_path = ".spite/frame_helper_thread_waits.txt"
+var _lock_path: Path = ".spite/frame_helper_thread_waits.lock"
+var _note_path: Path = ".spite/frame_helper_thread_waits.txt"
 
 func FrameHelperThreadWaits() {
     waits_for_a_file_lock()
@@ -19,9 +19,7 @@ func FrameHelperThreadWaits() {
 }
 
 func waits_for_a_file_lock() {
-    var guard_path: Path? = _lock_path
-    crash guard_path
-    var guard = File(guard_path)
+    var guard = File(_lock_path)
     var held = guard.lock()
     crash held
     frames = 0
@@ -88,11 +86,9 @@ func reads_a_console_line_and_writes_a_file() {
         }
         wait_a_frame()
     }
-    var note_path: Path? = _note_path
-    crash note_path
-    var note = File(note_path)
+    var note = File(_note_path)
     var text = note.read_as_string()
-    crash text.class == String
+    crash text != null
     console.print("a started call read the console and wrote the file:", text)
     crash note.remove()
 }

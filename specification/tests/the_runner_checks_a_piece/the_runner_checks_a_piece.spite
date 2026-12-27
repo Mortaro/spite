@@ -1,7 +1,7 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var _made = ".spite/piece_fixture"
+var _made: Path = ".spite/piece_fixture"
 
 func TheRunnerChecksAPiece() {
     write_the_fixture()
@@ -16,27 +16,32 @@ func write_the_fixture() {
     }
     make_a_folder(".spite")
     make_a_folder(_made)
-    make_a_folder("{_made}/specification")
-    make_a_folder("{_made}/specification/runner")
-    make_a_folder("{_made}/specification/tests")
-    make_a_folder("{_made}/specification/conformance")
-    make_a_folder("{_made}/documentation")
+    var specification_path = _made.joined("specification")
+    make_a_folder(specification_path)
+    var runner_path = _made.joined("specification/runner")
+    make_a_folder(runner_path)
+    var tests_path = _made.joined("specification/tests")
+    make_a_folder(tests_path)
+    var conformance_path = _made.joined("specification/conformance")
+    make_a_folder(conformance_path)
+    var documentation_path = _made.joined("documentation")
+    make_a_folder(documentation_path)
     var lacking = "# Page\n\n```gdscript piece\nvar size = elsewhere.length\nsize = size + 1\n```\n\n"
-    var old_form = "```gdscript piece\nvar console = Console()\nvar line = \"abc\"\nvar size = line.length()\nfunc Shout() \{\n    console.print(size)\n\}\n```\n\n"
+    var old_form = "```gdscript piece\nuses console = Console()\nvar line = \"abc\"\nvar size = line.length()\nfunc Shout() \{\n    console.print(size)\n\}\n```\n\n"
     var wrong = "```gdscript piece\nvar size: Integer = \"abc\"\nsize = size + 1\n```\n"
     write("documentation/page.md", "{lacking}{old_form}{wrong}")
     write("specification/runner/untitled_blocks.txt", "0\n")
 }
 
-func make_a_folder(path: String) {
+func make_a_folder(path: Path) {
     var folder = folder_at(path)
-    if not folder.exists() {
-        crash folder.create()
-    }
+    fallback not folder.exists()
+    crash folder.create()
 }
 
-func write(inside: String, text: String) {
-    var file = file_at("{_made}/{inside}")
+func write(inside: Path, text: String) {
+    var inside_path = _made.joined(inside)
+    var file = file_at(inside_path)
     crash file.write_string(text)
 }
 
@@ -66,9 +71,9 @@ func check(names: String) {
     running.environment_variables["SPITE_COMPILER"] = given
     running.environment_variables["SPITE_LIBRARY"] = "{working}/../standard_library"
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     console.print("exit", code)
     var forward = working.replace("\\", "/")
     var placed = "{forward}/{_made}/specification/"
@@ -76,14 +81,10 @@ func check(names: String) {
     console.print(shown)
 }
 
-func file_at(text: String): File {
-    var path: Path? = text
-    crash path
-    return File(path)
+func file_at(text: Path): File {
+    return File(text)
 }
 
-func folder_at(text: String): Directory {
-    var path: Path? = text
-    crash path
-    return Directory(path)
+func folder_at(text: Path): Directory {
+    return Directory(text)
 }

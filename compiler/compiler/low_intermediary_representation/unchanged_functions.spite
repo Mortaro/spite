@@ -23,7 +23,7 @@ func note_the_digests() {
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var digest = digests[index]
-        crash digest.class == String
+        crash digest != null
         low.lowered_digests[function.key] = digest
         note_the_call_form(function)
         index = index + 1
@@ -33,9 +33,8 @@ func note_the_digests() {
 # ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
 func note_the_call_form(function: LowFunction) {
     low.call_forms.remove_at(function.key)
-    if not function.call_form.is_empty {
-        low.call_forms[function.key] = function.call_form
-    }
+    fallback not function.call_form.is_empty
+    low.call_forms[function.key] = function.call_form
 }
 
 func note_a_digest(function: LowFunction) {
@@ -128,7 +127,7 @@ func data_said(label: Integer): String {
 
 func is_a_named_state(label: Integer): Boolean {
     var name = low.state_names[label]
-    return name.class == String and not name.is_empty
+    return name != null and not name.is_empty
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -170,6 +169,6 @@ func runs_already(host: Model.ReloadHost, key: String): Boolean {
     }
     var running = host.lowered_digests[key]
     var now = low.lowered_digests[key]
-    fallback running.class == String and now.class == String
+    fallback running != null and now != null
     return running == now
 }

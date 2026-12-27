@@ -1,7 +1,7 @@
 # ../../../standard_library/documentation/window.md#on-linux
 
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var _marker = "SPITE_WAYLAND_TEST"
 var _width = 320
@@ -13,16 +13,16 @@ var _inside_weston = "d=$(mktemp -d); XDG_RUNTIME_DIR=$d weston --backend=headle
 
 func ALinuxBuildOpensAWaylandWindow() {
     var inside = program.environment(_marker)
-    if inside.class == String {
+    if inside != null {
         open_a_window()
         return
     }
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var weston = Process("/bin/sh", ["-c", _inside_weston, path])
     var code = weston.run()
     var output = weston.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var trimmed = output.trim()
     console.print(trimmed)
     console.print("exit", code)

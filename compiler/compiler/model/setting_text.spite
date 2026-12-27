@@ -1,6 +1,6 @@
 # ../../../documentation/programs.md#compile-time-settings-build
 
-var scalars = Scalars()
+uses scalars = Scalars()
 
 var attribute: AttributeModel
 var given: String
@@ -33,7 +33,7 @@ func get_is_a_text(): Boolean {
 func whole_number(): Long? {
     if enumeration {
         var place = enumeration.values.index_of(given)
-        fallback place.class == Integer
+        fallback place != null
         return enumeration.numbers[place]
     }
     if is_a_boolean {
@@ -56,11 +56,11 @@ func bits_of_a_whole(number_class: Scalar): Long? {
     var widest = 8
     if not number_class.is_signed and number_class.size == widest {
         var unsigned: UnsignedLong? = given
-        fallback unsigned.class == UnsignedLong
+        fallback unsigned != null
         return unsigned.bits_as_signed
     }
     var number: Long? = given
-    fallback number.class == Long
+    fallback number != null
     var written: String = number
     fallback not scalars.is_below(written, number_class.smallest)
     fallback not scalars.is_below(number_class.largest, written)
@@ -79,10 +79,10 @@ func fits_a_decimal(): Boolean {
     var single = 4
     if number_class.size == single {
         var narrow: Float? = given
-        return narrow.class == Float
+        return narrow != null
     }
     var wide: Double? = given
-    return wide.class == Double
+    return wide != null
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
@@ -92,7 +92,7 @@ func converts(): Boolean {
     }
     if enumeration or scalar() or is_a_boolean {
         var found_whole_number = whole_number()
-        return found_whole_number.class != Null and found_whole_number.class == Long
+        return found_whole_number != null and found_whole_number.class == Long
     }
     return true
 }
@@ -114,16 +114,16 @@ func what_is_wrong(): String {
         article = "an"
     }
     var number_class = scalar()
-    if not number_class {
+    if number_class == null {
         var segments = type_name.split(".")
-        crash segments.last.class == String
+        crash segments.last != null
         return "is not a {segments.last}"
     }
     if number_class.is_decimal {
         return "is not {article} {type_name}, a number"
     }
     var number: Long? = given
-    if number.class == Long {
+    if number != null {
         return "does not fit in {article} {type_name}"
     }
     return "is not {article} {type_name}, a whole number"
@@ -137,7 +137,7 @@ func example(): String {
         return enum_example(enumeration)
     }
     var number_class = scalar()
-    if not number_class {
+    if number_class == null {
         return "value"
     }
     if number_class.is_decimal {
@@ -153,6 +153,6 @@ func enum_example(values: EnumModel): String {
             return written.text
         }
     }
-    crash values.values.first.class == String
+    crash values.values.first != null
     return values.values.first
 }

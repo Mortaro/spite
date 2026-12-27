@@ -1,11 +1,12 @@
 # ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
 
-var gathering = Diagnostics.Gathering()
-var error_lines = Diagnostics.ErrorLines()
+uses gathering = Diagnostics.Gathering()
+uses error_lines = Diagnostics.ErrorLines()
 
 var restarts = Restarts()
 
 var _folder_name = "before_the_fixes"
+var _accepted_part = "accepted"
 var _kept_count = 0
 
 # ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
@@ -22,16 +23,29 @@ func forget() {
     crash folder.remove_all()
 }
 
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func takes_new_texts(was_accepted: Boolean): Boolean {
+    return was_accepted or not holds_an_accepted_program()
+}
+
+func holds_an_accepted_program(): Boolean {
+    return part_of(0, _accepted_part) != null
+}
+
+# ../../documentation/architecture.md#a-test-a-fix-made-needless-is-taken-out
+func start(was_accepted: Boolean) {
+    forget()
+    var folder_path = kept_folder()
+    var holder_path = folder_path.parent()
+    var holder = Directory(holder_path)
+    crash holder.exists() or holder.create()
+    var folder = Directory(folder_path)
+    crash folder.create()
+    fallback was_accepted
+    write_a_part(0, _accepted_part, "")
+}
+
 func keep(path: String, before: String, after: String, problems: List<Diagnostics.Problem>) {
-    if _kept_count == 0 {
-        forget()
-        var folder_path = kept_folder()
-        var holder_path = folder_path.parent()
-        var holder = Directory(holder_path)
-        crash holder.exists() or holder.create()
-        var folder = Directory(folder_path)
-        crash folder.create()
-    }
     var fixes_here = List<String>()
     var index = 0
     while index < problems.count {
@@ -54,7 +68,7 @@ func note_a_later_text(path: String, text: String) {
     fallback restarts.so_far() > 0
     var index = 0
     var kept_path = part_of(index, "path")
-    while kept_path.class == String {
+    while kept_path != null {
         if kept_path == path {
             write_a_part(index, "after", text)
         }
@@ -65,16 +79,16 @@ func note_a_later_text(path: String, text: String) {
 
 # ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
 func take_back(refused: List<Diagnostics.Problem>) {
-    fallback restarts.so_far() > 0 and is_refused(refused)
+    fallback restarts.so_far() > 0 and holds_an_accepted_program() and is_refused(refused)
     var taken = Diagnostics.Report()
     var rule = Validators.CommandLine.FixThatBreaksTheProgram.Validator()
     var index = 0
     var path = part_of(index, "path")
-    while path.class == String {
+    while path != null {
         var before = part_of(index, "before")
         var after = part_of(index, "after")
         var told = part_of(index, "fixes")
-        crash before.class == String and after.class == String and told.class == String
+        crash before != null and after != null and told != null
         var file_path: Path? = path
         crash file_path
         var file = File(file_path)
@@ -95,10 +109,28 @@ func take_back(refused: List<Diagnostics.Problem>) {
     error_lines.tell(text)
 }
 
+# ../../documentation/architecture.md#a-test-a-fix-made-needless-is-taken-out
+func has_taken_out(path: String, written: String): Boolean {
+    fallback restarts.so_far() > 0
+    var index = 0
+    var kept_path = part_of(index, "path")
+    while kept_path != null {
+        if kept_path == path {
+            var before = part_of(index, "before")
+            var after = part_of(index, "after")
+            crash before != null and after != null
+            return before.split(written).count > after.split(written).count
+        }
+        index = index + 1
+        kept_path = part_of(index, "path")
+    }
+    return false
+}
+
 func is_refused(refused: List<Diagnostics.Problem>): Boolean {
     var index = 0
     var path = part_of(index, "path")
-    while path.class == String {
+    while path != null {
         if names_the_file(refused, path) {
             return true
         }

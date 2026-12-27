@@ -98,19 +98,19 @@ func is_the_authors(model: Model.ClassModel, declared_in: String): Boolean {
 func shown_walk_of(walk: Walk): String {
     switch walk {
         'json_written': return "Json(from:)"
-        'json_read': return "a conversion from Json"
+        'json_read': return "a cast constructor from Json"
         'bytes_written': return "Buffer(from:)"
-        'bytes_read': return "a conversion from Buffer"
+        'bytes_read': return "a cast constructor from Buffer"
     }
 }
 
 func plain_class_name(shown: String): String {
     var opening = shown.index_of("<")
-    if opening.class != Integer {
+    if opening == null {
         return shown
     }
     var sliced = shown.slice(0, opening)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }
 
@@ -242,7 +242,7 @@ func members_of(united: Model.Type): List<Model.Type> {
     var parts = united.name.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple.class == String
+    crash simple != null
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = context.program.class_named(owner_key)
@@ -272,7 +272,7 @@ func class_problem(present: Model.Type, path: String): String {
     }
     fallback model.key != "String" and not visited.contains(model.key)
     var carried = context.carried_classes["{asked_walk} {model.key}"]
-    fallback carried.class != Boolean
+    fallback carried == null
     var is_binary_bytes = format == "binary" and model.key == "Buffer"
     fallback not is_binary_bytes
     visited.append(model.key)
@@ -329,8 +329,8 @@ func unmade_problem(model: Model.ClassModel, path: String): String {
     }
     var made = "{named} is {shown}, whose constructor takes arguments, so the reader cannot make one to fill"
     if format == "JSON" {
-        remedy = "give {shown} a constructor without parameters, or a conversion like 'func {shown}(from: String): {shown}?'"
-        return "{made}, and {shown} has no conversion from what JSON holds"
+        remedy = "give {shown} a constructor without parameters, or a cast constructor like 'func {shown}(from: String): {shown}?'"
+        return "{made}, and {shown} has no cast constructor from what JSON holds"
     }
     remedy = "give {shown} a constructor without parameters, or one that only stores each parameter in a public attribute"
     return made
@@ -343,7 +343,7 @@ func answers_its_own_json(model: Model.ClassModel): Boolean {
     fallback json
     var own_type = model.type_of_an_instance()
     var written = json.conversion_from(own_type)
-    fallback written.class == Model.FunctionModel
+    fallback written
     return written.is_the_authors_own
 }
 
@@ -384,11 +384,9 @@ func key_problem_of(key: Model.Type, path: String): String {
     var whole = ["Byte", "Tiny", "Short", "UnsignedShort", "Integer", "UnsignedInteger", "Long", "UnsignedLong"]
     var is_whole = key.kind == 'scalar' and whole.contains(key.name)
     var textual = is_text or is_whole or key.kind == 'enumeration'
-    if format == "JSON" and not textual {
-        remedy = "key it by a String, a whole number or an enum value"
-        return "{named} is keyed by '{shown}', and a JSON key is text"
-    }
-    return ""
+    fallback format == "JSON" and not textual
+    remedy = "key it by a String, a whole number or an enum value"
+    return "{named} is keyed by '{shown}', and a JSON key is text"
 }
 
 func attribute_problem(model: Model.ClassModel): String {
@@ -421,7 +419,7 @@ func problem_of_an_attribute(model: Model.ClassModel, owner: String, attribute: 
     if not found.contains("'{subject}'") {
         problem = "in '{subject}', {found}"
     }
-    if told_at_their_types.count != told_before or not attribute.declaration {
+    if told_at_their_types.count != told_before or attribute.declaration == null {
         return problem
     }
     if is_the_authors(model, attribute.declaration.path) {
@@ -445,13 +443,13 @@ func holds_a_singleton(held: Model.Type): Boolean {
 func plain_name(shown: String): String {
     var before_generics = shown.split("<")
     var first = before_generics.first
-    crash first.class == String
+    crash first != null
     var parts = first.split(".")
     var last = parts.last
-    crash last.class == String
+    crash last != null
     var start = first.length
     var end = shown.length
     var rest = shown.slice(start, end)
-    crash rest.class == String
+    crash rest != null
     return "{last}{rest}"
 }

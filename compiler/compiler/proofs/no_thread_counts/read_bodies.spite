@@ -136,14 +136,11 @@ func count_a_type(of_type: Model.Type) {
     var kind = of_type.kind
     if kind == 'object' {
         add_a_class(of_type.name)
-    }
-    if kind == 'union' {
+    } else if kind == 'union' {
         count_the_members(of_type.name)
-    }
-    if kind == 'shape' {
+    } else if kind == 'shape' {
         count_the_fillers(of_type.name)
-    }
-    if kind == 'function' {
+    } else if kind == 'function' {
         add('counts_the_owners', "")
     }
     of_type.members.each(count_a_type)
@@ -162,14 +159,14 @@ func has_a_slot(attribute: Model.AttributeModel): Boolean {
 func count_the_members(union_key: String) {
     var parts = union_key.split(".")
     var simple = parts.remove_last()
-    crash simple.class == String
+    crash simple != null
     var owner_key = parts.join(".")
     var owner = high.model.class_named(owner_key)
     var found: Model.UnionModel? = null
     if owner {
         found = owner.union_named(simple)
     }
-    if not found {
+    if found == null {
         add('counts_every_class', "")
         return
     }
@@ -258,7 +255,7 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         read_a_value(current.decided_condition)
         read_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_a_block(current.else_branch)
         }
     }

@@ -16,7 +16,7 @@ func alive(): Boolean {
 }
 ```
 ```gdscript title=walks_and_templates/walks_and_templates.spite entry
-var console = Console()
+uses console = Console()
 
 func WalksAndTemplates() {
     Monster.attributes.each(describe)
@@ -36,7 +36,7 @@ func describe(attribute: AttributeDeclaration) {
     console.print("Monster has", attribute.name, "of class", attribute.class)
 }
 
-func show_attribute(attribute: AttributeDeclaration, monster: Monster) {
+func show_<attribute: AttributeDeclaration>(monster: Monster) {
     console.print(monster.name, attribute.name, monster.attributes[attribute].value)
 }
 ```
@@ -50,7 +50,7 @@ alive 1 with 10 health
 Three tools are at work here, or could be:
 
 - **A walk** does something for each part of a class. `Monster.attributes.each(describe)` calls `describe` once for each attribute.
-- **A template** is a function whose name says which part it is for. `show_health(troll)` is `show_attribute`, written for `health`. `filter_alive()` and
+- **A template** is a function whose name says which part it is for. `show_health(troll)` is `show_<attribute>`, written for `health`. `filter_alive()` and
   `sum_health()` are templates of the standard library.
 - **A generic** is a class that is filled with types, such as `List<Integer>`.
 
@@ -96,7 +96,7 @@ func reset() {
 }
 ```
 ```gdscript title=walked_arguments/walked_arguments.spite entry
-var console = Console()
+uses console = Console()
 
 func WalkedArguments() {
     var phases = Runner.functions.filter(walks_each)
@@ -146,7 +146,7 @@ type Shown {
     count: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func WalkAType() {
     Shown.attributes.each(show)
@@ -170,7 +170,7 @@ Shown 2
 The function may belong to another object. One helper class can then serve many:
 
 ```gdscript title=walker_of_another_object/printer.spite
-var console = Console()
+uses console = Console()
 
 func show_text(attribute: Attribute<String>) {
     console.print(attribute.name, attribute.value)
@@ -211,7 +211,7 @@ union Shape {
     Square
 }
 
-var console = Console()
+uses console = Console()
 
 func WalkOverAUnionValue() {
     var square = Square()
@@ -246,7 +246,7 @@ type Styling {
     gap: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func WalkOverATypeValue() {
     var button = Button()
@@ -292,7 +292,7 @@ func load_each(path: String, into: List<String>) {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     into.append(path)
     loaded.append(text)
 }
@@ -302,7 +302,7 @@ func tick_each(amount: Integer) {
 }
 ```
 ```gdscript title=asking_functions/asking_functions.spite entry
-var console = Console()
+uses console = Console()
 
 func AskingFunctions() {
     var loading = Loader.functions["load_each"]
@@ -395,7 +395,7 @@ func run_each(amount: Integer) {
 var weight = 3
 ```
 ```gdscript title=generic_questions/generic_questions.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericQuestions() {
     var walker = Walker()
@@ -417,14 +417,13 @@ Rock has no run_each 3
 
 ## Templates: when the name says what it is given
 
-A walk is for every member. A template is for one, named in the call. You make one by giving a function a parameter whose name is a word of the
-function's own name:
+A walk is for every member. A template is for one, named in the call. You make one by writing a slot, `<word: Type>`, into the function's name:
 
 ```gdscript
-func show_attribute(attribute: AttributeDeclaration, label: Label)
+func show_<attribute: AttributeDeclaration>(label: Label)
 ```
 
-`attribute` is in the name, so this is `show_text(label)`, `show_copies(label)` and so on. One copy is compiled for each name that you call:
+The slot is called `attribute`, and a call writes what it stands for in its place: `show_text(label)`, `show_copies(label)` and so on. One copy is compiled for each name that you call:
 
 ```gdscript title=name_templates/label.spite
 var text = "fragile"
@@ -435,7 +434,7 @@ func get_urgent(): Boolean {
 }
 ```
 ```gdscript title=name_templates/name_templates.spite entry
-var console = Console()
+uses console = Console()
 
 func NameTemplates() {
     var label = Label()
@@ -445,11 +444,11 @@ func NameTemplates() {
     show_copies(label)
 }
 
-func show_attribute(attribute: AttributeDeclaration, label: Label) {
+func show_<attribute: AttributeDeclaration>(label: Label) {
     console.print(attribute.name, "is", label.attributes[attribute].value)
 }
 
-func double_attribute(attribute: AttributeDeclaration, label: Label) {
+func double_<attribute: AttributeDeclaration>(label: Label) {
     label.attributes[attribute].value = label.attributes[attribute].value * 2
 }
 ```
@@ -459,7 +458,7 @@ get_urgent is true
 copies is 4
 ```
 
-The parameter's type says what the word can stand for:
+A call never writes the slot, and what stands in the parentheses is always an ordinary value, whatever it is called. The slot's type says what the word can stand for:
 
 | Type | The word stands for |
 |---|---|
@@ -485,11 +484,11 @@ fits, here `get_total_attribute`:
 var age = 0
 var name = ""
 
-func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
+func set_<attribute: AttributeDeclaration>(value: attribute.class) {
     attributes[attribute].value = value
 }
 
-func get_attribute(attribute: AttributeDeclaration): attribute.class {
+func get_<attribute: AttributeDeclaration>(): attribute.class {
     return attributes[attribute].value
 }
 
@@ -498,7 +497,7 @@ func set_name(new_name: String) {
 }
 ```
 ```gdscript title=own_accessors/own_accessors.spite entry
-var console = Console()
+uses console = Console()
 
 func OwnAccessors() {
     var person = Person()
@@ -515,7 +514,7 @@ ANN 30
 
 ### Templates over functions
 
-With a `FunctionDeclaration`, the word is a gap in the names of functions. `run_phase_each` is for all functions named `<phase>_each`:
+With a `FunctionDeclaration`, the word is a gap in the names of functions. `run_<phase: FunctionDeclaration>_each` is for all functions named `<phase>_each`:
 
 ```gdscript title=function_templates/mover.spite
 var steps = 0
@@ -535,25 +534,25 @@ func reset() {
 ```gdscript title=function_templates/runner.spite
 generic $system_type
 
-var console = Console()
+uses console = Console()
 
 var system = $system_type()
 
 func run_all(amount: Integer) {
-    run_phases_each(amount)
+    run_phase_each(amount)
 }
 
 func run_one(amount: Integer) {
     run_render_each(amount)
 }
 
-func run_phase_each(phase: FunctionDeclaration, amount: Integer) {
+func run_<phase: FunctionDeclaration>_each(amount: Integer) {
     console.print("running", phase.name, "for", phase.hole, "at place", phase.index)
     system.phase_each(amount)
 }
 ```
 ```gdscript title=function_templates/function_templates.spite entry
-var console = Console()
+uses console = Console()
 
 func FunctionTemplates() {
     var all = Runner<Mover>()
@@ -572,7 +571,7 @@ running render_each for render at place 1
 20
 ```
 
-`run_phases_each` runs it for all that fit, in their order, and `run_render_each` for one. Inside, `system.phase_each(amount)` calls the function in
+`run_phase_each`, its own name, runs it for all that fit, in their order, and `run_render_each` for one. Inside, `system.phase_each(amount)` calls the function in
 question, `phase.name` is its name, `phase.hole` what stands in the gap and `phase.index` its place. A name that fits nothing is an error with the names
 that would.
 
@@ -593,10 +592,10 @@ arguments.
 
 ### Templates over arguments
 
-With an `Argument`, you compute the arguments of a call. Call it in the plural, as the arguments:
+With an `Argument`, you compute the arguments of a call. Call it by its own name, inside that call:
 
 ```gdscript title=argument_templates/mover.spite
-var console = Console()
+uses console = Console()
 
 func update_each(amount: Integer, label: String, scale: Float) {
     console.print("update", amount, "'{label}'", scale)
@@ -605,15 +604,15 @@ func update_each(amount: Integer, label: String, scale: Float) {
 ```gdscript title=argument_templates/filler.spite
 generic $system_type
 
-var console = Console()
+uses console = Console()
 
 var system = $system_type()
 
 func run(start: Integer) {
-    system.update_each(made_arguments(start))
+    system.update_each(made_argument(start))
 }
 
-func made_argument(argument: Argument, start: Integer): argument.class {
+func made_<argument: Argument>(start: Integer): argument.class {
     console.print("making", argument.index, argument.name, "as", argument.class)
     if argument.class == Integer {
         return start
@@ -654,7 +653,7 @@ You can hand a folder to a function: `window.register_classes(Theme)`, with `fun
 ([collections.md](collections.md)). They are written in Spite, in `common/spite/list.spite`, and you can write your own in the same way:
 
 ```gdscript piece
-func average_member(member: AttributeDeclaration): Float? {
+func average_<member: AttributeDeclaration>(): Float? {
     fallback item_count != 0
     var total: Float = sum_member(member)
     return total / item_count
@@ -714,7 +713,7 @@ func describe(): String {
 }
 ```
 ```gdscript title=generics_basics/generics_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericsBasics() {
     var scoreboard = Pair<String, Long>("Aria", 42)
@@ -737,7 +736,7 @@ Hero and 7
   [`type`](classes_and_files.md), or belongs to a generic class.
 
 ```gdscript title=codegen_count_error/codegen_count_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func CodegenCountError() {
     var pairs = List<String, Integer>()
@@ -754,7 +753,7 @@ After the colon of a `generic` line stands a `type` and nothing else, no class a
 A gap is filled with a type and never with a value:
 
 ```gdscript title=codegen_literal_error/codegen_literal_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func CodegenLiteralError() {
     var flags = List<true>()
@@ -788,7 +787,7 @@ func hit(): $damage_type {
 }
 ```
 ```gdscript title=codegen_values_doc/codegen_values_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func CodegenValuesDoc() {
     var staff = Weapon(10, true)
@@ -835,7 +834,7 @@ func Book(new_title: String) {
 }
 ```
 ```gdscript title=generic_constraint/generic_constraint.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericConstraint() {
     load "../spite"
@@ -854,7 +853,7 @@ func GenericConstraint() {
 ```
 
 ```gdscript title=generic_constraint_error/generic_constraint_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func GenericConstraintError() {
     var sounds = Chorus<Rock>()
@@ -904,23 +903,25 @@ generic $kind_type
 func name(): String {
     if $kind_type == String {
         return "text"
-    } else if $kind_type == Integer {
+    }
+    if $kind_type == Integer {
         return "a whole number"
-    } else if $kind_type == Null {
+    }
+    if $kind_type == Null {
         var inner = Kind<$kind_type.value_type>()
         var inner_name = inner.name()
         return "{inner_name}, or nothing"
-    } else if $kind_type == List {
+    }
+    if $kind_type == List {
         var element = Kind<$kind_type.element_type>()
         var element_name = element.name()
         return "a list of {element_name}"
-    } else {
-        return "something else"
     }
+    return "something else"
 }
 ```
 ```gdscript title=describe_kind/describe_kind.spite entry
-var console = Console()
+uses console = Console()
 
 func DescribeKind() {
     var nested = Kind<List<List<Integer>>>()
@@ -940,16 +941,14 @@ text, or nothing
 something else
 ```
 
-A test for the class of a value works the same way. In a `Detector<Label>`, `item.class == Health` is never true, so its branch goes:
+A test for the class of a value works the same way. In a `Detector<Label>`, `item.class == Health` is never true, so the line after it goes:
 
 ```gdscript title=generic_never_true/detector.spite
 generic $item_type
 
 func is_health(item: $item_type): Boolean {
-    if item.class == Health {
-        return true
-    }
-    return false
+    fallback item.class == Health
+    return true
 }
 ```
 ```gdscript title=generic_never_true/health.spite
@@ -967,7 +966,7 @@ func shown(): String {
 }
 ```
 ```gdscript title=generic_never_true/generic_never_true.spite entry
-var console = Console()
+uses console = Console()
 
 func GenericNeverTrue() {
     var labels = Detector<Label>()
@@ -994,7 +993,7 @@ func label(): String {
 }
 ```
 ```gdscript title=codegen_class_name/codegen_class_name.spite entry
-var console = Console()
+uses console = Console()
 
 func CodegenClassName() {
     var words = Column<String>()
@@ -1030,7 +1029,7 @@ type Controlled {
     controlled_by: Function<Integer>
 }
 
-var console = Console()
+uses console = Console()
 var calls = 0
 
 func Logbook() {
@@ -1062,10 +1061,10 @@ func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
 }
 ```
 ```gdscript title=function_wrappers_doc/function_wrappers_doc.spite entry
-var console = Console()
+uses console = Console()
+uses logbook = Logbook()
 
 func FunctionWrappersDoc() {
-    var logbook = Logbook()
     var door = Door()
     var opened = door.open(2)
     console.print(opened, "after", logbook.calls, "call")
@@ -1124,7 +1123,7 @@ func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
 A wrapper that wants to look at each argument, or change it, hands them on with a [template over arguments](#templates-over-arguments):
 
 ```gdscript title=wrapper_spread/seat.spite
-var console = Console()
+uses console = Console()
 
 func spark(count: Integer) {
     console.print("spark", count)
@@ -1133,7 +1132,7 @@ func spark(count: Integer) {
 ```gdscript title=wrapper_spread/watcher.spite
 singleton
 
-var console = Console()
+uses console = Console()
 
 var crossings = 0
 
@@ -1152,17 +1151,17 @@ func wrap(function: FunctionDeclaration) {
 
 func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
     crossings = crossings + 1
-    wrapped(passed_arguments(call))
+    wrapped(passed_argument(call))
 }
 
-func passed_argument(argument: Argument, call: Call<Console.Shown>): argument.class {
+func passed_<argument: Argument>(call: Call<Console.Shown>): argument.class {
     console.print("passing", argument.name)
     return call.arguments[argument.name]
 }
 ```
 ```gdscript title=wrapper_spread/wrapper_spread.spite entry
-var console = Console()
-var watcher = Watcher()
+uses console = Console()
+uses watcher = Watcher()
 
 func WrapperSpread() {
     var seat = Seat()
@@ -1176,7 +1175,7 @@ spark 3
 crossings 1
 ```
 
-`passed_arguments(call)` stands for one call of `passed_argument` for each argument of the wrapped function. For `spark` that is `passed_count(call)`. A function that
+`passed_argument(call)` stands for one call of `passed_argument` for each argument of the wrapped function. For `spark` that is `passed_count(call)`. A function that
 takes nothing gets none.
 
 ### What a wrapped call does

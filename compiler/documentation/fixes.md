@@ -66,6 +66,12 @@ fixed by then, so what it finds there is left out. The holder of a line is the d
 (`copy()`, `==`) stands behind the last declaration, with the line of the first attribute. In a file with tags it is the default that is compared with what is
 written, not the constructor it is built in.
 
+### A fix follows the lines another fix moves
+
+Two fixes can meet in one body: the last `if` of a function becomes a `fallback` and its lines move left, and one of those lines holds a local that only
+exists to be returned. The fixes run from the last found to the first, so the lines have moved when the other fix looks for its own. A fix waiting for a line
+of a body that moved looks for it where the body went (`conformance/an_if_before_the_empty_answer`, `declared_twice`).
+
 ### A union declared twice
 
 Two classes of one folder that declare the same `union` or `type`, with the same name and members, get
@@ -115,6 +121,39 @@ The loop stays when
 
 `sum()` of decimals answers `0`, never `-0`, as adding to `0.0` does.
 
+### A value that is named first
+
+A loop may give the item, or a value it reads from it, a name before using it:
+
+```gdscript piece
+while index < heroes.count {
+    var hero = heroes[index]
+    var age = hero.age
+    ages.append(age)
+    index = index + 1
+}
+```
+
+This is `heroes.map_ages()`, the same as with `ages.append(heroes[index].age)`. The loop stays when
+
+- the value is used twice, or the name has a written type;
+- the value isn't worked out every time and first, as when it is only appended inside an `if`.
+
+### A member with the plural's name
+
+A class may have a `price` and also `prices`. Then `orders.map_prices()` could mean either, and the compiler refuses it. So
+a loop that collects every `price` stays a loop.
+
+### A loop over a list another object holds
+
+The list may be reached through attributes, as in `team.ages`, which becomes `team.ages.sum()`. The path holds plain attributes only, none of which can be
+`null` or has a getter.
+
+A template takes its list once. So where the loop calls something, a function or a getter, it stays if anything that call can reach assigns an attribute of
+that name, since it could put another list in its place. That goes for a list in an attribute of the object itself too. A list in a parameter or a `var` can't
+be replaced. What a call reaches is followed by name, so a function of the same name in another class counts, and so does every function the program passes
+around as a value.
+
 ### A `while` that runs once is an `if`
 
 A `while` whose first round is surely its last becomes an `if`. `AbstractSyntaxTree.Walk.Round` works through the body as it is written and
@@ -132,6 +171,16 @@ in another file of the class counts as one that may sleep.
 
 The new `if` is then treated as any other. One whose condition is known goes away, one inside another `if` joins it, and the last one of a function that asks
 whether a value is there becomes a `fallback`.
+
+### A line in `drop()` that only lets go
+
+`owner = null`, `items = List<Item>()` and `items.clear()` go out of a `drop()`, and so does an `if` of only such lines whose condition calls nothing. A
+`drop()` with nothing left in it goes as a whole:
+
+    team.spite: fixed: this 'drop' gave nothing back to C, and what an object holds goes by itself; removed it (in Team.drop)
+
+`items.clear()` stays, and is [an error](proofs.md#a-drop-only-gives-things-back-to-c), when another object may hold the same list, since it would find it empty.
+So does a line whose attribute has a `set_` function of its own, which runs code.
 
 ### A comparison through a value that may be null
 
@@ -172,6 +221,9 @@ A fix of a single value changes only that value. `<Label count={_count.sum(1)} t
 
 A statement inside a block, such as an `if` or a `while` among the tags, is fixed as well. One that stands directly among the tags stays an error. Three `if`s that
 each return a tag don't become a `switch`.
+
+A fix that takes several lines away, such as the `if`s that become one chain, takes them all from the file with its tags as written
+(`conformance/a_chain_of_ifs_beside_a_tag`).
 
 ### A local that only returns its tag
 

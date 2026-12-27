@@ -53,7 +53,7 @@ func look_again(latest_reach: Reach) {
     var index = 0
     while index < reach.loop_bodies.count {
         var holder = reach.loop_holders[index]
-        crash holder.class == String
+        crash holder != null
         walked_loop = index
         walked_holder = holder
         visits = Dictionary<String, Integer>()
@@ -184,7 +184,7 @@ func note_a_line(
 ) {
     fallback not is_started_or_queued(statement)
     var line = turn_in(lines, statement)
-    if not line {
+    if line == null {
         line = Turn(statement, walked_holder, block)
         lines.append(line)
     }
@@ -247,7 +247,7 @@ func walk_an_if(
         }
         walk_a_pass(current.then_branch, led_by)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_a_pass(current.else_branch, led_by)
         }
     }
@@ -328,14 +328,14 @@ func walk_what_is_called(
 func walk_into(key: String) {
     var visited = visits[key]
     var times = 0
-    if visited.class == Integer {
+    if visited != null {
         times = visited
     }
     var high = bodies[key]
     fallback high
     if times >= _most_visits {
         var known = noted_in[key]
-        if known.class == List<Turn> {
+        if known != null {
             known.each(noted.append)
         }
         return
@@ -363,7 +363,7 @@ func note_a_turn(
 ) {
     position = position + 1
     var turn = turn_in(turns, statement)
-    if not turn {
+    if turn == null {
         turn = Turn(statement, walked_holder, block)
         turn.may_wait = may_wait
         turn.queued = queued
@@ -439,7 +439,7 @@ func study_a_turn(turn: Turn) {
     turn.touched = touches.of_a_statement(statement, turn.holder, receiver)
     fallback touches.is_told_apart
     turn.receiver = receiver
-    turn.hands_its_receiver = not turn.queued or turn.queued.calling === statement
+    turn.hands_its_receiver = turn.queued == null or turn.queued.calling === statement
 }
 
 # ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
@@ -534,7 +534,7 @@ func puts_calls_in_the_queue(waits: FlightWaits): Boolean {
     var index = 0
     while index < turns.count {
         var turn = turns[index]
-        if not turn.queued and waits_for_something(index) {
+        if turn.queued == null and waits_for_something(index) {
             put_in_the_queue(turn, index, waits)
             is_changed = true
         }
@@ -589,7 +589,7 @@ func put_a_line_in_the_queue(line: Turn, always: List<Integer>, waits: FlightWai
 func waits_for_something(index: Integer): Boolean {
     var always = plans_always[index]
     var on_the_same = plans_on_the_same[index]
-    crash always.class == List<Integer> and on_the_same.class == List<Integer>
+    crash always != null and on_the_same != null
     return not always.is_empty or not on_the_same.is_empty
 }
 
@@ -601,7 +601,7 @@ func put_in_the_queue(turn: Turn, index: Integer, waits: FlightWaits) {
     }
     var always = plans_always[index]
     var on_the_same = plans_on_the_same[index]
-    crash always.class == List<Integer> and on_the_same.class == List<Integer>
+    crash always != null and on_the_same != null
     var reason = "a call after it touches what it touches too, and can't wait on its own"
     hold_the_sites(always, reason)
     hold_the_sites(on_the_same, reason)
@@ -631,7 +631,7 @@ func fill_the_queue() {
         var turn = turns[index]
         var always = plans_always[index]
         var on_the_same = plans_on_the_same[index]
-        crash always.class == List<Integer> and on_the_same.class == List<Integer>
+        crash always != null and on_the_same != null
         if turn.queued {
             var always_bits = bits_of(always)
             var bits_on_the_same = bits_of(on_the_same)
@@ -676,7 +676,7 @@ func place_of_the_bit(number: Integer): Integer {
         bits[name] = bits.count % _most_bits
     }
     var place = bits[name]
-    crash place.class == Integer
+    crash place != null
     return place
 }
 
@@ -755,7 +755,7 @@ func is_of_a_loop_in(turn: Turn, holder: String): Boolean {
     while index < turn.loops.count {
         var loop = turn.loops[index]
         var loop_holder = reach.loop_holders[loop]
-        if loop_holder.class == String and loop_holder == holder {
+        if loop_holder != null and loop_holder == holder {
             return true
         }
         index = index + 1

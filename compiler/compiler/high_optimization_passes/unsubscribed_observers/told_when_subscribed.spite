@@ -76,7 +76,7 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         note_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             note_a_block(current.else_branch)
         }
     }
@@ -84,9 +84,9 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func note_a_telling(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     var told = told_name(evaluated)
-    fallback told.class == String
+    fallback told != null
     var count = told_counts[told]
-    if count.class == Integer {
+    if count != null {
         told_counts[told] = count + 1
     } else {
         told_counts[told] = 1
@@ -97,7 +97,7 @@ func note_a_telling(evaluated: HighIntermediaryRepresentation.Statements.Evaluat
 func told_name(statement: Compiler.Statement): String? {
     var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
-    fallback not statement.waited
+    fallback statement.waited == null
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     fallback statement.value.function.name == library_members.observer_notify and statement.value.arguments.count == 1
     fallback is_a_library_observer(statement.value.function.owner)
@@ -119,7 +119,7 @@ func is_a_library_observer(key: String): Boolean {
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var count = read_counts[value.name]
-        if count.class == Integer {
+        if count != null {
             read_counts[value.name] = count + 1
         } else {
             read_counts[value.name] = 1
@@ -184,7 +184,7 @@ func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         var told = told_name(statement)
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and chosen.contains(statement.name) {
             passed_ahead(statement).each(kept.append)
-        } else if told.class == String and chosen.contains(told) {
+        } else if told != null and chosen.contains(told) {
             var guarding = guarded(statement, told)
             kept.append(guarding)
         } else {
@@ -213,7 +213,7 @@ func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         guard_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             guard_a_block(current.else_branch)
         }
     }
@@ -272,7 +272,7 @@ func made_again(told: String): Compiler.Value {
     crash declaration.value and declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject
     var names = passed_names[told]
     var types = passed_types[told]
-    crash names.class == List<String> and types.class == List<Compiler.Model.Type>
+    crash names != null and types != null
     var arguments = List<Compiler.Value>()
     var index = 0
     while index < names.count {

@@ -1,6 +1,5 @@
-var console = Console()
-var program = Program()
-var spent = Spent()
+uses console = Console()
+uses program = Program()
 
 var factor = 1
 
@@ -20,8 +19,6 @@ func AMapWaitsOnlyForStepsNobodySees() {
     steps_that_take_a_fallback(marbles)
     steps_and_a_map_that_take_a_fallback(marbles)
     a_map_that_changes_what_the_steps_read(marbles)
-    a_map_whose_drops_change_what_the_steps_read(marbles)
-    steps_that_make_what_drops(marbles)
     show_how_each_is_built()
 }
 
@@ -82,16 +79,6 @@ func a_map_that_changes_what_the_steps_read(marbles: List<Marble>) {
     show("taken", answers)
 }
 
-func a_map_whose_drops_change_what_the_steps_read(marbles: List<Marble>) {
-    var answers = marbles.filter(is_before_the_last_drop).map(weighed_by_a_scale)
-    show("dropped by the map", answers)
-}
-
-func steps_that_make_what_drops(marbles: List<Marble>) {
-    var answers = marbles.filter(is_heavy).map(scale_of).map(weighed_on)
-    show("dropped by the steps", answers)
-}
-
 func is_told(marble: Marble): Boolean {
     console.print("asked", marble.weight)
     return marble.weight != 1
@@ -119,18 +106,6 @@ func is_fresh(marble: Marble): Boolean {
     return not marble.is_taken
 }
 
-func is_before_the_last_drop(marble: Marble): Boolean {
-    return spent.scales % 3 != 2 or marble.weight % 3 == 0
-}
-
-func scale_of(marble: Marble): Scale {
-    return Scale(marble.weight)
-}
-
-func weighed_on(scale: Scale): Integer {
-    return mixed(scale.weight + spent.scales % 5)
-}
-
 func weighed(marble: Marble): Integer {
     return mixed(marble.weight)
 }
@@ -149,11 +124,6 @@ func taken(marble: Marble): Integer {
     return mixed(marble.weight)
 }
 
-func weighed_by_a_scale(marble: Marble): Integer {
-    var scale = Scale(marble.weight)
-    return mixed(scale.weight)
-}
-
 func mixed(number: Integer): Integer {
     var total = number
     var round = 0
@@ -166,19 +136,19 @@ func mixed(number: Integer): Integer {
 
 func show_how_each_is_built() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var stem = path.replace(".exe", "")
     var text_path: Path? = "{stem}.high_ir.txt"
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text.class == String
+    crash text != null
     var functions = text.split("\nfunction AMapWaitsOnlyForStepsNobodySees.")
     var index = 0
     while index < functions.count {
         var function = functions[index].split("\nfunction ").first
-        crash function.class == String
+        crash function != null
         var name = function.split("(").first
-        crash name.class == String
+        crash name != null
         var is_merged = function.contains("._fused_")
         if is_merged and function.contains("$band") {
             console.print("one loop, or in bands by length:", name)

@@ -1,10 +1,10 @@
 # ../../documentation/cache.md#keys
 
-var path: String
+var path: Path
 
 var _piece_bytes = 1048576
 
-func CompilerDigest(starting_path: String) {
+func CompilerDigest(starting_path: Path) {
     path = starting_path
 }
 
@@ -19,16 +19,14 @@ func of_the_compiler(): String {
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func digest_of_the_bytes(): String {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
+    var file = File(path)
     fallback file.exists()
     var quick = QuickDigest()
     var position: Long = 0
     var goes_on = true
     while goes_on {
         var piece = file.read_buffer_at(position, _piece_bytes)
-        fallback piece.class == Buffer
+        fallback piece != null
         quick.add(piece)
         position = position + piece.filled_bytes
         goes_on = piece.filled_bytes > 0
@@ -38,9 +36,7 @@ func digest_of_the_bytes(): String {
 
 # ../../documentation/cache.md#an-executable-says-its-own-source
 func source_of_the_compiler(): String {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
+    var file = File(path)
     fallback file.exists()
     var stamp = ExecutableStamp()
     return stamp.source_of(file)

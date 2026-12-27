@@ -1,9 +1,9 @@
 # ../../documentation/hot_reload.md#a-line-that-only-calls-a-function
 
-var console = Console()
+uses console = Console()
 
 var command_line = CommandLine()
-var call_path = ""
+var call_path: Path? = null
 var answer = ""
 var line_name = ""
 var given = List<String>()
@@ -37,14 +37,15 @@ func asks(): Boolean {
     fallback command_line.reloads
     fallback command_line.plan.has_a_session
     fallback not command_line.plan.checks.is_any
-    call_path = command_line.beside_the_executable("reload_call")
-    remove_a_left_call(call_path)
+    var left_path = command_line.beside_the_executable("reload_call")
+    call_path = left_path
+    remove_a_left_call(left_path)
     var host = running_host()
-    fallback host.class == Model.ReloadHost
+    fallback host
     fallback files_are_unchanged(host)
     var session_path = command_line.beside_the_executable("reload_session")
     var session = text_of(session_path)
-    fallback session.class == String
+    fallback session != null
     fallback reads_one_call(session)
     answer = matching_answer(host)
     return not answer.is_empty
@@ -59,8 +60,9 @@ func answer_the_line() {
 
 # ../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func lets_the_server_answer(): Boolean {
-    call_path = command_line.beside_the_executable("reload_call")
-    remove_a_left_call(call_path)
+    var left_path = command_line.beside_the_executable("reload_call")
+    call_path = left_path
+    remove_a_left_call(left_path)
     answer = ""
     has_a_typed_line = false
     if not command_line.plan.has_a_session {
@@ -71,7 +73,7 @@ func lets_the_server_answer(): Boolean {
         return true
     }
     var session = text_of(session_path)
-    fallback session.class == String
+    fallback session != null
     var reading = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     reading.read(session)
     if reading.line_lines.is_empty and reading.loaded.is_empty {
@@ -101,56 +103,47 @@ func write_the_call() {
     written.append(line_name)
     given.each(written.append)
     var call_text = written.join("\n")
-    var file_path: Path? = call_path
-    crash file_path
-    var file = File(file_path)
+    crash call_path
+    var file = File(call_path)
     var saved = file.write_string(call_text)
     crash saved
     if answer != "-" {
         told.append("session value\t{answer}")
     }
-    if not reads.is_empty {
-        told.append("session reads\t{reads}")
-    }
+    fallback not reads.is_empty
+    told.append("session reads\t{reads}")
 }
 
-func remove_a_left_call(path: String) {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
+func remove_a_left_call(path: Path) {
+    var file = File(path)
     fallback file.exists()
     var removed = file.remove()
-    if not removed {
-        console.error("spite: '{path}', a call left by an earlier line, cannot be removed, so the next line may run it")
-    }
+    fallback not removed
+    console.error("spite: '{path}', a call left by an earlier line, cannot be removed, so the next line may run it")
 }
 
 # ../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-func is_a_file(path: String): Boolean {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
+func is_a_file(path: Path): Boolean {
+    var file = File(path)
     return file.exists()
 }
 
-func text_of(path: String): String? {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
+func text_of(path: Path): String? {
+    var file = File(path)
     return file.read_as_string()
 }
 
 # ../../documentation/hot_reload.md#the-manifest
 func running_host(): Model.ReloadHost? {
     var manifest = command_line.manifest_in("reload_host")
-    fallback manifest.class == String
+    fallback manifest != null
     var reader = ReloadHostReader()
     return reader.read(manifest)
 }
 
 func running_answer(): String {
     var host = running_host()
-    fallback host.class == Model.ReloadHost
+    fallback host
     return matching_answer(host)
 }
 
@@ -160,7 +153,7 @@ func files_are_unchanged(host: Model.ReloadHost): Boolean {
     while index < host.file_paths.count {
         var path = host.file_paths[index]
         var running = host.file_digests[path]
-        fallback running.class == String
+        fallback running != null
         fallback file_is_unchanged(path, running)
         index = index + 1
     }
@@ -176,7 +169,7 @@ func file_is_unchanged(path: String, running: String): Boolean {
     var file = File(file_path)
     var bytes = file.read_as_buffer()
     var now = "missing"
-    if bytes.class == Buffer {
+    if bytes != null {
         var digest = Model.Digest()
         var bytes_count = bytes.filled_bytes
         digest.add_bytes(bytes, 0, bytes_count)
@@ -207,12 +200,12 @@ func reads_one_call(text: String): Boolean {
 
 func parsed(text: String): Boolean {
     var opening = text.index_of("(")
-    fallback opening.class == Integer
+    fallback opening != null
     fallback text.ends_with(")")
     var length = text.length
     var named = text.slice(0, opening)
     var inside = text.slice(opening + 1, length - 1)
-    fallback named.class == String and inside.class == String
+    fallback named != null and inside != null
     line_name = named.trimmed
     fallback is_a_name(line_name)
     given = List<String>()
@@ -260,7 +253,7 @@ func split_at_commas(text: String): List<String> {
             in_text = not in_text
         } else if code == _comma and not in_text {
             var piece = text.slice(start, index)
-            crash piece.class == String
+            crash piece != null
             pieces.append(piece)
             start = index + 1
         }
@@ -268,7 +261,7 @@ func split_at_commas(text: String): List<String> {
     }
     var length = text.length
     var last = text.slice(start, length)
-    crash last.class == String
+    crash last != null
     pieces.append(last)
     return pieces
 }
@@ -303,7 +296,7 @@ func read_a_text(text: String): Boolean {
             fallback is_kept or escaped == _opening_brace or escaped == _closing_brace
         }
         var kept = text.slice(index, index + 1)
-        crash kept.class == String
+        crash kept != null
         value = value + kept
         index = index + 1
     }
@@ -366,10 +359,10 @@ func answer_of(described: String): String {
     fallback parts.count == 3 or parts.count == 4
     var kinds_text = parts[1]
     var answered = parts[2]
-    crash kinds_text.class == String and answered.class == String
+    crash kinds_text != null and answered != null
     reads = ""
     var read = parts[3]
-    if read.class == String {
+    if read != null {
         reads = read
     }
     var kinds = List<String>()
@@ -381,7 +374,7 @@ func answer_of(described: String): String {
     while index < kinds.count {
         var kind = kinds[index]
         var written = given_kinds[index]
-        crash written.class == String
+        crash written != null
         fallback takes(kind, written)
         index = index + 1
     }

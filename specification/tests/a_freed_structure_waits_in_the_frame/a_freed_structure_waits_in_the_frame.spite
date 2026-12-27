@@ -1,16 +1,20 @@
-var console = Console()
-var program = Program()
-var order = Order()
+uses console = Console()
+uses program = Program()
+uses order = Order()
 
 func AFreedStructureWaitsInTheFrame() {
     small_let_go()
-    console.print("a small one:", order.text)
-    order.numbers.clear()
+    var small = order.text()
+    console.print("a small one:", small)
+    order.trail.forget()
     wide_let_go()
-    console.print("a wide one:", order.numbers.count, "in order:", order.is_in_order)
-    order.numbers.clear()
+    var count = order.count()
+    var in_order = order.is_in_order()
+    console.print("a wide one:", count, "in order:", in_order)
+    order.trail.forget()
     kept_let_go()
-    console.print("one held elsewhere:", order.text)
+    var kept = order.text()
+    console.print("one held elsewhere:", kept)
     var waits = function_text("function _free_AFreedStructureWaitsInTheFrame.Branch")
     var starts_in_the_frame = waits.contains("bytes in the frame")
     console.print("the waiting links start in the frame:", starts_in_the_frame)
@@ -58,13 +62,13 @@ func kept_in_a_root(kept: Branch) {
 
 func function_text(heading: String): String {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var written_path: Path? = low_path
     crash written_path
     var written = File(written_path).read_as_string()
-    crash written.class == String
+    crash written != null
     var lines = written.split("\n")
     var found = List<String>()
     var in_the_function = false

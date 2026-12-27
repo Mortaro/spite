@@ -1,7 +1,7 @@
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 
-var value_targets = ValueTargets()
-var library_names = Symbols.LibraryNames()
+uses value_targets = ValueTargets()
+uses library_names = Symbols.LibraryNames()
 
 var flows = Dictionary<String, List<String>>()
 var settled = Dictionary<String, Boolean>()
@@ -30,7 +30,7 @@ func follow_the_program() {
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 func is_handed_on(name: String): Boolean {
     var known = settled[name]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var seen = Dictionary<String, Boolean>()
@@ -38,14 +38,14 @@ func is_handed_on(name: String): Boolean {
     var is_found = false
     while not pending.is_empty and not is_found {
         var next = pending.remove_last()
-        crash next.class == String
+        crash next != null
         var answered = settled[next]
         if answered == true {
             is_found = true
-        } else if answered.class != Boolean and not seen.contains(next) {
+        } else if answered == null and not seen.contains(next) {
             seen[next] = true
             var targets = flows[next]
-            if targets.class == List<String> {
+            if targets != null {
                 targets.each(pending.append)
             }
         }
@@ -228,7 +228,7 @@ func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         use(current.condition)
         follow_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             follow_a_block(current.else_branch)
         }
     }
@@ -277,10 +277,9 @@ func flow(from: String, target: String) {
         flows[from] = List<String>()
     }
     var targets = flows[from]
-    crash targets.class == List<String>
-    if not targets.contains(target) {
-        targets.append(target)
-    }
+    crash targets != null
+    fallback not targets.contains(target)
+    targets.append(target)
 }
 
 func use(value: Compiler.Value?) {
@@ -341,7 +340,7 @@ func use_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func hand_the_arguments(arguments: List<Compiler.Value>, key: String) {
     var high = bodies[key]
-    if not high {
+    if high == null {
         arguments.each(hand_away)
         return
     }
@@ -401,16 +400,13 @@ func note_a_caller(key: String) {
         callers[key] = List<String>()
     }
     var calling = callers[key]
-    crash calling.class == List<String>
-    if calling.last != walked_key {
-        calling.append(walked_key)
-    }
+    crash calling != null
+    fallback calling.last != walked_key
+    calling.append(walked_key)
 }
 
 func callers_of(key: String): List<String> {
     var calling = callers[key]
-    if calling.class == List<String> {
-        return calling
-    }
-    return List<String>()
+    fallback calling != null
+    return calling
 }

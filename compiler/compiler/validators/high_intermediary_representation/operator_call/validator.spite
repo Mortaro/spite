@@ -1,4 +1,4 @@
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 func check(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -51,7 +51,7 @@ func operator_kind(name: String): AbstractSyntaxTree.Tokens.Token.Kind {
         'greater'
     ]
     var position = names.index_of(name)
-    crash position.class == Integer
+    crash position != null
     var kind = kinds[position]
     crash kind
     return kind
@@ -93,7 +93,7 @@ func refuse_an_operator_name(
     var language_names = Model.LanguageNames()
     var path = context.path
     var generated_text = context.resolver.state.symbols.generated_texts[path]
-    fallback generated_text.class != String
+    fallback generated_text == null
     var written_count = call.arguments.count
     fallback function.name == name and function.parameters.count == written_count
     var operator = operator_written(name, written_count)
@@ -116,7 +116,7 @@ func refuse_an_operator_name(
     }
     var written = operator_call_written(name, operator, receiver_text, written_arguments)
     var text = "'{name}' is what '{operator}' calls: write '{written}'"
-    if name == language_names.equals_name and written_arguments.first.class == String {
+    if name == language_names.equals_name and written_arguments.first != null {
         text = "{text}, or '{receiver_text} != {written_arguments.first}' for 'not {receiver_text}.equals({written_arguments.first})'"
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
@@ -128,9 +128,9 @@ func operator_written(name: String, written_count: Integer): String {
     var binary = ["sum", "subtract", "multiply", "divide", "remainder", "equals", "less_than", "greater_than"]
     var operators = ["+", "-", "*", "/", "%", "==", "<", ">"]
     var position = binary.index_of(name)
-    if position.class == Integer and written_count == 1 {
+    if position != null and written_count == 1 {
         var found = operators[position]
-        crash found.class == String
+        crash found != null
         return found
     }
     var is_a_negation = name == "get_negated" and written_count == 0
@@ -142,23 +142,21 @@ func operator_written(name: String, written_count: Integer): String {
         return "[]"
     }
     var is_a_write = name == language_names.set_at_name and written_count == 2
-    if is_a_write {
-        return "[] ="
-    }
-    return ""
+    fallback is_a_write
+    return "[] ="
 }
 
 func operator_call_written(name: String, operator: String, receiver: String, arguments: List<String>): String {
     var language_names = Model.LanguageNames()
     var first = arguments.first
-    if first.class != String {
+    if first == null {
         return "{operator}{receiver}"
     }
     if name == language_names.get_at_name {
         return "{receiver}[{first}]"
     }
     if name == language_names.set_at_name {
-        crash arguments.last.class == String
+        crash arguments.last != null
         return "{receiver}[{first}] = {arguments.last}"
     }
     return "{receiver} {operator} {first}"

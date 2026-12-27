@@ -1,11 +1,11 @@
-var console = Console()
-var program = Program()
-var compiled_for = Build()
+uses console = Console()
+uses program = Program()
+uses compiled_for = Build()
 
-var sources = "tests/unread_reflection_field_keeps_its_effects"
-var copy = ".spite/unread_reflection_field"
-var library_copy = ".spite/unread_reflection_field/standard_library"
-var program_copy = ".spite/unread_reflection_field/written"
+var sources: Path = "tests/unread_reflection_field_keeps_its_effects"
+var copy: Path = ".spite/unread_reflection_field"
+var library_copy: Path = ".spite/unread_reflection_field/standard_library"
+var program_copy: Path = ".spite/unread_reflection_field/written"
 
 # ../../../documentation/reflection.md#what-the-compiler-leaves-out
 func UnreadReflectionFieldKeepsItsEffects() {
@@ -15,66 +15,60 @@ func UnreadReflectionFieldKeepsItsEffects() {
     copy_a_folder("../standard_library", library_copy)
     add_the_writes()
     make_a_folder(program_copy)
-    copy_a_source("program.txt", "{program_copy}/written.spite")
-    copy_a_source("monster.txt", "{program_copy}/monster.spite")
+    var written_path = program_copy.joined("written.spite")
+    copy_a_source("program.txt", written_path)
+    var monster_path = program_copy.joined("monster.spite")
+    copy_a_source("monster.txt", monster_path)
     build()
     run()
     remove_a_folder(copy)
 }
 
 func add_the_writes() {
-    var attribute_path = "{library_copy}/common/spite/attribute.spite"
+    var attribute_path = library_copy.joined("common/spite/attribute.spite")
     var library_text = read_a_file(attribute_path)
-    var added = read_a_file("{sources}/attribute_writes.txt")
+    var attribute_writes_path = sources.joined("attribute_writes.txt")
+    var added = read_a_file(attribute_writes_path)
     write_a_file(attribute_path, "{library_text}\n{added}")
-    copy_a_source("shout.txt", "{library_copy}/common/spite/shout.spite")
+    var shout_path = library_copy.joined("common/spite/shout.spite")
+    copy_a_source("shout.txt", shout_path)
 }
 
-func copy_a_source(name: String, to: String) {
-    var text = read_a_file("{sources}/{name}")
+func copy_a_source(name: Path, to: Path) {
+    var name_path = sources.joined(name)
+    var text = read_a_file(name_path)
     write_a_file(to, text)
 }
 
-func read_a_file(path: String): String {
-    var read_path: Path? = path
-    crash read_path
-    var file = File(read_path)
+func read_a_file(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func write_a_file(path: String, text: String) {
-    var written_path: Path? = path
-    crash written_path
-    var written = File(written_path)
+func write_a_file(path: Path, text: String) {
+    var written = File(path)
     crash written.write_string(text)
 }
 
-func remove_a_folder(folder: String) {
-    var old_path: Path? = folder
-    crash old_path
-    var old = Directory(old_path)
-    if old.exists() {
-        crash old.remove_all()
-    }
+func remove_a_folder(folder: Path) {
+    var old = Directory(folder)
+    fallback old.exists()
+    crash old.remove_all()
 }
 
-func make_a_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_a_folder(path: Path) {
+    var made = Directory(path)
     fallback not made.exists()
     crash made.create()
 }
 
-func copy_a_folder(from: String, to: String) {
+func copy_a_folder(from: Path, to: Path) {
     make_a_folder(to)
-    var folder_path: Path? = from
-    crash folder_path
-    var folder = Directory(folder_path)
+    var folder = Directory(from)
     var entries = folder.entries()
-    crash entries.class == List<Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -86,42 +80,49 @@ func copy_a_folder(from: String, to: String) {
     }
 }
 
-func copy_a_subfolder(folder: Directory, to: String) {
+func copy_a_subfolder(folder: Directory, to: Path) {
     var name = folder.folder_name
     fallback not name.starts_with(".")
-    copy_a_folder(folder.path, "{to}/{name}")
+    var second_path: Path? = folder.path
+    crash second_path
+    var name_path: Path? = name
+    crash name_path
+    var to_path = to.joined(name_path)
+    copy_a_folder(second_path, to_path)
 }
 
-func copy_a_file(file: File, to: String) {
-    var name = file.file_name
-    fallback name.ends_with(".spite")
+func copy_a_file(file: File, to: Path) {
+    var name: Path? = file.file_name
+    crash name
+    fallback name.extension == "spite"
     var text = file.read_as_string()
-    crash text.class == String
-    write_a_file("{to}/{name}", text)
+    crash text != null
+    var path = to.joined(name)
+    write_a_file(path, text)
 }
 
 func build() {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--build", "--debug-memory", "--standard-library-path=../standard_library", "--release"]
     var compiling = Process(compiler, arguments)
     compiling.working_directory = program_copy
     compiling.with_errors = true
     var code = compiling.run()
-    crash code.class == Integer
+    crash code != null
     var printed = compiling.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var compiled = code == 0
     console.print("the program builds", compiled)
-    if not compiled {
-        console.print(printed)
-    }
+    fallback not compiled
+    console.print(printed)
 }
 
 func run() {
     var here = program.working_directory()
-    crash here.class == String
-    var windows_copy = program_copy.replace("/", "\\")
+    crash here != null
+    var program_copy_text: String = program_copy
+    var windows_copy = program_copy_text.replace("/", "\\")
     var written_path = "{here}\\{windows_copy}\\.spite\\build\\written{executable_ending}"
     var built = written_path
     if compiled_for.target_operating_system != "windows" {
@@ -132,9 +133,9 @@ func run() {
     running.working_directory = program_copy
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.lines()
     lines.each(show)
     console.print("exit", code)

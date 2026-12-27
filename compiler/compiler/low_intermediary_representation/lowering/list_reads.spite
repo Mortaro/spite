@@ -25,14 +25,12 @@ func is_a_tested_get(call: HighIntermediaryRepresentation.Values.Call): Boolean 
 }
 
 func presence_of(tested: Compiler.Value?): Lowered? {
-    if tested.class == HighIntermediaryRepresentation.Values.Call {
-        if is_a_slot_that_may_be_empty(tested) {
-            return presence_in_the_slot(tested)
-        }
-        fallback is_a_tested_get(tested)
-        return presence(tested)
+    fallback tested.class == HighIntermediaryRepresentation.Values.Call
+    if is_a_slot_that_may_be_empty(tested) {
+        return presence_in_the_slot(tested)
     }
-    return null
+    fallback is_a_tested_get(tested)
+    return presence(tested)
 }
 
 # ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
@@ -77,11 +75,9 @@ func is_a_count(call: HighIntermediaryRepresentation.Values.Call): Boolean {
 
 func read(conversion: HighIntermediaryRepresentation.Values.Conversion): Lowered? {
     var converted = conversion.converted
-    if converted.class == HighIntermediaryRepresentation.Values.Call {
-        fallback gets.is_read_in_place(converted)
-        return read_the_item(converted, conversion.shown, true)
-    }
-    return null
+    fallback converted.class == HighIntermediaryRepresentation.Values.Call
+    fallback gets.is_read_in_place(converted)
+    return read_the_item(converted, conversion.shown, true)
 }
 
 func held_item(conversion: HighIntermediaryRepresentation.Values.Conversion): Lowered {

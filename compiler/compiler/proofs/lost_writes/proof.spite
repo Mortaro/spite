@@ -67,10 +67,8 @@ func declaration_of(written: List<Compiler.WrittenStatement>, index: Integer, na
 }
 
 func declares(statement: Compiler.WrittenStatement?, name: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        return statement.name == name
-    }
-    return false
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    return statement.name == name
 }
 
 func walk_of(
@@ -94,10 +92,8 @@ func walk_of(
 }
 
 func is_the_name(expression: Compiler.Expression?, name: String): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return expression.name == name
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == name
 }
 
 func check_a_replaced_item(
@@ -190,11 +186,9 @@ func only_written(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
 }
 
 func writes_the_name(statement: Compiler.WrittenStatement?, name: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        var target = statement.target
-        return is_the_name(target, name) or reads_through(target, name)
-    }
-    return false
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = statement.target
+    return is_the_name(target, name) or reads_through(target, name)
 }
 
 func check_an_outer_item(
@@ -272,10 +266,8 @@ func read_in_an_outer_block(
 
 func assigned_name(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement): String {
     var target = statement.target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return target.name
-    }
-    return ""
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return target.name
 }
 
 func check_the_replaced_item(
@@ -505,17 +497,13 @@ func writes_an_item_of(function: Model.FunctionModel, attribute: String): Boolea
 }
 
 func assigns_an_item_of(statement: Compiler.WrittenStatement?, attribute: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        return is_an_item_of(statement.target, attribute)
-    }
-    return false
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    return is_an_item_of(statement.target, attribute)
 }
 
 func is_an_item_of(target: Compiler.Expression?, attribute: String): Boolean {
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return is_the_name(target.target, attribute)
-    }
-    return false
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return is_the_name(target.target, attribute)
 }
 
 func check_a_listed_item(
@@ -545,26 +533,21 @@ func is_a_list_or_a_dictionary(
     context: HighIntermediaryRepresentation.Building.Context,
     listed: Compiler.Expression?,
 ): Boolean {
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var listed_type = type_of_a_name(context, listed.name)
-        if listed_type {
-            var shown = context.shown(listed_type)
-            return shown.starts_with("List<") or shown.starts_with("Dictionary<")
-        }
-    }
-    return false
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var listed_type = type_of_a_name(context, listed.name)
+    fallback listed_type
+    var shown = context.shown(listed_type)
+    return shown.starts_with("List<") or shown.starts_with("Dictionary<")
 }
 
 func type_of_a_name(context: HighIntermediaryRepresentation.Building.Context, name: String): Model.Type? {
     var internal_name = view.internal_name_of(name)
-    if internal_name.class == String {
+    if internal_name != null {
         return view.declared_type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)
-    if attribute {
-        return attribute.attribute_type
-    }
-    return null
+    fallback attribute
+    return attribute.attribute_type
 }
 
 func check_a_member_write(
@@ -623,10 +606,8 @@ func origin_of(
 }
 
 func writes_the_whole_name(statement: Compiler.WrittenStatement?, name: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        return is_the_name(statement.target, name)
-    }
-    return false
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    return is_the_name(statement.target, name)
 }
 
 func is_made_at(
@@ -639,8 +620,7 @@ func is_made_at(
     var value: Compiler.Expression? = null
     if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         value = statement.value
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+    } else if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
         value = statement.value
     }
     var studying = List<String>()
@@ -654,14 +634,14 @@ func is_a_judged_attribute(
 ): Boolean {
     var language_names = Model.LanguageNames()
     var internal_name = view.internal_name_of(name)
-    fallback internal_name.class == String
+    fallback internal_name != null
     var held_type = view.declared_type_of(internal_name)
     fallback held_type
     var is_an_object = held_type.kind == 'object' and not held_type.is_nullable
     fallback is_an_object and context.has_a_class(held_type)
     var model = context.class_of(held_type)
     var library = Mapping.LibraryFile()
-    fallback not library.holds(model.file.path) and not model.function_named(language_names.drop_name)
+    fallback not library.holds(model.file.path) and model.function_named(language_names.drop_name) == null
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(member.name)
     var setter = model.function_named(setter_name)
@@ -689,7 +669,7 @@ func check_the_lost_write(
     before_the_write: AbstractSyntaxTree.Walk,
 ) {
     var internal_name = view.internal_name_of(name)
-    crash internal_name.class == String
+    crash internal_name != null
     var held_type = view.declared_type_of(internal_name)
     crash held_type
     var model = context.class_of(held_type)
@@ -763,17 +743,13 @@ func lets_it_go(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
 }
 
 func reads_through(expression: Compiler.Expression?, name: String): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return is_the_name(expression.target, name)
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return is_the_name(expression.target, name)
 }
 
 func calls_through(expression: Compiler.Expression?, name: String): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        return reads_through(expression.callee, name)
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return reads_through(expression.callee, name)
 }
 
 func is_made_new(
@@ -782,10 +758,8 @@ func is_made_new(
     value: Compiler.Expression?,
     studying: List<String>,
 ): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        return is_a_new_call(context, model, value, studying)
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return is_a_new_call(context, model, value, studying)
 }
 
 func is_a_new_call(
@@ -893,9 +867,9 @@ func is_a_new_own_call(
     studying: List<String>,
 ): Boolean {
     var function = model.function_named(called)
-    if not function {
+    if function == null {
         var initial = called.slice(0, 1)
-        crash initial.class == String
+        crash initial != null
         return initial != initial.lower_case
     }
     return answers_new(context, model, function, studying)
@@ -1024,8 +998,6 @@ func calls_through_in(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
 }
 
 func returns_the_name(statement: Compiler.WrittenStatement?, name: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
-        return is_the_name(statement.value, name)
-    }
-    return false
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    return is_the_name(statement.value, name)
 }

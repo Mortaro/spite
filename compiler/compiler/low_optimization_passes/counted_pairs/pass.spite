@@ -68,13 +68,13 @@ func find_the_entries() {
     reached[0] = true
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken.class == Integer
+        crash taken != null
         var onward = successors_of(taken)
         var onward_index = 0
         while onward_index < onward.count {
             var target = onward[onward_index]
             var seen = entries[target]
-            crash seen.class == Integer
+            crash seen != null
             entries[target] = seen + 1
             if reached[target] != true {
                 reached[target] = true
@@ -463,9 +463,8 @@ func forget(register: Integer) {
 func follow_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy): Integer {
     var holds = aliases.contains(copy.source)
     forget(copy.target)
-    if holds and copy.target >= 0 {
-        aliases.append(copy.target)
-    }
+    fallback holds and copy.target >= 0
+    aliases.append(copy.target)
     return 0
 }
 
@@ -478,10 +477,8 @@ func judge_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Inte
 }
 
 func judge_a_store(stored: LowIntermediaryRepresentation.Instructions.Store): Integer {
-    if stored.offset == 8 {
-        return 2
-    }
-    return 0
+    fallback stored.offset == 8
+    return 2
 }
 
 func judge_a_call(call: LowIntermediaryRepresentation.Instructions.Call): Integer {

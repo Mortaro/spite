@@ -38,7 +38,7 @@ func note_one_of_the_program(built: HighIntermediaryRepresentation.HighFunction)
     fallback owner and not library.holds(owner.file.path)
     _of_the_program[function.key] = true
     var alike = _named[function.name]
-    if alike.class == List<String> {
+    if alike != null {
         alike.append(function.key)
     } else {
         _named[function.name] = [function.key]
@@ -47,7 +47,7 @@ func note_one_of_the_program(built: HighIntermediaryRepresentation.HighFunction)
 
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
 func note_what_threads_run() {
-    if not high.waits or high.waits.has_unknown_callbacks {
+    if high.waits == null or high.waits.has_unknown_callbacks {
         _any_may_run_there = true
         return
     }
@@ -57,7 +57,7 @@ func note_what_threads_run() {
     high.waits.resumable.each(pending.append)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not _run_by_threads.contains(key) {
             _run_by_threads[key] = true
             high.waits.add_the_callees(key, pending)
@@ -92,7 +92,7 @@ func note_the_call(caller: String, reached: String, is_the_programs: Boolean) {
     var called = [reached]
     if reached.starts_with("shape ") {
         var alike = _named[reached.replace("shape ", "")]
-        fallback alike.class == List<String>
+        fallback alike != null
         called = alike
     }
     var index = 0
@@ -130,9 +130,8 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func note_an_attribute(key: String) {
-    if not _touched.contains(key) {
-        _touched.append(key)
-    }
+    fallback not _touched.contains(key)
+    _touched.append(key)
 }
 
 # ../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
@@ -168,7 +167,7 @@ func note_the_writes_in_branches(branch: HighIntermediaryRepresentation.Statemen
         var current = link
         note_the_writes_in(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             note_the_writes_in(current.else_branch)
         }
     }
@@ -176,12 +175,12 @@ func note_the_writes_in_branches(branch: HighIntermediaryRepresentation.Statemen
 
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
 func may_be_stopped(built: HighIntermediaryRepresentation.HighFunction): Boolean {
-    if has_a_loop(built.body) or not high.assignments {
+    if has_a_loop(built.body) or high.assignments == null {
         return true
     }
     var assignments = high.assignments
     var own = assignments.indices[built.function.key]
-    if own.class != Integer {
+    if own == null {
         return true
     }
     if waits_or_is_unknown(assignments, own) {
@@ -205,7 +204,7 @@ func waits_or_is_unknown(assignments: HighIntermediaryRepresentation.Assignments
         return true
     }
     var calls = assignments.called[index]
-    crash calls.class == List<String>
+    crash calls != null
     return calls.any(assignments.waiting.contains)
 }
 
@@ -234,7 +233,7 @@ func has_a_loop_in_branches(branch: HighIntermediaryRepresentation.Statements.If
             return true
         }
         link = current.else_if
-        if not link and has_a_loop(current.else_branch) {
+        if link == null and has_a_loop(current.else_branch) {
             return true
         }
     }

@@ -1,10 +1,10 @@
+uses standard_library = Mapping.StandardLibrary()
+uses environment = Environment()
+uses settings_file = SettingsFile()
+uses gathering = Diagnostics.Gathering()
+uses compiling_build = Build()
+uses cache = Cache()
 var program = Program()
-var standard_library = Mapping.StandardLibrary()
-var environment = Environment()
-var settings_file = SettingsFile()
-var gathering = Diagnostics.Gathering()
-var compiling_build = Build()
-var cache = Cache()
 
 var folder = ""
 var build_values = Dictionary<String, String>()
@@ -48,13 +48,14 @@ func run() {
     reloads = plan.reloads
     choose_the_standard_library()
     take_the_library_as_the_program()
-    open_the_cache()
-    if not reloads and not only_checks and not may_start_the_kept_build {
+    if has_an_entry_file() {
+        open_the_cache()
+    }
+    if not reloads and not only_checks and not may_start_the_kept_build and has_an_entry_file() {
         remove_the_last_build()
     }
-    if plan.has_a_session and runs_the_program {
-        remove_a_left_port_file()
-    }
+    fallback plan.has_a_session and runs_the_program and has_an_entry_file()
+    remove_a_left_port_file()
 }
 
 # ../../documentation/architecture.md#checking-the-functions-nobody-calls
@@ -69,9 +70,8 @@ func take_the_watching() {
     var watched = program.environment("SPITE_WATCHES_THE_COUNTS")
     fallback watched and not watched.is_empty
     plan.watches_the_counts = true
-    if watched != "true" {
-        plan.forgotten_class = watched
-    }
+    fallback watched != "true"
+    plan.forgotten_class = watched
 }
 
 # ../../documentation/architecture.md#the-targets
@@ -99,9 +99,8 @@ func choose_the_build() {
             environment.hot_reload = true
         }
     }
-    if environment.hot_reload and not is_decided("development") {
-        environment.development = true
-    }
+    fallback environment.hot_reload and not is_decided("development")
+    environment.development = true
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
@@ -113,7 +112,7 @@ func build_constants(): Dictionary<String, String> {
     while index < names.count {
         var name = names[index]
         var value = settings[name]
-        crash value.class == String
+        crash value != null
         constants[name] = value
         index = index + 1
     }
@@ -131,17 +130,15 @@ func is_decided(name: String): Boolean {
 # ../../../documentation/repl.md#remote---repl-port
 func remove_a_left_port_file() {
     var path = beside_the_executable("repl_port")
-    var left_path: Path? = path
-    crash left_path
-    var left = File(left_path)
+    var left = File(path)
     fallback left.exists()
     var text = left.read_as_string()
     var written = ""
-    if text.class == String {
+    if text != null {
         written = text.trimmed
     }
     var left_port: Integer? = written
-    if left_port.class == Integer {
+    if left_port != null {
         var probe = Tcp.Server()
         fallback probe.listen_locally(left_port)
         probe.close()
@@ -158,19 +155,29 @@ func get_may_start_the_kept_build(): Boolean {
     return plan.swaps and runs_the_program and not plan.checks.is_any
 }
 
+func program_path(): Path {
+    var path: Path? = program_folder
+    crash path
+    return path
+}
+
 # ../../documentation/cache.md#where-it-lives
 func open_the_cache() {
-    var compiler = program.executable_path()
-    fallback compiler.class == String
+    var compiler_text = program.executable_path()
+    fallback compiler_text != null
+    var compiler: Path? = compiler_text
+    fallback compiler
     var root = CacheRoot()
     var folder = root.folder(program_folder)
-    cache.open(folder, compiler, program_folder, root)
+    var program_place = program_path()
+    cache.open(folder, compiler, program_place, root)
 }
 
 # ../../../documentation/compiler.md#where-the-standard-library-comes-from
 func choose_the_standard_library() {
     var found = LibraryFolder()
-    found.find(program_folder)
+    var library_path = program_path()
+    found.find(library_path)
     var library_rule = Validators.CommandLine.StandardLibrary.Validator()
     var library_answer = library_rule.check(found)
     library_answer.tell()
@@ -181,8 +188,11 @@ func choose_the_standard_library() {
 # ../../../documentation/compiler.md#checking-the-standard-library
 func take_the_library_as_the_program() {
     var found = LibraryFolder()
-    found.find(program_folder)
-    fallback found.holds_a_folder("{program_folder}/common") and found.holds_a_folder("{program_folder}/{found.system}")
+    var library_path = program_path()
+    found.find(library_path)
+    var common_path = library_path.joined("common")
+    var system_path = library_path.joined(found.system)
+    fallback found.holds_a_folder(common_path) and found.holds_a_folder(system_path)
     var entry_path: Path? = "{program_folder}/{program_name}.spite"
     crash entry_path
     var entry_file = File(entry_path)
@@ -249,9 +259,8 @@ func take_the_build(model: Model.ProgramModel) {
         read_the_reload_host()
     }
     var path_now = executable_path()
-    if not only_checks and not reloads and path_now != path_before {
-        remove_the_last_build()
-    }
+    fallback not only_checks and not reloads and path_now != path_before
+    remove_the_last_build()
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
@@ -264,10 +273,10 @@ func take_from_the_environment(model: Model.ProgramModel, field: Model.Attribute
     fallback literal.is_a_setting_of_the_program(field)
     var variable = field.name.upper_case
     var value = program.environment(variable)
-    if value.class != String {
+    if value == null {
         value = settings_file.value_of_a_setting(field.name)
     }
-    fallback value.class == String
+    fallback value != null
     var known = Validators.CommandLine.KnownFlag.Validator()
     var known_answer = known.check_the_value(model, field, value)
     known_answer.tell()
@@ -352,16 +361,15 @@ func is_written_by_the_program(path: String): Boolean {
 # ../../documentation/hot_reload.md#the-manifest
 func manifest_in(extension: String): String? {
     var built = text_beside("build_host")
-    fallback built.class == String
+    fallback built != null
     var told = text_beside(extension)
-    fallback told.class == String
+    fallback told != null
     var changes = Model.ManifestChanges()
     return changes.whole(built, told)
 }
 
 func text_beside(extension: String): String? {
-    var path: Path? = beside_the_executable(extension)
-    fallback path
+    var path = beside_the_executable(extension)
     var file = File(path)
     return file.read_as_string()
 }
@@ -372,12 +380,12 @@ func host_in(extension: String): Model.ReloadHost {
     var reload_rules = Validators.CommandLine.HotReload.Validator()
     var reload_answer = reload_rules.check_a_readable_manifest(path, text)
     reload_answer.tell()
-    crash text.class == String
+    crash text != null
     var reader = ReloadHostReader()
     var host = reader.read(text)
     var host_answer = reload_rules.check_a_manifest_of_this_compiler(path, host)
     host_answer.tell()
-    crash host.class == Model.ReloadHost
+    crash host
     return host
 }
 
@@ -390,7 +398,9 @@ func note_the_changed_files(host: Model.ReloadHost) {
     while index < host.file_paths.count {
         var path = host.file_paths[index]
         var running = host.file_digests[path]
-        var now = digest_of_file(path)
+        var file_path: Path? = path
+        crash file_path
+        var now = digest_of_file(file_path)
         if not library.is_typed_code(path) {
             written.append(path)
             if running != now {
@@ -402,12 +412,10 @@ func note_the_changed_files(host: Model.ReloadHost) {
     gathering.note_a_reload(changed, written)
 }
 
-func digest_of_file(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func digest_of_file(path: Path): String {
+    var file = File(path)
     var bytes = file.read_as_buffer()
-    if bytes.class != Buffer {
+    if bytes == null {
         return "missing"
     }
     var digest = Model.Digest()
@@ -416,16 +424,24 @@ func digest_of_file(path: String): String {
     return digest.digest_text
 }
 
-func beside_the_executable(extension: String): String {
+func beside_the_executable(extension: String): Path {
     var executable = executable_path()
     var executable_name = ExecutableName()
-    return executable_name.beside(executable, extension)
+    var path: Path? = executable_name.beside(executable, extension)
+    crash path
+    return path
 }
 
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func is_written_by_a_build(path: String): Boolean {
     var forward = path.replace("\\", "/")
     return forward.starts_with("{program_folder}/.spite/")
+}
+
+func has_an_entry_file(): Boolean {
+    var entry_path: Path? = "{program_folder}/{program_name}.spite"
+    crash entry_path
+    return File(entry_path).exists()
 }
 
 # ../../documentation/cache.md#the-last-program-is-moved-aside
@@ -495,7 +511,7 @@ func entry_name_of(folder: String): String {
 func resolved_folder(named: String): String {
     if named == "." {
         var working = program.working_directory()
-        crash working.class == String
+        crash working != null
         return working.replace("\\", "/")
     }
     return named

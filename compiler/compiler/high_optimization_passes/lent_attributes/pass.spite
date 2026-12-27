@@ -75,7 +75,7 @@ func found(): List<String> {
 func note_the_candidates_of(holder: Model.ClassModel) {
     fallback holder.is_singleton and holder.bound_types.is_empty
     fallback not holder.key.starts_with("Spite.")
-    fallback not high.entry or high.entry.owner != holder.key
+    fallback high.entry == null or high.entry.owner != holder.key
     fallback not high.another_thread_counts(holder.key)
     crash taken
     var index = 0
@@ -158,35 +158,29 @@ func judge_a_lent_write(written: HighIntermediaryRepresentation.Statements.Assig
         return
     }
     var known = lists_of[key]
-    if known.class == String and known != list {
+    if known != null and known != list {
         refused.append(key)
     }
     lists_of[key] = list
 }
 
 func list_read_of(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        return list_read_of_a_conversion(value)
-    }
-    return ""
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion
+    return list_read_of_a_conversion(value)
 }
 
 func list_read_of_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion): String {
     fallback conversion.kind == 'proven'
     var read = conversion.converted
-    if read.class == HighIntermediaryRepresentation.Values.Call {
-        return list_read_of_a_call(read)
-    }
-    return ""
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    return list_read_of_a_call(read)
 }
 
 func list_read_of_a_call(read: HighIntermediaryRepresentation.Values.Call): String {
     fallback gets.is_a_plain_get(read)
     var list = read.receiver
-    if list.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return list_attribute_of_this(list, read.function.owner)
-    }
-    return ""
+    fallback list.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return list_attribute_of_this(list, read.function.owner)
 }
 
 func list_attribute_of_this(list: HighIntermediaryRepresentation.Values.AttributeRead, list_class: String): String {
@@ -194,15 +188,14 @@ func list_attribute_of_this(list: HighIntermediaryRepresentation.Values.Attribut
     fallback on_this and list.attribute.owner == current_owner
     var list_key = list.attribute.key
     var known = list_classes_of[list_key]
-    fallback known.class != String or known == list_class
+    fallback known == null or known == list_class
     list_classes_of[list_key] = list_class
     return list_key
 }
 
 func note_a_written_attribute(key: String) {
-    if not written_attributes.contains(key) {
-        written_attributes.append(key)
-    }
+    fallback not written_attributes.contains(key)
+    written_attributes.append(key)
 }
 
 func look_in_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -332,9 +325,8 @@ func is_an_unread_intrinsic(function: Model.FunctionModel): Boolean {
 
 func judge_an_item_write(list_class: String) {
     var allowed = current == "{list_class}.append" or current == "{list_class}.set_at"
-    if not allowed {
-        unsafe_list_classes.append(list_class)
-    }
+    fallback not allowed
+    unsafe_list_classes.append(list_class)
 }
 
 func judge_a_slot_write(call: HighIntermediaryRepresentation.Values.Call) {
@@ -394,16 +386,16 @@ func rule_out_the_class(class_key: String) {
 
 func is_lent_safely(key: String): Boolean {
     var list = lists_of[key]
-    crash list.class == String
+    crash list != null
     var list_class = list_classes_of[list]
-    crash list_class.class == String
+    crash list_class != null
     fallback not written_attributes.contains(list) and writes_only_its_own_slots(key, list, list_class)
     var parts = key.split(".")
     var name = parts.last
-    crash name.class == String
+    crash name != null
     var list_parts = list.split(".")
     var list_name = list_parts.last
-    crash list_name.class == String
+    crash list_name != null
     fallback not written_attributes.contains("?.{name}") and not written_attributes.contains("?.{list_name}")
     return is_never_read_unwritten(key)
 }
@@ -473,11 +465,9 @@ func writes_it_at_the_top(statement: Compiler.Statement): Boolean {
 }
 
 func calls_a_writer(value: Compiler.Value?): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        var called_key = value.function.key
-        return writes_it[called_key] == true
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var called_key = value.function.key
+    return writes_it[called_key] == true
 }
 
 func returns_anywhere(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
@@ -509,7 +499,7 @@ func returns_in_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boo
             return true
         }
         link = current.else_if
-        if not link {
+        if link == null {
             return returns_anywhere(current.else_branch)
         }
     }
@@ -572,14 +562,12 @@ func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         if link and not opened {
             outer = written_here
             opened = true
-        }
-        if not link {
+        } else if link == null {
             follow_a_block(current.else_branch)
         }
     }
-    if opened {
-        written_here = outer
-    }
+    fallback opened
+    written_here = outer
 }
 
 func follow_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
@@ -678,7 +666,7 @@ func note_a_site(called_key: String) {
         sites_of[called_key] = none_yet
     }
     var known = sites_of[called_key]
-    crash known.class == List<String>
+    crash known != null
     if written_here {
         known.append("")
     } else {
@@ -763,7 +751,7 @@ func get_every_unwritten_read_is_covered(): Boolean {
 
 func has_an_uncovered_site(function_key: String, covered: Dictionary<String, Boolean>): Boolean {
     var sites = sites_of[function_key]
-    if sites.class != List<String> {
+    if sites == null {
         return true
     }
     var index = 0

@@ -22,7 +22,7 @@ func FinalClasses(starting_folder: String, starting_symbols: Symbols.SymbolTable
 
 func run() {
     var working_folder = program.working_directory()
-    crash working_folder.class == String
+    crash working_folder != null
     paths = RelativePaths(working_folder)
     var segments = paths.absolute_segments(folder)
     folder = paths.absolute_text(segments)
@@ -71,7 +71,7 @@ func type_a_setter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shap
     type_a_getter(model, declaration)
     var parameter = declaration.parameters.first
     fallback parameter and declaration.parameters.count == 1
-    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType and parameter.declared_type.names_an_attributes_type
+    fallback parameter.declared_type and parameter.declared_type.names_an_attributes_type
     var function = model.function_named(declaration.name)
     fallback function
     fallback function.parameters.first
@@ -97,9 +97,9 @@ func type_a_getter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shap
 # ../../../documentation/compiler.md#inspect-merged-classes
 func write_the_template_of(model: Model.ClassModel) {
     var cut = model.shown.index_of("<")
-    fallback cut.class == Integer
+    fallback cut != null
     var shown_key = model.shown.slice(0, cut)
-    crash shown_key.class == String
+    crash shown_key != null
     var template_key = model.file.namespace
     if template_key.is_empty {
         template_key = shown_key
@@ -133,7 +133,7 @@ func write_a_class_file(model: Model.ClassModel, key: String, path: String) {
     var start = folder.length
     var end = path.length
     var inside = path.slice(start, end)
-    crash inside.class == String
+    crash inside != null
     write_a_file(model, model_file, "{folder}/library{inside}")
     fallback not patches.declarations.is_empty
     write_a_file(model, patches, path)
@@ -196,7 +196,7 @@ func as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree
 
 func keep_as_written(made: AbstractSyntaxTree.Shapes.SourceFile, declaration: Compiler.Declaration) {
     fallback not is_the_place_in_a_tree(declaration)
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and declaration.members_as_written {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and declaration.members_as_written != null {
         var type_as_written = AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration(
             declaration.name,
             declaration.members_as_written,
@@ -210,7 +210,7 @@ func keep_as_written(made: AbstractSyntaxTree.Shapes.SourceFile, declaration: Co
         return
     }
     var written = written_counterpart(supplied_by, declaration)
-    if not written {
+    if written == null {
         keep_a_generated_setter(made, supplied_by, declaration)
         return
     }
@@ -297,7 +297,7 @@ func tree_as_written(path: String): AbstractSyntaxTree.Shapes.SourceFile? {
     var file_path: Path? = path
     fallback file_path
     var text = File(file_path).read_as_string()
-    fallback text.class == String
+    fallback text != null
     var reading = AbstractSyntaxTree.TextReading(built.path, built.namespace)
     var tree = reading.tree_of(text)
     tree.take_the_singleton_marks(built)
@@ -315,7 +315,7 @@ func with_paths_shortened(
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
     var segments = model.key.split(".")
-    crash segments.last.class == String
+    crash segments.last != null
     var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(symbols, written, segments.last)
     return own_namespace.shortened(tokens, text)
 }
@@ -373,7 +373,7 @@ func path_of(key: String): String {
         index = index + 1
     }
     if symbols.is_a_folder_class(key) {
-        crash written.last.class == String
+        crash written.last != null
         written.append(written.last)
     }
     var joined = written.join("/")
@@ -433,7 +433,7 @@ func upper_case_of(code: Integer): Integer {
 
 func folder_of(path: String): String {
     var segments = path.split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     return segments.join("/")
 }
 

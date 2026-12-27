@@ -1,7 +1,7 @@
 singleton
 
-var build = Build()
-var disk = Disk()
+uses build = Build()
+uses disk = Disk()
 
 var available_bytes: Long = 0
 var own_identifier: Long = 0
@@ -62,7 +62,7 @@ func _ask_windows() {
     var asking = Process("powershell", ["-NoProfile", "-Command", _question])
     crash asking.run() == 0
     var text = asking.read_output_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.lines()
     lines.each(_read_a_line_of_windows)
 }
@@ -92,49 +92,53 @@ func _read_a_line_of_windows(line: String) {
 }
 
 func _read_what_linux_tells() {
-    var own = disk.text_of("/proc/self/stat").split(" ")
+    var stat_file: Path = "/proc/self/stat"
+    var own = disk.text_of(stat_file).split(" ")
     own_identifier = _number(own[0])
     available_bytes = _kilobytes_in("/proc/meminfo", "MemAvailable:")
     var folder = Directory("/proc")
     var entries = folder.entries()
-    crash entries.class != Null
+    crash entries != null
     var folders = entries.filter_directories()
     folders.each(_read_a_process_of_linux)
 }
 
 func _read_a_process_of_linux(folder: Directory) {
     var identifier: Long? = folder.folder_name
-    fallback identifier.class == Long
-    var command = disk.text_of("{folder}/cmdline")
+    fallback identifier != null
+    var place: Path? = folder.path
+    crash place
+    var cmdline_file = place.joined("cmdline")
+    var command = disk.text_of(cmdline_file)
     fallback not command.is_empty
     var zero = Rune(0)
     var words = command.split(zero)
     var executable = words[0]
-    crash executable.class == String
+    crash executable != null
     var line = words.join(" ")
-    var status = "{folder}/status"
+    var status = place.joined("status")
     var parent = _number_after(status, "PPid:")
     var peak = _kilobytes_in(status, "VmHWM:")
     var bytes = _kilobytes_in(status, "VmRSS:")
-    var started = _start_on_linux("{folder}/stat")
+    var stat_file = place.joined("stat")
+    var started = _start_on_linux(stat_file)
     var process = RunningProcess(identifier, parent, started, executable, line, peak, bytes)
     _found.append(process)
 }
 
 # ../../documentation/workbench.md#nothing-is-left-running
-func _start_on_linux(path: String): Long {
+func _start_on_linux(path: Path): Long {
     var after_the_name = disk.text_of(path).split(") ")
-    var last = after_the_name.last
-    fallback last.class == String
-    var fields = last.split(" ")
+    fallback after_the_name.last != null
+    var fields = after_the_name.last.split(" ")
     return _number(fields[_place_of_the_start])
 }
 
-func _kilobytes_in(path: String, name: String): Long {
+func _kilobytes_in(path: Path, name: String): Long {
     return _number_after(path, name) * _kilobyte
 }
 
-func _number_after(path: String, name: String): Long {
+func _number_after(path: Path, name: String): Long {
     var text = disk.text_of(path)
     var lines = text.lines()
     var index = 0
@@ -150,8 +154,8 @@ func _number_after(path: String, name: String): Long {
 }
 
 func _number(text: String?): Long {
-    fallback text.class == String
+    fallback text != null
     var number: Long? = text.trimmed
-    fallback number.class == Long
+    fallback number != null
     return number
 }

@@ -1,5 +1,5 @@
-var build = Build()
-var program = Program()
+uses build = Build()
+uses program = Program()
 
 var request_name = "SAVES_DURING_A_START"
 
@@ -7,26 +7,30 @@ var _most_looks = 30000
 
 func is_asked(): Boolean {
     var asked = program.environment(request_name)
-    return asked.class == String and not asked.is_empty
+    return asked != null and not asked.is_empty
 }
 
-func get_folder(): String {
-    return "{build.program}/started_programs"
+func programs_folder(): Path {
+    var made: Path? = "{build.program}/started_programs"
+    crash made
+    return made
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
 func save_at_the_moment() {
     var asked = program.environment(request_name)
-    crash asked.class == String
+    crash asked != null
     var words = asked.split(" ")
     var moment = words[0]
     var number = words[1]
-    crash moment.class == String and number.class == String
+    crash moment != null and number != null
     var words_before = moment.length + number.length + 2
-    var child = asked.slice(words_before, asked.length)
-    crash child.class == String
+    var given = asked.slice(words_before, asked.length)
+    crash given != null
+    var child: Path? = given
+    crash child
     var milliseconds: Integer? = moment
-    if milliseconds.class == Integer {
+    if milliseconds != null {
         wait_for_a_file(child, "compile_server_watch_", "")
         var pause = Duration(milliseconds, 'milliseconds')
         program.sleep(pause)
@@ -38,26 +42,26 @@ func save_at_the_moment() {
     save_the_number(child, number)
 }
 
-func save_the_number(child: String, number: String) {
-    write_a_text("{child}/counter.spite", "func numbered(word: String): String \{\n    return \"\{word\} {number}\"\n\}\n")
+func save_the_number(child: Path, number: String) {
+    var counter_file = child.joined("counter.spite")
+    write_a_text(counter_file, "func numbered(word: String): String \{\n    return \"\{word\} {number}\"\n\}\n")
 }
 
-func wait_for_a_file(child: String, name: String, start: String) {
+func wait_for_a_file(child: Path, name: String, start: String) {
     var pause = Duration(2, 'milliseconds')
     var looks = 0
-    while looks < _most_looks and not holds_a_file("{child}/.spite/build", name, start) {
+    var build_file = child.joined(".spite/build")
+    while looks < _most_looks and not holds_a_file(build_file, name, start) {
         program.sleep(pause)
         looks = looks + 1
     }
 }
 
-func holds_a_file(folder: String, name: String, start: String): Boolean {
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
+func holds_a_file(folder: Path, name: String, start: String): Boolean {
+    var directory = Directory(folder)
     fallback directory.exists()
     var entries = directory.entries()
-    fallback entries.class == List<Directory.Entry>
+    fallback entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -71,12 +75,10 @@ func holds_a_file(folder: String, name: String, start: String): Boolean {
 
 func begins_with(file: File, start: String): Boolean {
     var text = file.read_as_string()
-    return text.class == String and text.starts_with(start)
+    return text != null and text.starts_with(start)
 }
 
-func write_a_text(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

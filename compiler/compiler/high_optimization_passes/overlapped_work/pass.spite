@@ -72,7 +72,7 @@ func overlap_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         overlap_in_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             overlap_in_block(current.else_branch)
         }
     }
@@ -93,17 +93,13 @@ func run_length_at(block: HighIntermediaryRepresentation.Statements.Block, start
 }
 
 func starts_a_run(statement: Compiler.Statement?): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        return statement.is_quiet_work
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    return statement.is_quiet_work
 }
 
 func joins_the_run(statement: Compiler.Statement?): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        return statement.is_quiet_work and statement.stands_apart_from_the_run_before
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    return statement.is_quiet_work and statement.stands_apart_from_the_run_before
 }
 
 func pays(block: HighIntermediaryRepresentation.Statements.Block, start: Integer, length: Integer): Boolean {
@@ -122,13 +118,10 @@ func work_at(
     index: Integer,
 ): HighIntermediaryRepresentation.Values.Call? {
     var statement = block.statements[index]
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        var value = statement.value
-        if value.class == HighIntermediaryRepresentation.Values.Call {
-            return value
-        }
-    }
-    return null
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var value = statement.value
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return value
 }
 
 func overlapped(block: HighIntermediaryRepresentation.Statements.Block, start: Integer, length: Integer) {
@@ -223,7 +216,7 @@ func may_leave_a_branch(branch: HighIntermediaryRepresentation.Statements.If): B
             return true
         }
         link = current.else_if
-        if not link {
+        if link == null {
             return may_leave_a_block(current.else_branch)
         }
     }

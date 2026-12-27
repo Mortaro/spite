@@ -35,13 +35,13 @@ func answers_by_its_key(): Boolean {
     fallback is_steady and not keepers.is_empty
     high.built_functions.each(note_who_asks)
     fallback is_steady and asked_keys.count == 1
-    crash asked_keys.first.class == String
+    crash asked_keys.first != null
     var place = keeper_keys.index_of(asked_keys.first)
-    crash place.class == Integer
+    crash place != null
     var asked = keepers[place]
     crash asked
     var key_name = key_names[place]
-    crash key_name.class == String
+    crash key_name != null
     if is_a_list {
         fallback keepers.count == 1 and makes_room_before_it_stores(asked, key_name)
     }
@@ -76,7 +76,7 @@ func gives_the_same_shape(asked: Model.FunctionModel, arguments: List<Compiler.V
     fallback arguments.count == asked.parameters.count
     var names = asked.parameters.map(name_of)
     var place = names.index_of(key_name)
-    fallback place.class == Integer
+    fallback place != null
     var key = written_out(arguments[place], "")
     fallback not key.is_empty
     var shape = ""
@@ -282,12 +282,11 @@ func note_an_asking(value: Compiler.Value) {
 
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call, called_key: String) {
     var called_place = keeper_keys.index_of(called_key)
-    fallback called_place.class == Integer
+    fallback called_place != null
     var caller_place = keeper_keys.index_of(current_key)
-    fallback caller_place.class != Integer or not hands_its_key_on(call, called_place, caller_place)
-    if not asked_keys.contains(called_key) {
-        asked_keys.append(called_key)
-    }
+    fallback caller_place == null or not hands_its_key_on(call, called_place, caller_place)
+    fallback not asked_keys.contains(called_key)
+    asked_keys.append(called_key)
 }
 
 func is_named_as_the_shape(keeper: HighIntermediaryRepresentation.HighFunction): Boolean {
@@ -303,7 +302,7 @@ func hands_its_key_on(
     var called_name = key_names[called_place]
     var caller_name = key_names[caller_place]
     crash called
-    crash called_name.class == String
+    crash called_name != null
     var index = 0
     while index < called.function.parameters.count and index < call.arguments.count {
         var parameter = called.function.parameters[index]
@@ -326,7 +325,7 @@ func answers_what_it_keeps(asked: HighIntermediaryRepresentation.HighFunction): 
         var statement = statements[index]
         if touches(statement) and not is_a_fill(statement) {
             var checked = after_the_check(statements, index)
-            fallback checked.class == Integer
+            fallback checked != null
             has_stored = false
             return answers_steadily(asked.body, checked)
         }
@@ -354,7 +353,7 @@ func after_the_check(statements: List<Compiler.Statement>, index: Integer): Inte
 }
 
 func is_a_found_answer(statement: Compiler.Statement, found_name: String): Boolean {
-    fallback statement.class == HighIntermediaryRepresentation.Statements.If and not statement.else_branch
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If and statement.else_branch == null
     if found_name.is_empty {
         fallback asks_the_cache(statement.condition, "contains")
     } else {
@@ -428,7 +427,7 @@ func has_steady_branches(branch: HighIntermediaryRepresentation.Statements.If): 
         }
         fallback answers_steadily(current.then_branch, 0)
         link = current.else_if
-        if not link and current.else_branch {
+        if link == null and current.else_branch {
             return answers_steadily(current.else_branch, 0)
         }
     }
@@ -436,9 +435,8 @@ func has_steady_branches(branch: HighIntermediaryRepresentation.Statements.If): 
 }
 
 func note_a_store(statement: Compiler.Statement) {
-    if stores(statement) {
-        has_stored = true
-    }
+    fallback stores(statement)
+    has_stored = true
 }
 
 # ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone

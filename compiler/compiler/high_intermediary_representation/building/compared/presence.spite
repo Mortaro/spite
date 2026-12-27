@@ -20,7 +20,7 @@ func leaves_as_before(
         return context.is_boolean(function.answer) and must_hold(statement.value, compared)
     }
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
-    fallback not statement.else_branch and not function.declaration.result
+    fallback statement.else_branch == null and function.declaration.result == null
     fallback not function.declaration.is_named_like_a_class
     return block.last === statement and must_hold(statement.condition, compared)
 }
@@ -50,7 +50,7 @@ func written_out(
     operator: AbstractSyntaxTree.Tokens.Token.Kind,
 ): Compiler.Expression {
     var joined = joined_by(tests, operator)
-    if not joined {
+    if joined == null {
         return compared
     }
     return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, operator, compared)
@@ -73,23 +73,6 @@ func joined_by(tests: List<Compiler.Expression>, operator: AbstractSyntaxTree.To
 
 # ../../../../../documentation/failure.md#comparing-needs-no-narrowing
 func test_of(link: Compiler.Expression, link_type: Model.Type, is_present: Boolean): Compiler.Expression {
-    if is_true_when_present(link_type) {
-        if is_present {
-            return link
-        }
-        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', link)
-    }
-    var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(link, "class")
-    var nothing = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Null")
-    nothing.is_a_class_name = true
-    if is_present {
-        return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'not_equal', nothing)
-    }
-    return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'equal_equal', nothing)
-}
-
-# ../../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
-func is_true_when_present(link_type: Model.Type): Boolean {
-    fallback link_type.kind == 'object' or link_type.kind == 'union' or link_type.kind == 'shape'
-    return not context.can_count_as_false(link_type)
+    var forms = PresenceForm(context)
+    return forms.of(link, link_type, is_present, true)
 }

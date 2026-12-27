@@ -66,7 +66,7 @@ func attribute_of(model: Model.ClassModel): Model.AttributeModel {
 # ../../../../documentation/foreign_libraries.md#c-classes
 func crossed(given: Compiler.Value): Compiler.Value {
     var model = c_class_of(given.value_type)
-    if not model {
+    if model == null {
         return given
     }
     var operators = Operators(context, values)
@@ -121,7 +121,7 @@ func handover_place(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     var place = literals.symbol_text_of(written_place)
     foreign_answer = foreign.check_a_written_place(context, place)
     foreign_answer.tell()
-    if place.class != String {
+    if place == null {
         values.go_on_past_a_mistake()
         return ""
     }
@@ -181,9 +181,8 @@ func check_a_named_handover(
     var names = value.function.parameters.map_names()
     foreign_answer = foreign.check_a_callback(context, value.value_type, written, names)
     foreign_answer.tell()
-    if not owner.is_singleton {
-        check_the_reach(owner, value.function, written)
-    }
+    fallback not owner.is_singleton
+    check_the_reach(owner, value.function, written)
 }
 
 func check_the_reach(owner: Model.ClassModel, function: Model.FunctionModel, written: String) {

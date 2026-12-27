@@ -1,36 +1,43 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var shop = ""
+var shop: Path = "."
 
-var _planted_names = ["cmd.exe", "powershell.exe", "pwsh.exe", "git.exe", "sh", "git"]
+var _planted_names: List<Path> = ["cmd.exe", "powershell.exe", "pwsh.exe", "git.exe", "sh", "git"]
 var _most_seconds = 60
 
 # ../../../compiler/documentation/hot_reload.md#the-parts
 func HotReloadStartsNothingPlanted() {
-    var own_path = program.executable_path()
+    var own_name = program.executable_path()
+    crash own_name
+    var own_path: Path? = own_name
     crash own_path
-    shop = "{build.program}/shop"
+    var made_shop: Path? = "{build.program}/shop"
+    crash made_shop
+    shop = made_shop
     make_a_folder(shop)
-    make_a_folder("{shop}/.spite")
-    make_a_folder("{shop}/.spite/build")
+    var made_folder = shop.joined(".spite")
+    make_a_folder(made_folder)
+    var build_folder = shop.joined(".spite/build")
+    make_a_folder(build_folder)
     copy("shop.txt", "shop.spite")
     copy("new_greeting.txt", "new_greeting.txt")
     var index = 0
     while index < _planted_names.count {
         var planted = _planted_names[index]
-        plant(own_path, "{shop}/{planted}")
-        plant(own_path, "{shop}/.spite/build/{planted}")
+        plant(own_path, shop, planted)
+        plant(own_path, build_folder, planted)
         index = index + 1
     }
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
-    crash here.class == String and compiler.class == String
+    crash here != null and compiler != null
     var flags = "--hot-reload \"--standard-library-path={here}/../standard_library\""
     var start = "start.cmd"
     if build.target_operating_system == "windows" {
-        write("{shop}/{start}", "@set NoDefaultCurrentDirectoryInExePath=\r\n@\"{compiler}\" {flags}\r\n")
+        var made_file = shop.joined("start.cmd")
+        write(made_file, "@set NoDefaultCurrentDirectoryInExePath=\r\n@\"{compiler}\" {flags}\r\n")
     } else {
         start = "\"{compiler}\" {flags}"
     }
@@ -46,41 +53,36 @@ func run_the_shop(start: String, said: String) {
     starting.time_limit = Duration(_most_seconds, 'seconds')
     var code = starting.run()
     var output = starting.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var is_saved = output.contains("before the save") and output.contains("after the save")
     console.print("{said}: exit {code}, the save is taken: {is_saved}")
 }
 
-func plant(from: String, place: String) {
-    var from_path: Path? = from
-    var to_path: Path? = place
-    crash from_path and to_path
-    var bytes = File(from_path).read_as_buffer()
+func plant(from: Path, folder: Path, name: Path) {
+    var to_path = folder.joined(name)
+    var bytes = File(from).read_as_buffer()
     crash bytes
     var planted = File(to_path)
     crash planted.write_buffer(bytes)
     planted.is_executable = true
 }
 
-func copy(name: String, to: String) {
+func copy(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var text = File(from_path).read_as_string()
-    crash text.class == String
-    write("{shop}/{to}", text)
+    crash text != null
+    var made_file = shop.joined(to)
+    write(made_file, text)
 }
 
-func write(place: String, text: String) {
-    var file_path: Path? = place
-    crash file_path
-    var written = File(file_path)
+func write(place: Path, text: String) {
+    var written = File(place)
     crash written.write_string(text)
 }
 
-func make_a_folder(place: String) {
-    var folder_path: Path? = place
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(place: Path) {
+    var folder = Directory(place)
     fallback not folder.exists()
     crash folder.create()
 }

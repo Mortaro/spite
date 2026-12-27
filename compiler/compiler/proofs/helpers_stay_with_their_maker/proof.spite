@@ -103,9 +103,8 @@ func read_a_function(found: HighIntermediaryRepresentation.HighFunction) {
     read_a_block(found.body)
     var rewriting = HighOptimizationPasses.Rewriting(this)
     rewriting.rewrite_block(found.body)
-    if is_a_drop and this_seen != this_allowed {
-        drops_that_do_more[function.owner] = true
-    }
+    fallback is_a_drop and this_seen != this_allowed
+    drops_that_do_more[function.owner] = true
 }
 
 func allow(value: Compiler.Value?) {
@@ -155,7 +154,7 @@ func read_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         read_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_a_block(current.else_branch)
         }
     }
@@ -179,9 +178,8 @@ func read_a_store(store: HighIntermediaryRepresentation.Statements.Assign.Attrib
     if linking {
         read_a_link(linking, store, store.value)
     }
-    if helper_held_by(store.attribute) and is_kept_by_its_maker(store, store.value) {
-        allow(store.value)
-    }
+    fallback helper_held_by(store.attribute) and is_kept_by_its_maker(store, store.value)
+    allow(store.value)
 }
 
 func read_a_link(
@@ -330,15 +328,13 @@ func allow_the_parts_of_a_call(call: HighIntermediaryRepresentation.Values.Call)
         allow(call.receiver)
     }
     allow_what_is_handed(call.function, call.arguments)
-    if walks.contains(call.function.name) and is_of_the_library(call.function.owner) {
-        call.arguments.each(allow_a_walking_function)
-    }
+    fallback walks.contains(call.function.name) and is_of_the_library(call.function.owner)
+    call.arguments.each(allow_a_walking_function)
 }
 
 func allow_what_is_handed(called: Model.FunctionModel, arguments: List<Compiler.Value>) {
-    if takes_it_for_the_call(called) {
-        arguments.each(allow_present)
-    }
+    fallback takes_it_for_the_call(called)
+    arguments.each(allow_present)
 }
 
 func takes_it_for_the_call(called: Model.FunctionModel): Boolean {

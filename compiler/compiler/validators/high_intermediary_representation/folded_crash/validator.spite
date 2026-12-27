@@ -2,10 +2,8 @@ func is_a_false_build_field(
     context: HighIntermediaryRepresentation.Building.Context,
     written: Compiler.Expression?,
 ): Boolean {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return reads_a_false_field(context, written)
-    }
-    return false
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return reads_a_false_field(context, written)
 }
 
 func reads_a_false_field(
@@ -13,25 +11,23 @@ func reads_a_false_field(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Boolean {
     var target = member.target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var holder = context.current_class.attribute_named(target.name)
-        var settings = context.program.class_named("Build")
-        fallback holder and settings and context.scope.internal_name_of(target.name).class != String
-        fallback holder.attribute_type.kind == 'object' and holder.attribute_type.name == "Build"
-        var field = settings.attribute_named(member.name)
-        fallback field
-        fallback context.is_a_truth_value(field.attribute_type)
-        return not build_field_holds(context, field)
-    }
-    return false
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var holder = context.current_class.attribute_named(target.name)
+    var settings = context.program.class_named("Build")
+    fallback holder and settings and context.scope.internal_name_of(target.name) == null
+    fallback holder.attribute_type.kind == 'object' and holder.attribute_type.name == "Build"
+    var field = settings.attribute_named(member.name)
+    fallback field
+    fallback context.is_a_truth_value(field.attribute_type)
+    return not build_field_holds(context, field)
 }
 
 func build_field_holds(context: HighIntermediaryRepresentation.Building.Context, field: Model.AttributeModel): Boolean {
     var given = context.build_value_given(field.name)
-    if given.class == String {
+    if given != null {
         return given == "true"
     }
-    if not field.declaration {
+    if field.declaration == null {
         return true
     }
     var value = field.declaration.value
@@ -61,7 +57,7 @@ func walked_place_of(function: Model.FunctionModel): String {
     if walk_copy.binds_a_class and binding.member_type {
         return " over {binding.member_type.name}"
     }
-    fallback walk_copy.known_arguments.class == Dictionary<String, Compiler.Model.KnownValue>
+    fallback walk_copy.known_arguments != null
     var values = walk_copy.known_arguments.values()
     var place = ""
     var index = 0

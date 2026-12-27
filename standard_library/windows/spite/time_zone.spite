@@ -1,4 +1,5 @@
-var _icu = Windows.Icu()
+uses _icu = Windows.Icu()
+
 var _calendar: Long = 0
 var _status = Buffer(0)
 var _earliest_icu_calendar_second: Long = -184303902528000
@@ -25,7 +26,7 @@ func _open_calendar(): Boolean {
     _status.append_integer_little_endian(0)
     if _identifier.is_empty {
         var default_identifier = _default_identifier()
-        fallback default_identifier.class == String
+        fallback default_identifier != null
         _identifier = default_identifier
     }
     _calendar = _opened_calendar()
@@ -51,7 +52,7 @@ func _clear_status() {
 
 func _status_value(): Integer {
     var held = _status.read_integer_little_endian_at(0)
-    crash held.class == Integer
+    crash held != null
     return held
 }
 
@@ -63,7 +64,7 @@ func _opened_calendar(): Long {
         var code = _identifier.byte_at(index)
         fallback code <= _largest_ascii_code
         var unit: UnsignedShort? = code
-        crash unit.class == UnsignedShort
+        crash unit != null
         characters.append_unsigned_short_little_endian(unit)
         index = index + 1
     }
@@ -75,7 +76,7 @@ func _opened_calendar(): Long {
     _canonical_time_zone_identifier(characters, length, canonical, 256, is_system, _status)
     var canonical_status = _status_value()
     var system_flag = is_system[0]
-    crash system_flag.class == Byte
+    crash system_flag != null
     var handle: Long = 0
     if canonical_status <= 0 and system_flag != 0 {
         handle = _calendar_of(characters, length, "", 1, _status)
@@ -98,7 +99,7 @@ func _default_identifier(): String? {
     var index = 0
     while index < length {
         var held = characters.read_unsigned_short_little_endian_at(index * 2)
-        crash held.class == UnsignedShort
+        crash held != null
         var code: Integer = held
         fallback code < _lowest_surrogate or code > _highest_surrogate
         identifier = "{identifier}{Rune(code)}"

@@ -36,11 +36,11 @@ func sealed_entry_at(at: Integer): Buffer? {
     fallback _index
     var start = _index.read_long_little_endian_at(at * _entry_bytes + _name_bytes)
     var count = _index.read_integer_little_endian_at(at * _entry_bytes + _name_bytes + _word_bytes)
-    fallback start.class == Long and count.class == Integer
+    fallback start != null and count != null
     fallback start >= 0 and count > 0 and start <= _index_start - count
     var bytes = _file.read_buffer_at(start, count)
-    is_gone = bytes.class != Buffer
-    fallback bytes.class == Buffer and bytes.filled_bytes == count
+    is_gone = bytes == null
+    fallback bytes != null and bytes.filled_bytes == count
     return bytes
 }
 
@@ -84,7 +84,7 @@ func _compared(wanted: Buffer, at: Integer): Integer {
     while word < _words {
         var asked = wanted.read_unsigned_long_big_endian_at(word * _word_bytes)
         var there = _index.read_unsigned_long_big_endian_at(at * _entry_bytes + word * _word_bytes)
-        fallback asked.class == UnsignedLong and there.class == UnsignedLong
+        fallback asked != null and there != null
         if asked < there {
             return -1
         }
@@ -106,15 +106,15 @@ func _open() {
         tail_start = byte_count - _tail_bytes
     }
     var tail = _read_from(tail_start, byte_count - tail_start)
-    is_gone = tail.class != Buffer
-    fallback tail.class == Buffer
+    is_gone = tail == null
+    fallback tail != null
     var length = tail.read_long_little_endian_at(tail.filled_bytes - _count_bytes)
-    fallback length.class == Long and length > 0 and length <= byte_count - _count_bytes
+    fallback length != null and length > 0 and length <= byte_count - _count_bytes
     var start = byte_count - _count_bytes - length
     var sealed = _index_bytes(tail, tail_start, start, length)
-    fallback sealed.class == Buffer
+    fallback sealed != null
     var opened = _seal.opened(sealed, "index/{name}")
-    fallback opened.class == Buffer and opened.filled_bytes % _entry_bytes == 0
+    fallback opened != null and opened.filled_bytes % _entry_bytes == 0
     _index_start = start
     _index = opened
 }
@@ -125,14 +125,14 @@ func _index_bytes(tail: Buffer, tail_start: Long, start: Long, length: Long): Bu
     }
     var inside: Integer? = start - tail_start
     var count: Integer? = length
-    fallback inside.class == Integer and count.class == Integer
+    fallback inside != null and count != null
     return tail.read_buffer_at(inside, count)
 }
 
 func _read_from(start: Long, length: Long): Buffer? {
     var count: Integer? = length
-    fallback count.class == Integer
+    fallback count != null
     var bytes = _file.read_buffer_at(start, count)
-    fallback bytes.class == Buffer and bytes.filled_bytes == count
+    fallback bytes != null and bytes.filled_bytes == count
     return bytes
 }

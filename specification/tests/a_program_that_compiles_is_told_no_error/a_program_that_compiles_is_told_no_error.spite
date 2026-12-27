@@ -1,51 +1,64 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../README.md#a-program-that-compiles-is-told-no-error
 func AProgramThatCompilesIsToldNoError() {
-    var root = "{build.program}/.spite/checkout"
-    make_a_folder("{build.program}/.spite")
+    var root: Path? = "{build.program}/.spite/checkout"
+    crash root
+    var made_folder: Path? = "{build.program}/.spite"
+    crash made_folder
+    make_a_folder(made_folder)
     make_a_folder(root)
-    make_a_folder("{root}/compiler")
-    make_a_folder("{root}/compiler/.spite")
-    make_a_folder("{root}/specification")
-    make_a_folder("{root}/specification/tests")
-    make_a_folder("{root}/specification/runner")
+    var compiler_folder = root.joined("compiler")
+    make_a_folder(compiler_folder)
+    var compiler_made_folder = root.joined("compiler/.spite")
+    make_a_folder(compiler_made_folder)
+    var specification_folder = root.joined("specification")
+    make_a_folder(specification_folder)
+    var tests_folder = root.joined("specification/tests")
+    make_a_folder(tests_folder)
+    var runner_folder = root.joined("specification/runner")
+    make_a_folder(runner_folder)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
-    make_the_telling_compiler(compiler, "{root}/compiler/.spite/spite.exe")
+    crash compiler != null
+    var spite_file = root.joined("compiler/.spite/spite.exe")
+    make_the_telling_compiler(compiler, spite_file)
     link("{root}/standard_library", "{here}/../standard_library")
     copy_a_test(root, "tells_an_error", "TellsAnError")
     copy_a_test(root, "tells_nothing", "TellsNothing")
     var tests = "--tests=tests/tells_an_error,tests/tells_nothing"
     var running = Process("{here}/runner/.spite/build/runner.exe", [tests, "--jobs=1"])
-    running.working_directory = "{root}/specification"
+    running.working_directory = root.joined("specification")
     running.environment_variables["TELLS_FOR"] = compiler
     running.environment_variables["SPITE_COMPILER"] = ""
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     unlink("{root}/standard_library")
     var shown = printed.trimmed
     console.print(shown)
     console.print("exit {code}")
 }
 
-func make_the_telling_compiler(compiler: String, to: String) {
-    var checkout = "{build.program}/.spite/telling"
-    var folder = "{checkout}/telling"
+func make_the_telling_compiler(compiler: String, to: Path) {
+    var checkout: Path? = "{build.program}/.spite/telling"
+    crash checkout
+    var folder = checkout.joined("telling")
     make_a_folder(checkout)
     make_a_folder(folder)
-    make_a_folder("{checkout}/spite")
+    var spite_folder = checkout.joined("spite")
+    make_a_folder(spite_folder)
     var program_text = text_of("telling.txt")
-    write("{folder}/telling.spite", program_text)
+    var telling_file = folder.joined("telling.spite")
+    write(telling_file, program_text)
+    var environment_path = checkout.joined("spite/environment.spite")
     write(
-        "{checkout}/spite/environment.spite",
+        environment_path,
         "var standard_library_path = \"\"\nvar cache_path = \"\"\nvar target_operating_system = \"\"\nvar validate_unreached = false\nvar development = false\nvar build = false\nvar release = false\n",
     )
     var compiling = Process(compiler, ["--build", "--release"])
@@ -53,25 +66,27 @@ func make_the_telling_compiler(compiler: String, to: String) {
     compiling.with_errors = true
     var code = compiling.run()
     crash code == 0
-    var from: Path? = "{folder}/.spite/build/telling.exe"
-    crash from
+    var from = folder.joined(".spite/build/telling.exe")
     var made = File(from)
     var bytes = made.read_as_buffer()
     crash bytes
-    var target: Path? = to
-    crash target
-    var copied = File(target)
+    var copied = File(to)
     crash copied.write_buffer(bytes)
 }
 
-func copy_a_test(root: String, name: String, class_name: String) {
-    var folder = "{root}/specification/tests/{name}"
+func copy_a_test(root: Path, name: String, class_name: String) {
+    var folder: Path? = "{root}/specification/tests/{name}"
+    crash folder
     make_a_folder(folder)
     var program_text = text_of("prints_text.txt")
     var named_text = program_text.replace("ProgramName", class_name)
-    write("{folder}/{name}.spite", named_text)
-    write("{folder}/expected_exit_code.txt", "0\n")
-    write("{folder}/expected_output.txt", "said\n")
+    var made_file: Path? = "{folder}/{name}.spite"
+    crash made_file
+    write(made_file, named_text)
+    var expected_exit_code_text = folder.joined("expected_exit_code.txt")
+    write(expected_exit_code_text, "0\n")
+    var expected_output_text = folder.joined("expected_output.txt")
+    write(expected_output_text, "said\n")
 }
 
 func text_of(name: String): String {
@@ -79,21 +94,17 @@ func text_of(name: String): String {
     crash path
     var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func write(to: String, text: String) {
-    var path: Path? = to
-    crash path
-    var file = File(path)
+func write(to: Path, text: String) {
+    var file = File(to)
     crash file.write_string(text)
 }
 
-func make_a_folder(to: String) {
-    var path: Path? = to
-    crash path
-    var folder = Directory(path)
+func make_a_folder(to: Path) {
+    var folder = Directory(to)
     fallback not folder.exists()
     crash folder.create()
 }

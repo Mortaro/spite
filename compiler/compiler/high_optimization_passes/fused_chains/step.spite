@@ -84,7 +84,7 @@ func split_around_the_loop() {
     var index = 0
     while index < body.statements.count {
         var statement = body.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.While and not loop {
+        if statement.class == HighIntermediaryRepresentation.Statements.While and loop == null {
             loop = statement
             is_one_loop = true
         } else if loop {
@@ -116,10 +116,10 @@ func is_never_written(name: String): Boolean {
 
 func is_a_new_library_object(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback not value.constructor and value.arguments.is_empty and value.foreign_place.is_empty
+    fallback value.constructor == null and value.arguments.is_empty and value.foreign_place.is_empty
     var made = model.class_named(value.value_type.name)
     fallback made and _library.holds(made.file.path)
-    return not made.is_singleton and not made.function_named(_language_names.drop_name)
+    return not made.is_singleton and made.function_named(_language_names.drop_name) == null
 }
 
 func goes_from_first_to_last(walk: HighIntermediaryRepresentation.Statements.While): Boolean {

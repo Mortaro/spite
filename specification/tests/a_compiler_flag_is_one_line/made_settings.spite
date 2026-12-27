@@ -1,14 +1,14 @@
-var program_folder: String
+var program_folder: Path
 
-var _source = "../compiler"
+var _source: Path = "../compiler"
 var _last_setting = "var command = \"\"\n"
-var _program = "var console = Console()\nvar environment = Environment()\n\nfunc Reading() \{\n    load \"../spite\"\n    var settings = Settings()\n    var kept = settings.build_values.keys().join(\", \")\n    var texts = environment.setting_texts()\n    var value = texts[\"spare_flag\"]\n    if value.class != String \{\n        value = \"not given\"\n    }\n    var others = [settings.writes_high_ir, settings.writes_low_ir, settings.writes_machine_code]\n    crash not others.contains(true) and settings.folder == \".\" and settings.written_flags.count >= settings.bare_flags.count\n    console.print(\"spare_flag is \{value}, words that are no flag of the compiler: [\{kept}]\")\n}\n"
-var _folder: String
+var _program = "uses console = Console()\nuses environment = Environment()\n\nfunc Reading() \{\n    load \"../spite\"\n    var settings = Settings()\n    var kept = settings.build_values.keys().join(\", \")\n    var texts = environment.setting_texts()\n    var value = texts[\"spare_flag\"]\n    if value == null \{\n        value = \"not given\"\n    }\n    var others = [settings.writes_high_ir, settings.writes_low_ir, settings.writes_machine_code]\n    crash not others.contains(true) and settings.folder == \".\" and settings.written_flags.count >= settings.bare_flags.count\n    console.print(\"spare_flag is \{value}, words that are no flag of the compiler: [\{kept}]\")\n}\n"
+var _folder: Path
 
 # ../../../compiler/documentation/settings_and_plan.md#the-settings
-func MadeSettings(folder: String) {
+func MadeSettings(folder: Path) {
     _folder = folder
-    program_folder = "{folder}/reading"
+    program_folder = folder.joined("reading")
 }
 
 func write(line: String) {
@@ -19,20 +19,26 @@ func write(line: String) {
     make_folder(".spite")
     make_folder(_folder)
     make_folder(program_folder)
-    make_folder("{_folder}/spite")
-    var settings = without_links("{_source}/spite/environment.spite")
+    var spite_folder = _folder.joined("spite")
+    make_folder(spite_folder)
+    var environment_file = _source.joined("spite/environment.spite")
+    var settings = without_links(environment_file)
     crash settings.contains(_last_setting)
     var longer = settings.replace(_last_setting, "{line}{_last_setting}")
-    write_file("{_folder}/spite/environment.spite", longer)
-    var reader = without_links("{_source}/compiler/command_line/settings.spite")
-    write_file("{program_folder}/settings.spite", reader)
-    write_file("{program_folder}/reading.spite", _program)
+    var spite_environment_file = _folder.joined("spite/environment.spite")
+    write_file(spite_environment_file, longer)
+    var settings_file = _source.joined("compiler/command_line/settings.spite")
+    var reader = without_links(settings_file)
+    var another_settings_file = program_folder.joined("settings.spite")
+    write_file(another_settings_file, reader)
+    var reading_file = program_folder.joined("reading.spite")
+    write_file(reading_file, _program)
 }
 
-func without_links(path: String): String {
+func without_links(path: Path): String {
     var file = file_at(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.lines()
     var kept = List<String>()
     var index = 0
@@ -45,26 +51,21 @@ func without_links(path: String): String {
     return kept.join("\n")
 }
 
-func write_file(path: String, text: String) {
+func write_file(path: Path, text: String) {
     var file = file_at(path)
     crash file.write_string(text)
 }
 
-func make_folder(path: String) {
+func make_folder(path: Path) {
     var folder = folder_at(path)
-    if not folder.exists() {
-        crash folder.create()
-    }
+    fallback not folder.exists()
+    crash folder.create()
 }
 
-func file_at(text: String): File {
-    var path: Path? = text
-    crash path
-    return File(path)
+func file_at(text: Path): File {
+    return File(text)
 }
 
-func folder_at(text: String): Directory {
-    var path: Path? = text
-    crash path
-    return Directory(path)
+func folder_at(text: Path): Directory {
+    return Directory(text)
 }

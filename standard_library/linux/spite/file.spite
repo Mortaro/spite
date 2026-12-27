@@ -1,5 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
-var _system = Linux.Kernel()
+
+uses _system = Linux.Kernel()
+
 var _read_only = 0
 var _write_create = 65
 var _write_create_append = 1089
@@ -28,7 +30,7 @@ var _has_no_end = -22
 
 func _exists_on_the_disk(): Boolean {
     var status = _status_of(path)
-    fallback status.class == Buffer
+    fallback status != null
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) != _folder_type
 }
@@ -49,7 +51,7 @@ func _handle_to_lock(): Long? {
 func _locks_at_once(handle: Long): Boolean {
     var exclusive_at_once = 6
     var file: Integer? = handle - 1
-    crash file.class == Integer
+    crash file != null
     var locked = _system.lock_file(file, exclusive_at_once)
     _system.close(handle - 1)
     return locked == 0
@@ -81,7 +83,7 @@ func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boole
         return true
     }
     var file: Integer? = handle - 1
-    crash file.class == Integer
+    crash file != null
     var no_bytes: Long = 0
     var room = Buffer(48)
     room.append_long_little_endian(no_bytes)
@@ -97,7 +99,7 @@ func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boole
 
 func _is_cut_to(handle: Long, new_count: Long): Boolean {
     var file: Integer? = handle - 1
-    crash file.class == Integer
+    crash file != null
     var cut = _system._cut_file(file, new_count)
     while cut == _interrupted {
         cut = _system._cut_file(file, new_count)
@@ -132,7 +134,7 @@ func _read_into(handle: Long, room: Buffer, size: Integer): Integer? {
 
 func _write_from(room: Buffer, bytes: Long, handle: Long): Long {
     var file: Integer? = handle - 1
-    crash file.class == Integer
+    crash file != null
     return _write_all(file, room, bytes)
 }
 
@@ -146,9 +148,9 @@ func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
     while total < bytes {
         var start: Integer? = total
         var left: Integer? = bytes - total
-        crash start.class == Integer and left.class == Integer
+        crash start != null and left != null
         var rest = room.read_buffer_at(start, left)
-        crash rest.class == Buffer
+        crash rest != null
         var rest_size: Long = left
         var more = _system.write_from(file, rest, rest_size)
         if more == _interrupted {
@@ -162,7 +164,7 @@ func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
 
 func _write_text(text: String, handle: Long): Long {
     var file: Integer? = handle - 1
-    crash file.class == Integer
+    crash file != null
     var length: Long = text.length
     var written = _system.write_text(file, text, length)
     if written == length {
@@ -174,24 +176,24 @@ func _write_text(text: String, handle: Long): Long {
 
 func _modified_nanoseconds_since_1970(): Long? {
     var status = _status_of(path)
-    fallback status.class == Buffer
+    fallback status != null
     var seconds = status.read_long_little_endian_at(_modified_seconds_offset)
     var nanoseconds = status.read_unsigned_integer_little_endian_at(_modified_nanoseconds_offset)
-    crash seconds.class == Long and nanoseconds.class == UnsignedInteger
+    crash seconds != null and nanoseconds != null
     var part: Long = nanoseconds
     return seconds * _nanoseconds_per_second + part
 }
 
 func get_is_executable(): Boolean {
     var status = _status_of(path)
-    fallback status.class == Buffer
+    fallback status != null
     var mode = _mode_in(status)
     return mode.bits_and(_runnable_bits) != 0
 }
 
 func set_is_executable(value: Boolean) {
     var status = _status_of(path)
-    fallback status.class == Buffer
+    fallback status != null
     var mode = _mode_in(status)
     var permissions = mode.bits_and(_permission_bits)
     var run_bits_cleared = _runnable_bits.bits_inverted
@@ -219,6 +221,6 @@ func _status_of(of_path: String): Buffer? {
 
 func _mode_in(status: Buffer): Integer {
     var mode = status.read_unsigned_short_little_endian_at(_mode_offset)
-    crash mode.class == UnsignedShort
+    crash mode != null
     return mode
 }

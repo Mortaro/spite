@@ -93,16 +93,15 @@ func add_a_row(step: FillStep) {
     var key = written_step(step)
     add_a_function_place(key)
     step.leaves.each(add_a_leaf)
-    if not step.declared_name.is_empty {
-        var slot = free_slot()
-        slots[step.declared_name] = slot
-        rows.append_integer_little_endian(slot * _pointer)
-    }
+    fallback not step.declared_name.is_empty
+    var slot = free_slot()
+    slots[step.declared_name] = slot
+    rows.append_integer_little_endian(slot * _pointer)
 }
 
 func add_a_function_place(key: String) {
     var known = function_places[key]
-    if known.class == Integer {
+    if known != null {
         rows.append_integer_little_endian(known)
         return
     }
@@ -133,7 +132,7 @@ func add_a_number(whole: HighIntermediaryRepresentation.Values.WholeNumber) {
         return
     }
     var number: Integer? = whole.number
-    crash number.class == Integer
+    crash number != null
     rows.append_integer_little_endian(number)
 }
 
@@ -141,7 +140,7 @@ func add_a_text(text: String) {
     var bytes: Buffer = text
     var length = bytes.filled_bytes
     var known = known_texts[text]
-    if known.class == Integer {
+    if known != null {
         rows.append_integer_little_endian(known)
     } else {
         var place = texts.filled_bytes
@@ -159,7 +158,7 @@ func add_a_text(text: String) {
 
 func add_a_local(name: String) {
     var slot = slots[name]
-    crash slot.class == Integer
+    crash slot != null
     rows.append_integer_little_endian(slot * _pointer)
     if last_uses[name] == written_leaves {
         rows.append_integer_little_endian(1)
@@ -171,7 +170,7 @@ func add_a_local(name: String) {
 
 func free_slot(): Integer {
     var freed = free_slots.remove_last()
-    if freed.class == Integer {
+    if freed != null {
         return freed
     }
     slot_count = slot_count + 1
@@ -292,14 +291,14 @@ func write_the_step(step: FillStep, alike: HighIntermediaryRepresentation.HighFu
     index = 0
     while index < let_go.count {
         var of_type = let_go_types[index]
-        crash let_go[index].class == Integer and of_type
+        crash let_go[index] != null and of_type
         counting.release_counted(let_go[index], of_type)
         index = index + 1
     }
     index = 0
     while index < lasts.count {
         var of_type = last_types[index]
-        crash lasts[index].class == Integer and last_flags[index].class == Integer and of_type
+        crash lasts[index] != null and last_flags[index] != null and of_type
         var after = machine.opened_when(last_flags[index])
         counting.release_counted(lasts[index], of_type)
         machine.closed(after)

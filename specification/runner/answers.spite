@@ -10,7 +10,7 @@ var _prompt = "spite> "
 # ../README.md#what-a-test-may-answer-differently
 func compared_lines(answer: List<String>, expected: List<String>, declared: List<String>): String {
     var exit = answer[0]
-    crash exit.class == String
+    crash exit != null
     var compared = [exit]
     var index = 1
     while index < answer.count {
@@ -66,7 +66,7 @@ func prints_in_order(got: String, wanted: String): Boolean {
     var index = 0
     while index < wanted_lines.count {
         var got_line = got_lines[index]
-        crash got_line.class == String
+        crash got_line != null
         var wanted_line = wanted_lines[index]
         fallback line_matches(got_line, wanted_line)
         index = index + 1
@@ -90,7 +90,7 @@ func matching_line(got_lines: List<String>, used: List<Integer>, wanted_line: St
 func left_errors(printed: String, wanted: String): String {
     var keeps_the_count = false
     var wanted_lines = wanted.split("\n")
-    if wanted_lines.last.class == String {
+    if wanted_lines.last != null {
         keeps_the_count = is_the_count(wanted_lines.last)
     }
     var lines = printed.split("\n")
@@ -100,7 +100,7 @@ func left_errors(printed: String, wanted: String): String {
         var line = lines[index]
         if line.starts_with(_voided_mark) {
             var places = line.slice(_voided_mark.length, line.length)
-            crash places.class == String
+            crash places != null
             var each = places.split(", ")
             each.each(voided.append)
         }
@@ -153,12 +153,10 @@ func is_the_count(line: String): Boolean {
     fallback line.ends_with(" errors")
     var words = line.split(" ")
     fallback words.count == 2
-    crash words.first.class == String
+    crash words.first != null
     var counted: Integer? = words.first
-    if counted.class == Integer {
-        return true
-    }
-    return false
+    fallback counted != null
+    return true
 }
 
 func line_matches(got: String, wanted: String): Boolean {
@@ -170,7 +168,7 @@ func line_matches(got: String, wanted: String): Boolean {
     }
     var pieces = wanted.split("...")
     var first = pieces[0]
-    crash first.class == String
+    crash first != null
     fallback got.starts_with(first)
     var at = first.length
     var index = 1
@@ -178,12 +176,12 @@ func line_matches(got: String, wanted: String): Boolean {
         var piece = pieces[index]
         var got_length = got.length
         var rest = got.slice(at, got_length)
-        crash rest.class == String
+        crash rest != null
         var found = rest.index_of(piece)
         if index == pieces.count - 1 {
             return rest.ends_with(piece)
         }
-        fallback found.class == Integer
+        fallback found != null
         at = at + found + piece.length
         index = index + 1
     }
@@ -200,7 +198,7 @@ func counts_allocations(got: String): Boolean {
     var words = got.split(" ")
     fallback words.count == 4 and words[0] == "allocations:" and words[2] == "frees:"
     var allocated: Long? = words[1]
-    fallback allocated.class == Long
+    fallback allocated != null
     return true
 }
 
@@ -246,7 +244,7 @@ func shown_bytes(bytes: Buffer): String {
         index = index + 1
     }
     var shown = readable.read_as_string()
-    crash shown.class == String
+    crash shown != null
     return "{shown}\n(some bytes are no text, shown as question marks)"
 }
 
@@ -270,7 +268,7 @@ func without_trailing_spaces(text: String): String {
         while trimmed.ends_with(" ") or trimmed.ends_with("\t") {
             var trimmed_length = trimmed.length
             var shorter = trimmed.slice(0, trimmed_length - 1)
-            crash shorter.class == String
+            crash shorter != null
             trimmed = shorter
         }
         kept.append(trimmed)

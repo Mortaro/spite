@@ -123,14 +123,14 @@ func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
 
 func is_of(key: String, holder_key: String): Boolean {
     var name = key.slice(holder_key.length + 1, key.length)
-    crash name.class == String
+    crash name != null
     return not name.contains(".")
 }
 
 func note_a_constructor(filling: Filling, key: String) {
     var given = filling.items_given()
     var known = counts[key]
-    leave_out_unless(key, given > 0 and (known.class != Integer or known == given))
+    leave_out_unless(key, given > 0 and (known == null or known == given))
     counts[key] = given
     fillings.append(filling)
     count_uses(key, filling.appended)
@@ -138,7 +138,7 @@ func note_a_constructor(filling: Filling, key: String) {
 
 func count_uses(key: String, more: Integer) {
     var known = known_uses[key]
-    if known.class == Integer {
+    if known != null {
         known_uses[key] = known + more
         return
     }
@@ -146,9 +146,8 @@ func count_uses(key: String, more: Integer) {
 }
 
 func leave_out_unless(key: String, holds: Boolean) {
-    if not holds {
-        left_out[key] = true
-    }
+    fallback not holds
+    left_out[key] = true
 }
 
 func study_the_writes(block: HighIntermediaryRepresentation.Statements.Block?, in_the_defaults: Boolean) {
@@ -176,7 +175,7 @@ func study_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements
         var current = link
         study_the_writes(current.then_branch, in_the_defaults)
         link = current.else_if
-        if not link {
+        if link == null {
             study_the_writes(current.else_branch, in_the_defaults)
         }
     }
@@ -192,7 +191,7 @@ func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Att
 
 func is_an_empty_list(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
-    return value.arguments.is_empty and not value.constructor and not value.skips_the_defaults
+    return value.arguments.is_empty and value.constructor == null and not value.skips_the_defaults
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
@@ -209,9 +208,8 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 # ../../../documentation/proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items
 func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var is_filled = made.constructor and constructors.contains(made.constructor.key)
-    if not is_filled or made.skips_the_defaults {
-        leave_out_the_lists_of(made.value_type.name)
-    }
+    fallback not is_filled or made.skips_the_defaults
+    leave_out_the_lists_of(made.value_type.name)
 }
 
 func leave_out_the_lists_of(owner_key: String) {
@@ -241,12 +239,10 @@ func leave_out_a_list(value: Compiler.Value?) {
 }
 
 func list_read_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var key = key_of(value.attribute)
-        fallback counts.contains(key)
-        return value
-    }
-    return null
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var key = key_of(value.attribute)
+    fallback counts.contains(key)
+    return value
 }
 
 func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
@@ -341,9 +337,9 @@ func is_a_plain_look(call: HighIntermediaryRepresentation.Values.Call): Boolean 
 # ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
 func lay_inside(key: String) {
     var list_key = candidates[key]
-    crash list_key.class == String
+    crash list_key != null
     var count = counts[key]
-    crash count.class == Integer
+    crash count != null
     var list_model = high.model.class_named(list_key)
     crash list_model
     var element = list_model.bound_types["$element_type"]

@@ -1,42 +1,41 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/a_loaded_package_is_fixed_by_its_own_compile"
+var folder: Path = ".spite/a_loaded_package_is_fixed_by_its_own_compile"
 
 func ALoadedPackageIsFixedByItsOwnCompile() {
     write_the_package()
     write_the_program()
-    var package_path: Path? = "{folder}/kit/kit/pipe.spite"
-    crash package_path
+    var package_path = folder.joined("kit/kit/pipe.spite")
     var package = File(package_path)
     var written = package.read_as_string()
-    crash written.class == String
+    crash written != null
     var loading = checked_in("game")
     console.print("the program checks", loading)
     var after_the_program = package.read_as_string()
-    crash after_the_program.class == String
+    crash after_the_program != null
     console.print("the package is as written", after_the_program == written)
     var own = checked_in("kit/kit")
     console.print("the package checks", own)
     var after_its_own = package.read_as_string()
-    crash after_its_own.class == String
+    crash after_its_own != null
     var is_fixed = after_its_own.contains("var stream_count = heard + 1")
     console.print("its own compile fixed it", is_fixed)
     var again = checked_in("game")
     console.print("the program checks again", again)
 }
 
-func checked_in(program_folder: String): Integer {
+func checked_in(program_folder: Path): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
-    checking.working_directory = "{folder}/{program_folder}"
+    checking.working_directory = folder.joined(program_folder)
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var errors = checking.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var forward = errors.replace("\\", "/")
     if forward.contains("kit/pipe.spite:4: error:") {
         console.print("an error names the package's file kit/pipe.spite:4")
@@ -54,7 +53,7 @@ func write_the_package() {
     pipe.append("}")
     write_lines("kit/kit", "pipe.spite", pipe)
     var kit = List<String>()
-    kit.append("var console = Console()")
+    kit.append("uses console = Console()")
     kit.append("")
     kit.append("func Kit() \{")
     kit.append("    var pipe = Pipe()")
@@ -66,7 +65,7 @@ func write_the_package() {
 
 func write_the_program() {
     var lines = List<String>()
-    lines.append("var console = Console()")
+    lines.append("uses console = Console()")
     lines.append("")
     lines.append("func Game() \{")
     lines.append("    load \"../kit\"")
@@ -77,29 +76,26 @@ func write_the_program() {
     write_lines("game", "game.spite", lines)
 }
 
-func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
+func write_lines(inner_folder: String, file_name: Path, lines: List<String>) {
     var parts = inner_folder.split("/")
     var reached = folder
     make(reached)
     var index = 0
     while index < parts.count {
-        var part = parts[index]
-        reached = "{reached}/{part}"
+        var part: Path? = parts[index]
+        crash part
+        reached = reached.joined(part)
         make(reached)
         index = index + 1
     }
-    var file_path: Path? = "{folder}/{inner_folder}/{file_name}"
-    crash file_path
+    var file_path = reached.joined(file_name)
     var file = File(file_path)
     var joined = lines.join("\n")
     crash file.write_string("{joined}\n")
 }
 
-func make(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }

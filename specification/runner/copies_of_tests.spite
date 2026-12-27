@@ -1,0 +1,96 @@
+uses program = Program()
+
+var _most_removals = 500
+var _most_levels = 12
+
+# ../README.md#a-program-beside-its-spite-folder
+func project_in(place: Path): Path {
+    var name: Path? = place.name
+    var entry: Path? = "{place.name}.spite"
+    crash name and entry
+    var inside = place.joined(name)
+    var nested_path = inside.joined(entry)
+    var nested = File(nested_path)
+    if nested.exists() {
+        return inside
+    }
+    return place
+}
+
+# ../README.md#a-program-beside-its-spite-folder
+func entry_of(folder: Path): Path {
+    var name: Path? = folder.name
+    var entry: Path? = "{folder.name}.spite"
+    crash name and entry
+    var project = project_in(folder)
+    if project == folder {
+        return entry
+    }
+    return name.joined(entry)
+}
+
+# ../README.md#every-run-starts-fresh
+func made_free(copy: Path): Boolean {
+    var last_copy = Directory(copy)
+    if not last_copy.exists() {
+        return true
+    }
+    stop_the_servers_in(last_copy, _most_levels)
+    var twenty_milliseconds = Duration(20, 'milliseconds')
+    var tries = 0
+    while tries < _most_removals and not last_copy.remove_all() {
+        program.sleep(twenty_milliseconds)
+        tries = tries + 1
+    }
+    return not last_copy.exists()
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func stop_the_compile_server(copy: Path) {
+    var name: Path? = "{copy.name}.compile_server"
+    crash name
+    var project = project_in(copy)
+    var build_folder = project.joined(".spite/build")
+    var port_path = build_folder.joined(name)
+    stop_the_server_of(port_path)
+}
+
+# ../README.md#every-run-starts-fresh
+func stop_the_servers_in(folder: Directory, levels: Integer) {
+    fallback levels > 0
+    var entries = folder.entries()
+    fallback entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            stop_the_servers_in(entry, levels - 1)
+        } else if entry.class == File {
+            var path: Path? = entry.path
+            if path and path.extension == "compile_server" {
+                stop_the_server_of(path)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func stop_the_server_of(path: Path) {
+    var port_file = File(path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    var stop_path: Path? = "{path}_stop_{id}"
+    crash stop_path
+    var stop_file = File(stop_path)
+    fallback stop_file.write_string(id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}

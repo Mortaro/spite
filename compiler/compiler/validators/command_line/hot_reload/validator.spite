@@ -3,7 +3,7 @@ var _smallest_signed_32_bit: Long = -2147483648
 
 # ../../../../documentation/hot_reload.md#the-manifest
 func check_a_readable_manifest(path: String, text: String?): Validators.Answer {
-    fallback text.class != String
+    fallback text == null
     return mistake(
         "'{path}' cannot be read: a reload compiles against the manifest its --hot-reload build wrote beside it",
     )
@@ -11,7 +11,7 @@ func check_a_readable_manifest(path: String, text: String?): Validators.Answer {
 
 # ../../../../documentation/hot_reload.md#the-manifest
 func check_a_manifest_of_this_compiler(path: String, host: Model.ReloadHost?): Validators.Answer {
-    fallback host.class != Model.ReloadHost
+    fallback host == null
     return mistake(
         "'{path}' is not a manifest this compiler wrote, so another compiler wrote it or it was damaged: build the program again with this compiler",
     )
@@ -30,7 +30,7 @@ func check_a_reach(distance: Long, key: String): Validators.Answer {
 }
 
 func check_a_callee(placed: Integer?, caller: String, callee: String): Validators.Answer {
-    fallback placed.class != Integer
+    fallback placed == null
     return mistake("'{caller}' calls '{callee}', which neither the running program nor the new code has")
 }
 
@@ -121,12 +121,12 @@ func shown_in(path: String, program_folder: String): String {
     var prefix_length = prefix.length
     var forward_length = forward.length
     var inside = forward.slice(prefix_length, forward_length)
-    crash inside.class == String
+    crash inside != null
     return inside
 }
 
 func check_literal_counts(before: Integer?, after: Integer?): Validators.Answer {
-    fallback before.class == Integer and after.class == Integer
+    fallback before != null and after != null
     fallback before != after
     return mistake(
         "the reload makes {after} object literals of the same attributes in one function where the running program has {before}, and the objects the program holds would take the class of another literal: start the program again, or give the new literal other attributes",
@@ -155,7 +155,7 @@ func check_a_layout(model: Model.ClassModel, running: String, now: String): Vali
     var is_a_program_class = not model.file.path.is_empty and not library.holds(model.file.path)
     var changes = changed_attributes(running, now)
     var reassembles = model.function_named("_live_reassemble")
-    var changes_tags = changes.any(names_tag_state) and not reassembles
+    var changes_tags = changes.any(names_tag_state) and reassembles == null
     fallback not is_a_program_class or running_size != now_size or changes_tags
     if changes.is_empty {
         changes.append("its attributes moved to other places or took other types")
@@ -180,10 +180,10 @@ func check_a_layout(model: Model.ClassModel, running: String, now: String): Vali
 func kept_link_in(described: String): String {
     var parts = described.split("^keeps@")
     var rest = parts[1]
-    fallback rest.class == String
+    fallback rest != null
     var entries = rest.split("|")
     var link = entries[0]
-    fallback link.class == String
+    fallback link != null
     return link
 }
 
@@ -206,7 +206,7 @@ func newly_counted_link(running: String, now: String): String {
 func uncounted_links_in(described: String): List<String> {
     var parts = described.split("^uncounted@")
     var listed = parts[1]
-    fallback listed.class == String
+    fallback listed != null
     return listed.split("+")
 }
 
@@ -284,7 +284,7 @@ func attribute_names(described: String): List<String> {
     var names = List<String>()
     var parts = described.split(";")
     var attributes = parts[1]
-    if attributes.class != String or attributes.is_empty {
+    if attributes == null or attributes.is_empty {
         return names
     }
     var listed = attributes.split("|")
@@ -292,9 +292,9 @@ func attribute_names(described: String): List<String> {
     while index < listed.count {
         var entry = listed[index]
         var colon = entry.index_of(":")
-        if colon.class == Integer {
+        if colon != null {
             var name = entry.slice(0, colon)
-            crash name.class == String
+            crash name != null
             names.append(name)
         }
         index = index + 1
@@ -330,8 +330,8 @@ func check_enum_numbers(
         var name = names[index]
         var before = running_numbers[name]
         var after = new_numbers[name]
-        crash before.class == String
-        if after.class == String and after != before {
+        crash before != null
+        if after != null and after != before {
             return mistake(
                 "the reload changes {model.shown}.{enum_name}'s '{name}' from {before} to {after}, and every value the program holds keeps the number it was made with: start the program again, or give '{name}' its number {before} back",
             )
@@ -348,12 +348,12 @@ func enum_numbers(described: String): Dictionary<String, String> {
     while index < values.count {
         var value = values[index]
         var equals = value.index_of("=")
-        if equals.class == Integer {
+        if equals != null {
             var name = value.slice(0, equals)
             var length = value.length
             var number = value.slice(equals + 1, length)
-            crash name.class == String
-            crash number.class == String
+            crash name != null
+            crash number != null
             numbers[name] = number
         } else {
             numbers[value] = ""

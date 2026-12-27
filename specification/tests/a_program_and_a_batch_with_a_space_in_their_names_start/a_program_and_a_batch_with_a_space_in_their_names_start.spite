@@ -1,19 +1,20 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/names with spaces"
+var folder: Path = ".spite/names with spaces"
+
 var _exit_code = 7
 
 # ../../../standard_library/documentation/processes.md
 func AProgramAndABatchWithASpaceInTheirNamesStart() {
-    var folder_path: Path? = folder
-    crash folder_path
-    var made = Directory(folder_path)
+    var made = Directory(folder)
     if not made.exists() {
         crash made.create()
     }
-    copy_the_shell("{folder}/the shell.exe")
-    write_a_batch("{folder}/say it.bat")
+    var the_shell_path = folder.joined("the shell.exe")
+    copy_the_shell(the_shell_path)
+    var say_it_path = folder.joined("say it.bat")
+    write_a_batch(say_it_path)
     var ending = ["/d", "/c", "exit {_exit_code}"]
     tell("a program", "{folder}/the shell.exe", ending)
     var echoing = ["/d", "/c", "echo", "salt & pepper"]
@@ -37,7 +38,7 @@ func tell(what: String, command: String, arguments: List<String>) {
     console.print("{what}: {code}", printed.trimmed)
 }
 
-func copy_the_shell(path: String) {
+func copy_the_shell(path: Path) {
     var root = program.environment("SystemRoot")
     crash root
     var shell_path: Path? = "{root}\\System32\\cmd.exe"
@@ -45,17 +46,12 @@ func copy_the_shell(path: String) {
     var shell = File(shell_path)
     var shell_bytes = shell.read_as_buffer()
     crash shell_bytes
-    var copy_path: Path? = path
-    crash copy_path
-    var copied = File(copy_path)
-    if not copied.exists() {
-        crash copied.write_buffer(shell_bytes)
-    }
+    var copied = File(path)
+    fallback not copied.exists()
+    crash copied.write_buffer(shell_bytes)
 }
 
-func write_a_batch(path: String) {
-    var batch_path: Path? = path
-    crash batch_path
-    var batch = File(batch_path)
+func write_a_batch(path: Path) {
+    var batch = File(path)
     crash batch.write_string("@echo the first is [%1]\r\n@exit /b 3\r\n")
 }

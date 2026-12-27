@@ -11,9 +11,9 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile): Validators.Answer {
         var parts = entry.split("|")
         var brace = parts[0]
         var read = parts[1]
-        crash line.class == Integer
-        crash brace.class == String
-        crash read.class == String
+        crash line != null
+        crash brace != null
+        crash read != null
         var text = "'{brace}' reads '{read}', which the compiler cannot follow while compiling, so it runs again whenever an attribute of '{class_name}' is written"
         note(file, line, text)
         index = index + 1
@@ -25,9 +25,9 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile): Validators.Answer {
         var parts = entry.split("|")
         var piece = parts[0]
         var written = parts[1]
-        crash line.class == Integer
-        crash piece.class == String
-        crash written.class == String
+        crash line != null
+        crash piece != null
+        crash written != null
         var text = "'{piece}' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in '{written}'. Write it in a function a handler calls, and let the piece read what it wrote"
         var problem = Diagnostics.Problem(file.path, line, text)
         gathered.mistakes.append(problem)
@@ -46,8 +46,8 @@ func check_the_watched_classes(file: AbstractSyntaxTree.Shapes.SourceFile): Vali
         var parts = entry.split("|")
         var root = parts[0]
         var written = parts[1]
-        crash root.class == String
-        crash written.class == String
+        crash root != null
+        crash written != null
         var text = "a brace of '{class_name}' reads through '{root}', and the compiler cannot hear a write to a '{written}': it does not run again when that object is written"
         if written.is_empty {
             text = "a brace of '{class_name}' reads through '{root}', whose type is not written where the compiler can read it: it does not run again when that object is written"

@@ -126,10 +126,9 @@ func write_the_line() {
     var room = _report_room()
     fallback room != 0
     var count = _read_long(room)
-    if count > 0 {
-        _write_the_errors(room + _line_at, count)
-        _write_long(room, 0)
-    }
+    fallback count > 0
+    _write_the_errors(room + _line_at, count)
+    _write_long(room, 0)
 }
 
 func append_the_kind(code: Long, detail: Long) {
@@ -310,7 +309,7 @@ func cut(text: String): String {
         end = end - 1
     }
     var kept = text.slice(0, end)
-    crash kept.class == String
+    crash kept != null
     return "{kept}...({length} bytes)"
 }
 
@@ -367,9 +366,8 @@ func append_the_frames(start: Long) {
         steps = steps + 1
     }
     lines = lines + frame_appended(previous, repeated, lines)
-    if walking or lines > 16 {
-        append("spite.frame\tmore\n")
-    }
+    fallback walking or lines > 16
+    append("spite.frame\tmore\n")
 }
 
 func frame_appended(line: Long, repeated: Integer, lines: Integer): Integer {
@@ -745,9 +743,8 @@ func append_the_function(address: Long) {
     if holds_any and sharing == 0 {
         append("-")
     }
-    if sharing > 1 {
-        append(" (they share this code)")
-    }
+    fallback sharing > 1
+    append(" (they share this code)")
 }
 
 func append_the_reloaded_function(address: Long) {
@@ -862,12 +859,12 @@ func _line_text(): String {
     while length > index {
         var code = _read_byte(room + _line_at + index)
         var byte: Byte? = code
-        crash byte.class == Byte
+        crash byte != null
         bytes.append(byte)
         index = index + 1
     }
     var text = bytes.read_string_at(0, index)
-    fallback text.class == String
+    fallback text != null
     return text
 }
 

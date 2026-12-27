@@ -1,4 +1,4 @@
-var replacements = Replacements()
+uses replacements = Replacements()
 
 var written_parts = List<String>()
 var not_rank = 3
@@ -56,7 +56,7 @@ func expression_text(expression: Compiler.Expression?, outer: Integer): String {
 
 func identifier_text(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): String {
     var shown = shown_names[identifier.name]
-    if shown.class == String {
+    if shown != null {
         return shown
     }
     var types = generic_text(identifier.generic_arguments)
@@ -103,6 +103,9 @@ func member_text(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression)
 func call_text(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, outer: Integer): String {
     if call.is_a_range_literal {
         return range_text(call, outer)
+    }
+    if not call.bound_as.is_empty {
+        return call.bound_as
     }
     var callee = callee_text(call)
     var arguments = joined_texts(call.arguments)
@@ -163,7 +166,8 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
         next = left_link_of(lowest)
     }
     var lowest_rank = rank_of(lowest.operator)
-    var lowest_left = expression_text(lowest.left, lowest_rank)
+    var compared = compared_in(lowest)
+    var lowest_left = expression_text(compared, lowest_rank)
     var openings = List<String>()
     var parts = [lowest_left]
     var index = links.count - 1
@@ -171,9 +175,9 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
         var link = links[index]
         var link_outer = outers[index]
         crash link
-        crash link_outer.class == Integer
+        crash link_outer != null
         var own = rank_of(link.operator)
-        var right = expression_text(link.right, own + 1)
+        var right = right_text(link, own + 1)
         var operator = operator_text(link.operator)
         parts.append(" {operator} {right}")
         if own < link_outer {
@@ -187,13 +191,29 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     return "{opened}{written}"
 }
 
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func compared_in(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = binary.left
+    if binary.compares_with_null and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return left.target
+    }
+    return left
+}
+
+func right_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, outer: Integer): String {
+    if binary.compares_with_null {
+        return "null"
+    }
+    return expression_text(binary.right, outer)
+}
+
 func left_link_of(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback not left.is_a_type_test
-    fallback not replacements.replacement_of(left) and not replacements.saved_form_of(left)
+    fallback replacements.replacement_of(left) == null and replacements.saved_form_of(left) == null
     return left
 }
 

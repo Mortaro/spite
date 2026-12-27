@@ -27,9 +27,8 @@ func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
     if calling.answer_decimal_size > 0 {
         encoder.rax_from_the_first_decimal_register(calling.answer_decimal_size == 8)
     }
-    if calling.target >= 0 {
-        frames.write_from(calling.target, encoder.rax)
-    }
+    fallback calling.target >= 0
+    frames.write_from(calling.target, encoder.rax)
 }
 
 # ../../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
@@ -49,9 +48,8 @@ func emit_a_primitive(calling: LowIntermediaryRepresentation.Instructions.System
     } else {
         system.call_a_primitive(calling.primitive)
     }
-    if calling.target >= 0 {
-        frames.write_from(calling.target, encoder.rax)
-    }
+    fallback calling.target >= 0
+    frames.write_from(calling.target, encoder.rax)
 }
 
 # ../../../../documentation/optimizations.md#a-thread-looks-for-a-moment-before-it-sleeps
@@ -91,7 +89,7 @@ func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>)
     while index < arguments.count and index < 4 {
         var argument = arguments[index]
         var register = routine_registers[index]
-        crash register.class == Integer
+        crash register != null
         frames.read_into(register, argument)
         var size = decimal_size_at(decimal_sizes, index)
         if size > 0 {
@@ -102,8 +100,6 @@ func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>)
 }
 
 func decimal_size_at(sizes: List<Integer>, index: Integer): Integer {
-    if index < sizes.count {
-        return sizes[index]
-    }
-    return 0
+    fallback index < sizes.count
+    return sizes[index]
 }

@@ -42,13 +42,11 @@ func note_a_back_edge(last: Compiler.Instruction, position: Integer) {
 func note_a_head(target: Integer, position: Integer) {
     fallback target >= 0 and target < state.allocation.state.written_positions.count
     var target_position = state.allocation.state.written_positions[target]
-    if target_position >= 0 and target_position <= position and not only_comes_back(target, position) {
-        state.loop_heads[target] = true
-        var known_end = loop_ends[target]
-        if known_end.class != Integer or known_end < position {
-            loop_ends[target] = position
-        }
-    }
+    fallback target_position >= 0 and target_position <= position and not only_comes_back(target, position)
+    state.loop_heads[target] = true
+    var known_end = loop_ends[target]
+    fallback known_end == null or known_end < position
+    loop_ends[target] = position
 }
 
 # ../../../documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
@@ -74,13 +72,13 @@ func find_the_hot_loop_starts(function: LowIntermediaryRepresentation.LowFunctio
 func is_a_small_hot_loop(function: LowIntermediaryRepresentation.LowFunction, head: Integer, first: Integer): Boolean {
     fallback not is_rare(head)
     var last = loop_ends[head]
-    crash last.class == Integer
+    crash last != null
     var lives = Lives(state.allocation.state)
     var instructions = 0
     var position = first
     while position <= last {
         var block_index = state.allocation.state.written[position]
-        crash block_index.class == Integer
+        crash block_index != null
         fallback position == first or state.loop_heads[block_index] != true
         var block = function.blocks[block_index]
         crash block
@@ -108,7 +106,7 @@ func note_the_start_of(function: LowIntermediaryRepresentation.LowFunction, head
 # ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
 func only_comes_back(target: Integer, position: Integer): Boolean {
     var from = state.allocation.state.written[position]
-    crash from.class == Integer
+    crash from != null
     return is_rare(from) and not is_rare(target)
 }
 
@@ -159,7 +157,7 @@ func argument_count_of(instruction: Compiler.Instruction?): Integer {
 # ../../../documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom
 func rotates_into(head: Integer): Boolean {
     var head_position = state.allocation.state.written_positions[head]
-    crash head_position.class == Integer
+    crash head_position != null
     fallback head_position >= 0 and head_position <= state.current_block
     fallback is_rare(head) or not is_rare(state.current_block_index)
     fallback state.loop_heads[head] == true and not edge_moves.moves_at_the_tail(head) and not state.allocation.answers.moves_at_the_head(head)
@@ -167,10 +165,8 @@ func rotates_into(head: Integer): Boolean {
     crash block
     fallback tests_freely(block)
     crash block.instructions.last
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return leaves_without_moves(head, block.instructions.last)
-    }
-    return false
+    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    return leaves_without_moves(head, block.instructions.last)
 }
 
 func leaves_without_moves(head: Integer, branch: LowIntermediaryRepresentation.Instructions.Branch): Boolean {
@@ -188,16 +184,14 @@ func follows_a_rotating_head(
 ): Boolean {
     fallback position >= 1
     var previous = state.allocation.state.written[position - 1]
-    crash previous.class == Integer
+    crash previous != null
     fallback state.loop_heads[previous] == true
     var head = function.blocks[previous]
     crash head
     fallback tests_freely(head)
     crash head.instructions.last
-    if head.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return head.instructions.last.when_true == block_index or head.instructions.last.when_false == block_index
-    }
-    return false
+    fallback head.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    return head.instructions.last.when_true == block_index or head.instructions.last.when_false == block_index
 }
 
 # ../../../documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom

@@ -2,11 +2,11 @@
 
 singleton
 
-var secure_random = Cryptography.SecureRandom()
+uses secure_random = Cryptography.SecureRandom()
 
 var root = ""
-var program_folder = ""
-var compiler_path = ""
+var program_folder: Path? = null
+var compiler_path: Path? = null
 var file_digests = FileDigests()
 var sources = SourceDigest()
 var seal = Seal()
@@ -20,8 +20,8 @@ var _session_bytes = 8
 # ../../documentation/cache.md#where-it-lives
 func open(
     starting_root: String,
-    starting_compiler_path: String,
-    starting_program_folder: String,
+    starting_compiler_path: Path,
+    starting_program_folder: Path,
     place: CommandLine.CacheRoot,
 ) {
     root = starting_root
@@ -31,7 +31,7 @@ func open(
     }
     compiler_path = starting_compiler_path
     program_folder = starting_program_folder
-    file_digests.read_from(program_folder)
+    file_digests.read_from(starting_program_folder)
 }
 
 # ../../documentation/cache.md#where-it-lives
@@ -55,7 +55,7 @@ func keep(key: String, bytes: Buffer) {
 func keep_sealed(name: String, bytes: Buffer) {
     fallback is_on() and packs
     var sealed = seal.sealed(bytes, name)
-    fallback sealed.class == Buffer
+    fallback sealed != null
     packs.keep(name, sealed)
 }
 
@@ -76,9 +76,9 @@ func record_of(early_key: String): Record? {
     fallback is_on() and packs
     var name = "records/{early_key}"
     var opened = packs.entry(name)
-    fallback opened.class == Buffer
+    fallback opened != null
     var read: Record? = opened
-    if not read {
+    if read == null {
         packs.pass_over(name)
     }
     return read
@@ -92,6 +92,7 @@ func keep_record(early_key: String, record: Record) {
 
 # ../../documentation/cache.md#where-it-lives
 func keep_the_file_digests() {
+    fallback program_folder
     file_digests.write_into(program_folder)
 }
 
@@ -103,7 +104,7 @@ func put_aside(key: String) {
 
 func session_name(): String {
     var bytes = secure_random.random_buffer(_session_bytes)
-    crash bytes.class == Buffer
+    crash bytes != null
     var hexadecimal = Hexadecimal()
     return hexadecimal.of(bytes)
 }
@@ -118,16 +119,19 @@ func tree_folder(): String {
 }
 
 func opened_tree(): String {
-    fallback not root.is_empty and not compiler_path.is_empty
+    fallback not root.is_empty and compiler_path
     var compiler = CompilerDigest(compiler_path)
     var digest = compiler.of_the_compiler()
     fallback not digest.is_empty
-    var tree = "{root}/{digest}"
+    var named = "{root}/{digest}"
     if seal.is_keyed {
-        tree = "{tree}_sealed"
+        named = "{named}_sealed"
     }
+    var root_path: Path? = root
+    var tree: Path? = named
+    crash root_path and tree
     var made = Folders()
-    var folders = [tree, "{tree}/packs", "{tree}/used", "{tree}/temporary"]
+    var folders = [tree, tree.joined("packs"), tree.joined("used"), tree.joined("temporary")]
     var index = 0
     while index < folders.count {
         var needed = folders[index]
@@ -139,7 +143,7 @@ func opened_tree(): String {
     links.check_once("{root}/swept")
     var session = session_name()
     var opened = Packs(tree, session, seal, links)
-    var sweep = Sweep(root, tree, opened)
+    var sweep = Sweep(root_path, tree, opened)
     sweep.tell_the_use()
     sweep.run_when_due()
     packs = opened

@@ -1,14 +1,12 @@
 # ../../documentation/architecture.md#the-targets
 
-var environment = Environment()
+uses environment = Environment()
 
 var _windows_ending = ".exe"
 
 func get_ending(): String {
-    if environment.target_operating_system == "windows" {
-        return _windows_ending
-    }
-    return ""
+    fallback environment.target_operating_system == "windows"
+    return _windows_ending
 }
 
 # ../../documentation/architecture.md#a-file-beside-the-executable
@@ -17,7 +15,7 @@ func beside(executable: String, extension: String): String {
     if executable.ends_with(_windows_ending) {
         var length = executable.length
         var sliced_stem = executable.slice(0, length - _windows_ending.length)
-        crash sliced_stem.class == String
+        crash sliced_stem != null
         stem = sliced_stem
     }
     return "{stem}.{extension}"

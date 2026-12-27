@@ -40,7 +40,7 @@ func first_of(rows: List<Integer>, at: Integer): Integer {
 
 func second_of(rows: List<Integer>, at: Integer): Integer {
     var found = rows[at]
-    crash found.class == Integer
+    crash found != null
     return found
 }
 ```
@@ -838,7 +838,7 @@ func initials(names: List<String>): List<String> {
     var index = 0
     while index < names.count {
         var first = names[index].slice(0, 1)
-        if first.class == String {
+        if first != null {
             made.append("{first}.")
         }
         index = index + 1
@@ -1028,8 +1028,8 @@ one line instead, at the place that breaks it or at the entry
 ## A text read from a preloaded file is a constant
 
 ```gdscript
-var console = Console()
-var shaders = Volume("shaders")
+uses console = Console()
+uses shaders = Volume("shaders")
 
 func draw() {
     var source = shaders.file("dissolve.txt").read_as_string()
@@ -1589,7 +1589,9 @@ be null, a held-back function value) is freed by a count that knows it, written 
   its components; a class is cycle capable when its component has two classes or it holds itself. A store closes a
   cycle when its holder is cycle capable and its value may be a class of the holder's component: an attribute store
   that is not the constructor's first store of a fresh slot and not an attribute default, and `append`, `prepend`,
-  `insert` and `set_at` on a `List` or a `Dictionary`. A store into an object no other object reaches yet can never
+  `insert` and `set_at` on a `List` or a `Dictionary`. A list of a union or a `type` appends through
+  [a copy for the class it is given](proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type),
+  which closes a cycle as the written function does. A store into an object no other object reaches yet can never
   close a cycle, so a function value made, an object literal or a default costs nothing.
 - **The suspects.** A closing store calls `_cycle_suspect(holder)`: bit 63 of the holder's count marks it, and it goes
   into a hash set (on the process heap, never counted by `--debug-memory`). Every runtime cycle holds the holder of
@@ -1711,7 +1713,8 @@ their drop points and walked.
 **Checked by:** tests/a_function_value_leads_only_to_what_flows_into_it,
 tests/a_function_value_stored_in_another_object_is_freed, tests/an_own_function_value_set_by_index_is_freed,
 tests/a_copied_class_keeping_its_own_function_value_is_freed, tests/function_value_read_through_a_type_is_freed,
-tests/a_cycle_through_a_function_that_also_takes_null_is_freed.
+tests/a_cycle_through_a_function_that_also_takes_null_is_freed,
+tests/a_ring_in_a_list_of_a_type_is_freed, tests/a_link_from_a_list_of_a_type_keeps_its_parent.
 
 ## A store into an object no object holds closes no cycle
 
@@ -2117,11 +2120,14 @@ Measured with 1.5 million orders made and 1.3 million of them cancelled in any o
 |---|---|---|
 | each order holds the next, before | 82 ms | 80 ms |
 | each order holds the next, grouped | 156 ms | 5.5 ms |
-| a list of orders, before | 409 ms | 22.6 ms |
-| a list of orders, grouped | 482 ms | 5.7 ms |
 
-So grouping has a price, and the walks pay it back: the chain after the first walk, the list after the fifth. A program
-that makes the objects and never looks at them again gets slower.
+Grouping has a price, and a chain pays it back at once: whoever reads a chain walks it, and letting it go is one more walk. A
+whole program that fills a list, empties it in any order, makes 700,000 linked orders, walks them once and ends takes 335 ms
+instead of 569.
+
+**A list doesn't pay it back.** Its objects can be fetched ahead, because their addresses stand side by side, so a walk
+saves only a quarter as much. A program that fills a list again and again and empties it without a walk took 1157 ms instead
+of 1074. So a loop that only puts its objects in a list isn't asked.
 
 The compiler finds such a loop and groups the free blocks once, just before they are used: all the free blocks of one
 64 KiB chunk in the order of their addresses, then all of the next. The new objects then lie nearly as they would in fresh
@@ -2130,8 +2136,7 @@ memory, and the processor can fetch the next one before it is asked for.
 **Which loops have the case:**
 
 - Every pass makes an object of a size known while compiling, up to 1000 bytes.
-- The object stays after its pass. The loop puts it in another place each time (a list, an attribute of something that was
-  there before), or it holds an object of an earlier pass, or is held by one.
+- The object is linked to one of another pass: it holds the one made before it, or is held by it.
 
 A loop that knows how often it runs asks once, before it starts, and is not changed inside. Any other loop counts its
 objects down in a register and asks after 1024.
@@ -2149,6 +2154,7 @@ in programs with such a loop. The first try asked at every free where the block 
 
 **When it does not apply:**
 
+- a loop whose objects are only put in a list, a dictionary or an attribute, since a few walks don't earn the price back
 - a loop that keeps only the newest object, since that is the same block again and again
 - an object made only in some passes, or in a function the loop calls that was not written into it
 - a list that [keeps its objects in its storage](#a-lists-objects-sit-inside-its-storage), since those take no blocks of their own
@@ -2619,7 +2625,7 @@ It applies to the library's classes and to attributes read only from functions t
 program's own attributes must be read somewhere, or the compiler refuses them as never read.
 
 ```gdscript piece
-var console = Console()
+uses console = Console()
 
 func Inventory() {
     var name = "sword"
@@ -3005,7 +3011,7 @@ enum Part {
     'wing'
 }
 
-var console = Console()
+uses console = Console()
 
 func Parts() {
     console.print(Part.owner)
@@ -3033,7 +3039,7 @@ enum Part {
     'wing'
 }
 
-var console = Console()
+uses console = Console()
 
 func Parts() {
     console.print(Part.owner, Part.name)
@@ -3064,7 +3070,7 @@ the function that reads another class object. Statements that differ only in tho
 program, and one loop, `_filled_from_a_table`, walks the rows.
 
 ```gdscript piece
-var console = Console()
+uses console = Console()
 
 func Ledger() {
     console.print(Ledger.functions["entries"])
@@ -3297,7 +3303,7 @@ check, and the memory is free for the rest of the function (`tests/reported_answ
 
 ## A failed class test shows nothing present
 
-`crash called.class == List<String>` on a `List<String>?` fails only when `called` is missing, so its report names what is
+`crash called != null` on a `List<String>?` fails only when `called` is missing, so its report names what is
 missing and writes no code that would show a present value. A condition asking anything else beside presence still
 shows its values. Without it every such crash built the text of its list, and a fixed-point loop holding one was no
 longer proven (`tests/fixpoint_loops_reported`). What a moron can observe: a smaller executable.
@@ -3340,7 +3346,7 @@ makes an object or is passed one the caller made, or at most 40 when it calls no
 address and has no loop (a class's `_attribute_defaults`, which only writes each attribute's default), is replaced by a copy of
 the function's body. A call inside a
 loop that is passed an object the caller made is inlined up to 128 instructions, when the function is written in
-the program (not by the compiler) and makes no object itself: the row a walk fills (`fill_attributes(row, found,
+the program (not by the compiler) and makes no object itself: the row a walk fills (`fill_attribute(row, found,
 entity)`, unrolled into one function per attribute) then lives in the loop's registers instead of on the heap
 (`a_walked_crash_lines_read_is_the_rows_read`). The blocks that can
 only stop the program (a failed `crash` calling its [cold report](#a-crashs-report-is-a-cold-call)) are not counted,
@@ -3461,6 +3467,26 @@ func transform_all(model: Matrix4<Float>, point: Vector3<Float>): Float {
 
 `transform_point` is written into the loop, and the `Vector3` it answers is three registers: the loop makes no
 object.
+
+## A loop makes the first test of a call itself
+
+A function too large to be inlined into the loop that calls it, but that opens with a cheap test and leaves at once when it fails,
+is called only when the test passes: the loop makes the test itself.
+
+```gdscript piece
+func push(mover: Mover, place_in_line: Integer) {
+    fallback mover.speed > 0.0
+    ...
+}
+```
+
+`push(movers[index], index)` in a loop reads `speed` in the loop and calls `push` for the movers that move. The function keeps
+its test, for every other caller. With `--trace-fallbacks` the loop notes the taken `fallback`
+([a taken `fallback` is noted](#a-taken-fallback-is-noted-on-a-trail-of-the-thread)) the way the function would have.
+
+It applies when the first block holds at most 12 steps that only read and compute, and the failing side returns nothing and
+does nothing but note a traced `fallback`. It lives in `low_optimization_passes/inlining` (`guarded_call`). What a program can observe:
+only the time; a crash report lists the same fallbacks in the same order (`tests/decimal_steps_are_judged_by_what_they_do`).
 
 ## A program is copied only so far
 
@@ -4583,7 +4609,7 @@ A walk whose list is known while compiling is no loop in the program: the compil
 `Folder.nested_classes.each(walker)`, with `walker` taking a `Spite.Class`, makes one copy of `walker` for each class
 nested in the folder's class, in which the parameter is that class (`Runner<system>()`, `system.has_function(...)`,
 `system.name` are all constants); `Enum.values.each(walker)` calls `walker` once per value, with the value as a
-constant; and a template's plural (`fill_attributes(row)`, `run_phases_each()`) is one call of the template's copy
+constant; and a template called by its own name (`fill_attribute(row)`, `run_phase_each()`) is one call of the template's copy
 for each member it ranges over. `$type.values`, where the generic is bound to an enum, is a constant list of its
 values. Nothing of a walk is left at run time: no reflection object is made, no list of classes or values is
 kept, and a walker nobody walks is not compiled.
@@ -5477,12 +5503,9 @@ More than 62 such places share bits, which only waits for too much.
 A call that starts others before its own first wait isn't in the table yet. What it starts is marked (`_has_no_family`), and joins its family
 when that call returns to its starter (`begin_a_family`). A started call that runs a frame loop of its own is a frame for what the loop starts: each such call begins a family.
 
-Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out
-(tests/a_call_waits_for_what_an_earlier_one_started), and two calls could wait for each other when the starter wasn't in the table yet
-(tests/a_call_started_before_the_first_wait_knows_its_starter). tests/calls_started_in_any_nesting_keep_their_order makes 300 nestings of up to four
-levels and compares each with the same calls run one after the other.
-
-A starter itself doesn't stop for what it started: a `drop()` can't pause, so its later lines run beside the call.
+Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out,
+and two calls could wait for each other when the starter wasn't in the table yet. Only a `drop()` that starts calls showed it, and a `drop()`
+only gives things back to C now (mortaro/spite#1543).
 
 **A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
 writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
@@ -5547,6 +5570,17 @@ as above, for calls of every frame. It waits in place, since no frame is running
 - A second frame loop doesn't wait: its body looks again each frame.
 
 In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.
+
+## A line of a later frame may end a call
+
+A started call may have a loop of its own that goes on until a flag changes, and the line that changes it may stand in the same frame loop, in
+another branch: `if frames == 1 { server.serve() … } else if frames == 50 { server.close() }`. In the pass that starts the call, that line never
+runs. In a later pass it does. So for what stands right after the call, every line of the frame loop's body counts as a later one, also those
+above it and those in the other branches (`AfterLoops.look_at_the_next_frame`). Such a line only answers whether it ends the call and never
+gets a wait itself. The look at such a line ends where a loop begins that waits, as in `server.serve()`, since nothing behind that loop runs yet.
+Each branch of an `if` starts that look anew, so a first branch that starts the call doesn't hide the second one that ends it
+(`Touches.walk_an_if`). Without this the line after `server.serve()` waited in the first frame for a flag that only the fiftieth sets, and the program stood
+still (tests/a_call_that_runs_until_it_is_told_holds_no_other_call, tests/a_call_ended_in_a_later_frame_is_not_waited_for).
 
 ## A call that can't end is never waited for
 
@@ -5996,7 +6030,7 @@ can observe: nothing but the time.
 
 ## A call to a system library is an import
 
-A declared call through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
+A call that the standard library declares through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
 `ntdll.dll`, `user32.dll`, `gdi32.dll`, `advapi32.dll`, `bcrypt.dll`, `crypt32.dll`, `ncrypt.dll`, `secur32.dll`,
 `ws2_32.dll`, `ucrtbase.dll`; the list is `system_libraries` in `generators/windows_x64/system_names.spite`)
 reads the function's address from the executable's import table, filled by Windows when the program starts, instead
@@ -6005,6 +6039,11 @@ of asking `GetProcAddress` at the call's first run and keeping the answer in a s
 costs what a call of the C library costs. The generator (`generators/x64/instructions/foreign_address.spite`, with `windows_x64/windows_emitting.spite` for a system library's import)
 gives every library its own import descriptor (`portable_executable.spite`: `laid_out_the_imports`), and folds
 `kernel32.dll` and `ucrtbase.dll` into the two it already has.
+
+**A call that the program declares** is no import, because Windows refuses to start a program with one it doesn't have, and says nothing. A name written wrong,
+or one that only a newer Windows has, would do that to a program that may never call it. So its address is looked up at the first call, which stops the program with
+the function's name when there is none, and kept in a slot. A system library is always the same one, so a later call only reads the slot and asks whether it is
+filled, without comparing the library (`look_up_once`). **Checked by**: tests/a_c_function_the_system_lacks_stops_with_its_name.
 
 **When it does not apply:** a development or hot-reload build (it keeps looking each address up, so a reload library
 needs nothing new from its host), a Linux build (`Linux.Kernel` already makes its system calls directly), a call
@@ -7020,7 +7059,7 @@ code in front of the loop can move it there. So in a release build the code that
 64-byte line: the head, or for [a loop that tests at the bottom](#a-loop-tests-its-condition-at-the-bottom) the block
 after it, which the copied test jumps back to.
 
-```spite
+```gdscript
 var total = 0
 var value = 1
 var round = 0
@@ -7445,7 +7484,7 @@ func count_words(words: List<String>): Dictionary<String, Integer> {
     while index < words.count {
         var word = words[index]
         var seen = counts[word]
-        if seen.class == Integer {
+        if seen != null {
             counts[word] = seen + 1
         } else {
             counts[word] = 1
@@ -8076,12 +8115,15 @@ A share gains nothing where the readers then compete for something else. So a lo
 machine-near form of the loop and of every function it calls: when one of them counts an object that other threads can
 have, or changes anything else in one step, the share is taken out again. Two threads that each count the same two texts
 200 times would take three times as long with it. Most reads count nothing:
-[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted.
+[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted. What runs only on
+the way to a crash isn't looked at: a block from which no `return` can be reached ends the program, whatever it counts.
 
 A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
 the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
 functions takes the lock alone: through a `type`, a function value, a foreign call, a helper of another class, a started
 call, the constructor of something it makes, or a `drop()` [it can run](proofs.md#a-call-runs-only-the-drops-it-can-let-go-of). So does one that reaches any other lock.
+What only a crash runs doesn't count: its report asks for the fallbacks the program took, which have a lock of their own, but the
+program ends there.
 
 A writer is not starved: it claims the lock first and then waits for the readers inside, and a reader that comes later
 steps back until the writer is done.
@@ -8233,9 +8275,9 @@ lists (mortaro/spite#1445). In an optimized build the compiler writes the place 
 the trail, and the lists take the lines over only when somebody reads them, which is a crash report.
 
 ```gdscript piece
-func settle() {
+func weight_of(corner: Corner?): Integer {
     fallback corner
-    total = total + corner.weight
+    return corner.weight
 }
 ```
 
@@ -9200,7 +9242,7 @@ them, a lookup by a name or a pattern, a count, and a list known while compiling
 answers the functions the class writes, then each attribute's `get_` and `set_`, then what the class is given
 (`equals`, `copy`, `deep_copy`): the order the class's own text has once the compiler has written its members into it.
 
-A setter or getter that a template stands for (`set_attribute(attribute: AttributeDeclaration, ...)`) has no text, and
+A setter or getter that a template stands for (`set_<attribute: AttributeDeclaration>(...)`) has no text, and
 its function is made when something names it. The listing makes it, in its attribute's place. Read from the made
 functions alone, a listing named `set_level` only where a write to `level` had been built before it, so the class and
 its object could list different functions (mortaro/spite#1208).
@@ -9268,7 +9310,7 @@ func run(entity_count: Integer) {
     var entity = 0
     while entity < entity_count {
         var row = $row_type()
-        fill_attributes(row, entity)
+        fill_attribute(row, entity)
         system.update_each(row)
         entity = entity + 1
     }
@@ -9884,7 +9926,7 @@ condition on it is decided while compiling, so only the branch that applies is b
 program runs.
 
 **When it applies:** to a `Boolean`, number, `String` or enum field, read through a `Build` binding
-(`var build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
+(`uses build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
 literals (`-3`, `0.5`, `2 * 60`, D1406) or another field of the same type (`var attempts = retries`, the other
 field's constant, D1664), in every build but a `--hot-reload`, `--repl`, `--repl-port` or
 `--development` one, where the program reads the field while it runs, so that a reload can change it. The
@@ -9906,8 +9948,8 @@ A field of a class (`var paint: Color = "#ffffff"`) is read from the singleton, 
 (`tests/a_build_setting_takes_every_type_a_text_becomes`).
 
 ```gdscript piece
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 func Serve() {
     if build.optimized {
@@ -9946,7 +9988,7 @@ executable is smaller: what nothing reaches is half the code of a program that p
 runner's and an eighth of the compiler's.
 
 ```gdscript piece
-var console = Console()
+uses console = Console()
 
 func Doubling() {
     var twice = doubled(21)
@@ -10024,7 +10066,7 @@ and a fourth field `folded into <kept>`, and a native fault in shared code names
 (`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB.
 
 ```gdscript piece
-var console = Console()
+uses console = Console()
 var left = Left()
 var right = Right()
 
@@ -10065,7 +10107,7 @@ a missing function stops the program naming it from the same constant text.
 but the time (`tests/foreign_names`).
 
 ```gdscript
-var console = Console()
+uses console = Console()
 var kernel = DynamicLibrary("kernel32.dll", 'identity', "")
 
 func ForeignNames() {
@@ -10091,7 +10133,7 @@ Everything that exists to look inside a running program is compiled only into th
 observe:** an ordinary build's executable holds none of it, and runs as if those flags did not exist.
 
 ```gdscript piece
-var console = Console()
+uses console = Console()
 
 func Plain() {
     console.print("no prompt, no reload slots, no allocation table")

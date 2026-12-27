@@ -49,19 +49,16 @@ func translate_a_whole(arithmetic: LowIntermediaryRepresentation.Instructions.Ar
     }
     if operator == 'multiply' and format == 'whole_64' {
         state.failed = true
-    }
-    if operator == 'shift_right' and format == 'whole_64' and arithmetic.is_signed {
+    } else if operator == 'shift_right' and format == 'whole_64' and arithmetic.is_signed {
         state.failed = true
     }
-    if not state.failed {
-        step.left = lanes.lane_in(arithmetic.left, format, keeps_low_bits)
-        if not state.failed {
-            var lane = lanes.new_lane(format)
-            step.target = lane
-            state.looping.body.append(step)
-            lanes.set_lane(arithmetic.target, lane)
-        }
-    }
+    fallback not state.failed
+    step.left = lanes.lane_in(arithmetic.left, format, keeps_low_bits)
+    fallback not state.failed
+    var lane = lanes.new_lane(format)
+    step.target = lane
+    state.looping.body.append(step)
+    lanes.set_lane(arithmetic.target, lane)
 }
 
 func shift_count_of(register: Integer, format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
@@ -96,34 +93,32 @@ func translate_a_whole_link(arithmetic: LowIntermediaryRepresentation.Instructio
         return
     }
     var chained_lane = accumulator_lane(accumulator, chained, arithmetic, is_checked)
-    if not state.failed {
-        var format = lanes.lane_format_of(chained_lane)
-        var step = LowIntermediaryRepresentation.Vector.Step('whole', 0)
-        step.arithmetic = arithmetic.operator
-        step.format = format
-        step.left = chained_lane
-        if is_checked {
-            state.has_checked_sums = true
-            var narrow_term = lane_of_a_term(term, arithmetic.width)
-            if not state.failed {
-                step.right = lanes.widened(narrow_term, true)
-                add_to_the_check(accumulator, narrow_term)
-            }
-        } else {
-            step.right = lanes.lane_in(term, format, true)
-        }
+    fallback not state.failed
+    var format = lanes.lane_format_of(chained_lane)
+    var step = LowIntermediaryRepresentation.Vector.Step('whole', 0)
+    step.arithmetic = arithmetic.operator
+    step.format = format
+    step.left = chained_lane
+    if is_checked {
+        state.has_checked_sums = true
+        var narrow_term = lane_of_a_term(term, arithmetic.width)
         if not state.failed {
-            var lane = 0
-            if arithmetic.target == accumulator {
-                lane = accumulator_lane_of(accumulator)
-            } else {
-                lane = lanes.new_lane(format)
-            }
-            step.target = lane
-            state.looping.body.append(step)
-            lanes.set_lane(arithmetic.target, lane)
+            step.right = lanes.widened(narrow_term, true)
+            add_to_the_check(accumulator, narrow_term)
         }
+    } else {
+        step.right = lanes.lane_in(term, format, true)
     }
+    fallback not state.failed
+    var lane = 0
+    if arithmetic.target == accumulator {
+        lane = accumulator_lane_of(accumulator)
+    } else {
+        lane = lanes.new_lane(format)
+    }
+    step.target = lane
+    state.looping.body.append(step)
+    lanes.set_lane(arithmetic.target, lane)
 }
 
 func lane_of_a_term(term: Integer, width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
@@ -167,7 +162,7 @@ func accumulator_lane(
 
 func accumulator_lane_of(accumulator: Integer): Integer {
     var index = state.looping.accumulators.index_of(accumulator)
-    crash index.class == Integer
+    crash index != null
     var step = state.looping.setup[setup_index_of(accumulator)]
     crash step
     return step.target
@@ -223,9 +218,9 @@ func open_an_accumulator(
 func add_to_the_check(accumulator: Integer, narrow_term: Integer) {
     var lanes = Lanes(state)
     var index = state.looping.accumulators.index_of(accumulator)
-    crash index.class == Integer
+    crash index != null
     var check = state.looping.check_lanes[index]
-    crash check.class == Integer
+    crash check != null
     var absolute = lanes.new_lane('whole_32')
     var taken = LowIntermediaryRepresentation.Vector.Step('absolute', absolute)
     taken.left = narrow_term

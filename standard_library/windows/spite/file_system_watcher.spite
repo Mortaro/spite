@@ -1,4 +1,5 @@
-var kernel = Windows.Kernel32()
+uses kernel = Windows.Kernel32()
+
 var handles = List<Long>()
 var events = List<Long>()
 var overlaps = List<Buffer>()
@@ -14,7 +15,7 @@ func drop() {
         var handle = handles[index]
         crash handle.class == Long
         if handle != -1 {
-            _close_watch(index)
+            _give_back_a_watch(index)
         }
         index = index + 1
     }
@@ -73,11 +74,11 @@ func _request(watching: Integer): Boolean {
     var handle = handles[watching]
     var buffer = buffers[watching]
     var overlap = overlaps[watching]
-    crash event.class == Long
-    crash file_name.class == String
-    crash handle.class == Long
-    crash buffer.class == Buffer
-    crash overlap.class == Buffer
+    crash event != null
+    crash file_name != null
+    crash handle != null
+    crash buffer != null
+    crash overlap != null
     _reset_event(event)
     var subtree = 0
     if file_name.is_empty {
@@ -102,9 +103,9 @@ func _collect_from(watching: Integer, transferred: Buffer) {
     var handle = handles[watching]
     var overlap = overlaps[watching]
     var root = roots[watching]
-    crash handle.class == Long
-    crash overlap.class == Buffer
-    crash root.class == String
+    crash handle != null
+    crash overlap != null
+    crash root != null
     fallback handle != -1
     transferred.write_long_little_endian_at(0, 0)
     var result = _overlapped_result(handle, overlap, transferred, 0)
@@ -117,7 +118,7 @@ func _collect_from(watching: Integer, transferred: Buffer) {
         return
     }
     var length = transferred.read_integer_little_endian_at(0)
-    crash length.class == Integer
+    crash length != null
     if length == 0 {
         _note(root)
     } else {
@@ -130,7 +131,7 @@ func _collect_from(watching: Integer, transferred: Buffer) {
 
 func _read_notices(watching: Integer, length: Integer) {
     var buffer = buffers[watching]
-    crash buffer.class == Buffer
+    crash buffer != null
     buffer._take_written(length)
     var offset = 0
     var more = true
@@ -138,16 +139,16 @@ func _read_notices(watching: Integer, length: Integer) {
         var next = buffer.read_integer_little_endian_at(offset)
         var action = buffer.read_integer_little_endian_at(offset + 4)
         var name_bytes = buffer.read_integer_little_endian_at(offset + 8)
-        crash next.class == Integer
-        crash action.class == Integer
-        crash name_bytes.class == Integer
+        crash next != null
+        crash action != null
+        crash name_bytes != null
         var read_name = buffer._read_wide_string_at(offset + 12, name_bytes / 2)
-        if read_name.class == String {
+        if read_name != null {
             var name = read_name.replace("\\", "/")
             _note_notice(watching, name, action)
         } else {
             var root = roots[watching]
-            crash root.class == String
+            crash root != null
             _note(root)
         }
         offset = offset + next
@@ -158,8 +159,8 @@ func _read_notices(watching: Integer, length: Integer) {
 func _note_notice(watching: Integer, name: String, action: Integer) {
     var root = roots[watching]
     var file_name = file_names[watching]
-    crash root.class == String
-    crash file_name.class == String
+    crash root != null
+    crash file_name != null
     if not file_name.is_empty {
         var lower_name = name.lower_case
         if lower_name == file_name {
@@ -190,7 +191,7 @@ func _wait_for_event(waiting_at_most: Duration?) {
         crash handle.class == Long
         if handle != -1 {
             var event = events[index]
-            crash event.class == Long
+            crash event != null
             waiting.append_long_little_endian(event)
             count = count + 1
         }
@@ -204,12 +205,17 @@ func _wait_for_event(waiting_at_most: Duration?) {
 }
 
 func _close_watch(watching: Integer) {
+    _give_back_a_watch(watching)
+    handles[watching] = -1
+}
+
+func _give_back_a_watch(watching: Integer) {
     var handle = handles[watching]
     var overlap = overlaps[watching]
     var event = events[watching]
-    crash handle.class == Long
-    crash overlap.class == Buffer
-    crash event.class == Long
+    crash handle != null
+    crash overlap != null
+    crash event != null
     fallback handle != -1
     _cancel_input_output(handle, overlap)
     var transferred = Buffer(8)
@@ -217,7 +223,6 @@ func _close_watch(watching: Integer) {
     _finish_overlapped(handle, overlap, transferred, 1)
     _close_handle(handle)
     _close_handle(event)
-    handles[watching] = -1
 }
 
 func _create_file(

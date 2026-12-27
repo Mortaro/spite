@@ -50,7 +50,7 @@ func fold_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         fold_in_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             fold_in_a_block(current.else_branch)
         }
     }
@@ -84,7 +84,7 @@ func fold_a_statement(
 func folded_value(value: Compiler.Value?): Compiler.Value? {
     fallback value.class == HighIntermediaryRepresentation.Values.Call and value.value_type.name == "String"
     var text = known_values.text_read_from_a_volume(value)
-    fallback text.class == String
+    fallback text != null
     note_the_replaced(value)
     var plain = value.value_type.present()
     var constant = HighIntermediaryRepresentation.Values.TextConstant(text, plain, false)

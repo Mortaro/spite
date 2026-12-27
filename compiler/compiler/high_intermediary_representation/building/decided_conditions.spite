@@ -38,15 +38,14 @@ func note_a_decided_condition(
     site.holds = holds
     site.runs_something = state.runs_something
     site.source = known_presence_of(written, holds)
-    if not told {
-        state.context.note_a_check_site(site)
-    }
+    fallback told == null
+    state.context.note_a_check_site(site)
 }
 
 # ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
 func class_test_told_of(whole: String): CheckSite? {
     fallback state.context.check_sites.last
-    fallback state.context.check_sites.last.kind == "answered class test" and not state.context.check_sites.last.kept_read
+    fallback state.context.check_sites.last.kind == "answered class test" and state.context.check_sites.last.kept_read == null
     fallback state.context.check_sites.last.whole_test == whole
     fallback state.context.check_sites.last.line == state.context.line
     return state.context.check_sites.last
@@ -55,9 +54,10 @@ func class_test_told_of(whole: String): CheckSite? {
 func known_presence_of(written: Compiler.Expression, holds: Boolean): String? {
     var tested = written
     var names_a_present_value = holds
-    if tested.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and tested.operator == 'not' {
-        crash tested.operand
-        tested = tested.operand
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var absent = null_tests.asked_for_absence(written)
+    if absent {
+        tested = absent
         names_a_present_value = not holds
     }
     var statements = Statements(state)

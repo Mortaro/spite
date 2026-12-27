@@ -1,28 +1,26 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var outer = ".spite/reserved"
-var folder = ".spite/reserved/spite"
+var outer: Path = ".spite/reserved"
+var folder: Path = ".spite/reserved/spite"
 
 func AProgramFolderNamedSpiteIsRefused() {
     remove_the_old_copy()
     make_a_folder(".spite")
     make_a_folder(".spite/reserved")
     make_a_folder(folder)
-    write_a_file(
-        "{folder}/spite.spite",
-        "var console = Console()\n\nfunc Spite() \{\n    console.print(\"spite\")\n}\n",
-    )
+    var spite_path = folder.joined("spite.spite")
+    write_a_file(spite_path, "uses console = Console()\n\nfunc Spite() \{\n    console.print(\"spite\")\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var output = checking.read_errors_as_string()
-    crash output.class == String
+    crash output != null
     console.print("exit code", code)
     var refused = output.contains("'spite' is reserved for the built-in Spite class: name the folder something else")
     console.print("refused", refused)
@@ -30,24 +28,18 @@ func AProgramFolderNamedSpiteIsRefused() {
 }
 
 func remove_the_old_copy() {
-    var old_path: Path? = outer
-    crash old_path
-    var old = Directory(old_path)
+    var old = Directory(outer)
     fallback old.exists()
     crash old.remove_all()
 }
 
-func make_a_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_a_folder(path: Path) {
+    var made = Directory(path)
     fallback not made.exists()
     crash made.create()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

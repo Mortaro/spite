@@ -32,7 +32,7 @@ func enum_value_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
     var enumeration = values.enum_model_of(declared)
     var named = enumeration.values[place]
     var maybe = declared.nullable()
-    if named.class != String {
+    if named == null {
         return HighIntermediaryRepresentation.Values.NullConstant(maybe)
     }
     var found = literals.enum_value(named, declared)
@@ -98,7 +98,7 @@ func gathered_list_by_class(list_type: Model.Type, written: List<Compiler.Expres
     var placed = 0
     while placed < given.count {
         var piece = pieces[placed]
-        crash piece.class == List<Compiler.Statement>
+        crash piece != null
         piece.each(context.pending.append)
         var value = given[placed]
         var entry = written[start + placed]
@@ -229,7 +229,7 @@ func dictionary_value(
         var own_type = dictionary_type_by_its_keys(literal)
         return gathered_dictionary(literal, own_type)
     }
-    if not expected {
+    if expected == null {
         return object_literal(literal, null)
     }
     if expected.kind == 'shape' {
@@ -314,10 +314,8 @@ func is_filled_by_entries(wanted: Model.Type): Boolean {
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$key_type"] and model.bound_types["$value_type"]
-    if model.function_named(language_names.set_at_name) {
-        return true
-    }
-    return false
+    fallback model.function_named(language_names.set_at_name)
+    return true
 }
 
 func gathered_dictionary(
@@ -357,10 +355,8 @@ func judge_the_keys(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLit
 }
 
 func literal_key_text(pair: Compiler.Expression): String {
-    if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
-        return written_key_text(pair.key)
-    }
-    return ""
+    fallback pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+    return written_key_text(pair.key)
 }
 
 func written_key_text(key: Compiler.Expression?): String {
@@ -490,7 +486,7 @@ func set_a_field(
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_an_attribute(context, attribute, made.value_type, name, null)
     context.tell(unknown_member_answer)
-    if not attribute {
+    if attribute == null {
         values.go_on_past_a_mistake()
         return
     }
@@ -606,7 +602,7 @@ func field_of(
         var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
         var unknown_member_answer = unknown_member.check_a_function(context, member, shape.name, name)
         context.tell(unknown_member_answer)
-        if not member {
+        if member == null {
             return values.unbuilt()
         }
         field_type = member.answer
@@ -628,10 +624,8 @@ func is_filled_by_items(wanted: Model.Type): Boolean {
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$element_type"]
-    if model.function_named(library_members.list_append) {
-        return true
-    }
-    return false
+    fallback model.function_named(library_members.list_append)
+    return true
 }
 
 func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, expected: Model.Type?): Model.Type {
@@ -652,7 +646,7 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
     }
     var list_without_a_type = Validators.HighIntermediaryRepresentation.ListWithoutAType.Validator()
     var taken: Model.Type? = null
-    if expected and not first {
+    if expected and first == null {
         taken = list_a_place_takes(expected)
     }
     var list_without_a_type_answer = list_without_a_type.check_the_first(context, first, expected, taken)
@@ -809,6 +803,8 @@ func foreign_call_of(
         crossed_answer = held.attribute_type
     }
     var answer = foreign_answer_of(crossed_answer)
+    var standard_library = Mapping.LibraryFile()
+    var is_of_the_library = standard_library.holds(context.path)
     if crossed_answer and crossed_answer.kind == 'shape' {
         var answered = answered_into_a_type(crossed_answer)
         arguments.append(answered)
@@ -817,6 +813,7 @@ func foreign_call_of(
         filling.calls_the_library_as_an_address = through_an_address
         filling.answers_into_the_last_argument = true
         filling.file_name = file_name
+        filling.is_declared_by_the_standard_library = is_of_the_library
         var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(filling, context.line)
         context.pending.append(evaluated)
         return answered
@@ -825,11 +822,12 @@ func foreign_call_of(
     made.arguments_by_value = by_value
     made.calls_the_library_as_an_address = through_an_address
     made.file_name = file_name
+    made.is_declared_by_the_standard_library = is_of_the_library
     if c_class and crossed_answer {
         var raw = fitting.fitted(made, crossed_answer)
         return crossing.answered_into(c_class, raw)
     }
-    if not declared_answer or declared_answer.name == answer.name or answer.is_nothing {
+    if declared_answer == null or declared_answer.name == answer.name or answer.is_nothing {
         return made
     }
     if declared_answer.name == "Boolean" and not declared_answer.is_nullable {
@@ -928,7 +926,7 @@ func zero_of(number: Model.Type): Compiler.Value {
 }
 
 func foreign_answer_of(declared: Model.Type?): Model.Type {
-    if not declared or declared.kind == 'nothing' or declared.kind == 'shape' {
+    if declared == null or declared.kind == 'nothing' or declared.kind == 'shape' {
         return Model.Type('nothing', "")
     }
     if declared.kind == 'object' and declared.name == "String" {
@@ -1014,7 +1012,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check(context, function, target.value_type, index)
     context.tell(not_indexed_answer)
-    if not function or function.parameters.count != not_indexed.get_at_parameters {
+    if function == null or function.parameters.count != not_indexed.get_at_parameters {
         return values.unbuilt()
     }
     context.need(function)
@@ -1024,7 +1022,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     if position and lists_bound_attributes(index, function, listed_of) {
         note_the_named_value(index, listed_of, listed_object)
     }
-    if not position and lists_bound_attributes(index, function, listed_of) {
+    if position == null and lists_bound_attributes(index, function, listed_of) {
         var key = values.value_of(index.index, null)
         var key_type = key.value_type
         if key_type.kind == 'object' and key_type.name == "Spite.AttributeDeclaration" {
@@ -1033,7 +1031,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
         }
         position = fitting.fitted(key, parameter.parameter_type)
     }
-    if not position {
+    if position == null {
         position = fitting.fitted_value_of(index.index, parameter.parameter_type)
     }
     crash position
@@ -1044,7 +1042,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     var read = HighIntermediaryRepresentation.Values.Call(function, target, arguments, shown_path, hint)
     var unchecked = context.scope.narrowed_type_of(shown_path)
     var checks_a_literal = is_a_reflection_list(owner) and values.is_a_number_literal(index.index)
-    if checks_a_literal and not unchecked {
+    if checks_a_literal and unchecked == null {
         return checked_item(read, shown_path)
     }
     if not declared_name.is_empty and read.value_type.is_nullable {
@@ -1068,7 +1066,7 @@ func item_through_a_type(
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_type(context, member, target.value_type)
     context.tell(not_indexed_answer)
-    if not member or member.parameters.count != not_indexed.get_at_parameters {
+    if member == null or member.parameters.count != not_indexed.get_at_parameters {
         return values.unbuilt()
     }
     var parameter = member.parameters[0]
@@ -1106,8 +1104,7 @@ func lists_bound_attributes(
     var lists_attributes = false
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         lists_attributes = listed.name == "attributes"
-    }
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+    } else if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         lists_attributes = listed.name == "attributes" and not listed_of.is_empty
     }
     fallback lists_attributes
@@ -1140,7 +1137,7 @@ func attribute_of_its_declaration(
     var rule_answer = rule.check(context, instance_class, declaration_class, instance, declaration)
     context.tell(rule_answer)
     var parameter = function.parameters[0]
-    if not parameter {
+    if parameter == null {
         return values.unbuilt()
     }
     var position = fitting.fitted(key, parameter.parameter_type)
@@ -1172,7 +1169,7 @@ func note_the_named_value(
     instance: Compiler.Value?,
 ) {
     var name = values.key_name_of(index.index)
-    fallback name.class == String and not name.starts_with("_")
+    fallback name != null and not name.starts_with("_")
     note_the_value_of(index, listed_of, name, instance, false)
 }
 
@@ -1204,18 +1201,16 @@ func shown_class(key: String): String {
 func checked_attribute_name(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): String {
     var listed = index.target
     var name = values.key_name_of(index.index)
-    fallback name.class == String
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return checked_in_the_listing(listed, name)
-    }
-    return ""
+    fallback name != null
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return checked_in_the_listing(listed, name)
 }
 
 func checked_in_the_listing(listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, name: String): String {
     var questions = Questions(context, values)
     fallback listed.name == "attributes"
     var described = questions.constant_class_of(listed.target)
-    fallback described.class == String
+    fallback described != null
     var model = context.program.class_named(described)
     fallback model
     var reflection = Reflection(context, values)
@@ -1234,7 +1229,7 @@ func known_generic_of(
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback listed.name == "generics"
     var name = values.key_name_of(index.index)
-    fallback name.class == String
+    fallback name != null
     fallback target.class == HighIntermediaryRepresentation.Values.Call
     fallback target.receiver
     fallback target.receiver.class == HighIntermediaryRepresentation.Values.Class.Object
@@ -1245,7 +1240,7 @@ func known_generic_of(
     var unknown_generic_name_answer = unknown_generic_name.check(context, model, name)
     context.tell(unknown_generic_name_answer)
     var bound = model.bound_types["${name}"]
-    if not bound {
+    if bound == null {
         return values.unbuilt()
     }
     var reflection = Reflection(context, values)
@@ -1275,7 +1270,7 @@ func is_a_counted_collection(owner: Model.ClassModel): Boolean {
 func lists_reflection(owner: Model.ClassModel): Boolean {
     var element = owner.bound_types["$element_type"]
     fallback element
-    fallback not owner.bound_types["$key_type"]
+    fallback owner.bound_types["$key_type"] == null
     return element.kind == 'object' and element.name.starts_with("Spite.") and not element.is_nullable
 }
 
@@ -1403,7 +1398,7 @@ func holds_values_that_may_be_null(class_key: String): Boolean {
     var owner = context.program.class_named(class_key)
     fallback owner
     var item_type = owner.bound_types["$element_type"]
-    if not item_type {
+    if item_type == null {
         item_type = owner.bound_types["$value_type"]
     }
     fallback item_type
@@ -1440,7 +1435,7 @@ func checked_item(read: Compiler.Value, path: String): Compiler.Value {
 func name_index_of(written: Compiler.Expression?): Compiler.Value? {
     var literals = Literals(context, values)
     var name = values.key_name_of(written)
-    fallback name.class == String
+    fallback name != null
     literals.need_text_constants()
     var value_type = context.text()
     return HighIntermediaryRepresentation.Values.TextConstant(name, value_type, false)
@@ -1448,10 +1443,8 @@ func name_index_of(written: Compiler.Expression?): Compiler.Value? {
 
 func absent_function(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value? {
     var listed = index.target
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return absent_function_of(listed, index.index)
-    }
-    return null
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return absent_function_of(listed, index.index)
 }
 
 func absent_function_of(
@@ -1461,9 +1454,9 @@ func absent_function_of(
     var questions = Questions(context, values)
     fallback listed.name == "functions"
     var name = values.known_key_name_of(written)
-    fallback name.class == String
+    fallback name != null
     var described = questions.constant_class_of(listed.target)
-    fallback described.class == String
+    fallback described != null
     var model = context.program.class_named(described)
     fallback model
     var matching = values.matching_functions(model, name)

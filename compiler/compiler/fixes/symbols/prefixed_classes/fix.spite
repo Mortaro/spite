@@ -1,4 +1,4 @@
-var writer = Fixes()
+uses writer = Fixes()
 
 var names = Mapping.Names()
 var no_folders = Mapping.FolderMap()
@@ -25,7 +25,7 @@ func fix_a_word(index: Integer) {
     var relative = rule.moved_relatives[index]
     var sharing = rule.moved_sharing[index]
     var shared = rule.moved_words[index]
-    crash relative.class == String and sharing.class == List<Compiler.Mapping.ClassFile> and shared.class == String
+    crash relative != null and sharing != null and shared != null
     word = shared
     var paths = Symbols.Written.ClassPaths(table, word, sharing)
     var walk_index = 0
@@ -58,7 +58,7 @@ func moved(file: Mapping.ClassFile): Fixes.Move {
     var file_name = names.last_segment(file.path)
     var cut = file.path.length - file_name.length
     var folder = file.path.slice(0, cut)
-    crash folder.class == String
+    crash folder != null
     var lowered = word.lower_case
     var rest = rule.rest_of(word, file.simple_name)
     var new_name = file_name
@@ -91,9 +91,8 @@ func rename_a_constructor(
     old: String,
     rest: String,
 ) {
-    if function.name == old {
-        function.name = rest
-        var rewriting = Diagnostics.Rewriting(path, old, rest)
-        writer.later_rewritings.append(rewriting)
-    }
+    fallback function.name == old
+    function.name = rest
+    var rewriting = Diagnostics.Rewriting(path, old, rest)
+    writer.later_rewritings.append(rewriting)
 }

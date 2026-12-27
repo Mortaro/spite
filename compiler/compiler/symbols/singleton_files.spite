@@ -12,19 +12,17 @@ var _first_beyond_ascii: Byte = 128
 func opens_with_the_word(parsed: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     fallback not parsed.declarations.is_empty
     var opening = parsed.declarations[0]
-    if opening.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration {
-        return true
-    }
-    return false
+    fallback opening.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration
+    return true
 }
 
 func is_opened_by_the_word(path: String, texts: SourceTexts): Boolean {
     var known = opening_files[path]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var bytes = texts.bytes_of(path)
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var is_opening = begins_with_the_word(bytes)
     opening_files[path] = is_opening
     return is_opening
@@ -34,12 +32,12 @@ func begins_with_the_word(bytes: Buffer): Boolean {
     var start = first_code_in(bytes)
     var end = start + _word.length
     var written = bytes.read_string_at(start, _word.length)
-    fallback written.class == String and written == _word
+    fallback written != null and written == _word
     if end == bytes.filled_bytes {
         return true
     }
     var after = bytes[end]
-    fallback after.class == Byte
+    fallback after != null
     return after < _first_letter_or_digit
 }
 

@@ -37,7 +37,7 @@ func write_token(token: AbstractSyntaxTree.Tokens.Token) {
 
 func write_kind(kind: AbstractSyntaxTree.Tokens.Token.Kind) {
     var place = kinds.index_of(kind)
-    crash place.class == Integer
+    crash place != null
     writing.count(place)
 }
 
@@ -45,6 +45,9 @@ func write_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var declarations_count = file.declarations.count
     writing.count(declarations_count)
     file.declarations.each(write_declaration)
+    var uses_count = file.uses.count
+    writing.count(uses_count)
+    file.uses.each(write_attribute)
     write_comments(file.comments)
     writing.texts(file.heading)
     write_comments(file.misplaced_comments)
@@ -147,9 +150,9 @@ func write_type_declaration(declared: AbstractSyntaxTree.Shapes.Declarations.Typ
     var members_count = declared.members.count
     writing.count(members_count)
     declared.members.each(write_type_member)
-    var changed = declared.members_as_written.class != Null
+    var changed = declared.members_as_written != null
     writing.flag(changed)
-    fallback declared.members_as_written
+    fallback declared.members_as_written != null
     var written_count = declared.members_as_written.count
     writing.count(written_count)
     declared.members_as_written.each(write_type_member)
@@ -164,6 +167,7 @@ func write_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
     writing.number(attribute.line)
     writing.text(attribute.path)
     writing.flag(attribute.holds_a_singleton)
+    writing.flag(attribute.is_a_use)
     writing.flag(attribute.value_is_given)
     writing.text(attribute.name)
     write_optional_type(attribute.declared_type)
@@ -177,6 +181,7 @@ func write_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     writing.texts(function.comments)
     writing.text(function.source)
     writing.text(function.name)
+    writing.count(function.slot_at + 1)
     write_parameters(function.parameters)
     write_optional_type(function.result)
     write_optional_block(function.body)
@@ -392,7 +397,7 @@ func write_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
     write_optional_expression(child.expression)
     write_optional_statement(child.statement)
     var place = child_kinds.index_of(child.kind)
-    crash place.class == Integer
+    crash place != null
     writing.count(place)
 }
 
@@ -492,6 +497,7 @@ func write_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     writing.flag(call.places_what_was_passed)
     writing.flag(call.may_drop_what_was_passed)
     writing.text(call.passes_to)
+    writing.text(call.bound_as)
     writing.number(call.line)
     writing.number(call.column)
     write_optional_expression(call.callee)
@@ -512,6 +518,7 @@ func write_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     write_optional_expression(binary.left)
     write_kind(binary.operator)
     write_optional_expression(binary.right)
+    writing.flag(binary.compares_with_null)
     written_binaries.append(binary)
 }
 

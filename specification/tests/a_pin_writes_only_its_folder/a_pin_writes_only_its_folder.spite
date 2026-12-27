@@ -3,71 +3,81 @@ union Entry {
     File
 }
 
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/a_pin_writes_only_its_folder"
+var root: Path = ".spite/a_pin_writes_only_its_folder"
 var commit = ""
 
 func APinWritesOnlyItsFolder() {
     reset()
     write_the_repository()
-    commit = head("{root}/repo")
-    make_directory("{root}/app")
+    var repository = root.joined("repo")
+    commit = head(repository)
+    var app_path = root.joined("app")
+    make_directory(app_path)
     write_app(["kit"])
     compile("a folder that loads another and links to a page")
     write_app(["kit", "tools"])
     compile("a second folder of the commit, added later")
     compile("nothing new")
     var folder = copy_folder()
-    write_file("{folder}/shared/bolt.spite", "var width = 9\n")
+    var bolt_path = folder.joined("shared/bolt.spite")
+    write_file(bolt_path, "var width = 9\n")
     compile("a changed file of a folder nobody named")
-    write_file("{folder}/shared/bolt.spite", "var width = 2\n")
+    write_file(bolt_path, "var width = 2\n")
     write_app(["leaving"])
     compile("a folder that loads one outside its repository")
     write_app(["kit", "asking"])
     run_the_compiler("a program that asks where its source lies")
     var all = files_under(folder)
-    var committed = files_under("{root}/repo")
+    var committed = files_under(repository)
     console.print("  the whole commit is there:", all == committed)
 }
 
 func write_the_repository() {
     var folders = ["kit", "tools", "shared", "leaving", "documentation"]
-    make_directory("{root}/repo")
+    var repository = root.joined("repo")
+    make_directory(repository)
     folders.each(make_a_folder)
     var index = 0
     while index < 20 {
         make_a_folder("unused_{index}")
-        write_file("{root}/repo/unused_{index}/thing_{index}.spite", "var number = {index}\n")
+        var thing_path: Path? = "{root}/repo/unused_{index}/thing_{index}.spite"
+        crash thing_path
+        write_file(thing_path, "var number = {index}\n")
         index = index + 1
     }
+    var widget_path = root.joined("repo/kit/widget.spite")
     write_file(
-        "{root}/repo/kit/widget.spite",
+        widget_path,
         "var size = 3\n\n# ../documentation/kit.md#widget\nfunc Widget() \{\n    load \"../shared\"\n    var bolt = Bolt()\n    size = size + bolt.width\n}\n",
     )
-    write_file("{root}/repo/tools/wrench.spite", "var size = 5\n")
-    write_file("{root}/repo/shared/bolt.spite", "var width = 2\n")
-    write_file("{root}/repo/leaving/escape.spite", "var size = 1\n\nfunc Escape() \{\n    load \"../../outside\"\n    size = 2\n}\n")
-    write_file("{root}/repo/documentation/kit.md", "# Kit\n\n## Widget\n")
-    write_file("{root}/repo/documentation/other.md", "# Other\n")
-    var repository = "{root}/repo"
+    var wrench_path = root.joined("repo/tools/wrench.spite")
+    write_file(wrench_path, "var size = 5\n")
+    var bolt_path = root.joined("repo/shared/bolt.spite")
+    write_file(bolt_path, "var width = 2\n")
+    var escape_path = root.joined("repo/leaving/escape.spite")
+    write_file(escape_path, "var size = 1\n\nfunc Escape() \{\n    load \"../../outside\"\n    size = 2\n}\n")
+    var kit_page_path = root.joined("repo/documentation/kit.md")
+    write_file(kit_page_path, "# Kit\n\n## Widget\n")
+    var other_page_path = root.joined("repo/documentation/other.md")
+    write_file(other_page_path, "# Other\n")
     git(repository, ["init", "--quiet"])
     git(repository, ["config", "core.autocrlf", "false"])
     git(repository, ["add", "."])
-    git(
-        repository,
-        ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"],
-    )
+    git(repository, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
 }
 
 func make_a_folder(name: String) {
-    make_directory("{root}/repo/{name}")
+    var made_path: Path? = "{root}/repo/{name}"
+    crash made_path
+    make_directory(made_path)
 }
 
 func write_app(folders: List<String>) {
-    var lines = ["var console = Console()", "", "func App() \{"]
+    var lines = ["uses console = Console()", "", "func App() \{"]
     var index = 0
     while index < folders.count {
         var folder = folders[index]
@@ -95,7 +105,8 @@ func write_app(folders: List<String>) {
     lines.append("}")
     lines.append("")
     var text = lines.join("\n")
-    write_file("{root}/app/app.spite", text)
+    var program_path = root.joined("app/app.spite")
+    write_file(program_path, text)
 }
 
 func compile(what: String) {
@@ -106,18 +117,17 @@ func compile(what: String) {
 
 func run_the_compiler(what: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
-    process.working_directory = "{root}/app"
+    process.working_directory = root.joined("app")
     process.with_errors = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     console.print("{what}: exits", code)
-    if code != 0 {
-        var said = process.read_output_as_string()
-        crash said.class == String
-        show_the_errors(said)
-    }
+    fallback code != 0
+    var said = process.read_output_as_string()
+    crash said != null
+    show_the_errors(said)
 }
 
 func show_the_errors(said: String) {
@@ -137,24 +147,22 @@ func show_the_errors(said: String) {
     }
 }
 
-func copy_folder(): String {
-    var git_path: Path? = "{root}/app/.spite/git"
-    crash git_path
+func copy_folder(): Path {
+    var git_path = root.joined("app/.spite/git")
     var copies = Directory(git_path)
     var entries = copies.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var names = entries.filter_directories().map_folder_names()
-    var name = names.first
-    crash name.class == String
-    return "{root}/app/.spite/git/{name}/{commit}"
+    crash names.first != null
+    var pinned: Path? = "{git_path}/{names.first}/{commit}"
+    crash pinned
+    return pinned
 }
 
-func show_files(folder: String, prefix: String) {
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
+func show_files(folder: Path, prefix: String) {
+    var directory = Directory(folder)
     var entries = directory.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -165,25 +173,22 @@ func show_files(folder: String, prefix: String) {
 
 func show_entry(entry: Entry, prefix: String) {
     switch entry {
-        Directory: show_files(entry.path, "{prefix}{entry.folder_name}/")
+        Directory: show_a_folder(entry, prefix)
         File: console.print("  {prefix}{entry.file_name}")
     }
 }
 
-func files_under(folder: String): Integer {
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
+func show_a_folder(folder: Directory, prefix: String) {
+    var inner: Path? = folder.path
+    crash inner
+    show_files(inner, "{prefix}{folder.folder_name}/")
+}
+
+func files_under(folder: Path): Integer {
+    var directory = Directory(folder)
     var entries = directory.entries()
-    crash entries.class == List<Directory.Entry>
-    var count = 0
-    var index = 0
-    while index < entries.count {
-        var entry = entries[index]
-        count = count + files_in(entry)
-        index = index + 1
-    }
-    return count
+    crash entries != null
+    return entries.sum_by(files_in)
 }
 
 func files_in(entry: Entry): Integer {
@@ -195,47 +200,46 @@ func files_in(entry: Entry): Integer {
 
 func files_in_a_folder(folder: Directory): Integer {
     fallback folder.folder_name != ".git"
-    return files_under(folder.path)
+    var inner: Path? = folder.path
+    crash inner
+    return files_under(inner)
 }
 
 func reset() {
     var clean = Process("rm", ["-rf", root])
     if build.target_operating_system == "windows" {
-        var windows_root = root.replace("/", "\\")
+        var written_root: String = root
+        var windows_root = written_root.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run().class == Integer
+    crash clean.run() != null
     make_directory(root)
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func git(folder: String, arguments: List<String>) {
+func git(folder: Path, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     crash code == 0
 }
 
-func head(folder: String): String {
+func head(folder: Path): String {
     var process = Process("git", ["rev-parse", "--short=7", "HEAD"])
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     return output.trimmed
 }

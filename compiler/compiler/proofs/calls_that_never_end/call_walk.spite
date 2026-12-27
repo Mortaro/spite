@@ -50,7 +50,7 @@ func follow_the_values(followed: HighIntermediaryRepresentation.FunctionValueRea
     var index = 0
     while index < unknown_called.count {
         var caller = unknown_callers[index]
-        crash caller.class == String
+        crash caller != null
         var targets = followed.reached_by(unknown_called[index], caller)
         note_a_value_caller(targets, caller)
         index = index + 1
@@ -65,7 +65,7 @@ func note_a_value_caller(targets: List<String>, caller: String) {
     while index < targets.count {
         var target = targets[index]
         var calling = value_callers[target]
-        if calling.class == List<String> {
+        if calling != null {
             calling.append(caller)
         } else {
             value_callers[target] = [caller]
@@ -78,15 +78,15 @@ func note_a_value_caller(targets: List<String>, caller: String) {
 func spread_the_end(waiting: List<String>) {
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key.class == String
+        crash key != null
         if not may_end.contains(key) {
             may_end[key] = true
             var calling = callers[key]
-            if calling.class == List<String> {
+            if calling != null {
                 calling.each(waiting.append)
             }
             var calling_by_value = value_callers[key]
-            if calling_by_value.class == List<String> {
+            if calling_by_value != null {
                 calling_by_value.each(waiting.append)
             }
         }
@@ -96,7 +96,7 @@ func spread_the_end(waiting: List<String>) {
 # ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
 func calls_back(key: String): Boolean {
     var calling = callers[key]
-    fallback calling.class == List<String>
+    fallback calling != null
     var index = 0
     while index < calling.count {
         var caller = calling[index]
@@ -126,9 +126,8 @@ func walk_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     is_open = true
     is_certain = true
     walk_a_block(built.body)
-    if is_open {
-        leave()
-    }
+    fallback is_open
+    leave()
 }
 
 func leave() {
@@ -151,16 +150,15 @@ func hear_a_call(key: String) {
     fallback is_certain and not so_far.contains(key)
     fallback key == current or cycles.are_in_one_cycle(current, key)
     so_far.append(key)
-    if not lines.contains(key) {
-        lines[key] = line
-    }
+    fallback not lines.contains(key)
+    lines[key] = line
 }
 
 func gather_a_call(key: String) {
     fallback not heard.contains(key)
     heard[key] = true
     var calling = callers[key]
-    if calling.class == List<String> {
+    if calling != null {
         calling.append(current)
         return
     }
@@ -175,9 +173,8 @@ func hear_an_unknown_call(called: Compiler.Value) {
     }
     fallback reach
     var targets = reach.reached_by(called, current)
-    if targets.any(may_end.contains) {
-        leave()
-    }
+    fallback targets.any(may_end.contains)
+    leave()
 }
 
 func hear_a_system_call(name: String) {
@@ -271,7 +268,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         so_far = before
         is_open = true
         link = test.else_if
-        if not link {
+        if link == null {
             walk_a_block(test.else_branch)
         }
     }
@@ -392,9 +389,8 @@ func hear_a_filled_call(key: String) {
         gather_a_call(key)
         return
     }
-    if may_end.contains(key) {
-        leave()
-    }
+    fallback may_end.contains(key)
+    leave()
 }
 
 func walk_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {

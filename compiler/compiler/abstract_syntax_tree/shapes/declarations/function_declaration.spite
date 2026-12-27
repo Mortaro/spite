@@ -3,6 +3,7 @@ var path = ""
 var comments = List<String>()
 var source = "written"
 var waits_for_its_class = false
+var slot_at = -1
 var name: String
 var parameters: List<Parameter>
 var result: AbstractSyntaxTree.Shapes.Types.NamedType?
@@ -20,6 +21,41 @@ func FunctionDeclaration(
     body = starting_body
 }
 
+# ../../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func get_name_before_the_slot(): String {
+    var before = name.slice(0, slot_at)
+    crash before != null
+    return before
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func get_name_after_the_slot(): String {
+    var only = parameters[0]
+    crash only
+    var slot_length = only.name.length
+    var name_length = name.length
+    var after = name.slice(slot_at + slot_length, name_length)
+    crash after != null
+    return after
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func filled_with(word: String): String {
+    var before = name_before_the_slot
+    var after = name_after_the_slot
+    return "{before}{word}{after}"
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func get_written_name(): String {
+    if slot_at < 0 {
+        return name
+    }
+    var only = parameters[0]
+    crash only
+    return filled_with("<{only.name}>")
+}
+
 # ../../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func is_a_constructor_of(class_name: String): Boolean {
     return name == class_name and not is_a_conversion
@@ -35,7 +71,7 @@ func get_is_a_conversion(): Boolean {
 
 func get_is_named_like_a_class(): Boolean {
     var first = name.slice(0, 1)
-    fallback first.class == String
+    fallback first != null
     return first != first.lower_case
 }
 

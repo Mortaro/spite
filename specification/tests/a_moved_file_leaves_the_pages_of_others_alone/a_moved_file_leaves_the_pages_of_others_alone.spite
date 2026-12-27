@@ -1,13 +1,14 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var root = ".spite/pages_of_others"
+var root: Path = ".spite/pages_of_others"
 
 # ../../../compiler/documentation/fixes.md#what-a-moved-file-names-follows-it
 func AMovedFileLeavesThePagesOfOthersAlone() {
     reset()
     make_a_folder("{root}/.git")
-    write("{root}/.gitignore", "# made by the build\noutput\nkept/\n/made/\nprivate.md\n!kept/\n")
+    var gitignore_path = root.joined(".gitignore")
+    write(gitignore_path, "# made by the build\noutput\nkept/\n/made/\nprivate.md\n!kept/\n")
     write_a_page("page.md", "")
     write_a_page("private.md", "")
     write_a_page("made/page.md", "../")
@@ -17,14 +18,18 @@ func AMovedFileLeavesThePagesOfOthersAlone() {
     write_a_page("kept/page.md", "../")
     make_a_folder("{root}/package/.git")
     write_a_page("package/pages/page.md", "../../")
-    write("{root}/module/.git", "gitdir: ../.git/modules/module\n")
+    var git_path = root.joined("module/.git")
+    write(git_path, "gitdir: ../.git/modules/module\n")
     write_a_page("module/page.md", "../")
-    write("{root}/shop/Greeting.spite", "func get_text(): String \{\n    return \"moved\"\n}\n")
+    var greeting_path = root.joined("shop/Greeting.spite")
+    write(greeting_path, "func get_text(): String \{\n    return \"moved\"\n}\n")
+    var shop_path = root.joined("shop/shop.spite")
     write(
-        "{root}/shop/shop.spite",
-        "var console = Console()\n\nfunc Shop() \{\n    var greeting = Greeting()\n    console.print(greeting.text)\n}\n",
+        shop_path,
+        "uses console = Console()\n\nfunc Shop() \{\n    var greeting = Greeting()\n    console.print(greeting.text)\n}\n",
     )
-    compile("{root}/shop")
+    var other_shop_path = root.joined("shop")
+    compile(other_shop_path)
     show("the page beside the program follows:", "page.md")
     show("a page the list keeps after all follows:", "kept/page.md")
     show("a folder ignored only at the top follows below it:", "notes/made/page.md")
@@ -36,37 +41,35 @@ func AMovedFileLeavesThePagesOfOthersAlone() {
     show("a module of another repository follows:", "module/page.md")
 }
 
-func write_a_page(place: String, up: String) {
-    write("{root}/{place}", "[the greeting]({up}shop/Greeting.spite)\n")
+func write_a_page(place: Path, up: String) {
+    var place_path = root.joined(place)
+    write(place_path, "[the greeting]({up}shop/Greeting.spite)\n")
 }
 
-func show(said: String, place: String) {
-    var page_path: Path? = "{root}/{place}"
-    crash page_path
+func show(said: String, place: Path) {
+    var page_path = root.joined(place)
     var page = File(page_path)
     var text = page.read_as_string()
-    crash text.class == String
+    crash text != null
     var follows = text.contains("shop/greeting.spite")
     console.print(said, follows)
 }
 
-func compile(folder: String) {
+func compile(folder: Path) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var compiling = Process(compiler, ["--build"])
     compiling.working_directory = folder
     compiling.keeps_errors_apart = true
     var code = compiling.run()
-    crash code.class == Integer
+    crash code != null
     console.print("it compiles:", code == 0)
 }
 
-func write(place: String, text: String) {
-    var file_path: Path? = place
-    crash file_path
-    var holder = file_path.parent()
+func write(place: Path, text: String) {
+    var holder = place.parent()
     make_a_folder(holder.written)
-    var file = File(file_path)
+    var file = File(place)
     crash file.write_string(text)
 }
 
@@ -88,10 +91,7 @@ func make_a_folder(place: String) {
 }
 
 func reset() {
-    var root_path: Path? = root
-    crash root_path
-    var folder = Directory(root_path)
-    if folder.exists() {
-        crash folder.remove_all()
-    }
+    var folder = Directory(root)
+    fallback folder.exists()
+    crash folder.remove_all()
 }

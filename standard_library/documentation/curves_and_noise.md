@@ -1,11 +1,11 @@
 # `Easing`
 
 Movement that starts and stops softly. Each function takes how much of the time has passed, from 0 to 1, and answers how much of the way is
-done. There is one: `var easing = Easing()`.
+done. There is one: `uses easing = Easing()`.
 
 ```gdscript title=game_curves_basics/game_curves_basics.spite entry
-var console = Console()
-var easing = Easing()
+uses console = Console()
+uses easing = Easing()
 
 func GameCurvesBasics() {
     var start = Vector2(0.0, 0.0)
@@ -40,8 +40,8 @@ Of the ones with the same description, sine is the gentlest, then quadratic, cub
 Below 0 and above 1, the two smooth ones stay at the end. Most others go on, so keep `amount` between 0 and 1 yourself.
 
 ```gdscript title=soft_starts/soft_starts.spite entry
-var console = Console()
-var easing = Easing()
+uses console = Console()
+uses easing = Easing()
 
 func SoftStarts() {
     show("smoother step", easing.smoother_step)
@@ -105,7 +105,7 @@ The points stay readable and can be moved: `curve.start_x`, `curve.start_y`, `cu
 `curve.second_handle_y`, `curve.end_x` and `curve.end_y`.
 
 ```gdscript title=bent_path/bent_path.spite entry
-var console = Console()
+uses console = Console()
 
 func BentPath() {
     var start = Vector2(0.0, 0.0)
@@ -141,7 +141,7 @@ The pattern changes over a distance of about 1, so multiply a position to make i
 [`Integer`](numbers.md) **stops the program**. For the third number, use the time, and the clouds move.
 
 ```gdscript title=cloudy_sky/cloudy_sky.spite entry
-var console = Console()
+uses console = Console()
 
 func CloudySky() {
     var noise = Noise(7)

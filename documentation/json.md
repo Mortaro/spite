@@ -23,7 +23,7 @@ read a text, take something out and write it again, and [`Buffer`](../standard_l
 Where a `Json` is wanted, `{...}` is an object and `[...]` a list:
 
 ```gdscript title=json_literal/json_literal.spite entry
-var console = Console()
+uses console = Console()
 
 func JsonLiteral() {
     var user_name = "null"
@@ -45,11 +45,11 @@ func JsonLiteral() {
 A `Json` only holds what was written. What it becomes is decided by the type that you put it into, and the answer is a `T?`, since it may not fit:
 
 ```gdscript title=json_each_class_casts/json_each_class_casts.spite entry
-var console = Console()
+uses console = Console()
 
 func JsonEachClassCasts() {
     var json: Json? = "\{\"age\": 3, \"level\": \"12\", \"name\": \"Ada\"}"
-    crash json.class == Json
+    crash json != null
     var shown: String? = json["age"]
     var level: Integer? = json["level"]
     var not_a_number: Integer? = json["name"]
@@ -80,11 +80,11 @@ var buy_price = 0
 var stock = 1
 ```
 ```gdscript title=json_basics/json_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func JsonBasics() {
     var json: Json? = "\{\"name\": \"potion\", \"buyPrice\": 30, \"vendor\": \{\"id\": 2}}"
-    crash json.class == Json
+    crash json != null
     var item: Item? = json
     crash item
     console.print(item.name, item.buy_price, item.stock)
@@ -92,7 +92,7 @@ func JsonBasics() {
     console.print(written.text)
     var price: Integer? = json["buyPrice"]
     var no_price: Integer? = json["name"]
-    console.print(price, no_price.class == Null)
+    console.print(price, no_price == null)
 }
 ```
 ```output
@@ -116,7 +116,7 @@ var celsius = 0.0
 func Temperature(from: Json): Temperature? {
     var made = Temperature()
     var degrees: Float? = from
-    if degrees.class == Float {
+    if degrees != null {
         made.celsius = degrees
         return made
     }
@@ -131,16 +131,16 @@ var place = ""
 var temperature = Temperature()
 ```
 ```gdscript title=json_value/json_value.spite entry
-var console = Console()
+uses console = Console()
 
 func JsonValue() {
     var measured_json: Json? = "\{\"place\": \"Lisbon\", \"temperature\": 21.5}"
-    crash measured_json.class == Json
+    crash measured_json != null
     var measured: Reading? = measured_json
     crash measured
     console.print(measured.place, measured.temperature.celsius)
     var boiled_json: Json? = "\{\"place\": \"kettle\", \"temperature\": \"boiling\"}"
-    crash boiled_json.class == Json
+    crash boiled_json != null
     var boiled: Reading? = boiled_json
     crash boiled
     console.print(boiled.place, boiled.temperature.celsius)
@@ -165,7 +165,7 @@ func set_age(value: Integer) {
 }
 ```
 ```gdscript title=json_setters/json_setters.spite entry
-var console = Console()
+uses console = Console()
 
 func JsonSetters() {
     var json: Json? = "\{\"age\": 500, \"limit\": 120}"
@@ -205,7 +205,7 @@ func Version(from: String): Version? {
     var minor_text = parts[1]
     var read_major: Integer? = major_text
     var read_minor: Integer? = minor_text
-    fallback read_major.class == Integer and read_minor.class == Integer
+    fallback read_major != null and read_minor != null
     return Version(read_major, read_minor)
 }
 ```
@@ -214,15 +214,15 @@ var name = ""
 var version = Version(0, 1)
 ```
 ```gdscript title=json_converted/json_converted.spite entry
-var console = Console()
+uses console = Console()
 
 func JsonConverted() {
     var release: Release? = null
     var release_json: Json? = "\{\"name\": \"spite\", \"version\": \"2.7\"}"
-    if release_json.class == Json {
+    if release_json != null {
         release = release_json
     }
-    crash release.class == Release
+    crash release
     console.print(release.name, release.version.major, release.version.minor)
 }
 ```
@@ -243,8 +243,8 @@ An object becomes a JSON object with its public attributes, in the order in whic
 - If there is a `Float` or `Double` somewhere in it, the result is a `Json?`: it is `null` as a whole when one of them is infinity or not a number. Without any, it is a
   plain `Json`.
 - **Private attributes are left out**, in JSON and in bytes, and keep their defaults when an object is read. So you choose what travels with a `_`.
-- **So is a singleton**, since that belongs to the whole program: a line that only binds one (`var console = Console()`)
-  [is no attribute](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute), and an attribute that may hold one
+- **So is a singleton**, since that belongs to the whole program: `uses console = Console()`
+  [is no attribute](reflection.md#a-singleton-a-class-uses-is-not-an-attribute), and an attribute that may hold one
   (`var console: Console? = null`) is passed over.
 - What is written is the stored value, not what a `get_` of the class makes of it. Reading does go
   [through the setters](#a-value-from-outside-goes-through-the-setters).
@@ -262,7 +262,7 @@ var side = 2
 ```gdscript title=json_own/spite/json/json.spite
 func Json(from: JsonOwn.Circle): Json? {
     var radius: Json? = from.radius
-    fallback radius.class == Json
+    fallback radius != null
     var members = Dictionary<String, Json>()
     members["circle"] = radius
     var made = Json()
@@ -276,7 +276,7 @@ union Shape {
     Square
 }
 
-var console = Console()
+uses console = Console()
 
 func JsonOwn() {
     load "../spite"
@@ -286,7 +286,7 @@ func JsonOwn() {
     var square = Square()
     shapes.append(square)
     var written: Json? = shapes
-    crash written.class == Json
+    crash written != null
     console.print(written.text)
 }
 ```
@@ -340,7 +340,7 @@ var name = ""
 var count = 1
 ```
 ```gdscript title=binary_basics/binary_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func BinaryBasics() {
     var order = Order()
@@ -385,7 +385,7 @@ Bytes from a `Tcp.Connection` or a `File` are already a `Buffer`, so they are re
 
 ```gdscript piece
 var received = connection.read_as_buffer()
-crash received.class == Buffer
+crash received != null
 var move: Move? = received
 ```
 
@@ -400,7 +400,7 @@ var names = List<String>()
 var turn = 0
 ```
 ```gdscript title=binary_stream/binary_stream.spite entry
-var console = Console()
+uses console = Console()
 
 func BinaryStream() {
     var played = Turn()
@@ -435,12 +435,12 @@ var note = "plain"
 
 func Plank(from: Buffer): Plank? {
     var text = from.read_as_string()
-    fallback text.class == String
+    fallback text != null
     fallback text.starts_with("wide:")
     var digits = text.slice(5, text.length)
-    fallback digits.class == String
+    fallback digits != null
     var read_width: Integer? = digits
-    fallback read_width.class == Integer
+    fallback read_width != null
     var made = Plank()
     made.width = read_width
     made.note = "read by hand"
@@ -457,7 +457,7 @@ func Buffer(from: OwnBytes.Plank): Buffer {
 }
 ```
 ```gdscript title=own_bytes/own_bytes/own_bytes.spite entry
-var console = Console()
+uses console = Console()
 
 func OwnBytes() {
     load "../spite"
@@ -513,7 +513,7 @@ enum Course {
     'far_west' = 300
 }
 
-var console = Console()
+uses console = Console()
 
 func EnumCrossesAsItsNumber() {
     var course: Course = 'far_west'
@@ -550,7 +550,7 @@ var color = "red"
 var size = 41
 ```
 ```gdscript title=class_crosses_as_its_fingerprint/class_crosses_as_its_fingerprint.spite entry
-var console = Console()
+uses console = Console()
 
 func ClassCrossesAsItsFingerprint() {
     var worn: List<Class> = [Look.Hair, Look.Boots]
@@ -558,7 +558,7 @@ func ClassCrossesAsItsFingerprint() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Class>? = bytes
-    crash read.class == List<Class>
+    crash read != null
     read.each(wear)
 }
 
@@ -594,7 +594,7 @@ type Loadout {
     power: Integer
 }
 
-var console = Console()
+uses console = Console()
 
 func TypeCrossesAsItsAttributes() {
     var hero = Player()
@@ -625,7 +625,7 @@ the reader cannot make one to fill, and a conversion from Buffer at shop/shop.sp
 without parameters, or one that only stores each parameter in a public attribute`.
 
 ```gdscript title=vectors_in_a_list/vectors_in_a_list.spite entry
-var console = Console()
+uses console = Console()
 
 func VectorsInAList() {
     var path = List<Vector3<Float>>()
@@ -637,7 +637,7 @@ func VectorsInAList() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Vector3<Float>>? = bytes
-    crash read.class == List<Vector3<Float>>
+    crash read != null
     var last = read.last
     crash last
     console.print(last.x, last.y, last.z)
@@ -685,7 +685,7 @@ value first, or send an object that has it as an attribute:
 var target: Vector3<Float>? = null
 ```
 ```gdscript title=json_alone/json_alone.spite entry
-var console = Console()
+uses console = Console()
 
 func JsonAlone() {
     var route = Route()
@@ -754,14 +754,14 @@ var position = Point()
 ```gdscript title=own_format/outline.spite
 generic $value_type
 
-var console = Console()
+uses console = Console()
 var prefix = ""
 
 func show(shown: $value_type) {
-    show_attributes(shown)
+    show_attribute(shown)
 }
 
-func show_attribute(attribute: AttributeDeclaration, shown: $value_type) {
+func show_<attribute: AttributeDeclaration>(shown: $value_type) {
     var name = attribute.name
     var value = shown.attributes[attribute].value
     if attribute.class.satisfies_type(Console.Printable) {
@@ -787,7 +787,7 @@ position.x = 3
 position.y = 4
 ```
 
-- `show_attributes(shown)` calls `show_attribute` once for each attribute, in the order in which you wrote them.
+- `show_attribute(shown)` calls `show_attribute` once for each attribute, in the order in which you wrote them.
 - `attribute.class` is the class of that attribute. It is known while compiling, so only the branch that fits is compiled, and `Outline<attribute.class>` is an `Outline` for exactly that class.
 - `shown.attributes[attribute].value` is the attribute's value, with its own type.
 - Private attributes are walked as well. To leave them out, begin with `fallback not name.starts_with("_")`.

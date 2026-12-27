@@ -1,4 +1,4 @@
-var replacements = Printers.Spite.Replacements()
+uses replacements = Printers.Spite.Replacements()
 
 var names = Mapping.Names()
 var path = ""
@@ -38,7 +38,7 @@ func check_the_texts(
     var printed = texts_of(read_again)
     var lost = first_text_missing_from(held, printed)
     var gained = first_text_missing_from(printed, held)
-    if lost.class != String and gained.class != String {
+    if lost == null and gained == null {
         return answer
     }
     var was = shown(lost)
@@ -101,10 +101,10 @@ func first_dropped(
         var spelling = spelling_of(token)
         var count = left[spelling]
         var may_be_missing = may_be_left_out(read, index)
-        if not may_be_missing and (count.class != Integer or count == 0) {
+        if not may_be_missing and (count == null or count == 0) {
             return token
         }
-        if count.class == Integer and not may_be_missing {
+        if count != null and not may_be_missing {
             left[spelling] = count - 1
         }
         index = index + 1
@@ -120,7 +120,7 @@ func printed_spellings(printed: List<AbstractSyntaxTree.Tokens.Token>): Dictiona
         if not is_in_a_closing_tag(printed, index) {
             var spelling = spelling_of(token)
             var before = counts[spelling]
-            if before.class == Integer {
+            if before != null {
                 counts[spelling] = before + 1
             } else {
                 counts[spelling] = 1
@@ -275,7 +275,7 @@ func texts_inside(expression: Compiler.Expression): List<String> {
 }
 
 func shown(text: String?): String {
-    if text.class == String {
+    if text != null {
         return "'{text}'"
     }
     return "nothing"
@@ -318,7 +318,7 @@ func first_text_missing_from(texts: List<String>, others: List<String>): String?
     while index < texts.count {
         var text = texts[index]
         var at = left.index_of(text)
-        if at.class != Integer {
+        if at == null {
             return text
         }
         left.remove_at(at)

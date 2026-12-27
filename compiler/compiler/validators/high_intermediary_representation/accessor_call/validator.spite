@@ -43,10 +43,8 @@ func is_written_or_made_by_the_compiler(
     _context: HighIntermediaryRepresentation.Building.Context,
     function: Model.FunctionModel,
 ): Boolean {
-    if function.declaration {
-        return true
-    }
-    return false
+    fallback function.declaration
+    return true
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
@@ -114,7 +112,7 @@ func check_a_bare_call(
     var path = context.path
     var library = Mapping.LibraryFile()
     var generated_text = context.resolver.state.symbols.generated_texts[path]
-    fallback generated_text.class != String and not library.holds(path)
+    fallback generated_text == null and not library.holds(path)
     var attribute_name = read_name
     if is_a_setter {
         attribute_name = written_name
@@ -123,9 +121,9 @@ func check_a_bare_call(
     var accessors = HighIntermediaryRepresentation.Building.Accessors()
     var is_its_own = accessors.is_its_own_accessor(context.current_function, attribute_name)
     var attribute = context.current_class.attribute_named(attribute_name)
-    fallback not attribute or not is_its_own
+    fallback attribute == null or not is_its_own
     var local = context.scope.internal_name_of(attribute_name)
-    fallback local.class != String
+    fallback local == null
     if is_a_setter {
         var assigned = call.arguments[0]
         crash assigned
@@ -163,14 +161,12 @@ func check_a_rewrite(
 
 # ../../../../../documentation/functions_and_operators.md#settergetter-interception
 func writes_a_place(callee: Compiler.Expression?): Boolean {
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        var target = callee.target
-        if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-            return true
-        }
-        return target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = callee.target
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return true
     }
-    return false
+    return target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
 }
 
 func is_the_whole_statement(

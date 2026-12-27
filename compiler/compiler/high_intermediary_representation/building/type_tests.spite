@@ -12,7 +12,7 @@ func TypeTests(starting_context: Context, starting_values: Values) {
 
 # ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
 func class_test(tested: Compiler.Value, wanted: Model.Type): Compiler.Value {
-    if not context.current_function.typed_copy {
+    if context.current_function.typed_copy == null {
         var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
         var uncalled_answer = uncalled.check(context, tested, wanted)
         context.tell(uncalled_answer)
@@ -95,7 +95,7 @@ func note_a_satisfied_type(
     if tested_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         path = "this.{tested_written.name}"
         var internal_name = context.scope.internal_name_of(tested_written.name)
-        if internal_name.class == String {
+        if internal_name != null {
             path = internal_name
         }
     }
@@ -236,7 +236,7 @@ func members_fitting(union_type: Model.Type, wanted: Model.Type): List<Model.Typ
     return found
 }
 
-# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
 func presence_asked_by(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     tested: Compiler.Value,
@@ -270,9 +270,8 @@ func note_a_tested_item(condition: Compiler.Expression?) {
     var printer = Printers.Spite.ExpressionPrinter(tested)
     var written = printer.text()
     var called_since = context.scope.stamp_of(written) < context.logged_calls.count
-    if called_since and context.scope.narrowed_type_of(written) {
-        context.rechecked_path = written
-    }
+    fallback called_since and context.scope.narrowed_type_of(written)
+    context.rechecked_path = written
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -296,7 +295,7 @@ func reads_a_class_again(condition: Compiler.Expression?): Boolean {
     if left.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         path = "this.{left.target.name}"
         var internal_name = context.scope.internal_name_of(left.target.name)
-        if internal_name.class == String {
+        if internal_name != null {
             path = internal_name
         }
     }

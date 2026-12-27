@@ -38,18 +38,16 @@ func goes_through_an_item(given: Compiler.Value?): Boolean {
         return goes_through_an_item(given.object)
     }
     var read = item_read_of(given)
-    return read.class == HighIntermediaryRepresentation.Values.Call
+    return read != null
 }
 
 func item_read_of(given: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
     fallback given.class == HighIntermediaryRepresentation.Values.Conversion and given.kind == 'proven'
     var read = given.converted
-    if read.class == HighIntermediaryRepresentation.Values.Call {
-        var reads = ListReads(lowering)
-        fallback reads.gets.is_a_plain_get(read) or reads.is_a_slot_that_may_be_empty(read)
-        return read
-    }
-    return null
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    var reads = ListReads(lowering)
+    fallback reads.gets.is_a_plain_get(read) or reads.is_a_slot_that_may_be_empty(read)
+    return read
 }
 
 func is_steady(given: Compiler.Value?, called_keys: List<String>): Boolean {

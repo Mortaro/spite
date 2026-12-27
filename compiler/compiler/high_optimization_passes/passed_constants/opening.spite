@@ -42,7 +42,7 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         note_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             note_a_block(current.else_branch)
         }
     }
@@ -67,10 +67,9 @@ func open_a_function(function: Model.FunctionModel) {
 
 func note_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     shape_members[call.member.name] = true
-    if call.member.is_an_attribute {
-        var getter = "get_{call.member.name}"
-        shape_members[getter] = true
-    }
+    fallback call.member.is_an_attribute
+    var getter = "get_{call.member.name}"
+    shape_members[getter] = true
 }
 
 func open_what_c_is_handed(call: HighIntermediaryRepresentation.Values.ForeignCall) {
@@ -85,8 +84,7 @@ func open_what_c_is_handed(call: HighIntermediaryRepresentation.Values.ForeignCa
 }
 
 func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
-    var has_no_constructor = not made.constructor and not made.arguments.is_empty
-    if has_no_constructor or not made.foreign_place.is_empty {
-        open_classes[made.value_type.name] = true
-    }
+    var has_no_constructor = made.constructor == null and not made.arguments.is_empty
+    fallback has_no_constructor or not made.foreign_place.is_empty
+    open_classes[made.value_type.name] = true
 }

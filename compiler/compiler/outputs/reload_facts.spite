@@ -11,7 +11,7 @@ func add_the_classes(host: Model.ReloadHost, high: HighIntermediaryRepresentatio
     while index < high.model.order.count {
         var model = high.model.order[index]
         var id = layout.class_ids[model.key]
-        if id.class == Integer {
+        if id != null {
             var text = layout.described(model)
             host.add_a_class(model.key, id, text)
         }
@@ -44,7 +44,7 @@ func add_the_compilers_classes(host: Model.ReloadHost, layout: HighIntermediaryR
     while index < keys.count {
         var key = keys[index]
         var id = layout.class_ids[key]
-        crash id.class == Integer
+        crash id != null
         if not host.class_ids.contains(key) {
             host.add_a_class_of_the_compiler(key, id)
         }
@@ -90,22 +90,33 @@ func add_a_file(host: Model.ReloadHost, written: String) {
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func built_digest_of(path: String): String {
     var read = read_digests[path]
-    if read.class == String {
+    if read != null {
         return read
     }
     var built = built_digests[path]
-    if built.class == String {
+    if built != null {
         return built
     }
-    return digest_of_file(path)
-}
-
-func digest_of_file(path: String): String {
     var file_path: Path? = path
     crash file_path
-    var file = File(file_path)
+    return digest_of_file(file_path)
+}
+
+# ../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func digest_as_read(path: String, digests: Dictionary<String, String>): String {
+    var read = digests[path]
+    if read != null {
+        return read
+    }
+    var file_path: Path? = path
+    crash file_path
+    return digest_of_file(file_path)
+}
+
+func digest_of_file(path: Path): String {
+    var file = File(path)
     var bytes = file.read_as_buffer()
-    if bytes.class != Buffer {
+    if bytes == null {
         return "missing"
     }
     var digest = Model.Digest()
@@ -121,7 +132,7 @@ func add_the_lowered(host: Model.ReloadHost, low: LowIntermediaryRepresentation.
     while index < keys.count {
         var key = keys[index]
         var digest = low.lowered_digests[key]
-        crash digest.class == String
+        crash digest != null
         host.add_a_lowered(key, digest)
         var form = low.call_form_of(key)
         note_the_call_form(host, key, form)
@@ -158,7 +169,7 @@ func add_the_quick_calls(host: Model.ReloadHost, high: HighIntermediaryRepresent
         var call = high.quick_calls[index]
         var parts = call.split("\t")
         var name = parts[0]
-        crash name.class == String
+        crash name != null
         var read = reads.read_from("{high.model.entry}.{name}")
         var joined = read.join(",")
         host.quick_calls.append("{call}\t{joined}")
@@ -194,7 +205,7 @@ func add_the_session_variables(host: Model.ReloadHost, high: HighIntermediaryRep
 func is_typed_again(entry: String, typed: List<String>): Boolean {
     var parts = entry.split("\t")
     var name = parts[1]
-    crash name.class == String
+    crash name != null
     var index = 0
     while index < typed.count {
         var typed_entry = typed[index]

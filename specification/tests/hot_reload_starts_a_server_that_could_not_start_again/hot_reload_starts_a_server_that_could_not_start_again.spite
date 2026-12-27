@@ -1,29 +1,35 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func HotReloadStartsAServerThatCouldNotStartAgain() {
-    var child = "{build.program}/started_beside/held_up"
-    make_a_folder("{build.program}/started_beside")
+    var outside: Path? = "{build.program}/started_beside"
+    crash outside
+    var child = outside.joined("held_up")
+    make_a_folder(outside)
     make_a_folder(child)
-    make_a_folder("{build.program}/started_beside/compiler")
-    copy_a_text("piece.txt", "{child}/piece.spite")
-    copy_a_text("piece_saved.txt", "{child}/piece_saved.txt")
-    copy_a_text("held_up.txt", "{child}/held_up.spite")
-    var compiler = program.environment("SPITE_COMPILER")
+    var compiler_folder = outside.joined("compiler")
+    make_a_folder(compiler_folder)
+    var piece_file = child.joined("piece.spite")
+    copy_a_text("piece.txt", piece_file)
+    var piece_saved_text = child.joined("piece_saved.txt")
+    copy_a_text("piece_saved.txt", piece_saved_text)
+    var held_up_file = child.joined("held_up.spite")
+    copy_a_text("held_up.txt", held_up_file)
+    var named = program.environment("SPITE_COMPILER")
     var here = program.working_directory()
-    crash compiler.class == String and here.class == String
-    var copied = "{build.program}/started_beside/compiler/spite.exe"
+    crash named != null and here != null
+    var compiler: Path? = named
+    crash compiler
+    var copied = compiler_folder.joined("spite.exe")
     copy_the_compiler(compiler, copied)
     var starting = Process(copied, ["--hot-reload", "--standard-library-path={here}/../standard_library"])
-    var child_path: Path? = child
-    crash child_path
-    starting.working_directory = child_path
+    starting.working_directory = child
     starting.with_errors = true
     var code = starting.run()
     var printed = starting.read_output_as_string()
-    crash printed.class == String and code.class == Integer
+    crash printed != null and code != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
     console.print("exit", code)
@@ -35,33 +41,26 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func copy_the_compiler(from: String, to: String) {
-    var from_path: Path? = from
-    var to_path: Path? = to
-    crash from_path and to_path
-    var bytes = File(from_path).read_as_buffer()
-    crash bytes.class == Buffer
-    var copied = File(to_path)
+func copy_the_compiler(from: Path, to: Path) {
+    var bytes = File(from).read_as_buffer()
+    crash bytes != null
+    var copied = File(to)
     crash copied.write_buffer(bytes)
     copied.is_executable = true
 }

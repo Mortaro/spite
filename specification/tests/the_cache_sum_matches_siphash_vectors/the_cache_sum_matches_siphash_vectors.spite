@@ -1,9 +1,9 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var source = "../compiler/compiler/cache/sip_sum.spite"
-var folder = ".spite/vectors"
+var source: Path = "../compiler/compiler/cache/sip_sum.spite"
+var folder: Path = ".spite/vectors"
 var lengths = [0, 1, 7, 8, 15, 16, 63]
 
 # ../../../compiler/documentation/cache.md#sealed-by-this-machine
@@ -11,11 +11,9 @@ func TheCacheSumMatchesSiphashVectors() {
     remove_the_folder(folder)
     make_the_folder(".spite")
     make_the_folder(folder)
-    var source_path: Path? = source
-    crash source_path
-    var source_file = File(source_path)
+    var source_file = File(source)
     var text = source_file.read_as_string()
-    crash text.class == String
+    crash text != null
     var kept = List<String>()
     var lines = text.lines()
     var index = 0
@@ -27,34 +25,36 @@ func TheCacheSumMatchesSiphashVectors() {
         index = index + 1
     }
     var joined = kept.join("\n")
-    write_a_file("{folder}/sip_sum.spite", "{joined}\n")
+    var sip_sum_path = folder.joined("sip_sum.spite")
+    write_a_file(sip_sum_path, "{joined}\n")
     var vectors = vectors_program
-    write_a_file("{folder}/vectors.spite", vectors)
+    var vectors_path = folder.joined("vectors.spite")
+    write_a_file(vectors_path, vectors)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var building = Process(compiler, ["--build", "--release"])
     building.working_directory = folder
     building.keeps_errors_apart = true
     var code = building.run()
-    crash code.class == Integer
+    crash code != null
     console.print("the copy builds:", code == 0)
     var ending = ""
     if build.target_operating_system == "windows" {
         ending = ".exe"
     }
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var running = Process("{here}/{folder}/.spite/build/vectors{ending}", [])
     var ran = running.run()
-    crash ran.class == Integer
+    crash ran != null
     var output = running.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print(output.trimmed)
 }
 
 func get_vectors_program(): String {
     var lines = [
-        "var console = Console()"
+        "uses console = Console()"
         ""
         "func Vectors() \{"
         "    var key = Buffer()"
@@ -101,27 +101,19 @@ func get_vectors_program(): String {
     return lines.join("\n")
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func remove_the_folder(path: String) {
-    var removed_path: Path? = path
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

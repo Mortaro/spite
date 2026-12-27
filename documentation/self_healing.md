@@ -5,7 +5,7 @@ what you mean, and what comes back is clean Spite.
 
 A shop has products, and each has a price:
 
-```gdscript title=shop/product.spite
+```gdscript piece
 var price: Integer
 
 func Product(starting_price: Integer) {
@@ -13,12 +13,12 @@ func Product(starting_price: Integer) {
 }
 ```
 
-This adds the prices up. It runs, even though half of it is JavaScript:
+This adds the prices up. It compiles, even though half of it is JavaScript, and `show_total()` prints `total: 45`:
 
-```gdscript title=shop/shop.spite entry
+```gdscript error
 const console = new Console();
 
-func Shop() {
+func show_total() {
     let products = [new Product(3), new Product(12), new Product(30)];
     let total = 0;
     let idx = 0;
@@ -31,24 +31,18 @@ func Shop() {
     }
 }
 ```
-```output
-total: 45
-```
-```diagnostic
-fixed: Spite has no '+='; wrote 'total = total + value'
-```
 
-Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`:
+Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`, and the last `if` of a
+function is a `fallback`: go on only if this is true.
 
 ```gdscript piece
-var console = Console()
+uses console = Console()
 
-func Shop() {
+func show_total() {
     var products = [Product(3), Product(12), Product(30)]
     var total = products.sum_price()
-    if total > 40 and not products.is_empty {
-        console.print("total:", total)
-    }
+    fallback total > 40 and not products.is_empty
+    console.print("total:", total)
 }
 ```
 
@@ -57,7 +51,7 @@ You don't have to know every rule before your first program works. You learn the
 Each repair prints one line with its place, what was wrong and what was written, so nothing changes behind your back:
 
 ```text
-shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.Shop)
+shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.show_total)
 ```
 
 There is nothing to switch on. It happens each time you compile, also while a program runs and you save a file.
@@ -94,12 +88,20 @@ shows you an error.
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
+| | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
 | | `retrun value` | `return value` |
 | | a file or folder with the wrong case | renamed, with each `load` of it |
 | | `Request()` when only `Http.Request` can be meant | `Http.Request()` |
 | Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
-| Singletons made in place | `Console().print(text)` | `var console = Console()` and `console.print(text)` |
+| Singletons made in place | `Console().print(text)` | `uses console = Console()` and `console.print(text)` |
+| | `var console = Console()` | `uses console = Console()` |
+| Endings | the last `if` of a function | a `fallback`, and its code moves left |
+| | `if`s in a row that can't both be true | `else if` |
+| | an `else` behind a body that returns | lines of their own |
+| Asking whether something is there | `if monster.class == Monster`, `if monster != null` | `if monster` |
+| | `if not monster` | `if monster == null` |
+| Texts that are a value | `Path("../notes")`, `Color("#ff8800")` | `"../notes"`, `"#ff8800"` |
 | Order | an attribute below a function | moved to its place, with its comment |
 | Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
 | | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |

@@ -69,7 +69,7 @@ func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements
         var current = link
         look_through(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             look_through(current.else_branch)
         }
     }
@@ -77,9 +77,8 @@ func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements
 
 func note_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
     _assigned.append(assigned.name)
-    if assigned.name == _counter and not is_a_step(assigned) {
-        _only_steps = false
-    }
+    fallback assigned.name == _counter and not is_a_step(assigned)
+    _only_steps = false
 }
 
 func is_a_step(statement: Compiler.Statement): Boolean {
@@ -105,7 +104,7 @@ func goes_the_way(amount: Long): Boolean {
 }
 
 func is_steady(bound: Compiler.Value?): Boolean {
-    if not bound {
+    if bound == null {
         return true
     }
     if bound.class == HighIntermediaryRepresentation.Values.LocalRead {

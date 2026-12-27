@@ -37,12 +37,11 @@ func translate_decimal(arithmetic: LowIntermediaryRepresentation.Instructions.De
     }
     step.left = lanes.lane_in(arithmetic.left, format, false)
     step.right = lanes.lane_in(arithmetic.right, format, false)
-    if not state.failed {
-        var lane = lanes.new_lane(format)
-        step.target = lane
-        state.looping.body.append(step)
-        lanes.set_lane(target, lane)
-    }
+    fallback not state.failed
+    var lane = lanes.new_lane(format)
+    step.target = lane
+    state.looping.body.append(step)
+    lanes.set_lane(target, lane)
 }
 
 func translate_a_decimal_link(
@@ -72,17 +71,16 @@ func translate_a_decimal_link(
     step.left = lane
     step.right = lanes.lane_in(term, step.format, false)
     note_a_term(term)
-    if not state.failed {
-        var made = 0
-        if arithmetic.target == accumulator {
-            made = whole_translating.accumulator_lane_of(accumulator)
-        } else {
-            made = lanes.new_lane(step.format)
-        }
-        step.target = made
-        state.looping.body.append(step)
-        lanes.set_lane(arithmetic.target, made)
+    fallback not state.failed
+    var made = 0
+    if arithmetic.target == accumulator {
+        made = whole_translating.accumulator_lane_of(accumulator)
+    } else {
+        made = lanes.new_lane(step.format)
     }
+    step.target = made
+    state.looping.body.append(step)
+    lanes.set_lane(arithmetic.target, made)
 }
 
 # ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
@@ -119,72 +117,71 @@ func term_fact(term: Integer): Exact {
 }
 
 func settle_the_sum() {
-    if not state.sum_terms.is_empty {
-        var start = state.sum_start
-        if start.is_empty or not start.is_known or start.negative_zero {
-            state.failed = true
-            return
-        }
-        var exponent = 100000
-        if not start.is_zero {
-            exponent = start.exponent
-        }
-        var index = 0
-        while index < state.sum_terms.count {
-            var term = state.sum_terms[index]
-            if term.is_empty or not term.is_known {
-                state.failed = true
-                return
-            }
-            if not term.is_zero {
-                exponent = exponent.minimum(term.exponent)
-            }
-            index = index + 1
-        }
-        if exponent == 100000 {
-            state.sum_terms = List<Exact>()
-            return
-        }
-        var precision = state.sums.precision_of(state.sum_size)
-        var smallest = state.sums.smallest_exponent_of(state.sum_size)
-        var largest = state.sums.largest_exponent_of(state.sum_size)
-        if exponent < smallest or exponent + precision > largest {
-            state.failed = true
-            return
-        }
-        var each: Long = 0
-        index = 0
-        while index < state.sum_terms.count {
-            var counted = state.sum_terms[index]
-            if not state.sums.aligns(counted, exponent) {
-                state.failed = true
-                return
-            }
-            var counted_largest = counted.largest
-            var most = state.sums.aligned(counted_largest, counted.exponent, exponent)
-            each = each + most
-            if each > state.sums.safe {
-                state.failed = true
-                return
-            }
-            index = index + 1
-        }
-        if not state.sums.aligns(start, exponent) {
-            state.failed = true
-            return
-        }
-        var start_largest = start.largest
-        var first = state.sums.aligned(start_largest, start.exponent, exponent)
-        var room: Long = 1
-        room = room.shifted_left(precision)
-        room = room - 1 - first
-        if room < 0 or each <= 0 {
-            state.failed = true
-            return
-        }
-        state.looping.most_trips = room / each
-        state.sum_terms = List<Exact>()
+    fallback not state.sum_terms.is_empty
+    var start = state.sum_start
+    if start.is_empty or not start.is_known or start.negative_zero {
+        state.failed = true
+        return
     }
+    var exponent = 100000
+    if not start.is_zero {
+        exponent = start.exponent
+    }
+    var index = 0
+    while index < state.sum_terms.count {
+        var term = state.sum_terms[index]
+        if term.is_empty or not term.is_known {
+            state.failed = true
+            return
+        }
+        if not term.is_zero {
+            exponent = exponent.minimum(term.exponent)
+        }
+        index = index + 1
+    }
+    if exponent == 100000 {
+        state.sum_terms = List<Exact>()
+        return
+    }
+    var precision = state.sums.precision_of(state.sum_size)
+    var smallest = state.sums.smallest_exponent_of(state.sum_size)
+    var largest = state.sums.largest_exponent_of(state.sum_size)
+    if exponent < smallest or exponent + precision > largest {
+        state.failed = true
+        return
+    }
+    var each: Long = 0
+    index = 0
+    while index < state.sum_terms.count {
+        var counted = state.sum_terms[index]
+        if not state.sums.aligns(counted, exponent) {
+            state.failed = true
+            return
+        }
+        var counted_largest = counted.largest
+        var most = state.sums.aligned(counted_largest, counted.exponent, exponent)
+        each = each + most
+        if each > state.sums.safe {
+            state.failed = true
+            return
+        }
+        index = index + 1
+    }
+    if not state.sums.aligns(start, exponent) {
+        state.failed = true
+        return
+    }
+    var start_largest = start.largest
+    var first = state.sums.aligned(start_largest, start.exponent, exponent)
+    var room: Long = 1
+    room = room.shifted_left(precision)
+    room = room - 1 - first
+    if room < 0 or each <= 0 {
+        state.failed = true
+        return
+    }
+    state.looping.most_trips = room / each
+    state.sum_terms = List<Exact>()
 }
 
 func entering_fact(register: Integer, size: Integer): Exact {
@@ -211,7 +208,7 @@ func entering_fact(register: Integer, size: Integer): Exact {
         walked = walked + 1
         var last_index = waiting.count - 1
         var block_at = waiting[last_index]
-        crash block_at.class == Integer
+        crash block_at != null
         waiting.remove_at(last_index)
         if block_at == state.header or state.in_path[block_at] == true or walked > _most_blocks_walked {
             return state.sums.unknown_fact
@@ -219,7 +216,7 @@ func entering_fact(register: Integer, size: Integer): Exact {
         if visited[block_at] != true {
             visited[block_at] = true
             var found = fact_defined_in(block_at, register, size)
-            if found.class == Exact {
+            if found != null {
                 result = state.sums.joined_or_taken(result, found)
             } else if block_at == 0 {
                 if register >= state.function.parameter_count {
@@ -273,12 +270,11 @@ func translate_a_decimal_compare(compare: LowIntermediaryRepresentation.Instruct
     step.from_format = format
     step.left = lanes.lane_in(compare.left, format, false)
     step.right = lanes.lane_in(compare.right, format, false)
-    if not state.failed {
-        var lane = lanes.new_lane(result_format)
-        step.target = lane
-        state.looping.body.append(step)
-        lanes.set_lane(target, lane)
-    }
+    fallback not state.failed
+    var lane = lanes.new_lane(result_format)
+    step.target = lane
+    state.looping.body.append(step)
+    lanes.set_lane(target, lane)
 }
 
 func translate_a_conversion(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {
@@ -293,8 +289,7 @@ func translate_a_conversion(conversion: LowIntermediaryRepresentation.Instructio
     var from_format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_32'
     if conversion.from_decimal_size == 4 {
         from_format = 'float'
-    }
-    if conversion.from_decimal_size == 8 {
+    } else if conversion.from_decimal_size == 8 {
         from_format = 'double'
     }
     var may_be_wide = conversion.whole_width == 'bits_64' or not conversion.whole_is_signed
@@ -307,10 +302,9 @@ func translate_a_conversion(conversion: LowIntermediaryRepresentation.Instructio
     step.format = format
     step.from_format = from_format
     step.left = lanes.lane_in(conversion.source, from_format, false)
-    if not state.failed {
-        var lane = lanes.new_lane(format)
-        step.target = lane
-        state.looping.body.append(step)
-        lanes.set_lane(target, lane)
-    }
+    fallback not state.failed
+    var lane = lanes.new_lane(format)
+    step.target = lane
+    state.looping.body.append(step)
+    lanes.set_lane(target, lane)
 }

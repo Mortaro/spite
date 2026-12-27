@@ -22,7 +22,7 @@ func both_branches_leave(branch: HighIntermediaryRepresentation.Statements.If): 
         var current = link
         fallback always_leaves(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             return always_leaves(current.else_branch)
         }
     }
@@ -31,8 +31,6 @@ func both_branches_leave(branch: HighIntermediaryRepresentation.Statements.If): 
 
 func loops_for_ever(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
     var condition = loop.condition
-    if condition.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return condition.number == 1
-    }
-    return false
+    fallback condition.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return condition.number == 1
 }

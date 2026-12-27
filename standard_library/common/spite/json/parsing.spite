@@ -92,7 +92,7 @@ func _parse_members(): Dictionary<String, Json> {
         var key = _read_text()
         _expect(":")
         var member = _parse_value()
-        if since_a_repeat.class == List<String> {
+        if since_a_repeat != null {
             since_a_repeat.append(key)
         } else if members.contains(key) {
             since_a_repeat = [key]
@@ -103,7 +103,7 @@ func _parse_members(): Dictionary<String, Json> {
             _expect("}")
         }
     }
-    if since_a_repeat.class == List<String> {
+    if since_a_repeat != null {
         return _in_the_order_last_written(members, since_a_repeat)
     }
     return members
@@ -124,7 +124,7 @@ func _in_the_order_last_written(members: Dictionary<String, Json>, later: List<S
     while index < keys.count {
         var key = keys[index]
         var member = members[key]
-        if not last_places.contains(key) and member.class == Json {
+        if not last_places.contains(key) and member != null {
             ordered[key] = member
         }
         index = index + 1
@@ -133,7 +133,7 @@ func _in_the_order_last_written(members: Dictionary<String, Json>, later: List<S
     while index < later.count {
         var key = later[index]
         var member = members[key]
-        if last_places[key] == index and member.class == Json {
+        if last_places[key] == index and member != null {
             ordered[key] = member
         }
         index = index + 1
@@ -147,9 +147,9 @@ func _read_number(): Double {
     _skip_number()
     fallback not _failed()
     var sliced = _text.slice(start, position)
-    crash sliced.class == String
+    crash sliced != null
     var number: Double? = sliced
-    if number.class == Double and number.is_finite {
+    if number != null and number.is_finite {
         return number
     }
     _fail("a number")
@@ -250,13 +250,13 @@ func _read_text(): String {
         var code = _text.byte_at(position)
         if code == 34 {
             var last_run = _text.slice(start, position)
-            crash last_run.class == String
+            crash last_run != null
             made = _read_so_far(made, last_run)
             position = position + 1
             closed = true
         } else if code == 92 {
             var run = _text.slice(start, position)
-            crash run.class == String
+            crash run != null
             var escaped = _read_escape()
             made = made + run + escaped
             start = position
@@ -288,22 +288,25 @@ func _read_escape(): String {
     position = position + 1
     if code == 34 or code == 92 or code == 47 {
         var sliced = _text.slice(position - 1, position)
-        crash sliced.class == String
+        crash sliced != null
         return sliced
     }
     if code == _lowercase_n_code {
         return "\n"
-    } else if code == _lowercase_t_code {
-        return "\t"
-    } else if code == _lowercase_r_code {
-        return "\r"
-    } else if code == 98 {
-        return _text_of(8)
-    } else if code == _lowercase_f_code {
-        return _text_of(12)
-    } else {
-        return _unicode_escape_of(code)
     }
+    if code == _lowercase_t_code {
+        return "\t"
+    }
+    if code == _lowercase_r_code {
+        return "\r"
+    }
+    if code == 98 {
+        return _text_of(8)
+    }
+    if code == _lowercase_f_code {
+        return _text_of(12)
+    }
+    return _unicode_escape_of(code)
 }
 
 func _unicode_escape_of(code: Integer): String {

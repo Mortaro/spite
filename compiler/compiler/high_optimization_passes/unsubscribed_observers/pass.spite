@@ -128,7 +128,7 @@ func is_left_out(statement: Compiler.Statement): Boolean {
 # ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
 func has_nothing_left(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
-    fallback statement.then_branch.statements.is_empty and not statement.else_branch
+    fallback statement.then_branch.statements.is_empty and statement.else_branch == null
     return is_none_or_effect_free(statement.condition)
 }
 
@@ -149,7 +149,7 @@ func leave_out_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         leave_out_of_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             leave_out_of_a_block(current.else_branch)
         }
     }
@@ -158,7 +158,7 @@ func leave_out_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func is_a_told_change(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
-    fallback not statement.waited
+    fallback statement.waited == null
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     fallback tells_nobody(statement.value.function)
     fallback is_none_or_effect_free(statement.value.receiver)
@@ -201,7 +201,7 @@ func are_effect_free(values: List<Compiler.Value>): Boolean {
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func is_none_or_effect_free(value: Compiler.Value?): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     return is_effect_free(value)
@@ -301,7 +301,7 @@ func count_the_assignments_of_an_if(branch: HighIntermediaryRepresentation.State
         var current = link
         count_the_assignments(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             count_the_assignments(current.else_branch)
         }
     }
@@ -318,7 +318,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func count_a_read(name: String) {
     var count = read_counts[name]
-    if count.class == Integer {
+    if count != null {
         read_counts[name] = count + 1
     } else {
         read_counts[name] = 1
@@ -370,7 +370,7 @@ func leave_out_unread_of_an_if(branch: HighIntermediaryRepresentation.Statements
             changed = true
         }
         link = current.else_if
-        if not link and leave_out_unread_declarations(current.else_branch) {
+        if link == null and leave_out_unread_declarations(current.else_branch) {
             changed = true
         }
     }

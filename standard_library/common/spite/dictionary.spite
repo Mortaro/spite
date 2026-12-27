@@ -81,11 +81,9 @@ func unsubscribe(function: Spite.Function<DictionaryChange<$key_type, $value_typ
 func get_at(key: $key_type): $value_type? {
     var tag = _tag_of(key)
     var slot = _find_slot(key, tag)
-    if slot >= 0 {
-        var stored = _slots._read_integer_at(slot * 8)
-        return _values._read_value(stored - 1)
-    }
-    return null
+    fallback slot >= 0
+    var stored = _slots._read_integer_at(slot * 8)
+    return _values._read_value(stored - 1)
 }
 
 func set_at(key: $key_type, value: $value_type) {
@@ -276,7 +274,8 @@ func _has_equal_entries(other: Dictionary<$key_type, $value_type>): Boolean {
 func _same_key(held: $key_type, key: $key_type): Boolean {
     if $key_type == String {
         return _same_text(held, key)
-    } else if $key_type == Float or $key_type == Double {
+    }
+    if $key_type == Float or $key_type == Double {
         return held == key or held != held and key != key
     }
     var held_bits = _key_bits(held)

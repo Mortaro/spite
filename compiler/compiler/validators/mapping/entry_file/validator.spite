@@ -1,6 +1,15 @@
-func check(folder: String, file_name: String, found: Mapping.ClassFile?): Validators.Answer {
-    fallback not found
-    var text = "'{folder}' holds no program: a program is a folder holding an entry file named after it, '{folder}/{file_name}.spite'"
+func check(
+    folder: String,
+    file_name: String,
+    found: Mapping.ClassFile?,
+    unknown_flags: List<String>,
+): Validators.Answer {
+    fallback found == null
+    var named = ""
+    if unknown_flags.first {
+        named = "'{unknown_flags.first}' is not a compiler option, and "
+    }
+    var text = "{named}'{folder}' holds no program: a program is a folder holding an entry file named after it, '{folder}/{file_name}.spite'"
     var problem = Diagnostics.Problem("", 0, text)
     var answer = Validators.Answer()
     answer.mistakes.append(problem)

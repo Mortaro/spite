@@ -23,7 +23,7 @@ func read_the_volume(preloads: Preloads, key: String) {
     var mark = "://"
     var name_length = key.length - mark.length
     var name = key.slice(0, name_length)
-    crash name.class == String
+    crash name != null
     var volume = preloads.volume_named(name)
     crash volume
     if volume.is_whole {
@@ -44,17 +44,15 @@ func read_the_volume(preloads: Preloads, key: String) {
 
 func holds_a_file_at(index: Integer): Boolean {
     var file = file_at(index)
-    if file {
-        return true
-    }
-    return false
+    fallback file
+    return true
 }
 
 func content_at(index: Integer): Buffer {
     var file = file_at(index)
     crash file
     var content = file.read_as_buffer()
-    crash content.class == Buffer
+    crash content != null
     return content
 }
 
@@ -63,13 +61,13 @@ func content_below(index: Integer, largest: Long): Buffer? {
     var file = file_at(index)
     fallback file
     var size = file.byte_count()
-    fallback size.class == Long and size <= largest
+    fallback size != null and size <= largest
     return content_at(index)
 }
 
 func file_at(index: Integer): File? {
     var disk_path = disk_paths[index]
-    fallback disk_path.class == String and not disk_path.is_empty
+    fallback disk_path != null and not disk_path.is_empty
     var place: Path? = disk_path
     crash place
     return File(place)
@@ -82,7 +80,7 @@ func add_a_folder(key: String, folder: String) {
     crash folder_path
     var directory = Directory(folder_path)
     var entries = directory.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var children = List<String>()
     var folder_names = entries.filter_directories().map_folder_names()
     var index = 0
@@ -115,7 +113,7 @@ func add_a_child(key: String, folder: String, child: String) {
     if child.ends_with("/") {
         var length = child.length
         var folder_name = child.slice(0, length - 1)
-        crash folder_name.class == String
+        crash folder_name != null
         add_a_folder("{key}{child}", "{folder}/{folder_name}")
         return
     }
@@ -131,9 +129,9 @@ func sorted_texts(texts: List<String>): List<String> {
         var placed = false
         while inner > 0 and not placed {
             var before = sorted[inner - 1]
-            crash before.class == String
+            crash before != null
             var here = sorted[inner]
-            crash here.class == String
+            crash here != null
             if here < before {
                 sorted.swap(inner - 1, inner)
                 inner = inner - 1

@@ -1,6 +1,6 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/architecture.md#a-cast-constructor-waits-for-the-class-it-takes
 func AConversionWaitsForTheClassItTakes() {
@@ -10,15 +10,20 @@ func AConversionWaitsForTheClassItTakes() {
 }
 
 func build_and_show(name: String) {
-    var folder = "{build.program}/held_conversions/{name}"
+    var folder: Path? = "{build.program}/held_conversions/{name}"
+    crash folder
     make_the_folders(folder)
-    copy_a_text("{name}.txt", "{folder}/{name}.spite")
-    copy_a_text("badge.txt", "{folder}/badge.spite")
-    copy_a_text("lamp.txt", "{folder}/lamp.spite")
+    var spite_path: Path? = "{folder}/{name}.spite"
+    crash spite_path
+    copy_a_text("{name}.txt", spite_path)
+    var badge_path = folder.joined("badge.spite")
+    copy_a_text("badge.txt", badge_path)
+    var lamp_path = folder.joined("lamp.spite")
+    copy_a_text("lamp.txt", lamp_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--build", "--standard-library-path={here}/../standard_library"]
     var compiling = Process(compiler, arguments)
     compiling.working_directory = folder
@@ -29,8 +34,12 @@ func build_and_show(name: String) {
         console.print(written)
         return
     }
-    var host = text_of("{folder}/.spite/build/{name}.build_host")
-    var library = text_of("{folder}/.spite/build/{name}.build_library")
+    var build_host_path: Path? = "{folder}/.spite/build/{name}.build_host"
+    crash build_host_path
+    var host = text_of(build_host_path)
+    var build_library_path: Path? = "{folder}/.spite/build/{name}.build_library"
+    crash build_library_path
+    var library = text_of(build_library_path)
     console.print("{name} read the library's ray_hit: {library.contains("ray_hit.spite")}")
     console.print("{name} read its own lamp: {host.contains("lamp.spite")}")
     console.print("{name} read the package's nail: {host.contains("nail.spite")}")
@@ -42,39 +51,43 @@ func build_and_show(name: String) {
     var running = Process(executable, no_arguments)
     var ran = running.run()
     var said = running.read_output_as_string()
-    crash said.class == String
+    crash said != null
     console.print("{said.trimmed}, exit {ran}")
 }
 
-func make_the_folders(folder: String) {
-    make_a_folder("{build.program}/held_conversions")
-    make_a_folder("{build.program}/held_conversions/shelf")
+func make_the_folders(folder: Path) {
+    var held_conversions_path: Path? = "{build.program}/held_conversions"
+    crash held_conversions_path
+    make_a_folder(held_conversions_path)
+    var shelf_path: Path? = "{build.program}/held_conversions/shelf"
+    crash shelf_path
+    make_a_folder(shelf_path)
     make_a_folder(folder)
-    copy_a_text("board.txt", "{build.program}/held_conversions/shelf/board.spite")
-    copy_a_text("nail.txt", "{build.program}/held_conversions/shelf/nail.spite")
+    var board_path: Path? = "{build.program}/held_conversions/shelf/board.spite"
+    crash board_path
+    copy_a_text("board.txt", board_path)
+    var nail_path: Path? = "{build.program}/held_conversions/shelf/nail.spite"
+    crash nail_path
+    copy_a_text("nail.txt", nail_path)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func copy_a_text(name: String, to: String) {
-    var text = text_of("{build.program}/{name}")
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+func copy_a_text(name: String, to: Path) {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var text = text_of(path)
+    var to_file = File(to)
     crash to_file.write_string(text)
 }

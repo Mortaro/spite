@@ -1,8 +1,8 @@
-var console = Console()
-var environment = Environment()
-var program = Program()
+uses console = Console()
+uses program = Program()
+uses environment = Environment()
 
-var touched_path = ".spite/foreign_symbol_looked_up_touched.txt"
+var touched_path: Path = ".spite/foreign_symbol_looked_up_touched.txt"
 
 func ForeignSymbolLookedUpAtItsFirstCall() {
     load "../spite"
@@ -18,20 +18,18 @@ func ForeignSymbolLookedUpAtItsFirstCall() {
 }
 
 func ask(role: String): String {
-    var written_path: Path? = touched_path
-    crash written_path
-    var written = File(written_path)
+    var written = File(touched_path)
     crash written.write_string("untouched")
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var child = Process(path, ["--role={role}"])
     child.with_errors = true
     var code = child.run()
-    crash code.class == Integer
+    crash code != null
     var output = child.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var trimmed = output.trimmed
     var left = written.read_as_string()
-    crash left.class == String
+    crash left != null
     return "exit {code}, file {left}, said: {trimmed}"
 }

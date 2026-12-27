@@ -3,8 +3,8 @@ union Entry {
     File
 }
 
-var hashing = Cryptography.Sha256()
-var machine = MachineSeal()
+uses hashing = Cryptography.Sha256()
+uses machine = MachineSeal()
 
 var hexadecimal = Cache.Hexadecimal()
 var pins = Validators.Mapping.GitLoad.Validator()
@@ -35,15 +35,15 @@ func is_read(): Boolean {
     var record = File(record_path)
     var folder = Directory(copy_path)
     var text = record.read_as_string()
-    fallback text.class == String and folder.exists()
+    fallback text != null and folder.exists()
     var body = sealed_body(text)
     fallback body
     var written = body.lines()
     var first = written.first
-    fallback first.class == String and first.ends_with(_opening_end)
+    fallback first != null and first.ends_with(_opening_end)
     var commit_length = first.length - _opening_end.length
     var written_commit = first.slice(0, commit_length)
-    crash written_commit.class == String
+    crash written_commit != null
     if full_commit.is_empty {
         full_commit = written_commit
         opening = first
@@ -62,15 +62,15 @@ func is_read(): Boolean {
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
 func sealed_body(text: String): String? {
     var at = text.last_index_of(_seal_mark)
-    fallback at.class == Integer
+    fallback at != null
     var body = text.slice(0, at)
-    crash body.class == String
+    crash body != null
     var length = text.length
     var start = at + _seal_mark.length
     var given = text.slice(start, length)
-    crash given.class == String
+    crash given != null
     var wanted = machine.seal_of(copy, body)
-    fallback wanted.class == String and given.trimmed == wanted
+    fallback wanted != null and given.trimmed == wanted
     return body
 }
 
@@ -80,7 +80,7 @@ func take_a_line(line: String) {
         var length = line.length
         var start = _brought_mark.length
         var scope = line.slice(start, length)
-        crash scope.class == String
+        crash scope != null
         note_a_scope(scope)
         return
     }
@@ -100,7 +100,7 @@ func name_in(line: String): String {
     var start = size.length + digest.length + 2
     var length = line.length
     var name = line.slice(start, length)
-    crash name.class == String
+    crash name != null
     return name
 }
 
@@ -118,7 +118,7 @@ func note_a_scope(scope: String) {
 
 func note_a_written_file(name: String) {
     var line = line_of(name)
-    fallback line.class == String
+    fallback line != null
     keep(name, line)
 }
 
@@ -128,7 +128,7 @@ func line_of(name: String): String? {
     fallback file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var hashed = hashing.hash(bytes)
     var digest = hexadecimal.of(hashed)
     return "{bytes.filled_bytes}\t{digest}\t{name}"
@@ -142,7 +142,7 @@ func check_a_listed_file(name: String, line: String) {
 
 func check_for_added_files(folder: Directory, prefix: String) {
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -183,7 +183,7 @@ func save(): Boolean {
     while index < names.count {
         var name = names[index]
         var line = lines[name]
-        crash line.class == String
+        crash line != null
         written.append(line)
         index = index + 1
     }

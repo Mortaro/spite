@@ -4,13 +4,13 @@ var kept = Dictionary<String, Buffer>()
 
 func bytes_of(path: String): Buffer? {
     var known = kept[path]
-    if known.class == Buffer {
+    if known != null {
         return known
     }
     var file_path: Path? = path
     crash file_path
     var bytes = File(file_path).read_as_buffer()
-    if bytes.class == Buffer {
+    if bytes != null {
         kept[path] = bytes
     }
     return bytes
@@ -18,7 +18,7 @@ func bytes_of(path: String): Buffer? {
 
 func text_of(path: String): String? {
     var bytes = bytes_of(path)
-    fallback bytes.class == Buffer
+    fallback bytes != null
     return bytes.read_as_string()
 }
 

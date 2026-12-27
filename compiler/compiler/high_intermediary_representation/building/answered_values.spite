@@ -12,16 +12,15 @@ func read(block: HighIntermediaryRepresentation.Statements.Block?) {
 func read_a_statement(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Return and statement.value {
         returned.append(statement.value)
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Declare {
         note_a_value(statement.name, statement.value)
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
         note_a_value(statement.name, statement.value)
-    }
-    if statement.class == HighIntermediaryRepresentation.Statements.If {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
         read(statement.then_branch)
         read(statement.else_branch)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        read(statement)
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.While
     read(statement.body)
@@ -36,8 +35,6 @@ func note_a_value(name: String, value: Compiler.Value?) {
 
 func values_of(name: String): List<Compiler.Value> {
     var known = assigned[name]
-    if known.class == List<Compiler.Value> {
-        return known
-    }
-    return List<Compiler.Value>()
+    fallback known != null
+    return known
 }

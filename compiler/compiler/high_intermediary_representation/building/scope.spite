@@ -27,6 +27,7 @@ var unproven = List<Dictionary<String, UnprovenWay>>()
 var assigned_lines = Dictionary<String, Integer>()
 var fills = Dictionary<String, Boolean>()
 var held_fills = List<Dictionary<String, Boolean>>()
+var asked_for_null = List<List<String>>()
 
 var _lowercase_z_code = 122
 
@@ -43,15 +44,36 @@ func enter() {
     checks.append(own_checks)
     var own_ways = Dictionary<String, UnprovenWay>()
     unproven.append(own_ways)
+    var none_asked = List<String>()
+    asked_for_null.append(none_asked)
 }
 
 func leave() {
     crash open_blocks.remove_last()
-    crash names.remove_last().class == Dictionary<String, String>
-    crash narrowed.remove_last().class == Dictionary<String, Compiler.Model.Type>
-    crash stamps.remove_last().class == Dictionary<String, Integer>
-    crash checks.remove_last().class == Dictionary<String, String>
-    crash unproven.remove_last().class == Dictionary<String, UnprovenWay>
+    crash names.remove_last() != null
+    crash narrowed.remove_last() != null
+    crash stamps.remove_last() != null
+    crash checks.remove_last() != null
+    crash unproven.remove_last() != null
+    crash asked_for_null.remove_last() != null
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func note_what_is_null(path: String) {
+    crash asked_for_null.last != null
+    asked_for_null.last.append(path)
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func was_asked_for_null(path: String): Boolean {
+    var index = 0
+    while index < asked_for_null.count {
+        if asked_for_null[index].contains(path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func clear() {
@@ -83,6 +105,7 @@ func clear() {
     assigned_lines = Dictionary<String, Integer>()
     fills = Dictionary<String, Boolean>()
     held_fills = List<Dictionary<String, Boolean>>()
+    asked_for_null = List<List<String>>()
     enter()
 }
 
@@ -95,11 +118,11 @@ func hold_the_narrowings() {
     while index < narrowed.count {
         var own_narrowed = narrowed[index]
         var own_checks = checks[index]
-        crash own_checks.class == Dictionary<String, String>
+        crash own_checks != null
         var narrowed_copy = own_narrowed.copy()
         var checks_copy = own_checks.copy()
         var own_stamps = stamps[index]
-        crash own_stamps.class == Dictionary<String, Integer>
+        crash own_stamps != null
         var stamps_copy = own_stamps.copy()
         kept_narrowed.append(narrowed_copy)
         kept_checks.append(checks_copy)
@@ -120,12 +143,12 @@ func let_go_of_the_narrowings(block_left: Boolean) {
     var kept_narrowed = held_narrowed.remove_last()
     var kept_checks = held_checks.remove_last()
     var kept_stamps = held_stamps.remove_last()
-    crash held_standing.remove_last().class == Dictionary<String, StandingProof>
+    crash held_standing.remove_last() != null
     var kept_fills = held_fills.remove_last()
-    crash kept_fills.class == Dictionary<String, Boolean>
-    crash kept_narrowed.class == List<Dictionary<String, Compiler.Model.Type>>
-    crash kept_checks.class == List<Dictionary<String, String>>
-    crash kept_stamps.class == List<Dictionary<String, Integer>>
+    crash kept_fills != null
+    crash kept_narrowed != null
+    crash kept_checks != null
+    crash kept_stamps != null
     fallback block_left
     narrowed = kept_narrowed
     checks = kept_checks
@@ -138,12 +161,12 @@ func start_the_other_branch() {
     var before_the_first = held_narrowed.remove_last()
     var checks_before_the_first = held_checks.remove_last()
     var stamps_before_the_first = held_stamps.remove_last()
-    crash held_standing.remove_last().class == Dictionary<String, StandingProof>
+    crash held_standing.remove_last() != null
     var fills_before = held_fills.remove_last()
-    crash fills_before.class == Dictionary<String, Boolean>
-    crash before_the_first.class == List<Dictionary<String, Compiler.Model.Type>>
-    crash checks_before_the_first.class == List<Dictionary<String, String>>
-    crash stamps_before_the_first.class == List<Dictionary<String, Integer>>
+    crash fills_before != null
+    crash before_the_first != null
+    crash checks_before_the_first != null
+    crash stamps_before_the_first != null
     hold_the_narrowings()
     narrowed = before_the_first
     checks = checks_before_the_first
@@ -159,11 +182,11 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
     var stamps_after_the_first = held_stamps.remove_last()
     var standing_after_the_first = held_standing.remove_last()
     var fills_after_the_first = held_fills.remove_last()
-    crash fills_after_the_first.class == Dictionary<String, Boolean>
-    crash after_the_first.class == List<Dictionary<String, Compiler.Model.Type>>
-    crash checks_after_the_first.class == List<Dictionary<String, String>>
-    crash stamps_after_the_first.class == List<Dictionary<String, Integer>>
-    crash standing_after_the_first.class == Dictionary<String, StandingProof>
+    crash fills_after_the_first != null
+    crash after_the_first != null
+    crash checks_after_the_first != null
+    crash stamps_after_the_first != null
+    crash standing_after_the_first != null
     if other_left {
         narrowed = after_the_first
         checks = checks_after_the_first
@@ -177,11 +200,11 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
     var index = 0
     while index < narrowed.count {
         var kept = after_the_first[index]
-        crash kept.class == Dictionary<String, Compiler.Model.Type>
+        crash kept != null
         var kept_checks = checks_after_the_first[index]
-        crash kept_checks.class == Dictionary<String, String>
+        crash kept_checks != null
         var kept_stamps = stamps_after_the_first[index]
-        crash kept_stamps.class == Dictionary<String, Integer>
+        crash kept_stamps != null
         keep_only_what_both_kept(index, kept, kept_checks, kept_stamps, standing_after_the_first)
         index = index + 1
     }
@@ -196,15 +219,15 @@ func join_the_fills(after_the_first: Dictionary<String, Boolean>) {
         var key = others[index]
         var on_this_way = fills[key]
         var on_the_other = after_the_first[key]
-        crash on_the_other.class == Boolean
-        fills[key] = on_the_other and on_this_way.class == Boolean and on_this_way
+        crash on_the_other != null
+        fills[key] = on_the_other and on_this_way != null and on_this_way
         index = index + 1
     }
     var own = fills.keys()
     var own_index = 0
     while own_index < own.count {
         var key = own[own_index]
-        if after_the_first[key].class != Boolean {
+        if after_the_first[key] == null {
             fills[key] = false
         }
         own_index = own_index + 1
@@ -217,12 +240,12 @@ func note_a_fill(key: String) {
 }
 
 func is_filled_on_some_way(key: String): Boolean {
-    return fills[key].class == Boolean
+    return fills[key] != null
 }
 
 func is_filled_on_every_way(key: String): Boolean {
     var filled = fills[key]
-    return filled.class == Boolean and filled
+    return filled != null and filled
 }
 
 func forget_the_fills_of(call_name: String) {
@@ -252,7 +275,7 @@ func leave_in_doubt_what_was_filled_since(before: Dictionary<String, Boolean>) {
     while index < keys.count {
         var key = keys[index]
         var filled_before = before[key]
-        if filled_before.class != Boolean or not filled_before {
+        if filled_before == null or not filled_before {
             fills[key] = false
         }
         index = index + 1
@@ -268,11 +291,11 @@ func keep_only_what_both_kept(
     standing_after_the_first: Dictionary<String, StandingProof>,
 ) {
     var frame = narrowed[index]
-    crash frame.class == Dictionary<String, Compiler.Model.Type>
+    crash frame != null
     var own_checks = checks[index]
-    crash own_checks.class == Dictionary<String, String>
+    crash own_checks != null
     var own_stamps = stamps[index]
-    crash own_stamps.class == Dictionary<String, Integer>
+    crash own_stamps != null
     var paths = frame.keys()
     var path_index = 0
     while path_index < paths.count {
@@ -282,13 +305,13 @@ func keep_only_what_both_kept(
         var older = standing[path]
         var other_older = standing_after_the_first[path]
         var joined = joined_proof(own, other)
-        if not joined {
+        if joined == null {
             joined = joined_proof(own, other_older)
         }
-        if not joined {
+        if joined == null {
             joined = joined_proof(older, other)
         }
-        if not joined {
+        if joined == null {
             joined = joined_proof(older, other_older)
         }
         if joined {
@@ -347,12 +370,12 @@ func proof_in(
     fallback proven
     var made_at = 0
     var found_stamp = frame_stamps[path]
-    if found_stamp.class == Integer {
+    if found_stamp != null {
         made_at = found_stamp
     }
     var check = ""
     var found_check = frame_checks[path]
-    if found_check.class == String {
+    if found_check != null {
         check = found_check
     }
     return StandingProof(proven, made_at, check)
@@ -379,8 +402,8 @@ func lift_the_branch() {
     standing = Dictionary<String, StandingProof>()
     fallback narrowed.count > 1
     var below = narrowed.count - 2
-    crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
-    crash names.last.class == Dictionary<String, String>
+    crash narrowed.last != null
+    crash names.last != null
     var inside = names.last.values()
     var paths = narrowed.last.keys()
     var index = 0
@@ -396,17 +419,17 @@ func lift_the_branch() {
 }
 
 func lift(path: String, below: Integer) {
-    crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
-    crash checks.last.class == Dictionary<String, String>
-    crash stamps.last.class == Dictionary<String, Integer>
+    crash narrowed.last != null
+    crash checks.last != null
+    crash stamps.last != null
     var lifted = proof_in(path, narrowed.last, checks.last, stamps.last)
     crash lifted
     var frame = narrowed[below]
-    crash frame.class == Dictionary<String, Compiler.Model.Type>
+    crash frame != null
     var frame_checks = checks[below]
-    crash frame_checks.class == Dictionary<String, String>
+    crash frame_checks != null
     var frame_stamps = stamps[below]
-    crash frame_stamps.class == Dictionary<String, Integer>
+    crash frame_stamps != null
     var older = proof_in(path, frame, frame_checks, frame_stamps)
     if older and not older.proven.is_the_same_as(lifted.proven) {
         standing[path] = older
@@ -417,9 +440,9 @@ func lift(path: String, below: Integer) {
 
 # ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
 func lift_the_ways(inside: List<String>, below: Integer) {
-    crash unproven.last.class == Dictionary<String, UnprovenWay>
+    crash unproven.last != null
     var frame = unproven[below]
-    crash frame.class == Dictionary<String, UnprovenWay>
+    crash frame != null
     var paths = unproven.last.keys()
     var index = 0
     while index < paths.count {
@@ -435,7 +458,7 @@ func lift_the_ways(inside: List<String>, below: Integer) {
 
 # ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
 func note_an_unproven_way(path: String, way: UnprovenWay) {
-    crash unproven.last.class == Dictionary<String, UnprovenWay>
+    crash unproven.last != null
     unproven.last[path] = way
 }
 
@@ -444,7 +467,7 @@ func unproven_way_of(path: String): UnprovenWay? {
     var index = unproven.count - 1
     while index >= 0 {
         var frame = unproven[index]
-        crash frame.class == Dictionary<String, UnprovenWay>
+        crash frame != null
         var way = frame[path]
         if way {
             return way
@@ -456,7 +479,7 @@ func unproven_way_of(path: String): UnprovenWay? {
 
 # ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
 func drop_the_ways_between(start: Integer, end: Integer) {
-    crash unproven.last.class == Dictionary<String, UnprovenWay>
+    crash unproven.last != null
     var paths = unproven.last.keys()
     var index = 0
     while index < paths.count {
@@ -475,7 +498,7 @@ func is_between(line: Integer, start: Integer, end: Integer): Boolean {
 
 func forget_the_way(path: String, index: Integer) {
     var frame = unproven[index]
-    crash frame.class == Dictionary<String, UnprovenWay>
+    crash frame != null
     frame.remove_at(path)
 }
 
@@ -516,9 +539,9 @@ func forget_the_ways_of_items() {
 
 func root_of(path: String): String {
     var before_a_dot = path.split(".").first
-    crash before_a_dot.class == String
+    crash before_a_dot != null
     var root = before_a_dot.split("[").first
-    crash root.class == String
+    crash root != null
     return root
 }
 
@@ -544,13 +567,13 @@ func one_more_name(name: String, declared_type: Model.Type): String {
 
 # ../../../documentation/high_representation.md#a-made-up-local-answers-for-no-written-name
 func give_the_name(name: String, internal_name: String) {
-    crash names.last.class == Dictionary<String, String>
+    crash names.last != null
     names.last[name] = internal_name
 }
 
 func declare_written(name: String, declared_type: Model.Type): String {
     add_written(name, declared_type)
-    crash written_internal_names.last.class == String
+    crash written_internal_names.last != null
     return written_internal_names.last
 }
 
@@ -567,7 +590,7 @@ func visible_written_names(): List<String> {
     while index < written_names.count {
         var name = written_names[index]
         var internal_name = written_internal_names[index]
-        crash internal_name.class == String
+        crash internal_name != null
         if names_it(name, internal_name) and not visible.contains(name) {
             visible.append(name)
         }
@@ -587,7 +610,7 @@ func view(): ScopeView {
         while name_index < written.count {
             var name = written[name_index]
             var internal_name = frame[name]
-            crash internal_name.class == String
+            crash internal_name != null
             var held_type = type_of(internal_name)
             var declared_type = types[internal_name]
             crash held_type
@@ -603,28 +626,26 @@ func view(): ScopeView {
 func names_it(name: String, internal_name: String): Boolean {
     var found = internal_name_of(name)
     var is_it = false
-    if found.class == String {
+    if found != null {
         is_it = found == internal_name
     }
     return is_it
 }
 
 func hidden_by(name: String): String {
-    crash names.last.class == Dictionary<String, String>
+    crash names.last != null
     var found = names.last[name]
-    if found.class == String {
-        return found
-    }
-    return ""
+    fallback found != null
+    return found
 }
 
 func internal_name_of(name: String): String? {
     var index = names.count - 1
     while index >= 0 {
         var frame = names[index]
-        crash frame.class == Dictionary<String, String>
+        crash frame != null
         var found = frame[name]
-        if found.class == String {
+        if found != null {
             return found
         }
         index = index - 1
@@ -641,11 +662,11 @@ func type_of(internal_name: String): Model.Type? {
 }
 
 func narrow(path: String, narrowed_type: Model.Type) {
-    crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
+    crash narrowed.last != null
     narrowed.last[path] = narrowed_type
-    crash stamps.last.class == Dictionary<String, Integer>
+    crash stamps.last != null
     stamps.last[path] = stamp
-    crash checks.last.class == Dictionary<String, String>
+    crash checks.last != null
     checks.last.remove_at(path)
     forget_the_way(path, unproven.count - 1)
 }
@@ -657,7 +678,7 @@ func stamp_from_the_counts(paths: List<String>, starts: List<Integer>) {
     while index < paths.count {
         var path = paths[index]
         var start = starts[index]
-        crash start.class == Integer
+        crash start != null
         if start < stamp_of(path) {
             stamp_from(path, start)
         }
@@ -666,12 +687,12 @@ func stamp_from_the_counts(paths: List<String>, starts: List<Integer>) {
 }
 
 func stamp_from(path: String, start: Integer) {
-    crash stamps.last.class == Dictionary<String, Integer>
+    crash stamps.last != null
     stamps.last[path] = start
 }
 
 func note_the_check(path: String, check: String) {
-    crash checks.last.class == Dictionary<String, String>
+    crash checks.last != null
     checks.last[path] = check
 }
 
@@ -679,10 +700,10 @@ func check_of(path: String): String? {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame.class == Dictionary<String, Compiler.Model.Type>
+        crash frame != null
         if frame[path] {
             var own_checks = checks[index]
-            crash own_checks.class == Dictionary<String, String>
+            crash own_checks != null
             return own_checks[path]
         }
         index = index - 1
@@ -726,15 +747,15 @@ func forget_below(frame: Dictionary<String, Model.Type>, path: String) {
 func reads_in_an_index(known: String, path: String): Boolean {
     fallback not path.is_empty and known.contains("[") and known.contains(path)
     var opening = known.index_of("[")
-    fallback opening.class == Integer
+    fallback opening != null
     var inside = known.slice(opening, known.length)
-    crash inside.class == String
+    crash inside != null
     var pieces = inside.split(path)
     var index = 1
     while index < pieces.count {
         var before = pieces[index - 1]
         var after = pieces[index]
-        crash before.class == String
+        crash before != null
         if ends_a_word(before) and starts_a_word(after) {
             return true
         }
@@ -837,7 +858,7 @@ func keep_present(path: String, name: String, present: Model.Type) {
     while kept_index < kept.count {
         var frame_index = kept[kept_index]
         var frame = narrowed[frame_index]
-        crash frame.class == Dictionary<String, Compiler.Model.Type>
+        crash frame != null
         frame[path] = present
         kept_index = kept_index + 1
     }
@@ -895,7 +916,7 @@ func frame_of(path: String): Integer {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame.class == Dictionary<String, Compiler.Model.Type>
+        crash frame != null
         if frame[path] {
             return index
         }
@@ -909,12 +930,12 @@ func stamp_of(path: String): Integer {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame.class == Dictionary<String, Compiler.Model.Type>
+        crash frame != null
         if frame[path] {
             var own_stamps = stamps[index]
-            crash own_stamps.class == Dictionary<String, Integer>
+            crash own_stamps != null
             var found = own_stamps[path]
-            if found.class == Integer {
+            if found != null {
                 return found
             }
             return 0
@@ -928,7 +949,7 @@ func narrowed_type_of(path: String): Model.Type? {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame.class == Dictionary<String, Compiler.Model.Type>
+        crash frame != null
         var found = frame[path]
         if found {
             return found

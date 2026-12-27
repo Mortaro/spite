@@ -12,16 +12,15 @@ var _slot_pair_size = 16
 
 # ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
 func note_a_library(address: String, written: List<String>) {
-    crash written.last.class == String
+    crash written.last != null
     var length = written.last.length
     var prefix_length = _library_prefix.length
     var path = written.last.slice(prefix_length, length)
-    crash path.class == String
+    crash path != null
     library_paths[address] = path
     before_digests[address] = digest_of_the_host()
-    if not addresses.contains(address) {
-        addresses.append(address)
-    }
+    fallback not addresses.contains(address)
+    addresses.append(address)
 }
 
 # ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
@@ -56,7 +55,7 @@ func skip_from(first: Integer) {
 func skip(address: String) {
     var launch = Launch(command_line)
     var path = library_paths[address]
-    crash path.class == String
+    crash path != null
     var skipping = written_without_slots(path)
     fallback not skipping.is_empty
     skipping_libraries[address] = skipping
@@ -84,11 +83,11 @@ func written_without_slots(path: String): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var size = bytes.read_integer_little_endian_at(8)
     var slot_count = bytes.read_integer_little_endian_at(12)
-    fallback size.class == Integer
-    fallback slot_count.class == Integer
+    fallback size != null
+    fallback slot_count != null
     var kept_count = _header_size + size
     var imports_at = kept_count + _slot_pair_size * slot_count
     var total = bytes.filled_bytes

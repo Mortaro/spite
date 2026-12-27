@@ -77,7 +77,7 @@ func is_a_member_each(function: Model.FunctionModel): Boolean {
     var inside = loop.body.statements
     fallback inside.count == 3 and reads_the_item(inside[0])
     var calling = inside[1]
-    fallback calling.class == Statements.Evaluate and not calling.waited
+    fallback calling.class == Statements.Evaluate and calling.waited == null
     var called = calling.value
     fallback called.class == Values.Call and called.arguments.is_empty
     fallback is_local(called.receiver, item)
@@ -112,7 +112,7 @@ func makes_an_empty_list(statement: Compiler.Statement?): Boolean {
     fallback statement.class == Statements.Declare
     var made = statement.value
     fallback made.class == Values.MakeObject
-    fallback made.arguments.is_empty and not made.constructor
+    fallback made.arguments.is_empty and made.constructor == null
     gathered = statement.name
     return true
 }
@@ -148,14 +148,14 @@ func each_body(loop: Statements.While): Boolean {
     if walks_a_range {
         fallback inside.count == 1 + steps
         var calling = inside[0]
-        fallback calling.class == Statements.Evaluate and not calling.waited
+        fallback calling.class == Statements.Evaluate and calling.waited == null
         fallback calls_the_passed(calling.value, walked)
         return steps_on(inside, 1)
     }
     fallback inside.count == 2 + steps
     fallback reads_the_item(inside[0])
     var called = inside[1]
-    fallback called.class == Statements.Evaluate and not called.waited
+    fallback called.class == Statements.Evaluate and called.waited == null
     fallback calls_the_passed(called.value, item)
     return steps_on(inside, 2)
 }
@@ -231,7 +231,7 @@ func calls_the_passed(value: Compiler.Value?, first: String): Boolean {
 }
 
 func appends_the_answer(statement: Compiler.Statement?): Boolean {
-    fallback statement.class == Statements.Evaluate and not statement.waited
+    fallback statement.class == Statements.Evaluate and statement.waited == null
     var call = statement.value
     fallback call.class == Values.Call and call.arguments.count == 1
     fallback call.function.name == library_members.list_append

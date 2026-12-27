@@ -12,17 +12,17 @@ func is_free_over(physical: Integer, kept_starts: List<Integer>, kept_ends: List
         return true
     }
     var holding = state.work.every_holder[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var index = 0
     while index < holding.count {
         var other = holding[index]
         var other_starts = state.work.segment_starts[other]
         var other_ends = state.work.segment_ends[other]
-        crash other_starts.class == List<Integer>
-        crash other_ends.class == List<Integer>
+        crash other_starts != null
+        crash other_ends != null
         var other_end = state.work.ends[other]
         var first_kept = kept_starts[0]
-        crash other_end.class == Integer
+        crash other_end != null
         var reaches = other_end >= first_kept
         fallback not reaches or not intervals.stretches_overlap(other_starts, other_ends, kept_starts, kept_ends)
         index = index + 1
@@ -38,12 +38,12 @@ func takes_a_whole_volatile(register: Integer, starts_here: Boolean, tried: Inte
     fallback not clobbered_in_a_segment(register)
     var own_starts = state.work.segment_starts[register]
     var own_ends = state.work.segment_ends[register]
-    crash own_starts.class == List<Integer>
-    crash own_ends.class == List<Integer>
+    crash own_starts != null
+    crash own_ends != null
     var index = 0
     while index < tried {
         var candidate = state.volatile_homes[index]
-        crash candidate.class == Integer
+        crash candidate != null
         var free = false
         if starts_here {
             free = is_free_for(candidate, register)
@@ -81,24 +81,24 @@ func clobbered_between(start: Integer, end: Integer): Boolean {
     var before = 0
     if start > 0 {
         var counted = state.work.clobbers_until[start - 1]
-        crash counted.class == Integer
+        crash counted != null
         before = counted
     }
     var through = state.work.clobbers_until[end]
-    crash through.class == Integer
+    crash through != null
     return through > before
 }
 
 func clobbered_in_a_segment(register: Integer): Boolean {
     var made_starts = state.work.segment_starts[register]
     var made_ends = state.work.segment_ends[register]
-    crash made_starts.class == List<Integer>
-    crash made_ends.class == List<Integer>
+    crash made_starts != null
+    crash made_ends != null
     var index = 0
     while index < made_starts.count {
         var start = made_starts[index]
         var end = made_ends[index]
-        crash end.class == Integer
+        crash end != null
         if clobbered_between(start, end) {
             return true
         }
@@ -111,19 +111,19 @@ func crosses_a_vector_loop(register: Integer): Boolean {
     fallback not state.work.vector_positions.is_empty
     var made_starts = state.work.segment_starts[register]
     var made_ends = state.work.segment_ends[register]
-    crash made_starts.class == List<Integer>
-    crash made_ends.class == List<Integer>
+    crash made_starts != null
+    crash made_ends != null
     var loop_index = 0
     while loop_index < state.work.vector_positions.count {
         var position = state.work.vector_positions[loop_index]
         var touched = state.work.vector_operands[loop_index]
-        crash touched.class == List<Integer>
+        crash touched != null
         if not touched.contains(register) {
             var index = 0
             while index < made_starts.count {
                 var start = made_starts[index]
                 var end = made_ends[index]
-                crash end.class == Integer
+                crash end != null
                 if start < position and end > position {
                     return true
                 }
@@ -138,7 +138,7 @@ func crosses_a_vector_loop(register: Integer): Boolean {
 func conflicts_on(physical: Integer, register: Integer): List<Integer> {
     var found = List<Integer>()
     var holding = state.work.assigned[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var index = 0
     while index < holding.count {
         var other = holding[index]
@@ -155,17 +155,17 @@ func is_free_for(physical: Integer, register: Integer): Boolean {
     fallback not last_is_still_in_the_way(physical, register)
     var own_starts = state.work.segment_starts[register]
     var own_ends = state.work.segment_ends[register]
-    crash own_starts.class == List<Integer>
-    crash own_ends.class == List<Integer>
+    crash own_starts != null
+    crash own_ends != null
     if not state.work.held_positions.meets(physical, own_starts, own_ends) {
         return true
     }
     var holding = state.work.assigned[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var index = holding.count - 1
     while index >= 0 {
         var other = holding[index]
-        crash other.class == Integer
+        crash other != null
         if intervals.overlaps(other, register) {
             state.work.last_in_the_way[physical] = other
             return false
@@ -177,7 +177,7 @@ func is_free_for(physical: Integer, register: Integer): Boolean {
 
 func last_is_still_in_the_way(physical: Integer, register: Integer): Boolean {
     var last = state.work.last_in_the_way[physical]
-    crash last.class == Integer
+    crash last != null
     fallback last >= 0 and state.homes[last] == physical
     return intervals.overlaps(last, register)
 }
@@ -185,26 +185,25 @@ func last_is_still_in_the_way(physical: Integer, register: Integer): Boolean {
 func give(physical: Integer, register: Integer) {
     state.homes[register] = physical
     var holding = state.work.assigned[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     holding.append(register)
     var ever_holding = state.work.every_holder[physical]
-    crash ever_holding.class == List<Integer>
+    crash ever_holding != null
     ever_holding.append(register)
     hold_its_positions(physical, register)
     var end = state.work.ends[register]
-    crash end.class == Integer
+    crash end != null
     var next = state.work.next_to_end[physical]
-    crash next.class == Integer
-    if end < next {
-        state.work.next_to_end[physical] = end
-    }
+    crash next != null
+    fallback end < next
+    state.work.next_to_end[physical] = end
 }
 
 func hold_its_positions(physical: Integer, register: Integer) {
     var made_starts = state.work.segment_starts[register]
     var made_ends = state.work.segment_ends[register]
-    crash made_starts.class == List<Integer>
-    crash made_ends.class == List<Integer>
+    crash made_starts != null
+    crash made_ends != null
     state.work.held_positions.hold(physical, made_starts, made_ends)
 }
 
@@ -212,7 +211,7 @@ func hold_its_positions(physical: Integer, register: Integer) {
 func hold_again(physical: Integer) {
     state.work.held_positions.let_go(physical)
     var holding = state.work.every_holder[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var index = 0
     while index < holding.count {
         var register = holding[index]
@@ -226,7 +225,7 @@ func expire_the_assigned(position: Integer) {
     var physical = 0
     while physical < state.work.assigned.count {
         var next = state.work.next_to_end[physical]
-        crash next.class == Integer
+        crash next != null
         if next < position {
             expire_the_holders(physical, position)
         }
@@ -236,14 +235,14 @@ func expire_the_assigned(position: Integer) {
 
 func expire_the_holders(physical: Integer, position: Integer) {
     var holding = state.work.assigned[physical]
-    crash holding.class == List<Integer>
+    crash holding != null
     var next = state.position_total
     var kept = List<Integer>()
     var index = 0
     while index < holding.count {
         var other = holding[index]
         var end = state.work.ends[other]
-        crash end.class == Integer
+        crash end != null
         if end >= position {
             kept.append(other)
             if end < next {

@@ -56,6 +56,9 @@ func fixed(
     ranges.questions = questions
     var written_ranges = ranges.fixed(walk, class_name)
     found.add_all(written_ranges)
+    var null_sides = NullOnTheLeft.Fix()
+    var turned = null_sides.fixed(walk, class_name)
+    found.add_all(turned)
     var repeats = RepeatedEntry.Fix()
     var removed_entries = repeats.fixed_the_dictionaries(walk, class_name)
     found.add_all(removed_entries)
@@ -78,6 +81,12 @@ func fixed(
     var nested = NestedIf.Fix()
     var joined_ifs = nested.fixed(walk, class_name)
     found.add_all(joined_ifs)
+    var leaving = ElseAfterLeaving.Fix()
+    var taken_apart = leaving.fixed(walk, class_name)
+    found.add_all(taken_apart)
+    if not taken_apart.is_empty {
+        walk = AbstractSyntaxTree.Walk(file)
+    }
     var guards = DefaultGuard.Fix()
     var guarded = guards.fixed(walk, class_name)
     found.add_all(guarded)

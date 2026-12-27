@@ -21,7 +21,7 @@ func cannot_be_asked_first(site: GetterSite): Boolean {
     var copies = DeclaredCopies(site.called.declaration)
     fallback copies.place == place and comparison_through(site)
     var statement = statement_of(site)
-    return not statement
+    return statement == null
 }
 
 # ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
@@ -92,10 +92,10 @@ func statement_asking_first(
 
 # ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
 func value_asked_first(statement: Compiler.WrittenStatement): Compiler.Expression? {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not statement.markup {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.markup == null {
         return statement.value
     }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not statement.markup {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and statement.markup == null {
         return statement.value
     }
     if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
@@ -198,7 +198,7 @@ func name_for(site: GetterSite): String {
     while not is_free(name, site) {
         var first = _first_names[number]
         number = number + 1
-        if first.class == String {
+        if first != null {
             name = "{first}{read_name}"
         } else {
             name = "{read_name}_{number}"

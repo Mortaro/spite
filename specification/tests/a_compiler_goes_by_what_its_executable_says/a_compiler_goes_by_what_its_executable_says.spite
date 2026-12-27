@@ -1,25 +1,29 @@
-var clock = Clock()
-var console = Console()
-var program = Program()
-var build = Build()
+uses clock = Clock()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var _most_extra = Duration(2, 'seconds')
 var _source_at = 480
 var _source_bytes = 32
-var _others_source = "abababababababababababababababababababababababababababababababab"
+var _others_source: Path = "abababababababababababababababababababababababababababababababab"
 
 # ../../../compiler/documentation/cache.md#an-executable-says-its-own-source
 func ACompilerGoesByWhatItsExecutableSays() {
-    var outside = "{build.program}/named"
-    var child = "{outside}/small"
+    var outside: Path? = "{build.program}/named"
+    crash outside
+    var child = outside.joined("small")
     make_a_folder(outside)
     make_a_folder(child)
-    write_a_text("{child}/small.spite", "func Small() \{\n}\n")
+    var small_file = child.joined("small.spite")
+    write_a_text(small_file, "func Small() \{\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
-    var alone = "{outside}/alone.exe"
-    copy_the_compiler(compiler, alone)
-    var cache = "{outside}/cache"
+    crash compiler != null
+    var alone = outside.joined("alone.exe")
+    var compiler_file: Path? = compiler
+    crash compiler_file
+    copy_the_compiler(compiler_file, alone)
+    var cache = outside.joined("cache")
     var with_its_map = time_of_a_check(compiler, child, "{outside}/first_cache")
     check(alone, child, cache)
     var first = entries_in(cache)
@@ -47,25 +51,25 @@ func ACompilerGoesByWhatItsExecutableSays() {
     console.print("new trees once a byte of it changed:", other_bytes - by_its_bytes)
 }
 
-func leave_the_map_of_another(outside: String) {
-    write_a_text("{outside}/alone.functions", "# spite functions 1\n# source {_others_source}\n")
+func leave_the_map_of_another(outside: Path) {
+    var alone_file = outside.joined("alone.functions")
+    write_a_text(alone_file, "# spite functions 1\n# source {_others_source}\n")
 }
 
-func has_the_others_tree(cache: String): Boolean {
-    var tree_path: Path? = "{cache}/{_others_source}"
-    crash tree_path
+func has_the_others_tree(cache: Path): Boolean {
+    var tree_path = cache.joined(_others_source)
     return Directory(tree_path).exists()
 }
 
-func time_of_a_check(compiler: String, folder: String, cache: String): Duration {
+func time_of_a_check(compiler: String, folder: Path, cache: String): Duration {
     var before = clock.elapsed()
     check(compiler, folder, cache)
     return clock.elapsed() - before
 }
 
-func check(compiler: String, folder: String, cache: String) {
+func check(compiler: String, folder: Path, cache: String) {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var arguments = [
         "--validate-unreached"
         "--cache-path={cache}"
@@ -78,25 +82,25 @@ func check(compiler: String, folder: String, cache: String) {
     crash code == 0
 }
 
-func copy_the_compiler(from: String, to: String) {
+func copy_the_compiler(from: Path, to: Path) {
     var bytes = bytes_of(from)
     write_the_bytes(to, bytes)
 }
 
-func change_the_source(compiler: String) {
+func change_the_source(compiler: Path) {
     var bytes = bytes_of(compiler)
     fill(bytes, _source_at, _source_bytes, 7)
     write_the_bytes(compiler, bytes)
 }
 
-func say_nothing(compiler: String) {
+func say_nothing(compiler: Path) {
     var bytes = bytes_of(compiler)
     fill(bytes, _source_at, _source_bytes, 0)
     bytes[bytes.filled_bytes - 1] = 1
     write_the_bytes(compiler, bytes)
 }
 
-func change_a_byte(compiler: String) {
+func change_a_byte(compiler: Path) {
     var bytes = bytes_of(compiler)
     bytes[bytes.filled_bytes - 1] = 2
     write_the_bytes(compiler, bytes)
@@ -110,38 +114,28 @@ func fill(bytes: Buffer, start: Integer, count: Integer, value: Byte) {
     }
 }
 
-func bytes_of(path: String): Buffer {
-    var file_path: Path? = path
-    crash file_path
-    var bytes = File(file_path).read_as_buffer()
-    crash bytes.class == Buffer
+func bytes_of(path: Path): Buffer {
+    var bytes = File(path).read_as_buffer()
+    crash bytes != null
     return bytes
 }
 
-func write_the_bytes(to: String, bytes: Buffer) {
-    var to_path: Path? = to
-    crash to_path
-    var file = File(to_path)
+func write_the_bytes(to: Path, bytes: Buffer) {
+    var file = File(to)
     crash file.write_buffer(bytes)
     file.is_executable = true
 }
 
-func entries_in(cache: String): Integer {
-    var cache_path: Path? = cache
-    crash cache_path
-    var inside = Directory(cache_path).entries()
-    crash inside.class == List<Directory.Entry>
+func entries_in(cache: Path): Integer {
+    var inside = Directory(cache).entries()
+    crash inside != null
     return inside.count
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    crash Directory(folder_path).create()
+func make_a_folder(path: Path) {
+    crash Directory(path).create()
 }
 
-func write_a_text(path: String, text: String) {
-    var text_path: Path? = path
-    crash text_path
-    crash File(text_path).write_string(text)
+func write_a_text(path: Path, text: String) {
+    crash File(path).write_string(text)
 }

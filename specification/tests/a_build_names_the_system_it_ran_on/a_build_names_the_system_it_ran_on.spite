@@ -1,7 +1,8 @@
-var console = Console()
-var build = Build()
-var program = Program()
-var _root = ".spite"
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var _root: Path = ".spite"
 
 # ../../../documentation/programs.md#the-operating-system-operating_system-and-target_operating_system
 func ABuildNamesTheSystemItRanOn() {
@@ -15,42 +16,39 @@ func ABuildNamesTheSystemItRanOn() {
 
 func running_system(): String {
     var windows_folder = program.environment("SystemRoot")
-    if windows_folder.class == String {
+    if windows_folder != null {
         return "windows"
     }
     return "linux"
 }
 
 func write_the_program() {
-    var folder: Path? = "{_root}/named"
-    crash folder
+    var folder = _root.joined("named")
     crash Directory(folder).create()
-    var written = "var console = Console()\nvar build = Build()\n\nfunc Named() \{\n    console.print(\"built on \{build.operating_system} for \{build.target_operating_system}\")\n}\n"
-    var entry: Path? = "{_root}/named/named.spite"
-    crash entry
+    var written = "uses console = Console()\nuses build = Build()\n\nfunc Named() \{\n    console.print(\"built on \{build.operating_system} for \{build.target_operating_system}\")\n}\n"
+    var entry = _root.joined("named/named.spite")
     crash File(entry).write_string(written)
 }
 
 func compile(target: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(
         compiler,
         ["--build", "--high-ir", "--target-operating-system={target}", "--executable-path=.spite/{target}.exe"],
     )
-    process.working_directory = "{_root}/named"
+    process.working_directory = _root.joined("named")
     process.with_errors = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     if code != 0 {
         var said = process.read_output_as_string()
-        crash said.class == String
+        crash said != null
         console.print(said)
     }
-    var high_ir: Path? = "{_root}/named/.spite/build/named.high_ir.txt"
-    crash high_ir
+    var high_ir = _root.joined("named/.spite/build/named.high_ir.txt")
     var text = File(high_ir).read_as_string()
-    crash text.class == String
+    crash text != null
     var compiler_system = running_system()
     var is_named = text.contains("\"built on \"; \"{compiler_system}\"); \" for \"); \"{target}\"")
     console.print("for {target}: names both", is_named)

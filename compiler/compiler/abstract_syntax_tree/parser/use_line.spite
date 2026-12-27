@@ -1,0 +1,44 @@
+var word = "uses"
+var value_classes = AbstractSyntaxTree.Names.ValueClasses()
+var bound = Dictionary<String, AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
+var hidden = List<String>()
+
+# ../../../../documentation/classes_and_files.md#singletons
+func is_opened_by(token: AbstractSyntaxTree.Tokens.Token, next: AbstractSyntaxTree.Tokens.Token): Boolean {
+    fallback token.text == word and next.line == token.line
+    return next.kind == 'name' or next.kind == 'class_name'
+}
+
+# ../../../../documentation/classes_and_files.md#singletons
+func keeps_beside_the_value(file: AbstractSyntaxTree.Shapes.SourceFile, written: Compiler.Declaration): Boolean {
+    fallback value_classes.holds(file.namespace)
+    fallback written.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    fallback written.is_a_use
+    file.uses.append(written)
+    var value = written.value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        bound[written.name] = value
+    }
+    return true
+}
+
+func start_a_function(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>) {
+    hidden = parameters.map_names()
+}
+
+func hide(name: String) {
+    hidden.append(name)
+}
+
+# ../../../../documentation/classes_and_files.md#singletons
+func value_of(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression? {
+    fallback not hidden.contains(token.text)
+    var held = bound[token.text]
+    fallback held
+    crash held.callee
+    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(held.callee, held.generic_arguments, held.arguments)
+    made.line = token.line
+    made.column = token.column
+    made.bound_as = token.text
+    return made
+}

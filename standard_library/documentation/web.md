@@ -4,7 +4,7 @@ Asks web servers. It speaks plain HTTP, without encryption: it can't open an `ht
 what is sent. It is good for servers on your own computer or in your own network.
 
 ```gdscript title=weather/weather.spite entry
-var console = Console()
+uses console = Console()
 var http = Http.Client()
 
 var _port = 80
@@ -57,15 +57,15 @@ func answer_two(port: Integer) {
 }
 ```
 ```gdscript title=asked_twice/asked_twice.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var http = Http.Client()
 
 var _port = 47447
 
 func AskedTwice() {
-    if program.environment("ANSWERS").class == String {
+    if program.environment("ANSWERS") != null {
         var answering = Answering()
         answering.answer_two(_port)
         return
@@ -81,7 +81,7 @@ func AskedTwice() {
 
 func start_the_server() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var other = Process(path, [])
     other.environment_variables["ANSWERS"] = "true"
     crash other.start()
@@ -116,7 +116,7 @@ no answer that is small enough
 Answers browsers and other programs. It takes one request after the other, in a loop you write.
 
 ```gdscript title=small_server/small_server.spite entry
-var console = Console()
+uses console = Console()
 
 var _port = 47433
 
@@ -163,7 +163,7 @@ Answer each request once, also when something went wrong: otherwise the visitor 
 | `server.largest_waiting = 200` | how many such connections it keeps. It starts at 64 |
 
 ```gdscript title=strict_server/strict_server.spite entry network
-var console = Console()
+uses console = Console()
 
 var _port = 47448
 
@@ -230,7 +230,7 @@ Everything in a request comes from a stranger: the path, the headers and the bod
 in [files.md](files.md#file-names-from-other-people).
 
 ```gdscript title=filled_request/filled_request.spite entry
-var console = Console()
+uses console = Console()
 
 func FilledRequest() {
     var request = Http.Request()
@@ -280,7 +280,7 @@ anything but letters, digits and a few signs such as `-`. The headers that say w
 `transfer-encoding`, are always the library's own.
 
 ```gdscript title=filled_response/filled_response.spite entry
-var console = Console()
+uses console = Console()
 
 func FilledResponse() {
     var response = Http.Response()
@@ -305,7 +305,7 @@ A connection that stays open, where both sides send messages whenever they like:
 arrives whole or not at all. A `WebSocket.Client` calls, a [`WebSocket.Server`](#websocketserver) gets a `WebSocket.Connection`.
 
 ```gdscript title=chat/chat.spite entry
-var console = Console()
+uses console = Console()
 var chat = WebSocket.Client()
 
 var _port = 8080
@@ -337,7 +337,7 @@ Only the client has that one. Like `Http.Client` it can't do encrypted addresses
 | `chat.send_string("hello")` | sends a text. `false` if the connection has ended |
 | `chat.send_buffer(bytes)` | sends bytes |
 | `chat.receive()` | waits for the next `WebSocket.Message`. `null` when the connection has ended |
-| `chat.close()` | says goodbye. Go on with `receive()` until it answers `null`, to get what was on its way |
+| `chat.close()` | says goodbye. Go on with `receive()` until it answers `null`: then you have what was on its way, and the other side surely got the goodbye |
 | `chat.send_ping(bytes)` | asks the other side for a sign of life. **Stops the program** for more than 125 bytes |
 
 | Write | You get |
@@ -346,6 +346,8 @@ Only the client has that one. Like `Http.Client` it can't do encrypted addresses
 | `chat.close_code` | why, or `null` as long as it is open. 1000 is a normal end, 1001 means the other side left, 1006 that the connection broke |
 | `chat.close_reason` | a text the other side gave with it, often empty |
 | `chat.last_pong` | the bytes of the last answer to a ping, or `null` |
+
+A connection that you let go without `close()` is cut, and the other side sees 1006.
 
 On a client that never connected, sending, `close()` and `close_reason` **stop the program**. Pings from the other side are answered for
 you while you wait in `receive()`.
@@ -411,20 +413,20 @@ func answer_one(port: Integer) {
     var bytes = message.read_as_buffer()
     crash visitor.send_buffer(bytes)
     var nothing = visitor.receive()
-    crash not nothing
+    crash nothing == null
     http.close()
 }
 ```
 ```gdscript title=short_chat/short_chat.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var chat = WebSocket.Client()
 
 var _port = 47449
 
 func ShortChat() {
-    if program.environment("ANSWERS").class == String {
+    if program.environment("ANSWERS") != null {
         var answering = Answering()
         answering.answer_one(_port)
         return
@@ -443,7 +445,7 @@ func ShortChat() {
 
 func start_the_server() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var other = Process(path, [])
     other.environment_variables["ANSWERS"] = "true"
     crash other.start()

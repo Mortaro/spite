@@ -33,7 +33,7 @@ func settle_with(shared_keys: List<String>) {
     }
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key.class == String
+        crash key != null
         var function = by_key[key]
         if function {
             follow_the_calls(function)
@@ -77,8 +77,7 @@ func count_atomically(function: LowIntermediaryRepresentation.LowFunction) {
 func count_an_instruction_atomically(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
         instruction.is_atomic = true
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == "_release" {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == "_release" {
         instruction.counts_plainly = false
     }
 }

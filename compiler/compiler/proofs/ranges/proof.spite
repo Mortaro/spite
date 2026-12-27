@@ -1,7 +1,7 @@
 # ../../../documentation/optimizations.md#arithmetic-a-range-proves-is-not-checked
 # ../../../documentation/proofs.md#a-range-proves-arithmetic-fits
 
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 var program = Model.ProgramModel()
 var numbers_nothing_writes = Dictionary<String, Compiler.Value>()
@@ -120,12 +120,10 @@ func forget_the_paths(root: String) {
 
 # ../../../documentation/proofs.md#a-proven-divisor-is-not-checked
 func attribute_path_of(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var held = path_of(value.object)
-        fallback held != ""
-        return "{held}.{value.attribute.name}"
-    }
-    return ""
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var held = path_of(value.object)
+    fallback held != ""
+    return "{held}.{value.attribute.name}"
 }
 
 func path_of(value: Compiler.Value?): String {
@@ -283,7 +281,7 @@ func prove_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 func proved_up_to_the_next_link(
     branch: HighIntermediaryRepresentation.Statements.If,
 ): HighIntermediaryRepresentation.Statements.If? {
-    if not branch.else_branch {
+    if branch.else_branch == null {
         narrow(branch.condition, false)
         return null
     }
@@ -296,7 +294,7 @@ func proved_up_to_the_next_link(
 }
 
 func join_a_branch(then_ranges: Dictionary<String, NumberRange>?, then_reaching: Boolean) {
-    crash then_ranges.class == Dictionary<String, NumberRange>
+    crash then_ranges != null
     fallback then_reaching
     if not is_reaching {
         ranges = then_ranges
@@ -321,8 +319,7 @@ func joined(
             var low = range_arithmetic.smaller(from_first.lowest, from_second.lowest)
             var high = range_arithmetic.larger(from_first.highest, from_second.highest)
             made[name] = NumberRange(low, high)
-        }
-        if from_first and not from_second {
+        } else if from_first and from_second == null {
             join_one_side(made, name, from_first, second)
         }
         index = index + 1
@@ -333,7 +330,7 @@ func joined(
         var name = names[index]
         var from_first = first[name]
         var from_second = second[name]
-        if from_second and not from_first {
+        if from_second and from_first == null {
             join_one_side(made, name, from_second, first)
         }
         index = index + 1
@@ -402,7 +399,7 @@ func prove_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
 func passes_of(loop: HighIntermediaryRepresentation.Statements.While, assigned: List<String>): NumberRange? {
     var found: NumberRange? = null
     var index = 0
-    while index < assigned.count and not found {
+    while index < assigned.count and found == null {
         var name = assigned[index]
         found = passes_counted_by(loop, name)
         index = index + 1
@@ -559,7 +556,7 @@ func total_range(
     entries: Dictionary<String, NumberRange>,
 ): NumberRange? {
     var counted = ranges[name]
-    fallback not counted
+    fallback counted == null
     var named_type = declared[name]
     fallback named_type
     fallback is_whole(named_type)
@@ -668,7 +665,7 @@ func totals_in_branches(
         var then_count = totals_on_one_way(current.then_branch, name, totals)
         most = most.maximum(then_count)
         link = current.else_if
-        if not link and current.else_branch.class == HighIntermediaryRepresentation.Statements.Block {
+        if link == null and current.else_branch {
             var else_count = totals_on_one_way(current.else_branch, name, totals)
             most = most.maximum(else_count)
         }
@@ -677,10 +674,8 @@ func totals_in_branches(
 }
 
 func operation_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.MachineOperation? {
-    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        return value
-    }
-    return null
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return value
 }
 
 func term_of(operation: HighIntermediaryRepresentation.Values.MachineOperation, name: String): Compiler.Value? {
@@ -762,10 +757,8 @@ func loop_floor_of(
     name: String,
     loop: HighIntermediaryRepresentation.Statements.While,
 ): NumberRange? {
-    if condition.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        return loop_floor_of_an_operation(condition, name, loop)
-    }
-    return null
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return loop_floor_of_an_operation(condition, name, loop)
 }
 
 func loop_floor_of_an_operation(
@@ -826,16 +819,15 @@ func steps_in_branches(branch: HighIntermediaryRepresentation.Statements.If, ste
         var current = link
         steps_in_block(current.then_branch, steps, nested)
         link = current.else_if
-        if not link {
+        if link == null {
             steps_in_block(current.else_branch, steps, nested)
         }
     }
 }
 
 func steps_in_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare, steps: CounterSteps) {
-    if declaration.name == steps.name {
-        steps.is_a_counter = false
-    }
+    fallback declaration.name == steps.name
+    steps.is_a_counter = false
 }
 
 func steps_in_an_assignment(
@@ -856,9 +848,8 @@ func steps_in_an_assignment(
         return
     }
     steps.total = steps.total + step
-    if nested {
-        steps.is_nested = true
-    }
+    fallback nested
+    steps.is_nested = true
 }
 
 func step_of(value: Compiler.Value?, name: String): Long {
@@ -917,10 +908,8 @@ func loop_bound_of(
     name: String,
     loop: HighIntermediaryRepresentation.Statements.While,
 ): NumberRange? {
-    if condition.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        return loop_bound_of_an_operation(condition, name, loop)
-    }
-    return null
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return loop_bound_of_an_operation(condition, name, loop)
 }
 
 func loop_bound_of_an_operation(
@@ -1101,7 +1090,7 @@ func narrow_one_side(
     fallback named_type
     fallback is_whole(named_type)
     var bound = range_of(other)
-    if not bound {
+    if bound == null {
         room_beside.keep(ranges, name, named_type, comparison, subject)
         return
     }
@@ -1163,9 +1152,8 @@ func keep_one_side(name: String, narrowed: NumberRange) {
     if narrowed.lowest > negative_limit {
         ranges["{name}|floor"] = NumberRange(narrowed.lowest, narrowed.lowest)
     }
-    if narrowed.highest < range_arithmetic.limit {
-        ranges["{name}|ceiling"] = NumberRange(narrowed.highest, narrowed.highest)
-    }
+    fallback narrowed.highest < range_arithmetic.limit
+    ranges["{name}|ceiling"] = NumberRange(narrowed.highest, narrowed.highest)
 }
 
 # ../../../documentation/proofs.md#a-range-proves-a-decimal-fits
@@ -1241,10 +1229,8 @@ func decimal_name_through(conversion: HighIntermediaryRepresentation.Values.Conv
     fallback conversion.converted
     var inner_type = conversion.converted.value_type.present()
     fallback is_decimal(inner_type)
-    if conversion.converted.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return conversion.converted.name
-    }
-    return ""
+    fallback conversion.converted.class == HighIntermediaryRepresentation.Values.LocalRead
+    return conversion.converted.name
 }
 
 # ../../../documentation/proofs.md#a-range-proves-a-decimal-fits
@@ -1255,7 +1241,7 @@ func decimal_range_of(value: Compiler.Value?): NumberRange? {
         return ranges[name]
     }
     var constant = decimal_constant_of(value)
-    if constant.class == Double {
+    if constant != null {
         return floor_range(constant)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
@@ -1284,9 +1270,9 @@ func decimal_constant_of(value: Compiler.Value?): Double? {
 func negated_decimal(operation: HighIntermediaryRepresentation.Values.MachineOperation): Double? {
     fallback operation.operator == 'subtract' and is_decimal(operation.value_type)
     var zero = decimal_constant_of(operation.left)
-    fallback zero.class == Double and zero == 0.0
+    fallback zero != null and zero == 0.0
     var negated = decimal_constant_of(operation.right)
-    fallback negated.class == Double
+    fallback negated != null
     return 0.0 - negated
 }
 
@@ -1294,7 +1280,7 @@ func negated_decimal(operation: HighIntermediaryRepresentation.Values.MachineOpe
 func written_decimal(number: HighIntermediaryRepresentation.Values.DecimalNumber): Double? {
     if number.value_type.name == "Float" {
         var single: Float? = number.written
-        fallback single.class == Float
+        fallback single != null
         return single
     }
     return number.written
@@ -1315,7 +1301,7 @@ func whole_as_a_decimal_range(conversion: HighIntermediaryRepresentation.Values.
 # ../../../documentation/proofs.md#a-range-proves-a-decimal-fits
 func floor_range(number: Double): NumberRange? {
     var truncated: Long? = number
-    fallback truncated.class == Long
+    fallback truncated != null
     var found = NumberRange(truncated, truncated)
     fallback range_arithmetic.is_within_the_limit(found)
     var back: Double = truncated
@@ -1341,9 +1327,8 @@ func narrow_a_path(
     if is_not_zero or is_above_zero or is_below_zero {
         ranges["@{path}|nonzero"] = NumberRange(0, 0)
     }
-    if is_known_to_be_positive {
-        ranges["@{path}|above"] = NumberRange(bound.lowest + 1, bound.lowest + 1)
-    }
+    fallback is_known_to_be_positive
+    ranges["@{path}|above"] = NumberRange(bound.lowest + 1, bound.lowest + 1)
 }
 
 func local_name_of(value: Compiler.Value?): String {
@@ -1396,10 +1381,8 @@ func present_name_of(conversion: HighIntermediaryRepresentation.Values.Conversio
 }
 
 func shifted_name_of(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        return shifted_operation_name(value)
-    }
-    return ""
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return shifted_operation_name(value)
 }
 
 func shifted_operation_name(operation: HighIntermediaryRepresentation.Values.MachineOperation): String {
@@ -1409,31 +1392,25 @@ func shifted_operation_name(operation: HighIntermediaryRepresentation.Values.Mac
 }
 
 func shift_of(value: Compiler.Value?): Long {
-    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        return operation_shift(value)
-    }
-    return 0
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return operation_shift(value)
 }
 
 func operation_shift(operation: HighIntermediaryRepresentation.Values.MachineOperation): Long {
     var right = operation.right
-    if right.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        if operation.operator == 'subtract' {
-            var zero: Long = 0
-            return zero - right.number
-        }
-        return right.number
+    fallback right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    if operation.operator == 'subtract' {
+        var zero: Long = 0
+        return zero - right.number
     }
-    return 0
+    return right.number
 }
 
 func is_a_small_constant(value: Compiler.Value?): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        var zero_point: Long = 0
-        var negative_limit: Long = zero_point - range_arithmetic.limit
-        return value.number < range_arithmetic.limit and value.number > negative_limit
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    var zero_point: Long = 0
+    var negative_limit: Long = zero_point - range_arithmetic.limit
+    return value.number < range_arithmetic.limit and value.number > negative_limit
 }
 
 func prove_both(first: Compiler.Value?, second: Compiler.Value?) {
@@ -1484,8 +1461,7 @@ func prove_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conver
     }
     if conversion.kind == 'narrow' and not conversion.is_proven_to_fit {
         conversion.is_proven_to_fit = is_a_constant_that_fits(conversion.converted, conversion.value_type)
-    }
-    if conversion.kind != 'narrow' {
+    } else if conversion.kind != 'narrow' {
         conversion.is_proven_to_fit = is_a_decimal_that_fits(conversion)
     }
     var site = HighIntermediaryRepresentation.NarrowingSite(proving, proving_line, conversion)
@@ -1685,7 +1661,7 @@ func prove_after_both(
         operation.right_lowest = right.lowest
         operation.right_highest = right.highest
     }
-    if not left or not right {
+    if left == null or right == null {
         var read_name = local_name_of(operation.left)
         operation.is_proven_to_fit = room_beside.holds_the_step(ranges, read_name, operation)
         return
@@ -1876,7 +1852,7 @@ func converted_range(conversion: HighIntermediaryRepresentation.Values.Conversio
         return type_range(conversion.value_type)
     }
     var inner = range_of(conversion.converted)
-    if not inner {
+    if inner == null {
         return type_range(conversion.value_type)
     }
     var cut = cut_to(inner, conversion.value_type)
@@ -1936,10 +1912,10 @@ func range_from_both(
     if left and right {
         answer = range_arithmetic.combined(operation.operator, left, right)
     }
-    if not answer and left {
+    if answer == null and left {
         answer = range_arithmetic.divided_by_anything(operation.operator, left)
     }
-    if not answer and right and operation.operator == 'remainder' {
+    if answer == null and right and operation.operator == 'remainder' {
         answer = range_arithmetic.remainder_of_anything(right)
     }
     if answer {
@@ -1954,7 +1930,7 @@ func range_from_both(
 func call_range(call: HighIntermediaryRepresentation.Values.Call): NumberRange? {
     fallback is_whole(call.value_type)
     var owner = program.class_named(call.function.owner)
-    if not owner {
+    if owner == null {
         return type_range(call.value_type)
     }
     var library = Mapping.LibraryFile()
@@ -2014,13 +1990,14 @@ func number_function_range(call: HighIntermediaryRepresentation.Values.Call): Nu
     fallback first
     if name == library_members.number_minimum {
         return range_arithmetic.smallest_of(receiver, first)
-    } else if name == library_members.number_maximum {
-        return range_arithmetic.largest_of(receiver, first)
-    } else if name == library_members.number_clamp {
-        return clamped(call, first)
-    } else {
-        return null
     }
+    if name == library_members.number_maximum {
+        return range_arithmetic.largest_of(receiver, first)
+    }
+    if name == library_members.number_clamp {
+        return clamped(call, first)
+    }
+    return null
 }
 
 # ../../../documentation/proofs.md#a-range-proves-arithmetic-fits
@@ -2132,9 +2109,9 @@ func type_highest(of_type: Model.Type): Long {
 func half_of_the_span(size: Integer): Long {
     if size == 1 {
         return 128
-    } else if size == 2 {
-        return 32768
-    } else {
-        return 2147483648
     }
+    if size == 2 {
+        return 32768
+    }
+    return 2147483648
 }

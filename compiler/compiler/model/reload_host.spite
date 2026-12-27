@@ -112,27 +112,25 @@ func add_a_default(key: String, value: String) {
 
 # ../../documentation/hot_reload.md#a-reload-makes-a-default-it-reads-again
 func add_an_unread(key: String) {
-    if not unread.contains(key) {
-        unread.append(key)
-    }
+    fallback not unread.contains(key)
+    unread.append(key)
 }
 
 # ../../documentation/hot_reload.md#a-type-keeps-every-class-the-running-program-gave-it
 func add_a_held_class(type_key: String, class_key: String) {
     var held = "{type_key}\t{class_key}"
-    if not held_classes.contains(held) {
-        held_classes.append(held)
-    }
+    fallback not held_classes.contains(held)
+    held_classes.append(held)
 }
 
 # ../../documentation/hot_reload.md#a-reload-keeps-making-what-the-running-program-makes
 func makes_the_default_of(class_key: String, name: String): Boolean {
     fallback not unread.contains("{class_key}.{name}")
     var layout = layouts[class_key]
-    fallback layout.class == String
+    fallback layout != null
     var parts = layout.split(";")
     var held = parts[1]
-    fallback held.class == String
+    fallback held != null
     var entries = held.split("|")
     var index = 0
     while index < entries.count {
@@ -181,9 +179,8 @@ func add_a_file(path: String, digest: String) {
 
 # ../../documentation/hot_reload.md#the-manifest
 func add_a_present_attribute(key: String) {
-    if not present_attributes.contains(key) {
-        present_attributes.append(key)
-    }
+    fallback not present_attributes.contains(key)
+    present_attributes.append(key)
 }
 
 # ../../documentation/hot_reload.md#the-manifest
@@ -202,7 +199,7 @@ func get_largest_class_id(): Integer {
     while index < class_keys.count {
         var key = class_keys[index]
         var id = class_ids[key]
-        crash id.class == Integer
+        crash id != null
         if id > largest {
             largest = id
         }
@@ -214,7 +211,7 @@ func get_largest_class_id(): Integer {
 # ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
 func call_form_of(key: String): String {
     var form = call_forms[key]
-    fallback form.class == String
+    fallback form != null
     return form
 }
 
@@ -266,11 +263,11 @@ func keep_the_old_body_of(key: String, renewed: Dictionary<String, Boolean>) {
 
 func note_an_old_body(key: String) {
     var read = body_reads[key]
-    if read.class != String {
+    if read == null {
         read = ""
     }
     var known = old_bodies[key]
-    if known.class == String and known != read {
+    if known != null and known != read {
         old_bodies[key] = "{known},{read}"
         return
     }
@@ -288,7 +285,7 @@ func ask_for_new_code_of(key: String) {
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
 func note_a_caller(key: String, caller: String) {
     var known = callers[key]
-    if known.class != List<String> {
+    if known == null {
         callers[key] = [caller]
     } else if not known.contains(caller) {
         known.append(caller)
@@ -305,7 +302,7 @@ func note_that_it_may_be_stopped(key: String) {
     fallback not stopping.contains(key)
     stopping[key] = true
     var known = callers[key]
-    fallback known.class == List<String>
+    fallback known != null
     known.each(note_that_it_may_be_stopped)
 }
 
@@ -315,9 +312,9 @@ func is_called_as_it_was(key: String, renewed: Dictionary<String, Boolean>): Boo
     var seen = Dictionary<String, Boolean>()
     while not pending.is_empty {
         var called = pending.remove_last()
-        crash called.class == String
+        crash called != null
         var known = callers[called]
-        if known.class == List<String> and not seen.contains(called) {
+        if known != null and not seen.contains(called) {
             var index = 0
             while index < known.count {
                 var caller = known[index]
@@ -338,14 +335,14 @@ func is_called_as_it_was(key: String, renewed: Dictionary<String, Boolean>): Boo
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
 func attributes_read_by_an_old_body(key: String, gone: List<String>): String {
     var read = old_bodies[key]
-    fallback read.class == String
+    fallback read != null
     return attributes_among(read, gone)
 }
 
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
 func attributes_read_by(key: String, gone: List<String>): String {
     var read = body_reads[key]
-    fallback read.class == String
+    fallback read != null
     return attributes_among(read, gone)
 }
 
@@ -356,7 +353,7 @@ func attributes_among(read: String, gone: List<String>): String {
     while index < gone.count {
         var attribute = gone[index]
         var name = attribute.split(".").last
-        crash name.class == String
+        crash name != null
         if names.contains(attribute) or names.contains("shape {name}") {
             found.append(attribute)
         }

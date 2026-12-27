@@ -31,9 +31,8 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     crash starting_high.layout
     var embedded = found(starting_high.layout)
     starting_high.layout.embed(embedded)
-    if not embedded.is_empty {
-        starting_high.embedding_live = live
-    }
+    fallback not embedded.is_empty
+    starting_high.embedding_live = live
 }
 
 func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, String> {
@@ -60,7 +59,7 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
     while index < keys.count {
         var key = keys[index]
         var held = candidates[key]
-        crash held.class == String
+        crash held != null
         if not refused.contains(key) and layout.has_slot_named(key) and is_made_alone(held) {
             kept[key] = held
         }
@@ -97,7 +96,7 @@ func note_the_candidates_of(holder: Model.ClassModel) {
 
 func is_an_ordinary_holder(holder: Model.ClassModel): Boolean {
     fallback not holder.is_singleton and not holder.key.starts_with("Spite.") and holder.bound_types.is_empty
-    fallback not high.entry or high.entry.owner != holder.key
+    fallback high.entry == null or high.entry.owner != holder.key
     return not fills_a_shape(holder.key)
 }
 
@@ -131,7 +130,7 @@ func is_a_plain_class(class_key: String, holder_key: String): Boolean {
     fallback class_key != holder_key and not class_key.starts_with("Spite.") and not fills_a_shape(class_key)
     var held = model.class_named(class_key)
     fallback held and not placed.is_back_held(class_key)
-    fallback not held.is_singleton and not held.function_named(language_names.drop_name) and held.bound_types.is_empty
+    fallback not held.is_singleton and held.function_named(language_names.drop_name) == null and held.bound_types.is_empty
     fallback own_classes.holds(held)
     fallback not held.declared_attributes.is_empty
     return held.declared_attributes.all(is_a_plain_number)
@@ -145,9 +144,8 @@ func is_a_plain_number(attribute: Model.AttributeModel): Boolean {
 func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
     var key = function.function.key
     bodies[key] = function
-    if is_a_root(function.function) {
-        add_live(key)
-    }
+    fallback is_a_root(function.function)
+    add_live(key)
 }
 
 func is_a_root(function: Model.FunctionModel): Boolean {
@@ -158,16 +156,15 @@ func is_a_root(function: Model.FunctionModel): Boolean {
 }
 
 func add_live(key: String) {
-    if bodies.contains(key) and not live.contains(key) {
-        live.append(key)
-        waiting.append(key)
-    }
+    fallback bodies.contains(key) and not live.contains(key)
+    live.append(key)
+    waiting.append(key)
 }
 
 func find_the_live_functions() {
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key.class == String
+        crash key != null
         var function = bodies[key]
         crash function
         reference_a_block(function.body)
@@ -210,7 +207,7 @@ func reference_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         reference_both(current.condition, current.decided_condition)
         reference_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             reference_a_block(current.else_branch)
         }
     }
@@ -432,7 +429,7 @@ func study_a_named_part(
 ) {
     study_value(read.object, "", statements)
     var held = candidates[key]
-    crash held.class == String
+    crash held != null
     var name = declare.name
     if assigned_here.contains(name) or declare.hides != "" {
         refused.append(key)
@@ -562,7 +559,7 @@ func parts_in_an_if(branch: HighIntermediaryRepresentation.Statements.If, name: 
         counted = counted + parts_in(current.decided_condition, name, held)
         counted = counted + parts_in_statements(current.then_branch.statements, name, held)
         link = current.else_if
-        if not link {
+        if link == null {
             counted = counted + parts_in_a_block(current.else_branch, name, held)
         }
     }
@@ -701,7 +698,7 @@ func study_a_kept_write(
     statements: List<Compiler.Statement>,
 ) {
     var held = candidates[key]
-    crash held.class == String
+    crash held != null
     var function = current.function
     var given = written.value
     var in_its_own_class = function.owner == written.attribute.owner
@@ -728,10 +725,8 @@ func study_a_kept_write(
 }
 
 func is_a_making_of(value: Compiler.Value?, held: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        return value.value_type.name == held
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    return value.value_type.name == held
 }
 
 func study_a_handed_part(name: String, key: String, held: String) {
@@ -752,9 +747,8 @@ func study_a_handed_part(name: String, key: String, held: String) {
         refused.append(key)
         return
     }
-    if not every_call_hands_a_new_one(constructor_key, position, held) {
-        refused.append(key)
-    }
+    fallback not every_call_hands_a_new_one(constructor_key, position, held)
+    refused.append(key)
 }
 
 func every_call_hands_a_new_one(constructor_key: String, position: Integer, held: String): Boolean {
@@ -890,7 +884,7 @@ func study_a_read(
 ) {
     var key = read.attribute.key
     var held = candidates[key]
-    if held.class == String and held != part_owner {
+    if held != null and held != part_owner {
         refused.append(key)
     }
     study_value(read.object, read.attribute.owner, statements)
@@ -912,9 +906,8 @@ func keep_apart_a_part_replaced_meanwhile(part: Compiler.Value?, evaluated: Comp
     var key = part.attribute.key
     fallback candidates.contains(key)
     crash assignments
-    if assignments.value_may_assign(evaluated, part.attribute) {
-        refused.append(key)
-    }
+    fallback assignments.value_may_assign(evaluated, part.attribute)
+    refused.append(key)
 }
 
 func keeps_nothing_of_this(function: Model.FunctionModel): Boolean {

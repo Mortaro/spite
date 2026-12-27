@@ -1,13 +1,13 @@
-var console = Console()
-var program = Program()
-var build = Build()
-var environment = Environment()
-var disk = Disk()
-var checkout = Checkout()
-var telling = Telling()
-var versions = ReleaseVersions()
+uses console = Console()
+uses program = Program()
+uses build = Build()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses versions = ReleaseVersions()
 
-var _work = "{checkout.root}/compiler/.spite/release"
+var _work = checkout.root.joined("compiler/.spite/release")
 var _repository = "mortaro/spite"
 var _letters_of_a_commit = 8
 var _commit = ""
@@ -45,15 +45,14 @@ func get_tag(): String {
 # ../../documentation/workbench.md#who-may-release
 func refuse_whoever_may_not() {
     var agent = program.environment("CLAUDECODE")
-    if agent.class == String and not agent.is_empty {
+    if agent != null and not agent.is_empty {
         telling.fail("an agent may not release (D1761): Mortaro starts this himself")
     }
     if not console.is_a_terminal('output') {
         telling.fail("start it in a terminal: it asks for the version again")
     }
-    if not environment.compiler.is_empty {
-        telling.fail("a release is built by the installed compiler: leave out --compiler")
-    }
+    fallback not environment.compiler.is_empty
+    telling.fail("a release is built by the installed compiler: leave out --compiler")
 }
 
 func found_problems(): List<String> {
@@ -74,7 +73,7 @@ func found_problems(): List<String> {
     if not pushed.starts_with(_commit) {
         problems.append("this checkout is not what origin has as master: pull or push first")
     }
-    var compiler = disk.file_at(checkout.installed)
+    var compiler = File(checkout.installed)
     if not compiler.exists() {
         problems.append("there is no compiler at {checkout.installed} to build it with")
     }
@@ -88,7 +87,7 @@ func has_changes(): Boolean {
 
 func tell_the_plan() {
     var commit = _commit.slice(0, _letters_of_a_commit)
-    crash commit.class == String
+    crash commit != null
     console.print("release {tag} of {commit}:")
     console.print("  1. build the compiler to its fixed point and install it as {checkout.installed}")
     console.print("  2. build the specification's runner with it and run every test, without one failure")
@@ -106,9 +105,8 @@ func tell_a_problem(problem: String) {
 func ask_for_the_version() {
     console.print("\ntype the version again to release it:")
     var typed = console.read_line()
-    if typed.class != String or typed.trimmed != environment.version {
-        telling.fail("that is not {environment.version}: nothing was released")
-    }
+    fallback typed == null or typed.trimmed != environment.version
+    telling.fail("that is not {environment.version}: nothing was released")
 }
 
 func build_and_test() {
@@ -118,27 +116,27 @@ func build_and_test() {
         telling.fail("no fixed point: nothing was released")
     }
     refuse_changes("building rewrote files: commit them first")
-    var runner_folder = "{checkout.root}/specification/runner"
+    var specification = checkout.root.joined("specification")
+    var runner_folder = specification.joined("runner")
     run_or_stop(checkout.installed, ["--release", "--build"], runner_folder)
     console.print("running every test of the specification")
     var ending = ""
     if build.target_operating_system == "windows" {
         ending = ".exe"
     }
-    run_or_stop("{runner_folder}/.spite/build/runner{ending}", [], "{checkout.root}/specification")
+    run_or_stop("{runner_folder}/.spite/build/runner{ending}", [], specification)
     refuse_changes("the tests left changes in this checkout")
 }
 
 func refuse_changes(why: String) {
-    if has_changes() {
-        telling.fail("{why}. Nothing was released")
-    }
+    fallback has_changes()
+    telling.fail("{why}. Nothing was released")
 }
 
 func publish() {
-    var notes = "{_work}/notes.md"
+    var notes = _work.joined("notes.md")
     var commit = _commit.slice(0, _letters_of_a_commit)
-    crash commit.class == String
+    crash commit != null
     disk.write(
         notes,
         "Spite {environment.version}, built from {commit}.\n\nThe standard library is inside spite.exe. Put spite.exe and spite.functions in compiler/.spite/.\n",
@@ -168,7 +166,7 @@ func publish() {
     console.print("published {tag}")
 }
 
-func run_or_stop(command: String, words: List<String>, folder: String) {
+func run_or_stop(command: String, words: List<String>, folder: Path) {
     var running = Process(command, words)
     running.working_directory = folder
     var code = running.run_attached()
@@ -181,7 +179,7 @@ func answer_of_git(words: List<String>): String {
     asking.working_directory = checkout.root
     var code = asking.run()
     var said = asking.read_output_as_string()
-    if code != 0 or said.class != String {
+    if code != 0 or said == null {
         var asked = words.join(" ")
         telling.fail("git {asked} ended with {code}")
         return ""

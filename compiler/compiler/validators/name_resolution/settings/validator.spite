@@ -99,10 +99,10 @@ func is_a_plain_literal(value: Compiler.Expression?): Boolean {
 
 func is_a_plain_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
     fallback text.pieces.count <= 1
-    if not text.pieces.first {
+    if text.pieces.first == null {
         return true
     }
-    return not text.pieces.first.hole
+    return text.pieces.first.hole == null
 }
 
 # ../../../../../documentation/packages.md#a-package-declares-its-own-build-fields
@@ -158,7 +158,7 @@ func mistake_of_a_type(
     return mistake_at(
         where,
         attribute,
-        "'{class_name}.{name}' is a setting, read from the {reader}'s command line (--{name}=value) or its environment ({upper}) as a text autocast to its type, so it is declared with a default, and its type is one a text converts to: 'var {name} = false' (Boolean), 'var {name} = 0' (Integer) or any number, 'var {name} = \"\"' (String), one value of an enum, its type written: 'var {name}: Kind = ...', or a class with a 'from: String' conversion, its type written",
+        "'{class_name}.{name}' is a setting, read from the {reader}'s command line (--{name}=value) or its environment ({upper}) as a text autocast to its type, so it is declared with a default, and its type is one a text converts to: 'var {name} = false' (Boolean), 'var {name} = 0' (Integer) or any number, 'var {name} = \"\"' (String), one value of an enum, its type written: 'var {name}: Kind = ...', or a class with a 'from: String' cast constructor, its type written",
     )
 }
 
@@ -187,7 +187,7 @@ func is_made_from_text(held: Model.Type): Boolean {
 func beside(folder: String, file_name: String): String {
     var forward = folder.replace("\\", "/")
     var segments = forward.split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     var parent = segments.join("/")
     return "{parent}/spite/{file_name}"
 }

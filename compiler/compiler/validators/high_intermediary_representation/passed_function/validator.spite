@@ -93,7 +93,7 @@ func check(
     if given_signature.answer and wanted_signature.answer {
         return check_another_answer(context, called_name, argument_text, given, wanted)
     }
-    fallback wanted_signature.answer and not given_signature.answer
+    fallback wanted_signature.answer and given_signature.answer == null
     var wanted_answer: Model.Type = wanted_signature.answer
     var answer_shown = context.shown(wanted_answer)
     return mistake(
@@ -133,7 +133,7 @@ func check_a_summed_answer(
     var signature = given.signature_or_empty()
     var printer = Printers.Spite.ExpressionPrinter(argument)
     var argument_text = printer.text()
-    if not signature.answer {
+    if signature.answer == null {
         return mistake(
             context,
             "'sum_by({argument_text})': '{argument_text}' returns nothing, but 'sum_by' needs it to return a number",
@@ -189,7 +189,7 @@ func check_a_mapped_function(
         )
     }
     var signature = given.signature_or_empty()
-    if not signature.answer {
+    if signature.answer == null {
         return mistake(
             context,
             "'{name}({argument_text})': '{argument_text}' returns nothing, but '{name}' collects what it answers",
@@ -236,7 +236,7 @@ func check_a_count(
 
 func called_name_of(shown: String): String {
     var parts = shown.split(".")
-    crash parts.last.class == String
+    crash parts.last != null
     return parts.last
 }
 

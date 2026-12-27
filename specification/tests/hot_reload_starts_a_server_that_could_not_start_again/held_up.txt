@@ -1,6 +1,6 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var piece = Piece()
 var stem = "{build.program}/.spite/build/held_up"
@@ -27,15 +27,17 @@ func HeldUp() {
         rounds = rounds + 1
     }
     console.print("the save went in:", piece.told)
-    var notes = text_of("{stem}.compile_server.log").split("no compile server runs")
+    var log_path = beside("compile_server.log")
+    var notes = text_of(log_path).split("no compile server runs")
     console.print("times it could not start:", notes.count - 1)
 }
 
 func port_of_a_server(before: String): String {
     var pause = Duration(_pause, 'milliseconds')
+    var note = beside("compile_server")
     var rounds = 0
     while rounds < _most_rounds {
-        var text = text_of("{stem}.compile_server")
+        var text = text_of(note)
         if text.contains(" ") and text != before {
             return text
         }
@@ -67,7 +69,7 @@ func end_the_server(told: String) {
     var port_text = told.split(" ")[0]
     crash port_text
     var port: Integer? = port_text
-    crash port.class == Integer
+    crash port != null
     var socket = Tcp.Client()
     crash socket.connect_locally(port)
     crash socket.write_line("stop")
@@ -76,26 +78,33 @@ func end_the_server(told: String) {
 
 func wait_for_the_note() {
     var pause = Duration(_pause, 'milliseconds')
+    var log_path = beside("compile_server.log")
     var rounds = 0
-    while rounds < _most_rounds and not text_of("{stem}.compile_server.log").contains("no compile server runs") {
+    while rounds < _most_rounds and not text_of(log_path).contains("no compile server runs") {
         program.sleep(pause)
         rounds = rounds + 1
     }
 }
 
 func save() {
-    var text = text_of("{build.program}/piece_saved.txt")
+    var saved_path: Path? = "{build.program}/piece_saved.txt"
+    crash saved_path
+    var text = text_of(saved_path)
     var piece_path: Path? = "{build.program}/piece.spite"
     crash piece_path
     crash File(piece_path).write_string(text)
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func beside(extension: String): Path {
+    var path: Path? = "{stem}.{extension}"
+    crash path
+    return path
+}
+
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    if text.class == String {
+    if text != null {
         return text
     }
     return ""

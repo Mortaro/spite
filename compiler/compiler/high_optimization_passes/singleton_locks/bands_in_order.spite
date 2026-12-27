@@ -33,9 +33,9 @@ func run_in_order(locks: HighIntermediaryRepresentation.LocksOverBands) {
         run_alone(root)
         var stem = locks.stem_of(root)
         var call = locks.in_order_calls[index]
-        crash call.class == String
+        crash call != null
         var class_key = locks.in_order_classes[index]
-        crash class_key.class == String
+        crash class_key != null
         note_in_order(stem, starters, call, class_key)
         index = index + 1
     }
@@ -46,7 +46,7 @@ func run_alone(key: String) {
     var split = by_key[key]
     fallback split
     var name = high.band_count_names[key]
-    fallback name.class == String
+    fallback name != null
     var counted = count_parameter(split, name)
     fallback counted
     var one = HighIntermediaryRepresentation.Values.WholeNumber(counted.parameter_type, 1, false)
@@ -56,15 +56,7 @@ func run_alone(key: String) {
 
 # ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func count_parameter(split: HighIntermediaryRepresentation.HighFunction, name: String): Model.ParameterModel? {
-    var index = 0
-    while index < split.function.parameters.count {
-        var parameter = split.function.parameters[index]
-        if parameter.name == name {
-            return parameter
-        }
-        index = index + 1
-    }
-    return null
+    return split.function.parameters.find_by_name(name)
 }
 
 func order_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -101,7 +93,7 @@ func order_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         order_in_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             order_in_block(current.else_branch)
         }
     }
@@ -123,11 +115,11 @@ func note_in_order(stem: String, starters: List<String>, call: String, class_key
     var line = loop_line(band.body)
     fallback line > 0
     var starter = shown(stem)
-    if starters.first.class == String {
+    if starters.first != null {
         starter = shown(starters.first)
     }
     var held = class_key.split(".").last
-    crash held.class == String
+    crash held != null
     high.ordered_loop_paths.append(owner.file.path)
     high.ordered_loop_lines.append(line)
     var is_a_piece = call == stem or call.starts_with("{stem}$")
@@ -168,7 +160,7 @@ func owner_of(key: String): String {
 func shown(key: String): String {
     var parts = key.split(".")
     var name = parts.remove_last()
-    crash name.class == String
-    crash parts.last.class == String
+    crash name != null
+    crash parts.last != null
     return "{parts.last}.{name}"
 }

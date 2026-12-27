@@ -4,7 +4,7 @@ A `Json` is a piece of JSON: an object, a list, a text, a number, `true`, `false
 it, or build one and write it.
 
 ```gdscript title=weather_report/weather_report.spite entry
-var console = Console()
+uses console = Console()
 
 func WeatherReport() {
     var received = "\{\"city\": \"Lisbon\", \"degrees\": 21.5, \"next\": [\"sun\", \"rain\"]}"
@@ -60,7 +60,7 @@ It is a `Json.Value?`: a `Double`, a `String`, a `Boolean`, a `List<Json>` or a 
 you go through all keys:
 
 ```gdscript title=key_names/key_names.spite entry
-var console = Console()
+uses console = Console()
 
 func KeyNames() {
     var json: Json = {"name": "Ada", "age": 36}
@@ -116,7 +116,7 @@ The keys stay in the order in which you set them. Every number is a `Double`, so
 digits. Send such a number as a text.
 
 ```gdscript title=written_json/written_json.spite entry
-var console = Console()
+uses console = Console()
 
 func WrittenJson() {
     var name = "Ada"

@@ -86,8 +86,8 @@ func node_of(target: Compiler.Value): Compiler.Value? {
     fallback present.kind == 'object' or present.kind == 'shape' or present.kind == 'union'
     if present.kind == 'object' {
         var owner = context.class_of(present)
-        fallback not owner.attribute_named(tree_names.variable) and may_stand_in_a_tree(owner)
-        if not owner.attribute_named(tree_names.place) {
+        fallback owner.attribute_named(tree_names.variable) == null and may_stand_in_a_tree(owner)
+        if owner.attribute_named(tree_names.place) == null {
             context.note_a_tree_read(owner.key)
         }
     }
@@ -170,7 +170,7 @@ func tree_of_a_shape(shape_key: String): String {
 func tree_a_type_names(shape_key: String): String {
     var parts = shape_key.split(".")
     var simple_name = parts.remove_last()
-    crash simple_name.class == String
+    crash simple_name != null
     var owner_key = parts.join(".")
     var owner = context.program.class_named(owner_key)
     fallback owner
@@ -182,10 +182,10 @@ func tree_a_type_names(shape_key: String): String {
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func fits_the_tree(owner: Model.ClassModel, shape: Model.ShapeModel): Boolean {
-    if not shape.member_named(tree_names.place) {
+    if shape.member_named(tree_names.place) == null {
         return true
     }
-    if not owner.attribute_named(tree_names.variable) {
+    if owner.attribute_named(tree_names.variable) == null {
         return true
     }
     var asked = tree_a_type_names(shape.key)
@@ -219,7 +219,7 @@ func is_met_by_growing(owner: Model.ClassModel, member: Model.FunctionModel): Bo
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func grow(owner: Model.ClassModel) {
-    fallback not owner.attribute_named(tree_names.place) and may_stand_in_a_tree(owner)
+    fallback owner.attribute_named(tree_names.place) == null and may_stand_in_a_tree(owner)
     var before = owner.file.declarations.copy()
     var placing = AbstractSyntaxTree.Markup.TreePlacing(owner.file)
     placing.add_the_place()

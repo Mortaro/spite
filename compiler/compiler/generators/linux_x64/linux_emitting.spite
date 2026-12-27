@@ -68,9 +68,8 @@ func emit_the_system_routines(state: Generators.X64.EmitterState) {
 }
 
 func start_a_function(_state: Generators.X64.EmitterState, key: String) {
-    if key.starts_with(_called_from_c) {
-        routines.emit_the_callback_adopting()
-    }
+    fallback key.starts_with(_called_from_c)
+    routines.emit_the_callback_adopting()
 }
 
 func entry_offset(_state: Generators.X64.EmitterState): Integer {
@@ -109,14 +108,20 @@ func imports_from_the_system(
     return false
 }
 
+func is_always_the_same_library(
+    _state: Generators.X64.EmitterState,
+    _found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
+): Boolean {
+    return false
+}
+
 # ../../../documentation/architecture.md#the-linux-target
 func prepare_a_foreign_call(
     state: Generators.X64.EmitterState,
     call: LowIntermediaryRepresentation.Instructions.CallAt,
 ) {
-    if call.waits_outside {
-        adopt_for_the_c_library(state)
-    }
+    fallback call.waits_outside
+    adopt_for_the_c_library(state)
 }
 
 # ../../../documentation/architecture.md#the-linux-target

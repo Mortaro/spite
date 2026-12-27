@@ -17,38 +17,24 @@ func is_dictated(
     var names = Model.AccessorNames()
     var attribute = names.written_by(function.name)
     var is_a_setter = not attribute.is_empty and function.parameters.count == 1
-    if is_a_setter {
-        return attribute_names.contains(attribute)
-    }
-    return false
+    fallback is_a_setter
+    return attribute_names.contains(attribute)
 }
 
 func is_a_template(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
-    var words = function.name.split("_")
-    var index = 0
-    while index < function.parameters.count {
-        var parameter = function.parameters[index]
-        var is_a_word = words.contains(parameter.name) or words.contains("{parameter.name}s")
-        if is_a_word and describes_a_declaration(parameter.declared_type) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return function.slot_at >= 0
 }
 
 func describes_a_declaration(written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        var path = written.path.join(".")
-        var ranges = [
-            "Spite.AttributeDeclaration"
-            "Spite.FunctionDeclaration"
-            "Spite.Argument"
-            "AttributeDeclaration"
-            "FunctionDeclaration"
-            "Argument"
-        ]
-        return ranges.contains(path)
-    }
-    return false
+    fallback written
+    var path = written.path.join(".")
+    var ranges = [
+        "Spite.AttributeDeclaration"
+        "Spite.FunctionDeclaration"
+        "Spite.Argument"
+        "AttributeDeclaration"
+        "FunctionDeclaration"
+        "Argument"
+    ]
+    return ranges.contains(path)
 }

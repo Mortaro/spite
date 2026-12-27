@@ -92,7 +92,7 @@ func hold(path: String) {
     while index < generated_lines.count {
         var generated_line = generated_lines[index]
         var written_line = written_lines[generated_line]
-        crash written_line.class == Integer
+        crash written_line != null
         shown.hold(path, generated_line, written_line)
         index = index + 1
     }
@@ -114,7 +114,7 @@ func line_of_a_site(attribute: String, site_lines: Dictionary<String, Integer>):
     if attribute.starts_with("_live_site") {
         var name = attribute.replace("_live_sites_", "").replace("_live_site_", "")
         var line = site_lines[name]
-        if line.class == Integer {
+        if line != null {
             return line
         }
     }
@@ -135,9 +135,8 @@ func move_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     if found.statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         move_the_branches(found.statement)
     }
-    if found.statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement and found.statement.body {
-        found.statement.body.line = moved_line
-    }
+    fallback found.statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement and found.statement.body
+    found.statement.body.line = moved_line
 }
 
 func move_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {

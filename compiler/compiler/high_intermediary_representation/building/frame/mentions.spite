@@ -1,4 +1,4 @@
-var value_targets = ValueTargets()
+uses value_targets = ValueTargets()
 
 var calls = List<HighIntermediaryRepresentation.Values.Call>()
 var read_attributes = List<String>()
@@ -115,9 +115,8 @@ func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return)
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func note_a_kept(value: Compiler.Value?) {
     var name = name_of(value)
-    if not name.is_empty {
-        kept_names.append(name)
-    }
+    fallback not name.is_empty
+    kept_names.append(name)
 }
 
 func name_of(value: Compiler.Value?): String {
@@ -196,7 +195,7 @@ func gather_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
             gather_block(current.then_branch)
         }
         link = current.else_if
-        if not link {
+        if link == null {
             gather_block(current.else_branch)
         }
     }
@@ -324,9 +323,8 @@ func gather_a_taken_function(taken: HighIntermediaryRepresentation.Values.Functi
 }
 
 func note_a_wait(key: String) {
-    if waits_by_key(key) {
-        waits = true
-    }
+    fallback waits_by_key(key)
+    waits = true
 }
 
 # ../../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it

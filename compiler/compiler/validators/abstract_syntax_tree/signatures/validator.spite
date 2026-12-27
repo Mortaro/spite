@@ -46,9 +46,8 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     if function.name == "greater_than" {
         check_a_comparison(function, boolean, "'>' and '<='")
     }
-    if function.name == language_names.get_at_name {
-        check_get_at(function, result)
-    }
+    fallback function.name == language_names.get_at_name
+    check_get_at(function, result)
 }
 
 # ../../../../../documentation/packages.md#the-spite-class-holds-the-library
@@ -135,7 +134,7 @@ func check_return_value(
     found: AbstractSyntaxTree.Walk.Found.Statement,
     returned: AbstractSyntaxTree.Shapes.Statements.ReturnStatement,
 ) {
-    fallback not returned.value
+    fallback returned.value == null
     var function = walk.function_named(found.function_name)
     crash function
     var result = result_text(function)
@@ -152,18 +151,16 @@ func check_return_value(
 
 # ../../../../../documentation/metaprogramming.md#the-wrappers-signature
 func answers_a_reflected_type(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
-    fallback function.result.class == AbstractSyntaxTree.Shapes.Types.NamedType and function.result.path.count > 1
+    fallback function.result and function.result.path.count > 1
     var first = function.result.path[0]
     var parameter_names = function.parameters.map_names()
     return parameter_names.contains(first)
 }
 
 func result_text(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
-    if function.result {
-        var printer = Printers.Spite.TypePrinter(function.result)
-        return printer.text()
-    }
-    return ""
+    fallback function.result
+    var printer = Printers.Spite.TypePrinter(function.result)
+    return printer.text()
 }
 
 func first_parameter_type(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
@@ -182,7 +179,7 @@ func refuse(line: Integer, text: String) {
 
 func article_of(word: String): String {
     var first = word.slice(0, 1)
-    crash first.class == String
+    crash first != null
     var lowered = first.lower_case
     var vowels = "aeiou"
     if vowels.contains(lowered) {

@@ -1,23 +1,27 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 var compiler = ""
 var library = ""
-var child = ""
+var child: Path = "."
 
 # ../../../compiler/documentation/hot_reload.md#every-compile-of-a-session-gets-the-same-words
 func AStartedProgramGetsEachSettingAsGiven() {
-    var outside = "{build.program}/given_settings"
-    child = "{outside}/patterned"
+    var outside: Path? = "{build.program}/given_settings"
+    crash outside
+    child = outside.joined("patterned")
     make_a_folder(outside)
-    make_a_folder("{outside}/spite")
+    var spite_folder = outside.joined("spite")
+    make_a_folder(spite_folder)
     make_a_folder(child)
-    copy_a_text("setting.txt", "{outside}/spite/build.spite")
-    copy_a_text("patterned.txt", "{child}/patterned.spite")
+    var build_file = outside.joined("spite/build.spite")
+    copy_a_text("setting.txt", build_file)
+    var patterned_file = child.joined("patterned.spite")
+    copy_a_text("patterned.txt", patterned_file)
     var named = program.environment("SPITE_COMPILER")
     var here = program.working_directory()
-    crash named.class == String and here.class == String
+    crash named != null and here != null
     compiler = named
     library = "{here}/../standard_library"
     var patterns = ["a\\b", "ends\\", "say \"hi\" to \{name}\\"]
@@ -38,35 +42,29 @@ func run(kind: String, pattern: String) {
         arguments.append(kind)
     }
     var starting = Process(compiler, arguments)
-    var child_path: Path? = child
-    crash child_path
-    starting.working_directory = child_path
+    starting.working_directory = child
     starting.with_errors = true
     var code = starting.run()
     var printed = starting.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var last = printed.trimmed.split("\n").last
     crash last
     fallback last.trimmed != "got {pattern}." or code != 0
     console.print("{kind} answered {code}: {last.trimmed}")
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

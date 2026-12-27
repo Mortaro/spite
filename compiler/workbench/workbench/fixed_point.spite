@@ -1,12 +1,12 @@
-var console = Console()
-var clock = Clock()
-var environment = Environment()
-var disk = Disk()
-var checkout = Checkout()
-var telling = Telling()
-var leftovers = Leftovers()
+uses console = Console()
+uses clock = Clock()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses leftovers = Leftovers()
 
-var _work = "{checkout.root}/compiler/.spite/fixed_point"
+var _work = checkout.root.joined("compiler/.spite/fixed_point")
 var _most_rounds = 4
 var _last_lines = 20
 
@@ -25,7 +25,7 @@ func run(): Boolean {
     while round <= rounds {
         console.print("round {round}: the source by {previous}")
         var made = made_by(previous, round)
-        fallback not made.is_empty
+        fallback made
         if disk.are_the_same(previous, made) and has_the_same_map(previous, made) {
             console.print("fixed point: round {round} writes the same bytes as the compiler that built it")
             keep(first, made, installs)
@@ -38,16 +38,18 @@ func run(): Boolean {
     return false
 }
 
-func has_the_same_map(first: String, second: String): Boolean {
+func has_the_same_map(first: Path, second: Path): Boolean {
     var first_map = checkout.map_of(first)
     var second_map = checkout.map_of(second)
     return disk.are_the_same(first_map, second_map)
 }
 
 # ../../documentation/workbench.md#each-round-has-its-own-cache
-func made_by(compiler: String, round: Integer): String {
-    var made = "{_work}/round_{round}.exe"
-    var log = "{_work}/round_{round}.log"
+func made_by(compiler: Path, round: Integer): Path? {
+    var made: Path? = "{_work}/round_{round}.exe"
+    crash made
+    var log: Path? = "{_work}/round_{round}.log"
+    crash log
     var notes = MemoryNotes()
     notes.start(made, "{_work}/round_{round}")
     var building = Process(
@@ -61,33 +63,35 @@ func made_by(compiler: String, round: Integer): String {
             "--cache-path={_work}/cache_{round}"
         ],
     )
-    building.working_directory = "{checkout.root}/compiler/compiler"
+    building.working_directory = checkout.root.joined("compiler/compiler")
     building.with_errors = true
     var started = clock.elapsed()
     var code = building.run()
     var taken = clock.elapsed() - started
     var peak = notes.stop()
     var said = building.read_output_as_string()
-    if said.class == String {
+    if said != null {
         disk.write(log, said)
     }
     var seconds = telling.seconds(taken)
     console.print("  {seconds}, at most {peak} MB")
-    var executable = disk.file_at(made)
+    var executable = File(made)
     if code == 0 and executable.exists() {
         return made
     }
     var last = telling.last_lines(log, _last_lines)
     console.print("round {round} failed with exit code {code}:\n{last}")
-    return ""
+    return null
 }
 
 # ../../documentation/workbench.md#what-is-installed
-func keep(first: String, made: String, installs: Boolean) {
+func keep(first: Path, made: Path, installs: Boolean) {
     var made_map = checkout.map_of(made)
     if not installs {
-        disk.copy_file(made, "{_work}/fixed.exe")
-        disk.copy_file(made_map, "{_work}/fixed.functions")
+        var fixed_file = _work.joined("fixed.exe")
+        disk.copy_file(made, fixed_file)
+        var another_fixed_file = _work.joined("fixed.functions")
+        disk.copy_file(made_map, another_fixed_file)
         console.print("it is {_work}/fixed.exe, and nothing was installed")
         return
     }
@@ -97,17 +101,22 @@ func keep(first: String, made: String, installs: Boolean) {
     }
     var number = highest_replaced() + 1
     var first_map = checkout.map_of(first)
-    disk.move_file(first, "{first}.replaced{number}")
-    disk.move_file(first_map, "{first_map}.replaced{number}")
+    var replaced_file: Path? = "{first}.replaced{number}"
+    crash replaced_file
+    disk.move_file(first, replaced_file)
+    var another_replaced_file: Path? = "{first_map}.replaced{number}"
+    crash another_replaced_file
+    disk.move_file(first_map, another_replaced_file)
     disk.copy_file(made, first)
     disk.copy_file(made_map, first_map)
     console.print("installed {first}; the compiler before it is {first}.replaced{number}")
 }
 
 func highest_replaced(): Integer {
-    var folder = disk.folder_at("{checkout.root}/compiler/.spite")
+    var spite_folder = checkout.root.joined("compiler/.spite")
+    var folder = Directory(spite_folder)
     var entries = folder.entries()
-    crash entries.class != Null
+    crash entries != null
     var highest = 0
     var index = 0
     while index < entries.count {
@@ -126,6 +135,6 @@ func replaced_number(name: String): Integer {
     fallback parts.count == 2 and name.starts_with("spite.")
     var last = parts[1]
     var number: Integer? = last
-    fallback number.class == Integer
+    fallback number != null
     return number
 }

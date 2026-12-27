@@ -46,7 +46,7 @@ func is_a_setter_with_calls(function: Model.FunctionModel): Boolean {
 # ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
 func asks_what_was_kept(kept: Compiler.Statement?, renewing: Compiler.Statement?): Boolean {
     fallback kept.class == HighIntermediaryRepresentation.Statements.Declare
-    fallback renewing.class == HighIntermediaryRepresentation.Statements.If and not renewing.else_branch
+    fallback renewing.class == HighIntermediaryRepresentation.Statements.If and renewing.else_branch == null
     fallback renewing.condition.class == HighIntermediaryRepresentation.Values.Negation
     var asked = renewing.condition.negated
     fallback asked.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -55,7 +55,7 @@ func asks_what_was_kept(kept: Compiler.Statement?, renewing: Compiler.Statement?
 
 func is_a_call_on_this(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
-    fallback not statement.waited
+    fallback statement.waited == null
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var call = statement.value
     fallback call.arguments.is_empty
@@ -118,7 +118,7 @@ func written_by(setter: Model.FunctionModel): List<String> {
         var call = calls[index]
         var key = call.function.key
         var written = writes_of[key]
-        crash written.class == List<String>
+        crash written != null
         written.each(found.append)
         index = index + 1
     }
@@ -134,7 +134,7 @@ func read_by(setter: Model.FunctionModel): List<String> {
         var call = calls[index]
         var key = call.function.key
         var read = reads_of[key]
-        crash read.class == List<String>
+        crash read != null
         add_all_but(found, read, stored)
         index = index + 1
     }
@@ -171,12 +171,12 @@ func is_a_silent_function(function: Model.FunctionModel): Boolean {
         return true
     }
     var refused = refusals[key]
-    if refused.class == String {
+    if refused != null {
         why = refused
         return false
     }
     var built = bodies[key]
-    if not built or visiting.contains(key) {
+    if built == null or visiting.contains(key) {
         why = "'{key}', which the compiler cannot read through"
         return false
     }
@@ -232,9 +232,9 @@ func is_a_silent_statement(statement: Compiler.Statement): Boolean {
 
 func is_a_presence_return(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
     why = "a branch other than a return when something is missing"
-    fallback not branch.else_branch and branch.then_branch.statements.count == 1
+    fallback branch.else_branch == null and branch.then_branch.statements.count == 1
     var only = branch.then_branch.statements[0]
-    fallback only.class == HighIntermediaryRepresentation.Statements.Return and not only.value
+    fallback only.class == HighIntermediaryRepresentation.Statements.Return and only.value == null
     fallback branch.condition and branch.condition.class == HighIntermediaryRepresentation.Values.Negation
     if branch.condition.negated.class == HighIntermediaryRepresentation.Values.LocalRead {
         return true
@@ -262,7 +262,7 @@ func is_a_silent_store(written: HighIntermediaryRepresentation.Statements.Assign
 
 func is_a_silent_setter_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): Boolean {
     why = "a call other than a setter that stores and calls only such functions"
-    fallback not evaluated.waited
+    fallback evaluated.waited == null
     fallback evaluated.value and evaluated.value.class == HighIntermediaryRepresentation.Values.Call
     var call = evaluated.value
     fallback is_a_setter_with_calls(call.function)
@@ -281,7 +281,7 @@ func is_a_silent_setter_call(evaluated: HighIntermediaryRepresentation.Statement
 
 # ../../../documentation/proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it
 func is_a_silent_value(value: Compiler.Value?): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     why = "a value that calls, makes or may stop"

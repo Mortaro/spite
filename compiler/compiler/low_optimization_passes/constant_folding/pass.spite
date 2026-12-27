@@ -55,7 +55,7 @@ func count_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definitions[register]
-    crash count.class == Integer
+    crash count != null
     definitions[register] = count + 1
 }
 
@@ -71,10 +71,9 @@ func note_the_constants() {
 func note_a_constant(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
     var target = instruction.target
-    if definitions[target] == 1 and target >= function.parameter_count {
-        known[target] = true
-        values[target] = instruction.number
-    }
+    fallback definitions[target] == 1 and target >= function.parameter_count
+    known[target] = true
+    values[target] = instruction.number
 }
 
 func is_known(register: Integer): Boolean {
@@ -84,7 +83,7 @@ func is_known(register: Integer): Boolean {
 
 func value_of(register: Integer): Long {
     var value = values[register]
-    crash value.class == Long
+    crash value != null
     return value
 }
 
@@ -256,7 +255,7 @@ func folded_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Ar
     var right = value_of(arithmetic.right)
     fallback computable(arithmetic, left, right)
     var result = computed(arithmetic.operator, left, right)
-    fallback result.class == Long
+    fallback result != null
     fallback fits(result, arithmetic.width, arithmetic.is_signed)
     return LowIntermediaryRepresentation.Instructions.Constant(arithmetic.target, result)
 }

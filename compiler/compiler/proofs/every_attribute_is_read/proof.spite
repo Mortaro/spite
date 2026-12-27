@@ -1,6 +1,6 @@
-var session = SessionReads()
-var replacements = Printers.Spite.Replacements()
-var gathering = Diagnostics.Gathering()
+uses session = SessionReads()
+uses replacements = Printers.Spite.Replacements()
+uses gathering = Diagnostics.Gathering()
 
 var read_counts = Dictionary<String, Integer>()
 var read_paths = Dictionary<String, List<String>>()
@@ -70,7 +70,7 @@ func take_the_program(high: HighIntermediaryRepresentation.HighProgram) {
 func note_a_class_name(model: Model.ClassModel) {
     var name = class_part_of(model.shown)
     var known = namespace_by_name[name]
-    if known.class != String {
+    if known == null {
         namespace_by_name[name] = model.file.namespace
     } else if known != model.file.namespace {
         names_in_several[name] = true
@@ -101,7 +101,7 @@ func keep_the_saved(high: HighIntermediaryRepresentation.HighProgram, changed_pa
     while index < keys.count {
         var key = keys[index]
         var reads = session.pending[key]
-        if reads.class == FunctionReads {
+        if reads {
             session.sets.function_reads[key] = reads
         }
         index = index + 1
@@ -205,7 +205,7 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
 func note_a_described_class(described: String) {
     var parts = described.split(":")
     var key = parts[1]
-    fallback key.class == String
+    fallback key != null
     var model = program.class_named(key)
     fallback model
     var index = 0
@@ -239,11 +239,11 @@ func take_the_function_reads(reads: FunctionReads) {
     index = 0
     while index < reads.places.count {
         var place = reads.places[index]
-        if typed_reads[place].class != List<String> {
+        if typed_reads[place] == null {
             typed_reads[place] = List<String>()
         }
         var known = typed_reads[place]
-        crash known.class == List<String>
+        crash known != null
         if not known.contains(reads.path) {
             known.append(reads.path)
         }
@@ -261,10 +261,9 @@ func take_a_name_read(entry: NameReads) {
     var is_compiled = compiled.contains(place)
     var is_unbuilt_library = entry.is_the_librarys and not folded.contains(place)
     add_the_counts(entry.path, entry.counts)
-    if not is_compiled and not is_unbuilt_library {
-        add_the_counts(entry.path, entry.counts_by_name)
-        note_the_written_listings(entry)
-    }
+    fallback not is_compiled and not is_unbuilt_library
+    add_the_counts(entry.path, entry.counts_by_name)
+    note_the_written_listings(entry)
 }
 
 # ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
@@ -276,7 +275,7 @@ func note_the_written_listings(entry: NameReads) {
     while index < namespaces.count {
         var namespace = namespaces[index]
         var count = entry.listed[namespace]
-        if count.class == Integer and count > 0 {
+        if count != null and count > 0 {
             note_a_lister("{namespace}|*", lister)
         }
         index = index + 1
@@ -285,9 +284,9 @@ func note_the_written_listings(entry: NameReads) {
 
 # ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
 func note_a_lister(place: String, lister: String?) {
-    fallback lister.class == String
+    fallback lister != null
     var known = listed_by[place]
-    if known.class == String {
+    if known != null {
         listed_by[place] = earlier_of(known, lister)
     } else {
         listed_by[place] = lister
@@ -305,11 +304,11 @@ func earlier_of(known: String, other: String): String {
 func lister_of(namespace: String, attribute: Model.AttributeModel): String {
     fallback attribute.is_listed
     var known = listed_by["{namespace}|{attribute.name}"]
-    if known.class == String {
+    if known != null {
         return known
     }
     var of_the_class = listed_by["{namespace}|*"]
-    fallback of_the_class.class == String
+    fallback of_the_class != null
     return of_the_class
 }
 
@@ -319,13 +318,13 @@ func add_the_counts(path: String, counts: Dictionary<String, Integer>) {
     while index < places.count {
         var place = places[index]
         var step = counts[place]
-        crash step.class == Integer
+        crash step != null
         add_to(read_counts, "{path}|{place}", step)
-        if read_paths[place].class != List<String> {
+        if read_paths[place] == null {
             read_paths[place] = List<String>()
         }
         var known = read_paths[place]
-        crash known.class == List<String>
+        crash known != null
         if not known.contains(path) {
             known.append(path)
         }
@@ -348,8 +347,8 @@ func note_a_copied_fit(fit: String) {
     var ends = fit.split(">")
     var given_name = ends[0]
     var wanted_name = ends[1]
-    crash given_name.class == String
-    crash wanted_name.class == String
+    crash given_name != null
+    crash wanted_name != null
     var shape = program.shape_keyed(wanted_name)
     fallback shape
     var given = Model.Type('object', given_name)
@@ -469,7 +468,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         walk_both(current.condition, current.decided_condition)
         walk_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_a_block(current.else_branch)
         }
     }
@@ -574,9 +573,8 @@ func note_a_listed_attribute(attribute: Model.AttributeModel) {
     var owner = program.class_named(attribute.owner)
     fallback owner and attribute.is_listed
     var place = "{owner.file.namespace}|{attribute.name}"
-    if not gathered.listed.contains(place) {
-        gathered.listed.append(place)
-    }
+    fallback not gathered.listed.contains(place)
+    gathered.listed.append(place)
 }
 
 func walk_a_call(receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
@@ -593,9 +591,8 @@ func note_a_typed_read(attribute: Model.AttributeModel) {
     var owner = program.class_named(attribute.owner)
     fallback owner
     var place = "{owner.file.namespace}|{attribute.name}"
-    if not gathered.places.contains(place) {
-        gathered.places.append(place)
-    }
+    fallback not gathered.places.contains(place)
+    gathered.places.append(place)
 }
 
 # ../../../documentation/proofs.md#unused-is-an-error
@@ -634,7 +631,7 @@ func name_reads_of(walk: AbstractSyntaxTree.Walk): List<NameReads> {
 # ../../../documentation/proofs.md#unused-is-an-error
 func name_for(function_name: String, by_function: Dictionary<String, NameReads>, entries: List<NameReads>) {
     var known = by_function[function_name]
-    if known.class == NameReads {
+    if known {
         naming = known
         return
     }
@@ -665,15 +662,13 @@ func count_a_read(namespace: String, expression: Compiler.Expression?, is_called
     counting_by_name = false
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         note_a_path_read(namespace, expression.name, step)
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         note_a_name_in_the_attributes(namespace, expression)
     }
     counting_by_name = true
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and is_called {
         note_a_path_read("()", expression.name, step)
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and not is_called {
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and not is_called {
         note_a_member_read(expression, step)
     }
     note_a_written_listing(namespace, expression)
@@ -688,9 +683,8 @@ func note_a_written_listing(namespace: String, expression: Compiler.Expression?)
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     fallback expression.index and lists_the_attributes(expression.target)
     var name = written_name_of(expression.index)
-    if not name.is_empty {
-        note_a_listed_namespace(namespace, expression.target, -1)
-    }
+    fallback not name.is_empty
+    note_a_listed_namespace(namespace, expression.target, -1)
 }
 
 func note_a_listed_namespace(namespace: String, listed: Compiler.Expression?, step: Integer) {
@@ -703,7 +697,7 @@ func note_a_listed_namespace(namespace: String, listed: Compiler.Expression?, st
     if not walked {
         walked = namespace_of_the_class(listed.target)
     }
-    fallback walked.class == String
+    fallback walked != null
     add_to(naming.listed, walked, step)
 }
 
@@ -719,7 +713,7 @@ func namespace_of_the_class(written: Compiler.Expression?): String? {
 func note_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, step: Integer) {
     fallback not reading_the_library and not is_a_walked_value(member)
     var receiver = namespace_of_the_receiver(member)
-    if receiver.class == String {
+    if receiver != null {
         note_a_path_read(receiver, member.name, step)
         return
     }
@@ -739,10 +733,8 @@ func note_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
 func is_a_walked_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Boolean {
     fallback member.name == "value"
     var indexed = member.target
-    if indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return lists_the_attributes(indexed.target)
-    }
-    return false
+    fallback indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return lists_the_attributes(indexed.target)
 }
 
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
@@ -769,7 +761,7 @@ func written_name_of(written: Compiler.Expression): String {
     fallback named.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
     fallback named.pieces.count == 1
     var piece = named.pieces[0]
-    fallback piece and not piece.hole
+    fallback piece and piece.hole == null
     return piece.value
 }
 
@@ -795,7 +787,7 @@ func note_a_path_read(owner: String, name: String, step: Integer) {
 
 func add_to(counts: Dictionary<String, Integer>, key: String, step: Integer) {
     var known = counts[key]
-    if known.class == Integer {
+    if known != null {
         counts[key] = known + step
     } else {
         counts[key] = step
@@ -876,8 +868,7 @@ func note_the_receiver_classes(walk: AbstractSyntaxTree.Walk) {
         var declaration = walk.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             note_a_receiver_class("", declaration.name, declaration.declared_type, declaration.value)
-        }
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             var function_name = declaration.declared_key
             var parameter_index = 0
             while parameter_index < declaration.parameters.count {
@@ -914,8 +905,8 @@ func note_a_receiver_class(
 }
 
 func class_name_of(declared: AbstractSyntaxTree.Shapes.Types.NamedType?, value: Compiler.Expression?): String {
-    if declared.class == AbstractSyntaxTree.Shapes.Types.NamedType and declared.path.count == 1 {
-        crash declared.path.first.class == String
+    if declared and declared.path.count == 1 {
+        crash declared.path.first != null
         return declared.path.first
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
@@ -935,19 +926,19 @@ func namespace_of_the_receiver(member: AbstractSyntaxTree.Shapes.Expressions.Mem
     var target = member.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var named = receiver_classes["{reading_function}|{target.name}"]
-    if named.class != String {
+    if named == null {
         named = receiver_classes["|{target.name}"]
     }
-    fallback named.class == String and not named.is_empty
+    fallback named != null and not named.is_empty
     fallback not names_in_several.contains(named)
     return namespace_by_name[named]
 }
 
 func class_part_of(shown: String): String {
     var parts = shown.split("<")
-    crash parts.first.class == String
+    crash parts.first != null
     var names = parts.first.split(".")
-    crash names.last.class == String
+    crash names.last != null
     return names.last
 }
 
@@ -955,7 +946,7 @@ func is_read(owner: String, attribute: Model.AttributeModel, folder: String): Bo
     var name = attribute.name
     var place = "{owner}|{name}"
     var typed = typed_reads[place]
-    if typed.class == List<String> and read_in(typed, folder) {
+    if typed != null and read_in(typed, folder) {
         return true
     }
     var any_place = "*|{name}"
@@ -982,13 +973,13 @@ func read_in(paths: List<String>, folder: String): Boolean {
 
 func counted_in(place: String, folder: String): Boolean {
     var paths = read_paths[place]
-    fallback paths.class == List<String>
+    fallback paths != null
     var index = 0
     while index < paths.count {
         var path = paths[index]
         var count = read_counts["{path}|{place}"]
         var is_inside = folder.is_empty or folders.inside(path, folder)
-        if count.class == Integer and count > 0 and is_inside {
+        if count != null and count > 0 and is_inside {
             return true
         }
         index = index + 1
@@ -1000,10 +991,8 @@ func binds_a_singleton(attribute: Model.AttributeModel): Boolean {
     var held = attribute.attribute_type
     fallback held.kind == 'object'
     var model = program.class_named(held.name)
-    if model {
-        return model.is_singleton
-    }
-    return false
+    fallback model
+    return model.is_singleton
 }
 
 func is_the_programs_own(map: Mapping.FolderMap, path: String): Boolean {

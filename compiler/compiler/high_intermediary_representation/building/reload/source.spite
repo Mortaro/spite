@@ -24,7 +24,7 @@ func point_source(): String {
     var program_folder = absolute_of(folder)
     var working_folder = literal_of(program_folder)
     var executable = program.executable_path()
-    crash executable.class == String
+    crash executable != null
     var compiler = literal_of(executable)
     var shown_words = argument_words().map(word_literal_of)
     var arguments = shown_words.join(", ")
@@ -232,7 +232,7 @@ func choose_the_watches() {
             }
             if cut > 1 {
                 var holder = path.slice(0, cut - 1)
-                crash holder.class == String
+                crash holder != null
                 var absolute = absolute_of(holder)
                 add_the_folder(absolute)
             }
@@ -256,16 +256,15 @@ func choose_the_library_reopenings() {
 
 func add_the_folder(folder: String) {
     var shown = path_literal_of(folder)
-    if not watches.contains(shown) {
-        watches.append(shown)
-    }
+    fallback not watches.contains(shown)
+    watches.append(shown)
 }
 
 func absolute_of(given: String?): String {
     var directory = program.working_directory()
-    crash directory.class == String
+    crash directory != null
     var working = directory.replace("\\", "/")
-    if given.class != String {
+    if given == null {
         return working
     }
     var forward = given.replace("\\", "/")

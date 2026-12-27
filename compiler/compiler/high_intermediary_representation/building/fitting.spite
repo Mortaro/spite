@@ -33,6 +33,23 @@ func same_member_copy(value: Compiler.Value, wanted: Model.Type): Compiler.Value
     if wanted.is_nullable and not given.is_nullable {
         return HighIntermediaryRepresentation.Values.Conversion(wanted, 'nullable', value, "")
     }
+    return into_a_union(value, wanted)
+}
+
+# ../../../documentation/proofs.md#a-parent-that-can-hold-itself-is-counted-by-every-link
+func into_a_union(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
+    var given = value.value_type
+    if given.kind == 'union' {
+        var united = union_model_of(given)
+        var index = 0
+        while index < united.members.count {
+            var member = united.members[index]
+            context.program.given_members.note(wanted.name, member.name)
+            index = index + 1
+        }
+    } else {
+        context.program.given_members.note(wanted.name, given.name)
+    }
     return HighIntermediaryRepresentation.Values.Conversion(wanted, 'into_union', value, "")
 }
 
@@ -99,11 +116,11 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
     var null_fits = wanted.is_nullable or not given.is_nullable
     var given_present = given.present()
     if wanted.kind == 'union' and null_fits and values.is_a_member_of(given_present, wanted) {
-        return HighIntermediaryRepresentation.Values.Conversion(wanted, 'into_union', value, "")
+        return into_a_union(value, wanted)
     }
     var unions = wanted.kind == 'union' and given.kind == 'union' and null_fits
     if unions and is_a_part_of(given, wanted) {
-        return HighIntermediaryRepresentation.Values.Conversion(wanted, 'into_union', value, "")
+        return into_a_union(value, wanted)
     }
     if wanted.kind == 'shape' and given.kind == 'shape' and given.name != wanted.name {
         refill_a_shape(given, wanted)
@@ -209,10 +226,8 @@ func declares_the_number_cast(given: Model.Type, wanted: Model.Type): Boolean {
     }
     var target = context.class_of(wanted_present)
     var cast = target.conversion_from(given_present)
-    if cast {
-        return true
-    }
-    return false
+    fallback cast
+    return true
 }
 
 func can_be_converted(given: Model.Type, wanted: Model.Type): Boolean {
@@ -242,7 +257,7 @@ func read_from_bytes_through_a_type(value: Compiler.Value, wanted: Model.Type): 
     var buffer = context.class_of(given)
     var made_type = wanted.present()
     var conversion = buffer.conversion_into(made_type.name, given)
-    if not conversion {
+    if conversion == null {
         var defaults = DefaultConversions(context, values)
         conversion = defaults.type_read_from_bytes(buffer, made_type)
     }
@@ -282,10 +297,8 @@ func declares_a_generic_conversion(given: Model.Type, wanted: Model.Type): Boole
     var target = context.class_of(wanted_present)
     var defaults = DefaultConversions(context, values)
     var conversion = defaults.conversion_of(target, given)
-    if conversion {
-        return true
-    }
-    return false
+    fallback conversion
+    return true
 }
 
 # ../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
@@ -308,16 +321,14 @@ func converted_by_its_class(value: Compiler.Value, wanted: Model.Type): Compiler
     fallback given.kind != 'enumeration' and given.kind != 'union'
     var owner = context.class_of(given)
     var whole = ["Tiny", "Byte", "Short", "UnsignedShort", "Integer", "UnsignedInteger", "Long", "UnsignedLong"]
-    if wanted.kind == 'enumeration' and whole.contains(owner.key) {
-        var present_enum = wanted.present()
-        if is_a_literal {
-            var named = number_literal_read_into_an_enum(value, present_enum)
-            return fitted(named, wanted)
-        }
-        var numbered = number_read_into_an_enum(value, present_enum)
-        return fitted(numbered, wanted)
+    fallback wanted.kind == 'enumeration' and whole.contains(owner.key)
+    var present_enum = wanted.present()
+    if is_a_literal {
+        var named = number_literal_read_into_an_enum(value, present_enum)
+        return fitted(named, wanted)
     }
-    return null
+    var numbered = number_read_into_an_enum(value, present_enum)
+    return fitted(numbered, wanted)
 }
 
 # ../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
@@ -358,7 +369,7 @@ func converted_by_its_owner(value: Compiler.Value, wanted: Model.Type): Compiler
     fallback owner
     var made_type = wanted.present()
     var conversion = owner.conversion_into(made_type.name, value.value_type)
-    if not conversion {
+    if conversion == null {
         var defaults = DefaultConversions(context, values)
         conversion = defaults.enum_read_from_bytes(owner, made_type, value.value_type)
     }
@@ -445,7 +456,7 @@ func note_a_literal_conversion(
     var literal = shown_literal_of(value)
     var segments = wanted.name.split(".")
     var made_name = segments.last
-    crash made_name.class == String
+    crash made_name != null
     var given_shown = context.shown(value.value_type)
     var conversion = "{made_name}(from: {given_shown})"
     var site = LiteralSite(context, conversion_call, literal, conversion)
@@ -494,7 +505,7 @@ func receiver_of_a_function(given: Compiler.Value): Compiler.Value? {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var named = context.function_locals[value.name]
         var held = context.function_receivers[value.name]
-        if named and held.class == String {
+        if named and held != null {
             var held_type = context.scope.types[held]
             crash held_type
             return HighIntermediaryRepresentation.Values.LocalRead(held_type, held)
@@ -592,13 +603,12 @@ func need_the_printable_shape() {
 }
 
 func need_an_answering_shape(key: String, name: String) {
-    if not context.program.shape_keyed(key) {
-        var made = Model.ShapeModel(key, language_names.printable)
-        var text = context.text()
-        var shown = Model.FunctionModel(name, key, text, null, null, null, null, false, false, false, false)
-        made.members.append(shown)
-        context.program.shapes[key] = made
-    }
+    fallback context.program.shape_keyed(key) == null
+    var made = Model.ShapeModel(key, language_names.printable)
+    var text = context.text()
+    var shown = Model.FunctionModel(name, key, text, null, null, null, null, false, false, false, false)
+    made.members.append(shown)
+    context.program.shapes[key] = made
 }
 
 func refill_a_shape(given: Model.Type, wanted: Model.Type) {
@@ -681,15 +691,14 @@ func filled_shape(given: Model.Type, wanted: Model.Type) {
         }
         index = index + 1
     }
-    if not known {
-        var present = given.present()
-        var reads_by_class = ReadsByClass(context, values)
-        reads_by_class.meet(shape, present)
-        var writes_by_class = WritesByClass(context, values)
-        writes_by_class.meet(shape, present)
-        fillers.append(present)
-        context.fillers_added = context.fillers_added + 1
-    }
+    fallback not known
+    var present = given.present()
+    var reads_by_class = ReadsByClass(context, values)
+    reads_by_class.meet(shape, present)
+    var writes_by_class = WritesByClass(context, values)
+    writes_by_class.meet(shape, present)
+    fillers.append(present)
+    context.fillers_added = context.fillers_added + 1
 }
 
 func fill_with_the_members(given: Model.Type, wanted: Model.Type) {
@@ -765,7 +774,7 @@ func meet_an_attribute_member(
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var rule_answer = rule.check_an_attribute(context, shown, shape.name, member.name, attribute)
     context.tell(rule_answer)
-    if not attribute {
+    if attribute == null {
         values.go_on_past_a_mistake()
         return
     }
@@ -817,13 +826,13 @@ func judging_starts(given: Model.Type, shape: Model.ShapeModel) {
 }
 
 func judging_ends() {
-    crash values.members_being_compared.remove_last().class == String
+    crash values.members_being_compared.remove_last() != null
 }
 
 # ../../../../documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
 func need_the_type_walks(filler: Model.ClassModel, shape: Model.ShapeModel) {
     var walks = context.type_walks[shape.key]
-    fallback walks.class == List<Compiler.Model.FunctionModel>
+    fallback walks != null
     var walking = WalkedLists(context, values)
     var watched = WatchedWrites(context, values)
     var index = 0
@@ -848,24 +857,24 @@ func need_a_filling_function(
     var function = filler.function_named(member.name)
     var is_shared = filler.is_singleton or filler.key == "String" or values.scalars.is_a_scalar(filler.key)
     fallback function or not values.is_a_copy_name(member.name) or not is_shared
-    if not function and values.is_a_copy_name(member.name) {
+    if function == null and values.is_a_copy_name(member.name) {
         var given_count = 0
         if member.name == "_deep_copy_in" {
             given_count = 1
         }
         function = values.made_copy(filler, member.name, given_count)
     }
-    if not function {
+    if function == null {
         function = held_function_of(filler, member, shown, shape)
     }
-    if not function {
+    if function == null {
         var templates = Templates(context, values)
         function = templates.member_template_of(filler, member.name)
     }
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var rule_answer = rule.check_a_function(context, shown, shape.name, member.name, function)
     context.tell(rule_answer)
-    if not function {
+    if function == null {
         values.go_on_past_a_mistake()
         return
     }
@@ -983,7 +992,7 @@ func judge_the_assigned_members(shape: Model.ShapeModel, given: Model.Type, show
             var writes_by_class = WritesByClass(context, values)
             setter = writes_by_class.own_setter_of(filler, assigned)
         }
-        if member.is_an_attribute and context.has_a_class(given) and not setter {
+        if member.is_an_attribute and context.has_a_class(given) and setter == null {
             var filler = context.class_of(given)
             var names = Model.AccessorNames()
             var setter_name = names.setter_of(assigned)
@@ -1110,9 +1119,8 @@ func fill_a_held_type(found: Model.Type, needed: Model.Type) {
         }
         values.pairs_filled.end()
     }
-    if found.is_nullable {
-        fill_with_null(needed_present)
-    }
+    fallback found.is_nullable
+    fill_with_null(needed_present)
 }
 
 func judge_the_function_types(
@@ -1184,7 +1192,7 @@ func answer_a_function_value_through(
     fallback filler
     var names = Model.AccessorNames()
     var name = names.answered_through(member_name, shape.key)
-    fallback not filler.function_named(name)
+    fallback filler.function_named(name) == null
     var is_synthetic = true
     var made = Model.FunctionModel(
         name,
@@ -1320,7 +1328,7 @@ func is_a_member_of_the_union(found: Model.Type, needed: Model.Type): Boolean {
 
 func has_the_shape_members(found: Model.Type, needed: Model.Type): Boolean {
     var shape = context.program.shape_keyed(needed.name)
-    if not shape {
+    if shape == null {
         return true
     }
     var null_class = context.program.null_class
@@ -1402,7 +1410,7 @@ func has_the_member(
     if member.is_an_attribute {
         crash attribute
         var asked = member.answer
-        if not asked {
+        if asked == null {
             return true
         }
         var held_type = attribute.attribute_type
@@ -1412,7 +1420,7 @@ func has_the_member(
     if function {
         return has_the_function_types(function, model.key, member, shape)
     }
-    if not attribute {
+    if attribute == null {
         return true
     }
     fallback not attribute.attribute_type.is_nullable
@@ -1424,7 +1432,7 @@ func has_the_member(
 # ../../../../documentation/values_and_types.md#what-fits-a-type
 func has_a_fitting_getter(getter: Model.FunctionModel, member: Model.FunctionModel): Boolean {
     var asked = member.answer
-    if not asked {
+    if asked == null {
         return true
     }
     var answered = getter.answer
@@ -1456,10 +1464,8 @@ func has_a_filling_member(given: Model.Type, member: Model.FunctionModel): Boole
     }
     var templates = Templates(context, values)
     var template = templates.member_template_of(filler, member.name)
-    if template {
-        return true
-    }
-    return false
+    fallback template
+    return true
 }
 
 func has_the_function_types(
@@ -1632,7 +1638,7 @@ func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Comp
     while index < enumeration.values.count {
         var value_name = enumeration.values[index]
         var number = enumeration.numbers[index]
-        crash number.class == Long
+        crash number != null
         var compared = HighIntermediaryRepresentation.Values.WholeNumber(held.value_type, number, false)
         var tested = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', held, compared, null)
         var value = literals.enum_value(value_name, found)
@@ -1652,10 +1658,9 @@ func fill_with_null(wanted: Model.Type) {
     var shape = context.program.shape_keyed(wanted.name)
     crash shape
     var null_class = context.program.null_class
-    if shape.is_answered_by_null(null_class) {
-        absent_answers(shape)
-        filled_shape(absent_type, wanted)
-    }
+    fallback shape.is_answered_by_null(null_class)
+    absent_answers(shape)
+    filled_shape(absent_type, wanted)
 }
 
 # ../../../../documentation/values_and_types.md#null-is-the-one-null
@@ -1665,7 +1670,7 @@ func absent_answers(shape: Model.ShapeModel) {
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
-        if not member.is_met_by_every_value and not absent.function_named(member.name) {
+        if not member.is_met_by_every_value and absent.function_named(member.name) == null {
             answer_null(absent, member.name)
         }
         index = index + 1
@@ -1716,7 +1721,7 @@ func answer_null(absent: Model.ClassModel, name: String) {
 func null_answer(name: String): Compiler.Value {
     var names = Model.LanguageNames()
     var null_class = context.program.null_class
-    if not null_class {
+    if null_class == null {
         null_class = context.resolver.monomorphiser.class_model_named(names.null_class)
     }
     crash null_class
@@ -1733,14 +1738,14 @@ func null_answer(name: String): Compiler.Value {
 func fits_the_pattern(name: String, pattern: String): Boolean {
     var opening = pattern.index_of("<")
     var closing = pattern.index_of(">")
-    if opening.class != Integer or closing.class != Integer or closing < opening {
+    if opening == null or closing == null or closing < opening {
         return name == pattern
     }
     var pattern_length = pattern.length
     var prefix = pattern.slice(0, opening)
-    crash prefix.class == String
+    crash prefix != null
     var suffix = pattern.slice(closing + 1, pattern_length)
-    crash suffix.class == String
+    crash suffix != null
     var prefix_length = prefix.length
     var suffix_length = suffix.length
     var name_length = name.length

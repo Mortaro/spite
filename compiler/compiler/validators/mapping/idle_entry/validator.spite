@@ -54,8 +54,7 @@ func makes_nothing_that_runs(class_file: Mapping.ClassFile, file: AbstractSyntax
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             fallback not declaration.is_a_constructor_of(class_file.simple_name)
-        }
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and not is_in_the_library {
+        } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and not is_in_the_library {
             fallback is_an_idle_default(declaration, class_file.namespace)
         }
         index = index + 1
@@ -67,7 +66,7 @@ func is_an_idle_default(
     attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
     namespace: String,
 ): Boolean {
-    if not attribute.value or is_null(attribute.value) {
+    if attribute.value == null or is_null(attribute.value) {
         return true
     }
     if attribute.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -112,10 +111,8 @@ func is_a_written_pair(pair: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral)
 }
 
 func holds_a_hole(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
-    if piece.hole {
-        return true
-    }
-    return false
+    fallback piece.hole
+    return true
 }
 
 func makes_an_idle_object(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, namespace: String): Boolean {
@@ -132,7 +129,7 @@ func makes_an_idle_object(call: AbstractSyntaxTree.Shapes.Expressions.CallExpres
 
 func is_idle(class_file: Mapping.ClassFile): Boolean {
     var file = symbols.file_for(class_file.path)
-    if not file {
+    if file == null {
         file = symbols.tree_to_ask_about(class_file)
     }
     fallback file

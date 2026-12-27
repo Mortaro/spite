@@ -72,12 +72,10 @@ func continues_a_run(
 ): Boolean {
     fallback reads_as_a_link(statement)
     var own_subject = link_subject
-    if previous.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        fallback not previous.else_branch
-        fallback reads_as_a_link(previous)
-        return link_subject == own_subject
-    }
-    return false
+    fallback previous.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    fallback previous.else_branch == null
+    fallback reads_as_a_link(previous)
+    return link_subject == own_subject
 }
 
 func read_a_run(block: List<Compiler.WrittenStatement>, index: Integer) {
@@ -91,17 +89,15 @@ func read_a_run(block: List<Compiler.WrittenStatement>, index: Integer) {
 }
 
 func extends_the_run(held: Compiler.WrittenStatement?): Boolean {
-    if held.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        fallback not held.else_branch
-        fallback reads_as_a_link(held)
-        fallback links.is_empty or link_subject == subject
-        if not links.is_empty {
-            removed_lines.append(held.line)
-        }
-        add_the_link(held)
-        return true
+    fallback held.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    fallback held.else_branch == null
+    fallback reads_as_a_link(held)
+    fallback links.is_empty or link_subject == subject
+    if not links.is_empty {
+        removed_lines.append(held.line)
     }
-    return false
+    add_the_link(held)
+    return true
 }
 
 func read_an_else_if_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
@@ -117,7 +113,7 @@ func read_an_else_if_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStateme
         current = null
         if else_branch {
             current = next_link(else_branch)
-            if not current {
+            if current == null {
                 else_block = else_branch
             }
         }
@@ -129,10 +125,8 @@ func next_link(
 ): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
     fallback else_branch.is_an_else_if
     var inner = else_branch.statements[0]
-    if inner.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        return inner
-    }
-    return null
+    fallback inner.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    return inner
 }
 
 func add_the_link(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
@@ -167,12 +161,10 @@ func reads_as_a_link(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement
     crash statement.then_branch
     fallback statement.then_branch.statements.count == 1
     var only = statement.then_branch.statements[0]
-    if only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
-        link_answer = only
-        read_comparisons(statement.condition)
-        return is_a_link and not link_constants.is_empty
-    }
-    return false
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    link_answer = only
+    read_comparisons(statement.condition)
+    return is_a_link and not link_constants.is_empty
 }
 
 func read_comparisons(condition: Compiler.Expression?) {
@@ -237,10 +229,8 @@ func is_a_subject_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExp
 }
 
 func is_a_constant(expression: Compiler.Expression): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return expression.kind == 'symbol_literal'
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return expression.kind == 'symbol_literal'
 }
 
 func read_the_values(context: HighIntermediaryRepresentation.Building.Context) {
@@ -249,7 +239,7 @@ func read_the_values(context: HighIntermediaryRepresentation.Building.Context) {
     fallback subject_type.kind == 'enumeration' and not subject_type.is_nullable
     var parts = subject_type.name.split(".")
     var simple = parts.last
-    crash simple.class == String
+    crash simple != null
     var last = parts.count - 1
     parts.remove_at(last)
     var owner_key = parts.join(".")
@@ -275,7 +265,7 @@ func type_of_the_written(
 
 func type_of_a_name(context: HighIntermediaryRepresentation.Building.Context, name: String): Model.Type? {
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name.class == String {
+    if internal_name != null {
         return context.scope.type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)

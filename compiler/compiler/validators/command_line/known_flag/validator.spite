@@ -1,4 +1,4 @@
-var environment = Environment()
+uses environment = Environment()
 var build = Build()
 
 var operating_systems = ["windows", "linux", "mac"]
@@ -29,7 +29,7 @@ func check(
     while name_index < names.count {
         var name = names[name_index]
         var value = program_values[name]
-        crash value.class == String
+        crash value != null
         var is_the_compilers_answer = name == "program" or name == "operating_system"
         var written_name = name.replace("_", "-")
         var is_supplied = is_the_compilers_answer and not written_flags.contains(written_name)
@@ -162,6 +162,30 @@ func check_a_written_flag(written: String, seen: List<String>): Validators.Answe
     return check_once(written, seen)
 }
 
+# ../../../../../documentation/programs.md#compile-time-settings-build
+func unknown_compiler_flags(): List<String> {
+    var names = environment.flag_names()
+    var unknown = List<String>()
+    var flags = environment.given_flags
+    var index = 0
+    while index < flags.count {
+        var flag = flags[index]
+        var parts = flag.split("=")
+        var written = parts.first
+        crash written != null
+        if written.starts_with("--") {
+            var setting = written.slice(2, written.length)
+            crash setting != null
+            var name = setting.replace("-", "_")
+            if not names.contains(name) {
+                unknown.append(written)
+            }
+        }
+        index = index + 1
+    }
+    return unknown
+}
+
 func check_separator(written: String): Validators.Answer {
     fallback written.is_empty
     return mistake(
@@ -186,7 +210,7 @@ func check_the_reload(): Validators.Answer {
     var plan = BuildPlan()
     fallback plan.continues_a_session
     var read_address: Long? = environment.reload_at
-    fallback read_address.class != Long or not plan.is_set(environment.executable_path)
+    fallback read_address == null or not plan.is_set(environment.executable_path)
     return mistake(
         "'--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both",
     )
@@ -232,7 +256,7 @@ func check_one(
     if build {
         attribute = build.attribute_named(name)
     }
-    if not attribute {
+    if attribute == null {
         return unknown_mistake(name, flag, build)
     }
     if bare_flags.contains(name) {
@@ -242,16 +266,10 @@ func check_one(
 }
 
 func unknown_mistake(name: String, flag: String, build: Model.ClassModel?): Validators.Answer {
-    if not build {
+    if build == null {
         return mistake_without_a_library(name, flag)
     }
-    var options = List<String>()
-    var index = 0
-    while index < build.declared_attributes.count {
-        var attribute = build.declared_attributes[index]
-        options.append(attribute.name)
-        index = index + 1
-    }
+    var options = build.declared_attributes.map_names()
     var listed = options.join(", ")
     return mistake(
         "'--{flag}' is not a compiler option, and this program's Build declares no '{name}' (it declares {listed}). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var {name} = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var {name} = ...' and give it to the program's executable",

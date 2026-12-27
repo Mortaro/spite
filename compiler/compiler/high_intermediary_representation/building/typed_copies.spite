@@ -15,7 +15,7 @@ func retyped_names(function: Model.FunctionModel): List<String> {
     fallback is_copied_per_type(function)
     var key = function.key
     var known = context.retyped_parameters[key]
-    if known.class == List<String> {
+    if known != null {
         var known_names = known.join(" ")
         context.body_reads.note("retyped parameters", key, known_names)
         fallback not context.body_reads.forgets()
@@ -59,7 +59,7 @@ func takes_the_name(statement: Compiler.WrittenStatement?, name: String): Boolea
     if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
         return reads.is_the_name(statement.target, name)
     }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not statement.declared_type {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.declared_type == null {
         return reads.is_the_name(statement.value, name)
     }
     return false
@@ -69,7 +69,7 @@ func takes_the_name(statement: Compiler.WrittenStatement?, name: String): Boolea
 func is_copied_per_type(function: Model.FunctionModel): Boolean {
     var is_plain = not function.is_a_member_template and not function.is_synthetic
     fallback is_plain and not function.is_written_by_the_compiler and not function.is_an_attribute
-    fallback not function.is_walked and not function.typed_copy
+    fallback not function.is_walked and function.typed_copy == null
     fallback function.known_parameter_functions.is_empty and function.has_a_body
     return not function.reflects_its_answer and not is_a_conversion(function)
 }
@@ -83,9 +83,9 @@ func is_a_conversion(function: Model.FunctionModel): Boolean {
 func grows_on_the_way(function_key: String, size: Integer): Boolean {
     fallback context.current_function.typed_copy and context.current_function.typed_copy.passed.contains(function_key)
     var place = context.current_function.typed_copy.passed.index_of(function_key)
-    crash place.class == Integer
+    crash place != null
     var before = context.current_function.typed_copy.passed_sizes[place]
-    crash before.class == Integer
+    crash before != null
     return size > before
 }
 
@@ -275,10 +275,8 @@ func fits_inside(given: Model.Type, wanted: Model.Type): Boolean {
         return wanted.is_nullable or not given.is_nullable
     }
     var copied = copied_type(given, wanted)
-    if copied {
-        return true
-    }
-    return false
+    fallback copied
+    return true
 }
 
 # ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
@@ -431,7 +429,7 @@ func as_written(function: Model.FunctionModel, arguments: List<Compiler.Value>) 
 
 # ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func as_declared(written: Compiler.Expression?, value: Compiler.Value): Compiler.Value {
-    if not context.current_function.typed_copy {
+    if context.current_function.typed_copy == null {
         return value
     }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -479,7 +477,7 @@ func judge_a_member_assigned_through_its_type(
     }
     fallback member.is_an_attribute
     var writes_by_class = WritesByClass(context, values)
-    fallback not writes_by_class.own_setter_of(owner, name)
+    fallback writes_by_class.own_setter_of(owner, name) == null
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(name)
     var templates = Templates(context, values)

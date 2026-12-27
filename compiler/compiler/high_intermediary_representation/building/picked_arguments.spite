@@ -17,11 +17,11 @@ func declared_by(statement: AbstractSyntaxTree.Shapes.Statements.VariableStateme
     var reads = Reads(context, values)
     forget(statement.name)
     var known = argument_written(statement.value)
-    fallback known and not statement.declared_type
+    fallback known and statement.declared_type == null
     fallback not reads.is_assigned_again(statement.name)
     var fills_a_call = context.builds_one_of_many_copies or runs_the_owner(statement.value)
     fallback fills_a_call
-    if not known.parameter {
+    if known.parameter == null {
         fallback context.builds_one_of_many_copies
         declare_an_absent(statement)
         return true
@@ -38,7 +38,7 @@ func declared_by(statement: AbstractSyntaxTree.Shapes.Statements.VariableStateme
 func leaves_the_owner_unbuilt(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
     var reads = Reads(context, values)
     var place = context.unbuilt_declarations.index_of(statement.name)
-    if place.class == Integer {
+    if place != null {
         context.unbuilt_declarations.remove_at(place)
     }
     fallback context.known_declarations[statement.name]
@@ -83,7 +83,7 @@ func only_hands_what_is_known(name: String): Boolean {
 func arguments_picked_in(statement: Compiler.WrittenStatement?, name: String): Integer {
     var reads = Reads(context, values)
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    fallback not statement.declared_type and named_owner_of(statement.value) == name
+    fallback statement.declared_type == null and named_owner_of(statement.value) == name
     fallback parameter_picked_from(context.known_declarations[name], statement.value)
     fallback not reads.is_assigned_again(statement.name)
     fallback is_asked_only_what_is_known(statement.name)
@@ -131,7 +131,7 @@ func argument_of_at(
     written: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
 ): PickedArgument? {
     var name = values.known_key_name_of(written.index)
-    if name.class == String {
+    if name != null {
         var named = owner.parameters.find_by_name(name)
         return PickedArgument(named)
     }
@@ -200,14 +200,12 @@ func is_proven(written: Compiler.Expression): Boolean {
     var path = printer.text()
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var internal_name = context.scope.internal_name_of(written.name)
-        if internal_name.class == String {
+        if internal_name != null {
             path = internal_name
         }
     }
-    if context.scope.narrowed_type_of(path) {
-        return true
-    }
-    return false
+    fallback context.scope.narrowed_type_of(path)
+    return true
 }
 
 # ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
@@ -230,7 +228,7 @@ func proven_parameter_asked_its_class(written: Compiler.Expression?): Model.Para
 # ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
 func is_known_there(written: Compiler.Expression?): Boolean {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(written.name).class == String
+    fallback context.scope.internal_name_of(written.name) != null
     if context.unbuilt_declarations.contains(written.name) {
         return true
     }
@@ -254,9 +252,10 @@ func decided_presence(written: Compiler.Expression?): Compiler.Value? {
 }
 
 func argument_known_there_after_not(condition: Compiler.Expression?): Compiler.Expression? {
-    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not'
-    fallback is_known_there(condition.operand)
-    return condition.operand
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.asked_for_absence(condition)
+    fallback is_known_there(asked)
+    return asked
 }
 
 func runs_the_owner(written: Compiler.Expression?): Boolean {

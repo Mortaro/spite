@@ -65,7 +65,7 @@ func fill_the_program_data() {
     while index < emitter.state.program.data.count {
         var bytes = emitter.state.program.data[index]
         var label_offset = label_offsets[index]
-        crash label_offset.class == Integer
+        crash label_offset != null
         write_bytes_at(label_offset, bytes)
         index = index + 1
     }
@@ -73,7 +73,7 @@ func fill_the_program_data() {
     while index < emitter.state.foreign_names.count {
         var name = emitter.state.foreign_names[index]
         var name_offset = name_offsets[index]
-        crash name_offset.class == Integer
+        crash name_offset != null
         write_text_at(name_offset, name)
         index = index + 1
     }
@@ -132,7 +132,7 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
             var shared = shared_text_of(index, bytes)
             if laid_out.contains(shared) {
                 var known = laid_out[shared]
-                crash known.class == Integer
+                crash known != null
                 label_offsets[index] = known
             } else {
                 label_offsets[index] = offset
@@ -152,10 +152,8 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
 func shared_text_of(label: Integer, bytes: Buffer): String {
     fallback shared_labels[label] == true
     var text = bytes.read_as_string()
-    if text.class == String {
-        return text
-    }
-    return ""
+    fallback text != null
+    return text
 }
 
 # ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
@@ -167,11 +165,11 @@ func fill_the_pointers() {
         var place = program.pointer_places[index]
         var target = program.pointer_targets[index]
         var target_label = program.pointer_target_labels[index]
-        crash place.class == Integer
-        crash target.class == Integer
-        crash target_label.class == Integer
+        crash place != null
+        crash target != null
+        crash target_label != null
         var label_offset = label_offsets[label]
-        crash label_offset.class == Integer
+        crash label_offset != null
         var address = label_address(target_label)
         data.write_long_little_endian_at(label_offset + place, address + target)
         index = index + 1
@@ -186,10 +184,10 @@ func fill_the_slots() {
         var key = keys[index]
         var label = emitter.state.call_shape.slot_labels[key]
         var body = emitter.state.call_shape.body_offsets[key]
-        crash label.class == Integer
-        crash body.class == Integer
+        crash label != null
+        crash body != null
         var label_offset = label_offsets[label]
-        crash label_offset.class == Integer
+        crash label_offset != null
         var address = code_address(body)
         data.write_long_little_endian_at(label_offset, address)
         index = index + 1
@@ -203,7 +201,7 @@ func code_address(offset: Integer): Long {
 
 func label_address(label: Integer): Long {
     var label_offset = label_offsets[label]
-    crash label_offset.class == Integer
+    crash label_offset != null
     var base = image_base + data_address
     return base + label_offset
 }
@@ -211,7 +209,7 @@ func label_address(label: Integer): Long {
 # ../../../documentation/hot_reload.md#the-manifest
 func import_address(name: String): Long {
     var place = imports.index_of(name)
-    crash place.class == Integer
+    crash place != null
     var base = image_base + data_address
     return base + address_table_offset + 8 * place
 }
@@ -236,7 +234,7 @@ func relative(at: Integer, target: Integer): Integer {
 
 func fix_an_import(fixup: Fixup) {
     var place = imports.index_of(fixup.target)
-    crash place.class == Integer
+    crash place != null
     var target = data_address + address_table_offset + 8 * place
     var distance = relative(fixup.at, target)
     code.write_integer_little_endian_at(fixup.at, distance)
@@ -244,7 +242,7 @@ func fix_an_import(fixup: Fixup) {
 
 func fix_a_label(fixup: Fixup) {
     var label_offset = label_offsets[fixup.index]
-    crash label_offset.class == Integer
+    crash label_offset != null
     var distance = relative(fixup.at, data_address + label_offset)
     code.write_integer_little_endian_at(fixup.at, distance)
 }
@@ -253,7 +251,7 @@ func fix_a_label(fixup: Fixup) {
 func fix_a_work_test(at: Integer) {
     var program = emitter.state.program
     var pool_offset = label_offsets[program.pool_state]
-    crash pool_offset.class == Integer
+    crash pool_offset != null
     var distance = relative(at + 1, data_address + pool_offset + program.unfinished_works)
     code.write_integer_little_endian_at(at, distance)
 }
@@ -263,7 +261,7 @@ func fix_a_slot(fixup: Fixup) {
     if fixup.target == "name" {
         target = name_offsets[fixup.index]
     }
-    crash target.class == Integer
+    crash target != null
     if fixup.target == "owner" {
         target = target + 8
     }
@@ -290,9 +288,9 @@ func word(value: Integer) {
     var low_byte = value % 256
     var high_byte = value / 256
     var low: Byte? = low_byte
-    crash low.class == Byte
+    crash low != null
     var high: Byte? = high_byte
-    crash high.class == Byte
+    crash high != null
     file.append(low)
     file.append(high)
 }

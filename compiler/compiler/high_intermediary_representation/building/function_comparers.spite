@@ -183,7 +183,7 @@ func recompare(index: Integer) {
     var counted = context.function_comparer_counts[index]
     crash function
     crash compared_type
-    crash counted.class == Integer
+    crash counted != null
     var kind = kind_of(function.function)
     var candidates = candidates_of(compared_type, function.function)
     if is_own(kind) {
@@ -217,9 +217,11 @@ func kind_of(made: Model.FunctionModel): String {
         var owner = made.parameters[1]
         crash owner
         return "own {owner.parameter_type.name}"
-    } else if made.name.starts_with("held_form_") {
+    }
+    if made.name.starts_with("held_form_") {
         return "hold"
-    } else if made.name.starts_with("hash_of_function_and_owner_") {
+    }
+    if made.name.starts_with("hash_of_function_and_owner_") {
         return "hash"
     }
     return "compare"
@@ -228,9 +230,11 @@ func kind_of(made: Model.FunctionModel): String {
 func name_of(kind: String): String {
     if is_own(kind) {
         return "own_held_form"
-    } else if kind == "hold" {
+    }
+    if kind == "hold" {
         return "held_form"
-    } else if kind == "hash" {
+    }
+    if kind == "hash" {
         return "hash_of_function_and_owner"
     }
     return "same_function_and_owner"
@@ -239,7 +243,8 @@ func name_of(kind: String): String {
 func answer_of(compared_type: Model.Type, kind: String): Model.Type {
     if kind == "hold" or is_own(kind) {
         return compared_type
-    } else if kind == "hash" {
+    }
+    if kind == "hash" {
         return context.scalar_type("Long")
     }
     return context.boolean()

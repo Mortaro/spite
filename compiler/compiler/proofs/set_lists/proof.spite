@@ -311,10 +311,9 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
             walk_a_block(current.else_branch)
         }
     }
-    if opened {
-        at_once = was_at_once
-        in_bands_alone = was_in_bands_alone
-    }
+    fallback opened
+    at_once = was_at_once
+    in_bands_alone = was_in_bands_alone
 }
 
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
@@ -818,7 +817,7 @@ func what_starts(started: String): String {
     var name = shown_function(started)
     var parts = name.split("$band")
     if parts.count > 1 {
-        crash parts.first.class == String
+        crash parts.first != null
         return the_loop_of(parts.first)
     }
     var starter = threads.starter_of(started)
@@ -833,8 +832,8 @@ func what_starts(started: String): String {
 func the_loop_of(function: String): String {
     var templated = function.split("._each_range_")
     if templated.count > 1 {
-        crash templated.first.class == String
-        crash templated.last.class == String
+        crash templated.first != null
+        crash templated.last != null
         return "reached from the bands of 'each_{templated.last}' on a `{templated.first}`"
     }
     return "reached from the bands of a loop in `{function}`"
@@ -876,9 +875,8 @@ func mark_a_set_call(call: HighIntermediaryRepresentation.Values.Call, list: Str
     fallback set_names.contains(call.function.name)
     fallback places.is_a_set(list) and takes_a_key(call.function)
     call.is_on_a_set = true
-    if call.function.name != library_members.list_append {
-        call.only_asks_the_index = at_once and not is_its_passes_alone(call)
-    }
+    fallback call.function.name != library_members.list_append
+    call.only_asks_the_index = at_once and not is_its_passes_alone(call)
 }
 
 # ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
@@ -896,7 +894,7 @@ func settle_the_band_searches() {
     loop_number = 0
     while loop_number < high.band_searches.count {
         var search = high.band_searches[loop_number]
-        crash roots_by_loop[loop_number].class == List<String>
+        crash roots_by_loop[loop_number] != null
         var roots = roots_by_loop[loop_number]
         ready_the_sets(search, roots)
         loop_number = loop_number + 1
@@ -976,9 +974,8 @@ func note_a_queue_use(call: HighIntermediaryRepresentation.Values.Call, list: St
     if name == library_members.list_remove_first {
         places.note_a_take_from_the_front(list)
     }
-    if queue_writing_names.contains(name) and not is_its_passes_alone(call) {
-        note_a_use_at_once(list, call.receiver)
-    }
+    fallback queue_writing_names.contains(name) and not is_its_passes_alone(call)
+    note_a_use_at_once(list, call.receiver)
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-queue
@@ -1050,9 +1047,8 @@ func note_a_smallest_entry_use(call: HighIntermediaryRepresentation.Values.Call,
         return
     }
     var writes = name == language_names.set_at_name or name == language_names.clear_name or name == library_members.remove_at
-    if writes and not is_its_passes_alone(call) {
-        note_a_use_at_once(dictionary, call.receiver)
-    }
+    fallback writes and not is_its_passes_alone(call)
+    note_a_use_at_once(dictionary, call.receiver)
 }
 
 # ../../../documentation/proofs.md#a-dictionary-used-only-as-a-priority-queue
@@ -1088,9 +1084,8 @@ func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list:
         return
     }
     var writes = name == library_members.list_append or name == language_names.clear_name or name == library_members.remove_at
-    if writes and not is_its_passes_alone(call) {
-        note_a_use_at_once(list, call.receiver)
-    }
+    fallback writes and not is_its_passes_alone(call)
+    note_a_use_at_once(list, call.receiver)
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-priority-queue
@@ -1114,7 +1109,7 @@ func place_of_a_dictionary_call(call: HighIntermediaryRepresentation.Values.Call
     }
     if name == language_names.set_at_name {
         var stored = arguments.last
-        crash stored.class == String
+        crash stored != null
         var held = element_of(dictionary)
         join_the_given(held, stored, call.arguments.last)
         return ""

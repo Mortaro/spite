@@ -58,18 +58,17 @@ func transformed() {
 func note_the_pinned() {
     pinned.append(program.entry)
     pinned.append(program.reload_check_point)
-    if joins_the_copies {
-        var named = program.keys_the_runtime_names()
-        named.each(pinned.append)
-    }
+    fallback joins_the_copies
+    var named = program.keys_the_runtime_names()
+    named.each(pinned.append)
 }
 
 # ../../../documentation/optimizations.md#copies-per-type-that-are-the-same-are-joined-first
 func note_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
     var at = function.key.index_of(_copy_mark)
-    fallback at.class == Integer and at > 0 and not function.key.starts_with("_")
+    fallback at != null and at > 0 and not function.key.starts_with("_")
     var written = function.key.slice(0, at)
-    crash written.class == String
+    crash written != null
     candidates[function.key] = true
     candidates[written] = true
 }
@@ -77,20 +76,19 @@ func note_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
 func note_a_pinned_signature(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
     fallback pinned.contains(function.key)
     var signature = signatures[index]
-    crash signature.class == String
+    crash signature != null
     fallback not signature.is_empty
-    if not first_of.contains(signature) {
-        first_of[signature] = function.key
-    }
+    fallback not first_of.contains(signature)
+    first_of[signature] = function.key
 }
 
 func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
     fallback not pinned.contains(function.key) and not folded.is_folded(function.key)
     var signature = signatures[index]
-    crash signature.class == String
+    crash signature != null
     fallback not signature.is_empty
     var kept = first_of[signature]
-    if kept.class == String {
+    if kept != null {
         if kept != function.key {
             folded.folds(function.key, kept)
             folded_this_round = true
@@ -113,7 +111,7 @@ func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
 func signature_after_a_round(function: LowIntermediaryRepresentation.LowFunction, index: Integer): String {
     fallback not folded.is_folded(function.key)
     var signature = signatures[index]
-    crash signature.class == String
+    crash signature != null
     if not signature.is_empty and function.blocks.any(names_a_folded_one) {
         return signature_of(function)
     }
@@ -125,7 +123,7 @@ func count_its_shape(function: LowIntermediaryRepresentation.LowFunction) {
     fallback is_foldable(function)
     var shape = shape_of(function)
     var counted = count_of_shape[shape]
-    if counted.class == Integer {
+    if counted != null {
         count_of_shape[shape] = counted + 1
     } else {
         count_of_shape[shape] = 1
@@ -135,7 +133,7 @@ func count_its_shape(function: LowIntermediaryRepresentation.LowFunction) {
 func shares_its_shape(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     var shape = shape_of(function)
     var counted = count_of_shape[shape]
-    crash counted.class == Integer
+    crash counted != null
     return counted > 1
 }
 
@@ -170,9 +168,9 @@ func is_of_a_folded_one(instruction: Compiler.Instruction): Boolean {
 
 func is_foldable(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback not function.is_resumable and not function.blocks.is_empty
-    fallback not function.placed_objects
-    fallback not function.proven_tests
-    fallback not function.register_ranges
+    fallback function.placed_objects == null
+    fallback function.proven_tests == null
+    fallback function.register_ranges == null
     if joins_the_copies {
         return candidates.contains(function.key) and not function.blocks.any(joins_values)
     }
@@ -195,8 +193,7 @@ func redirect_the_calls_of(function: LowIntermediaryRepresentation.LowFunction) 
 func redirect(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         instruction.function = folded.kept_key(instruction.function)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
         instruction.function = folded.kept_key(instruction.function)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.StartThread

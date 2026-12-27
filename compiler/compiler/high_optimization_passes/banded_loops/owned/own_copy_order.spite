@@ -40,9 +40,8 @@ func reads_nothing_unwritten(function: Model.FunctionModel): Boolean {
 }
 
 func give_up(reason: String) {
-    if refusal.is_empty {
-        refusal = reason
-    }
+    fallback refusal.is_empty
+    refusal = reason
 }
 
 func walk_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -78,9 +77,8 @@ func walk_an_attribute_write(write: HighIntermediaryRepresentation.Statements.As
     }
     walk_value(write.value)
     var name = write.attribute.name
-    if own_names.contains(name) {
-        written = written.with(name)
-    }
+    fallback own_names.contains(name)
+    written = written.with(name)
 }
 
 func walk_a_branch(branch: HighIntermediaryRepresentation.Statements.If) {
@@ -111,7 +109,7 @@ func walk_an_answer(returned: HighIntermediaryRepresentation.Statements.Return) 
 
 func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
     stop.shown.each(walk_value)
-    if not stop.then {
+    if stop.then == null {
         written = ended
         return
     }
@@ -155,9 +153,8 @@ func walk_an_operation(operation: HighIntermediaryRepresentation.Values.MachineO
     walk_value(operation.left)
     var before_the_right = written
     walk_value(operation.right)
-    if operation.operator == 'and' or operation.operator == 'or' {
-        written = before_the_right
-    }
+    fallback operation.operator == 'and' or operation.operator == 'or'
+    written = before_the_right
 }
 
 func walk_values(first: Compiler.Value?, values: List<Compiler.Value>) {
@@ -176,13 +173,12 @@ func walk_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
         return
     }
     var name = read.attribute.name
-    if own_names.contains(name) and not written.holds(name) {
-        give_up("a pass may read `{name}` before it writes it")
-    }
+    fallback own_names.contains(name) and not written.holds(name)
+    give_up("a pass may read `{name}` before it writes it")
 }
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    if not call.receiver or call.receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
+    if call.receiver == null or call.receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
         walk_values(call.receiver, call.arguments)
         return
     }
@@ -191,7 +187,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 func walk_a_function_value(value: HighIntermediaryRepresentation.Values.Function.Value) {
-    if not value.receiver or value.receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
+    if value.receiver == null or value.receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
         walk_value(value.receiver)
         return
     }
@@ -215,7 +211,7 @@ func walk_its_own_call(function: Model.FunctionModel) {
         return
     }
     var built = built_by_key[function_key]
-    if not built {
+    if built == null {
         give_up("it calls `{function.name}`, which has no built body")
         return
     }
@@ -224,7 +220,7 @@ func walk_its_own_call(function: Model.FunctionModel) {
     walk_block(built.body)
     var returned = exits.remove_last()
     crash returned
-    crash entered.remove_last().class == String
+    crash entered.remove_last() != null
     written = returned.met(written)
     learned[key] = written
 }

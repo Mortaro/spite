@@ -1,8 +1,9 @@
 singleton
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/window.md
-var user = Windows.User32()
-var kernel = Windows.Kernel32()
+uses user = Windows.User32()
+uses kernel = Windows.Kernel32()
+
 var queues = Dictionary<Long, List<Window.Event>>()
 var locked = Dictionary<Long, Boolean>()
 var _procedure: ForeignCallback? = null
@@ -56,7 +57,7 @@ var _low_surrogates = 56320
 var _surrogates_end = 57344
 var _surrogate_bits = 10
 var _supplementary_start = 65536
-var _destroy_message = 2
+var _last_message = 130
 var _size_message = 5
 var _focus_message = 7
 var _unfocus_message = 8
@@ -155,7 +156,7 @@ func open(title: String, width: Integer, height: Integer): Long {
     )
     crash window != 0
     var made = queues[0]
-    crash made.class == List<Window.Event>
+    crash made != null
     queues.remove_at(0)
     queues[window] = made
     locked[window] = false
@@ -166,12 +167,11 @@ func queues_for_a_window_being_made() {
     queues[0] = List<Window.Event>()
 }
 
-func close(window: Long) {
+func forget(window: Long) {
     fallback queues.contains(window)
     unlock_pointer(window)
     queues.remove_at(window)
     locked.remove_at(window)
-    user.destroy_window(window)
 }
 
 func show(window: Long) {
@@ -229,7 +229,7 @@ func wait() {
 func taken(window: Long): List<Window.Event> {
     var queue = queues[window]
     queues[window] = List<Window.Event>()
-    if queue.class == List<Window.Event> {
+    if queue != null {
         return queue
     }
     return List<Window.Event>()
@@ -237,7 +237,7 @@ func taken(window: Long): List<Window.Event> {
 
 func has_events(window: Long): Boolean {
     var queue = queues[window]
-    fallback queue.class == List<Window.Event>
+    fallback queue != null
     return not queue.is_empty
 }
 
@@ -278,8 +278,8 @@ func _clip_to(window: Long) {
     user.client_to_screen(window, corner)
     var left = corner.read_integer_little_endian_at(0)
     var top = corner.read_integer_little_endian_at(_top_at)
-    crash left.class == Integer
-    crash top.class == Integer
+    crash left != null
+    crash top != null
     var width = _width_of(inner)
     var height = _height_of(inner)
     var clipped = Buffer(_rectangle_size)
@@ -295,11 +295,14 @@ func _clip_to(window: Long) {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
 func handle_message(window: Long, message: Integer, word: Long, long_word: Long): Long {
+    if message == _last_message {
+        forget(window)
+    }
     var queue = queues[window]
-    if queue.class != List<Window.Event> {
+    if queue == null {
         queue = queues[0]
     }
-    if queue.class != List<Window.Event> {
+    if queue == null {
         return user.default_window_procedure(window, message, word, long_word)
     }
     if message == _close_message {
@@ -361,11 +364,11 @@ func _note_a_scale(window: Long, queue: List<Window.Event>, word: Long, long_wor
     var at: DynamicLibrary.CMemory = pointer
     at.size = _rectangle_size
     var rectangle: Buffer? = at
-    fallback rectangle.class == Buffer
+    fallback rectangle != null
     var left = rectangle.read_integer_little_endian_at(0)
     var top = rectangle.read_integer_little_endian_at(_top_at)
-    crash left.class == Integer
-    crash top.class == Integer
+    crash left != null
+    crash top != null
     var width = _width_of(rectangle)
     var height = _height_of(rectangle)
     var no_handle: Long = 0
@@ -448,7 +451,7 @@ func _note_a_key(queue: List<Window.Event>, message: Integer, word: Long, long_w
     }
     var event = Window.Event(kind)
     var code: Integer? = word
-    crash code.class == Integer
+    crash code != null
     var found = _keys[code]
     if found {
         event.key = found
@@ -462,7 +465,7 @@ func _note_a_key(queue: List<Window.Event>, message: Integer, word: Long, long_w
 
 func _note_a_character(queue: List<Window.Event>, word: Long) {
     var unit: Integer? = word
-    crash unit.class == Integer
+    crash unit != null
     if unit >= _high_surrogates and unit < _low_surrogates {
         _high_surrogate = unit
         return
@@ -495,8 +498,8 @@ func _note_raw_motion(window: Long, queue: List<Window.Event>, long_word: Long) 
     fallback read > 0
     var moved_x = data.read_integer_little_endian_at(_raw_motion_x_at)
     var moved_y = data.read_integer_little_endian_at(_raw_motion_y_at)
-    crash moved_x.class == Integer
-    crash moved_y.class == Integer
+    crash moved_x != null
+    crash moved_y != null
     var moved = Window.Event('pointer_moved_by')
     var x_double: Double = moved_x
     var y_double: Double = moved_y
@@ -508,7 +511,7 @@ func _note_raw_motion(window: Long, queue: List<Window.Event>, long_word: Long) 
 func _low_of(value: Long): Integer {
     var low = value.bits_and(_low_word)
     var as_integer: Integer? = low
-    crash as_integer.class == Integer
+    crash as_integer != null
     return as_integer
 }
 
@@ -533,16 +536,16 @@ func _signed_high_of(value: Long): Integer {
 func _width_of(rectangle: Buffer): Integer {
     var left = rectangle.read_integer_little_endian_at(0)
     var right = rectangle.read_integer_little_endian_at(_right_at)
-    crash left.class == Integer
-    crash right.class == Integer
+    crash left != null
+    crash right != null
     return right - left
 }
 
 func _height_of(rectangle: Buffer): Integer {
     var top = rectangle.read_integer_little_endian_at(_top_at)
     var bottom = rectangle.read_integer_little_endian_at(_bottom_at)
-    crash top.class == Integer
-    crash bottom.class == Integer
+    crash top != null
+    crash bottom != null
     return bottom - top
 }
 
@@ -550,7 +553,7 @@ func _note_the_keys() {
     var index = 0
     while index < _alphabet.length {
         var letter = _alphabet.slice(index, index + 1)
-        crash letter.class == String
+        crash letter != null
         _keys[_first_letter_code + index] = _key_named("letter_{letter}")
         index = index + 1
     }
@@ -589,6 +592,6 @@ func _note_the_keys() {
 
 func _key_named(name: String): Window.Key {
     var key: Window.Key? = name
-    crash key.class == Window.Key
+    crash key
     return key
 }

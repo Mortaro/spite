@@ -30,7 +30,7 @@ func note_the_files_read(key: String, bytes_before: Long) {
 
 func read_its_files_again(key: String) {
     var behind = _bytes_behind[key]
-    fallback behind.class == Long
+    fallback behind != null
     preloaded_files.bytes_read = preloaded_files.bytes_read + behind
 }
 
@@ -61,7 +61,7 @@ func keep_what_lasts(object: Object) {
 }
 
 func lasts(held: Value): Boolean {
-    if not held.object {
+    if held.object == null {
         return true
     }
     var held_texts = HeldTexts()
@@ -88,9 +88,8 @@ func look_at_a_function(function: HighIntermediaryRepresentation.HighFunction) {
 
 # ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
 func look_at_a_default(statement: Compiler.Statement) {
-    if not is_a_default(statement) {
-        look_at_a_statement(statement)
-    }
+    fallback not is_a_default(statement)
+    look_at_a_statement(statement)
 }
 
 func is_a_default(statement: Compiler.Statement): Boolean {
@@ -134,7 +133,7 @@ func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements
         var current = link
         look_through(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             look_through(current.else_branch)
         }
     }
@@ -143,7 +142,6 @@ func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements
 func note_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var key = "{written.attribute.owner}.{written.attribute.name}"
     _written_after_the_default[key] = true
-    if not _makes or not writes_its_own(written) {
-        _written_after_making[key] = true
-    }
+    fallback not _makes or not writes_its_own(written)
+    _written_after_making[key] = true
 }

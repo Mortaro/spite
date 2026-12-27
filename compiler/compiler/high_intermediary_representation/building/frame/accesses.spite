@@ -1,7 +1,7 @@
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 
-var value_targets = ValueTargets()
-var library_names = Symbols.LibraryNames()
+uses value_targets = ValueTargets()
+uses library_names = Symbols.LibraryNames()
 
 var reads = Dictionary<String, String>()
 var writes = Dictionary<String, String>()
@@ -112,7 +112,7 @@ func join_names_as(from: Dictionary<String, String>, into: Dictionary<String, St
         var name = names[index]
         if not into.contains(name) {
             var noted = from[name]
-            crash noted.class == String
+            crash noted != null
             if not shown_as.is_empty {
                 noted = shown_as
             }
@@ -131,9 +131,8 @@ func note_a_file_use(key: String) {
     }
     fallback library_names.changes_files(key)
     writes_files = true
-    if is_written_by_hand and file_writer.is_empty {
-        file_writer = function_key
-    }
+    fallback is_written_by_hand and file_writer.is_empty
+    file_writer = function_key
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
@@ -205,13 +204,13 @@ func held_conflict_with(other: Accesses): String {
     while index < written_names.count {
         var name = written_names[index]
         var writer = writes[name]
-        crash writer.class == String
+        crash writer != null
         var other_writer = other.writes[name]
-        if other_writer.class == String {
+        if other_writer != null {
             return "`{name}` ({shown_function(writer)} and {shown_function(other_writer)} change it)"
         }
         var other_reader = other.reads[name]
-        if other_reader.class == String {
+        if other_reader != null {
             return "`{name}` ({shown_function(writer)} changes it, {shown_function(other_reader)} uses it)"
         }
         index = index + 1
@@ -221,9 +220,9 @@ func held_conflict_with(other: Accesses): String {
     while read_index < read_names.count {
         var read_name = read_names[read_index]
         var changer = other.writes[read_name]
-        if changer.class == String {
+        if changer != null {
             var reader = reads[read_name]
-            crash reader.class == String
+            crash reader != null
             return "`{read_name}` ({shown_function(reader)} uses it, {shown_function(changer)} changes it)"
         }
         read_index = read_index + 1
@@ -362,7 +361,7 @@ func gather_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         gather(current.condition)
         gather_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             gather_block(current.else_branch)
         }
     }
@@ -526,9 +525,8 @@ func note_a_called_key(key: String) {
         uses_the_network = true
         waits_for_a_client = waits_for_a_client or library_names.waits_for_a_client.contains(key)
     }
-    if key.starts_with("Console.") {
-        uses_the_console = true
-    }
+    fallback key.starts_with("Console.")
+    uses_the_console = true
 }
 
 func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {

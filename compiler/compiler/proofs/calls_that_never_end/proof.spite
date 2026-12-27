@@ -83,12 +83,12 @@ func note_who_is_on_a_cycle() {
 
 func note_the_caller(callers: Dictionary<String, List<String>>, caller: String) {
     var calls = certain[caller]
-    crash calls.class == List<String>
+    crash calls != null
     var index = 0
     while index < calls.count {
         var called = calls[index]
         var known = callers[called]
-        if known.class == List<String> {
+        if known != null {
             known.append(caller)
         } else {
             callers[called] = [caller]
@@ -104,7 +104,7 @@ func note_a_cycle(members: List<String>) {
 
 func always_calls_itself(key: String): Boolean {
     var calls = certain[key]
-    fallback calls.class == List<String>
+    fallback calls != null
     return calls.contains(key)
 }
 
@@ -121,7 +121,7 @@ func tell_the_short_calls() {
         var caller = walk.short_callers[index]
         var given = walk.short_counts[index]
         var line = walk.short_lines[index]
-        crash caller and given.class == Integer and line.class == Integer
+        crash caller and given != null and line != null
         var owner = context.program.class_named(caller.owner)
         if owner {
             context.current_class = owner
@@ -144,7 +144,7 @@ func note_the_certain_calls(built: HighIntermediaryRepresentation.HighFunction) 
     while index < calls.count {
         var called = calls[index]
         var line = walk.lines[called]
-        crash line.class == Integer
+        crash line != null
         certain_lines["{key}>{called}"] = line
         index = index + 1
     }
@@ -158,12 +158,12 @@ func judge(key: String) {
     fallback owner and is_the_programs(function, owner) and not told.contains(key)
     var steps = way_back_to(key)
     var first = steps.first
-    fallback first.class == String
+    fallback first != null
     steps.each(told.append)
     context.current_class = owner
     context.current_function = function
     var line = certain_lines["{key}>{first}"]
-    crash line.class == Integer
+    crash line != null
     var called = steps.map(function_of)
     var answer = rule.check(context, line, called)
     context.tell(answer)
@@ -192,7 +192,7 @@ func way_back_to(start: String): List<String> {
     while index < waiting.count and not reached_from.contains(start) {
         var caller = waiting[index]
         var calls = certain[caller]
-        if calls.class == List<String> {
+        if calls != null {
             note_the_reached(caller, calls, reached_from, waiting)
         }
         index = index + 1
@@ -200,7 +200,7 @@ func way_back_to(start: String): List<String> {
     fallback reached_from.contains(start)
     var steps = [start]
     var step = reached_from[start]
-    while step.class == String and step != start {
+    while step != null and step != start {
         steps.insert(0, step)
         step = reached_from[step]
     }

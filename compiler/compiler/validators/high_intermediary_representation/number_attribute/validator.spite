@@ -1,6 +1,6 @@
 # ../../../../../documentation/values_and_types.md#a-number-carries-nothing-but-its-value
 
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 func check(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -19,13 +19,10 @@ func check(
     var why = "'{attribute.name}' is {article} {shown} kept in {number}, and {number_article} {number} is only the {scalar.size} bytes of its value, so it carries nothing beside them"
     if is_a_singleton(context, held) {
         var parts = shown.split(".")
-        crash parts.last.class == String
+        crash parts.last != null
         var names = Mapping.Names()
         var local_name = names.snake_case_of(parts.last)
-        return rules.mistake(
-            context,
-            "{why}: bind the singleton as a local where it is used, 'var {local_name} = {shown}()'",
-        )
+        return rules.mistake(context, "{why}: write 'uses {local_name} = {shown}()' at the top of the file")
     }
     if held.kind == 'scalar' {
         var private_name = attribute.name
@@ -39,7 +36,7 @@ func check(
     }
     return rules.mistake(
         context,
-        "{why}: keep the {shown} in a singleton class and bind that singleton as a local where it is used",
+        "{why}: keep the {shown} in a singleton class and name that singleton with a 'uses' line at the top of the file",
     )
 }
 

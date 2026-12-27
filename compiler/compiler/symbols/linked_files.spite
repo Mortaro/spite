@@ -6,7 +6,7 @@ var pages = "https://github.com/mortaro/spite/blob/master/"
 # ../../documentation/architecture.md#validators
 func LinkedFiles(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var segments = file.path.replace("\\", "/").split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     var folder = segments.join("/")
     var index = 0
     while index < file.comments.count {
@@ -20,7 +20,7 @@ func read_a_link(folder: String, text: String) {
     fallback not text.contains(" ") and not text.is_empty
     var parts = text.split("#")
     var linked = parts[0]
-    crash linked.class == String
+    crash linked != null
     if linked.starts_with(pages) {
         read_an_absolute_link(folder, linked)
         return
@@ -34,7 +34,7 @@ func read_a_link(folder: String, text: String) {
     crash linked_path
     var linked_file = File(linked_path)
     var content = linked_file.read_as_string()
-    fallback content.class == String
+    fallback content != null
     contents[linked] = content
 }
 
@@ -43,9 +43,8 @@ func find_a_supplier(folder: String, linked: String) {
     var supplier_path: Path? = joined
     crash supplier_path
     var supplier = File(supplier_path)
-    if supplier.exists() and not suppliers.contains(linked) {
-        suppliers.append(linked)
-    }
+    fallback supplier.exists() and not suppliers.contains(linked)
+    suppliers.append(linked)
 }
 
 # ../../../documentation/compiler.md#inspect-merged-classes
@@ -64,7 +63,7 @@ func without_climbs(path: String): String {
 func keep_a_piece(kept: List<String>, piece: String) {
     fallback piece != "."
     if climbs_back(kept, piece) {
-        crash kept.remove_last().class == String
+        crash kept.remove_last() != null
         return
     }
     kept.append(piece)
@@ -72,7 +71,7 @@ func keep_a_piece(kept: List<String>, piece: String) {
 
 func climbs_back(kept: List<String>, piece: String): Boolean {
     fallback piece == ".." and kept.count > 1
-    crash kept.last.class == String
+    crash kept.last != null
     return kept.last != ".."
 }
 
@@ -82,12 +81,12 @@ func read_an_absolute_link(folder: String, linked: String) {
     var after = linked.length
     var start = pages.length
     var path = linked.slice(start, after)
-    crash path.class == String
+    crash path != null
     var path_segments = path.split("/")
-    crash path_segments.remove_last().class == String
+    crash path_segments.remove_last() != null
     var page_folder = path_segments.join("/")
     var holder = holder_of(folder, path, page_folder)
-    if holder.class != String {
+    if holder == null {
         unchecked.append(linked)
         return
     }
@@ -95,7 +94,7 @@ func read_an_absolute_link(folder: String, linked: String) {
     fallback linked_path
     var linked_file = File(linked_path)
     var content = linked_file.read_as_string()
-    fallback content.class == String
+    fallback content != null
     contents[linked] = content
 }
 
@@ -107,30 +106,28 @@ func holder_of(folder: String, path: String, page_folder: String): String? {
     var segments = folder.split("/")
     while not segments.is_empty {
         var holder = segments.join("/")
-        if has_the_page(holder, path) {
+        if is_there("{holder}/{path}") {
             farthest_with_the_page = holder
         }
-        if nearest_with_the_folder.class != String and has_the_folder(holder, page_folder) {
+        if nearest_with_the_folder == null and is_a_folder("{holder}/{page_folder}") {
             nearest_with_the_folder = holder
         }
-        crash segments.remove_last().class == String
+        crash segments.remove_last() != null
     }
-    if farthest_with_the_page.class == String {
+    if farthest_with_the_page != null {
         return farthest_with_the_page
     }
     return nearest_with_the_folder
 }
 
-func has_the_page(holder: String, path: String): Boolean {
-    var page_path: Path? = "{holder}/{path}"
+func is_there(page_path: Path?): Boolean {
     fallback page_path
     var page = File(page_path)
     return page.exists()
 }
 
-func has_the_folder(holder: String, page_folder: String): Boolean {
-    var page_folder_path: Path? = "{holder}/{page_folder}"
-    fallback page_folder_path
-    var found_folder = Directory(page_folder_path)
+func is_a_folder(folder_path: Path?): Boolean {
+    fallback folder_path
+    var found_folder = Directory(folder_path)
     return found_folder.exists()
 }

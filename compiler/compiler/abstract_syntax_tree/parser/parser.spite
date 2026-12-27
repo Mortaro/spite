@@ -5,6 +5,8 @@ var cursor = 0
 var literal = ""
 var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
 var names = Mapping.Names()
+var null_tests = NullTest()
+var use_line = UseLine()
 var no_path = List<String>()
 var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
 var no_values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
@@ -15,9 +17,7 @@ var no_statements = List<Compiler.WrittenStatement>()
 var unfit = List<AbstractSyntaxTree.Shapes.Unfit>()
 var holes = List<Hole>()
 var lost = false
-var comments = List<AbstractSyntaxTree.Shapes.Comment>()
-var comment_index = 0
-var beyond_every_line = 2147483647
+var comment_places = CommentPlaces()
 var numbers_are_the_compilers = false
 var depth = 0
 var path: String
@@ -36,7 +36,7 @@ func Parser(starting_path: String, starting_namespace: String, starting_tokens: 
 
 func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
     var file = AbstractSyntaxTree.Shapes.SourceFile(path, namespace)
-    comment_index = 0
+    comment_places.start_over()
     while not finished {
         var first = current
         var first_index = position
@@ -48,14 +48,16 @@ func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
         }
         var written = declaration()
         name_the_constructor(file, written)
-        place_the_comments(file, written, previous_line, first.line)
-        file.declarations.append(written)
+        comment_places.place_the_comments(file, written, previous_line, first.line)
+        if not use_line.keeps_beside_the_value(file, written) {
+            file.declarations.append(written)
+        }
         end_of_statement()
         if lost {
             read_on_after(first_index, false)
         }
     }
-    place_the_last_comments(file)
+    comment_places.place_the_last(file, tokens)
     return file
 }
 
@@ -64,141 +66,8 @@ func name_the_constructor(file: AbstractSyntaxTree.Shapes.SourceFile, written: C
     fallback written.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     fallback names.has_two_capitals_in_a_row(written.name)
     var class_name = file.class_name
-    if names.with_capitals_as_words(written.name) == class_name {
-        written.name = class_name
-    }
-}
-
-# ../../../../documentation/style.md#comments-are-links
-func place_the_comments(
-    file: AbstractSyntaxTree.Shapes.SourceFile,
-    written: Compiler.Declaration,
-    previous_line: Integer,
-    first_line: Integer,
-) {
-    var above = comments_before(previous_line, first_line)
-    var blank_lines = first_line - previous_line - 1 - above.count
-    var index = file.declarations.count
-    if index > 0 and blank_lines > 0 {
-        file.blank_before.append(index)
-    }
-    fallback not above.is_empty
-    var is_a_function = written.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    var kept = List<AbstractSyntaxTree.Shapes.Comment>()
-    if index == 0 {
-        kept = heading_and_rest(file, above, first_line, is_a_function)
-    } else {
-        kept = above
-    }
-    fallback not kept.is_empty
-    if written.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        add_the_texts(kept, written.comments)
-        return
-    }
-    var place = place_of(written)
-    misplace(file, kept, place)
-}
-
-func heading_and_rest(
-    file: AbstractSyntaxTree.Shapes.SourceFile,
-    above: List<AbstractSyntaxTree.Shapes.Comment>,
-    first_line: Integer,
-    is_a_function: Boolean,
-): List<AbstractSyntaxTree.Shapes.Comment> {
-    var start = above.count
-    if is_a_function {
-        var expected = first_line - 1
-        while start > 0 and is_on_line(above, start - 1, expected) {
-            start = start - 1
-            expected = expected - 1
-        }
-    }
-    var kept = List<AbstractSyntaxTree.Shapes.Comment>()
-    var index = 0
-    while index < above.count {
-        var comment = above[index]
-        if index < start {
-            file.heading.append(comment.text)
-        } else {
-            kept.append(comment)
-        }
-        index = index + 1
-    }
-    return kept
-}
-
-func is_on_line(above: List<AbstractSyntaxTree.Shapes.Comment>, index: Integer, line: Integer): Boolean {
-    var comment = above[index]
-    crash comment
-    return comment.line == line
-}
-
-func place_the_last_comments(file: AbstractSyntaxTree.Shapes.SourceFile) {
-    var last_line = 0
-    if tokens.count > 1 {
-        var last = tokens[tokens.count - 2]
-        crash last
-        last_line = last.line
-    }
-    var rest = comments_before(last_line, beyond_every_line)
-    fallback not rest.is_empty
-    if file.declarations.is_empty {
-        add_the_texts(rest, file.heading)
-        return
-    }
-    misplace(file, rest, "at the end of the file")
-}
-
-func add_the_texts(kept: List<AbstractSyntaxTree.Shapes.Comment>, texts: List<String>) {
-    var index = 0
-    while index < kept.count {
-        var comment = kept[index]
-        texts.append(comment.text)
-        index = index + 1
-    }
-}
-
-func misplace(
-    file: AbstractSyntaxTree.Shapes.SourceFile,
-    kept: List<AbstractSyntaxTree.Shapes.Comment>,
-    place: String,
-) {
-    var index = 0
-    while index < kept.count {
-        var comment = kept[index]
-        file.misplaced_comments.append(comment)
-        file.misplaced_places.append(place)
-        index = index + 1
-    }
-}
-
-func place_of(written: Compiler.Declaration): String {
-    switch written {
-        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return "above the singleton line"
-        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return "above a generic line"
-        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: return "above an enum"
-        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: return "above a union"
-        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: return "above a type"
-        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return "above an attribute"
-        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return "above a function"
-    }
-}
-
-func comments_before(previous_line: Integer, first_line: Integer): List<AbstractSyntaxTree.Shapes.Comment> {
-    var found = List<AbstractSyntaxTree.Shapes.Comment>()
-    var keep_going = true
-    while keep_going and comment_index < comments.count {
-        var comment = comments[comment_index]
-        if comment.line >= first_line {
-            keep_going = false
-        } else {
-            if comment.line > previous_line {
-                found.append(comment)
-            }
-            comment_index = comment_index + 1
-        }
-    }
-    return found
+    fallback names.with_capitals_as_words(written.name) == class_name
+    written.name = class_name
 }
 
 func declaration(): Compiler.Declaration {
@@ -212,7 +81,7 @@ func declaration(): Compiler.Declaration {
         'keyword_variable': return attribute_declaration()
         'keyword_function': return function_declaration()
         'end_of_file': return not_a_declaration()
-        'name': return not_a_declaration()
+        'name': return use_or_nothing()
         'class_name': return not_a_declaration()
         'generic_name': return not_a_declaration()
         'integer_literal': return not_a_declaration()
@@ -398,11 +267,9 @@ func generic_text_of_a_member(): String {
         written = "{written}{token.text}"
         if token.kind == 'comma' {
             written = "{written} "
-        }
-        if token.kind == 'less' {
+        } else if token.kind == 'less' {
             depth = depth + 1
-        }
-        if token.kind == 'greater' {
+        } else if token.kind == 'greater' {
             depth = depth - 1
         }
         keep_going = depth > 0
@@ -493,12 +360,23 @@ func attribute_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDe
         declared = type_reference()
     }
     var value: Compiler.Expression? = null
-    if not declared or check('equals') {
+    if declared == null or check('equals') {
         value = attribute_value()
     }
     var written = AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration(name, declared, value)
     written.line = start.line
     written.path = path
+    return written
+}
+
+# ../../../../documentation/classes_and_files.md#singletons
+func use_or_nothing(): Compiler.Declaration {
+    var next = tokens[position + 1]
+    if next == null or not use_line.is_opened_by(current, next) {
+        return not_a_declaration()
+    }
+    var written = attribute_declaration()
+    written.is_a_use = true
     return written
 }
 
@@ -515,6 +393,14 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     var start = advance()
     var name = function_name()
     var parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
+    var slot_at = -1
+    if check('less') {
+        slot_at = name.length
+        var slot = slot_parameter()
+        parameters.append(slot)
+        var after = name_after_the_slot()
+        name = "{name}{slot.name}{after}"
+    }
     if check('open_parenthesis') {
         step()
         read_parameters(parameters)
@@ -522,6 +408,7 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     } else {
         keep_unfit('function_parameters')
     }
+    use_line.start_a_function(parameters)
     var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
@@ -534,16 +421,60 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     var written = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(name, parameters, result, body)
     written.line = start.line
     written.path = path
+    written.slot_at = slot_at
     return written
 }
 
 func function_name(): String {
+    fallback not check('less')
     var token = current
     if token.kind == 'name' or token.kind == 'class_name' {
         return advance().text
     }
     keep_unfit('function_name')
     return ""
+}
+
+# ../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func slot_parameter(): AbstractSyntaxTree.Shapes.Declarations.Parameter {
+    step()
+    if not is_a_name(current) {
+        keep_unfit('slot_name')
+        return empty_parameter(false)
+    }
+    var name = advance()
+    if not check('colon') {
+        keep_unfit('slot_type')
+        return empty_parameter(false)
+    }
+    step()
+    var declared = type_reference()
+    if check('greater') {
+        step()
+    } else if check('comma') {
+        keep_unfit('second_slot')
+    } else {
+        keep_unfit('slot_close')
+    }
+    return AbstractSyntaxTree.Shapes.Declarations.Parameter(name.text, declared, false)
+}
+
+# ../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func name_after_the_slot(): String {
+    fallback not lost
+    var closing = tokens[position - 1]
+    crash closing
+    var after = ""
+    var token = current
+    var touches = token.line == closing.line and token.column == closing.column + 1
+    if token.kind == 'name' and touches {
+        step()
+        after = token.text
+    }
+    if check('less') {
+        keep_unfit('second_slot')
+    }
+    return after
 }
 
 func read_parameters(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>) {
@@ -719,6 +650,7 @@ func variable_statement(): Compiler.WrittenStatement {
         return built
     }
     var value = expression()
+    use_line.hide(name)
     var written = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, declared, value)
     written.line = start.line
     return written
@@ -904,9 +836,8 @@ func crash_statement(line: Integer): Compiler.WrittenStatement {
 func crash_condition(): Compiler.Expression {
     if at_end_of_statement {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
-    } else {
-        return expression()
     }
+    return expression()
 }
 
 func load_statement(): Compiler.WrittenStatement {
@@ -1024,6 +955,9 @@ func binary_of(
     operator: AbstractSyntaxTree.Tokens.Token.Kind,
     right: Compiler.Expression,
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    if null_tests.is_one(left, operator, right) {
+        return null_tests.of(left, operator, right)
+    }
     var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, operator, right)
     made.line = left.line
     made.column = left.column
@@ -1478,12 +1412,10 @@ func quiet_generic_argument(): AbstractSyntaxTree.Shapes.Types.GenericArgument? 
         return AbstractSyntaxTree.Shapes.Types.GenericArgument(false, token.text)
     }
     var quiet = quiet_type()
-    if quiet {
-        var argument = AbstractSyntaxTree.Shapes.Types.GenericArgument(false, "")
-        argument.of_type(quiet)
-        return argument
-    }
-    return null
+    fallback quiet
+    var argument = AbstractSyntaxTree.Shapes.Types.GenericArgument(false, "")
+    argument.of_type(quiet)
+    return argument
 }
 
 func quiet_generic_arguments_into(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
@@ -1590,6 +1522,10 @@ func literal_after(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression 
 
 func name_after(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression {
     step()
+    var bound = use_line.value_of(token)
+    if bound {
+        return bound
+    }
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(token.text)
     if token.kind == 'class_name' {
         identifier.is_a_class_name = true
@@ -1689,10 +1625,8 @@ func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): AbstractSyntaxTree.S
 func quiet_type(): AbstractSyntaxTree.Shapes.Types.NamedType? {
     var token = current
     var kind = token.kind
-    if kind == 'class_name' or kind == 'generic_name' or kind == 'name' {
-        return named_type_after()
-    }
-    return null
+    fallback kind == 'class_name' or kind == 'generic_name' or kind == 'name'
+    return named_type_after()
 }
 
 func named_type_after(): AbstractSyntaxTree.Shapes.Types.NamedType {
@@ -1760,7 +1694,7 @@ func read_a_generic_key(path: List<String>) {
         return
     }
     step()
-    crash path.remove_last().class == String
+    crash path.remove_last() != null
     path.append("generics[\"{key.text}\"]")
 }
 
@@ -1806,7 +1740,7 @@ func read_text_piece() {
 
 func read_escape_piece() {
     var pair = raw.slice(cursor, cursor + 2)
-    crash pair.class == String
+    crash pair != null
     literal = "{literal}{pair}"
     cursor = cursor + 2
 }
@@ -1814,7 +1748,7 @@ func read_escape_piece() {
 func read_hole_piece() {
     var end = end_of_hole
     var inner = raw.slice(cursor + 1, end)
-    crash inner.class == String
+    crash inner != null
     var hole = hole_between(inner)
     flush_literal()
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", hole)
@@ -1831,11 +1765,10 @@ func read_plain_piece() {
 }
 
 func flush_literal() {
-    if not literal.is_empty {
-        var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(literal, null)
-        pieces.append(piece)
-        literal = ""
-    }
+    fallback not literal.is_empty
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(literal, null)
+    pieces.append(piece)
+    literal = ""
 }
 
 func get_end_of_hole(): Integer {
@@ -1906,6 +1839,7 @@ func hole_between(inner: String): Compiler.Expression? {
     var hole_tokens = hole_lexer.tokens_of()
     var hole_parser = Parser(path, namespace, hole_tokens)
     hole_parser.depth = depth
+    hole_parser.use_line = use_line
     var value = hole_parser.expression_of_a_hole()
     var hole = Hole(hole_tokens, hole_lexer.unread, hole_parser.unfit)
     holes.append(hole)
@@ -1958,9 +1892,8 @@ func advance(): AbstractSyntaxTree.Tokens.Token {
 }
 
 func step() {
-    if not at_end {
-        position = position + 1
-    }
+    fallback not at_end
+    position = position + 1
 }
 
 func check(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {

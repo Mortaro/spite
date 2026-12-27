@@ -45,7 +45,7 @@ func is_open(function: Model.FunctionModel): Boolean {
 func parameters_of(function: Model.FunctionModel): List<ValueSet> {
     var key = function.key
     var found = parameters[key]
-    if found.class == List<ValueSet> {
+    if found != null {
         return found
     }
     var made = List<ValueSet>()
@@ -102,7 +102,7 @@ func attribute_set(attribute: Model.AttributeModel): ValueSet {
 func note_a_reader(attribute: Model.AttributeModel) {
     var key = attribute.key
     var found = readers[key]
-    if found.class == List<String> {
+    if found != null {
         if not found.contains(walked_key) {
             found.append(walked_key)
         }
@@ -155,7 +155,7 @@ func note_the_assigned_in_an_if(branch: HighIntermediaryRepresentation.Statement
         var current = link
         note_the_assigned(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             note_the_assigned(current.else_branch)
         }
     }
@@ -164,12 +164,12 @@ func note_the_assigned_in_an_if(branch: HighIntermediaryRepresentation.Statement
 func local_set(name: String): ValueSet {
     var set = ValueSet()
     var position = walked_parameters[name]
-    if walked_is_open or position.class != Integer {
+    if walked_is_open or position == null {
         set.make_any()
         return set
     }
     var function_sets = parameters[walked_key]
-    if function_sets.class != List<ValueSet> {
+    if function_sets == null {
         set.make_any()
         return set
     }

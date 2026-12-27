@@ -22,7 +22,7 @@ func own_setter_of(model: Model.ClassModel, name: String): Model.FunctionModel? 
     var declared = templates.setter_answering(model, name)
     var setter = accessors.setter_to_run(context, model, declared, attribute)
     fallback setter
-    if not attribute {
+    if attribute == null {
         return setter
     }
     fallback not accessors.writes_its_storage(setter, attribute)
@@ -110,9 +110,9 @@ func meet_a_writing(shape: Model.ShapeModel, name: String, filler: Model.Type) {
 
 func is_stored_directly(filler: Model.Type, name: String, writing: Model.FunctionModel): Boolean {
     var model = context.class_of(filler)
-    fallback not own_setter_of(model, name)
+    fallback own_setter_of(model, name) == null
     var attribute = model.attribute_named(name)
-    if not attribute {
+    if attribute == null {
         return true
     }
     var parameter = writing.parameters[0]
@@ -139,7 +139,7 @@ func is_kept_beside_its_presence(held: Model.Type): Boolean {
 func make_the_write(name: String, writing: Model.FunctionModel, filler: Model.Type) {
     fallback context.has_a_class(filler)
     var model = context.class_of(filler)
-    fallback not model.function_named(writing.name)
+    fallback model.function_named(writing.name) == null
     var taken = type_taken_by(model, name)
     fallback taken
     var made = reads_by_class.started_answer(model, writing)
@@ -214,7 +214,7 @@ func call_the_writes_inside(statement: Compiler.Statement) {
         var current = link
         call_the_writes_in(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             call_the_writes_in(current.else_branch)
         }
     }

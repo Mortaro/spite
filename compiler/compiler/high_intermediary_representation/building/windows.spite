@@ -90,10 +90,8 @@ func note_a_listed_window(base: String, width: String, callee: AbstractSyntaxTre
 }
 
 func name_of(written: Compiler.Expression?): String {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return written.name
-    }
-    return ""
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return written.name
 }
 
 # ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
@@ -105,7 +103,7 @@ func stride_of(written: Compiler.Expression?): String {
 }
 
 func area_holding(listed: Compiler.Expression?, position: Compiler.Expression?, width: Integer): Integer {
-    if not listed or position.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    if listed == null or position.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         return -1
     }
     var product = position
@@ -117,13 +115,13 @@ func area_holding(listed: Compiler.Expression?, position: Compiler.Expression?, 
             offset = position.right.text
         }
     }
-    if product.operator != 'star' or offset.class != Integer {
+    if product.operator != 'star' or offset == null {
         return -1
     }
     var row = name_of(product.left)
     var stride = stride_of(product.right)
     var room: Integer? = stride
-    if room.class != Integer or offset > room - width {
+    if room == null or offset > room - width {
         return -1
     }
     var printer = Printers.Spite.ExpressionPrinter(listed)
@@ -180,7 +178,7 @@ func read_the_areas(counter: String, bound: String) {
     while index < context.area_rows.count {
         var rows = context.area_rows[index]
         var stride = context.area_strides[index]
-        crash stride.class == String
+        crash stride != null
         if rows == bound {
             context.area_counters[index] = counter
             var mark = area_mark(index, counter)
@@ -204,10 +202,10 @@ func read_an_area_cell(index: Integer, column: String) {
     var listed = context.area_lists[index]
     var rows = context.area_rows[index]
     var stride = context.area_strides[index]
-    crash row.class == String
+    crash row != null
     crash listed
-    crash rows.class == String
-    crash stride.class == String
+    crash rows != null
+    crash stride != null
     var mark = area_mark(index, row)
     fallback not row.is_empty and context.scope.narrowed_type_of(mark)
     var element = proven_element_of(listed)
@@ -226,7 +224,7 @@ func proven_element_of(listed: Compiler.Expression): Model.Type? {
     var owner = context.class_of(list_value.value_type)
     fallback collections.is_a_counted_collection(owner)
     var item_type = owner.bound_types["$element_type"]
-    fallback not item_type or not item_type.is_nullable
+    fallback item_type == null or not item_type.is_nullable
     var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
@@ -239,14 +237,14 @@ func read_a_window(index: Integer, counter: String) {
     var collections = Collections(values.context, values)
     var base = context.window_bases[index]
     var listed = context.window_lists[index]
-    crash base.class == String
+    crash base != null
     crash listed
     var list_value = values.value_of(listed, null)
     fallback context.has_a_class(list_value.value_type) and not list_value.value_type.is_nullable
     var owner = context.class_of(list_value.value_type)
     fallback collections.is_a_counted_collection(owner)
     var item_type = owner.bound_types["$element_type"]
-    fallback not item_type or not item_type.is_nullable
+    fallback item_type == null or not item_type.is_nullable
     var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
@@ -263,8 +261,8 @@ func forget_a_name(name: String) {
     while index >= 0 {
         var width = context.window_widths[index]
         var base = context.window_bases[index]
-        crash width.class == String
-        crash base.class == String
+        crash width != null
+        crash base != null
         if width == name or base == name {
             forget_at(index)
         }
@@ -290,8 +288,8 @@ func forget_an_area_name(name: String) {
     while index >= 0 {
         var rows = context.area_rows[index]
         var stride = context.area_strides[index]
-        crash rows.class == String
-        crash stride.class == String
+        crash rows != null
+        crash stride != null
         if rows == name or stride == name {
             forget_an_area_at(index)
         }

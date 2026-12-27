@@ -1,6 +1,6 @@
-var console = Console()
-var build = Build()
-var program = Program()
+uses console = Console()
+uses build = Build()
+uses program = Program()
 
 var greeter = Greeter()
 
@@ -22,7 +22,9 @@ func Parlour() {
     console.print(now)
     var answer = first_answer()
     console.print("the first answer is quick: {answer.starts_with("answered rebuilt")}")
-    var address = text_of("{build.program}/first_address.txt")
+    var address_path: Path? = "{build.program}/first_address.txt"
+    crash address_path
+    var address = text_of(address_path)
     console.print("the old mark named its address: {answer.contains(" at {address} ")}")
 }
 
@@ -37,12 +39,10 @@ func first_answer(): String {
     return found
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }
 
@@ -62,8 +62,7 @@ func answer_in_the_log(): String {
 }
 
 func wait_for(extension: String) {
-    var file_path: Path? = beside(extension)
-    crash file_path
+    var file_path = beside(extension)
     var file = File(file_path)
     var waited = 0
     while not file.exists() and waited < _most_waits {
@@ -77,8 +76,10 @@ func sleep_a_little() {
     program.sleep(fifty_milliseconds)
 }
 
-func beside(extension: String): String {
-    return "{build.program}/.spite/build/parlour.{extension}"
+func beside(extension: String): Path {
+    var path: Path? = "{build.program}/.spite/build/parlour.{extension}"
+    crash path
+    return path
 }
 
 func write_greeter() {
@@ -86,7 +87,6 @@ func write_greeter() {
     crash file_path
     var file = File(file_path)
     var written = file.write_string("func get_greeting(): String \{\n    return \"good evening\"\n}\n")
-    if not written {
-        console.print("greeter.spite could not be written")
-    }
+    fallback not written
+    console.print("greeter.spite could not be written")
 }

@@ -1,7 +1,7 @@
 # ../../documentation/cache.md#many-sessions-at-once
 
-var machine = Mapping.MachineSeal()
-var hashing = Cryptography.Sha256()
+uses machine = Mapping.MachineSeal()
+uses hashing = Cryptography.Sha256()
 
 var is_keyed = false
 var summing: SipSum? = null
@@ -39,9 +39,9 @@ func opened(bytes: Buffer, name: String): Buffer? {
     var count = bytes.filled_bytes - _summed_trailer_bytes
     fallback count >= 0
     var length = bytes.read_long_little_endian_at(count)
-    fallback length.class == Long and length == count
+    fallback length != null and length == count
     var digest = bytes.read_unsigned_long_little_endian_at(count + _word_bytes)
-    fallback digest.class == UnsignedLong and digest == digest_of(bytes, count)
+    fallback digest != null and digest == digest_of(bytes, count)
     bytes.truncate(count)
     return bytes
 }
@@ -51,12 +51,12 @@ func opened_with_the_key(bytes: Buffer, name: String): Buffer? {
     var count = bytes.filled_bytes - _keyed_trailer_bytes
     fallback count >= 0
     var length = bytes.read_long_little_endian_at(count)
-    fallback length.class == Long and length == count
+    fallback length != null and length == count
     var given = bytes.read_buffer_at(count + _word_bytes, _sum_bytes)
-    fallback given.class == Buffer
+    fallback given != null
     bytes.truncate(count)
     var wanted = keyed_sum_of(bytes, name)
-    fallback wanted.class == Buffer and given == wanted
+    fallback wanted != null and given == wanted
     return bytes
 }
 
@@ -75,7 +75,7 @@ func keyed_sum_of(bytes: Buffer, name: String): Buffer? {
 }
 
 func sum_with_the_key(): SipSum? {
-    if summing.class == SipSum {
+    if summing {
         return summing
     }
     var key = machine.machine_key()
@@ -92,13 +92,13 @@ func digest_of(bytes: Buffer, count: Integer): UnsignedLong {
     var at = 0
     while at + _word_bytes <= count {
         var word = bytes.read_unsigned_long_little_endian_at(at)
-        crash word.class == UnsignedLong
+        crash word != null
         mixed = mixed_word(mixed, word)
         at = at + _word_bytes
     }
     while at < count {
         var read = bytes[at]
-        crash read.class == Byte
+        crash read != null
         mixed = mixed_with(mixed, read)
         at = at + 1
     }
@@ -107,7 +107,7 @@ func digest_of(bytes: Buffer, count: Integer): UnsignedLong {
 
 func mixed_with(mixed: UnsignedLong, value: Integer): UnsignedLong {
     var word: UnsignedLong? = value
-    crash word.class == UnsignedLong
+    crash word != null
     return mixed_word(mixed, word)
 }
 

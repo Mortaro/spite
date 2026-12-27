@@ -1,6 +1,6 @@
 # ../../documentation/cache.md#the-checked-entry
 
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 var program = Program()
 
 var asked = Cache.Record()
@@ -57,7 +57,7 @@ func is_a_scalar(name: String): Boolean {
 func is_among_the_final_classes(): Boolean {
     var printed = Outputs.FinalClassesFolder()
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last().class == String
+    crash segments.remove_last() != null
     var folder = segments.join("/")
     var answer = printed.holds(folder)
     note("final classes\t\t", answer)
@@ -80,7 +80,7 @@ func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions
         var question = questions[index]
         var parts = question.split("\t")
         var answer = answers[index]
-        if parts.count == 2 and answer.class == String {
+        if parts.count == 2 and answer != null {
             var written = parts[1]
             crash not written.is_empty
             marked[written] = answer
@@ -88,6 +88,13 @@ func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions
         index = index + 1
     }
     var looking = SingletonAttributes(symbols)
+    var used = 0
+    while used < tree.uses.count {
+        var use = tree.uses[used]
+        var held = looking.class_held_by(use)
+        use.holds_a_singleton = not held.is_empty and marked[held] == "yes"
+        used = used + 1
+    }
     var declarations = tree.declarations
     var place = 0
     while place < declarations.count {
@@ -144,7 +151,7 @@ func is_a_stored_member(written: String, member: String, written_in: String): Bo
 func rewrites_a_load(keyword: String, written: String): Boolean {
     var answer = false
     var working = program.working_directory()
-    if working.class == String {
+    if working != null {
         var rule = Validators.Mapping.RelativeLoad.Validator()
         rule.keyword = keyword
         var rewrite = rule.check_a_rewrite(written, path, working)
@@ -231,10 +238,8 @@ func note(question: String, answer: Boolean) {
 }
 
 func name_of(found: Mapping.ClassFile?): String {
-    if found {
-        return "{found.namespace}.{found.simple_name}"
-    }
-    return ""
+    fallback found
+    return "{found.namespace}.{found.simple_name}"
 }
 
 func yes_or_no(answer: Boolean): String {

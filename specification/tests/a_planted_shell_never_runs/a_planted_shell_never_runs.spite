@@ -1,7 +1,7 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var root = "tests/a_planted_shell_never_runs/.spite/planted"
+var root: Path = "tests/a_planted_shell_never_runs/.spite/planted"
 
 # ../../../standard_library/documentation/processes.md
 func APlantedShellNeverRuns() {
@@ -15,12 +15,19 @@ func APlantedShellNeverRuns() {
     if brought.exists() {
         crash brought.remove_all()
     }
+    var own_file: Path? = own_path
+    crash own_file
     make("{root}/child")
-    plant(own_path, "{root}/cmd.exe")
-    plant(own_path, "{root}/starter.exe")
-    plant(own_path, "{root}/child/cmd.exe")
-    write("{root}/child/batch.cmd", "@echo the batch file\r\n")
-    write("{root}/start.cmd", "@set NoDefaultCurrentDirectoryInExePath=\r\n@starter.exe\r\n")
+    var shell_file = root.joined("cmd.exe")
+    plant(own_file, shell_file)
+    var starter_file = root.joined("starter.exe")
+    plant(own_file, starter_file)
+    var child_shell_file = root.joined("child/cmd.exe")
+    plant(own_file, child_shell_file)
+    var batch_file = root.joined("child/batch.cmd")
+    write(batch_file, "@echo the batch file\r\n")
+    var start_file = root.joined("start.cmd")
+    write(start_file, "@set NoDefaultCurrentDirectoryInExePath=\r\n@starter.exe\r\n")
     var starting = Process("start.cmd", [])
     starting.working_directory = root
     show("the starter", starting)
@@ -50,13 +57,13 @@ func start_everything() {
 
 func show(said: String, process: Process) {
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print("{said}:", code, output.trimmed)
 }
 
-func plant(from: String, place: String) {
+func plant(from: Path, place: Path) {
     var own = file(from)
     var bytes = own.read_as_buffer()
     crash bytes
@@ -64,7 +71,7 @@ func plant(from: String, place: String) {
     crash planted.write_buffer(bytes)
 }
 
-func write(place: String, text: String) {
+func write(place: Path, text: String) {
     var written = file(place)
     crash written.write_string(text)
 }
@@ -75,20 +82,18 @@ func make(place: String) {
     var index = 0
     while index < names.count {
         made = "{made}{names[index]}/"
-        var part = folder(made)
+        var part_folder: Path? = made
+        crash part_folder
+        var part = folder(part_folder)
         crash part.create()
         index = index + 1
     }
 }
 
-func folder(place: String): Directory {
-    var folder_path: Path? = place
-    crash folder_path
-    return Directory(folder_path)
+func folder(place: Path): Directory {
+    return Directory(place)
 }
 
-func file(place: String): File {
-    var file_path: Path? = place
-    crash file_path
-    return File(file_path)
+func file(place: Path): File {
+    return File(place)
 }

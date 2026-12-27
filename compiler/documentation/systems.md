@@ -185,7 +185,9 @@ calendar of the system, and Linux opens none.
 - `_start_server(certificate)`: the same for the side that was called; `false` when it fails.
 - `_receive_plain()`: the next bytes, waiting for them; `null` when the other side ended or broke.
 - `_send_plain(bytes)`: whether everything went out.
-- `_end_session(notify)`: ends it, and tells the other side when `notify` says so.
+- `_say_goodbye()`: tells the other side that nothing more comes.
+- `_free_the_session()`: gives what the system holds for the connection back to it. `drop()` calls it too.
+- `_forget_what_came()`: lets go of what the connection still holds, such as bytes nobody has read yet.
 
 ### Udp.Server
 
@@ -212,3 +214,4 @@ calendar of the system, and Linux opens none.
 - `_lock_the_pointer_natively()`: keeps the pointer in the window.
 - `_unlock_the_pointer_natively()`: lets it go.
 - `_close_natively()`: closes the window.
+- `_give_back_natively()`: gives the window back to the system. `drop()` calls it.

@@ -18,7 +18,7 @@ func give_each_its_own_slot() {
 
 func put_first(register: Integer, place: Integer, firsts: List<Integer>, followers: List<Integer>) {
     var follower = firsts[place]
-    crash follower.class == Integer
+    crash follower != null
     followers[register] = follower
     firsts[place] = register
 }
@@ -38,12 +38,12 @@ func share_the_slots() {
     while register >= 0 {
         var made_starts = state.work.segment_starts[register]
         var made_ends = state.work.segment_ends[register]
-        crash made_starts.class == List<Integer>
-        crash made_ends.class == List<Integer>
+        crash made_starts != null
+        crash made_ends != null
         if not made_starts.is_empty {
             var first = made_starts[0]
             put_first(register, first, starting, next_starting)
-            crash made_ends.last.class == Integer
+            crash made_ends.last != null
             put_first(register, made_ends.last, ending, next_ending)
         }
         register = register - 1
@@ -53,21 +53,21 @@ func share_the_slots() {
     var position = 0
     while position <= state.position_total {
         var current = starting[position]
-        crash current.class == Integer
+        crash current != null
         while current >= 0 {
             take_a_slot(current, free)
             var following = next_starting[current]
-            crash following.class == Integer
+            crash following != null
             current = following
         }
         current = ending[position]
-        crash current.class == Integer
+        crash current != null
         while current >= 0 {
             var slot = state.frame_homes[current]
-            crash slot.class == Integer
+            crash slot != null
             free.append(slot)
             var following = next_ending[current]
-            crash following.class == Integer
+            crash following != null
             current = following
         }
         position = position + 1
@@ -81,6 +81,6 @@ func take_a_slot(register: Integer, free: List<Integer>) {
         return
     }
     var slot = free.remove_last()
-    crash slot.class == Integer
+    crash slot != null
     state.frame_homes[register] = slot
 }

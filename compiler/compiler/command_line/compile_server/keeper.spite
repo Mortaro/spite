@@ -1,6 +1,6 @@
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 
-var environment = Environment()
+uses environment = Environment()
 var program = Program()
 
 var command_line = CommandLine()
@@ -31,16 +31,14 @@ func run() {
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep(id: String) {
     var launch = Launch(command_line)
-    var lock_text = launch.keeper_path_of(id)
-    var lock_path: Path? = lock_text
-    crash lock_path
+    var lock_path = launch.keeper_path_of(id)
     var lock_file = File(lock_path)
     var held = lock_file.lock()
     keep_a_server_running(id, launch)
     if held {
         held.unlock()
     }
-    launch.remove_a_file(lock_text)
+    launch.remove_a_file(lock_path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
@@ -78,7 +76,7 @@ func run_the_start(id: String, launch: Launch) {
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func note_that_another_one_starts(answered: Integer?, launch: Launch) {
     var why = "the system could not start it"
-    if answered.class == Integer {
+    if answered != null {
         fallback answered != 0
         why = "it ended, answering {answered}"
     }
@@ -121,7 +119,7 @@ func watch(id: String) {
 }
 
 # ../../../documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
-func waited_for_the_start(watching_path: String, launch: Launch): Boolean {
+func waited_for_the_start(watching_path: Path, launch: Launch): Boolean {
     var ready_path = command_line.beside_the_executable("development_start")
     var ended_path = command_line.beside_the_executable("development_start_ended")
     var pause = Duration(_look_pause_milliseconds, 'milliseconds')
@@ -149,8 +147,7 @@ func waited_for_the_program(id: String, launch: Launch): Boolean {
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func wait_while_the_program_runs(id: String, launch: Launch) {
-    var lock_path: Path? = launch.lock_path_of(id)
-    crash lock_path
+    var lock_path = launch.lock_path_of(id)
     var lock_file = File(lock_path)
     var held = lock_file.lock()
     if held {
@@ -158,8 +155,7 @@ func wait_while_the_program_runs(id: String, launch: Launch) {
     }
     var running_path = launch.running_path_of(id)
     launch.remove_a_file(running_path)
-    var lock_written = launch.lock_path_of(id)
-    launch.remove_a_file(lock_written)
+    launch.remove_a_file(lock_path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program

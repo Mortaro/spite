@@ -12,6 +12,7 @@ var statement_place = -1
 
 func Walk(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
+    file.uses.each(read_attribute)
     file.declarations.each(read_declaration)
 }
 
@@ -253,7 +254,7 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         var current = links[index]
         var place_of_the_left = places_of_the_left[index]
         crash current
-        crash place_of_the_left.class == Integer
+        crash place_of_the_left != null
         read_the_right(current, place_of_the_left)
         index = index - 1
     }
@@ -307,6 +308,25 @@ func names(name: String): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-write-to-an-object-only-this-function-holds-must-be-read
+func names_a_local(function_name: String, name: String): Boolean {
+    var function = function_named(function_name)
+    crash function
+    var parameter_names = function.parameters.map_names()
+    if parameter_names.contains(name) {
+        return true
+    }
+    var index = 0
+    while index < statements.count {
+        var found = statements[index]
+        var statement = found.statement
+        if found.function_name == function_name and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func assigns(name: String): Boolean {
     var index = 0
     while index < statements.count {
@@ -319,18 +339,31 @@ func assigns(name: String): Boolean {
     return false
 }
 
-func is_an_assignment_to(statement: Compiler.WrittenStatement?, name: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        return is_the_name(statement.target, name)
+# ../../../../documentation/classes_and_files.md#singletons
+func assigns_a_member(name: String): Boolean {
+    var index = 0
+    while index < statements.count {
+        var found = statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+            var target = statement.target
+            if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and target.name == name {
+                return true
+            }
+        }
+        index = index + 1
     }
     return false
 }
 
+func is_an_assignment_to(statement: Compiler.WrittenStatement?, name: String): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    return is_the_name(statement.target, name)
+}
+
 func is_the_name(expression: Compiler.Expression?, name: String): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return expression.name == name
-    }
-    return false
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == name
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -546,8 +579,7 @@ func lone_condition(expression: Compiler.Expression?): Integer {
     var counted = 1
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         counted = lone_binary(expression)
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
         counted = lone_unary(expression)
     }
     return counted

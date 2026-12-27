@@ -3,13 +3,13 @@
 Runs another program and gives you what it printed.
 
 ```gdscript title=run_echo/run_echo.spite entry
-var console = Console()
+uses console = Console()
 
 func RunEcho() {
     var process = Process("echo", ["build", "finished"])
     var code = process.run()
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print("code", code, "output", output.trimmed)
 }
 ```
@@ -57,7 +57,7 @@ once your program ends, also while the other one still runs.
 `run` and `run_attached` hold up the whole thread. In a game or a server nothing else happens until the program is done.
 
 ```gdscript title=shared_terminal/shared_terminal.spite entry
-var console = Console()
+uses console = Console()
 
 func SharedTerminal() {
     var attached = Process("echo", ["ready"])
@@ -92,7 +92,7 @@ Set these before you run it.
 errors go. `process.command` and `process.arguments` are what you made it with, and you may change them.
 
 ```gdscript title=told_process/told_process.spite entry
-var console = Console()
+uses console = Console()
 
 func ToldProcess() {
     var process = Process("echo", ["one"])
@@ -104,9 +104,9 @@ func ToldProcess() {
     var code = process.run()
     var output = process.read_output_as_string()
     var errors = process.read_errors_as_string()
-    crash output.class == String
+    crash output != null
     console.print(process.command, code, output.trimmed, process.was_stopped)
-    crash errors.class == String
+    crash errors != null
     console.print("errors:", errors.length)
 }
 ```
@@ -116,18 +116,18 @@ errors: 0
 ```
 
 ```gdscript title=told_as_errors/told_as_errors.spite entry
-var console = Console()
+uses console = Console()
 
 func ToldAsErrors() {
     var process = Process("echo one two 1>&2", [])
     process.keeps_errors_apart = true
     crash process.run() == 0
     var errors = process.read_errors_as_buffer()
-    crash errors.class == Buffer
+    crash errors != null
     var text = errors.read_as_string()
-    crash text.class == String
+    crash text != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print("errors:", text.trimmed, "output:", output.length)
 }
 ```
@@ -155,7 +155,7 @@ code page. The whole of what it printed is read one way, so a letter that came i
 are neither, or that hold a zero, give `null`; `read_output_as_buffer()` still has them. On Linux the text is UTF-8 or `null`.
 
 ```gdscript title=not_run_yet/not_run_yet.spite entry
-var console = Console()
+uses console = Console()
 
 func NotRunYet() {
     var process = Process("echo", ["hello"])

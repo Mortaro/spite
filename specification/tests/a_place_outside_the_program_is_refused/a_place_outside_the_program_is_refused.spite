@@ -1,8 +1,8 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/places"
+var root: Path = ".spite/places"
 var refusal = "names a place outside the program's folder"
 
 # ../../../documentation/compiler.md#a-place-the-programs-files-name
@@ -35,11 +35,11 @@ func APlaceOutsideTheProgramIsRefused() {
 }
 
 func show_the_settings_file() {
-    write("{root}/shop/.env", "# settings\nCACHE_PATH=../outside/by_file\n")
+    write("shop/.env", "# settings\nCACHE_PATH=../outside/by_file\n")
     var refused = compiling([])
     refused.environment_variables["CACHE_PATH"] = ""
     show_an_answer("the cache of .env", refused)
-    write("{root}/shop/.env", "CACHE_PATH=made/cache\n")
+    write("shop/.env", "CACHE_PATH=made/cache\n")
     var allowed = compiling([])
     allowed.environment_variables["CACHE_PATH"] = ""
     show_an_answer("the cache of .env inside", allowed)
@@ -53,7 +53,7 @@ func show_a_refusal(said: String, option: String, place: String) {
     show_an_answer(said, process)
 }
 
-func show_what_is_made(said: String, option: String, place: String, made: String) {
+func show_what_is_made(said: String, option: String, place: String, made: Path) {
     write_the_option("var {option} = \"{place}\"\n")
     var process = compiling([])
     show_an_answer(said, process)
@@ -61,14 +61,14 @@ func show_what_is_made(said: String, option: String, place: String, made: String
     console.print("it is there:", is_made)
 }
 
-func show_a_flag(flag: String, place: String, made: String) {
+func show_a_flag(flag: String, place: String, made: Path) {
     var process = compiling(["--{flag}={place}"])
     show_an_answer("--{flag}={place}", process)
     var is_made = is_there(made)
     console.print("it is there:", is_made)
 }
 
-func show_a_variable(variable: String, place: String, made: String) {
+func show_a_variable(variable: String, place: String, made: Path) {
     var process = compiling([])
     process.environment_variables[variable] = place
     show_an_answer("{variable}={place}", process)
@@ -78,9 +78,9 @@ func show_a_variable(variable: String, place: String, made: String) {
 
 func show_an_answer(said: String, process: Process) {
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var line = line_of_the_refusal(output)
     if code == 0 {
         console.print("{said}: compiled")
@@ -99,7 +99,7 @@ func line_of_the_refusal(output: String): String? {
         if line.contains(refusal) {
             var before = line.split(": error:")
             var place = before[0]
-            crash place.class == String
+            crash place != null
             var folders = place.split("/")
             return folders.last
         }
@@ -114,71 +114,70 @@ func compiling(flags: List<String>): Process {
     var arguments = ["--build", "--release"]
     flags.each(arguments.append)
     var process = Process(compiler, arguments)
-    process.working_directory = "{root}/shop"
+    process.working_directory = root.joined("shop")
     process.with_errors = true
     return process
 }
 
 func show_the_kept_file() {
-    var kept = file("{root}/outside/kept.txt")
+    var kept = file("outside/kept.txt")
     var text = kept.read_as_string()
     console.print("the file outside still says:", text == "kept")
 }
 
 func write_the_option(text: String) {
-    write("{root}/spite/build.spite", "var player_count = 2\n{text}")
+    write("spite/build.spite", "var player_count = 2\n{text}")
 }
 
 func write_a_program() {
-    make("{root}/shop/made")
-    make("{root}/spite")
-    make("{root}/outside")
-    write("{root}/outside/kept.txt", "kept")
+    make("shop/made")
+    make("spite")
+    make("outside")
+    write("outside/kept.txt", "kept")
     write(
-        "{root}/shop/shop.spite",
-        "var console = Console()\nvar build = Build()\n\nfunc Shop() \{\n    load \"../spite\"\n    console.print(build.player_count)\n}\n",
+        "shop/shop.spite",
+        "uses console = Console()\nuses build = Build()\n\nfunc Shop() \{\n    load \"../spite\"\n    console.print(build.player_count)\n}\n",
     )
 }
 
 func reset() {
-    var before = folder(root)
-    if before.exists() {
-        crash before.remove_all()
-    }
+    var before = Directory(root)
+    fallback before.exists()
+    crash before.remove_all()
 }
 
-func is_there(place: String): Boolean {
-    var as_a_file = file("{root}/{place}")
-    var as_a_folder = folder("{root}/{place}")
+func is_there(place: Path): Boolean {
+    var as_a_file = file(place)
+    var as_a_folder = folder(place)
     return as_a_file.exists() or as_a_folder.exists()
 }
 
-func make(place: String) {
-    var made = ""
-    var names = place.split("/")
+func make(place: Path) {
+    var made = "."
+    var whole: String = root.joined(place)
+    var names = whole.split("/")
     var index = 0
     while index < names.count {
-        made = "{made}{names[index]}/"
-        var part = folder(made)
-        crash part.create()
+        made = "{made}/{names[index]}"
+        var part: Path? = made
+        crash part
+        crash Directory(part).create()
         index = index + 1
     }
 }
 
-func write(place: String, text: String) {
+func write(place: Path, text: String) {
     var written = file(place)
     crash written.write_string(text)
 }
 
-func folder(place: String): Directory {
-    var folder_path: Path? = place
-    crash folder_path
+func folder(place: Path): Directory {
+    var folder_path = root.joined(place)
     return Directory(folder_path)
 }
 
-func file(place: String): File {
-    var file_path: Path? = place
-    crash file_path
+func file(place: Path): File {
+    var file_path = root.joined(place)
     return File(file_path)
 }
 

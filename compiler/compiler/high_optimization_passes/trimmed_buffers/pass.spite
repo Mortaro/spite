@@ -1,4 +1,4 @@
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 var walking: HighOptimizationPasses.Rewriting? = null
 var asked = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
@@ -63,10 +63,8 @@ func trim(name: String) {
 
 func count_in(counts: Dictionary<String, Integer>, name: String): Integer {
     var found = counts[name]
-    if found.class == Integer {
-        return found
-    }
-    return 0
+    fallback found != null
+    return found
 }
 
 func walk_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -134,7 +132,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         current.decided_condition = read_the_value(current.decided_condition)
         walk_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_block(current.else_branch)
         }
     }
@@ -150,11 +148,9 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         add_to(reads, value.name, 1)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Call {
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_call(value)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         note_a_filled_count(value)
     }
     return value
@@ -180,9 +176,8 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback width > 0
     add_to(kept_reads, call.receiver.name, 1)
     add_to(appended, call.receiver.name, width)
-    if loops_around > 0 {
-        spoiled.append(call.receiver.name)
-    }
+    fallback loops_around > 0
+    spoiled.append(call.receiver.name)
 }
 
 func appended_width_of(function: Model.FunctionModel): Integer {

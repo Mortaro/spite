@@ -22,10 +22,9 @@ func write_the_conversions(
         var into_text = text_of(tree, enumeration)
         tree.declarations.append(into_text)
     }
-    if not converts(written, enumeration.name, "String") {
-        var from_text = read_from_text(tree, enumeration)
-        tree.declarations.append(from_text)
-    }
+    fallback not converts(written, enumeration.name, "String")
+    var from_text = read_from_text(tree, enumeration)
+    tree.declarations.append(from_text)
 }
 
 func converts(written: List<Compiler.Declaration>, made: String, given: String): Boolean {
@@ -45,7 +44,7 @@ func converts(written: List<Compiler.Declaration>, made: String, given: String):
 }
 
 func names(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Boolean {
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    fallback written
     var last = written.path.count - 1
     fallback last >= 0
     return written.path[last] == name

@@ -4,7 +4,7 @@ A vector is a point in space or a direction with a length: two, three or four nu
 each part.
 
 ```gdscript title=game_vectors_basics/game_vectors_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func GameVectorsBasics() {
     var position = Vector3(1.0, 2.0, 2.0)
@@ -42,7 +42,7 @@ Every result is a new vector. In a loop that costs nothing, as long as you don't
 | `a == b` | whether all parts are the same |
 
 ```gdscript title=two_steps/two_steps.spite entry
-var console = Console()
+uses console = Console()
 
 func TwoSteps() {
     var step = Vector2(3.0, -4.0)
@@ -68,7 +68,7 @@ func TwoSteps() {
 | `a.dot(b)` | above 0 when both point roughly the same way, 0 at a right angle, below 0 when they point apart |
 
 ```gdscript title=nearest_door/nearest_door.spite entry
-var console = Console()
+uses console = Console()
 
 func NearestDoor() {
     var player = Vector2(0.0, 0.0)
@@ -101,7 +101,7 @@ behind each other: true
 *Counterclockwise* is for y pointing up. On a screen, where y points down, it is the other way around.
 
 ```gdscript title=turned_arrow/turned_arrow.spite entry
-var console = Console()
+uses console = Console()
 
 func TurnedArrow() {
     var arrow = Vector2(2.0, 1.0)
@@ -131,7 +131,7 @@ It takes the kind you make it with. `Vector2(5, 1)` holds `Integer`s, which is r
 `Vector3<Float>`, and for large worlds `Vector3<Double>(1.0, 2.0, 2.0)`.
 
 ```gdscript title=game_grid_vectors/game_grid_vectors.spite entry
-var console = Console()
+uses console = Console()
 
 func GameGridVectors() {
     var step = Vector2(5, 1)
@@ -159,7 +159,7 @@ An angle that says how it is measured, so nobody has to guess. A whole turn is 3
 other is wanted, and it is cast.
 
 ```gdscript title=game_angles/game_angles.spite entry
-var console = Console()
+uses console = Console()
 
 func GameAngles() {
     var right = Degrees(90.0)
@@ -204,7 +204,7 @@ To get an angle from its sine or from a direction, ask the number: [`arc_sine()`
 Vectors, matrices and rotations take a plain number for an angle, always in radians: give them `angle.amount` of `Radians`.
 
 ```gdscript title=clock_hands/clock_hands.spite entry
-var console = Console()
+uses console = Console()
 
 func ClockHands() {
     var quarter = Degrees(90.0)

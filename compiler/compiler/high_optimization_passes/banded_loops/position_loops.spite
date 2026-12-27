@@ -196,7 +196,7 @@ func may_run_in_rounds(
     parted: PartedLists,
     body: HighIntermediaryRepresentation.Statements.Block,
 ): Boolean {
-    if not counted_rounds {
+    if counted_rounds == null {
         return true
     }
     fallback not counted_rounds.are_seen_by(body) and not asks_the_count
@@ -284,7 +284,7 @@ func band_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         band_in_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             band_in_block(current.else_branch)
         }
     }
@@ -457,7 +457,7 @@ func banded_loop(
         note_in_order(loop, list_class, "what its passes write cannot be walked to see each object is held once")
         return null
     }
-    if element_written and not element_class {
+    if element_written and element_class == null {
         note_in_order(loop, list_class, "what its passes write cannot be walked to see each object is held once")
         return null
     }
@@ -494,7 +494,7 @@ func banded_loop(
         held = made_held_alone(band_names, list_place, list_class, element_class, walks, writes_only_the_item)
     }
     var driving = driver(split, band, held, list_place, list_class, index_name, least, walks)
-    var is_plain = not held and not asks_each_item and not asks_the_count and not is_in_rounds
+    var is_plain = held == null and not asks_each_item and not asks_the_count and not is_in_rounds
     if items_of_a_band > 0 and is_plain {
         var whole_start = read(index_name, integer)
         var whole_end = read("{index_name}$length", integer)
@@ -547,10 +547,9 @@ func forget_the_mentions_of_another_program() {
         functions.note_a_change(walked_function)
         note_a_changed_body(walked_function)
     }
-    if mentioned_functions != program.built_functions.count {
-        mentioned_functions = program.built_functions.count
-        program_mentions = Dictionary<String, Owned.Mentions>()
-    }
+    fallback mentioned_functions != program.built_functions.count
+    mentioned_functions = program.built_functions.count
+    program_mentions = Dictionary<String, Owned.Mentions>()
 }
 
 # ../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
@@ -653,7 +652,7 @@ func list_in_order(
     list_class: Model.ClassModel,
     reason: String,
 ) {
-    fallback not is_collecting and not counted_rounds
+    fallback not is_collecting and counted_rounds == null
     var path = owner.file.path
     if not noted_path.is_empty {
         path = noted_path
@@ -724,9 +723,8 @@ func take_a_list_out_of_the_frame(listed: HighIntermediaryRepresentation.Stateme
     if not handed.contains(listed.name) {
         handed.append(listed.name)
     }
-    if not source_name.is_empty and not handed.contains(source_name) {
-        handed.append(source_name)
-    }
+    fallback not source_name.is_empty and not handed.contains(source_name)
+    handed.append(source_name)
 }
 
 # ../../../documentation/optimizations.md#small-functions-are-inlined
@@ -1522,7 +1520,7 @@ func call_passing_free_to(
         crash free_type
         var passed_name = name
         var instead = passed_instead[name]
-        if instead.class == String {
+        if instead != null {
             passed_name = instead
         }
         var passed = read(passed_name, free_type)

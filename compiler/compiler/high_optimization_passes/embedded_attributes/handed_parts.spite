@@ -203,9 +203,8 @@ func look_in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, st
     var key = made.constructor.key
     fallback key == constructor_key
     var given = made.arguments[position]
-    if not is_new(given, statements) {
-        refused = true
-    }
+    fallback not is_new(given, statements)
+    refused = true
 }
 
 func is_new(value: Compiler.Value?, statements: List<Compiler.Statement>): Boolean {
@@ -235,15 +234,11 @@ func is_a_new_local(name: String, statements: List<Compiler.Statement>): Boolean
 }
 
 func is_the_making_of(statement: Compiler.Statement, name: String): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        return statement.name == name and statement.hides == "" and is_a_making(statement.value)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    return statement.name == name and statement.hides == "" and is_a_making(statement.value)
 }
 
 func is_a_making(value: Compiler.Value?): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        return value.value_type.name == held
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    return value.value_type.name == held
 }

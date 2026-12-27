@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var server = Http.Server()
 var silent = List<Tcp.Client>()
@@ -31,14 +31,14 @@ func half_a_request() {
     var request = server.next_request()
     crash request
     var host = request.header("host")
-    crash host.class == String
+    crash host != null
     var body = request.read_body_as_string()
-    crash body.class == String
+    crash body != null
     console.print("the slow client asked for {request.path} of {host} with '{body}'")
     var response = Http.Response()
     crash server.respond(request, response)
     var status = slow.read_line()
-    crash status.class == String
+    crash status != null
     console.print("and heard {status}")
     var pair = connected(
         "GET /one HTTP/1.1\r\nhost: here\r\n\r\nPOST /two HTTP/1.1\r\nhost: here\r\ncontent-length: 2\r\n\r\nok",
@@ -107,7 +107,7 @@ func many_silent_clients() {
     }
     crash silent.first
     var heard = silent.first.read_line()
-    crash heard.class != String
+    crash heard == null
     console.print("the client silent for longest was dropped: {silent.first.closed}")
 }
 
@@ -117,7 +117,7 @@ func letters(count: Integer): String {
         text = "{text}{text}"
     }
     var exact = text.slice(0, count)
-    crash exact.class == String
+    crash exact != null
     return exact
 }
 
@@ -140,7 +140,7 @@ func ask(path: String) {
     var client = connected("GET {path} HTTP/1.1\r\nhost: here\r\nconnection: close\r\n\r\n")
     var path_served = served()
     var status = client.read_line()
-    crash status.class == String
+    crash status != null
     console.print("{path_served}: {status}")
 }
 
@@ -158,9 +158,9 @@ func show_refusal(label: String, client: Tcp.Client) {
         turns = turns + 1
     }
     var status = client.read_line()
-    crash status.class == String
+    crash status != null
     var line = client.read_line()
-    while line.class == String {
+    while line != null {
         line = client.read_line()
     }
     console.print("{label}: {status}, closed {client.closed}")

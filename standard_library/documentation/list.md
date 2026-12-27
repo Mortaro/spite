@@ -4,7 +4,7 @@ A list holds things of one type in an order, and grows as you add to it. `List<S
 of players.
 
 ```gdscript title=shopping_list/shopping_list.spite entry
-var console = Console()
+uses console = Console()
 
 func ShoppingList() {
     var groceries = ["bread", "milk"]
@@ -46,7 +46,7 @@ A `List<String?>` may also hold `null`. More about writing lists out is in
 `contains` and `index_of` go through the list from the start. If you ask often, a [`Dictionary`](dictionary.md) is quicker.
 
 ```gdscript title=guest_list/guest_list.spite entry
-var console = Console()
+uses console = Console()
 
 func GuestList() {
     var names = ["Ada", "Grace", "Barbara", "Grace"]
@@ -75,7 +75,7 @@ true 1 null Ada and Grace and Barbara and Grace
 | `names.reverse()` | turns the order around |
 
 ```gdscript title=waiting_line/waiting_line.spite entry
-var console = Console()
+uses console = Console()
 
 func WaitingLine() {
     var line = ["Ada", "Grace"]
@@ -111,7 +111,7 @@ matter, `remove_swapping` is as quick as the end. To remove many, use `remove_wh
 list itself, so it can't stand at the end of a chain such as `names.filter(is_short).remove_where(is_old)`.
 
 ```gdscript title=short_line/short_line.spite entry
-var console = Console()
+uses console = Console()
 
 func ShortLine() {
     var names = ["Ada", "Grace", "Barbara", "Alan", "Edsger", "Al"]
@@ -153,7 +153,7 @@ Give the function by its name. It can be one of your own or one of another objec
 | `names.map_with_index(numbered)` | the same, with `numbered(name, place)` |
 
 ```gdscript title=numbered_names/numbered_names.spite entry
-var console = Console()
+uses console = Console()
 
 func NumberedNames() {
     var names = ["Ada", "Grace"]
@@ -198,7 +198,7 @@ Each of these takes a function that answers `true` or `false`.
 | `names.all(is_short)` | whether it is true for each. `true` for an empty list |
 
 ```gdscript title=short_or_long/short_or_long.spite entry
-var console = Console()
+uses console = Console()
 
 func ShortOrLong() {
     var names = ["Barbara", "Ada", "Al"]
@@ -230,7 +230,7 @@ false true
 | `orders.sort_by(price_of)` | a new list with the smallest number first. Equal ones keep their order |
 
 ```gdscript title=short_names/short_names.spite entry
-var console = Console()
+uses console = Console()
 
 func ShortNames() {
     var names = ["Barbara", "Ada", "Grace"]
@@ -302,7 +302,7 @@ func lose() {
 }
 ```
 ```gdscript title=best_players/best_players.spite entry
-var console = Console()
+uses console = Console()
 
 func BestPlayers() {
     var players = [Player("Ada", 7), Player("Grace", 12)]
@@ -336,7 +336,7 @@ The same function is only called once per change, however often you subscribe it
 listening. [observer.md](observer.md) has the rest.
 
 ```gdscript title=heard_once/heard_once.spite entry
-var console = Console()
+uses console = Console()
 
 var names = List<String>()
 
@@ -362,7 +362,7 @@ heard Ada
 What a list tells the functions that subscribed to it: `ListChange<String>` for a `List<String>`.
 
 ```gdscript title=told_changes/told_changes.spite entry
-var console = Console()
+uses console = Console()
 
 var names = ["Ada"]
 

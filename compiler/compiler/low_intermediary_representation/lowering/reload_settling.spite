@@ -51,10 +51,9 @@ func write_the_settling() {
     var settles = settle_the_changes(settled_label, generation)
     machine.answered_nothing()
     machine.finish()
-    if settles {
-        write_the_object_settling()
-        machine.program.object_finding.settle_the_state(this)
-    }
+    fallback settles
+    write_the_object_settling()
+    machine.program.object_finding.settle_the_state(this)
 }
 
 func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
@@ -68,8 +67,8 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
         var key = reading.found_keys[index]
         var written = now[key]
         var running = host.defaults[key]
-        crash written.class == String
-        if running.class == String and running != written and is_held_as_bits(running) and is_held_as_bits(written) {
+        crash written != null
+        if running != null and running != written and is_held_as_bits(running) and is_held_as_bits(written) {
             add_a_changed(key)
         }
         index = index + 1
@@ -94,9 +93,9 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
 # ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
 func is_held_as_bits(described: String): Boolean {
     var first = described.split("\t").first
-    fallback first.class == String
+    fallback first != null
     var bits: Long? = first
-    return bits.class == Long
+    return bits != null
 }
 
 # ../../../documentation/hot_reload.md#a-reload-settles-with-every-other-thread-stopped
@@ -110,12 +109,12 @@ func called_alone(key: String) {
 func refill_a_reflected_object(fill_key: String) {
     var marker = "._fill_"
     var at = fill_key.index_of(marker)
-    crash at.class == Integer
+    crash at != null
     var kind = fill_key.slice(0, at)
     var key_length = fill_key.length
     var marker_length = marker.length
     var described = fill_key.slice(at + marker_length, key_length)
-    crash kind.class == String and described.class == String
+    crash kind != null and described != null
     var singletons = Singletons(lowering.state)
     var label = singletons.slot_label_of("{kind}:{described}")
     var slot = machine.data_at(label)
@@ -137,7 +136,7 @@ func add_a_changed(key: String) {
             var length = key.length
             var prefix_length = prefix.length
             var name = key.slice(prefix_length, length)
-            crash name.class == String
+            crash name != null
             var attribute = model.attribute_named(name)
             if attribute and machine.layout.class_ids.contains(model.key) {
                 changed.append(attribute)
@@ -310,7 +309,7 @@ func move_an_object(object: Integer, class_number: Integer, class_key: String) {
     var model = machine.layout.program.class_named(class_key)
     var fill = fills[class_key]
     var id = machine.layout.class_ids[class_key]
-    crash model and fill.class == String and id.class == Integer
+    crash model and fill != null and id != null
     var places = machine.layout.running_places(model)
     var is_of = machine.compared_to('equal', class_number, id)
     var inside = machine.opened_when(is_of)
@@ -319,7 +318,7 @@ func move_an_object(object: Integer, class_number: Integer, class_key: String) {
         var attribute = model.declared_attributes[index]
         var shown = machine.layout.shown_attribute(attribute)
         var was = places[attribute.name]
-        var is_kept = was.class == String and was.starts_with("{shown}@")
+        var is_kept = was != null and was.starts_with("{shown}@")
         var is_read_again = read_again.contains("{class_key}.{attribute.name}")
         if not is_kept or is_read_again {
             clear_a_place(object, attribute)
@@ -335,7 +334,7 @@ func move_an_object(object: Integer, class_number: Integer, class_key: String) {
 func settle_the_texts(object: Integer, class_number: Integer, class_key: String) {
     var settle = texts[class_key]
     var id = machine.layout.class_ids[class_key]
-    crash settle.class == String and id.class == Integer
+    crash settle != null and id != null
     var is_of = machine.compared_to('equal', class_number, id)
     var inside = machine.opened_when(is_of)
     var handed = machine.one_listed(object)
@@ -346,14 +345,14 @@ func settle_the_texts(object: Integer, class_number: Integer, class_key: String)
 func clear_a_place(object: Integer, attribute: Model.AttributeModel) {
     var key = "{attribute.owner}.{attribute.name}"
     var offset = machine.layout.offsets[key]
-    fallback offset.class == Integer
+    fallback offset != null
     machine.stored_number(object, offset, 0)
     var class_word = machine.layout.class_word_offsets[key]
-    if class_word.class == Integer {
+    if class_word != null {
         machine.stored_number(object, class_word, 0)
     }
     var presence = machine.layout.presence_offsets[key]
-    fallback presence.class == Integer
+    fallback presence != null
     machine.stored_number(object, presence, 0)
 }
 
@@ -361,17 +360,17 @@ func settle_an_attribute(object: Integer, class_number: Integer, attribute: Mode
     var key = "{attribute.owner}.{attribute.name}"
     var running = host.defaults[key]
     var written = now[key]
-    crash running.class == String and written.class == String
+    crash running != null and written != null
     var running_parts = running.split("\t")
     var written_parts = written.split("\t")
     var old_text = running_parts[0]
     var new_text = written_parts[0]
-    crash old_text.class == String and new_text.class == String
+    crash old_text != null and new_text != null
     var old: Long? = old_text
     var fresh: Long? = new_text
-    crash old.class == Long and fresh.class == Long
+    crash old != null and fresh != null
     var id = machine.layout.class_ids[attribute.owner]
-    crash id.class == Integer
+    crash id != null
     var place = machine.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
     var is_of = machine.compared_to('equal', class_number, id)

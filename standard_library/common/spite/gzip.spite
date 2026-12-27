@@ -27,7 +27,7 @@ func compress(bytes: Buffer): Buffer {
     var checksum = _crc32(bytes, 0, total)
     output.append_unsigned_integer_little_endian(checksum)
     var size: UnsignedInteger? = total
-    crash size.class == UnsignedInteger
+    crash size != null
     output.append_unsigned_integer_little_endian(size)
     return output
 }
@@ -67,16 +67,16 @@ func decompress(bytes: Buffer): Buffer? {
     fallback position + 8 <= total
     var body_count = total - 8 - position
     var body = bytes.read_buffer_at(position, body_count)
-    fallback body.class == Buffer
+    fallback body != null
     var deflate = Deflate()
     var size = bytes.read_unsigned_integer_little_endian_at(total - 4)
-    fallback size.class == UnsignedInteger
+    fallback size != null
     var stated: Integer? = size
-    fallback stated.class == Integer and stated <= deflate._largest_unpacked
+    fallback stated != null and stated <= deflate._largest_unpacked
     var output = deflate._decompress_within(body, stated)
-    fallback output.class == Buffer
+    fallback output != null
     var expected = bytes.read_unsigned_integer_little_endian_at(total - 8)
-    fallback expected.class == UnsignedInteger
+    fallback expected != null
     var output_count = output.filled_bytes
     var computed = _crc32(output, 0, output_count)
     fallback expected == computed
@@ -86,7 +86,7 @@ func decompress(bytes: Buffer): Buffer? {
 
 func _byte_at(room: Buffer, at: Integer): Integer {
     var held = room[at]
-    crash held.class == Byte
+    crash held != null
     return held
 }
 
@@ -120,12 +120,12 @@ func _crc32(bytes: Buffer, from: Integer, total: Integer): UnsignedInteger {
     var index = from
     while index < total {
         var byte_value: UnsignedInteger? = _byte_at(bytes, index)
-        crash byte_value.class == UnsignedInteger
+        crash byte_value != null
         var mixed = crc.bits_exclusive_or(byte_value)
         var slot_value = mixed.bits_and(_low_byte_mask)
         var slot: Integer = slot_value
         var looked = table.read_unsigned_integer_little_endian_at(slot * 4)
-        crash looked.class == UnsignedInteger
+        crash looked != null
         var shifted = crc.shifted_right(8)
         crc = shifted.bits_exclusive_or(looked)
         index = index + 1

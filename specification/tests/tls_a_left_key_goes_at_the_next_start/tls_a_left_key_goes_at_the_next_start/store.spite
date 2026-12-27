@@ -1,6 +1,6 @@
-var keys = Windows.Ncrypt()
-var kernel = Windows.Kernel32()
-var machine_keys = MachineKeys()
+uses keys = Windows.Ncrypt()
+uses kernel = Windows.Kernel32()
+uses machine_keys = MachineKeys()
 
 var _room = 4096
 var _commit_and_reserve = 12288
@@ -20,7 +20,7 @@ func process_id(): Integer {
 
 func wait_until_gone(owner: String) {
     var number: Integer? = owner
-    crash number.class == Integer
+    crash number != null
     var tries = 0
     var process = kernel.open_process(_may_ask_the_time, 0, number)
     while process != 0 and tries < _tries {
@@ -29,9 +29,8 @@ func wait_until_gone(owner: String) {
         tries = tries + 1
         process = kernel.open_process(_may_ask_the_time, 0, number)
     }
-    if process != 0 {
-        kernel.close_handle(process)
-    }
+    fallback process != 0
+    kernel.close_handle(process)
 }
 
 func keys_of(owner: String): Integer {
@@ -43,17 +42,17 @@ func keys_of(owner: String): Integer {
     var opened = keys.open_storage_provider(scratch + _provider_at, "Microsoft Software Key Storage Provider", 0)
     crash opened == 0
     var provider = view.read_long_little_endian_at(_provider_at)
-    crash provider.class == Long
+    crash provider != null
     var prefix = "spite-tls-{owner}-"
     var count = 0
     var nothing: Long = 0
     var found = keys.enum_keys(provider, nothing, scratch + _found_at, scratch + _state_at, _quiet)
     while found == 0 {
         var entry = view.read_long_little_endian_at(_found_at)
-        crash entry.class == Long
+        crash entry != null
         var entry_view = viewed(entry, 8)
         var name_address = entry_view.read_long_little_endian_at(0)
-        crash name_address.class == Long
+        crash name_address != null
         var length = kernel.wide_text_length(name_address)
         var name_view = viewed(name_address, length * 2)
         if starts_with(name_view, length, prefix) {
@@ -63,7 +62,7 @@ func keys_of(owner: String): Integer {
         found = keys.enum_keys(provider, nothing, scratch + _found_at, scratch + _state_at, _quiet)
     }
     var state = view.read_long_little_endian_at(_state_at)
-    crash state.class == Long
+    crash state != null
     if state != 0 {
         keys.free_buffer(state)
     }
@@ -90,6 +89,6 @@ func viewed(address: Long, size: Integer): Buffer {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = size
     var bytes: Buffer? = memory
-    crash bytes.class == Buffer
+    crash bytes != null
     return bytes
 }

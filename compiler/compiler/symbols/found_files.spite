@@ -13,7 +13,7 @@ func FoundFiles(starting_map: Mapping.FolderMap) {
 func files_of(written: String, from_namespace: String): List<Mapping.ClassFile> {
     var answers = answers_in(from_namespace)
     var known = answers[written]
-    if known.class == List<Compiler.Mapping.ClassFile> {
+    if known != null {
         return known
     }
     var found = looked_up(written, from_namespace)
@@ -27,12 +27,47 @@ func answers_in(from_namespace: String): Dictionary<String, List<Mapping.ClassFi
         kept_for = map.changes
     }
     var known = kept[from_namespace]
-    if known.class == Dictionary<String, List<Compiler.Mapping.ClassFile>> {
+    if known != null {
         return known
     }
     var answers = Dictionary<String, List<Mapping.ClassFile>>()
     kept[from_namespace] = answers
     return answers
+}
+
+# ../../documentation/hot_reload.md#a-file-nothing-uses-changes-nothing
+func names_a_class(simple: String): Boolean {
+    var roots = map.root_namespaces()
+    var namespaces = kept.keys()
+    var index = 0
+    while index < namespaces.count {
+        var namespace = namespaces[index]
+        var answers = kept[namespace]
+        if answers != null and is_in_a_root(namespace, roots) {
+            var written = answers.keys()
+            var name_index = 0
+            while name_index < written.count {
+                if written[name_index].split(".").last == simple {
+                    return true
+                }
+                name_index = name_index + 1
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_in_a_root(namespace: String, roots: List<String>): Boolean {
+    var index = 0
+    while index < roots.count {
+        var root = roots[index]
+        if namespace == root or namespace.starts_with("{root}.") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func looked_up(written: String, from_namespace: String): List<Mapping.ClassFile> {

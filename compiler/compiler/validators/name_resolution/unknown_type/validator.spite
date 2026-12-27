@@ -5,7 +5,7 @@ func check_another_systems_namespace(
     building: String,
     place: NameResolution.Place,
 ): Validators.Answer {
-    fallback not found
+    fallback found == null
     var named = another_systems_namespace(written, building)
     fallback not named.is_empty
     var function_name = place.function_name
@@ -40,7 +40,7 @@ func check_a_class_known_while_compiling(
     types: NameResolution.Types,
     place: NameResolution.Place,
 ): Validators.Answer {
-    fallback not found and types.names_a_run_time_class(path)
+    fallback found == null and types.names_a_run_time_class(path)
     var text = "'{written}' is not a class known while compiling, so it cannot be a type here"
     var function_name = place.function_name
     return mistake(place, function_name, text)
@@ -53,7 +53,7 @@ func check_a_root_namesake(
     namesakes: List<Mapping.RootNamesake>,
     place: NameResolution.Place,
 ): Validators.Answer {
-    fallback not found
+    fallback found == null
     var index = 0
     while index < namesakes.count {
         var namesake = namesakes[index]
@@ -72,7 +72,7 @@ func hidden_by_a_namesake(
 ): Validators.Answer {
     var segments = namesake.written.split(".")
     var last = segments.last
-    crash last.class == String
+    crash last != null
     var kept = segments.count - 1
     segments.truncate(kept)
     var inside = segments.join(".")
@@ -88,7 +88,7 @@ func check_a_suggestion(
     named: AbstractSyntaxTree.Shapes.Types.NamedType?,
     state: NameResolution.ResolutionState,
 ): Validators.Answer {
-    fallback not found and state.symbols.find(suggestion, state.context.file.namespace)
+    fallback found == null and state.symbols.find(suggestion, state.context.file.namespace)
     return check_a_naming(suggestion, named, state)
 }
 
@@ -116,7 +116,7 @@ func check_a_called_suggestion(
     called: Compiler.Expression?,
     state: NameResolution.ResolutionState,
 ): Validators.Answer {
-    fallback not found and not suggestion.is_empty
+    fallback found == null and not suggestion.is_empty
     var called_name = name_of_the_class(called)
     var segments = suggestion.split(".")
     var last = segments.last
@@ -147,7 +147,7 @@ func check(
     suggestion: String,
     place: NameResolution.Place,
 ): Validators.Answer {
-    fallback not found
+    fallback found == null
     var text = "unknown type '{written}'"
     if not suggestion.is_empty {
         text = "unknown type '{written}': did you mean '{suggestion}'?"
@@ -164,21 +164,15 @@ func check_a_function(
 ): Validators.Answer {
     var written = path.join(".")
     var owner_path = path.copy()
-    crash owner_path.remove_last().class == String
+    crash owner_path.remove_last() != null
     var owner = owner_path.join(".")
     var simple_owner = owner_path.last
-    crash simple_owner.class == String
-    var names = List<String>()
-    var index = 0
-    while index < function.parameters.count {
-        var parameter = function.parameters[index]
-        names.append(parameter.name)
-        index = index + 1
-    }
+    crash simple_owner != null
+    var names = function.parameters.map_names()
     var listed = names.join(", ")
-    var text = "'{written}' is the function '{function.name}({listed})' of '{owner}', not a type: only a preset is called on its class, and a preset takes no arguments"
+    var text = "'{written}' is the function '{function.name}({listed})' of '{owner}', not a type: only a preset constructor is called on its class, and a preset constructor takes no arguments"
     if function.is_a_preset_of(simple_owner) {
-        text = "'{written}' is a preset of '{owner}', not a type: call it with no arguments, '{written}()'"
+        text = "'{written}' is a preset constructor of '{owner}', not a type: call it with no arguments, '{written}()'"
     }
     var function_name = place.function_name
     return mistake(place, function_name, text)

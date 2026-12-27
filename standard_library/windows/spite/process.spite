@@ -1,5 +1,6 @@
-var kernel = Windows.Kernel32()
-var _program = Program()
+uses kernel = Windows.Kernel32()
+uses _program = Program()
+
 var _pipe_size = 1048576
 var _startup_size = 104
 var _information_size = 24
@@ -131,14 +132,14 @@ func _information(): Buffer {
 
 func _run_child(): Integer? {
     var output_ends = _pipe_ends()
-    fallback output_ends.class == Buffer
+    fallback output_ends != null
     var output_reading = _first_handle(output_ends)
     var output_writing = _second_handle(output_ends)
     var errors_reading: Long = 0
     var errors_writing: Long = 0
     if keeps_errors_apart {
         var errors_ends = _pipe_ends()
-        if errors_ends.class != Buffer {
+        if errors_ends == null {
             _close_handle(output_reading)
             _close_handle(output_writing)
             return null
@@ -235,7 +236,7 @@ func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_r
     var asked = _exit_code_of_process(child, answer)
     crash asked != 0
     var code = answer.read_integer_little_endian_at(0)
-    crash code.class == Integer
+    crash code != null
     return code
 }
 
@@ -248,7 +249,7 @@ func _read_what_waits(handle: Long, into: Buffer): Integer {
         return -1
     }
     var waiting_count = waiting.read_integer_little_endian_at(0)
-    crash waiting_count.class == Integer
+    crash waiting_count != null
     fallback waiting_count != 0
     var wanted = waiting_count
     if wanted > _chunk_size {
@@ -262,14 +263,14 @@ func _read_what_waits(handle: Long, into: Buffer): Integer {
         return -1
     }
     var got_count = got.read_integer_little_endian_at(0)
-    crash got_count.class == Integer
+    crash got_count != null
     chunk._take_written(got_count)
     into.append_buffer(chunk, 0, got_count)
     return got_count
 }
 
 func _job_for(child: Long, first_thread: Long): Long {
-    if not time_limit {
+    if time_limit == null {
         _resume_thread(first_thread)
         return 0
     }
@@ -312,13 +313,13 @@ func _pipe_ends(): Buffer? {
 
 func _first_handle(room: Buffer): Long {
     var handle = room.read_long_little_endian_at(0)
-    crash handle.class == Long
+    crash handle != null
     return handle
 }
 
 func _second_handle(room: Buffer): Long {
     var handle = room.read_long_little_endian_at(8)
-    crash handle.class == Long
+    crash handle != null
     return handle
 }
 
@@ -498,7 +499,7 @@ func _escaped_for_the_shell(text: String): String {
     var index = 0
     while index < text.length {
         var character_rune = text[index]
-        crash character_rune.class == Rune
+        crash character_rune
         var character: String = character_rune
         if follows_a_percent or _shell_characters.contains(character) {
             escaped = "{escaped}^"
@@ -572,7 +573,7 @@ func _absolute(path: String): String {
         return path
     }
     var here = _program.working_directory()
-    crash here.class == String
+    crash here != null
     return "{here}/{path}"
 }
 
@@ -582,7 +583,7 @@ func _is_a_plain_name(text: String): Boolean {
     var index = 0
     while index < text.length {
         var character_rune = text[index]
-        crash character_rune.class == Rune
+        crash character_rune
         var character: String = character_rune
         fallback not refused.contains(character)
         index = index + character.length
@@ -593,12 +594,12 @@ func _is_a_plain_name(text: String): Boolean {
 func _extension_of(path: String): String {
     var spelled = _system_spelling(path)
     var dot = spelled.last_index_of(".")
-    fallback dot.class == Integer
+    fallback dot != null
     var separator = spelled.last_index_of("\\")
-    fallback separator.class != Integer or separator < dot
+    fallback separator == null or separator < dot
     var spelled_length = spelled.length
     var extension = spelled.slice(dot, spelled_length)
-    crash extension.class == String
+    crash extension != null
     return extension.upper_case
 }
 
@@ -659,7 +660,7 @@ func _parent_environment(): List<String> {
         kernel.copy_wide_text(room, at, length + 1)
         room._take_written(length * 2)
         var text = room._read_wide_string_at(0, length)
-        if text.class == String {
+        if text != null {
             entries.append(text)
         }
         var step: Long = length * 2 + 2
@@ -676,13 +677,13 @@ func _quoted_argument(argument: String): String {
         return argument
     }
     var equals = argument.index_of("=")
-    if equals.class == Integer {
+    if equals != null {
         var key = argument.slice(0, equals)
-        crash key.class == String
+        crash key != null
         if equals > 0 and not _needs_quotes(key) {
             var argument_length = argument.length
             var value = argument.slice(equals + 1, argument_length)
-            crash value.class == String
+            crash value != null
             var quoted_value = _quoted_text(value)
             return "{key}={quoted_value}"
         }
@@ -701,7 +702,7 @@ func _quoted_text(text: String): String {
     var index = 0
     while index < text.length {
         var character_rune = text[index]
-        crash character_rune.class == Rune
+        crash character_rune
         var character: String = character_rune
         if character == "\\" {
             backslashes = backslashes + 1
@@ -749,7 +750,7 @@ func _wait_for_single_object(handle: Long, milliseconds: Integer): Integer {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#the-consoles-text
 func _console_text(bytes: Buffer): String? {
     var as_utf8 = bytes.read_as_string()
-    if as_utf8.class == String {
+    if as_utf8 != null {
         return as_utf8
     }
     fallback not _holds_a_zero_byte(bytes)

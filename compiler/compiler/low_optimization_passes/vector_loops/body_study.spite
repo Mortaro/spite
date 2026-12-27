@@ -27,7 +27,7 @@ func study_the_body() {
             while used < state.operands.uses.count {
                 var read = state.operands.uses[used]
                 var count = state.body_read[read]
-                crash count.class == Integer
+                crash count != null
                 state.body_read[read] = count + 1
                 if state.body_defined[read] == 0 {
                     first_reads[read] = true
@@ -38,7 +38,7 @@ func study_the_body() {
             while defined < state.operands.defines.count {
                 var target = state.operands.defines[defined]
                 var defined_count = state.body_defined[target]
-                crash defined_count.class == Integer
+                crash defined_count != null
                 state.body_defined[target] = defined_count + 1
                 defined = defined + 1
             }
@@ -70,7 +70,7 @@ func find_what_is_read_past_an_integer() {
     var path_index = state.path.count - 1
     while path_index >= 0 {
         var block_index = state.path[path_index]
-        crash block_index.class == Integer
+        crash block_index != null
         var block = state.function.blocks[block_index]
         crash block
         var place = block.instructions.count - 1
@@ -108,9 +108,8 @@ func compares_only_integers(instruction: Compiler.Instruction): Boolean {
 }
 
 func note_a_whole_read(register: Integer) {
-    if not state.read_past_an_integer.contains(register) {
-        state.read_past_an_integer.append(register)
-    }
+    fallback not state.read_past_an_integer.contains(register)
+    state.read_past_an_integer.append(register)
 }
 
 func note_decimal_sizes(instruction: Compiler.Instruction) {
@@ -122,8 +121,7 @@ func note_decimal_sizes(instruction: Compiler.Instruction) {
         note_a_decimal_size(instruction.target, size)
         note_a_decimal_size(instruction.left, size)
         note_a_decimal_size(instruction.right, size)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
         var compared_size = 4
         if instruction.is_double {
             compared_size = 8
@@ -137,14 +135,13 @@ func note_decimal_sizes(instruction: Compiler.Instruction) {
 }
 
 func note_a_decimal_size(register: Integer, size: Integer) {
-    if not (register < 0 or size == 0) {
-        var held = state.decimal_sizes[register]
-        crash held.class == Integer
-        if held != 0 and held != size {
-            state.failed = true
-        }
-        state.decimal_sizes[register] = size
+    fallback register >= 0 and size != 0
+    var held = state.decimal_sizes[register]
+    crash held != null
+    if held != 0 and held != size {
+        state.failed = true
     }
+    state.decimal_sizes[register] = size
 }
 
 func check_what_leaves() {
@@ -206,7 +203,7 @@ func find_a_chain(accumulator: Integer) {
             return
         }
         var instruction = body_instruction_at(found)
-        if not instruction {
+        if instruction == null {
             state.failed = true
             return
         }

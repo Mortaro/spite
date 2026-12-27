@@ -1,4 +1,4 @@
-var writer = Fixes()
+uses writer = Fixes()
 
 var code = Printers.Spite.WrittenCode()
 var empty_map = Mapping.FolderMap()
@@ -32,7 +32,7 @@ func note_when_fixable(repeat: Symbols.Repetition) {
 }
 
 func open_the_entry(repeat: Symbols.Repetition) {
-    fallback not table.files[repeat.entry_path]
+    fallback table.files[repeat.entry_path] == null
     var tree = AbstractSyntaxTree.Shapes.SourceFile(repeat.entry_path, repeat.entry_namespace)
     table.files[repeat.entry_path] = tree
     var class_file = Mapping.ClassFile(repeat.entry_namespace, repeat.entry_name, repeat.entry_path)
@@ -53,7 +53,7 @@ func note_the_names(repeat: Symbols.Repetition) {
 
 func names_moved_from(path: String): Dictionary<String, String> {
     var known = moved_names[path]
-    if known.class == Dictionary<String, String> {
+    if known != null {
         return known
     }
     var first = Dictionary<String, String>()
@@ -72,7 +72,7 @@ func move(repeat: Symbols.Repetition) {
         var tree = repeat.trees[index]
         if tree.path != repeat.entry_path {
             var copied = copy_texts[index]
-            crash copied.class == String
+            crash copied != null
             remove_the_copy(tree, repeat, copied)
         }
         index = index + 1
@@ -132,17 +132,17 @@ func member_for_the_entry(
 ): String {
     var moved = moved_names[holder.path]
     var moved_to: String? = null
-    if moved.class == Dictionary<String, String> {
+    if moved != null {
         moved_to = moved[member]
     }
-    if moved_to.class == String {
+    if moved_to != null {
         if moved_to == entry.namespace {
             return member
         }
         return rule.written_from(table, entry.namespace, moved_to, member)
     }
     var reached = table.find(member, holder.namespace)
-    if not reached {
+    if reached == null {
         return member
     }
     var from_the_entry = table.find(member, entry.namespace)
@@ -185,7 +185,7 @@ func rewrite_the_names() {
         var path = paths[index]
         var tree = table.files[path]
         var moved = moved_names[path]
-        crash tree and moved.class == Dictionary<String, String>
+        crash tree and moved != null
         var written = names_written_by(tree, moved)
         var rewriter = Rewriter()
         rewriter.rewrite(tree, written)
@@ -205,7 +205,7 @@ func names_written_by(
     while index < moved_keys.count {
         var name = moved_keys[index]
         var entry_namespace = moved[name]
-        crash entry_namespace.class == String
+        crash entry_namespace != null
         written[name] = rule.written_from(table, tree.namespace, entry_namespace, name)
         index = index + 1
     }

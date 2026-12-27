@@ -27,7 +27,7 @@ func known_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): S
         var start = prefix.length
         var end = name.length
         var rest = name.slice(start, end)
-        crash rest.class == String
+        crash rest != null
         if stands_plainly(rest) {
             return rest
         }
@@ -71,7 +71,32 @@ func type_of_an_attribute(
         return known_type_of(printed, where)
     }
     var written = type_of_a_value(declaration.value, where)
+    if written.is_empty {
+        return followed_type_of(declaration, where)
+    }
     return known_type_of(written, where)
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func followed_type_of(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    fallback declaration.value
+    fallback declaration.value.class != AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback declaration.value.class != AbstractSyntaxTree.Shapes.Expressions.ListLiteral
+    var key = "{where.path}|{declaration.name}"
+    fallback not symbols.attributes_followed.contains(key)
+    symbols.attributes_followed[key] = true
+    var watches = Live.Watches(symbols)
+    var holds = Live.Holds(watches)
+    holds.type_a_value(where, null, declaration.value)
+    symbols.attributes_followed.remove_at(key)
+    fallback not holds.found_type.is_empty and holds.found_in
+    if holds.found_in === where {
+        return holds.found_type
+    }
+    return qualified_type_of(holds.found_type, holds.found_in)
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
@@ -127,7 +152,7 @@ func type_of_a_call(
         return written
     }
     var class_file = symbols.find(written, where.namespace)
-    if not class_file {
+    if class_file == null {
         return written
     }
     var tree = read_tree_of(class_file)
@@ -215,7 +240,7 @@ func type_given_to(
 func takes_the_codegen_value(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Boolean {
     fallback written
     fallback written.path.count == 1
-    crash written.path.first.class == String
+    crash written.path.first != null
     return written.path.first == name
 }
 
@@ -251,10 +276,10 @@ func each_name_made(written: String, where: AbstractSyntaxTree.Shapes.SourceFile
     var index = 0
     while index < written.length {
         var character = written.slice(index, index + 1)
-        crash character.class == String
+        crash character != null
         if character == "<" or character == ">" or character == "," or character == " " or character == "?" {
             var name = written.slice(start, index)
-            crash name.class == String
+            crash name != null
             var made_name = name_made(name, where, qualifies)
             made.append(made_name)
             made.append(character)
@@ -264,7 +289,7 @@ func each_name_made(written: String, where: AbstractSyntaxTree.Shapes.SourceFile
     }
     var length = written.length
     var rest = written.slice(start, length)
-    crash rest.class == String
+    crash rest != null
     var last_name = name_made(rest, where, qualifies)
     made.append(last_name)
     return made.join("")

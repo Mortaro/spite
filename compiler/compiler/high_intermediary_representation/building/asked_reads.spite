@@ -1,0 +1,77 @@
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+
+var reads = List<HighIntermediaryRepresentation.NarrowedRead>()
+var knows_every_read = true
+var path_parts = HighIntermediaryRepresentation.Path.Parts()
+var no_type = Model.Type('nothing', "")
+var context: Context
+
+func AskedReads(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func gather(value: Compiler.Value) {
+    switch value {
+        HighIntermediaryRepresentation.Values.AttributeRead: note_an_attribute(value)
+        HighIntermediaryRepresentation.Values.Call: note_a_call(value)
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.ShapeCall: give_up()
+        HighIntermediaryRepresentation.Values.Function.ValueCall: give_up()
+        HighIntermediaryRepresentation.Values.ForeignCall: give_up()
+        HighIntermediaryRepresentation.Values.MakeObject: give_up()
+        HighIntermediaryRepresentation.Values.NumberRoom: give_up()
+        HighIntermediaryRepresentation.Values.Function.Value: give_up()
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+        HighIntermediaryRepresentation.Values.PresenceTest: gather_the_parts(value)
+        HighIntermediaryRepresentation.Values.Negation: gather_the_parts(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: gather_the_parts(value)
+        HighIntermediaryRepresentation.Values.Conversion: gather_the_parts(value)
+        HighIntermediaryRepresentation.Values.Class.Membership: gather_the_parts(value)
+        HighIntermediaryRepresentation.Values.Class.OfValue: gather_the_parts(value)
+    }
+}
+
+func gather_the_parts(value: Compiler.Value) {
+    var parts = path_parts.of(value)
+    parts.each(gather)
+}
+
+func give_up() {
+    knows_every_read = false
+}
+
+func note_an_attribute(value: HighIntermediaryRepresentation.Values.AttributeRead) {
+    var read = KeptReads(context).read_so_far(value.attribute.name, value.attribute)
+    read.stands_for(value, value.object)
+    reads.append(read)
+    gather_the_parts(value)
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func asks_a_text(value: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback value.receiver and value.function.declaration
+    var text = context.text()
+    fallback value.receiver.value_type.is_the_same_as(text)
+    var library = Mapping.LibraryFile()
+    return library.holds(value.function.declaration.path)
+}
+
+func note_a_call(value: HighIntermediaryRepresentation.Values.Call) {
+    if asks_a_text(value) {
+        gather_the_parts(value)
+        return
+    }
+    var no_attribute = Model.AttributeModel("", "", no_type, null, false)
+    var read = KeptReads(context).read_so_far(value.function.name, no_attribute)
+    read.asks(value.function)
+    read.stands_for(value, value.receiver)
+    reads.append(read)
+    gather_the_parts(value)
+}

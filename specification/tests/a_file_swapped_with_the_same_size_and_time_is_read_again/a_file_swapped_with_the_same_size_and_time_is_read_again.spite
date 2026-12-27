@@ -1,25 +1,32 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
 # ../../../compiler/documentation/cache.md#where-it-lives
 func AFileSwappedWithTheSameSizeAndTimeIsReadAgain() {
-    var outside = "{build.program}/swapped_files"
-    var child = "{outside}/swapped"
+    var outside: Path? = "{build.program}/swapped_files"
+    crash outside
+    var child = outside.joined("swapped")
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("swapped.txt", "{child}/swapped.spite")
-    copy_a_text("palette.txt", "{child}/palette.txt")
-    copy_a_text("changed.txt", "{child}/changed.txt")
-    copy_a_text("palette.txt", "{child}/palette.spite")
-    copy_a_text("swap.txt", "{outside}/swap.ps1")
+    var swapped_path = child.joined("swapped.spite")
+    copy_a_text("swapped.txt", swapped_path)
+    var second_palette_path = child.joined("palette.txt")
+    copy_a_text("palette.txt", second_palette_path)
+    var changed_path = child.joined("changed.txt")
+    copy_a_text("changed.txt", changed_path)
+    var palette_path = child.joined("palette.spite")
+    copy_a_text("palette.txt", palette_path)
+    var ps1_path = outside.joined("swap.ps1")
+    copy_a_text("swap.txt", ps1_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var library = "{here}/../standard_library"
     var script = "{outside}/swap.ps1".replace("/", "\\")
-    var folder = child.replace("/", "\\")
+    var child_text: String = child
+    var folder = child_text.replace("/", "\\")
     var arguments = [
         "-NoProfile"
         "-ExecutionPolicy"
@@ -35,9 +42,9 @@ func AFileSwappedWithTheSameSizeAndTimeIsReadAgain() {
     ]
     var running = Process("powershell.exe", arguments)
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
 }
@@ -48,22 +55,18 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }

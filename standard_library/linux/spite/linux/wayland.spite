@@ -1,12 +1,13 @@
 singleton
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/window.md#on-linux
+uses _system = Linux.Kernel()
+
 var opened = false
 var interfaces = Dictionary<String, Long>()
 
 var _library = DynamicLibrary()
 var _c_library = DynamicLibrary()
-var _system = Linux.Kernel()
 var _core_interfaces = [
     "wl_registry",
     "wl_compositor",
@@ -162,9 +163,26 @@ func Wayland() {
         ],
         DynamicLibrary.CLong,
     )
+    _c_library.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("count", DynamicLibrary.CSize),
+        ],
+        Nothing,
+    )
     if opened {
         _find_the_interfaces()
     }
+}
+
+func fill(room: Buffer, value: Integer, count: Long) {
+    var call = DynamicLibrary.Call(_c_library.declarations["fill"])
+    call.arguments["room"] = room
+    call.arguments["value"] = value
+    call.arguments["count"] = count
+    call.call()
 }
 
 func connect(name: String): Long {
@@ -280,7 +298,7 @@ func destroy(proxy: Long) {
 
 func interface_named(name: String): Long {
     var found = interfaces[name]
-    fallback found.class == Long
+    fallback found != null
     return found
 }
 
@@ -303,11 +321,11 @@ func text_at(address: Long): String {
     call.arguments["text"] = pointer
     var length: Long = call.call()
     var size: Integer? = length
-    crash size.class == Integer
+    crash size != null
     var bytes = bytes_at(address, size)
-    fallback bytes.class == Buffer
+    fallback bytes != null
     var text = bytes.read_string_at(0, size)
-    fallback text.class == String
+    fallback text != null
     return text
 }
 

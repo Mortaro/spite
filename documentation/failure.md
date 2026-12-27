@@ -27,23 +27,23 @@ cause when it can't. It is never a wrong value that looks right, a lost write or
 `Monster?` is a `Monster` or `null`. A type without `?` is never `null`. So before you read an attribute of a `Monster?`, call its function or pass it
 where a `Monster` is wanted, you find out whether it is there. The compiler makes sure of that.
 
-You don't write `value == null`:
+A type without `?` has no `null` to look for, so asking is an error:
 
 ```gdscript title=null_comparison_error/null_comparison_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func NullComparisonError() {
-    announce(null)
+    announce("ada")
 }
 
-func announce(name: String?) {
+func announce(name: String) {
     if name == null {
         console.print("nobody")
     }
 }
 ```
 ```diagnostic
-'null' is not a value to compare against or pass around: narrow the value instead
+which is never null: remove this test
 ```
 
 ## Narrowing
@@ -55,10 +55,10 @@ Finding out is called narrowing: after it, the same name is a plain `Monster`.
 | `if value { } else { }` | the `else` runs. Inside the first block, `value` is there |
 | `fallback value` | the function ends. After it, `value` is there |
 | `crash value` | the program stops. After it, `value` is there |
-| `if not value { } else { }` | the first block runs. Inside the `else`, `value` is there |
-| `if not value { return ... }` | the block runs. After it, `value` is there |
+| `if value == null { } else { }` | the first block runs. Inside the `else`, `value` is there |
+| `if value == null { return ... }` | the block runs. After it, `value` is there |
 | `while value { }` | the loop ends. Inside it, `value` is there |
-| `while not value { ... }` | the loop goes on. After it, `value` is there |
+| `while value == null { ... }` | the loop goes on. After it, `value` is there |
 | `switch value { Monster: ... Null: ... }` | the `Null` case runs |
 
 ```gdscript title=nullable_narrowing/monster.spite
@@ -69,12 +69,12 @@ func Monster(starting_health: Integer) {
 }
 ```
 ```gdscript title=nullable_narrowing/nullable_narrowing.spite entry
-var console = Console()
+uses console = Console()
 
 func NullableNarrowing() {
     report_health()
     var name = find_name(false)
-    if name.class == String {
+    if name != null {
         console.print("found", name)
     } else {
         console.print("missing")
@@ -108,12 +108,12 @@ done
 found ada
 ```
 
-**`0`, `""` and an empty list count as false** in all of these. To ask only whether a value is there, ask for its class: `fallback
-count.class == Integer` ([control_flow.md](control_flow.md#presence-is-asked-with-the-class)).
+**`0`, `""` and an empty list count as false** in all of these. To ask only whether a value is there, compare it with `null`: `fallback
+count != null` ([control_flow.md](control_flow.md#presence-is-asked-with-null)).
 
 `fallback value and other` checks both, and `other` may already use `value`.
 
-After an `if`, a value is whatever every way to the next line made it. So `if name.class == Null { name = "none" }` leaves a plain `String`
+After an `if`, a value is whatever every way to the next line made it. So `if name == null { name = "none" }` leaves a plain `String`
 ([proofs.md](proofs.md#a-proof-made-on-every-way-holds-after-the-if)).
 
 ### Narrowing a path
@@ -130,7 +130,7 @@ func Node(new_name: String) {
 }
 ```
 ```gdscript title=path_narrowing_doc/path_narrowing_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func PathNarrowingDoc() {
     var first = Node("a")
@@ -162,7 +162,7 @@ third c after b
 ```
 
 If a chain isn't there, any link of it may be the missing one. So the `else` of `if node.next.next` knows nothing, and neither does either side of an
-`or`. The `else` of `if not one or not one.animal` knows that both are there.
+`or`. The `else` of `if one == null or one.animal == null` knows that both are there.
 
 Giving the path a new value undoes the check, as `current = current.next` does here. The loop's condition then checks again.
 
@@ -182,7 +182,7 @@ checked, you check again:
 var name = "goblin"
 ```
 ```gdscript title=call_undoes_proof_error/call_undoes_proof_error.spite entry error
-var console = Console()
+uses console = Console()
 
 var target: Monster?
 
@@ -214,7 +214,7 @@ If it can't, nothing more is needed:
 var name = "goblin"
 ```
 ```gdscript title=call_keeps_proof/call_keeps_proof.spite entry
-var console = Console()
+uses console = Console()
 
 var shown = 0
 var target: Monster?
@@ -247,16 +247,16 @@ goes for whatever the path is read through: after `cursor.index` changes, `items
 A `var` may take the name of an earlier one, so a value can keep its name after a check changed its type:
 
 ```gdscript title=shadowing_doc/shadowing_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func ShadowingDoc() {
     var first_line = read_first_line("  spite\nsecond  ")
-    crash first_line.class == String
+    crash first_line != null
     console.print("[{first_line}]")
 }
 
 func read_first_line(text: String?): String? {
-    fallback text.class == String
+    fallback text != null
     var text = text.trimmed
     var lines = text.lines()
     return lines.first
@@ -278,7 +278,7 @@ func Monster(starting_name: String) {
 }
 ```
 ```gdscript title=proven_present/proven_present.spite entry
-var console = Console()
+uses console = Console()
 
 var target: Monster? = Monster("ogre")
 
@@ -311,7 +311,7 @@ ends.
 There may be nothing at an index or a key, so `names[index]` and `table["key"]` are a `T?`. Often the compiler sees that it is there:
 
 ```gdscript title=index_reads_doc/index_reads_doc.spite entry
-var console = Console()
+uses console = Console()
 
 func IndexReadsDoc() {
     var names = ["ada", "bo", "cy"]
@@ -326,7 +326,7 @@ func IndexReadsDoc() {
     }
     var ages = Dictionary<String, Integer>()
     ages["ada"] = 36
-    crash ages["ada"].class == Integer
+    crash ages["ada"] != null
     console.print("ada is", ages["ada"])
 }
 ```
@@ -358,7 +358,7 @@ over one and write `crash index < ages.count` for the other.
 Look a key up once, and keep what you got:
 
 ```gdscript title=kept_read/kept_read.spite entry
-var console = Console()
+uses console = Console()
 
 func KeptRead() {
     var ages = Dictionary<String, Integer>()
@@ -369,7 +369,7 @@ func KeptRead() {
 
 func show_next_year(ages: Dictionary<String, Integer>, name: String) {
     var age = ages[name]
-    if age.class == Integer {
+    if age != null {
         console.print(name, "turns", age + 1)
     } else {
         console.print(name, "is not listed")
@@ -386,7 +386,7 @@ bo is not listed
 An index is a name, a number or arithmetic, never another read with `[]`:
 
 ```gdscript title=read_in_index_error/read_in_index_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func ReadInIndexError() {
     var draws = ["sky", "ground"]
@@ -403,7 +403,7 @@ is read inside the index of 'draws': compute it first into a named 'var' and pas
 `==` and `!=` take a `T?`. `null` is equal only to `null`:
 
 ```gdscript title=nullable_comparison/nullable_comparison.spite entry
-var console = Console()
+uses console = Console()
 
 func NullableComparison() {
     var nobody: String? = null
@@ -420,7 +420,7 @@ The condition of a `fallback` or a `crash` may also compare through something th
 `made`, so the function ends there. Only being there counts, so an empty text or a `0` in front is fine: `label.length == 0` holds for `""`.
 
 ```gdscript title=stall/stall.spite entry
-var console = Console()
+uses console = Console()
 
 func Stall() {
     var fruit = Fruit()
@@ -445,7 +445,7 @@ ripe: false
 ```
 
 Everywhere else the value in front is asked for first, as in `is_ripe`. `var is_ripe = fruit.days == 3` is a compile error, since a missing `fruit` would
-quietly count as unripe. With `!=` you say which of the two you mean: `not fruit or fruit.days != 3` holds without a fruit, and
+quietly count as unripe. With `!=` you say which of the two you mean: `fruit == null or fruit.days != 3` holds without a fruit, and
 `fruit and fruit.days != 3` doesn't.
 
 ### A call that may answer null is held before it is compared through
@@ -465,7 +465,7 @@ Everywhere else the comparison says it itself:
 ```gdscript
 var box = shelf.box()
 var is_three = box and box.size == 3
-var is_another = not box or box.size != 3
+var is_another = box == null or box.size != 3
 ```
 
 ## Three outcomes, and no others
@@ -487,7 +487,7 @@ makes the program longer and not more correct. Where a caller really can do some
 `fallback condition` ends the function when the condition is false. What the function returns then follows from its type:
 
 ```gdscript title=fallback_guard/fallback_guard.spite entry
-var console = Console()
+uses console = Console()
 
 var names = ["ada", "bo"]
 
@@ -503,7 +503,7 @@ func FallbackGuard() {
 
 func report(index: Integer) {
     var name = name_at(index)
-    fallback name.class == String
+    fallback name != null
     console.print(index, name)
 }
 
@@ -526,6 +526,38 @@ func is_short(name: String): Boolean {
 1 0
 ```
 
+#### `fallback next` and `fallback next != null`
+
+A number, a text or a list can be there and still count as false. `fallback next` goes on only with a value that is there and isn't `0` or empty.
+`fallback next != null` goes on with every value that is there. Here the first number is `0`, so nobody is greeted, and it is served:
+
+```gdscript title=a_first_number_of_zero/a_first_number_of_zero.spite entry
+uses console = Console()
+
+func AFirstNumberOfZero() {
+    var waiting = [0, 7]
+    greet_the_first(waiting)
+    serve_the_first(waiting)
+}
+
+func greet_the_first(waiting: List<Integer>) {
+    fallback waiting.first
+    console.print("greeted", waiting.first)
+}
+
+func serve_the_first(waiting: List<Integer>) {
+    var next = waiting.remove_first()
+    fallback next != null
+    console.print("served", next)
+}
+```
+```output
+served 0
+```
+
+So ask `!= null` when `0` or an empty text is a value like any other. A class that can't be false, such as a `Monster`, is asked with `fallback monster`.
+`if` and `crash` make the same difference.
+
 ### A fallback returns what its answer type builds with no arguments
 
 | The function returns | A `fallback` returns |
@@ -539,7 +571,7 @@ func is_short(name: String): Boolean {
 | a class made without arguments | a new object |
 
 ```gdscript title=fallback_answers/fallback_answers.spite entry
-var console = Console()
+uses console = Console()
 
 func FallbackAnswers() {
     var empty = first_name("")
@@ -552,7 +584,7 @@ func first_name(name: String): String {
     fallback not name.is_empty
     var words = name.split(" ")
     var first = words.first
-    crash first.class == String
+    crash first != null
     return first
 }
 
@@ -574,7 +606,7 @@ enum Day {
     'tuesday'
 }
 
-var console = Console()
+uses console = Console()
 
 var rows = [10, 20, 30]
 
@@ -589,7 +621,7 @@ func day_of(entity: Integer): Day {
 }
 ```
 ```diagnostic
-'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count' if this is a developer mistake
+'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count' if this is the moron's mistake
 ```
 
 ### An `if` that leaves proves the rest
@@ -597,7 +629,7 @@ func day_of(entity: Integer): Day {
 After an `if` whose block ends with a `return` or a `crash`, the opposite of its condition is known:
 
 ```gdscript title=leaving_if/leaving_if.spite entry
-var console = Console()
+uses console = Console()
 
 var prices = Dictionary<String, Integer>()
 
@@ -609,7 +641,7 @@ func LeavingIf() {
 }
 
 func price_or_zero(name: String): Integer {
-    fallback prices[name].class == Integer
+    fallback prices[name] != null
     return prices[name] * 100
 }
 ```
@@ -622,7 +654,7 @@ func price_or_zero(name: String): Integer {
 A function that returns something does so on every way through it. The caller would otherwise get a `0` nobody wrote:
 
 ```gdscript title=falling_end_error/falling_end_error.spite entry error
-var console = Console()
+uses console = Console()
 
 func FallingEndError() {
     var sign = sign_of(3)
@@ -650,7 +682,7 @@ enum Light {
     'green'
 }
 
-var console = Console()
+uses console = Console()
 
 func FallingEndFixed() {
     var sign = sign_of(0)
@@ -685,7 +717,7 @@ A `fallback` leaves with the answer that says nothing: `null`, `0`, `false`, `""
 `fallback`, with the condition that has to hold:
 
 ```gdscript title=default_guard_fixed/default_guard_fixed.spite entry
-var console = Console()
+uses console = Console()
 
 var names = List<String>()
 
@@ -706,7 +738,7 @@ false
 Here it answers `0`:
 
 ```gdscript title=default_answer/default_answer.spite entry
-var console = Console()
+uses console = Console()
 
 var text = ""
 
@@ -729,7 +761,7 @@ func get_size(): Integer {
 When the last thing in a function is an `if` around the rest of it, write a `fallback` instead, and the rest moves to the left:
 
 ```gdscript title=terminal_if_fixed/terminal_if_fixed.spite entry
-var console = Console()
+uses console = Console()
 
 func TerminalIfFixed() {
     announce()
@@ -742,7 +774,7 @@ func try_get_name(): String? {
 
 func announce() {
     var name = try_get_name()
-    fallback name.class == String
+    fallback name != null
     console.print(name)
 }
 ```
@@ -750,12 +782,58 @@ func announce() {
 Aria
 ```
 
+In [a test](testing.md#every-way-through-a-test-reaches-a-crash) such an `if` stays until a `crash` stands above it: a `fallback` there would let the test end without checking anything.
+
+### An `if` before the empty answer
+
+The same goes for an `if` with nothing after it but an answer that says nothing, `return null`, `return false`, `return 0` or `return ""`. That is
+what a `fallback` returns by itself:
+
+```gdscript title=if_before_the_empty_answer/if_before_the_empty_answer.spite entry
+uses console = Console()
+
+func IfBeforeTheEmptyAnswer() {
+    var ages = Dictionary<String, Integer>()
+    ages["ada"] = 36
+    var ada = described(ages, "ada")
+    var bo = described(ages, "bo")
+    console.print(ada)
+    console.print(bo == "")
+}
+
+func described(ages: Dictionary<String, Integer>, name: String): String {
+    var age = ages[name]
+    fallback age != null
+    return "{name} is {age}"
+}
+```
+```output
+ada is 36
+true
+```
+
+In a constructor the `if` stays, since [a constructor has no `fallback`](#fallback-is-not-allowed-in-a-constructor).
+
+Several such `if`s in a row stay as they are, since each asks its own question:
+
+```gdscript piece
+func word_for(count: Integer): String {
+    if count == 1 {
+        return "one"
+    }
+    if count == 2 {
+        return "two"
+    }
+    return ""
+}
+```
+
 ### `fallback` is not allowed in a constructor
 
 The caller would get an object that is only half set up and couldn't tell. Use `crash` when something must be there:
 
 ```gdscript title=constructor_fallback_error/constructor_fallback_error.spite entry error
-var console = Console()
+uses console = Console()
 
 var ready = false
 
@@ -773,7 +851,7 @@ func ConstructorFallbackError() {
 `crash condition` stops the program when the condition is false:
 
 ```gdscript title=crash_guard/crash_guard.spite entry
-var console = Console()
+uses console = Console()
 
 var names = Dictionary<String, String>()
 
@@ -786,7 +864,7 @@ func CrashGuard() {
 }
 
 func full_name_length(key: String): Integer {
-    crash names[key].class == String
+    crash names[key] != null
     return names[key].length
 }
 
@@ -815,15 +893,15 @@ If the compiler can already see that a `crash` always stops the program, it is a
 
 ### `crash` on a `Boolean?` halts on `false` too
 
-`crash flag` asks for a yes, and neither `null` nor `false` is one. The same goes for `fallback flag`. To check only that the flag is there, ask for its
-class, `crash flag.class == Boolean`.
+`crash flag` asks for a yes, and neither `null` nor `false` is one. The same goes for `fallback flag`. To check only that the flag is there, compare it
+with `null`, `crash flag != null`.
 
 ### An answer is used
 
 A function that returns something does so for a reason. Calling it and ignoring what it returns is an error:
 
 ```gdscript title=dropped_answer_error/dropped_answer_error.spite entry error
-var console = Console()
+uses console = Console()
 
 var names = ["Ada", "Grace"]
 
@@ -848,10 +926,10 @@ A walk that drops what it gets is an error too. Use `speeds.map_described()` and
 ### What a crash reports
 
 ```text
-spite: the program stopped at crash_report/crash_report.spite:14 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
-spite.fallback	31e75702	crash_report/crash_report.spite:18	CrashReport	announce	returned=nothing	repeated=2
-spite.frame	crash_report/crash_report.spite:14	CrashReport	check
-spite.frame	crash_report/crash_report.spite:8	CrashReport	CrashReport
+spite: the program stopped at crash_report/crash_report.spite:15 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
+spite.fallback	79e17209	crash_report/crash_report.spite:24	CrashReport	price_of	returned=0	repeated=2
+spite.frame	crash_report/crash_report.spite:15	CrashReport	check
+spite.frame	crash_report/crash_report.spite:9	CrashReport	CrashReport
 ```
 
 It goes to the error stream, and the exit code is 1. From top to bottom:
@@ -859,8 +937,8 @@ It goes to the error stream, and the exit code is 1. From top to bottom:
 - **Where, and the values there.** First the values in the condition, from left to right, then the other locals and attributes of the function, up to 12.
   What is missing is named: `flags[5] is missing: index 5, count 2`, `scores[player] is missing: key "bea"`, `rig.skeleton is null`. Long texts are cut.
 - **The last fallbacks**, up to 32. A guard that ended a function a moment ago often explains the crash. `returned` is what that function gave back:
-  `nothing` when it answers nothing, `null` for a `T?`, `0` for a number, `false`, `""` for a text, `empty` for a list or
-  dictionary, and `Point()` for an object made with no arguments.
+  `null` for a `T?`, `0` for a number, `false`, `""` for a text, `empty` for a list or dictionary, and `Point()` for an object made with
+  no arguments. A `fallback` in a function that answers nothing isn't listed, since it handed nothing on that could be wrong later.
 - **The calls** that led here, the innermost first. `started` marks a place where the compiler ran the call beside its caller.
 
 Only your code and your packages are listed, not the standard library.
@@ -868,8 +946,8 @@ Only your code and your packages are listed, not the standard library.
 `site` is a number for that `crash` in the code. It stays the same when other lines move, so you can recognise a crash that happens again. The file
 `<name>.crashes` beside the executable has the condition for each.
 
-A `fallback` prints nothing when it is taken, since that is normal and may happen thousands of times. To see them as they happen, build with
-`--trace-fallbacks`. One that a build setting already decides while compiling, such as `fallback build.server`, is never listed.
+A `fallback` prints nothing when it is taken, since that is normal and may happen thousands of times. A function did nothing and you want to know
+why? Build with `--trace-fallbacks`: it prints every one as it happens, with `returned=nothing` for a function that answers nothing. One that a build setting already decides while compiling, such as `fallback build.server`, is never listed.
 
 ### A report names what is written
 

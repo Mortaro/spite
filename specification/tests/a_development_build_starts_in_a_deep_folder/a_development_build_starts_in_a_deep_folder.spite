@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var _limit_seconds = 120
 var _longest_folder = 240
@@ -13,15 +13,24 @@ func ADevelopmentBuildStartsInADeepFolder() {
     while base.length + padding.length + "//hello".length < _longest_folder {
         padding = "{padding}d"
     }
-    var folder = "{base}/{padding}/hello"
-    make_the_folder(base)
-    make_the_folder("{base}/{padding}")
+    var folder: Path? = "{base}/{padding}/hello"
+    crash folder
+    var base_folder: Path? = base
+    crash base_folder
+    make_the_folder(base_folder)
+    var made_folder: Path? = "{base}/{padding}"
+    crash made_folder
+    make_the_folder(made_folder)
     make_the_folder(folder)
-    write_a_file("{folder}/hello.spite", "var console = Console()\n\nfunc Hello() \{\n    console.print(\"hello\")\n}\n")
+    var hello_file = folder.joined("hello.spite")
+    write_a_file(hello_file, "uses console = Console()\n\nfunc Hello() \{\n    console.print(\"hello\")\n}\n")
+    var written_folder: String = folder
     var executable = "{folder}/.spite/build/hello.exe"
-    console.print("the folder is short enough: {folder.length <= _longest_folder}, the program is not: {executable.length > _longest_folder}")
+    console.print(
+        "the folder is short enough: {written_folder.length <= _longest_folder}, the program is not: {executable.length > _longest_folder}",
+    )
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var no_arguments = List<String>()
     var starting = Process(compiler, no_arguments)
     starting.working_directory = folder
@@ -33,18 +42,13 @@ func ADevelopmentBuildStartsInADeepFolder() {
     console.print("answered {code}, stopped {starting.was_stopped}, printed {printed.trimmed}")
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

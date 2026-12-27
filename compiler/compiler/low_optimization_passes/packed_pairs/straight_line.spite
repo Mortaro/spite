@@ -38,7 +38,7 @@ func is_steady(register: Integer): Boolean {
 
 func place_of(register: Integer): Integer {
     var place = places[register]
-    if place.class == Integer and registers.definitions_of(register) == 1 {
+    if place != null and registers.definitions_of(register) == 1 {
         return place
     }
     return -1
@@ -152,7 +152,7 @@ func was_written_singly(reading: LowIntermediaryRepresentation.Instructions.Load
 func repeated_before(register: Integer, place: Integer): Integer {
     var held = repeated[register]
     var held_place = repeated_places[register]
-    if held.class == Integer and held_place.class == Integer and held_place <= place {
+    if held != null and held_place != null and held_place <= place {
         return held
     }
     return -1
@@ -169,7 +169,7 @@ func remove(place: Integer) {
 
 func add_after(place: Integer, instruction: Compiler.Instruction) {
     var known = added[place]
-    if known.class == List<Compiler.Instruction> {
+    if known != null {
         known.append(instruction)
         return
     }
@@ -184,10 +184,10 @@ func write_the_blocks() {
     while index < blocks.count {
         var block = blocks[index]
         var start = block_starts[index]
-        crash start.class == Integer
+        crash start != null
         var end = instructions.count
         var next_start = block_starts[index + 1]
-        if next_start.class == Integer {
+        if next_start != null {
             end = next_start
         }
         block.instructions = kept_between(start, end)
@@ -205,7 +205,7 @@ func kept_between(start: Integer, end: Integer): List<Compiler.Instruction> {
             kept.append(instruction)
         }
         var following = added[place]
-        if following.class == List<Compiler.Instruction> {
+        if following != null {
             following.each(kept.append)
         }
         place = place + 1

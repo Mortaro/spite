@@ -144,8 +144,7 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
     }
     if conversion.kind == 'narrow' and not conversion.is_proven_to_fit {
         check_the_range(converted.value, from_type, conversion.value_type)
-    }
-    if conversion.kind == 'present' {
+    } else if conversion.kind == 'present' {
         stop_if_a_back_reference_is_gone(conversion.converted, converted)
     }
     return carried(converted)
@@ -295,7 +294,7 @@ func enum_text_of(number: Integer, enumeration: Model.EnumModel, string_type: Mo
     while index < enumeration.values.count {
         var name = enumeration.values[index]
         var value = enumeration.numbers[index]
-        crash value.class == Long
+        crash value != null
         var wanted = lowering.constant(value)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', number, wanted, true)
@@ -815,11 +814,11 @@ func compare_a_held_class(
     var two_words = TwoWordValues(state)
     var receiver = received.value
     var other = arguments[0]
-    crash other.class == Integer
+    crash other != null
     var their_value = Lowered(other, -1)
     if call.arguments.first and lowering.carries_its_class(call.arguments.first.value_type) {
         var their_class = arguments[1]
-        crash their_class.class == Integer
+        crash their_class != null
         their_value = Lowered(other, their_class)
         their_value.holds_a_class = true
     }
@@ -903,17 +902,15 @@ func held_equals_key(filler: Model.Type): String {
     }
     var model = state.layout.program.class_named(filler.name)
     var is_compared_by_its_equals = filler.kind == 'object' or filler.kind == 'scalar'
-    if is_compared_by_its_equals and model and not model.is_singleton {
-        return "{filler.name}.equals"
-    }
-    return ""
+    fallback is_compared_by_its_equals and model and not model.is_singleton
+    return "{filler.name}.equals"
 }
 
 func enum_model_of(enum_key: String): Model.EnumModel {
     var parts = enum_key.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple.class == String
+    crash simple != null
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = state.layout.program.class_named(owner_key)
@@ -1009,7 +1006,7 @@ func stop_on_another_class(
 
 func fills_with_an_attribute(call: HighIntermediaryRepresentation.Values.ShapeCall, filler: Model.Type): Boolean {
     var model = state.layout.program.class_named(filler.name)
-    if not model {
+    if model == null {
         return call.member.is_an_attribute
     }
     if model.attribute_named(call.member.name) and not call.member.is_a_function_member {
@@ -1049,9 +1046,8 @@ func read_a_filling_attribute(
     }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(target, loaded.value)
     lowering.emit(copied)
-    if lowering.may_point(call.value_type) and not loaded.owned {
-        counting.retain_counted(target, call.value_type)
-    }
+    fallback lowering.may_point(call.value_type) and not loaded.owned
+    counting.retain_counted(target, call.value_type)
 }
 
 # ../../../../documentation/values_and_types.md#what-fits-a-type
@@ -1317,7 +1313,7 @@ func low_bound_bits(smallest: String): Long {
 
 func decimal_bits_of(bound: String): Long {
     var read: Double? = bound
-    crash read.class == Double
+    crash read != null
     return read.bits
 }
 
@@ -1479,10 +1475,8 @@ func zeroed_when_null(converted: Lowered): Lowered {
 
 # ../../../../documentation/values_and_types.md#a-number-that-may-not-fit-is-narrowed
 func answers_its_presence(inner: Compiler.Value?): Boolean {
-    if inner.class == HighIntermediaryRepresentation.Values.Conversion {
-        return inner.answers_null_when_it_does_not_fit
-    }
-    return false
+    fallback inner.class == HighIntermediaryRepresentation.Values.Conversion
+    return inner.answers_null_when_it_does_not_fit
 }
 
 func fits_the_range(value: Integer, given: Model.Type, wanted: Model.Type): Integer {

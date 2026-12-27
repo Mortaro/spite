@@ -11,6 +11,7 @@ var order = List<ClassModel>()
 var entry = ""
 var shapes = Dictionary<String, ShapeModel>()
 var shape_fillers = Dictionary<String, List<Type>>()
+var given_members = GivenMembers()
 var back_references = BackReferences()
 var kept_callbacks = KeptCallbacks()
 var own_function_values = OwnFunctionValues()
@@ -33,7 +34,7 @@ func class_named(key: String): ClassModel? {
 
 # ../../documentation/proofs.md#an-accessor-is-called-where-its-attribute-is-written-and-read
 func is_an_accessor_its_attribute_calls(function: FunctionModel): Boolean {
-    fallback not function.binding
+    fallback function.binding == null
     var owner = class_named(function.owner)
     fallback owner
     var names = AccessorNames()
@@ -59,8 +60,8 @@ func enum_of(enum_type: Type): EnumModel? {
     fallback enum_type.kind == 'enumeration'
     var parts = enum_type.name.split(".")
     var simple = parts.last
-    fallback simple.class == String
-    crash parts.remove_last().class == String
+    fallback simple != null
+    crash parts.remove_last() != null
     var owner_key = parts.join(".")
     var owner = class_named(owner_key)
     fallback owner
@@ -75,7 +76,7 @@ func union_keyed(key: String): UnionModel? {
     var parts = key.split(".")
     fallback parts.count > 1
     var simple = parts.remove_last()
-    crash simple.class == String
+    crash simple != null
     var owner = classes[parts.join(".")]
     fallback owner
     return owner.union_named(simple)
@@ -83,7 +84,7 @@ func union_keyed(key: String): UnionModel? {
 
 func fillers_of(shape_key: String): List<Type> {
     var known = shape_fillers[shape_key]
-    if known.class == List<Type> {
+    if known != null {
         return known
     }
     var made = List<Type>()
@@ -130,7 +131,8 @@ func holds_no_count(attribute: AttributeModel): Boolean {
 
 # ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
 func get_links_written(): Integer {
-    var written = order.count
+    var fillers = shape_fillers.values()
+    var written = order.count + given_members.noted.count + fillers.sum_by(count_of)
     var index = 0
     while index < order.count {
         var model = order[index]
@@ -141,6 +143,10 @@ func get_links_written(): Integer {
         index = index + 1
     }
     return written
+}
+
+func count_of(fillers: List<Type>): Integer {
+    return fillers.count
 }
 
 func is_written(function: FunctionModel): Boolean {

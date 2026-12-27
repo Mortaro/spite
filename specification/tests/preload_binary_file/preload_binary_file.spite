@@ -1,5 +1,5 @@
-var console = Console()
-var data = Volume("data")
+uses console = Console()
+uses data = Volume("data")
 
 var _every_byte = 256
 var _from = 250
@@ -9,7 +9,7 @@ func PreloadBinaryFile() {
     preload "data/bytes.bin"
     var file = data.file("bytes.bin")
     var bytes = file.read_as_buffer()
-    crash bytes.class == Buffer
+    crash bytes != null
     var bytes_counted = bytes.filled_bytes
     var file_byte_total = file.byte_count()
     console.print("bytes:", bytes_counted, "counted:", file_byte_total)
@@ -17,22 +17,22 @@ func PreloadBinaryFile() {
     var index = 0
     while index < _every_byte {
         var read = bytes[index]
-        crash read.class == Byte
+        crash read != null
         var expected: Byte? = index
         in_order = in_order and read == expected
         index = index + 1
     }
     console.print("each byte in its place:", in_order)
     var tail = file.read_buffer_at(_from, _wanted)
-    crash tail.class == Buffer
+    crash tail != null
     var last = tail[tail.filled_bytes - 1]
-    crash last.class == Byte
+    crash last != null
     var tail_counted = tail.filled_bytes
     console.print("from 250:", tail_counted, "bytes, the last", last)
     bytes[0] = 7
     var again = file.read_as_buffer()
-    crash again.class == Buffer
+    crash again != null
     var first = again[0]
-    crash first.class == Byte
+    crash first != null
     console.print("a read is a copy, the volume still holds", first)
 }

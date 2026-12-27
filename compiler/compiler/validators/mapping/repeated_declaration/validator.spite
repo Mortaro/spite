@@ -19,7 +19,7 @@ func check(repeat: Symbols.Repetition): Validators.Answer {
 # ../../../../../documentation/packages.md
 func written_from(table: Symbols.SymbolTable, from_namespace: String, entry_namespace: String, name: String): String {
     var is_inside = from_namespace == entry_namespace or from_namespace.starts_with("{entry_namespace}.")
-    if is_inside and not table.find(name, from_namespace) {
+    if is_inside and table.find(name, from_namespace) == null {
         return name
     }
     var segments = entry_namespace.split(".")
@@ -51,7 +51,7 @@ func reaches(
     var class_file = table.find(candidate, from_namespace)
     fallback class_file
     fallback class_file.namespace == entry_namespace
-    return not table.find("{candidate}.{name}", from_namespace)
+    return table.find("{candidate}.{name}", from_namespace) == null
 }
 
 func line_in(repeat: Symbols.Repetition): Integer {
@@ -70,7 +70,7 @@ func listed(repeat: Symbols.Repetition): String {
         index = index + 1
     }
     var last_quoted = quoted.remove_last()
-    crash last_quoted.class == String
+    crash last_quoted != null
     var first_ones = quoted.join(", ")
     return "{first_ones} and {last_quoted}"
 }

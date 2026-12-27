@@ -53,19 +53,20 @@ func is_an_exit(instruction: Compiler.Instruction): Boolean {
 
 func competes_from(entry: Integer): Boolean {
     called = List<String>()
+    var returning = ReturningBlocks(function)
     var seen = Dictionary<Integer, Boolean>()
     seen[entry] = true
     var waiting = [entry]
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken.class == Integer
+        crash taken != null
         var block = function.blocks[taken]
         crash block
-        if taken != entry and competes_in(block) {
+        if taken != entry and returning.indices.contains(taken) and block.instructions.any(competes) {
             return true
         }
         var leaving = edges.successors[taken]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         if not leaving.any(is_the_way_out) {
             add_the_new(leaving, seen, waiting)
         }
@@ -95,11 +96,11 @@ func competes_in_a_call(): Boolean {
     var seen = Dictionary<String, Boolean>()
     while not called.is_empty {
         var key = called.remove_last()
-        crash key.class == String
+        crash key != null
         if not seen.contains(key) {
             seen[key] = true
             var reached = keyed[key]
-            if not reached or reached.blocks.any(competes_in) {
+            if reached == null or competes_in(reached) {
                 return true
             }
         }
@@ -107,16 +108,18 @@ func competes_in_a_call(): Boolean {
     return false
 }
 
-func competes_in(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    fallback not block.instructions.any(ends_the_program)
-    return block.instructions.any(competes)
-}
-
-func ends_the_program(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not instruction.continues
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func competes_in(reached: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var returning = ReturningBlocks(reached)
+    var index = 0
+    while index < reached.blocks.count {
+        var block = reached.blocks[index]
+        if returning.indices.contains(index) and block.instructions.any(competes) {
+            return true
+        }
+        index = index + 1
     }
-    return instruction.class == LowIntermediaryRepresentation.Instructions.Exit
+    return false
 }
 
 func competes(instruction: Compiler.Instruction): Boolean {
@@ -134,7 +137,7 @@ func competes(instruction: Compiler.Instruction): Boolean {
 
 func never_enter(entry: Integer) {
     var arriving = edges.predecessors[entry]
-    crash arriving.class == List<Integer>
+    crash arriving != null
     var position = 0
     while position < arriving.count {
         var from = arriving[position]

@@ -38,7 +38,7 @@ func name_of_the_walk(): String {
     var edges = walked_edges.join(",")
     var written = "{classes}|{edges}"
     var known = program.writes_walks_ask_about.index_of(written)
-    if known.class == Integer {
+    if known != null {
         return "$held_alone{known}"
     }
     var number_of_it = program.writes_walks_ask_about.count
@@ -76,7 +76,7 @@ func collect_from(class_key: String) {
     var waiting = [class_key]
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key.class == String
+        crash key != null
         if not collected.contains(key) {
             collected[key] = true
             var held = classes_held_by(key)
@@ -88,7 +88,7 @@ func collect_from(class_key: String) {
 func classes_held_by(class_key: String): List<String> {
     var held = List<String>()
     var model = program.model.class_named(class_key)
-    if not model {
+    if model == null {
         is_walkable = false
         return held
     }
@@ -134,7 +134,7 @@ func spread_to_the_holders() {
     var waiting = collected.keys().filter(is_written_or_holds_a_written)
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key.class == String
+        crash key != null
         if not reaching.contains(key) {
             reaching[key] = true
             var known = holders[key]
@@ -190,11 +190,11 @@ func checks_the_walk(class_key: String) {
     fallback not checked.contains(class_key)
     checked.append(class_key)
     var model = program.model.class_named(class_key)
-    if not model {
+    if model == null {
         is_walkable = false
         return
     }
-    fallback not model.function_named(walk_name)
+    fallback model.function_named(walk_name) == null
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
@@ -204,9 +204,8 @@ func checks_the_walk(class_key: String) {
         index = index + 1
     }
     var element = element_of(model)
-    if element and reaches(element) {
-        checks_an_item(element)
-    }
+    fallback element and reaches(element)
+    checks_an_item(element)
 }
 
 func checks_an_item(element: Model.Type) {
@@ -378,7 +377,7 @@ func walk_a_value(block: HighIntermediaryRepresentation.Statements.Block, of_typ
 
 func model_of(of_type: Model.Type): Model.ClassModel? {
     var model = program.model.class_named(of_type.name)
-    if not model {
+    if model == null {
         is_walkable = false
     }
     return model

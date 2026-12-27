@@ -1,7 +1,7 @@
-var console = Console()
-var build = Build()
-var program = Program()
-var reload = Reload()
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses reload = Reload()
 
 var settings = ShownSettings()
 
@@ -14,7 +14,9 @@ func HotReloadTakesAChangedSetting() {
     var before = settings.in_words()
     before.each(show)
     var changed = text_of("../build_after.txt")
-    write("{build.program}/../spite/build.spite", changed)
+    var build_file: Path? = "{build.program}/../spite/build.spite"
+    crash build_file
+    write(build_file, changed)
     var waited = 0
     while reload.generation() == 0 and waited < _most_waits {
         program.sleep(fifty_milliseconds)
@@ -28,22 +30,28 @@ func HotReloadTakesAChangedSetting() {
 }
 
 func answer_of_a_new_build(settings_text: String): String {
-    var root = "{build.program}/.spite/fresh"
+    var root: Path? = "{build.program}/.spite/fresh"
+    crash root
     make_a_folder(root)
-    make_a_folder("{root}/spite")
-    make_a_folder("{root}/new_build")
-    write("{root}/spite/build.spite", settings_text)
+    var spite_folder = root.joined("spite")
+    make_a_folder(spite_folder)
+    var new_build_folder = root.joined("new_build")
+    make_a_folder(new_build_folder)
+    var build_file = root.joined("spite/build.spite")
+    write(build_file, settings_text)
     var entry = text_of("../new_build.txt")
-    write("{root}/new_build/new_build.spite", entry)
+    var new_build_file = root.joined("new_build/new_build.spite")
+    write(new_build_file, entry)
     var shown = text_of("shown_settings.spite")
-    write("{root}/new_build/shown_settings.spite", shown)
+    var shown_settings_file = root.joined("new_build/shown_settings.spite")
+    write(shown_settings_file, shown)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var compiling = Process(
         compiler,
         ["--development", "--hot-reload=false", "--kept=given", "--kept-mood=angry", "--build"],
     )
-    compiling.working_directory = "{root}/new_build"
+    compiling.working_directory = root.joined("new_build")
     compiling.with_errors = true
     var code = compiling.run()
     crash code == 0
@@ -55,7 +63,7 @@ func answer_of_a_new_build(settings_text: String): String {
     var running = Process("{root}/new_build/.spite/build/new_build{ending}", no_arguments)
     crash running.run() == 0
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     return printed
 }
 
@@ -64,21 +72,17 @@ func text_of(name: String): String {
     crash path
     var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func write(to: String, text: String) {
-    var path: Path? = to
-    crash path
-    var file = File(path)
+func write(to: Path, text: String) {
+    var file = File(to)
     crash file.write_string(text)
 }
 
-func make_a_folder(to: String) {
-    var path: Path? = to
-    crash path
-    var folder = Directory(path)
+func make_a_folder(to: Path) {
+    var folder = Directory(to)
     fallback not folder.exists()
     crash folder.create()
 }

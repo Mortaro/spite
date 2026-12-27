@@ -1,4 +1,4 @@
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 func check_a_preset(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -8,7 +8,7 @@ func check_a_preset(
     written: String,
     name: String,
 ): Validators.Answer {
-    fallback not preset and described.kind == 'scalar'
+    fallback preset == null and described.kind == 'scalar'
     var constants = presets_listed(number)
     var number_preset = Validators.HighIntermediaryRepresentation.NumberPreset.Validator()
     return number_preset.refuse(context, written, name, constants)
@@ -23,7 +23,7 @@ func check_a_call(
     var written = class_path.join(".")
     fallback scalars.is_a_scalar(written)
     var reflection_model = context.class_of(receiver_type)
-    fallback not reflection_model.function_named(name)
+    fallback reflection_model.function_named(name) == null
     var number = number_class_of(context, class_path)
     var constants = presets_listed(number)
     var function = number.function_named(name)
@@ -59,7 +59,7 @@ func presets_listed(number: Model.ClassModel): String {
         index = index + 1
     }
     var last = names.remove_last()
-    crash last.class == String
+    crash last != null
     if names.is_empty {
         return last
     }
@@ -75,13 +75,13 @@ func refuse_a_value_function(
 ): Validators.Answer {
     var listed = constants.split(", ")
     var first_listed = listed[0]
-    crash first_listed.class == String
+    crash first_listed != null
     var first_words = first_listed.split(" and ")
     var first = first_words[0]
-    crash first.class == String
+    crash first != null
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(
         context,
-        "'{class_name}.{name}()' calls a function of a value on the class: the class {class_name} answers only its presets, {constants}, so call '{name}' on a {class_name}, like 'value.{name}()', or call one of its presets, like '{class_name}.{first}'",
+        "'{class_name}.{name}()' calls a function of a value on the class: the class {class_name} answers only its preset constructors, {constants}, so call '{name}' on a {class_name}, like 'value.{name}()', or call one of its preset constructors, like '{class_name}.{first}'",
     )
 }

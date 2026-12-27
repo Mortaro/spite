@@ -44,7 +44,7 @@ func load_a_decimal_constant(xmm: Integer, bits: Long, is_double: Boolean) {
 
 func decimal_label_of(bits: Long): Integer {
     var known = state.decimal_labels[bits]
-    if known.class == Integer {
+    if known != null {
         return known
     }
     var bytes = Buffer()
@@ -58,9 +58,8 @@ func decimal_label_of(bits: Long): Integer {
 
 func decimal_into(xmm: Integer, virtual: Integer, is_double: Boolean) {
     var source = decimal_register_of(virtual, xmm, is_double)
-    if source != xmm {
-        encoder.move_xmm(xmm, source)
-    }
+    fallback source != xmm
+    encoder.move_xmm(xmm, source)
 }
 
 func decimal_from(virtual: Integer, xmm: Integer, is_double: Boolean) {

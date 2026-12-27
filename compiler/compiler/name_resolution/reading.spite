@@ -145,8 +145,8 @@ func read_union_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Unio
 func member_type_at(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration, index: Integer): Model.Type {
     var line = declaration.member_lines[index]
     var written = declaration.member_names[index]
-    crash line.class == Integer
-    crash written.class == String
+    crash line != null
+    crash written != null
     state.line = line
     var named = declaration.member_types[index]
     crash named
@@ -203,7 +203,7 @@ func read_the_template_union(declaration: AbstractSyntaxTree.Shapes.Declarations
 
 func names_a_generic_of(written: AbstractSyntaxTree.Shapes.Types.NamedType, generics: List<String>): Boolean {
     var first = written.path[0]
-    if first.class == String and generics.contains(first) {
+    if first != null and generics.contains(first) {
         return true
     }
     var index = 0
@@ -324,12 +324,20 @@ func read_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribut
     note_the_room(declaration, attribute_type)
 }
 
-# ../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+# ../../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute
 func is_a_singleton(held: Model.Type): Boolean {
     fallback held.kind == 'object' and not held.is_nullable
     var model = state.program.class_named(held.name)
     fallback model
     return model.is_singleton
+}
+
+# ../../documentation/architecture.md#the-programs-classes-are-one-listing
+func path_of(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): String {
+    if declaration.path.is_empty {
+        return state.context.file.path
+    }
+    return declaration.path
 }
 
 # ../../../documentation/values_and_types.md#a-literal-says-its-own-type
@@ -338,12 +346,23 @@ func fix_a_written_literal_type(
     declared: Model.Type,
 ) {
     fallback state.context.bound_types.is_empty
-    var here = Place(state.context.file.path, declaration.line, state.context.shown, "", state.symbols.walks)
+    var path = path_of(declaration)
+    var here = Place(path, declaration.line, state.context.shown, "", state.symbols.walks)
     var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
     fixing.fixed_an_attribute(state, declaration, declared, here)
 }
 
+# ../../../documentation/values_and_types.md
+func fix_a_pseudo_literal(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    fallback state.context.bound_types.is_empty
+    var path = path_of(declaration)
+    var here = Place(path, declaration.line, state.context.shown, "", state.symbols.walks)
+    var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
+    fixing.fixed_an_attribute(state, declaration, here)
+}
+
 func attribute_type_of(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Model.Type {
+    fix_a_pseudo_literal(declaration)
     if declaration.declared_type {
         var declared = types.type_of(declaration.declared_type)
         fix_a_written_literal_type(declaration, declared)
@@ -479,7 +498,7 @@ func may_be_wrapped(declaration: AbstractSyntaxTree.Shapes.Declarations.Function
 
 # ../../../documentation/collections.md#passing-a-function-for-each-element
 func is_filled_per_call(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
-    fallback not declaration.body
+    fallback declaration.body == null
     var library = Mapping.LibraryFile()
     fallback library.holds(declaration.path)
     return names_an_unbound_generic(declaration.result)
@@ -488,8 +507,8 @@ func is_filled_per_call(declaration: AbstractSyntaxTree.Shapes.Declarations.Func
 func names_an_unbound_generic(written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     fallback written
     var first = written.path[0]
-    crash first.class == String
-    var is_unbound = first.starts_with("$") and not state.context.bound_types[first]
+    crash first != null
+    var is_unbound = first.starts_with("$") and state.context.bound_types[first] == null
     if is_unbound {
         return true
     }
@@ -505,7 +524,7 @@ func names_an_unbound_generic(written: AbstractSyntaxTree.Shapes.Types.NamedType
 }
 
 func reflected_answer_index_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Integer {
-    if declaration.result.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+    if declaration.result {
         return reflection_parameter_named(declaration, declaration.result.path)
     }
     return -1
@@ -516,7 +535,7 @@ func reflection_parameter_named(
     path: List<String>,
 ): Integer {
     var named = path[0]
-    if named.class != String or path.count < 2 {
+    if named == null or path.count < 2 {
         return -1
     }
     var reflections = [
@@ -540,7 +559,7 @@ func reflection_parameter_named(
 }
 
 func check_a_range(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
-    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    fallback parameter.declared_type
     check_a_written_range(parameter.name, parameter.declared_type)
 }
 
@@ -565,22 +584,32 @@ func check_a_written_range(name: String, written: AbstractSyntaxTree.Shapes.Type
 }
 
 func generic_argument_text(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument): String {
-    if argument.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+    if argument.type_reference {
         return argument.type_reference.path.join(".")
     }
     return argument.text
 }
 
 func template_index_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Integer {
-    var words = declaration.name.split("_")
-    var index = 0
-    while index < declaration.parameters.count {
-        var parameter = declaration.parameters[index]
-        var is_a_word = words.contains(parameter.name) or words.contains("{parameter.name}s")
-        if is_a_word and types.is_a_declaration_type(parameter.declared_type) {
-            return index
-        }
-        index = index + 1
+    if declaration.slot_at < 0 {
+        return -1
+    }
+    var parameter = declaration.parameters[0]
+    crash parameter
+    crash parameter.declared_type
+    fallback not types.is_a_declaration_type(parameter.declared_type)
+    if parameter.declared_type.arguments.is_empty {
+        var written = parameter.declared_type.path.join(".")
+        var rule = Validators.NameResolution.TemplateRange.Validator()
+        var rule_answer = rule.check_a_slot(
+            parameter.name,
+            written,
+            declaration.path,
+            declaration.line,
+            state.context.shown,
+            declaration.written_name,
+        )
+        rule_answer.tell()
     }
     return -1
 }
@@ -800,6 +829,6 @@ func parameter_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Mode
 
 func attribute_named_by(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
     fallback written.names_an_attributes_type
-    crash written.path.first.class == String
+    crash written.path.first != null
     return written.path.first
 }

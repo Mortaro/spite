@@ -1,22 +1,22 @@
-var _random = Cryptography.SecureRandom()
-var _base64 = Base64()
+uses _random = Cryptography.SecureRandom()
+uses _base64 = Base64()
 
 var _connection: WebSocket.Connection? = null
 var _own_headers = ["upgrade", "connection", "content-length", "transfer-encoding"]
 
 func connect(address: IpAddress, port: Integer, request: Http.Request): Boolean {
-    crash not _connection
+    crash _connection == null
     var body = request.read_body_as_buffer()
     crash request.method == "GET" and body.is_empty
     crash not _sets_a_handshake_header(request)
     var opening = request._opening(address, port)
-    fallback opening.class == String
+    fallback opening != null
     var client = Tcp.Client()
     var connected = client.connect(address, port)
     fallback connected
     var connection = WebSocket.Connection(client._connection, true)
     var nonce = _random.random_buffer(16)
-    if nonce.class != Buffer {
+    if nonce == null {
         client.close()
         return false
     }
@@ -34,7 +34,7 @@ func connect(address: IpAddress, port: Integer, request: Http.Request): Boolean 
 }
 
 func get_closed(): Boolean {
-    if not _connection {
+    if _connection == null {
         return true
     }
     return _connection.closed

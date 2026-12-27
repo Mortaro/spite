@@ -34,7 +34,7 @@ func check(walks: List<AbstractSyntaxTree.Walk>, class_names: List<String>, deci
     while index < walks.count {
         var walk = walks[index]
         var name = class_names[index]
-        crash name.class == String
+        crash name != null
         check_walk(walk, name)
         index = index + 1
     }
@@ -46,7 +46,7 @@ func note_a_place(place: String) {
     if place.starts_with(kept_opening) {
         var kept_start = kept_opening.length
         var kept = place.slice(kept_start, length)
-        crash kept.class == String
+        crash kept != null
         kept_at[kept] = true
         return
     }
@@ -57,23 +57,23 @@ func note_a_place(place: String) {
     fallback place.starts_with(whole_opening)
     var parts = place.split(":")
     var built = parts.last
-    crash built.class == String
+    crash built != null
     var built_length = built.length
     var whole_start = whole_opening.length
     var at = place.slice(whole_start, length - built_length)
-    crash at.class == String
+    crash at != null
     decimals_at[at] = built
 }
 
 func note_a_fraction(place: String) {
     var parts = place.split(":")
     var wanted = parts.last
-    crash wanted.class == String
+    crash wanted != null
     var length = place.length
     var wanted_length = wanted.length
     var start = fraction_opening.length
     var at = place.slice(start, length - wanted_length)
-    crash at.class == String
+    crash at != null
     fraction_at[at] = wanted
 }
 
@@ -119,7 +119,7 @@ func check_a_fraction(found: AbstractSyntaxTree.Walk.Found.Expression) {
     fallback expression.kind == 'decimal_literal' and not expression.is_written_by_the_compiler
     var at = "{path}:{expression.line}:{expression.column}:"
     var wanted = fraction_at[at]
-    fallback wanted.class == String
+    fallback wanted != null
     fallback not is_a_typed_value(expression)
     fraction_walks.append(walked)
     fraction_literals.append(expression)
@@ -144,16 +144,16 @@ func is_a_typed_value(literal: Compiler.Expression): Boolean {
 func whole_form_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
     var digits = literal.text.replace("_", "")
     var number: Double? = digits
-    fallback number.class == Double
+    fallback number != null
     var whole: Long? = number
-    fallback whole.class == Long
+    fallback whole != null
     var back: Double = whole
     fallback back == number
     var parts = literal.text.split(".")
     var before = parts.first
-    crash before.class == String
+    crash before != null
     var halves = digits.split(".")
-    crash halves.last.class == String
+    crash halves.last != null
     var only_zeros = halves.last.replace("0", "").is_empty
     if parts.count == 2 and only_zeros {
         return before
@@ -165,7 +165,7 @@ func check_a_fraction_rewrite(table: Symbols.SymbolTable, index: Integer): Valid
     var walk = fraction_walks[index]
     var literal = fraction_literals[index]
     var wanted = fraction_types[index]
-    crash walk and literal and wanted.class == String
+    crash walk and literal and wanted != null
     var held_path = walk.file.path
     var whole = whole_form_of(literal)
     var naming = Validators.HighIntermediaryRepresentation.EveryRule()
@@ -178,9 +178,9 @@ func check_a_fraction_rewrite(table: Symbols.SymbolTable, index: Integer): Valid
     }
     var cut: Double? = literal.text.replace("_", "")
     var words = "the number {literal.text} loses its fraction in {article} {wanted}: write the whole number you mean, or make what it goes into a Float"
-    if cut.class == Double {
+    if cut != null {
         var kept: Long? = cut
-        if kept.class == Long {
+        if kept != null {
             words = "the number {literal.text} loses its fraction in {article} {wanted}: write {kept}, or make what it goes into a Float"
         }
     }
@@ -189,7 +189,7 @@ func check_a_fraction_rewrite(table: Symbols.SymbolTable, index: Integer): Valid
     }
     var held_class = fraction_classes[index]
     var function_name = fraction_functions[index]
-    crash held_class.class == String and function_name.class == String
+    crash held_class != null and function_name != null
     var problem = Diagnostics.Problem(held_path, literal.line, words)
     problem.class_name = held_class
     problem.function_name = function_name
@@ -252,7 +252,7 @@ func decimal_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     var at = "{path}:{literal.line}:{literal.column}:"
     fallback not kept_at.contains(at)
     var built = decimals_at[at]
-    fallback built.class == String
+    fallback built != null
     return built
 }
 
@@ -261,7 +261,7 @@ func check_a_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Ans
     var walk = point_walks[index]
     var literal = point_literals[index]
     var decimal = point_types[index]
-    crash walk and literal and decimal.class == String
+    crash walk and literal and decimal != null
     var held_path = walk.file.path
     var as_written = Symbols.FixesAsWritten(table)
     var written = written_with_a_point(literal)
@@ -272,7 +272,7 @@ func check_a_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Ans
     }
     var held_class = point_classes[index]
     var function_name = point_functions[index]
-    crash held_class.class == String and function_name.class == String
+    crash held_class != null and function_name != null
     var words = words_for(literal, decimal)
     var problem = Diagnostics.Problem(held_path, literal.line, words)
     problem.class_name = held_class

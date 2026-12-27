@@ -1,6 +1,6 @@
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 
-var gathering = Diagnostics.Gathering()
+uses gathering = Diagnostics.Gathering()
 
 var command_line = CommandLine()
 var checks_were_stopped = false
@@ -94,7 +94,7 @@ func check_the_typed_walk(high: HighIntermediaryRepresentation.HighProgram, type
         var walk = symbols.walks[index]
         var path = walk.file.path.replace("\\", "/")
         var class_name = symbols.walked_classes[index]
-        crash class_name.class == String
+        crash class_name != null
         if path == typed_path {
             var rules = Validators.AbstractSyntaxTree.EveryRule()
             rules.check_after_building(walk, class_name, replacing, symbols)
@@ -104,10 +104,8 @@ func check_the_typed_walk(high: HighIntermediaryRepresentation.HighProgram, type
 }
 
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
-func is_asked_again(path: String): Boolean {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func is_asked_again(path: Path): Boolean {
+    var file = File(path)
     return file.exists()
 }
 

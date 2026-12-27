@@ -3,7 +3,7 @@
 Calls functions of a library that was written in another language: a `.dll` on Windows, a `.so` on Linux.
 
 ```gdscript title=text_length_in_c/text_length_in_c.spite entry system=windows
-var console = Console()
+uses console = Console()
 
 var c_runtime = DynamicLibrary()
 
@@ -109,8 +109,8 @@ Room for C to write into. `CWideBuffer` is for texts of Windows and only exists 
 | `var bytes: Buffer? = room`, `var text: String? = room` | what C wrote. From a `CBuffer`, `null` if `room.count` can't be right |
 
 ```gdscript title=room_for_a_text/room_for_a_text.spite entry
-var console = Console()
-var build = Build()
+uses console = Console()
+uses build = Build()
 
 var c_runtime = DynamicLibrary()
 
@@ -186,16 +186,16 @@ func number_at(address: Long): Integer {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = 4
     var bytes: Buffer? = memory
-    crash bytes.class == Buffer
+    crash bytes != null
     var number = bytes.read_integer_little_endian_at(0)
-    crash number.class == Integer
+    crash number != null
     return number
 }
 ```
 ```gdscript title=sorted_by_c/sorted_by_c.spite entry
-var console = Console()
-var build = Build()
-var reading = Reading()
+uses console = Console()
+uses build = Build()
+uses reading = Reading()
 
 var c_runtime = DynamicLibrary()
 

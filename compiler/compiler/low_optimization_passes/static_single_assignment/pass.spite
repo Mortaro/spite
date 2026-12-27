@@ -45,7 +45,7 @@ func is_renamed(): Boolean {
 
 func get_is_written_in_place(): Boolean {
     fallback not function.is_resumable and not function.blocks.is_empty
-    fallback not function.placed_objects and not function.proven_tests and not function.register_ranges
+    fallback function.placed_objects == null and function.proven_tests == null and function.register_ranges == null
     var index = 0
     while index < function.blocks.count {
         var block = function.blocks[index]
@@ -106,21 +106,21 @@ func place_the_joins() {
 func place_the_joins_of(register: Integer, marks: List<Integer>) {
     var waiting = List<Integer>()
     var defining = lives.defining_blocks[register]
-    crash defining.class == List<Integer>
+    crash defining != null
     defining.each(waiting.append)
     if register < function.parameter_count {
         waiting.append(0)
     }
     while not waiting.is_empty {
         var block = waiting.remove_last()
-        crash block.class == Integer
+        crash block != null
         var frontier = dominance.frontiers[block]
-        crash frontier.class == List<Integer>
+        crash frontier != null
         var index = 0
         while index < frontier.count {
             var meeting = frontier[index]
             var marked = marks[meeting]
-            crash marked.class == Integer
+            crash marked != null
             if marked != register {
                 marks[meeting] = register
                 waiting.append(meeting)
@@ -145,13 +145,13 @@ func walk_the_tree() {
         var top = waiting.count - 1
         var block = waiting[top]
         var mark = marks[top]
-        crash block.class == Integer
-        crash mark.class == Integer
+        crash block != null
+        crash mark != null
         if mark < 0 {
             marks[top] = logged_registers.count
             rename_the_block(block)
             var below = dominance.children[block]
-            crash below.class == List<Integer>
+            crash below != null
             var index = 0
             while index < below.count {
                 var child = below[index]
@@ -161,8 +161,8 @@ func walk_the_tree() {
             }
         } else {
             restore_to(mark)
-            crash waiting.remove_last().class == Integer
-            crash marks.remove_last().class == Integer
+            crash waiting.remove_last() != null
+            crash marks.remove_last() != null
         }
     }
 }
@@ -171,15 +171,15 @@ func restore_to(mark: Integer) {
     while logged_registers.count > mark {
         var register = logged_registers.remove_last()
         var version = logged_versions.remove_last()
-        crash register.class == Integer
-        crash version.class == Integer
+        crash register != null
+        crash version != null
         current[register] = version
     }
 }
 
 func push_a_version(register: Integer, version: Integer) {
     var previous = current[register]
-    crash previous.class == Integer
+    crash previous != null
     logged_registers.append(register)
     logged_versions.append(previous)
     current[register] = version
@@ -208,7 +208,7 @@ func rename_the_block(block_index: Integer) {
         index = index + 1
     }
     var leaving = edges.successors[block_index]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     index = 0
     while index < leaving.count {
         var successor = leaving[index]
@@ -227,7 +227,7 @@ func rename_the_instruction(instruction: Compiler.Instruction) {
         var register = uses[index]
         if versioned[register] == true {
             var version = current[register]
-            crash version.class == Integer
+            crash version != null
             crash version >= 0
             renaming.renames[register] = version
             any = true
@@ -254,7 +254,7 @@ func rename_the_instruction(instruction: Compiler.Instruction) {
     while index < defines.count {
         var register = defines[index]
         var version = renaming.definition_renames[register]
-        crash version.class == Integer
+        crash version != null
         if version >= 0 {
             push_a_version(register, version)
             renaming.definition_renames[register] = -1
@@ -274,7 +274,7 @@ func fill_the_joins(from_block: Integer, to_block: Integer) {
     while index < block.joins.count {
         var joining = block.joins[index]
         var version = current[joining.original]
-        crash version.class == Integer
+        crash version != null
         crash version >= 0
         joining.sources.append(version)
         joining.blocks.append(from_block)

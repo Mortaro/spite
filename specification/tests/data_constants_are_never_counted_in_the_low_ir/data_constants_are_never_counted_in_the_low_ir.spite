@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var kept = List<String>()
 var written = ""
@@ -58,13 +58,13 @@ func written_copy(): String {
 
 func read_the_low_ir() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var text_path: Path? = low_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text.class == String
+    crash text != null
     written = text
 }
 
@@ -107,14 +107,14 @@ func counted_constants(): Integer {
 
 func counted_in(lines: List<String>, start: Integer, end: Integer): Integer {
     var heading = lines[start]
-    crash heading.class == String
+    crash heading != null
     fallback heading.starts_with("function DataConstantsAreNeverCountedInTheLowIr.")
     var constants = List<String>()
     var others = List<String>()
     var index = start + 1
     while index < end {
         var line = lines[index]
-        crash line.class == String
+        crash line != null
         var defined = defined_register(line)
         var is_an_address = line.contains(" = address of data ")
         if is_an_address {
@@ -140,13 +140,13 @@ func defined_register(line: String): String {
     var trimmed = line.trimmed
     fallback trimmed.starts_with("r")
     var equals = trimmed.index_of(" = ")
-    fallback equals.class == Integer
+    fallback equals != null
     var named = trimmed.slice(0, equals)
-    crash named.class == String
+    crash named != null
     var comma = named.index_of(",")
-    if comma.class == Integer {
+    if comma != null {
         var first = named.slice(0, comma)
-        crash first.class == String
+        crash first != null
         return first
     }
     return named
@@ -159,7 +159,7 @@ func updates_of(lines: List<String>, start: Integer, end: Integer, register: Str
     var index = start + 1
     while index < end {
         var line = lines[index]
-        crash line.class == String
+        crash line != null
         var trimmed = line.trimmed
         if trimmed.starts_with(retained) or line.contains(counted_at) {
             found = found + 1
@@ -175,7 +175,7 @@ func is_the_trail(lines: List<String>, start: Integer, end: Integer, register: S
     var index = start + 1
     while index < end {
         var line = lines[index]
-        crash line.class == String
+        crash line != null
         if line.contains(moved_on) {
             return true
         }

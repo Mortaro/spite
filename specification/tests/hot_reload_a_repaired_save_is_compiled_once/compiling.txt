@@ -1,6 +1,6 @@
-var console = Console()
-var build = Build()
-var program = Program()
+uses console = Console()
+uses build = Build()
+uses program = Program()
 
 var greeter = Greeter()
 
@@ -22,9 +22,13 @@ func Compiling() {
         rounds = rounds + 1
     }
     console.print("the new code runs: {now.starts_with("goodbye")}")
-    var greeter_text = text_at("{build.program}/greeter.spite")
+    var greeter_path: Path? = "{build.program}/greeter.spite"
+    crash greeter_path
+    var greeter_text = text_at(greeter_path)
     console.print("the compiler repaired the saved file: {greeter_text.contains("func get_farewell()")}")
-    var log = text_at("{build.program}/.spite/build/compiling.compile_server.log")
+    var log_path: Path? = "{build.program}/.spite/build/compiling.compile_server.log"
+    crash log_path
+    var log = text_at(log_path)
     var parts = log.split("compiled by the server's own compiler")
     console.print("full compiles of the save: {parts.count - 1}")
 }
@@ -45,12 +49,10 @@ func exists(extension: String): Boolean {
     return file.exists()
 }
 
-func text_at(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_at(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
@@ -72,7 +74,6 @@ func write_a_greeter_the_compiler_repairs() {
     ]
     var text = lines.join("\n")
     var written = file.write_string(text)
-    if not written {
-        console.print("greeter.spite could not be written")
-    }
+    fallback not written
+    console.print("greeter.spite could not be written")
 }

@@ -96,3 +96,36 @@ func is_a_value_token(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Inte
     crash token
     return token.line == line and token.kind != 'end_of_file'
 }
+
+# ../../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
+func ends_an_operand(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    var is_a_name = kind == 'name' or kind == 'class_name' or kind == 'keyword_null'
+    var is_a_number = kind == 'integer_literal' or kind == 'decimal_literal'
+    var is_a_word = kind == 'text_literal' or kind == 'keyword_true' or kind == 'keyword_false'
+    return is_a_name or is_a_number or is_a_word
+}
+
+# ../../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
+func binds_no_tighter(
+    kind: AbstractSyntaxTree.Tokens.Token.Kind,
+    operator: AbstractSyntaxTree.Tokens.Token.Kind,
+): Boolean {
+    var looser: List<AbstractSyntaxTree.Tokens.Token.Kind> = [
+        'and'
+        'or'
+        'equal_equal'
+        'not_equal'
+        'less'
+        'greater'
+        'less_or_equal'
+        'greater_or_equal'
+        'plus'
+        'minus'
+    ]
+    if looser.contains(kind) {
+        return true
+    }
+    var is_as_tight = kind == 'star' or kind == 'slash' or kind == 'percent'
+    var takes_a_product = operator == 'star' or operator == 'slash'
+    return is_as_tight and takes_a_product
+}

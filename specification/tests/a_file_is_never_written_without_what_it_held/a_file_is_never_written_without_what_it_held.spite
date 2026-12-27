@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var folder = ".spite/held"
 
@@ -14,7 +14,7 @@ func compile(case_name: String, dropped: String) {
     var written = program_text()
     write("{folder}/held.spite", written)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var compiling = Process(compiler, ["--validate-unreached", "--release"])
     compiling.working_directory = folder
     compiling.keeps_errors_apart = true
@@ -23,7 +23,7 @@ func compile(case_name: String, dropped: String) {
     }
     var compiled_code = compiling.run()
     var errors = compiling.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var after = read("{folder}/held.spite")
     var names_it = errors.contains("held.spite:5: note: the file is left as it is written: formatting it would lose 'second'")
     console.print("{case_name}: compiled", compiled_code)
@@ -32,7 +32,7 @@ func compile(case_name: String, dropped: String) {
 }
 
 func program_text(): String {
-    var lines = ["var console = Console()", "", "func Held() \{", "    var first = 1", "    var second  =  2"]
+    var lines = ["uses console = Console()", "", "func Held() \{", "    var first = 1", "    var second  =  2"]
     lines.append("    console.print(first, second)")
     lines.append("}")
     lines.append("")

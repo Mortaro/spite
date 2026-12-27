@@ -31,7 +31,7 @@ func hold_the_numbers(object: Object, held: Dictionary<String, Integer>) {
     while index < names.count {
         var name = names[index]
         var number = held[name]
-        crash number.class == Integer
+        crash number != null
         var known = Value('number')
         known.number = number
         object.held_values[name] = known
@@ -49,9 +49,9 @@ func content_of(object: Object): Buffer? {
     var index = 0
     while length.number > index {
         var code = storage.little_bytes(index, 1)
-        fallback code.class == Long
+        fallback code != null
         var byte: Byte? = code
-        fallback byte.class == Byte
+        fallback byte != null
         content.append(byte)
         index = index + 1
     }
@@ -60,7 +60,7 @@ func content_of(object: Object): Buffer? {
 
 func text_of(object: Object): String? {
     var content = content_of(object)
-    fallback content.class == Buffer
+    fallback content != null
     return content.read_as_string()
 }
 
@@ -70,7 +70,7 @@ func settle(object: Object): Boolean {
         return true
     }
     var content = content_of(object)
-    fallback content.class == Buffer
+    fallback content != null
     object.is_constant = true
     var settled = Value('object')
     settled.object = buffer_holding(content)
@@ -100,6 +100,6 @@ func shown_value(value: Value): String {
     }
     fallback value.object
     var text = text_of(value.object)
-    fallback text.class == String
+    fallback text != null
     return "text{text.length}:{text}"
 }

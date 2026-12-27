@@ -111,8 +111,8 @@ func class_of_the_attribute(name: String): String {
 }
 
 func class_name_of(declared: AbstractSyntaxTree.Shapes.Types.NamedType?, value: Compiler.Expression?): String {
-    if declared.class == AbstractSyntaxTree.Shapes.Types.NamedType and declared.path.count == 1 {
-        crash declared.path.first.class == String
+    if declared and declared.path.count == 1 {
+        crash declared.path.first != null
         return declared.path.first
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
@@ -155,17 +155,15 @@ func passes_its_own_parameters(call: AbstractSyntaxTree.Shapes.Expressions.CallE
 }
 
 func names_the_parameter(argument: Compiler.Expression?, name: String): Boolean {
-    if argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return argument.name == name
-    }
-    return false
+    fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return argument.name == name
 }
 
 func asked_name_of(function_name: String): String {
     fallback function_name.starts_with("get_")
     var length = function_name.length
     var asked = function_name.slice(4, length)
-    crash asked.class == String
+    crash asked != null
     return asked
 }
 
@@ -194,7 +192,7 @@ func reachable_attribute(root: AbstractSyntaxTree.Shapes.Expressions.IdentifierE
     }
     var length = root.name.length
     var public = root.name.slice(1, length)
-    crash public.class == String
+    crash public != null
     fallback plain_getters.contains("get_{public}")
     return public
 }
@@ -213,7 +211,7 @@ func answers_its_storage(function: AbstractSyntaxTree.Shapes.Declarations.Functi
 func get_instance_name(): String {
     var names = Mapping.Names()
     var parts = class_name.split(".")
-    crash parts.last.class == String
+    crash parts.last != null
     return names.snake_case_of(parts.last)
 }
 

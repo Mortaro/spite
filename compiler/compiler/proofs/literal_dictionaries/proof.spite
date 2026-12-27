@@ -69,7 +69,7 @@ func find_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         find_in_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             find_in_block(current.else_branch)
         }
     }
@@ -77,10 +77,8 @@ func find_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func is_written_out_at(block: HighIntermediaryRepresentation.Statements.Block, index: Integer): Boolean {
     var made = block.statements[index]
-    if made.class == HighIntermediaryRepresentation.Statements.Declare {
-        return folds_from(block, index, made)
-    }
-    return false
+    fallback made.class == HighIntermediaryRepresentation.Statements.Declare
+    return folds_from(block, index, made)
 }
 
 func folds_from(
@@ -89,13 +87,11 @@ func folds_from(
     made: HighIntermediaryRepresentation.Statements.Declare,
 ): Boolean {
     var making = made.value
-    if making.class == HighIntermediaryRepresentation.Values.MakeObject and is_a_dictionary(making.value_type) {
-        made_name = made.name
-        dictionary_key = making.value_type.name
-        constructor = making.constructor
-        return is_written_out(block, index)
-    }
-    return false
+    fallback making.class == HighIntermediaryRepresentation.Values.MakeObject and is_a_dictionary(making.value_type)
+    made_name = made.name
+    dictionary_key = making.value_type.name
+    constructor = making.constructor
+    return is_written_out(block, index)
 }
 
 func record() {
@@ -189,18 +185,14 @@ func is_written_out(block: HighIntermediaryRepresentation.Statements.Block, inde
 }
 
 func stores_an_entry(statement: Compiler.Statement?): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited {
-        return stores_by_a_call(statement.value)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
+    return stores_by_a_call(statement.value)
 }
 
 func stores_by_a_call(value: Compiler.Value?): Boolean {
     var language_names = Model.LanguageNames()
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == language_names.set_at_name {
-        return stores_constants(value)
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == language_names.set_at_name
+    return stores_constants(value)
 }
 
 func stores_constants(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -298,33 +290,25 @@ func is_the_same_key(known: Compiler.Value, asked: Compiler.Value): Boolean {
 }
 
 func is_the_same_text(known: HighIntermediaryRepresentation.Values.TextConstant, asked: Compiler.Value): Boolean {
-    if asked.class == HighIntermediaryRepresentation.Values.TextConstant {
-        return known.text == asked.text
-    }
-    return false
+    fallback asked.class == HighIntermediaryRepresentation.Values.TextConstant
+    return known.text == asked.text
 }
 
 func is_the_same_number(known: HighIntermediaryRepresentation.Values.WholeNumber, asked: Compiler.Value): Boolean {
-    if asked.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return known.number == asked.number
-    }
-    return false
+    fallback asked.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return known.number == asked.number
 }
 
 func names_the_dictionary(statement: Compiler.Statement?): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        return names_the_made(statement)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    return names_the_made(statement)
 }
 
 func names_the_made(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
     var value = declared.value
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == made_name {
-        dictionary_name = declared.name
-        return true
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == made_name
+    dictionary_name = declared.name
+    return true
 }
 
 func is_only_read_by_its_keys(): Boolean {
@@ -338,10 +322,8 @@ func is_only_read_by_its_keys(): Boolean {
 
 func is_a_folded_read(value: Compiler.Value): Boolean {
     var language_names = Model.LanguageNames()
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == language_names.get_at_name {
-        return reads_by_a_key(value)
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == language_names.get_at_name
+    return reads_by_a_key(value)
 }
 
 func reads_by_a_key(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -353,10 +335,8 @@ func reads_by_a_key(call: HighIntermediaryRepresentation.Values.Call): Boolean {
 }
 
 func is_named(value: Compiler.Value?, name: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return value.name == name
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name
 }
 
 func asked_position(call: HighIntermediaryRepresentation.Values.Call): Integer {

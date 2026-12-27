@@ -1,5 +1,5 @@
-var value_targets = Frame.ValueTargets()
-var library_names = Symbols.LibraryNames()
+uses value_targets = Frame.ValueTargets()
+uses library_names = Symbols.LibraryNames()
 
 var program = Model.ProgramModel()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
@@ -107,7 +107,7 @@ func waits_inside(key: String): Boolean {
         return true
     }
     var reached = parameter_callees[key]
-    fallback reached.class == List<String>
+    fallback reached != null
     return reached.any(waits_when_run)
 }
 
@@ -171,7 +171,7 @@ func notes_a_fallback(function: Model.FunctionModel): Boolean {
     asked.append(key)
     study(asked)
     var noted = singleton_writes[key]
-    return noted.class == List<String> and noted.contains("s:Spite.Asserts")
+    return noted != null and noted.contains("s:Spite.Asserts")
 }
 
 func is_a_singleton_slot(slot: String): Boolean {
@@ -202,7 +202,7 @@ func held_slot_of(slot: String): String {
     fallback slot.starts_with("p:")
     var slot_end = slot.length
     var name = slot.slice(2, slot_end)
-    crash name.class == String
+    crash name != null
     return "h:{name}"
 }
 
@@ -210,13 +210,13 @@ func held_slot_of(slot: String): String {
 func slots_written_through_values(key: String): List<String> {
     var found = List<String>()
     var by_parameter = written_through_values[key]
-    fallback by_parameter.class == Dictionary<String, List<List<String>>>
+    fallback by_parameter != null
     var parameters = by_parameter.keys()
     var index = 0
     while index < parameters.count {
         var parameter = parameters[index]
         var by_argument = by_parameter[parameter]
-        crash by_argument.class == List<List<String>>
+        crash by_argument != null
         var place = 0
         while place < by_argument.count {
             var slots = by_argument[place]
@@ -252,19 +252,19 @@ func lists_an_access(key: String, slot: String, is_a_write: Boolean): Boolean {
         return through.contains(slot)
     }
     var slots = read[key]
-    fallback slots.class == List<String>
+    fallback slots != null
     return slots.contains(slot)
 }
 
 func lists_a_write(key: String, slot: String): Boolean {
     var slots = written[key]
-    fallback slots.class == List<String>
+    fallback slots != null
     return slots.contains(slot)
 }
 
 func lists_a_return(key: String, slot: String): Boolean {
     var slots = returned[key]
-    fallback slots.class == List<String>
+    fallback slots != null
     return slots.contains(slot)
 }
 
@@ -281,7 +281,7 @@ func attribute_reach(key: String, is_a_write: Boolean): List<String> {
         noted = attribute_writes
     }
     var remembered = attribute_reaches["{kind}|{key}"]
-    if remembered.class == List<String> {
+    if remembered != null {
         return remembered
     }
     var found = List<String>()
@@ -290,7 +290,7 @@ func attribute_reach(key: String, is_a_write: Boolean): List<String> {
     waiting.append(key)
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next.class == String
+        crash next != null
         if not seen.contains(next) {
             seen[next] = true
             add_the_noted(found, noted[next])
@@ -327,7 +327,7 @@ func written_callees(key: String): List<String> {
     while index < copies.count {
         var copy_key = copies[index]
         var called = studied_callees[copy_key]
-        if called.class == List<String> {
+        if called != null {
             written_calls.add_the_written(found, called)
         }
         index = index + 1
@@ -350,12 +350,12 @@ func calls_written(key: String, slot: String): Boolean {
 }
 
 func add_the_noted(found: List<String>, noted: List<String>?) {
-    fallback noted.class == List<String>
+    fallback noted != null
     aliases.add_all(found, noted)
 }
 
 func add_the_callees(waiting: List<String>, called: List<String>?) {
-    fallback called.class == List<String>
+    fallback called != null
     called.each(waiting.append)
 }
 
@@ -365,7 +365,7 @@ func study(asked: List<String>) {
     asked.each(add_pending)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key.class == String
+        crash key != null
         if not studied.contains(key) {
             studied[key] = true
             read_function(key)
@@ -393,7 +393,7 @@ func read_a_cycle(keys: List<String>) {
 
 func calls_itself(key: String): Boolean {
     var called = studied_callees[key]
-    fallback called.class == List<String>
+    fallback called != null
     return called.contains(key)
 }
 
@@ -412,7 +412,7 @@ func callers_among(newly_read: List<String>): Dictionary<String, List<String>> {
     while index < newly_read.count {
         var caller = newly_read[index]
         var called = studied_callees[caller]
-        if called.class == List<String> {
+        if called != null {
             note_the_caller(callers, caller, called)
         }
         index = index + 1
@@ -425,7 +425,7 @@ func note_the_caller(callers: Dictionary<String, List<String>>, caller: String, 
     while index < called.count {
         var callee = called[index]
         var known = callers[callee]
-        if known.class == List<String> {
+        if known != null {
             known.append(caller)
         } else {
             callers[callee] = [caller]
@@ -448,9 +448,8 @@ func study_everything() {
         }
         index = index + 1
     }
-    if not unread.is_empty {
-        study(unread)
-    }
+    fallback not unread.is_empty
+    study(unread)
 }
 
 func add_pending(key: String) {
@@ -498,9 +497,8 @@ func read_function(key: String) {
 
 # ../../../documentation/proofs.md#whether-a-function-waits
 func let_go_at_the_end(name: String) {
-    if not moved_locals.contains(name) {
-        note_waiting()
-    }
+    fallback not moved_locals.contains(name)
+    note_waiting()
 }
 
 func note_a_move(value: Compiler.Value?) {
@@ -535,22 +533,20 @@ func place_of_a_write(function: Model.FunctionModel, slot: String): String {
     var key = function.key
     var paths = write_paths[key]
     var lines = write_lines[key]
-    fallback paths.class == Dictionary<String, String> and lines.class == Dictionary<String, Integer>
+    fallback paths != null and lines != null
     var path = paths[slot]
     var line = lines[slot]
-    if path.class == String and line.class == Integer and not path.is_empty {
-        return "{path}:{line}"
-    }
-    return ""
+    fallback path != null and line != null and not path.is_empty
+    return "{path}:{line}"
 }
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func source_of_a_write(function: Model.FunctionModel, slot: String): String {
     var key = function.key
     var lines = write_lines[key]
-    crash lines.class == Dictionary<String, Integer>
+    crash lines != null
     var line = lines[slot]
-    crash line.class == Integer
+    crash line != null
     crash function.declaration
     var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
     holder.declarations.append(function.declaration)
@@ -589,12 +585,11 @@ func printed_line(statement: Compiler.WrittenStatement): String {
 }
 
 func ensure_lists(key: String) {
-    if studied_callees[key].class != List<String> {
+    if studied_callees[key] == null {
         studied_callees[key] = List<String>()
     }
-    if waits_callees[key].class != List<String> {
-        waits_callees[key] = List<String>()
-    }
+    fallback waits_callees[key] == null
+    waits_callees[key] = List<String>()
 }
 
 func callee_writes(function: Model.FunctionModel, slot: String): Boolean {
@@ -625,11 +620,11 @@ func supplied_writes(function: Model.FunctionModel, slot: String): Boolean {
 func callee_stores(function: Model.FunctionModel, key: String): List<String> {
     var library_members = Symbols.LibraryMembers()
     var listed = stored[key]
-    if listed.class == List<String> and not excluded.contains(key) {
+    if listed != null and not excluded.contains(key) {
         return listed
     }
     var found = List<String>()
-    var is_unread = not bodies[key] and not excluded.contains(key)
+    var is_unread = bodies[key] == null and not excluded.contains(key)
     if is_unread and function.has_a_body {
         found.append("this")
     }
@@ -645,14 +640,13 @@ func callee_stores(function: Model.FunctionModel, key: String): List<String> {
 }
 
 func study_later(key: String) {
-    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
-        pending.append(key)
-    }
+    fallback not studied.contains(key) and bodies[key] and not excluded.contains(key)
+    pending.append(key)
 }
 
 func add_callee(key: String) {
     var called = studied_callees[current_key]
-    crash called.class == List<String>
+    crash called != null
     if not called.contains(key) {
         called.append(key)
         note_a_system_call(key)
@@ -660,11 +654,10 @@ func add_callee(key: String) {
     study_later(key)
     fallback not starting
     var waited = waits_callees[current_key]
-    crash waited.class == List<String>
-    if not waited.contains(key) {
-        waited.append(key)
-        note_a_waited_call(current_key, key)
-    }
+    crash waited != null
+    fallback not waited.contains(key)
+    waited.append(key)
+    note_a_waited_call(current_key, key)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -706,30 +699,29 @@ func mark(slots: List<String>) {
 }
 
 func mark_one(slot: String) {
-    if written[current_key].class != List<String> {
+    if written[current_key] == null {
         written[current_key] = List<String>()
     }
     var marked = written[current_key]
-    crash marked.class == List<String>
-    if not marked.contains(slot) {
-        marked.append(slot)
-        note_a_singleton_write(slot)
-        note_the_place(slot)
-        changed = true
-    }
+    crash marked != null
+    fallback not marked.contains(slot)
+    marked.append(slot)
+    note_a_singleton_write(slot)
+    note_the_place(slot)
+    changed = true
 }
 
 func note_the_place(slot: String) {
-    if write_paths[current_key].class != Dictionary<String, String> {
+    if write_paths[current_key] == null {
         write_paths[current_key] = Dictionary<String, String>()
     }
-    if write_lines[current_key].class != Dictionary<String, Integer> {
+    if write_lines[current_key] == null {
         write_lines[current_key] = Dictionary<String, Integer>()
     }
     var paths = write_paths[current_key]
     var lines = write_lines[current_key]
-    crash paths.class == Dictionary<String, String>
-    crash lines.class == Dictionary<String, Integer>
+    crash paths != null
+    crash lines != null
     paths[slot] = current_path
     lines[slot] = current_line
 }
@@ -740,13 +732,12 @@ func note_a_singleton_write(slot: String) {
         note_a_seen_singleton_write()
     }
     var listed = singleton_writes[current_key]
-    if listed.class != List<String> {
+    if listed == null {
         listed = List<String>()
         singleton_writes[current_key] = listed
     }
-    if not listed.contains(slot) {
-        listed.append(slot)
-    }
+    fallback not listed.contains(slot)
+    listed.append(slot)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -759,13 +750,12 @@ func note_a_seen_singleton_write() {
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
 func note_an_attribute(noted: Dictionary<String, List<String>>, slot: String) {
     var listed = noted[current_key]
-    if listed.class != List<String> {
+    if listed == null {
         listed = List<String>()
         noted[current_key] = listed
     }
-    if not listed.contains(slot) {
-        listed.append(slot)
-    }
+    fallback not listed.contains(slot)
+    listed.append(slot)
 }
 
 func attribute_slot(attribute: Model.AttributeModel): List<String> {
@@ -778,14 +768,13 @@ func attribute_slot(attribute: Model.AttributeModel): List<String> {
 }
 
 func note_read(slot: String) {
-    if read[current_key].class != List<String> {
+    if read[current_key] == null {
         read[current_key] = List<String>()
     }
     var noted = read[current_key]
-    crash noted.class == List<String>
-    if not noted.contains(slot) {
-        noted.append(slot)
-    }
+    crash noted != null
+    fallback not noted.contains(slot)
+    noted.append(slot)
 }
 
 func read_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -827,15 +816,14 @@ func read_a_return(value: Compiler.Value?) {
 }
 
 func note_a_return(slot: String) {
-    if returned[current_key].class != List<String> {
+    if returned[current_key] == null {
         returned[current_key] = List<String>()
     }
     var answered = returned[current_key]
-    crash answered.class == List<String>
-    if not answered.contains(slot) {
-        answered.append(slot)
-        changed = true
-    }
+    crash answered != null
+    fallback not answered.contains(slot)
+    answered.append(slot)
+    changed = true
 }
 
 func read_a_reassignment(name: String, value: Compiler.Value?) {
@@ -1008,10 +996,9 @@ func look_present(value: Compiler.Value) {
         waited_values.note_what_is_handed_on(value)
     }
     look(value)
-    if follows_attributes and value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        var followed = FollowedFunctions(this)
-        followed.follow_a_taken_function(value)
-    }
+    fallback follows_attributes and value.class == HighIntermediaryRepresentation.Values.Function.Value
+    var followed = FollowedFunctions(this)
+    followed.follow_a_taken_function(value)
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
@@ -1024,7 +1011,7 @@ func follow_the_handed(handed: List<Compiler.Value>, callee: String) {
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
 func add_a_reached_key(key: String) {
     var called = studied_callees[current_key]
-    crash called.class == List<String>
+    crash called != null
     if not called.contains(key) {
         called.append(key)
         note_a_system_call(key)
@@ -1033,9 +1020,8 @@ func add_a_reached_key(key: String) {
 }
 
 func note_a_local(name: String) {
-    if current_parameters.contains(name) {
-        note_read("p:{name}")
-    }
+    fallback current_parameters.contains(name)
+    note_read("p:{name}")
 }
 
 func look_an_attribute(attribute_read: HighIntermediaryRepresentation.Values.AttributeRead) {
@@ -1053,8 +1039,7 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
         if joined_type.kind == 'handle' and joined_type.name == "Concurrent" {
             note_waiting()
         }
-    }
-    if conversion.kind == 'into_handle' {
+    } else if conversion.kind == 'into_handle' {
         var outer = starting
         starting = true
         look(conversion.converted)
@@ -1107,9 +1092,8 @@ func is_left_out(function: Model.FunctionModel): Boolean {
 func note_a_cleared_holder(call: HighIntermediaryRepresentation.Values.Call) {
     var language_names = Model.LanguageNames()
     fallback call.function.name == language_names.clear_name and call.receiver
-    if held_work.holds(call.receiver.value_type) {
-        note_waiting()
-    }
+    fallback held_work.holds(call.receiver.value_type)
+    note_waiting()
 }
 
 func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
@@ -1118,7 +1102,7 @@ func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, ar
     var is_a_report = is_the_compilers_report(key)
     takes_a_callees_writes = is_a_report
     if bodies[key] and not excluded.contains(key) {
-        if listed.class == List<String> {
+        if listed != null {
             var reached = written_in_the_caller(function, receiver, arguments, listed)
             mark(reached)
         }
@@ -1128,7 +1112,7 @@ func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, ar
     takes_a_callees_writes = false
     map_the_stores(function, key, receiver, arguments)
     var singletons = singleton_writes[key]
-    if singletons.class == List<String> and key != current_key {
+    if singletons != null and key != current_key {
         var written_there = singletons.copy()
         takes_a_callees_writes = true
         mark(written_there)
@@ -1206,13 +1190,13 @@ func map_the_writes_through_values(
 ) {
     var key = function.key
     var by_parameter = written_through_values[key]
-    fallback by_parameter.class == Dictionary<String, List<List<String>>>
+    fallback by_parameter != null
     var index = 0
     while index < function.parameters.count and index < arguments.count {
         var parameter = function.parameters[index]
         var argument = arguments[index]
         var by_argument = by_parameter[parameter.name]
-        if by_argument.class == List<List<String>> {
+        if by_argument != null {
             map_a_value_handed_on(function, receiver, arguments, argument, by_argument)
         }
         index = index + 1
@@ -1316,7 +1300,7 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
     var counted = taken.function.parameters.count
     var through = "$value:{counted}"
     var listed = waits_callees[through]
-    if listed.class != List<String> {
+    if listed == null {
         listed = List<String>()
         waits_callees[through] = listed
     }
@@ -1380,16 +1364,16 @@ func aliases_were_changed(name: String): Boolean {
 # ../../../documentation/proofs.md#whether-a-function-writes-a-parameter
 func note_a_write_through_a_value(parameter: String, place: Integer, slots: List<String>) {
     fallback not slots.is_empty
-    if written_through_values[current_key].class != Dictionary<String, List<List<String>>> {
+    if written_through_values[current_key] == null {
         written_through_values[current_key] = Dictionary<String, List<List<String>>>()
     }
     var by_parameter = written_through_values[current_key]
-    crash by_parameter.class == Dictionary<String, List<List<String>>>
-    if by_parameter[parameter].class != List<List<String>> {
+    crash by_parameter != null
+    if by_parameter[parameter] == null {
         by_parameter[parameter] = List<List<String>>()
     }
     var by_argument = by_parameter[parameter]
-    crash by_argument.class == List<List<String>>
+    crash by_argument != null
     while by_argument.count <= place {
         var nothing_yet = List<String>()
         by_argument.append(nothing_yet)
@@ -1408,20 +1392,20 @@ func note_a_write_through_a_value(parameter: String, place: Integer, slots: List
 }
 
 func note_the_places(slots: List<String>) {
-    if write_paths[current_key].class != Dictionary<String, String> {
+    if write_paths[current_key] == null {
         write_paths[current_key] = Dictionary<String, String>()
     }
-    if write_lines[current_key].class != Dictionary<String, Integer> {
+    if write_lines[current_key] == null {
         write_lines[current_key] = Dictionary<String, Integer>()
     }
     var paths = write_paths[current_key]
     var lines = write_lines[current_key]
-    crash paths.class == Dictionary<String, String>
-    crash lines.class == Dictionary<String, Integer>
+    crash paths != null
+    crash lines != null
     var index = 0
     while index < slots.count {
         var slot = slots[index]
-        if paths[slot].class != String {
+        if paths[slot] == null {
             paths[slot] = current_path
             lines[slot] = current_line
         }
@@ -1469,10 +1453,10 @@ func dispatch_to(filler: Model.Type, call: HighIntermediaryRepresentation.Values
     var model = program.class_named(filler.name)
     fallback model
     var reached = model.function_named(call.member.name)
-    if not reached and call.member.is_an_attribute {
+    if reached == null and call.member.is_an_attribute {
         reached = model.getter_of(call.member.name)
     }
-    if not reached and call.member.is_an_attribute {
+    if reached == null and call.member.is_an_attribute {
         note_a_filler_attribute(attribute_reads, model, call.member.name)
     }
     fallback reached
@@ -1495,7 +1479,7 @@ func look_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     more.note_a_making(program, class_key, current_key)
     var defaults = "{class_key}._attribute_defaults"
     add_callee(defaults)
-    if not made.constructor {
+    if made.constructor == null {
         follow_the_handed(made.arguments, "")
         return
     }
@@ -1555,7 +1539,7 @@ func without_what_holds_a_function(value: Compiler.Value?, slots: List<String>):
 
 func roots_as_written(value: Compiler.Value?): List<String> {
     var found = List<String>()
-    if not value {
+    if value == null {
         return found
     }
     if is_immutable(value.value_type) {
@@ -1599,7 +1583,7 @@ func roots_of_a_known_call(call: HighIntermediaryRepresentation.Values.Call): Li
     var arguments = call.arguments
     var key = function.key
     var body = bodies[key]
-    if not body or excluded.contains(key) {
+    if body == null or excluded.contains(key) {
         return roots_of_a_call(receiver, arguments)
     }
     var found = List<String>()
@@ -1681,7 +1665,7 @@ func mentions(value: Compiler.Value?): List<String> {
 
 func mentions_as_written(value: Compiler.Value?): List<String> {
     var found = List<String>()
-    if not value {
+    if value == null {
         return found
     }
     switch value {
@@ -1730,7 +1714,7 @@ func mentions_of_a_local(name: String): List<String> {
     }
     var group = group_of(name)
     var held = contents[group]
-    if held.class == List<String> {
+    if held != null {
         aliases.add_all(found, held)
     }
     return found
@@ -1740,7 +1724,7 @@ func mentions_of_a_local(name: String): List<String> {
 func group_of(name: String): String {
     var found = name
     var next = joined[found]
-    while next.class == String {
+    while next != null {
         found = next
         next = joined[found]
     }
@@ -1750,31 +1734,30 @@ func group_of(name: String): String {
 func join(name: String, other: String) {
     var mine = group_of(name)
     var theirs = group_of(other)
-    if mine != theirs {
-        joined[theirs] = mine
-        add_the_contents_of(mine, theirs)
-    }
+    fallback mine != theirs
+    joined[theirs] = mine
+    add_the_contents_of(mine, theirs)
 }
 
 func add_the_contents_of(group: String, other: String) {
     var moved = contents[other]
-    fallback moved.class == List<String>
+    fallback moved != null
     add_contents(group, moved)
 }
 
 func add_contents(group: String, slots: List<String>) {
-    if contents[group].class != List<String> {
+    if contents[group] == null {
         contents[group] = List<String>()
     }
     var kept = contents[group]
-    crash kept.class == List<String>
+    crash kept != null
     aliases.add_all(kept, slots)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-writes-a-parameter
 func holders_in(value: Compiler.Value?): List<String> {
     var found = List<String>()
-    if not value {
+    if value == null {
         return found
     }
     if is_immutable(value.value_type) {
@@ -1834,7 +1817,7 @@ func contents_of(value: Compiler.Value?): List<String> {
         var holder = holders[index]
         var group = group_of(holder)
         var held = contents[group]
-        if held.class == List<String> {
+        if held != null {
             aliases.add_all(found, held)
         }
         index = index + 1
@@ -1850,15 +1833,14 @@ func map_the_stores(
     arguments: List<Compiler.Value>,
 ) {
     var stored_there = callee_stores(function, key)
-    if not stored_there.is_empty {
-        var kept = slots_in_the_caller(function, receiver, arguments, stored_there)
-        keep_in(receiver, kept)
-        var index = 0
-        while index < arguments.count {
-            var argument = arguments[index]
-            keep_in(argument, kept)
-            index = index + 1
-        }
+    fallback not stored_there.is_empty
+    var kept = slots_in_the_caller(function, receiver, arguments, stored_there)
+    keep_in(receiver, kept)
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        keep_in(argument, kept)
+        index = index + 1
     }
 }
 
@@ -1871,9 +1853,8 @@ func note_a_store_into(holder: Compiler.Value?, value: Compiler.Value?) {
 }
 
 func keep_in(holder: Compiler.Value?, kept: List<String>) {
-    if not kept.is_empty {
-        keep_each(holder, kept)
-    }
+    fallback not kept.is_empty
+    keep_each(holder, kept)
 }
 
 func keep_each(holder: Compiler.Value?, kept: List<String>) {
@@ -1886,9 +1867,8 @@ func keep_each(holder: Compiler.Value?, kept: List<String>) {
         index = index + 1
     }
     var reached = roots(holder)
-    if reached.any(is_seen_by_the_caller) {
-        note_a_store(kept)
-    }
+    fallback reached.any(is_seen_by_the_caller)
+    note_a_store(kept)
 }
 
 func is_seen_by_the_caller(slot: String): Boolean {
@@ -1908,13 +1888,12 @@ func note_a_store(slots: List<String>) {
 }
 
 func note_one_store(slot: String) {
-    if stored[current_key].class != List<String> {
+    if stored[current_key] == null {
         stored[current_key] = List<String>()
     }
     var kept = stored[current_key]
-    crash kept.class == List<String>
-    if not kept.contains(slot) {
-        kept.append(slot)
-        changed = true
-    }
+    crash kept != null
+    fallback not kept.contains(slot)
+    kept.append(slot)
+    changed = true
 }

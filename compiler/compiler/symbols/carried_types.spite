@@ -52,7 +52,7 @@ func path_there(path: List<String>, from_namespace: String, to_namespace: String
     if owner.is_empty or owner_of(path, to_namespace) == owner {
         return path
     }
-    crash path.last.class == String
+    crash path.last != null
     var written = rule.written_from(table, to_namespace, owner, path.last)
     if not written.contains(".") {
         return nowhere
@@ -62,10 +62,10 @@ func path_there(path: List<String>, from_namespace: String, to_namespace: String
 
 func owner_of(path: List<String>, namespace: String): String {
     var last_name = path.last
-    crash last_name.class == String
+    crash last_name != null
     if path.count > 1 {
         var owner_path = path.copy()
-        crash owner_path.remove_last().class == String
+        crash owner_path.remove_last() != null
         var written_owner = owner_path.join(".")
         var owner = table.find(written_owner, namespace)
         fallback owner and declares(owner.namespace, last_name)

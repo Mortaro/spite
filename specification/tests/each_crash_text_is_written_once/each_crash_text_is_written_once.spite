@@ -1,16 +1,18 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 func EachCrashTextIsWrittenOnce() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var start = path.length
     var total = after_the_first(start)
     total = after_the_second(total)
     total = after_the_third(total)
     total = after_the_fourth(total)
     console.print(total > 0)
-    var copies = copies_in_the_executable(path)
+    var executable: Path? = path
+    crash executable
+    var copies = copies_in_the_executable(executable)
     console.print("copies of the overflow words in the executable:", copies)
 }
 
@@ -37,11 +39,9 @@ func after_the_fourth(start: Integer): Integer {
     return grown(kept, 4)
 }
 
-func copies_in_the_executable(path: String): Integer {
-    var written_path: Path? = path
-    crash written_path
-    var image = File(written_path).read_as_buffer()
-    crash image.class == Buffer
+func copies_in_the_executable(path: Path): Integer {
+    var image = File(path).read_as_buffer()
+    crash image != null
     var words_joined_while_running = ["'value + step'", "does", "not", "fit", "in", "an", "Integer"]
     var needle = words_joined_while_running.join(" ")
     var wanted: Buffer = needle

@@ -13,7 +13,7 @@ func RepeatedFills(starting_context: Context) {
 func is_out_of_date(index: Integer): Boolean {
     var known = context.filled[index]
     var read = context.fills_read[index]
-    crash known.class == String
+    crash known != null
     crash read
     if functions_counted(known) != context.filled_counts[index] {
         return true
@@ -41,18 +41,18 @@ func reads_other_classes(read: FillReads): Boolean {
 
 func calls_written_of(described: String): Integer {
     var written = context.written_calls[described]
-    fallback written.class == List<CallDeclarations.Site>
+    fallback written != null
     return written.count
 }
 
 func described_model(known: String): Model.ClassModel? {
     var parts = known.split(":")
-    crash parts.last.class == String
+    crash parts.last != null
     var base = parts.last
     if base.ends_with("?") {
         var base_length = base.length
         var sliced_base = base.slice(0, base_length - 1)
-        crash sliced_base.class == String
+        crash sliced_base != null
         base = sliced_base
     }
     return context.program.class_named(base)
@@ -60,7 +60,7 @@ func described_model(known: String): Model.ClassModel? {
 
 func functions_counted(known: String): Integer {
     var model = described_model(known)
-    if not model {
+    if model == null {
         return -1
     }
     return model.declared_functions.count
@@ -69,7 +69,7 @@ func functions_counted(known: String): Integer {
 # ../../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
 func attributes_answered(known: String): Integer {
     var model = described_model(known)
-    if not model {
+    if model == null {
         return -1
     }
     var answered = model.declared_attributes.count

@@ -488,13 +488,13 @@ func split(separator: String): List<String> {
     var found = _found_at(separator, 0)
     while found >= 0 {
         var piece = slice(start, found)
-        crash piece.class == String
+        crash piece != null
         pieces.append(piece)
         start = found + separator._length
         found = _found_at(separator, start)
     }
     var rest = slice(start, _length)
-    crash rest.class == String
+    crash rest != null
     pieces.append(rest)
     return pieces
 }
@@ -514,14 +514,14 @@ func _quoted(): String {
         var escape = _debug_escape_of(code)
         if not escape.is_empty {
             var kept = slice(start, index)
-            crash kept.class == String
+            crash kept != null
             quoted = "{quoted}{kept}{escape}"
             start = index + 1
         }
         index = index + 1
     }
     var rest = slice(start, _length)
-    crash rest.class == String
+    crash rest != null
     return "\"{quoted}{rest}\""
 }
 
@@ -535,14 +535,14 @@ func _json_text(): String {
         var escape = _json_escape_of(code)
         if not escape.is_empty {
             var kept = slice(start, index)
-            crash kept.class == String
+            crash kept != null
             made = "{made}{kept}{escape}"
             start = index + 1
         }
         index = index + 1
     }
     var rest = slice(start, _length)
-    crash rest.class == String
+    crash rest != null
     return "\"{made}{rest}\""
 }
 
@@ -581,7 +581,7 @@ func runes(): List<Rune> {
         var lead: Integer = _byte_at(index)
         var size = _character_size(lead)
         var rune = get_at(index)
-        if rune.class == Rune {
+        if rune {
             listed.append(rune)
         } else {
             size = 1
@@ -616,7 +616,7 @@ func lines(): List<String> {
         if piece.ends_with("\r") {
             var piece_length = piece.length
             var kept = piece.slice(0, piece_length - 1)
-            crash kept.class == String
+            crash kept != null
             pieces[index] = kept
         }
         index = index + 1
@@ -634,7 +634,7 @@ func get_trimmed(): String {
         end = end - 1
     }
     var sliced = slice(start, end)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }
 
@@ -706,7 +706,7 @@ func _bytes(): Buffer {
 
 func _append_code(code: Integer) {
     var written: Byte? = code
-    crash written.class == Byte
+    crash written != null
     _append_byte(written)
     _length = _length + 1
 }
@@ -897,7 +897,7 @@ func _characters(): List<String> {
     var index = 0
     while index < _length {
         var character = slice(index, index + 1)
-        crash character.class == String
+        crash character != null
         characters.append(character)
         index = index + 1
     }
@@ -928,7 +928,7 @@ func _as_instant(): Instant? {
     fallback offset_start < annotations_start
     var local = _date_time_between(0, offset_start)
     var offset_seconds = _offset_between(offset_start, annotations_start)
-    fallback local and offset_seconds.class == Integer
+    fallback local and offset_seconds != null
     var date = local.date
     var time = local.time
     var second_of_day: Long = time.second_of_day
@@ -949,7 +949,7 @@ func _as_instant(): Instant? {
             name_start = name_start + 1
         }
         var annotation = slice(name_start, close)
-        crash annotation.class == String
+        crash annotation != null
         var agrees = annotation._annotation_agrees(is_first, instant, offset_seconds, offset_is_unknown)
         fallback agrees
         is_first = false
@@ -995,7 +995,7 @@ func _date_between(start: Integer, end: Integer): Date? {
     var year = _digits_at(year_start, month_start - 1 - year_start)
     var month = _digits_at(month_start, 2)
     var day = _digits_at(month_start + 3, 2)
-    fallback year.class == Integer and month.class == Integer and day.class == Integer
+    fallback year != null and month != null and day != null
     fallback _code_at(month_start - 1) == 45 and _code_at(month_start + 2) == 45
     fallback month >= 1 and month <= 12 and day >= 1
     var signed_year = year
@@ -1013,17 +1013,17 @@ func _time_between(start: Integer, end: Integer): Time? {
     fallback size == 5 or size >= 8
     var hour = _digits_at(start, 2)
     var minute = _digits_at(start + 3, 2)
-    fallback hour.class == Integer and minute.class == Integer and _code_at(start + 2) == 58
+    fallback hour != null and minute != null and _code_at(start + 2) == 58
     var second = 0
     var nanosecond = 0
     if size >= 8 {
         var read_second = _digits_at(start + 6, 2)
-        fallback read_second.class == Integer and _code_at(start + 5) == 58
+        fallback read_second != null and _code_at(start + 5) == 58
         second = read_second
     }
     if size > 8 {
         var fraction = _fraction_between(start + 8, end)
-        fallback fraction.class == Integer
+        fallback fraction != null
         nanosecond = fraction
     }
     fallback hour <= 23 and minute <= 59 and second <= 59
@@ -1036,7 +1036,7 @@ func _fraction_between(start: Integer, end: Integer): Integer? {
     var count = end - start - 1
     fallback count >= 1 and count <= 9
     var digits = _digits_at(start + 1, count)
-    fallback digits.class == Integer
+    fallback digits != null
     var value = digits
     var index = count
     while index < 9 {
@@ -1072,11 +1072,11 @@ func _offset_between(start: Integer, end: Integer): Integer? {
     fallback end == start + 6 or end == start + 9
     var hours = _digits_at(start + 1, 2)
     var minutes = _digits_at(start + 4, 2)
-    fallback hours.class == Integer and minutes.class == Integer and _code_at(start + 3) == 58
+    fallback hours != null and minutes != null and _code_at(start + 3) == 58
     var seconds = 0
     if end == start + 9 {
         var read_seconds = _digits_at(start + 7, 2)
-        fallback read_seconds.class == Integer and _code_at(start + 6) == 58
+        fallback read_seconds != null and _code_at(start + 6) == 58
         seconds = read_seconds
     }
     fallback hours <= 23 and minutes <= 59 and seconds <= 59
@@ -1099,7 +1099,7 @@ func _annotation_agrees(
     fallback is_first
     if _code_at(0) == 43 or _code_at(0) == 45 {
         var named_offset = _offset_between(0, _length)
-        fallback named_offset.class == Integer
+        fallback named_offset != null
         return offset_is_unknown or named_offset == offset_seconds
     }
     var zones = TimeZones()
@@ -1155,29 +1155,33 @@ func _digits_end(start: Integer): Integer {
 func _debug_escape_of(code: Integer): String {
     if code == 34 {
         return "\\\""
-    } else if code == 92 {
-        return "\\\\"
-    } else if code == 10 {
-        return "\\n"
-    } else {
-        return ""
     }
+    if code == 92 {
+        return "\\\\"
+    }
+    if code == 10 {
+        return "\\n"
+    }
+    return ""
 }
 
 func _json_escape_of(code: Integer): String {
     if code == 34 {
         return "\\\""
-    } else if code == 92 {
-        return "\\\\"
-    } else if code == 10 {
-        return "\\n"
-    } else if code == 13 {
-        return "\\r"
-    } else if code == 9 {
-        return "\\t"
-    } else {
-        return _json_control_escape_of(code)
     }
+    if code == 92 {
+        return "\\\\"
+    }
+    if code == 10 {
+        return "\\n"
+    }
+    if code == 13 {
+        return "\\r"
+    }
+    if code == 9 {
+        return "\\t"
+    }
+    return _json_control_escape_of(code)
 }
 
 func _json_control_escape_of(code: Integer): String {
@@ -1202,7 +1206,7 @@ func _shifted_case(first: Integer, last: Integer, shift: Integer): String {
         var code: Integer = _byte_at(index)
         if code >= first and code <= last {
             var turned: Byte? = code + shift
-            crash turned.class == Byte
+            crash turned != null
             shifted._set_byte_at(index, turned)
         }
         index = index + 1
@@ -1231,7 +1235,7 @@ func _words(): List<String> {
         if separates or _starts_a_word_at(index) {
             if start < index {
                 var word = slice(start, index)
-                crash word.class == String
+                crash word != null
                 words.append(word)
             }
             start = index
@@ -1243,7 +1247,7 @@ func _words(): List<String> {
     }
     if start < _length {
         var last = slice(start, _length)
-        crash last.class == String
+        crash last != null
         words.append(last)
     }
     return words
@@ -1277,9 +1281,9 @@ func _inflected(to_plural: Boolean): String {
     var own_length = length
     var start = _last_word_start()
     var head = slice(0, start)
-    crash head.class == String
+    crash head != null
     var word = slice(start, own_length)
-    crash word.class == String
+    crash word != null
     var lower = word.lower_case
     var changed = lower
     if to_plural {
@@ -1318,11 +1322,11 @@ func _cased_like(original: String, changed: String): String {
     var first = original.byte_at(0)
     if first >= 65 and first <= 90 {
         var first_letter = changed.slice(0, 1)
-        crash first_letter.class == String
+        crash first_letter != null
         var head = first_letter.upper_case
         var changed_length = changed.length
         var rest = changed.slice(1, changed_length)
-        crash rest.class == String
+        crash rest != null
         return head + rest
     }
     return changed
@@ -1342,7 +1346,7 @@ func _irregular(word: String, to_plural: Boolean): String {
 func _irregular_plural(word: String): String {
     var table = irregulars
     var plural = table[word]
-    if plural.class == String {
+    if plural != null {
         return plural
     }
     var plurals = table.values()
@@ -1363,7 +1367,7 @@ func _irregular_singular(word: String): String {
     while index < plurals.count {
         if plurals[index] == word {
             var singular = singulars[index]
-            crash singular.class == String
+            crash singular != null
             return singular
         }
         index = index + 1
@@ -1374,7 +1378,7 @@ func _irregular_singular(word: String): String {
 func _cut(word: String, count: Integer): String {
     var kept = word.length - count
     var sliced = word.slice(0, kept)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }
 
@@ -1415,23 +1419,29 @@ func _plural_word(word: String): String {
 func _plural_special(word: String): String {
     if word == "oxen" {
         return word
-    } else if word == "mice" {
-        return word
-    } else if word == "lice" {
-        return word
-    } else if word == "ox" {
-        return "oxen"
-    } else if word == "mouse" {
-        return "mice"
-    } else if word == "louse" {
-        return "lice"
-    } else if word == "axis" {
-        return "axes"
-    } else if word == "testis" {
-        return "testes"
-    } else {
-        return ""
     }
+    if word == "mice" {
+        return word
+    }
+    if word == "lice" {
+        return word
+    }
+    if word == "ox" {
+        return "oxen"
+    }
+    if word == "mouse" {
+        return "mice"
+    }
+    if word == "louse" {
+        return "lice"
+    }
+    if word == "axis" {
+        return "axes"
+    }
+    if word == "testis" {
+        return "testes"
+    }
+    return ""
 }
 
 func _plural_conditional(word: String): String {
@@ -1532,17 +1542,20 @@ func _singular_word(word: String): String {
 func _singular_special(word: String): String {
     if word == "oxen" {
         return "ox"
-    } else if word == "axis" {
-        return "axis"
-    } else if word == "axes" {
-        return "axis"
-    } else if word == "mice" {
-        return "mouse"
-    } else if word == "lice" {
-        return "louse"
-    } else {
-        return ""
     }
+    if word == "axis" {
+        return "axis"
+    }
+    if word == "axes" {
+        return "axis"
+    }
+    if word == "mice" {
+        return "mouse"
+    }
+    if word == "lice" {
+        return "louse"
+    }
+    return ""
 }
 
 func _singular_conditional(word: String): String {
@@ -1683,7 +1696,7 @@ func _decimal_bits(significand_bits: Integer, exponent_bits: Integer): Long {
     var one = List<Long>()
     var denominator = _big_multiply_add(one, 1, 1)
     var power: Integer? = decimal_exponent
-    crash power.class == Integer
+    crash power != null
     if power > 0 {
         numerator = _big_times_power_of_ten(numerator, power)
     } else {
@@ -1691,7 +1704,7 @@ func _decimal_bits(significand_bits: Integer, exponent_bits: Integer): Long {
     }
     var bias = all_ones / 2
     var bias_integer: Integer? = bias
-    crash bias_integer.class == Integer
+    crash bias_integer != null
     var lowest = 2 - bias_integer - significand_bits
     var numerator_length = _big_bit_length(numerator)
     var denominator_length = _big_bit_length(denominator)
@@ -1794,7 +1807,7 @@ func _decimal_exponent_reading_digits(digits: List<Integer>): Long {
     var trailing_zero = true
     while trailing_zero and not digits.is_empty {
         var last = digits.last
-        crash last.class == Integer
+        crash last != null
         trailing_zero = last == 0
         if trailing_zero {
             var kept = digits.count - 1
@@ -1903,7 +1916,7 @@ func _big_halved(number: List<Long>): List<Long> {
     var index = number.count - 1
     while index >= 0 {
         var limb = number[index]
-        crash limb.class == Long
+        crash limb != null
         var value = carry * limb_base + limb
         made[index] = value / 2
         carry = value % 2
@@ -1917,7 +1930,7 @@ func _big_trim(number: List<Long>) {
     var trimming = true
     while trimming and not number.is_empty {
         var last = number.last
-        crash last.class == Long
+        crash last != null
         trimming = last == 0
         if trimming {
             var kept = number.count - 1
@@ -1937,7 +1950,7 @@ func _big_compare(first: List<Long>, second: List<Long>): Integer {
     while index >= 0 {
         var first_limb = first[index]
         var second_limb = second[index]
-        crash first_limb.class == Long and second_limb.class == Long
+        crash first_limb != null and second_limb != null
         if first_limb > second_limb {
             return 1
         }
@@ -1978,7 +1991,7 @@ func _big_subtract(first: List<Long>, second: List<Long>): List<Long> {
 
 func _big_bit_length(number: List<Long>): Integer {
     var top = number.last
-    fallback top.class == Long
+    fallback top != null
     var bit_count = number.count * 32 - 32
     var left = top
     while left > 0 {
@@ -2018,6 +2031,6 @@ func _big_divide(numerator: List<Long>, denominator: List<Long>, quotient_bits: 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
 func _finite_number(): Double? {
     var read: Double? = this
-    fallback read.class == Double and read.is_finite
+    fallback read != null and read.is_finite
     return read
 }

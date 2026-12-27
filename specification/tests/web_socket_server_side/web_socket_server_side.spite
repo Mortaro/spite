@@ -1,4 +1,4 @@
-var console = Console()
+uses console = Console()
 
 var http = Http.Server()
 var sockets = WebSocket.Server(http)
@@ -64,7 +64,7 @@ func open(): WebSocket.Connection {
     crash connection
     var head = read_head(client)
     var status = head[0]
-    crash status.class == String
+    crash status != null
     keep_client(client)
     return connection
 }
@@ -84,7 +84,7 @@ func read_head(client: Tcp.Client): List<String> {
     var ended = false
     while not ended {
         var line = client.read_line()
-        crash line.class == String
+        crash line != null
         var trimmed = line.trimmed
         if trimmed.is_empty {
             ended = true
@@ -99,7 +99,7 @@ func read_bytes(client: Tcp.Client, wanted: Integer): Buffer {
     var received = Buffer()
     while received.filled_bytes < wanted and not client.closed {
         var more = client.read_as_buffer()
-        if more.class == Buffer {
+        if more != null {
             var more_count = more.filled_bytes
             received.append_buffer(more, 0, more_count)
         }
@@ -125,10 +125,10 @@ func frame(first: Integer, payload: String): Buffer {
     var size = bytes.filled_bytes
     var made = Buffer()
     var opening: Byte? = first
-    crash opening.class == Byte
+    crash opening != null
     made.append(opening)
     var second: Byte? = size + 128
-    crash second.class == Byte
+    crash second != null
     made.append(second)
     var zero: Byte = 0
     made.append(zero)
@@ -183,7 +183,7 @@ func refuse(label: String, request_text: String) {
     var accepted = connection
     var head = read_head(client)
     var status = head[0]
-    crash status.class == String
+    crash status != null
     var versions = List<String>()
     var index = 0
     while index < head.count {
@@ -193,7 +193,7 @@ func refuse(label: String, request_text: String) {
         index = index + 1
     }
     var shown = versions.join(",")
-    var refused = not accepted
+    var refused = accepted == null
     console.print(label, status, "refused", refused, shown)
     client.close()
 }
@@ -231,7 +231,7 @@ func messages() {
     var hello = connection.receive()
     crash hello
     var text = hello.read_as_string()
-    crash text.class == String
+    crash text != null
     var shown_301 = hello.is_text
     console.print("a masked text frame is the message", text, shown_301)
     crash connection.send_string("echo")
@@ -242,14 +242,14 @@ func messages() {
     crash connection.send_buffer(medium)
     var medium_head = read_bytes(client, 4 + _medium_size)
     var medium_four = medium_head.read_buffer_at(0, 4)
-    crash medium_four.class == Buffer
+    crash medium_four != null
     var medium_head_text = listing(medium_four)
     console.print("a message of 300 bytes has its length in 16 bits:", medium_head_text)
     var large = filled(_large_size)
     crash connection.send_buffer(large)
     var large_frame = read_bytes(client, 10 + _large_size)
     var large_head = large_frame.read_buffer_at(0, 10)
-    crash large_head.class == Buffer
+    crash large_head != null
     var large_head_text = listing(large_head)
     console.print("a message of 70000 bytes has its length in 64 bits:", large_head_text)
     var made_107 = frame(1, "frag")
@@ -259,7 +259,7 @@ func messages() {
     var whole = connection.receive()
     crash whole
     var whole_text = whole.read_as_string()
-    crash whole_text.class == String
+    crash whole_text != null
     console.print("pieces are one message:", whole_text)
     var made_109 = frame(_final_binary, "bin")
     send(client, made_109)
@@ -293,15 +293,15 @@ func pings_and_pongs() {
     var message = connection.receive()
     crash message
     var text = message.read_as_string()
-    crash text.class == String
+    crash text != null
     var pong_frame = read_bytes(client, 15)
     var pong_head = pong_frame.read_buffer_at(0, 2)
     var pong_body = pong_frame.read_buffer_at(2, 13)
-    crash pong_head.class == Buffer
-    crash pong_body.class == Buffer
+    crash pong_head != null
+    crash pong_body != null
     var pong_head_text = listing(pong_head)
     var pong_text = pong_body.read_as_string()
-    crash pong_text.class == String
+    crash pong_text != null
     console.print("the message after a ping:", text, "and the pong:", pong_head_text, pong_text)
     var made_112 = frame(_final_pong, "unasked")
     send(client, made_112)
@@ -309,14 +309,14 @@ func pings_and_pongs() {
     send(client, made_113)
     var next = connection.receive()
     crash next
-    crash connection.last_pong.class == Buffer
+    crash connection.last_pong != null
     var kept_text = connection.last_pong.read_as_string()
     console.print("a pong is kept in last_pong:", kept_text)
     var question: Buffer = "still there"
     crash connection.send_ping(question)
     var ping_frame = read_bytes(client, 13)
     var ping_head = ping_frame.read_buffer_at(0, 2)
-    crash ping_head.class == Buffer
+    crash ping_head != null
     var ping_head_text = listing(ping_head)
     console.print("a ping goes out as", ping_head_text)
 }
@@ -328,7 +328,7 @@ func violate(label: String, bytes: Buffer) {
     var message = connection.receive()
     var closer = read_bytes(client, 4)
     var closing_text = listing(closer)
-    var missing = not message
+    var missing = message == null
     console.print(
         label,
         "receive is null",
@@ -347,7 +347,7 @@ func bytes_of(values: List<Integer>): Buffer {
     var index = 0
     while index < values.count {
         var value: Byte? = values[index]
-        crash value.class == Byte
+        crash value != null
         made.append(value)
         index = index + 1
     }
@@ -389,7 +389,7 @@ func limits() {
     var message = connection.receive()
     var closer = read_bytes(client, 4)
     var closing_text = listing(closer)
-    var missing = not message
+    var missing = message == null
     console.print("a message past largest_message:", missing, "code", connection.close_code, "told", closing_text)
     var utf = open()
     var utf_client = last_client
@@ -397,7 +397,7 @@ func limits() {
     send(utf_client, invalid)
     var utf_message = utf.receive()
     var utf_closing = read_bytes(utf_client, 4)
-    var utf_none = not utf_message
+    var utf_none = utf_message == null
     var utf_text = listing(utf_closing)
     console.print("text that is not UTF-8:", utf_none, "code", utf.close_code, "told", utf_text)
 }
@@ -410,7 +410,7 @@ func closing() {
     var message = connection.receive()
     var reply = read_bytes(client, 4)
     var reply_text = listing(reply)
-    var missing = not message
+    var missing = message == null
     console.print(
         "a close with a code and a reason:",
         missing,
@@ -428,7 +428,7 @@ func closing() {
     var empty_message = empty.receive()
     var empty_reply = read_bytes(empty_client, 2)
     var empty_text = listing(empty_reply)
-    var empty_none = not empty_message
+    var empty_none = empty_message == null
     console.print("a close with no code:", empty_none, "code", empty.close_code, "answered", empty_text)
     var one = open()
     var one_client = last_client
@@ -437,7 +437,7 @@ func closing() {
     var one_message = one.receive()
     var one_reply = read_bytes(one_client, 4)
     var one_text = listing(one_reply)
-    var one_none = not one_message
+    var one_none = one_message == null
     console.print("a close of one byte:", one_none, "code", one.close_code, "answered", one_text)
     var bad = open()
     var bad_client = last_client
@@ -446,7 +446,7 @@ func closing() {
     var bad_message = bad.receive()
     var bad_reply = read_bytes(bad_client, 4)
     var bad_text = listing(bad_reply)
-    var bad_none = not bad_message
+    var bad_none = bad_message == null
     console.print("a close code that may not be sent (1005):", bad_none, "code", bad.close_code, "answered", bad_text)
     var ours = open()
     var our_client = last_client
@@ -455,9 +455,8 @@ func closing() {
     var our_text = listing(our_close)
     console.print("close() sends 1000:", our_text, "the connection is not closed until the peer answers:", ours.closed)
     var dropped_client = leave_open()
-    var dropped_close = read_bytes(dropped_client, 4)
-    var dropped_text = listing(dropped_close)
-    console.print("a connection let go while open sends 1001:", dropped_text)
+    var dropped_line = dropped_client.read_as_buffer()
+    console.print("a connection let go while open says nothing:", dropped_line.class != Buffer, dropped_client.closed)
 }
 
 func leave_open(): Tcp.Client {

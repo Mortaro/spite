@@ -33,9 +33,8 @@ func UnreadReceivers(high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func note_a_drop(model: Model.ClassModel) {
-    if model.function_named("drop") {
-        dropping.append(model.key)
-    }
+    fallback model.function_named("drop")
+    dropping.append(model.key)
 }
 
 func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
@@ -44,16 +43,14 @@ func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     walking.rewrite_block(function.body)
     var key = function.function.key
     reads_no_receiver[key] = not names_this
-    if function.function.name == "_attribute_defaults" {
-        defaults[function.function.owner] = function
-    }
+    fallback function.function.name == "_attribute_defaults"
+    defaults[function.function.owner] = function
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.ThisRead {
         names_this = true
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Call {
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_call(value)
     }
     is_started = value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'into_handle'
@@ -62,7 +59,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback not call.receiver.constructor and call.receiver.arguments.is_empty
+    fallback call.receiver.constructor == null and call.receiver.arguments.is_empty
     fallback not call.receiver.skips_the_defaults and call.receiver.trimmed_defaults_key.is_empty
     fallback call.receiver.foreign_place.is_empty
     fallback not dropping.contains(call.receiver.value_type.name)

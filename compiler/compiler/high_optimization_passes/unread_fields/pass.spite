@@ -71,8 +71,7 @@ func note_a_read(value: Compiler.Value) {
 func note_a_making(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.constructor {
         note_the_arguments(value.constructor, value.arguments)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.is_a_constructor {
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and value.function.is_a_constructor {
         note_the_arguments(value.function, value.arguments)
     }
 }
@@ -81,7 +80,7 @@ func note_the_arguments(constructor: Model.FunctionModel, arguments: List<Compil
     fallback described_by_the_compiler.contains(constructor.owner)
     var key = constructor.key
     var known = made_with[key]
-    if known.class == List<List<Compiler.Value>> {
+    if known != null {
         known.append(arguments)
     } else {
         var first = List<List<Compiler.Value>>()
@@ -211,7 +210,7 @@ func take_out_the_parameters(function: HighIntermediaryRepresentation.HighFuncti
 }
 
 func every_site_is_quiet(sites: List<List<Compiler.Value>>?, position: Integer): Boolean {
-    if sites.class != List<List<Compiler.Value>> {
+    if sites == null {
         return true
     }
     var index = 0
@@ -228,7 +227,7 @@ func every_site_is_quiet(sites: List<List<Compiler.Value>>?, position: Integer):
 func take_out_a_parameter(declared: Model.FunctionModel, sites: List<List<Compiler.Value>>?, position: Integer) {
     var taken = declared.parameters.count
     declared.parameters.remove_at(position)
-    fallback sites.class == List<List<Compiler.Value>>
+    fallback sites != null
     var index = 0
     while index < sites.count {
         var arguments = sites[index]

@@ -1,6 +1,6 @@
 # ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
 
-var scalars = Model.Scalars()
+uses scalars = Model.Scalars()
 
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -61,7 +61,7 @@ func found(): Dictionary<String, Integer> {
 func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
     fallback not refused.contains(list_key)
     var element_key = elements[list_key]
-    crash element_key.class == String
+    crash element_key != null
     var size = layout.made_size_of(element_key)
     var stride = (size + 7) / 8 * 8
     var element = high.model.class_named(element_key)
@@ -70,9 +70,8 @@ func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
     var fits = not not_columnar.contains(list_key) and element.declared_attributes.all(fits_a_column)
     fallback not holds_rooms or fits
     kept[list_key] = stride
-    if fits {
-        columnar.append(list_key)
-    }
+    fallback fits
+    columnar.append(list_key)
 }
 
 func is_a_room(attribute: Model.AttributeModel): Boolean {
@@ -90,7 +89,7 @@ func fits_a_column(attribute: Model.AttributeModel): Boolean {
     fallback scalar and not scalar.is_decimal
     fallback layout.has_a_slot(attribute)
     var rebuilder = layout.rebuilder_of(attribute)
-    return not rebuilder
+    return rebuilder == null
 }
 
 func a_room_fits_columns(attribute: Model.AttributeModel): Boolean {
@@ -100,9 +99,8 @@ func a_room_fits_columns(attribute: Model.AttributeModel): Boolean {
 }
 
 func keep_out_of_columns(list_key: String) {
-    if not list_key.is_empty and not not_columnar.contains(list_key) {
-        not_columnar.append(list_key)
-    }
+    fallback not list_key.is_empty and not not_columnar.contains(list_key)
+    not_columnar.append(list_key)
 }
 
 func note_a_candidate(function: HighIntermediaryRepresentation.HighFunction) {
@@ -129,7 +127,7 @@ func is_the_library_list(model: Model.ClassModel): Boolean {
 func is_a_plain_class(model: Model.ClassModel): Boolean {
     var written = model.file.path.replace("\\", "/")
     fallback not library.holds(written) and not model.is_singleton
-    fallback not model.function_named(language_names.drop_name) and not layout.is_back_held(model.key)
+    fallback model.function_named(language_names.drop_name) == null and not layout.is_back_held(model.key)
     fallback not model.declared_attributes.is_empty
     return model.declared_attributes.all(is_a_plain_attribute)
 }
@@ -141,9 +139,8 @@ func is_a_plain_attribute(attribute: Model.AttributeModel): Boolean {
 }
 
 func rule_out(list_key: String) {
-    if not refused.contains(list_key) {
-        refused.append(list_key)
-    }
+    fallback not refused.contains(list_key)
+    refused.append(list_key)
 }
 
 func rule_out_the_lists_of(element_key: String) {
@@ -152,7 +149,7 @@ func rule_out_the_lists_of(element_key: String) {
     while index < keys.count {
         var list_key = keys[index]
         var element = elements[list_key]
-        if element.class == String and element == element_key {
+        if element != null and element == element_key {
             rule_out(list_key)
         }
         index = index + 1
@@ -167,10 +164,8 @@ func is_an_element(class_key: String): Boolean {
 func list_key_of(value: Compiler.Value?): String {
     fallback value
     var name = value.value_type.name
-    if value.value_type.kind == 'object' and elements.contains(name) {
-        return name
-    }
-    return ""
+    fallback value.value_type.kind == 'object' and elements.contains(name)
+    return name
 }
 
 func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
@@ -188,13 +183,12 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     count_a_block(function.body)
     walk_a_block(function.body)
     item_locals.each(check_an_item_local)
-    if is_an_element(owner_key) and this_reads != allowed_this_reads {
-        rule_out_the_lists_of(owner_key)
-    }
+    fallback is_an_element(owner_key) and this_reads != allowed_this_reads
+    rule_out_the_lists_of(owner_key)
 }
 
 func is_a_kept_list_function(model: Model.FunctionModel): Boolean {
-    if model.name == "_attribute_defaults" and not model.declaration {
+    if model.name == "_attribute_defaults" and model.declaration == null {
         return true
     }
     if model.is_synthetic and model.name == "_reserve" {
@@ -208,18 +202,17 @@ func check_an_item_local(name: String) {
     var read = read_counts[name]
     var allowed = allowed_counts[name]
     var found_read = 0
-    if read.class == Integer {
+    if read != null {
         found_read = read
     }
     var found_allowed = 0
-    if allowed.class == Integer {
+    if allowed != null {
         found_allowed = allowed
     }
     var element = made_locals[name]
-    crash element.class == String
-    if found_read != found_allowed or reassigned.contains(name) {
-        rule_out(element)
-    }
+    crash element != null
+    fallback found_read != found_allowed or reassigned.contains(name)
+    rule_out(element)
 }
 
 func count_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -284,7 +277,7 @@ func count_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         count_a_value(current.condition)
         count_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             count_a_block(current.else_branch)
         }
     }
@@ -368,7 +361,7 @@ func count_a_value_left_link_of(
 func count_a_local(read: HighIntermediaryRepresentation.Values.LocalRead) {
     var before = read_counts[read.name]
     var now = 1
-    if before.class == Integer {
+    if before != null {
         now = before + 1
     }
     read_counts[read.name] = now
@@ -401,7 +394,7 @@ func count_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
 func allow(name: String) {
     var before = allowed_counts[name]
     var now = 1
-    if before.class == Integer {
+    if before != null {
         now = before + 1
     }
     allowed_counts[name] = now
@@ -448,7 +441,7 @@ func walk_a_declare(
     }
     walk_a_proven_read(declare.value)
     var element = elements[list_key]
-    crash element.class == String
+    crash element != null
     made_locals[declare.name] = list_key
     item_locals.append(declare.name)
     crash assignments
@@ -456,9 +449,8 @@ func walk_a_declare(
     watched.append("[]{list_key}")
     watched.append("[+]{list_key}")
     var after = at + 1
-    if not assignments.leaves_alone(statements, after, watched) {
-        rule_out(list_key)
-    }
+    fallback not assignments.leaves_alone(statements, after, watched)
+    rule_out(list_key)
 }
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
@@ -467,15 +459,14 @@ func note_a_named_part(declare: HighIntermediaryRepresentation.Statements.Declar
     fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback is_a_room(given.attribute)
     var list_key = list_holding(given.object)
-    if not list_key.is_empty {
-        made_locals[declare.name] = list_key
-    }
+    fallback not list_key.is_empty
+    made_locals[declare.name] = list_key
 }
 
 func list_holding(object: Compiler.Value?): String {
     if object.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held_from = made_locals[object.name]
-        if held_from.class == String and elements.contains(held_from) {
+        if held_from != null and elements.contains(held_from) {
             return held_from
         }
         return ""
@@ -484,33 +475,25 @@ func list_holding(object: Compiler.Value?): String {
 }
 
 func proven_read_list(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven' {
-        return got_list(value.converted)
-    }
-    return ""
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven'
+    return got_list(value.converted)
 }
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
 func plainly_read_list(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        var list_key = list_key_of(value.receiver)
-        var is_a_read = value.function.name == library_members.list_read_value and value.function.owner == list_key
-        if not list_key.is_empty and is_a_read {
-            return list_key
-        }
-    }
-    return ""
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var list_key = list_key_of(value.receiver)
+    var is_a_read = value.function.name == library_members.list_read_value and value.function.owner == list_key
+    fallback not list_key.is_empty and is_a_read
+    return list_key
 }
 
 func got_list(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        var list_key = list_key_of(value.receiver)
-        var is_a_get = value.function.name == language_names.get_at_name and value.function.owner == list_key
-        if not list_key.is_empty and is_a_get {
-            return list_key
-        }
-    }
-    return ""
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var list_key = list_key_of(value.receiver)
+    var is_a_get = value.function.name == language_names.get_at_name and value.function.owner == list_key
+    fallback not list_key.is_empty and is_a_get
+    return list_key
 }
 
 func walk_a_proven_read(value: Compiler.Value?) {
@@ -574,7 +557,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         walk_a_value(current.condition)
         walk_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_a_block(current.else_branch)
         }
     }
@@ -714,10 +697,9 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
     var holding_list = list_holding(receiver)
     keep_out_of_columns(holding_list)
-    if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and is_a_room(receiver.attribute) {
-        var outer_list = list_holding(receiver.object)
-        keep_out_of_columns(outer_list)
-    }
+    fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and is_a_room(receiver.attribute)
+    var outer_list = list_holding(receiver.object)
+    keep_out_of_columns(outer_list)
 }
 
 func walk_an_argument(argument: Compiler.Value) {
@@ -746,7 +728,7 @@ func walk_an_appended(call: HighIntermediaryRepresentation.Values.Call, list_key
     var appended = call.arguments[0]
     crash appended
     var element = elements[list_key]
-    crash element.class == String
+    crash element != null
     if appended.class == HighIntermediaryRepresentation.Values.MakeObject and appended.value_type.name == element {
         appended.arguments.each(walk_a_present)
         return
@@ -762,10 +744,9 @@ func walk_an_appended(call: HighIntermediaryRepresentation.Values.Call, list_key
 func check_a_fresh_local(name: String, element: String, list_key: String) {
     var made = made_locals[name]
     var reads = read_counts[name]
-    var is_fresh = made.class == String and made == element and reads.class == Integer and reads == 1
-    if not is_fresh or reassigned.contains(name) {
-        rule_out(list_key)
-    }
+    var is_fresh = made != null and made == element and reads != null and reads == 1
+    fallback not is_fresh or reassigned.contains(name)
+    rule_out(list_key)
 }
 
 func walk_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {

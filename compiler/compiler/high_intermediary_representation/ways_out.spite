@@ -24,9 +24,8 @@ func note(statement: Compiler.Statement, is_in_the_library: Boolean) {
 }
 
 func note_a_foreign_call(name: String, is_in_the_library: Boolean) {
-    if not is_in_the_library or not calls_that_come_back.contains(name) {
-        leaves_here = true
-    }
+    fallback not is_in_the_library or not calls_that_come_back.contains(name)
+    leaves_here = true
 }
 
 func may_leave(statements: List<Compiler.Statement>, function_key: String, study: Assignments): Boolean {
@@ -63,7 +62,7 @@ func leads_out(key: String, study: Assignments): Boolean {
     fallback study.indices.contains(key)
     var reached = study.reach_of(key)
     var unknown = study.indices["$unknown"]
-    crash unknown.class == Integer
+    crash unknown != null
     return reached.holds(unknown) or is_in_reach(reached, study.indices)
 }
 
@@ -73,7 +72,7 @@ func is_in_reach(reached: Reached, indices: Dictionary<String, Integer>): Boolea
     while index < keys.count {
         var key = keys[index]
         var place = indices[key]
-        if leaving[key] == true and place.class == Integer and reached.holds(place) {
+        if leaving[key] == true and place != null and reached.holds(place) {
             return true
         }
         index = index + 1

@@ -1,11 +1,11 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var yard = Yard()
 
 func ACallTheCompilerWritesNamesItsCallers() {
     var asked = program.environment("STEP")
-    if asked.class == String {
+    if asked != null {
         yard.work(asked)
         console.print("went on {yard.total}")
         return
@@ -27,14 +27,14 @@ func ACallTheCompilerWritesNamesItsCallers() {
 
 func show(step: String) {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var running = Process(path, [])
     running.with_errors = true
     running.environment_variables["STEP"] = step
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var output = running.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print("{step}: {code}")
     var lines = output.split("\n")
     lines.each(show_a_frame)
@@ -44,7 +44,7 @@ func show_a_frame(line: String) {
     fallback line.starts_with("spite.frame\t")
     var fields = line.trimmed.split("\t")
     var place = fields[1]
-    crash place.class == String
+    crash place != null
     var parts = place.split("/")
     console.print("  {parts.last}")
 }

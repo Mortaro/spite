@@ -76,7 +76,7 @@ func check_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
         var current = link
         check_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             check_a_block(current.else_branch)
         }
     }
@@ -148,13 +148,12 @@ func check_a_child(element: AbstractSyntaxTree.Shapes.Markup.Element, child: Abs
     fallback not element.calls_a_function
     var printer = Printers.Spite.ExpressionPrinter(child.expression)
     var written = printer.text()
-    if types.is_a_boolean(child.expression) {
-        refuse(
-            child.line,
-            "'\{{written}}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children=\{list}'",
-        )
-        return
-    }
+    fallback types.is_a_boolean(child.expression)
+    refuse(
+        child.line,
+        "'\{{written}}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children=\{list}'",
+    )
+    return
 }
 
 # ../../../../../documentation/markup.md#statements-among-the-children
@@ -170,7 +169,7 @@ func check_a_child_statement(
     }
     var printer = Printers.Spite.StatementPrinter(child.statement)
     var lines = printer.lines_at("")
-    crash lines.first.class == String
+    crash lines.first != null
     refuse(
         child.line,
         "'<{element.tag}>' holds the statement '{lines.first}' among its children, and only a tag a constructor that takes no arguments assembles holds statements: build its children in a local list and hand it as 'children=\{list}'",
@@ -209,7 +208,7 @@ func check_a_text(element: AbstractSyntaxTree.Shapes.Markup.Element, child: Abst
 func check_a_function_tag(element: AbstractSyntaxTree.Shapes.Markup.Element) {
     var function = types.function_of(element)
     var called = element.function_name
-    if not function {
+    if function == null {
         refuse(
             element.line,
             "'<{element.tag}>' calls '{called}', and this class declares no '{called}': declare it, or name a class to make an object",
@@ -245,7 +244,7 @@ func check_a_function_tag(element: AbstractSyntaxTree.Shapes.Markup.Element) {
 
 func check_a_parameter(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
     var given = element.written_attributes.find_by_name(name)
-    fallback not given
+    fallback given == null
     var called = element.function_name
     refuse(
         element.line,

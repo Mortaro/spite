@@ -210,7 +210,7 @@ func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, ta
 # ../../documentation/optimizations.md#a-call-reads-a-constant-table-while-compiling
 func note_a_table_count(label: Integer, place: Integer) {
     var places = table_counts[label]
-    if places.class == List<Integer> {
+    if places != null {
         places.append(place)
         return
     }
@@ -234,11 +234,9 @@ func has_made(key: String, kind: String): Boolean {
 func note_made_once(key: String, kind: String) {
     if kind == "maker" {
         singleton_makers.append(key)
-    }
-    if kind == "settled" {
+    } else if kind == "settled" {
         settled_keys.append(key)
-    }
-    if kind == "place_taker" {
+    } else if kind == "place_taker" {
         takes_callback_places = true
     }
 }
@@ -257,14 +255,13 @@ func has_lowered(key: String): Boolean {
 
 # ../../documentation/hot_reload.md#the-manifest
 func name_state(label: Integer, name: String) {
-    if settings.names_its_state {
-        state_names[label] = name
-    }
+    fallback settings.names_its_state
+    state_names[label] = name
 }
 
 # ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
 func call_form_of(key: String): String {
     var form = call_forms[key]
-    fallback form.class == String
+    fallback form != null
     return form
 }

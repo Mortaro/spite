@@ -19,7 +19,7 @@ func member_by_plural(element_class: Model.ClassModel, written: String): String 
         if is_plain and function.name.starts_with("get_") {
             var length = function.name.length
             var getter_name = function.name.slice(4, length)
-            crash getter_name.class == String
+            crash getter_name != null
             names.append(getter_name)
         } else if is_plain {
             names.append(function.name)
@@ -41,13 +41,13 @@ func member_by_plural(element_class: Model.ClassModel, written: String): String 
 func plural_of(word: String): String {
     var words = word.split("_")
     var last_word = words.remove_last()
-    crash last_word.class == String
+    crash last_word != null
     var head = words.join("_")
     if not head.is_empty {
         head = "{head}_"
     }
     var text_class = context.resolver.monomorphiser.class_model_named("String")
-    if not text_class {
+    if text_class == null {
         return word.plural
     }
     if inflection_lists(text_class, "uncountables", last_word) {
@@ -67,7 +67,7 @@ func plural_of(word: String): String {
 func is_in_the_compilers_tables(word: String): Boolean {
     var own_irregulars = word.irregulars
     var plural = own_irregulars[word]
-    if plural.class == String {
+    if plural != null {
         return true
     }
     var plurals = own_irregulars.values()
@@ -83,16 +83,14 @@ func plural_by_the_rules(word: String): String {
     var plural = marked.plural
     var length = plural.length
     var sliced = plural.slice(1, length)
-    crash sliced.class == String
+    crash sliced != null
     return sliced
 }
 
 func inflection_lists(text_class: Model.ClassModel, name: String, word: String): Boolean {
     var listed = inflection_table(text_class, name)
-    if listed.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
-        return lists_the_word(listed, word)
-    }
-    return false
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral
+    return lists_the_word(listed, word)
 }
 
 func inflection_table(text_class: Model.ClassModel, name: String): Compiler.Expression? {
@@ -106,10 +104,8 @@ func inflection_table(text_class: Model.ClassModel, name: String): Compiler.Expr
     crash function.declaration
     crash function.declaration.body
     var last = function.declaration.body.statements.last
-    if last.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
-        return last.value
-    }
-    return null
+    fallback last.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    return last.value
 }
 
 func lists_the_word(listed: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, word: String): Boolean {
@@ -129,10 +125,8 @@ func lists_the_word(listed: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, w
 
 func irregular_plural(text_class: Model.ClassModel, word: String): String {
     var table = inflection_table(text_class, "irregulars")
-    if table.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
-        return plural_in_the_table(table, word)
-    }
-    return ""
+    fallback table.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral
+    return plural_in_the_table(table, word)
 }
 
 func plural_in_the_table(table: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral, word: String): String {
@@ -152,20 +146,15 @@ func plural_in_the_table(table: AbstractSyntaxTree.Shapes.Expressions.Dictionary
 
 func entry_plural(pair: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral, word: String): String {
     var key = pair.key
-    if key.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        var singular = values.constant_text_of(key)
-        return plural_of_an_entry(singular, pair.value, word)
-    }
-    return ""
+    fallback key.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    var singular = values.constant_text_of(key)
+    return plural_of_an_entry(singular, pair.value, word)
 }
 
 func plural_of_an_entry(singular: String, value: Compiler.Expression?, word: String): String {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        var plural = values.constant_text_of(value)
-        var names_it = singular == word or plural == word
-        if names_it {
-            return plural
-        }
-    }
-    return ""
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    var plural = values.constant_text_of(value)
+    var names_it = singular == word or plural == word
+    fallback names_it
+    return plural
 }

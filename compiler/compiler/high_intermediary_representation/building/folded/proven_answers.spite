@@ -151,7 +151,7 @@ func read_a_return(
     statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement,
     proven: Dictionary<String, Model.Type>,
 ) {
-    if not statement.value {
+    if statement.value == null {
         unproven = unproven + 1
         return
     }
@@ -183,7 +183,7 @@ func makes_a_list_of_the_compared(value: Compiler.Expression?): Boolean {
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and callee.name == "List"
     fallback value.generic_arguments.count == 1
     var argument = value.generic_arguments[0]
-    fallback argument.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType and argument.type_reference.arguments.is_empty
+    fallback argument.type_reference and argument.type_reference.arguments.is_empty
     fallback argument.type_reference.path.count == 1
     return argument.type_reference.path[0] == compared
 }
@@ -208,10 +208,8 @@ func holds_what_fits(declared: Model.Type, fitting: Fitting): Boolean {
 }
 
 func is_null(value: Compiler.Expression): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        return value.kind == 'keyword_null'
-    }
-    return false
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.kind == 'keyword_null'
 }
 
 # ../../../../../documentation/reflection.md#an-answer-keeps-what-was-proven

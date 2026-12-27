@@ -1,6 +1,6 @@
 singleton
 
-var console = Console()
+uses console = Console()
 var _sites = List<String>()
 var _counts = List<Long>()
 var _newest = -1
@@ -12,7 +12,7 @@ func failed(site: String, streams: Boolean) {
     }
     if _lines > 0 and _sites[_newest] == site {
         var count = _counts[_newest]
-        crash count.class == Long
+        crash count != null
         _counts[_newest] = count + 1
         return
     }
@@ -38,7 +38,7 @@ func _left_out(lines: Long) {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-crash-report-joins-the-trails
 func _repeated(times: Long) {
     var count = _counts[_newest]
-    crash count.class == Long
+    crash count != null
     _counts[_newest] = count + times
 }
 
@@ -63,8 +63,8 @@ func report() {
 func report_line(place: Integer) {
     var site = _sites[place]
     var count = _counts[place]
-    crash site.class == String
-    crash count.class == Long
+    crash site != null
+    crash count != null
     if count > 1 {
         console.error("{site}\trepeated={count}")
     } else {

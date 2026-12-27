@@ -1,7 +1,7 @@
 # ../../documentation/optimizations.md#untouched-attributes-have-no-slot
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 
-var scalars = Model.ScalarAnswers()
+uses scalars = Model.ScalarAnswers()
 
 var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var no_program = Model.ProgramModel()
@@ -132,7 +132,7 @@ func was_proven_running(key: String, value: Compiler.Value): Boolean {
 func note_the_numbers_of(model: Model.ClassModel) {
     fallback not keeps_its_declared_layout(model)
     var found = defaults[model.key]
-    if not found {
+    if found == null {
         model.declared_attributes.each(note_a_declared_number)
         return
     }
@@ -142,7 +142,7 @@ func note_the_numbers_of(model: Model.ClassModel) {
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
-        crash span.class == List<Compiler.Statement>
+        crash span != null
         if span.count == 1 and is_never_given_another(attribute) {
             note_a_number(attribute, span)
         }
@@ -197,15 +197,14 @@ func literal_number(
         return Values.DecimalNumber(of_type, literal.text, true)
     }
     var number: Long? = literal.text
-    fallback number.class == Long
+    fallback number != null
     return Values.WholeNumber(of_type, number, true)
 }
 
 func keep_a_number(attribute: Model.AttributeModel, number: Compiler.Value) {
     var key = attribute.key
-    if was_proven_running(key, number) {
-        numbers[key] = number
-    }
+    fallback was_proven_running(key, number)
+    numbers[key] = number
 }
 
 func may_come_to_a_number(value: Compiler.Value): Boolean {
@@ -283,10 +282,8 @@ func closed_attribute(model: Model.ClassModel, statement: Compiler.Statement): S
             return statement.attribute.name
         }
     }
-    if statement.class == Statements.Evaluate and statement.value and gives_a_place(model, statement.value) {
-        return tree_names.place
-    }
-    return ""
+    fallback statement.class == Statements.Evaluate and statement.value and gives_a_place(model, statement.value)
+    return tree_names.place
 }
 
 # ../../../documentation/markup.md#a-tree-the-language-keeps
@@ -347,7 +344,7 @@ func read_an_if(branch: Statements.If) {
         look(current.condition)
         read_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             read_a_block(current.else_branch)
         }
     }
@@ -385,7 +382,7 @@ func read_an_assignment(name: String, value: Compiler.Value?) {
 
 func spoil_the_local(name: String) {
     var key = held_locals[name]
-    fallback key.class == String
+    fallback key != null
     add(spoiled, key)
 }
 
@@ -411,12 +408,10 @@ func note_a_write(statement: Statements.Assign.Attribute) {
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func is_its_own_copy(statement: Statements.Assign.Attribute): Boolean {
     var value = statement.value
-    if value.class == Values.AttributeRead {
-        var key = statement.attribute.key
-        var read_key = value.attribute.key
-        return key == read_key and is_a_plain_object(statement.object) and is_a_plain_object(value.object)
-    }
-    return false
+    fallback value.class == Values.AttributeRead
+    var key = statement.attribute.key
+    var read_key = value.attribute.key
+    return key == read_key and is_a_plain_object(statement.object) and is_a_plain_object(value.object)
 }
 
 func is_a_plain_object(object: Compiler.Value?): Boolean {
@@ -425,10 +420,8 @@ func is_a_plain_object(object: Compiler.Value?): Boolean {
 
 func is_its_default(statement: Statements.Assign.Attribute): Boolean {
     var object = statement.object
-    if object.class == Values.ThisRead {
-        return in_defaults
-    }
-    return false
+    fallback object.class == Values.ThisRead
+    return in_defaults
 }
 
 func read_a_shape_write(statement: Statements.Assign.ThroughShape) {
@@ -456,9 +449,8 @@ func note_a_filler(filler: Model.Type, member: String, is_a_write: Boolean) {
     var key = attribute.key
     add(through_shapes, key)
     add(read_keys, key)
-    if is_a_write {
-        add(written, key)
-    }
+    fallback is_a_write
+    add(written, key)
 }
 
 func look_present(value: Compiler.Value) {
@@ -597,18 +589,15 @@ func note_the_shape_read(shape_key: String, member: String) {
         note_a_filler(filler, member, false)
         index = index + 1
     }
-    if every_filler_holds_it {
-        add(shared, "{shape_key}|{member}")
-    }
+    fallback every_filler_holds_it
+    add(shared, "{shape_key}|{member}")
 }
 
 func holds_the_attribute(filler: Model.Type, member: String): Boolean {
     var model = context.program.class_named(filler.name)
     fallback model
-    if model.attribute_named(member) {
-        return true
-    }
-    return false
+    fallback model.attribute_named(member)
+    return true
 }
 
 func look_a_call(call: Values.Call) {
@@ -632,7 +621,7 @@ func receive_a_read(call: Values.Call, read: Values.AttributeRead) {
 
 func receive_a_local(call: Values.Call, local: Values.LocalRead) {
     var key = held_locals[local.name]
-    fallback key.class == String
+    fallback key != null
     receiving_calls.append(call)
     receiving_keys.append(key)
 }
@@ -648,10 +637,9 @@ func note_a_read(key: String, read: Values.AttributeRead) {
         is_plain = true
         spoil_the_local(object.name)
     }
-    if not is_plain {
-        add(unplain, key)
-        look(object)
-    }
+    fallback not is_plain
+    add(unplain, key)
+    look(object)
 }
 
 func look_an_attribute(read: Values.AttributeRead) {
@@ -670,7 +658,7 @@ func judge_the_receivers_of(asked: List<String>) {
     while index < calls.count {
         var call = calls[index]
         var key = keys[index]
-        crash key.class == String
+        crash key != null
         if asked.contains(key) {
             receiving_calls.append(call)
             receiving_keys.append(key)
@@ -702,7 +690,7 @@ func judge_the_receivers() {
     while judged < receiving_calls.count {
         var receiving = receiving_calls[judged]
         var receiving_key = receiving_keys[judged]
-        crash receiving_key.class == String
+        crash receiving_key != null
         if not leaves_its_receiver(receiving) {
             add(spoiled, receiving_key)
         }
@@ -715,7 +703,7 @@ func leaves_its_receiver(call: Values.Call): Boolean {
     var key = function.key
     fallback facts.bodies.contains(key)
     fallback not facts.writes(function, "this")
-    if not function.answer {
+    if function.answer == null {
         return true
     }
     if facts.is_immutable(function.answer) {

@@ -28,7 +28,7 @@ func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile,
     var declared = watches.written_names.declared(written, where)
     fallback declared
     var member = member_named(declared.declaration, name)
-    if not member and name == tree_names.variable {
+    if member == null and name == tree_names.variable {
         type_the_tree(declared)
         return
     }
@@ -72,7 +72,7 @@ func type_an_answer(written: String, where: AbstractSyntaxTree.Shapes.SourceFile
 func member_names(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
     var names = List<String>()
     var declared = watches.written_names.declared(written, where)
-    if not declared or declared.declaration.class != AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+    if declared == null or declared.declaration.class != AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
         return names
     }
     var index = 0
@@ -95,7 +95,7 @@ func members_read(root: String, roots: List<String>, members: List<String>): Lis
     var index = 0
     while index < roots.count {
         var member = members[index]
-        if roots[index] == root and member.class == String and member != "class" {
+        if roots[index] == root and member != null and member != "class" {
             watches.add_once(read, member)
         }
         index = index + 1
@@ -122,7 +122,7 @@ func note_the_half_heard(written: String, where: AbstractSyntaxTree.Shapes.Sourc
 # ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func members_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, read: List<String>): List<String> {
     var declared = watches.written_names.declared(written, where)
-    fallback not declared or not library.holds(declared.owner.path)
+    fallback declared == null or not library.holds(declared.owner.path)
     return read
 }
 
@@ -160,9 +160,9 @@ func hear_the_late_through(entry: String, paths: List<String>) {
     var owner_path = parts[0]
     var name = parts[1]
     var member = parts[2]
-    crash owner_path.class == String
-    crash name.class == String
-    crash member.class == String
+    crash owner_path != null
+    crash name != null
+    crash member != null
     var owner = watches.symbols.file_for(owner_path)
     fallback owner
     var fits_late = fitting_among(paths, owner, name)
@@ -197,7 +197,7 @@ func tell_from(paths: List<String>, member: String) {
 func paths_fitting(owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): List<String> {
     var key = "{owner.path}|{name}"
     var known = watches.fitting_paths[key]
-    if known.class == List<String> {
+    if known != null {
         return known
     }
     var found = fitting_among(watches.symbols.paths_read, owner, name)

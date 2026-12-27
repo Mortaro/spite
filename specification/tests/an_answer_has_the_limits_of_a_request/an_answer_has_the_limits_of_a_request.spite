@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var http = Http.Client()
 var answers = [
@@ -19,13 +19,13 @@ var _patience = 100
 var _pause = Duration(20, 'milliseconds')
 
 func AnAnswerHasTheLimitsOfARequest() {
-    if program.environment("ANSWERS").class == String {
+    if program.environment("ANSWERS") != null {
         var answering = AnsweringServer(answers)
         answering.serve(_port)
         return
     }
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var child = Process(path, [])
     child.environment_variables["ANSWERS"] = "true"
     crash child.start()
@@ -51,7 +51,7 @@ func ask(what: String) {
     var response = answered()
     if response {
         var body = response.read_body_as_string()
-        crash body.class == String
+        crash body != null
         console.print("{what}: {response.status} '{body}'")
     } else {
         console.print("{what}: null")
@@ -66,7 +66,7 @@ func answered(): Http.Response? {
 
 func an_endless_header() {
     var response = answered()
-    var is_null = not response
+    var is_null = response == null
     console.print("headers without an end: null {is_null}")
     show_what_the_server_saw()
 }
@@ -84,6 +84,6 @@ func show_what_the_server_saw() {
     var client = Tcp.Client()
     crash client.connect_locally(_port)
     var told = client.read_line()
-    crash told.class == String
+    crash told != null
     console.print("  {told}")
 }

@@ -15,18 +15,17 @@ func note_a_call(site: HighIntermediaryRepresentation.Building.GetterSite) {
     var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
     var place = copies.place
     var table = context.resolver.state.symbols
-    if not table.may_write_a_later_fix(site.path) or not table.files[site.path] {
+    if not table.may_write_a_later_fix(site.path) or table.files[site.path] == null {
         kept[place] = true
     }
     var written_at = "{site.path}|{site.expression.line}|{site.expression.column}"
-    if places_reached[written_at].class != List<String> {
+    if places_reached[written_at] == null {
         places_reached[written_at] = List<String>()
     }
     var places = places_reached[written_at]
-    crash places.class == List<String>
-    if not places.contains(place) {
-        places.append(place)
-    }
+    crash places != null
+    fallback not places.contains(place)
+    places.append(place)
 }
 
 func reaches(place: String): Boolean {

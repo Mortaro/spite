@@ -124,7 +124,7 @@ func hear_the_place(place: String, heard: List<String>) {
     fallback place != nothing
     var leader = leader_of(place)
     var listening = heard_by_group[leader]
-    fallback listening.class == List<String>
+    fallback listening != null
     var index = 0
     while index < listening.count {
         var key = listening[index]
@@ -350,7 +350,7 @@ func walk_an_if(branch: Statements.If) {
         walk_and_escape(current.condition)
         walk_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             walk_a_block(current.else_branch)
         }
     }
@@ -382,9 +382,8 @@ func walk_and_keep(value: Compiler.Value?) {
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func walk_and_escape_unless(value: Compiler.Value?, is_kept: Boolean) {
     var source = walk(value)
-    if not is_kept {
-        escape(source)
-    }
+    fallback not is_kept
+    escape(source)
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -569,7 +568,7 @@ func walk_a_shape_call(call: Values.ShapeCall): String {
     if member.starts_with("get_") or member.starts_with("set_") {
         var member_length = member.length
         var bare = member.slice(4, member_length)
-        crash bare.class == String
+        crash bare != null
         escape_the_fillers(call.shape.key, bare)
     }
     fallback is_a_collection(call.value_type)
@@ -651,7 +650,7 @@ func take_who_joins_an_observer_of_the_program() {
     while index < joined_again.count {
         var key = joined_again[index]
         var observer = joined_again_with[index]
-        crash observer.class == String
+        crash observer != null
         if made_observers.contains(observer) or not subscribed.contains(key) {
             taken_elsewhere[key] = true
             escape_what_passes(key)
@@ -671,12 +670,12 @@ func walk_an_argument(
     var source = walk(argument)
     fallback not on_a_collection or not keeps_its_parameter(key, index)
     var body = bodies[key]
-    if not body {
+    if body == null {
         escape(source)
         return
     }
     var parameter = body.function.parameters[index]
-    if not parameter {
+    if parameter == null {
         escape(source)
         return
     }
@@ -693,7 +692,7 @@ func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean 
     var library_members = Symbols.LibraryMembers()
     fallback argument.class == Values.Function.Value
     var parts = key.split(".")
-    crash parts.last.class == String
+    crash parts.last != null
     return parts.last == library_members.subscribe or parts.last == library_members.unsubscribe
 }
 
@@ -748,7 +747,7 @@ func keeps_its_receiver(key: String): Boolean {
         return kept_answer(key)
     }
     var body = bodies[key]
-    if not body {
+    if body == null {
         return true
     }
     return walk_for_an_answer(key, body, "")
@@ -781,7 +780,7 @@ func walk_for_an_answer(asked: String, body: HighFunction, held: String): Boolea
     keeping[asked] = true
     open_walks.append(asked)
     var answer = keeps_this_in_a_block(body.body, body.function.owner, held)
-    crash open_walks.remove_last().class == String
+    crash open_walks.remove_last() != null
     keeping[asked] = answer
     if answer {
         held_answers.append(asked)
@@ -799,7 +798,7 @@ func walk_for_an_answer(asked: String, body: HighFunction, held: String): Boolea
 func forget_the_answers_after(count: Integer) {
     while held_answers.count > count {
         var asked = held_answers.remove_last()
-        crash asked.class == String
+        crash asked != null
         keeping.remove_at(asked)
     }
 }
@@ -814,7 +813,7 @@ func is_the_held(value: Compiler.Value?, held: String): Boolean {
 }
 
 func keeps_this_in_a_block(block: Statements.Block?, owner: String, held: String): Boolean {
-    if not block {
+    if block == null {
         return true
     }
     var index = 0
@@ -865,7 +864,7 @@ func keeps_this_in_an_if(branch: Statements.If, owner: String, held: String): Bo
         fallback keeps_this_in(current.condition, owner, held)
         fallback keeps_this_in_a_block(current.then_branch, owner, held)
         link = current.else_if
-        if not link {
+        if link == null {
             fallback keeps_this_in_a_block(current.else_branch, owner, held)
         }
     }
@@ -889,7 +888,7 @@ func keeps_this_in_a_stop(stop: Statements.Stop, owner: String, held: String): B
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func keeps_this_in(value: Compiler.Value?, owner: String, held: String): Boolean {
-    if not value {
+    if value == null {
         return true
     }
     switch value {
@@ -1021,7 +1020,7 @@ func answers_a_fresh_list(key: String): Boolean {
 }
 
 func answers_made_locals(block: Statements.Block?, made: List<String>, returned: List<String>): Boolean {
-    if not block {
+    if block == null {
         return true
     }
     var index = 0
@@ -1066,7 +1065,7 @@ func answers_made_in_an_if(branch: Statements.If, made: List<String>, returned: 
         var current = link
         fallback answers_made_locals(current.then_branch, made, returned)
         link = current.else_if
-        if not link {
+        if link == null {
             fallback answers_made_locals(current.else_branch, made, returned)
         }
     }
@@ -1081,7 +1080,7 @@ func note_a_made_local(name: String, value: Compiler.Value?, made: List<String>)
     }
     fallback not is_made
     var place = made.index_of(name)
-    fallback place.class == Integer
+    fallback place != null
     made.remove_at(place)
 }
 
@@ -1135,7 +1134,7 @@ func tells_in_an_if(branch: Statements.If, owner: String): Boolean {
             return true
         }
         link = current.else_if
-        if not link and tells_in_a_block(current.else_branch, owner) {
+        if link == null and tells_in_a_block(current.else_branch, owner) {
             return true
         }
     }
@@ -1168,7 +1167,7 @@ func escape(place: String) {
 func leader_of(place: String): String {
     var found = place
     var above = leaders[found]
-    while above.class == String and above != found {
+    while above != null and above != found {
         found = above
         above = leaders[found]
     }
@@ -1206,7 +1205,7 @@ func decide_the_subscribers() {
 func confine_where_it_hears(key: String, index: Integer) {
     var receiver = subscribed_on[index]
     var owner = subscribed_with[index]
-    crash receiver.class == String and owner.class == String
+    crash receiver != null and owner != null
     var leader = leader_of(receiver)
     var is_a_place = receiver != nothing and receiver != unknown and receiver != fresh
     if is_a_place and not escaped_leaders.contains(leader) {
@@ -1225,8 +1224,7 @@ func confine(key: String, receiver: String) {
         heard_by_group[leader] = none_heard
     }
     var heard = heard_by_group[leader]
-    crash heard.class == List<String>
-    if not heard.contains(key) {
-        heard.append(key)
-    }
+    crash heard != null
+    fallback not heard.contains(key)
+    heard.append(key)
 }

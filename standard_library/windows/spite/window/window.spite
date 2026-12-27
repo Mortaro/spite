@@ -1,5 +1,6 @@
-var messages = Windows.WindowMessages()
-var kernel32 = Windows.Kernel32()
+uses messages = Windows.WindowMessages()
+uses kernel32 = Windows.Kernel32()
+
 var native_window: Long = 0
 var native_instance: Long = 0
 var _right_at = 8
@@ -22,7 +23,7 @@ func get_width(): Integer {
     fallback _is_open
     var inner = messages.client_size(native_window)
     var right = inner.read_integer_little_endian_at(_right_at)
-    crash right.class == Integer
+    crash right != null
     return right
 }
 
@@ -30,7 +31,7 @@ func get_height(): Integer {
     fallback _is_open
     var inner = messages.client_size(native_window)
     var bottom = inner.read_integer_little_endian_at(_bottom_at)
-    crash bottom.class == Integer
+    crash bottom != null
     return bottom
 }
 
@@ -80,5 +81,9 @@ func _unlock_the_pointer_natively() {
 }
 
 func _close_natively() {
-    messages.close(native_window)
+    _give_back_natively()
+}
+
+func _give_back_natively() {
+    messages.user.destroy_window(native_window)
 }

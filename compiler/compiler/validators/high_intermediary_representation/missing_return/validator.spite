@@ -72,7 +72,7 @@ func note_the_branch(branch: HighIntermediaryRepresentation.Statements.If, steps
         var current = link
         var then_leaves = endings.always_leaves(current.then_branch)
         var written = current.written_condition
-        if not current.else_branch {
+        if current.else_branch == null {
             note_a_branch_without_else(current, steps)
             return
         }
@@ -94,13 +94,11 @@ func note_a_branch_without_else(branch: HighIntermediaryRepresentation.Statement
         return
     }
     var then_leaves = endings.always_leaves(branch.then_branch)
-    if not then_leaves {
-        note_the_path(branch.then_branch, steps)
-    }
+    fallback not then_leaves
+    note_the_path(branch.then_branch, steps)
 }
 
 func note_a_step(written: String, answer: String, line: Integer, steps: List<String>) {
-    if written != "" {
-        steps.append("when '{written}' is {answer} (line {line})")
-    }
+    fallback written != ""
+    steps.append("when '{written}' is {answer} (line {line})")
 }

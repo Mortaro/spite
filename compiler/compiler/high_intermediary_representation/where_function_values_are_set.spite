@@ -1,4 +1,4 @@
-var shown_paths = Mapping.ShownPaths()
+uses shown_paths = Mapping.ShownPaths()
 
 var model = Model.ProgramModel()
 var held = ""
@@ -63,9 +63,8 @@ func look_in_a_statement(statement: Compiler.Statement) {
 
 func look_in_an_attribute_write(written: Statements.Assign.Attribute) {
     fallback written.attribute.name == held
-    if holds_the_function(written.value) {
-        found_line = written.line
-    }
+    fallback holds_the_function(written.value)
+    found_line = written.line
 }
 
 func look_in_an_evaluation(evaluated: Statements.Evaluate) {
@@ -74,9 +73,8 @@ func look_in_an_evaluation(evaluated: Statements.Evaluate) {
     var names = Model.AccessorNames()
     fallback names.written_by(value.function.name) == held and value.arguments.count == 1
     var given = value.arguments.last
-    if holds_the_function(given) {
-        found_line = evaluated.line
-    }
+    fallback holds_the_function(given)
+    found_line = evaluated.line
 }
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -86,7 +84,7 @@ func look_in_an_if(branch: Statements.If) {
         var current = link
         look_in_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             look_in_a_block(current.else_branch)
         }
     }

@@ -128,7 +128,7 @@ func a_form_comes_first(form_index: Integer, at: Integer): Boolean {
 
 func place_of_the_form(form_index: Integer): Integer {
     var place = form_places[form_index]
-    crash place.class == Integer
+    crash place != null
     return place
 }
 
@@ -248,6 +248,9 @@ func text_of(
     found: AbstractSyntaxTree.Tokens.Token,
 ): String {
     var written = found.lexeme
+    if opens_a_use(tokens, piece) {
+        return "a singleton is bound as in 'uses console = Console()', and '{written}' doesn't fit there"
+    }
     switch piece.place {
         'declaration': return declaration_text(found)
         'statement': return "this 'else' follows no 'if': an 'else' comes right after the brace closing the branch it answers"
@@ -269,6 +272,10 @@ func text_of(
             "function",
             "a function is declared 'func name()', so a name follows 'func', and found '{written}'",
         )
+        'slot_name': return "a slot holds a name and its type, as in 'func pad_<attribute: AttributeDeclaration>(size: Integer)', and found '{written}'"
+        'slot_type': return slot_type_text(tokens, piece.at)
+        'slot_close': return "expected the '>' that closes the slot and found '{written}'"
+        'second_slot': return "a function's name has one slot: keep one '<...>' and pass everything else as a parameter"
         'function_parameters': return "a function takes its parameters in parentheses, as in 'func name(value: Type)'"
         'parameter_name': return name_text(found, "parameter", "a parameter is declared 'name: Type', and found '{written}'")
         'parameter_colon': return parameter_colon_text(tokens, piece.at)
@@ -290,11 +297,44 @@ func text_of(
     }
 }
 
+# ../../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func slot_type_text(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer): String {
+    var named = tokens[at - 1]
+    crash named
+    var slot = named.lexeme
+    return "a slot says what it stands for: write '<{slot}: AttributeDeclaration>', '<{slot}: FunctionDeclaration>' or '<{slot}: Argument>'"
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func opens_a_use(tokens: List<AbstractSyntaxTree.Tokens.Token>, piece: AbstractSyntaxTree.Shapes.Unfit): Boolean {
+    fallback piece.place == 'variable_name' or piece.place == 'attribute_equals'
+    var start = tokens[piece.start]
+    crash start
+    return start.text == "uses"
+}
+
 func declaration_text(found: AbstractSyntaxTree.Tokens.Token): String {
     if found.text == "class" {
         return "there is no 'class' keyword: a file is a class, named after the file, and its attributes and functions are written at the top of that file"
     }
     return "a file holds declarations and nothing else, so a statement cannot stand here"
+}
+
+func line_of_a_use(tokens: List<AbstractSyntaxTree.Tokens.Token>, start: Integer): String {
+    var first = tokens[start]
+    crash first
+    var line = "uses "
+    var index = start + 1
+    while index < tokens.count and tokens[index].line == first.line {
+        var token = tokens[index]
+        if token.kind == 'equals' {
+            line = "{line} = "
+        } else {
+            line = "{line}{token.lexeme}"
+        }
+        index = index + 1
+    }
+    return line
 }
 
 func statement_end_text(
@@ -306,6 +346,10 @@ func statement_end_text(
     crash last
     var start = tokens[piece.start]
     crash start
+    if start.text == "uses" and found.kind == 'name' {
+        var line = line_of_a_use(tokens, piece.start)
+        return "a singleton is bound at the top of the file, and not in a function: write '{line}' there"
+    }
     if last.kind == 'close_brace' {
         return "'{found.lexeme}' is left over after the '}' that closes this statement: a statement ends with its line, so remove it, or put it on a line of its own"
     }
@@ -377,14 +421,14 @@ func value_text(
     found: AbstractSyntaxTree.Tokens.Token,
 ): String {
     var written = value_texts[found.kind]
-    if written.class == String {
+    if written != null {
         return written
     }
     if is_a_reserved_word(found) {
         return reserved_name_text(found.lexeme)
     }
     var shift = shift_texts[found.kind]
-    if shift.class == String and doubles_the_mark(tokens, at) {
+    if shift != null and doubles_the_mark(tokens, at) {
         return shift
     }
     return "expected a value and found '{found.lexeme}'"

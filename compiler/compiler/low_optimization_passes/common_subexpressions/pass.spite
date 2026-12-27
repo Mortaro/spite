@@ -96,7 +96,7 @@ func visit_the_waiting(): Boolean {
 
 func wake_what_follows(block_index: Integer) {
     var following = flow.successors[block_index]
-    crash following.class == List<Integer>
+    crash following != null
     var index = 0
     while index < following.count {
         var follower = following[index]
@@ -121,7 +121,7 @@ func note_the_steps(block: LowIntermediaryRepresentation.LowBlock) {
             }
         } else {
             var target = operands.defines[0]
-            crash target.class == Integer
+            crash target != null
             steps.share(key, target, operands.uses, index)
             if instruction.class == LowIntermediaryRepresentation.Instructions.Load and not instruction.is_invariant {
                 steps.note_a_load(instruction.region, instruction.offset)
@@ -189,7 +189,7 @@ func count_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definitions[register]
-    crash count.class == Integer
+    crash count != null
     definitions[register] = count + 1
 }
 
@@ -206,7 +206,7 @@ func flow_through(block_index: Integer, rewrites: Boolean): Boolean {
     enter_the_block(block_index)
     var step = steps.first_of_block[block_index]
     var behind = steps.first_of_block[block_index + 1]
-    crash step.class == Integer and behind.class == Integer
+    crash step != null and behind != null
     while step < behind {
         take_the_step(step, block_index, rewrites)
         step = step + 1
@@ -225,7 +225,7 @@ func take_the_step(step: Integer, block_index: Integer, rewrites: Boolean) {
     var kind = steps.kinds[step]
     var key = steps.numbers[step]
     var target = steps.targets[step]
-    crash key.class == Integer and target.class == Integer
+    crash key != null and target != null
     if kind != 'share' and kind != 'offer' {
         if not flowing_keys.is_empty and not steps.does_nothing(step) {
             forget_what_is_lost(step)
@@ -233,7 +233,7 @@ func take_the_step(step: Integer, block_index: Integer, rewrites: Boolean) {
         return
     }
     var found = flowing_places[key]
-    crash found.class == Integer
+    crash found != null
     if found < 0 {
         if flowing_keys.count < most_flowing {
             add_to_the_flowing(key, target)
@@ -242,17 +242,16 @@ func take_the_step(step: Integer, block_index: Integer, rewrites: Boolean) {
     }
     fallback rewrites and kind == 'share'
     var earlier = flowing_targets[found]
-    crash earlier.class == Integer
-    if earlier != target {
-        rewrite_the_step(step, block_index, earlier)
-    }
+    crash earlier != null
+    fallback earlier != target
+    rewrite_the_step(step, block_index, earlier)
 }
 
 func rewrite_the_step(step: Integer, block_index: Integer, earlier: Integer) {
     var block = function.blocks[block_index]
     var place = steps.places[step]
     var target = steps.targets[step]
-    crash block and place.class == Integer and target.class == Integer
+    crash block and place != null and target != null
     block.instructions[place] = LowIntermediaryRepresentation.Instructions.Copy(target, earlier)
 }
 
@@ -268,7 +267,7 @@ func forget_what_is_lost(step: Integer) {
     while index < flowing_keys.count {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
-        crash target.class == Integer
+        crash target != null
         if steps.loses(step, key, target) {
             flowing_places[key] = -1
         } else {
@@ -288,10 +287,9 @@ func keep_flowing(key: Integer, target: Integer, index: Integer, kept: Integer) 
 }
 
 func leave_only(kept: Integer) {
-    if kept < flowing_keys.count {
-        flowing_keys.truncate(kept)
-        flowing_targets.truncate(kept)
-    }
+    fallback kept < flowing_keys.count
+    flowing_keys.truncate(kept)
+    flowing_targets.truncate(kept)
 }
 
 func forwarded_key(stored: LowIntermediaryRepresentation.Instructions.Store, signed: Boolean): String {
@@ -376,7 +374,7 @@ func fits_from_a_constant(constant: LowIntermediaryRepresentation.Instructions.C
 
 func same_keys(block_index: Integer): Boolean {
     var before = leaving_keys[block_index]
-    crash before.class == List<Integer>
+    crash before != null
     fallback before.count == flowing_keys.count
     var index = 0
     while index < before.count {
@@ -416,12 +414,12 @@ func forget_the_place(key: Integer) {
 func start_with(predecessor: Integer) {
     var keys_there = leaving_keys[predecessor]
     var targets_there = leaving_targets[predecessor]
-    crash keys_there.class == List<Integer> and targets_there.class == List<Integer>
+    crash keys_there != null and targets_there != null
     var index = 0
     while index < keys_there.count {
         var key = keys_there[index]
         var target = targets_there[index]
-        crash target.class == Integer
+        crash target != null
         add_to_the_flowing(key, target)
         index = index + 1
     }
@@ -430,7 +428,7 @@ func start_with(predecessor: Integer) {
 func meet_with(predecessor: Integer) {
     var keys_there = leaving_keys[predecessor]
     var targets_there = leaving_targets[predecessor]
-    crash keys_there.class == List<Integer> and targets_there.class == List<Integer>
+    crash keys_there != null and targets_there != null
     keys_there.each_with_index(note_the_place_there)
     var kept = 0
     var index = 0
@@ -438,7 +436,7 @@ func meet_with(predecessor: Integer) {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
         var there = places_there[key]
-        crash target.class == Integer and there.class == Integer
+        crash target != null and there != null
         if there >= 0 and targets_there[there] == target {
             keep_flowing(key, target, index, kept)
             kept = kept + 1
@@ -525,7 +523,7 @@ func available(key: String): Integer {
         var known = keys[index]
         if known == key {
             var found = targets[index]
-            crash found.class == Integer
+            crash found != null
             return found
         }
         index = index + 1
@@ -625,7 +623,7 @@ func forget_the_loads_in(region: String) {
     while index >= 0 {
         var is_a_load = loaded[index] == true
         var other = regions[index]
-        crash other.class == String
+        crash other != null
         if is_a_load and places.may_share_memory(other, region) {
             forget_at(index)
         }

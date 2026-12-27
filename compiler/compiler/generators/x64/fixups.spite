@@ -42,14 +42,14 @@ func call_library_import(name: String) {
 
 func fix_a_block(fixup: Fixup) {
     var target = state.block_offsets[fixup.index]
-    crash target.class == Integer
+    crash target != null
     encoder.land_at(fixup.at, target)
 }
 
 func fix_a_call(fixup: Fixup) {
     var target = state.function_offsets[fixup.target]
-    fallback target.class == Integer or not state.program.running_keys.contains(fixup.target)
-    crash target.class == Integer
+    fallback target != null or not state.program.running_keys.contains(fixup.target)
+    crash target != null
     encoder.patch_dword(fixup.at, target - (fixup.at + 4))
 }
 

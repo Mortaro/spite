@@ -1,6 +1,6 @@
-var console = Console()
-var program = Program()
-var compiled_for = Build()
+uses console = Console()
+uses program = Program()
+uses compiled_for = Build()
 
 var outer = ".spite/relayed"
 var folder = ".spite/relayed/relayed"
@@ -8,15 +8,15 @@ var folder = ".spite/relayed/relayed"
 func CompilerRunsTheProgram() {
     write_the_program()
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--optimized", "--release"]
     var running = Process(compiler, arguments)
     running.working_directory = folder
     running.environment_variables["VOLUME"] = "7"
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed_text = running.read_output_as_string()
-    crash printed_text.class == String
+    crash printed_text != null
     var printed = printed_text.trimmed
     console.print(printed)
     console.print("exit code", code)
@@ -47,8 +47,8 @@ func write_the_program() {
         crash spite_folder.create()
     }
     var lines = List<String>()
-    lines.append("var console = Console()")
-    lines.append("var environment = Environment()")
+    lines.append("uses console = Console()")
+    lines.append("uses environment = Environment()")
     lines.append("")
     lines.append("func Relayed(): Integer \{")
     lines.append("    load \"../spite\"")

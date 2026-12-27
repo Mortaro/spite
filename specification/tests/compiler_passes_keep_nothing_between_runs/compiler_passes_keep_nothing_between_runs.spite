@@ -1,6 +1,6 @@
 # ../../../compiler/documentation/architecture.md#an-object-in-the-pass-list-keeps-nothing-between-runs
 
-var console = Console()
+uses console = Console()
 
 var broken = 0
 var takes_a_program = "(low: LowIntermediaryRepresentation.LoweredProgram)"
@@ -15,16 +15,14 @@ func CompilerPassesKeepNothingBetweenRuns() {
     }
 }
 
-func read_from(root: String) {
-    var path: Path? = root
-    crash path
-    var folder = Directory(path)
+func read_from(root: Path) {
+    var folder = Directory(root)
     read_a_folder(folder)
 }
 
 func read_a_folder(folder: Directory) {
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -40,7 +38,7 @@ func read_a_file(file: File) {
     var name = file.file_name
     fallback name.ends_with(".spite") and name != the_one_that_wraps_a_proof
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.split("\n")
     fallback lines.any(is_the_run_of_a_pass) and lines.any(declares_an_attribute)
     broken = broken + 1

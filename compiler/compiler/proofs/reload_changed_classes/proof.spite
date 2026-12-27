@@ -36,7 +36,7 @@ func check_the_loaded_files(high: HighIntermediaryRepresentation.HighProgram) {
     var flags = high.context.build_constants
     fallback high.context.plan.checks_the_loaded_files
     var folder = flags["program"]
-    crash folder.class == String
+    crash folder != null
     var changed = List<String>()
     var index = 0
     while index < high.reload_changed_files.count {
@@ -80,24 +80,22 @@ func judge_the_file(
     var file = File(file_path)
     var bytes = file.read_as_buffer()
     var now = "missing"
-    if bytes.class == Buffer {
+    if bytes != null {
         var digest = Model.Digest()
         var bytes_count = bytes.filled_bytes
         digest.add_bytes(bytes, 0, bytes_count)
         now = digest.digest_text
     }
     var is_same = false
-    if running.class == String {
+    if running != null {
         is_same = running == now
     }
-    if not is_same {
-        high.reload_changed_files.append(path)
-    }
+    fallback not is_same
+    high.reload_changed_files.append(path)
 }
 
 func note_the_class(high: HighIntermediaryRepresentation.HighProgram, model: Model.ClassModel, path: String) {
     var is_changed = high.reload_changed_files.contains(path)
-    if is_changed and not high.reload_changed_classes.contains(model.shown) {
-        high.reload_changed_classes.append(model.shown)
-    }
+    fallback is_changed and not high.reload_changed_classes.contains(model.shown)
+    high.reload_changed_classes.append(model.shown)
 }

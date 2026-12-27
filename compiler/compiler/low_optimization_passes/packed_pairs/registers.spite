@@ -27,8 +27,7 @@ func read_an_instruction(instruction: Compiler.Instruction) {
     operands.uses.each(count_a_use)
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
         constants[instruction.target] = instruction.number
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and not instruction.is_double {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and not instruction.is_double {
         calculates = true
     }
 }
@@ -45,18 +44,14 @@ func count_a_use(register: Integer) {
 
 func definitions_of(register: Integer): Integer {
     var count = definitions[register]
-    if count.class == Integer {
-        return count
-    }
-    return 0
+    fallback count != null
+    return count
 }
 
 func uses_of(register: Integer): Integer {
     var count = uses[register]
-    if count.class == Integer {
-        return count
-    }
-    return 0
+    fallback count != null
+    return count
 }
 
 func constant_of(register: Integer): Long? {

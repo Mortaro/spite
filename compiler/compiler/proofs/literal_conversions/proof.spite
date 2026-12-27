@@ -69,6 +69,7 @@ func take_the_earlier_answer(
 ) {
     site.does_not_convert = earlier.does_not_convert
     site.call.is_a_present_literal = earlier.call.is_a_present_literal
+    site.call.is_worked_out_while_compiling = earlier.call.is_worked_out_while_compiling
 }
 
 func given_up_count_of(site: HighIntermediaryRepresentation.Building.LiteralSite): Integer {
@@ -90,15 +91,15 @@ func prove_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
         }
     }
     var found = answers[key]
-    if not found {
+    if found == null {
         call.is_a_present_literal = not is_the_whole_build
         return
     }
+    call.is_worked_out_while_compiling = true
     site.does_not_convert = found.kind == 'absent'
     if site.does_not_convert and site.setting {
         call.is_a_present_literal = true
-    }
-    if not site.does_not_convert {
+    } else if not site.does_not_convert {
         call.is_a_present_literal = true
         note_a_plain_answer(site, found)
     }
@@ -106,6 +107,19 @@ func prove_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
 
 func note_a_plain_answer(site: HighIntermediaryRepresentation.Building.LiteralSite, found: Held) {
     var present = site.call.value_type.present()
+    if present.kind == 'object' {
+        var maker = MadeAnswer(context, evaluator)
+        var made = maker.of(present, found)
+        if made {
+            site.call.literal_answer = HighIntermediaryRepresentation.Values.Conversion(
+                site.call.value_type,
+                'nullable',
+                made,
+                "",
+            )
+        }
+        return
+    }
     var is_plain = present.kind == 'scalar' or present.kind == 'enumeration'
     fallback is_plain
     if found.kind == 'whole' {
@@ -140,7 +154,13 @@ func finish() {
 
 func check_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
     entered.enter(site.owner, site.function, site.line)
+    context.default_being_built = site.default_name
     var rule = Validators.HighIntermediaryRepresentation.LiteralConversion.Validator()
     var rule_answer = rule.check_a_site(context, site)
     context.tell(rule_answer)
+    if is_the_whole_build and not rule_answer.is_a_mistake {
+        var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
+        fixing.took_the_question_mark(context, site)
+    }
+    context.default_being_built = ""
 }

@@ -1,0 +1,49 @@
+# ../../../../standard_library/documentation/files.md
+
+enum Kind {
+    'literal'
+    'path'
+    'slot'
+    'joined'
+    'outside'
+    'empty'
+}
+
+var slot = ""
+var is_where_it_is_declared = false
+var kind: Kind
+var value: Compiler.Value
+var function: Model.FunctionModel
+var line: Integer
+
+func GivenText(
+    starting_kind: Kind,
+    starting_value: Compiler.Value,
+    starting_function: Model.FunctionModel,
+    starting_line: Integer,
+) {
+    kind = starting_kind
+    value = starting_value
+    function = starting_function
+    line = starting_line
+}
+
+# ../../../../standard_library/documentation/files.md
+func get_is_written_like_its_path(): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return reads_the_same(value.text)
+}
+
+func reads_the_same(text: String): Boolean {
+    var path: Path? = text
+    fallback path
+    var shown: String = path
+    return shown == text and path.written == text
+}
+
+func get_is_an_unrooted_literal(): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.TextConstant
+    var path: Path? = value.text
+    fallback path
+    return not path.is_rooted
+}

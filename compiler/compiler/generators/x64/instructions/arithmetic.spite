@@ -36,8 +36,7 @@ func emit(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     var source = encoder.rcx
     if not immediate and needs_rcx {
         frames.read_into(encoder.rcx, arithmetic.right)
-    }
-    if not immediate and not needs_rcx {
+    } else if not immediate and not needs_rcx {
         source = frames.register_of(arithmetic.right, encoder.rcx)
     }
     frames.read_into(encoder.rax, arithmetic.left)
@@ -204,7 +203,7 @@ func emitted_a_double_word_shift(arithmetic: LowIntermediaryRepresentation.Instr
     fallback frames.small_constant(arithmetic.right)
     var value = state.allocation.answers.value_of(arithmetic.right)
     var count: Integer? = value
-    fallback count.class == Integer and count >= 0 and count < 32
+    fallback count != null and count >= 0 and count < 32
     var home = state.allocation.answers.home_of(arithmetic.target)
     var working = home
     if home < 0 {

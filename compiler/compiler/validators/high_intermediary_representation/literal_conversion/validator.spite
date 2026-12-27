@@ -1,4 +1,4 @@
-var standard_library = Mapping.StandardLibrary()
+uses standard_library = Mapping.StandardLibrary()
 
 # ../../../../documentation/proofs.md#a-cast-literal-is-a-t
 func check_a_site(
@@ -31,16 +31,16 @@ func check_a_volume_path(
     fallback site.call.arguments.first.class == HighIntermediaryRepresentation.Values.TextConstant
     var text = site.call.arguments.first.text
     var at = text.index_of("://")
-    fallback at.class == Integer
+    fallback at != null
     fallback at > 1
     var name = text.slice(0, at)
-    fallback name.class == String
+    fallback name != null
     var plain = not name.contains("/") and not name.contains("\\") and not name.contains(":")
     fallback plain
     var names_the_compilers_library = "{name}://" == standard_library.shown_root
     fallback not names_the_compilers_library
     var preloads = context.resolver.state.symbols.preloads
-    fallback not preloads.volume_named(name)
+    fallback preloads.volume_named(name) == null
     return mistake(
         context,
         "the literal {site.shown_literal} names the volume '{name}', and nothing preloads it: a volume is the last folder of what a 'preload' names",

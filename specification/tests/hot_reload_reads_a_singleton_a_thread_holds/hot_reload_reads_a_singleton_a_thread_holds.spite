@@ -1,7 +1,7 @@
-var console = Console()
-var build = Build()
-var program = Program()
-var ledger = Ledger()
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses ledger = Ledger()
 
 var keeper = Keeper()
 var weight = 1
@@ -39,12 +39,11 @@ func HotReloadReadsASingletonAThreadHolds() {
 
 func next_weight() {
     weight = weight + 1
-    if weight <= _last_weight {
-        write_a_file(
-            "piece.spite",
-            "var ledger = Ledger()\n\nvar added_{weight} = ledger.owed\nvar weight = {weight} + added_{weight}\n",
-        )
-    }
+    fallback weight <= _last_weight
+    write_a_file(
+        "piece.spite",
+        "uses ledger = Ledger()\n\nvar added_{weight} = ledger.owed\nvar weight = {weight} + added_{weight}\n",
+    )
 }
 
 func write_a_file(name: String, text: String) {
@@ -52,7 +51,6 @@ func write_a_file(name: String, text: String) {
     crash file_path
     var file = File(file_path)
     var written = file.write_string(text)
-    if not written {
-        console.print("{name} could not be written")
-    }
+    fallback not written
+    console.print("{name} could not be written")
 }

@@ -48,9 +48,9 @@ func find_the_stops() {
     }
     while not waiting.is_empty {
         var stopping = waiting.remove_last()
-        crash stopping.class == Integer
+        crash stopping != null
         var arriving = edges.predecessors[stopping]
-        crash arriving.class == List<Integer>
+        crash arriving != null
         var position = 0
         while position < arriving.count {
             var from = arriving[position]
@@ -70,7 +70,7 @@ func is_the_end(instruction: Compiler.Instruction): Boolean {
 
 func only_stops_follow(block_index: Integer): Boolean {
     var leaving = edges.successors[block_index]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     var index = 0
     while index < leaving.count {
         var next = leaving[index]
@@ -101,14 +101,13 @@ func find_the_rare_arms() {
 
 func note_a_way_with_nothing(block_index: Integer) {
     var leaving = edges.successors[block_index]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     fallback leaving.count == 1
     var next = leaving[0]
     var missing = missing_at[next]
-    fallback missing.class == Integer
-    if tests.brings_nothing(block_index, missing) {
-        rare_arms[block_index] = next
-    }
+    fallback missing != null
+    fallback tests.brings_nothing(block_index, missing)
+    rare_arms[block_index] = next
 }
 
 func follow_the_usual_paths() {
@@ -121,9 +120,9 @@ func follow_the_usual_paths() {
     usual[0] = true
     while not waiting.is_empty {
         var from = waiting.remove_last()
-        crash from.class == Integer
+        crash from != null
         var leaving = edges.successors[from]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         var rare_arm = rare_arms[from]
         var position = 0
         while position < leaving.count {

@@ -1,10 +1,10 @@
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
 
+uses environment = Environment()
+uses gathering = Diagnostics.Gathering()
+uses clock = Clock()
+uses cache = Cache()
 var program = Program()
-var environment = Environment()
-var gathering = Diagnostics.Gathering()
-var clock = Clock()
-var cache = Cache()
 
 var restarts_name = "SPITE_FIX_RESTARTS"
 var request_name = "SPITE_RESTART_REQUEST"
@@ -24,6 +24,7 @@ func start_over() {
         program.exit(_answer_after_asking)
     }
     var first = so_far() + 1
+    crash gathering.program_folder
     var handed = run_the_compiles(gathering.program_folder, first)
     crash hands_over_the_run(handed)
 }
@@ -52,36 +53,36 @@ func hands_over_the_run(started_id: String): Boolean {
 # ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
 func waiting_port(): Integer {
     var written = program.environment(waiting_name)
-    fallback written.class == String
+    fallback written != null
     fallback not written.is_empty
     var port: Integer? = written
-    crash port.class == Integer
+    crash port != null
     return port
 }
 
 # ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
 func stop_path(): String {
     var written = program.environment(stopping_name)
-    fallback written.class == String
+    fallback written != null
     return written
 }
 
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func held_memory(): Long {
     var written = program.environment(memory_name)
-    fallback written.class == String
+    fallback written != null
     fallback not written.is_empty
     var held: Long? = written
-    crash held.class == Long
+    crash held != null
     return held
 }
 
 func so_far(): Integer {
     var written = program.environment(restarts_name)
-    fallback written.class == String
+    fallback written != null
     fallback not written.is_empty
     var counted: Integer? = written
-    crash counted.class == Integer
+    crash counted != null
     return counted
 }
 
@@ -95,13 +96,13 @@ func leave_out_of(starting: Process) {
 
 func is_run_by_a_compiler(): Boolean {
     var path = program.environment(request_name)
-    fallback path.class == String
+    fallback path != null
     return not path.is_empty
 }
 
 func tells_the_first(text: String): Boolean {
     var path = program.environment(request_name)
-    crash path.class == String
+    crash path != null
     var file_path: Path? = path
     fallback file_path
     var holder_path = file_path.parent()
@@ -111,9 +112,10 @@ func tells_the_first(text: String): Boolean {
     return file.write_string(text)
 }
 
-func run_the_compiles(folder: String, first: Integer): String {
+func run_the_compiles(folder: Path, first: Integer): String {
     var since = clock.now().since_1970.total('milliseconds')
-    var request_path = "{folder}/.spite/restart_{since}.txt"
+    var request_path: Path? = "{folder}/.spite/restart_{since}.txt"
+    crash request_path
     var restarts = first
     var waiting = Tcp.Server()
     var port = waiting.listen_at_a_free_port()
@@ -127,7 +129,7 @@ func run_the_compiles(folder: String, first: Integer): String {
     }
     waiting.close()
     memory.let_go()
-    if told.class == String and told.starts_with(_running) {
+    if told != null and told.starts_with(_running) {
         return told.replace(_running, "")
     }
     var ended = Validators.CommandLine.CompileInAChild.Validator()
@@ -138,19 +140,17 @@ func run_the_compiles(folder: String, first: Integer): String {
     return ""
 }
 
-func told_by_the_compile(request_path: String): String? {
-    var file_path: Path? = request_path
-    crash file_path
-    var file = File(file_path)
+func told_by_the_compile(request_path: Path): String? {
+    var file = File(request_path)
     fallback file.exists()
     var told = file.read_as_string()
     crash file.remove()
     return told
 }
 
-func answer_of_a_compile(restarts: Integer, request_path: String, port: Integer): Integer {
+func answer_of_a_compile(restarts: Integer, request_path: Path, port: Integer): Integer {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var given = environment.given_flags
     var compiling = Process(path, given)
     compiling.environment_variables[restarts_name] = restarts
@@ -161,6 +161,6 @@ func answer_of_a_compile(restarts: Integer, request_path: String, port: Integer)
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
     var runnable_answer = runnable.check(path, answered)
     runnable_answer.tell()
-    crash answered.class == Integer
+    crash answered != null
     return answered
 }

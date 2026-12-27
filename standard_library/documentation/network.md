@@ -4,14 +4,14 @@ The address of a computer, such as `192.168.1.20` or `2001:db8::7`. Everything t
 number beside it.
 
 ```gdscript title=read_an_address/read_an_address.spite entry
-var console = Console()
+uses console = Console()
 
 func ReadAnAddress() {
     var printer: IpAddress = "192.168.1.20"
     console.print(printer, "is IPv4:", printer.is_ipv4)
     var typed = "192.168.1.300"
     var address: IpAddress? = typed
-    if not address {
+    if address == null {
         console.print("that isn't an address")
     }
 }
@@ -39,7 +39,7 @@ If the name or address comes from a stranger, look at the address and not at the
 own computer or to one in your own network.
 
 ```gdscript title=two_kinds/two_kinds.spite entry
-var console = Console()
+uses console = Console()
 
 func TwoKinds() {
     var old: IpAddress = "127.0.0.1"
@@ -63,7 +63,7 @@ A connection to another program, on this computer or far away. Both ends can wri
 order. A `Tcp.Client` is the end that calls. A `Tcp.Connection` is what the [server](#tcpserver) gets for each caller.
 
 ```gdscript title=ask_and_answer/ask_and_answer.spite entry
-var console = Console()
+uses console = Console()
 
 var _port = 47431
 
@@ -151,7 +151,7 @@ be silent for minutes, like a chat. An `Http.Server` sets its own.
 Both stay after the connection ended.
 
 ```gdscript title=who_calls/who_calls.spite entry
-var console = Console()
+uses console = Console()
 
 var _port = 47442
 
@@ -195,7 +195,7 @@ Waits for others to connect. The example is [above](#tcpclient-tcpconnection).
 Nothing on a plain TCP connection is secret, and nobody proves who they are. For that there is [TLS](#tlsclient-tlsconnection).
 
 ```gdscript title=open_doors/open_doors.spite entry network
-var console = Console()
+uses console = Console()
 
 var _port = 47443
 
@@ -219,7 +219,7 @@ Sends single packets, called datagrams. They are quick, but one may get lost, co
 that for what is old in a moment anyway. A `Udp.Server` has a port that others know, a `Udp.Client` gets one from the system.
 
 ```gdscript title=send_a_packet/send_a_packet.spite entry
-var console = Console()
+uses console = Console()
 
 var _port = 47432
 
@@ -263,7 +263,7 @@ Each answers `false` if it can't, usually because another program has the port. 
 Keep a datagram under about 1200 bytes. Larger ones get lost more often, and more than 65507 bytes can't be sent at all.
 
 ```gdscript title=any_port/any_port.spite entry network
-var console = Console()
+uses console = Console()
 
 var _port = 47444
 
@@ -308,7 +308,7 @@ questions, or others will use you to flood somebody.
 `Udp.Datagram(bytes, address, 8080)` makes one yourself, for example in a test.
 
 ```gdscript title=made_datagram/made_datagram.spite entry
-var console = Console()
+uses console = Console()
 
 var _port = 47441
 
@@ -330,7 +330,7 @@ TCP that nobody in between can read or change, and where the client knows which 
 [`Tls.Server`](#tlsserver) gets a `Tls.Connection`.
 
 ```gdscript title=secret_greeting/secret_greeting.spite entry
-var console = Console()
+uses console = Console()
 
 var _port = 853
 
@@ -364,8 +364,10 @@ Once connected, both have what a [`Tcp.Connection`](#read-and-write) has, and it
 | `client.read_line()`, `client.read_as_string()`, `client.read_as_buffer()` | what the other side sent, or `null` |
 | `client.write_line("hello")`, `client.write_string("hello")`, `client.write_buffer(bytes)` | whether it could be sent. An empty text sends nothing and is `true` |
 | `client.closed`, `client.remote_address`, `client.remote_port` | whether it ended, and who is at the other end |
-| `client.close()` | nothing. It ends the connection |
+| `client.close()` | nothing. It says goodbye and ends the connection |
 | `client.idle_limit = Duration(5, 'seconds')` | nothing. It sets how long [the other side may be silent](#a-silent-client) |
+
+A connection that you let go without `close()` is cut, with no goodbye.
 
 An end that somebody in between forced looks like any other end. So let the other side say when it is done, in a last line for
 example, if a cut-off answer would be bad.
@@ -404,8 +406,8 @@ func ask(certificate: Tls.Certificate, port: Integer) {
 }
 ```
 ```gdscript title=trusted_friend/trusted_friend.spite entry
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var _port = 47445
 
@@ -453,7 +455,7 @@ Give it a certificate, and it works like a [`Tcp.Server`](#tcpserver).
 The server doesn't know who the client is. Let people log in if that matters.
 
 ```gdscript title=no_certificate/no_certificate.spite entry network
-var console = Console()
+uses console = Console()
 
 var _port = 47446
 
@@ -480,7 +482,7 @@ false true true
 What a server shows to prove who it is.
 
 ```gdscript title=own_certificate/own_certificate.spite entry
-var console = Console()
+uses console = Console()
 
 func OwnCertificate() {
     var certificate = Tls.Certificate()

@@ -4,7 +4,7 @@ An observer lets an object tell others that something happened, without knowing 
 `Observer<Integer>` tells a number.
 
 ```gdscript title=doorbell/doorbell.spite entry
-var console = Console()
+uses console = Console()
 
 var rung = Observer<String>()
 
@@ -64,7 +64,7 @@ func set_degrees(new_degrees: Integer) {
 }
 ```
 ```gdscript title=warm_room/warm_room.spite entry
-var console = Console()
+uses console = Console()
 
 func WarmRoom() {
     var thermostat = Thermostat()

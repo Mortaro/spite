@@ -1,0 +1,24 @@
+func stand_in(expression: Compiler.Expression?): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return expression.kind == 'decimal_literal'
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return stand_in(expression.operand)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return stand_in_the_chain(expression)
+    }
+    return false
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func stand_in_the_chain(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    var part: Compiler.Expression? = binary
+    while part.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        if stand_in(part.right) {
+            return true
+        }
+        part = part.left
+    }
+    return stand_in(part)
+}

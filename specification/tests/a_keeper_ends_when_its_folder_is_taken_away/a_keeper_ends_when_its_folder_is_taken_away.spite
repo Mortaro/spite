@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var taker = Taker()
 
@@ -11,28 +11,33 @@ func AKeeperEndsWhenItsFolderIsTakenAway() {
         taker.take_the_folder()
         return
     }
-    make_a_folder(taker.child_folder)
-    make_a_folder("{taker.child_folder}/.spite")
-    make_a_folder("{taker.child_folder}/.spite/build")
-    make_a_folder("{taker.child_folder}/compiler")
-    write_a_text("{taker.child_folder}/kept.spite", "func Kept() \{ }\n")
+    var child_path = taker.child_folder()
+    make_a_folder(child_path)
+    var made_folder = child_path.joined(".spite")
+    make_a_folder(made_folder)
+    var build_folder = child_path.joined(".spite/build")
+    make_a_folder(build_folder)
+    var compiler_folder = child_path.joined("compiler")
+    make_a_folder(compiler_folder)
+    var kept_file = child_path.joined("kept.spite")
+    write_a_text(kept_file, "func Kept() \{ }\n")
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
-    crash here.class == String and compiler.class == String
-    var copied = "{taker.child_folder}/compiler/spite.exe"
-    copy_the_compiler(compiler, copied)
+    crash here != null and compiler != null
+    var copied = child_path.joined("compiler/spite.exe")
+    var compiler_file: Path? = compiler
+    crash compiler_file
+    copy_the_compiler(compiler_file, copied)
     start_the_taker()
     var words = [
         "--development"
         "--hot-reload"
         "--build"
         "--standard-library-path={here}/../standard_library"
-        "--executable-path={taker.child_folder}/.spite/build/kept.exe"
+        "--executable-path={child_path}/.spite/build/kept.exe"
         "--keeps-the-compile-server=KEPT"
     ]
     var keeping = Process(copied, words)
-    var child_path: Path? = taker.child_folder
-    crash child_path
     keeping.working_directory = child_path
     keeping.time_limit = Duration(_most_seconds, 'seconds')
     keeping.with_errors = true
@@ -41,41 +46,34 @@ func AKeeperEndsWhenItsFolderIsTakenAway() {
     var is_still_there = kept.exists()
     console.print("the folder is gone:", not is_still_there)
     console.print("the keeper ended by itself:", not keeping.was_stopped)
-    if code.class == Integer {
+    if code != null {
         console.print("it answered", code)
     }
 }
 
 func start_the_taker() {
     var own = program.executable_path()
-    crash own.class == String
+    crash own != null
     var no_arguments = List<String>()
     var taking = Process(own, no_arguments)
     taking.environment_variables[taker.request_name] = "yes"
     crash taking.start()
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     crash folder.exists() or folder.create()
 }
 
-func write_a_text(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func copy_the_compiler(from: String, to: String) {
-    var from_path: Path? = from
-    var to_path: Path? = to
-    crash from_path and to_path
-    var bytes = File(from_path).read_as_buffer()
-    crash bytes.class == Buffer
-    var copied = File(to_path)
+func copy_the_compiler(from: Path, to: Path) {
+    var bytes = File(from).read_as_buffer()
+    crash bytes != null
+    var copied = File(to)
     crash copied.write_buffer(bytes)
     copied.is_executable = true
 }

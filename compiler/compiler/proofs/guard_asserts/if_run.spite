@@ -1,0 +1,60 @@
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+
+var ends_with_the_opposite = false
+var shortened = Dictionary<String, Compiler.Expression>()
+var sites: List<HighIntermediaryRepresentation.Building.GuardSite>
+
+func IfRun(first: HighIntermediaryRepresentation.Building.GuardSite) {
+    sites = [first]
+}
+
+# ../../../../documentation/control_flow.md
+func condition_of(link: AbstractSyntaxTree.Shapes.Statements.IfStatement): Compiler.Expression? {
+    var place: String = link.line
+    var left = shortened[place]
+    if left {
+        return left
+    }
+    return link.condition
+}
+
+# ../../../../documentation/control_flow.md#switch-over-values
+func get_belongs_to_a_switch(): Boolean {
+    var returning = 0
+    var index = 0
+    while index < sites.count {
+        var site = sites[index]
+        crash site.statement
+        if returns_for_one_constant(site.statement) {
+            returning = returning + 1
+        }
+        index = index + 1
+    }
+    return returning >= 3
+}
+
+func returns_for_one_constant(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    fallback statement.then_branch and statement.then_branch.statements.count == 1
+    var only = statement.then_branch.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    return compares_one_value(statement.condition)
+}
+
+func compares_one_value(condition: Compiler.Expression?): Boolean {
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    if condition.operator == 'or' {
+        return compares_one_value(condition.left) and compares_one_value(condition.right)
+    }
+    return condition.operator == 'equal_equal'
+}
+
+func holds(site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    var index = 0
+    while index < sites.count {
+        if sites[index] === site {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

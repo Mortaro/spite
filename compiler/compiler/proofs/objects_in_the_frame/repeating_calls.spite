@@ -100,19 +100,19 @@ func calls_what_it_was_handed(
 ): Boolean {
     var held = loaded_from[call.address]
     var followed = 0
-    while held.class == Integer and held >= function.parameter_count and followed <= copied_from.count {
+    while held != null and held >= function.parameter_count and followed <= copied_from.count {
         held = copied_from[held]
         followed = followed + 1
     }
-    fallback held.class == Integer
+    fallback held != null
     return held < function.parameter_count
 }
 
 func note_a_callee(key: String) {
     var number = numbers[key]
-    fallback number.class == Integer
+    fallback number != null
     var called = callees[reading]
-    crash called.class == List<Integer>
+    crash called != null
     called.append(number)
 }
 
@@ -120,7 +120,7 @@ func walk_from(start: Integer) {
     enter(start)
     while not _walked.is_empty {
         var place = _walked.last
-        crash place.class == Integer
+        crash place != null
         var next = next_callee_of(place)
         if next == _not_visited {
             leave(place)
@@ -128,7 +128,7 @@ func walk_from(start: Integer) {
             enter(next)
         } else if _is_open[next] == true {
             var reached = _order[next]
-            crash reached.class == Integer
+            crash reached != null
             lower_to(place, reached)
         }
     }
@@ -146,7 +146,7 @@ func enter(place: Integer) {
 func next_callee_of(place: Integer): Integer {
     var called = callees[place]
     var position = _next_callee[place]
-    crash called.class == List<Integer> and position.class == Integer
+    crash called != null and position != null
     if position >= called.count {
         return _not_visited
     }
@@ -160,18 +160,17 @@ func next_callee_of(place: Integer): Integer {
 
 func lower_to(place: Integer, reached: Integer) {
     var lowest = _lowest[place]
-    crash lowest.class == Integer
-    if reached < lowest {
-        _lowest[place] = reached
-    }
+    crash lowest != null
+    fallback reached < lowest
+    _lowest[place] = reached
 }
 
 func leave(place: Integer) {
     var last = _walked.count - 1
     _walked.remove_at(last)
     var lowest = _lowest[place]
-    crash lowest.class == Integer
-    if _walked.last.class == Integer {
+    crash lowest != null
+    if _walked.last != null {
         lower_to(_walked.last, lowest)
     }
     fallback _order[place] == lowest
@@ -184,7 +183,7 @@ func close_a_circle(first: Integer) {
     while not closes {
         var last = _open.count - 1
         var place = _open[last]
-        crash place.class == Integer
+        crash place != null
         _open.remove_at(last)
         _is_open[place] = false
         if not is_alone {

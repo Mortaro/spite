@@ -191,8 +191,8 @@ It takes one to five seconds, uses what you changed, and prints its result, or t
 the command line, or the compiler works the result out while it builds. Two files, `speed/speed.spite` and `spite/environment.spite` beside that folder:
 
 ```gdscript title="speed/speed.spite" piece
-var console = Console()
-var environment = Environment()
+uses console = Console()
+uses environment = Environment()
 
 func Speed() {
     load "../spite"
@@ -247,7 +247,7 @@ git push -u origin a_name_for_the_change
 gh pr create -R mortaro/spite --base master --title "🐛 what works now" --body-file ../text_of_the_pull_request.md
 ```
 
-The commit's form stands in [AGENTS.md](../../../AGENTS.md#commits), with the name of the model you really are. The text of the pull request:
+The title starts with a gitmoji, as a commit does: 🐛 for a repair, ✨ for something new, ⚡ for speed, 📝 for pages. The commit's form stands in [AGENTS.md](../../../AGENTS.md#commits), with the name of the model you really are. The text of the pull request:
 
 ```text
 Written by <your model>.
@@ -278,7 +278,7 @@ tick its boxes: that comes after the [review](reviewing.md).
 | `console.print(boxes.count_of(1))`, a call inside a call | `var number = boxes.count_of(1)`, then `console.print(number)`. The same inside `[ ]` |
 | `items[0].name` | `items[0]` may be missing: `crash items[0]` or `fallback items[0]` first |
 | `if size > 255` | a private attribute that names the number: `var _largest_byte = 255` |
-| `console.print` or `program.exit` in a class that doesn't have it | `var console = Console()` at the top of that class's file |
+| `console.print` or `program.exit` in a class that doesn't have it | `uses console = Console()` at the top of that class's file |
 | an attribute or parameter that nothing reads | take it out, or read it. In a test, print it |
 | a comment that explains | a better name. A comment is one link to a page, outside of functions |
 | several runs of one test at once | one after the other: they share the test's folder |

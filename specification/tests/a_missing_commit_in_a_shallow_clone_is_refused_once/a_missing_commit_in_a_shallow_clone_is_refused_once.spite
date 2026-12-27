@@ -1,22 +1,28 @@
-var console = Console()
-var program = Program()
-var build = Build()
+uses console = Console()
+uses program = Program()
+uses build = Build()
 
-var root = ".spite/a_missing_commit_in_a_shallow_clone_is_refused_once"
+var root: Path = ".spite/a_missing_commit_in_a_shallow_clone_is_refused_once"
 var missing = "abcdef0123456789abcdef0123456789abcdef01"
 
 func AMissingCommitInAShallowCloneIsRefusedOnce() {
     reset()
-    make_directory("{root}/repo")
-    make_directory("{root}/repo/kit")
-    write_file("{root}/repo/kit/widget.spite", "var size = 1\n")
-    write_file("{root}/repo/kit/gadget.spite", "var size = 2\n")
-    write_file("{root}/repo/kit/gizmo.spite", "var size = 3\n")
-    commit_all("{root}/repo")
+    var repository_path = root.joined("repo")
+    make_directory(repository_path)
+    var repository_kit_path = root.joined("repo/kit")
+    make_directory(repository_kit_path)
+    var widget_path = root.joined("repo/kit/widget.spite")
+    write_file(widget_path, "var size = 1\n")
+    var gadget_path = root.joined("repo/kit/gadget.spite")
+    write_file(gadget_path, "var size = 2\n")
+    var gizmo_path = root.joined("repo/kit/gizmo.spite")
+    write_file(gizmo_path, "var size = 3\n")
+    commit_all(repository_path)
     git(root, ["clone", "--quiet", "--depth", "1", "file:///{absolute(root)}/repo", "part"])
-    make_directory("{root}/app")
+    var app_path = root.joined("app")
+    make_directory(app_path)
     write_app(missing)
-    var errors = compile_traced("{root}/app", "missing")
+    var errors = compile_traced(app_path, "missing")
     var names_the_commit = errors.contains("has no commit {missing}")
     console.print("the refusal names the missing commit:", names_the_commit)
     var fetches = runs_in("missing", "fetch ")
@@ -25,7 +31,7 @@ func AMissingCommitInAShallowCloneIsRefusedOnce() {
 
 func write_app(commit: String) {
     var lines = List<String>()
-    lines.append("var console = Console()")
+    lines.append("uses console = Console()")
     lines.append("")
     lines.append("func App() \{")
     lines.append("    load \"../part@{commit}/kit\"")
@@ -36,20 +42,21 @@ func write_app(commit: String) {
     lines.append("}")
     lines.append("")
     var joined = lines.join("\n")
-    write_file("{root}/app/app.spite", joined)
+    var entry_path = root.joined("app/app.spite")
+    write_file(entry_path, joined)
 }
 
-func compile_traced(folder: String, traced: String): String {
+func compile_traced(folder: Path, traced: String): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.environment_variables["GIT_TRACE"] = trace_of(traced)
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var errors = process.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     console.print("compile exit", code)
     var here = absolute(root)
     var local = errors.replace("{here}/", "")
@@ -66,7 +73,7 @@ func print_the_error(line: String) {
 
 func trace_of(traced: String): String {
     var working = program.working_directory()
-    crash working.class == String
+    crash working != null
     var forward = working.replace("\\", "/")
     return "{forward}/{root}/{traced}.txt"
 }
@@ -77,7 +84,7 @@ func runs_in(traced: String, command: String): Integer {
     var file = File(trace_path)
     fallback file.exists()
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     var runs = text.split("trace: built-in: git {command}")
     return runs.count - 1
 }
@@ -85,36 +92,33 @@ func runs_in(traced: String, command: String): Integer {
 func reset() {
     var clean = Process("rm", ["-rf", root])
     if build.target_operating_system == "windows" {
-        var windows_root = root.replace("/", "\\")
+        var root_text: String = root
+        var windows_root = root_text.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run().class == Integer
+    crash clean.run() != null
     make_directory(root)
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func git(folder: String, arguments: List<String>) {
+func git(folder: Path, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     crash code == 0
 }
 
-func commit_all(folder: String) {
+func commit_all(folder: Path) {
     git(folder, ["init", "--quiet"])
     git(folder, ["add", "."])
     git(folder, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
@@ -122,7 +126,7 @@ func commit_all(folder: String) {
 
 func absolute(path: String): String {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var forward = here.replace("\\", "/")
     return "{forward}/{path}"
 }

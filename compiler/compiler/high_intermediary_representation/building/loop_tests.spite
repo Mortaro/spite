@@ -15,8 +15,8 @@ func open(base: Integer, body: AbstractSyntaxTree.Shapes.Statements.Block?) {
 }
 
 func close() {
-    crash context.loop_bases.remove_last().class == Integer
-    crash context.loop_writes.remove_last().class == List<String>
+    crash context.loop_bases.remove_last() != null
+    crash context.loop_writes.remove_last() != null
     var kept = List<CheckSite>()
     var index = 0
     while index < context.loop_tests.count {
@@ -32,9 +32,9 @@ func close() {
 # ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
 func is_asked_again(internal_name: String, name: String): Boolean {
     var loop = loop_after_the_proof_of(internal_name)
-    fallback loop.class == Integer
+    fallback loop != null
     var written = context.loop_writes[loop]
-    crash written.class == List<String>
+    crash written != null
     return written.contains(name)
 }
 
@@ -45,14 +45,14 @@ func is_asked_in_a_loop(written: Compiler.Expression, path: String): Boolean {
         return is_asked_again(path, written.name)
     }
     var loop = loop_after_the_proof_of(path)
-    return loop.class == Integer
+    return loop != null
 }
 
 # ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
 func is_reported_as_declared(path: String): Boolean {
     fallback context.writes_a_report and context.rechecked_paths.contains(path)
     var loop = loop_after_the_proof_of(path)
-    return loop.class == Integer
+    return loop != null
 }
 
 # ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
@@ -65,7 +65,7 @@ func path_asked_again(test: Compiler.Expression?): String {
     if left.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var internal_name = context.scope.internal_name_of(left.target.name)
         path = "this.{left.target.name}"
-        if internal_name.class == String {
+        if internal_name != null {
             path = internal_name
         }
     }
@@ -89,10 +89,8 @@ func stop_asking(outer_path: String) {
 }
 
 func is_a_local(path: String): Boolean {
-    if context.scope.types[path] {
-        return true
-    }
-    return false
+    fallback context.scope.types[path]
+    return true
 }
 
 func value_as_declared(internal_name: String): Compiler.Value {
@@ -111,7 +109,7 @@ func value_asked_again(internal_name: String): Compiler.Value {
 # ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
 func note(site: CheckSite, path: String, narrowed_type: Model.Type) {
     var loop = loop_after_the_proof_of(path)
-    fallback loop.class == Integer
+    fallback loop != null
     site.tested_path = path
     site.narrowed_type = narrowed_type
     site.loop_depth = loop

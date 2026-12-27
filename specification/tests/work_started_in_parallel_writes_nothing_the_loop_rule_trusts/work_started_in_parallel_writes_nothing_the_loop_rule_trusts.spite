@@ -1,8 +1,8 @@
 # ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
 
-var console = Console()
+uses console = Console()
 
-var root = "../compiler/compiler"
+var root: Path = "../compiler/compiler"
 var starts = List<String>()
 var unlinked = List<String>()
 var link = "proofs.md#a-value-no-other-thread-writes-leaves-its-loop"
@@ -14,9 +14,7 @@ var known_starts = [
 
 # ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
 func WorkStartedInParallelWritesNothingTheLoopRuleTrusts() {
-    var top_path: Path? = root
-    crash top_path
-    var top = Directory(top_path)
+    var top = Directory(root)
     read_a_folder(top, "")
     var number = starts.count
     console.print("files that start work in parallel: {number}")
@@ -34,7 +32,7 @@ func WorkStartedInParallelWritesNothingTheLoopRuleTrusts() {
 
 func read_a_folder(folder: Directory, relative: String) {
     var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -56,13 +54,12 @@ func read_a_file(file: File, relative: String) {
     var name = file.file_name
     fallback name.ends_with(".spite")
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     fallback text.contains(parallel_start)
     var path = "{relative}{name}"
     starts.append(path)
-    if not text.contains(link) {
-        unlinked.append(path)
-    }
+    fallback not text.contains(link)
+    unlinked.append(path)
 }
 
 func show_a_known_start(path: String) {
@@ -84,10 +81,9 @@ func show_an_unlinked(path: String) {
     console.print("{path}: names no link to the loop rule it rests on")
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = "{root}/{path}"
-    crash file_path
+func text_of(path: Path): String {
+    var file_path = root.joined(path)
     var text = File(file_path).read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }

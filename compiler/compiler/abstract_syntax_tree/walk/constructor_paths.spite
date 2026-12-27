@@ -69,7 +69,7 @@ func path_without(name: String): String {
     leaving = ""
     one_sided = ""
     reading_path = ""
-    if not constructor {
+    if constructor == null {
         return "the class has no constructor in this file to give it one"
     }
     var filled = fills(constructor.body, name)
@@ -175,7 +175,7 @@ func both_sides_fill_before_read(branch: AbstractSyntaxTree.Shapes.Statements.If
         then_fills.append(then_filled)
         if current.else_if and reading.is_empty {
             link = current.else_if
-        } else if not current.else_if and current.else_branch {
+        } else if current.else_if == null and current.else_branch {
             both_fill = filled_before_read(current.else_branch, name)
         }
     }
@@ -238,26 +238,23 @@ func note_a_setter_run(target: Compiler.Expression?, line: Integer, name: String
     fallback target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var setter = own_setter_of(target.name)
-    fallback setter and not setter.result
+    fallback setter and setter.result == null
     followed = List<String>()
     is_past_the_tags = true
     var reaches_it = reaches(setter, name)
     is_past_the_tags = false
-    if reaches_it or reads_the_storage(setter, name) {
-        reading = "line {line} runs '{setter.name}', which uses it, before it has one"
-        reading_path = setter.path
-    }
+    fallback reaches_it or reads_the_storage(setter, name)
+    reading = "line {line} runs '{setter.name}', which uses it, before it has one"
+    reading_path = setter.path
 }
 
 # ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func runs_its_own_setter(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement): Boolean {
     var target = statement.target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var setter = own_setter_of(target.name)
-        fallback setter
-        return true
-    }
-    return false
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var setter = own_setter_of(target.name)
+    fallback setter
+    return true
 }
 
 func own_setter_of(name: String): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
@@ -302,18 +299,14 @@ func reads_the_storage(function: AbstractSyntaxTree.Shapes.Declarations.Function
 
 func is_the_storage(written: Compiler.Expression?, name: String): Boolean {
     fallback written
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "value" {
-        fallback written.target
-        if written.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-            fallback mentions(written.target.target, "attributes")
-            fallback written.target.index
-            if written.target.index.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.target.index.pieces.count == 1 {
-                var piece = written.target.index.pieces[0]
-                return not piece.hole and piece.value == name
-            }
-        }
-    }
-    return false
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "value"
+    fallback written.target
+    fallback written.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    fallback mentions(written.target.target, "attributes")
+    fallback written.target.index
+    fallback written.target.index.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.target.index.pieces.count == 1
+    var piece = written.target.index.pieces[0]
+    return piece.hole == null and piece.value == name
 }
 
 func own_function_reaching(
@@ -386,8 +379,8 @@ func getter_read_name(
     fallback function_name.starts_with("get_")
     var length = function_name.length
     var read_name = function_name.slice(4, length)
-    crash read_name.class == String
-    fallback not within or not names_a_parameter(within, read_name)
+    crash read_name != null
+    fallback within == null or not names_a_parameter(within, read_name)
     return read_name
 }
 
@@ -452,7 +445,7 @@ func an_if_mentions(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement, na
             return true
         }
         link = current.else_if
-        if not link {
+        if link == null {
             return block_mentions(current.else_branch, name)
         }
     }
@@ -534,7 +527,7 @@ func fills_both_sides(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement, 
         var then_filled = fills(current.then_branch, name)
         then_fills.append(then_filled)
         link = current.else_if
-        if not link and current.else_branch {
+        if link == null and current.else_branch {
             else_fills = fills(current.else_branch, name)
         }
     }
@@ -553,16 +546,13 @@ func fills_both_sides(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement, 
 }
 
 func note_leaving(line: Integer) {
-    if leaving.is_empty {
-        leaving = "the 'return' at line {line} leaves before it has one"
-    }
+    fallback leaving.is_empty
+    leaving = "the 'return' at line {line} leaves before it has one"
 }
 
 func assigns(statement: Compiler.WrittenStatement, name: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        return names_the_attribute(statement.target, name)
-    }
-    return false
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    return names_the_attribute(statement.target, name)
 }
 
 func assigns_an_attribute(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement): Boolean {
@@ -571,10 +561,8 @@ func assigns_an_attribute(statement: AbstractSyntaxTree.Shapes.Statements.Assign
 }
 
 func names_the_attribute(target: Compiler.Expression?, name: String): Boolean {
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return target.name == name
-    }
-    return false
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return target.name == name
 }
 
 func calls_its_own_function(value: Compiler.Expression?): Boolean {

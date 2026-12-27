@@ -26,9 +26,8 @@ func translate_the_path() {
         }
         path_index = path_index + 1
     }
-    if not state.stepped {
-        state.failed = true
-    }
+    fallback not state.stepped
+    state.failed = true
 }
 
 func translate(instruction: Compiler.Instruction, is_checked: Boolean) {
@@ -94,14 +93,13 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
     var picked = lanes.lane_in(selecting.when_true, format, false)
     var kept = lanes.lane_in(selecting.when_false, format, false)
     var condition = lanes.lane_in(selecting.condition, format, true)
-    if not state.failed {
-        var zero = lanes.number_lane(0, format)
-        var mask = whole_step('subtract', format, zero, condition)
-        var differing = whole_step('bits_xor', format, picked, kept)
-        var masked = whole_step('bits_and', format, differing, mask)
-        var chosen = whole_step('bits_xor', format, kept, masked)
-        lanes.set_lane(target, chosen)
-    }
+    fallback not state.failed
+    var zero = lanes.number_lane(0, format)
+    var mask = whole_step('subtract', format, zero, condition)
+    var differing = whole_step('bits_xor', format, picked, kept)
+    var masked = whole_step('bits_and', format, differing, mask)
+    var chosen = whole_step('bits_xor', format, kept, masked)
+    lanes.set_lane(target, chosen)
 }
 
 # ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch

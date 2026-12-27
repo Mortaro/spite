@@ -60,7 +60,7 @@ func sides_with_their_links(binary: AbstractSyntaxTree.Shapes.Expressions.Binary
     crash given_left
     crash right
     var left = with_links_where_missing(given_left)
-    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, right)
+    var made = binary.written_again(left, binary.operator, right)
     made.line = binary.line
     made.column = binary.column
     if asks_behind_a_link(right) {
@@ -111,7 +111,7 @@ func denied_with_its_links(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExp
 func joined_in_brackets(
     unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    fallback unary.operator == 'not' and not unary.written
+    fallback unary.operator == 'not' and unary.written == null
     var operand = unary.operand
     fallback operand.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback operand.operator == 'and' or operand.operator == 'or'
@@ -156,6 +156,7 @@ func plain_opposite(condition: Compiler.Expression): Compiler.Expression {
         return condition.operand
     }
     var made = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', condition)
+    made.is_made_while_building = true
     made.line = condition.line
     made.column = condition.column
     return made

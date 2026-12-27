@@ -1,7 +1,7 @@
-var program = Program()
-var environment = Environment()
-var leftovers = Workbench.Leftovers()
-var processes = Workbench.RunningProcesses()
+uses program = Program()
+uses environment = Environment()
+uses leftovers = Workbench.Leftovers()
+uses processes = Workbench.RunningProcesses()
 
 var _most_looks = 60
 var _pause_milliseconds = 500
@@ -11,7 +11,7 @@ var _seconds_as_the_workbench = 4
 # ../../../compiler/documentation/workbench.md#nothing-is-left-running
 func start(side: String, folder: String) {
     var own = program.executable_path()
-    crash own.class == String
+    crash own != null
     var starting = Process(own, ["--side={side}", "--folder={folder}"])
     crash starting.start()
 }
@@ -29,9 +29,7 @@ func start_a_helper_and_stop() {
 func write_down_a_number_that_was_taken_over() {
     var stranger = found("stranger")
     crash stranger
-    var path: Path? = leftovers.notes
-    crash path
-    var notes = File(path)
+    var notes = File(leftovers.notes)
     crash notes.append_string("{stranger.identifier}|1\n")
 }
 
@@ -63,7 +61,7 @@ func is_a(process: Workbench.RunningProcess, part: String): Boolean {
 }
 
 func runs(part: String): Boolean {
-    return found(part).class == Workbench.RunningProcess
+    return found(part) != null
 }
 
 func comes_up(part: String): Boolean {

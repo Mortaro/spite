@@ -1,7 +1,7 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
-var folder = ".spite/beyond_its_words/held"
+var folder: Path = ".spite/beyond_its_words/held"
 var joined = "remove 'String', 'Integer' and add 'StringInteger'"
 
 # ../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
@@ -24,38 +24,35 @@ func AFixBeyondItsWordsIsNotWritten() {
 
 func try(what: String, written: String, broken: String, change: String, fix: String) {
     var here = program.working_directory()
-    crash here.class == String
-    write_text("{folder}/held.spite", written)
+    crash here != null
+    var held_path = folder.joined("held.spite")
+    write_text(held_path, written)
     write_text(".spite/broken_words.txt", broken)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
     checking.keeps_errors_apart = true
     checking.environment_variables["SPITE_BREAK_THE_WORDS"] = "{here}/.spite/broken_words.txt"
     var checked_code = checking.run()
-    crash checked_code.class == Integer
+    crash checked_code != null
     var errors = checking.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var fault = "error: compiler fault: this fix would also {change}, so it was not written; change the line yourself: {fix}"
     var is_told = errors.contains(fault)
-    var entry_path: Path? = "{folder}/held.spite"
-    crash entry_path
+    var entry_path = folder.joined("held.spite")
     var entry = File(entry_path)
     var text = entry.read_as_string()
-    crash text.class == String
+    crash text != null
     var is_as_written = text == written
     console.print(what, "checked", checked_code, "faulted", is_told, "as it was", is_as_written)
 }
 
-func make_a_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
 func program_text(keys: String, change: String, argument: String): String {
@@ -65,7 +62,7 @@ func program_text(keys: String, change: String, argument: String): String {
     lines.append("    List<Integer>")
     lines.append("}")
     lines.append("")
-    lines.append("var console = Console()")
+    lines.append("uses console = Console()")
     lines.append("")
     lines.append("var count = 0")
     lines.append("")
@@ -83,9 +80,7 @@ func program_text(keys: String, change: String, argument: String): String {
     return lines.join("\n")
 }
 
-func write_text(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_text(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

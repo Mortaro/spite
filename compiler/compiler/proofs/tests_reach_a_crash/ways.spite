@@ -1,6 +1,6 @@
 # ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
 
-var _library_names = Symbols.LibraryNames()
+uses _library_names = Symbols.LibraryNames()
 
 var sees_a_crash = false
 var has_a_way_out = false
@@ -21,9 +21,8 @@ func Ways(starting_proof: Proof) {
 # ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
 func follow(built: HighIntermediaryRepresentation.HighFunction) {
     follow_a_block(built.body)
-    if _is_open and not _is_checked {
-        leave(0)
-    }
+    fallback _is_open and not _is_checked
+    leave(0)
 }
 
 func leave(line: Integer) {
@@ -135,7 +134,7 @@ func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
                 _is_checked = false
             }
             link = test.else_if
-            if not link {
+            if link == null {
                 follow_a_block(test.else_branch)
             }
         }

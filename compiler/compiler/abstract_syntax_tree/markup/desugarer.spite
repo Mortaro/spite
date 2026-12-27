@@ -325,7 +325,7 @@ func lower_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
         var closed = opened[index]
         var outer = outers[index]
         crash closed
-        crash outer.class == List<Compiler.WrittenStatement>
+        crash outer != null
         crash closed.else_branch
         closed.else_branch.statements = held
         held = outer
@@ -412,7 +412,7 @@ func give(name: String, written: String, line: Integer) {
 
 func item_held_by(holder: String): String {
     var held_item = held_items[holder]
-    fallback held_item.class == String
+    fallback held_item != null
     return held_item
 }
 
@@ -437,7 +437,7 @@ func lowers_a_live_child(name: String, child: AbstractSyntaxTree.Shapes.Markup.C
 # ../../../../documentation/markup.md#a-constructor-assembles-its-tags
 func lower_a_standing_tag(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement) {
     var element = statement.markup
-    if not element {
+    if element == null {
         held.append(statement)
         return
     }
@@ -567,7 +567,7 @@ func shown_entry(entry_name: String, line: Integer): String {
 # ../../../../documentation/markup.md#where-a-tag-stands
 func lower_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var element = statement.markup
-    if not element {
+    if element == null {
         if in_an_assembly {
             live.learn_a_local(statement)
         }
@@ -596,7 +596,7 @@ func lower_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
 
 func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var element = statement.markup
-    if not element {
+    if element == null {
         held.append(statement)
         return
     }
@@ -648,7 +648,7 @@ func tag_name(base: String, element: AbstractSyntaxTree.Shapes.Markup.Element): 
         return fresh_name(base, element.line)
     }
     var parent = ""
-    if tag_paths.last.class == String {
+    if tag_paths.last != null {
         parent = "{tag_paths.last}_"
     }
     var key = element.written_attributes.find_by_name("key")
@@ -658,7 +658,7 @@ func tag_name(base: String, element: AbstractSyntaxTree.Shapes.Markup.Element): 
     var counted = "{parent}{base}"
     var earlier = tags_named[counted]
     var count = 1
-    if earlier.class == Integer {
+    if earlier != null {
         count = earlier + 1
     }
     tags_named[counted] = count
@@ -917,7 +917,7 @@ func fill(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func hand_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, filling: Children) {
     var item = children_types[element.tag]
-    crash item.class == String
+    crash item != null
     var answer = held_children.check(file.path, element.line, element.tag, item)
     answer.tell()
     fallback answer.mistakes.is_empty

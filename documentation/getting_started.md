@@ -12,7 +12,7 @@ This page takes you from there to a program of two classes that changes while it
 A program is a folder, and its entry file is the file named after the folder. Make `hello_world/hello_world.spite`:
 
 ```gdscript title=hello_world/hello_world.spite entry
-var console = Console()
+uses console = Console()
 
 func HelloWorld() {
     console.print("Hello, Spite!")
@@ -55,7 +55,7 @@ func Person(new_age: Integer, new_job: Job) {
 }
 ```
 ```gdscript title=tour_classes/tour_classes.spite entry
-var console = Console()
+uses console = Console()
 
 func TourClasses() {
     var party = List<Person>()
@@ -101,8 +101,8 @@ func fight() {
 ```
 ```gdscript
 # arena/arena.spite
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var hero = Hero()
 

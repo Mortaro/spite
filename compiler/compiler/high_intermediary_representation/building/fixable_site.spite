@@ -1,5 +1,5 @@
-var writer = Fixes()
-var replacements = Printers.Spite.Replacements()
+uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func tree_of(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
@@ -70,6 +70,12 @@ func is_written_for_the_class(function: Model.FunctionModel): Boolean {
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func tree_of_the_whole_function(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
     fallback is_written_once(context)
+    return tree_of_every_copy(context)
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func tree_of_every_copy(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
+    fallback not is_written_for_the_class(context.current_function)
     var path = context.path
     var table = context.resolver.state.symbols
     fallback table.may_write_a_later_fix(path)
@@ -93,7 +99,7 @@ func tree_of_a_value(context: Context, expression: Compiler.Expression): Abstrac
 
 # ../../../documentation/fixes.md#a-fix-of-one-value-reaches-a-tag
 func reach_the_value(context: Context, expression: Compiler.Expression) {
-    fallback not tree_of(context)
+    fallback tree_of(context) == null
     var built = tree_holding_markup(context)
     fallback built
     var twin = writer.twin_of(built, expression)
@@ -177,8 +183,8 @@ func returns_a_plain_local(block: List<Compiler.WrittenStatement>, line: Integer
     fallback index > 0
     var before = block[index - 1]
     var returned = block[index]
-    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not before.markup and before.value
-    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not returned.markup
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.markup == null and before.value
+    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and returned.markup == null
     fallback returned.value
     return true
 }
@@ -220,7 +226,7 @@ func statement_as_written(context: Context, statement: Compiler.WrittenStatement
         return statement
     }
     var built = tree_holding_markup(context)
-    if not built {
+    if built == null {
         return statement
     }
     var written = writer.written_statement_at(built, statement.line)
@@ -237,8 +243,8 @@ func returns_a_held_tag(block: List<Compiler.WrittenStatement>, line: Integer): 
     var before = block[index - 1]
     var returned = block[index]
     fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.markup
-    fallback not before.declared_type
-    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not returned.markup
+    fallback before.declared_type == null
+    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and returned.markup == null
     var value = returned.value
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     return value.name == before.name
@@ -254,7 +260,7 @@ func tag_held_before(
     var tree = tree_as_written(context)
     fallback tree
     var block = block_as_written(context, tree, line)
-    fallback block.class == List<Compiler.WrittenStatement> and returns_a_held_tag(block, line)
+    fallback block != null and returns_a_held_tag(block, line)
     var index = position_as_written(block, line)
     var before = block[index - 1]
     fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.name == name
@@ -294,6 +300,20 @@ func reads_as_written(context: Context, built: AbstractSyntaxTree.Shapes.SourceF
 func is_fixed_already(context: Context, line: Integer): Boolean {
     var path = context.path
     return writer.has_fixed(path, line)
+}
+
+# ../../../documentation/architecture.md#a-test-a-fix-made-needless-is-taken-out
+func was_made_present_by_a_fix(context: Context, asked: Compiler.Expression, asked_type: Model.Type): Boolean {
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var path = context.path
+    var shown = context.shown(asked_type)
+    return writer.before_the_fixes.has_taken_out(path, "var {asked.name}: {shown}?")
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func changes_the_line(context: Context, line: Integer): Boolean {
+    var path = context.path
+    return writer.changes_a_statement(path, line)
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -342,7 +362,7 @@ func last_line_of(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement): 
         next = next_link_of(link)
     }
     crash link.then_branch
-    if not link.else_branch {
+    if link.else_branch == null {
         return link.then_branch.end_line
     }
     return link.else_branch.end_line
@@ -369,7 +389,7 @@ func is_mentioned_outside(
         var found = walk.expressions[index]
         var is_outside = found.line < first_line or found.line > last_line
         crash found.expression
-        if is_outside and found.expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and found.expression.name == name {
+        if is_outside and found.expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and found.expression.name == name and not is_a_local_of_an_inner_block(walk, name, found.line) {
             return true
         }
         index = index + 1
@@ -379,7 +399,22 @@ func is_mentioned_outside(
         var found_statement = walk.statements[index]
         crash found_statement.statement
         var is_away = found_statement.statement.line < first_line or found_statement.statement.line > last_line
-        if is_away and found_statement.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found_statement.statement.name == name {
+        if is_away and found_statement.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found_statement.statement.name == name and not is_a_local_of_an_inner_block(walk, name, found_statement.statement.line) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_local_of_an_inner_block(walk: AbstractSyntaxTree.Walk, name: String, line: Integer): Boolean {
+    fallback walk.function_declarations.first
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        var declares_it = found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.name == name
+        if declares_it and found.holder and found.holder !== walk.function_declarations.first.body and found.statement.line <= line and line <= found.holder.end_line {
             return true
         }
         index = index + 1

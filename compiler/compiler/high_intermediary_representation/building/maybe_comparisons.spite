@@ -106,7 +106,7 @@ func narrow_the_path(reached: Compiler.Expression, read: Compiler.Value) {
     if reached.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         path = "this.{reached.name}"
         var internal_name = context.scope.internal_name_of(reached.name)
-        if internal_name.class == String {
+        if internal_name != null {
             path = internal_name
         }
     }
@@ -119,7 +119,7 @@ func name_the_held_again() {
     while index < held_names.count {
         var written_name = held_names[index]
         var internal_name = held_internal_names[index]
-        crash internal_name.class == String
+        crash internal_name != null
         context.scope.give_the_name(written_name, internal_name)
         index = index + 1
     }
@@ -163,15 +163,11 @@ func held_link(read: Compiler.Value): Compiler.Expression {
 }
 
 func presence_of(held: Compiler.Expression): Compiler.Expression {
-    var classed = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, "class")
-    classed.line = context.line
-    var library = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Spite")
-    library.is_a_class_name = true
-    library.line = context.line
-    var missing = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(library, "Null")
-    missing.is_a_class_name = true
-    missing.line = context.line
-    var asked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(classed, 'not_equal', missing)
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+    nothing.line = context.line
+    var null_tests = AbstractSyntaxTree.Parser.NullTest()
+    var asked = null_tests.of(held, 'not_equal', nothing)
     asked.line = context.line
+    asked.is_a_maybe_comparison = true
     return asked
 }

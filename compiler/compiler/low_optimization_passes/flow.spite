@@ -26,7 +26,7 @@ func find_the_edges(function: LowIntermediaryRepresentation.LowFunction) {
     while index < count {
         var block = function.blocks[index]
         var leaving = successors[index]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         add_the_successors(block, index, count, leaving)
         index = index + 1
     }
@@ -58,9 +58,9 @@ func reached_from_the_start(count: Integer): List<Boolean> {
     reached[0] = true
     while not pending.is_empty {
         var taken = pending.remove_last()
-        crash taken.class == Integer
+        crash taken != null
         var leaving = successors[taken]
-        crash leaving.class == List<Integer>
+        crash leaving != null
         var leaving_index = 0
         while leaving_index < leaving.count {
             var next = leaving[leaving_index]
@@ -76,12 +76,12 @@ func reached_from_the_start(count: Integer): List<Boolean> {
 
 func add_the_predecessors(index: Integer) {
     var leaving = successors[index]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     var target_index = 0
     while target_index < leaving.count {
         var target = leaving[target_index]
         var coming = predecessors[target]
-        crash coming.class == List<Integer>
+        crash coming != null
         coming.append(index)
         target_index = target_index + 1
     }
@@ -105,9 +105,8 @@ func add_the_successors(
         }
         fallback not ends_the_block(block.instructions.last)
     }
-    if index + 1 < count {
-        leaving.append(index + 1)
-    }
+    fallback index + 1 < count
+    leaving.append(index + 1)
 }
 
 func ends_the_block(instruction: Compiler.Instruction): Boolean {
@@ -154,7 +153,7 @@ func ends_the_block(instruction: Compiler.Instruction): Boolean {
 
 func predecessors_of(block_index: Integer): List<Integer> {
     var found = predecessors[block_index]
-    crash found.class == List<Integer>
+    crash found != null
     return found
 }
 
@@ -194,18 +193,18 @@ func reaches_itself(start: Integer): Boolean {
     }
     var waiting = List<Integer>()
     var first = successors[start]
-    crash first.class == List<Integer>
+    crash first != null
     first.each(waiting.append)
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken.class == Integer
+        crash taken != null
         if taken == start {
             return true
         }
         if seen[taken] != true {
             seen[taken] = true
             var onward = successors[taken]
-            crash onward.class == List<Integer>
+            crash onward != null
             onward.each(waiting.append)
         }
     }
@@ -275,7 +274,7 @@ func ask_again(block_index: Integer) {
 func update_the_block(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer): Boolean {
     waits[block_index] = false
     var leaving = successors[block_index]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     live_now = List<Boolean>()
     var member = 0
     while member < member_count {
@@ -483,7 +482,7 @@ func lets_go_before_the_next(
     crash making
     operands.read(making)
     var made = operands.defines[0]
-    crash made.class == Integer
+    crash made != null
     var made_place = dense_of(made)
     crash made_place >= 0
     holding[made_place] = true
@@ -492,7 +491,7 @@ func lets_go_before_the_next(
     hand_the_holders_on(making_block, holding, may_hold, waiting)
     while not waiting.is_empty {
         var block_index = waiting.remove_last()
-        crash block_index.class == Integer
+        crash block_index != null
         var block = function.blocks[block_index]
         crash block
         holding = entering_holders(block_index, may_hold)
@@ -554,7 +553,7 @@ func hand_the_holders_on(
     waiting: List<Integer>,
 ) {
     var leaving = successors[block_index]
-    crash leaving.class == List<Integer>
+    crash leaving != null
     var index = 0
     while index < leaving.count {
         var successor = leaving[index]

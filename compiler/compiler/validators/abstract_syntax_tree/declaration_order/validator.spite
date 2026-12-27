@@ -1,5 +1,5 @@
 var highest = 0
-var order = "the singleton line, generic lines, enums, unions, types, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, conversions, presets, public functions, then private functions"
+var order = "the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions"
 var gathered = Validators.Answer()
 var rank_names = [
     "the singleton line"
@@ -7,15 +7,15 @@ var rank_names = [
     "an enum"
     "a union"
     "a type"
+    "a uses line"
     "a variable holding a singleton"
-    "a variable holding a singleton without a default"
     "a variable"
     "a variable without a default"
     "a private variable"
     "a private variable without a default"
     "the constructor"
-    "a conversion"
-    "a preset"
+    "a cast constructor"
+    "a preset constructor"
     "a function"
     "a private function"
 ]
@@ -45,12 +45,19 @@ func check(
 func check_a_rank(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String, declaration: Compiler.Declaration) {
     var rank = file.rank_of(declaration, class_name)
     if rank < highest {
+        fallback not is_a_use(declaration)
         rank = file.rank_apart_from_its_singleton(declaration, rank)
     }
     if rank < highest {
         refuse(file, class_name, declaration.line, rank)
     }
     highest = rank
+}
+
+# ../../../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+func is_a_use(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    return declaration.is_a_use
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -80,6 +87,6 @@ func refuse(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String, line
 
 func rank_name(rank: Integer): String {
     var name = rank_names[rank]
-    crash name.class == String
+    crash name != null
     return name
 }

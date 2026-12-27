@@ -32,7 +32,7 @@ type Drawn {
     text: String
 }
 
-var console = Console()
+uses console = Console()
 
 var order = Order()
 
@@ -112,8 +112,8 @@ func wardrobe(): Theme.Window {
 ## Where a tag stands
 
 A tag stands after `return` or after `var name =`. In a constructor without arguments it can also stand on a line of its own. It can't be an argument of a
-call. Put it into a `var` first and pass that. The line before never takes a tag in: after `crash name.class == String`, a `<Row>` on the next line is a tag,
-not a type of `String`.
+call. Put it into a `var` first and pass that. The line before never takes a tag in: after `crash name != null`, a `<Row>` on the next line is a tag,
+not the second half of a comparison.
 
 ## A constructor assembles its tags
 
@@ -157,6 +157,9 @@ and puts the call into their setters:
 | [a list or a dictionary](#a-list-a-brace-reads) | it changes, or another one takes its place |
 | [what a function returns](#a-call-reads-what-its-function-reads) | what the function reads is written |
 | [a lookup in the tree](#a-lookup-read-by-a-live-piece-runs-again) | the tree changes there |
+
+It doesn't matter where the value comes from: a brace that reads `made.name` runs again the same way when `var made = made_team()` got its value from
+a function.
 
 An `if`, `while` or `switch` with tags in it is followed in the same way, [as a whole](#a-live-block-among-the-children). A brace, or a block with tags, that
 runs again is called a live piece.
@@ -277,7 +280,7 @@ func Camera() {
 }
 ```
 ```gdscript title=passed_where_placed/bloom.spite
-var console = Console()
+uses console = Console()
 
 var intensity = 0
 
@@ -330,7 +333,7 @@ What you append to the list is placed, what you remove leaves the tree, and the 
 short one:
 
 ```gdscript title=a_followed_list/a_followed_list.spite entry
-var console = Console()
+uses console = Console()
 
 func AFollowedList() {
     var shelf = Shelf()

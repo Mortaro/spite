@@ -1,4 +1,4 @@
-var generated_lines = Diagnostics.GeneratedLines()
+uses generated_lines = Diagnostics.GeneratedLines()
 
 var state = FunctionLoweringState()
 
@@ -139,7 +139,7 @@ func release_counted_at(register: Integer, of_type: Model.Type, site: LowInterme
 func skip_unless_it_points(register: Integer): Integer {
     var lowering = FunctionLowering(state)
     var class_word = state.class_words[register]
-    if class_word.class != Integer {
+    if class_word == null {
         return -1
     }
     var zero = lowering.constant(0)
@@ -233,15 +233,14 @@ func keep_an_answer(key: String, answer: Boolean) {
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func mark_a_register(register: Integer, flag: Integer) {
-    if state.cycle_registers.class != Dictionary<Integer, Integer> {
+    if state.cycle_registers == null {
         var none_yet = Dictionary<Integer, Integer>()
         state.cycle_registers = none_yet
     }
     var flags = state.cycle_registers
-    crash flags.class == Dictionary<Integer, Integer>
     var before = flags[register]
     var marked = flag
-    if before.class == Integer and before != flag {
+    if before != null and before != flag {
         marked = _both_marks
     }
     flags[register] = marked
@@ -252,9 +251,9 @@ func mark_frames_only(register: Integer) {
 }
 
 func is_marked(register: Integer, flag: Integer): Boolean {
-    fallback state.cycle_registers.class == Dictionary<Integer, Integer>
+    fallback state.cycle_registers != null
     var found = state.cycle_registers[register]
-    fallback found.class == Integer
+    fallback found != null
     return found == flag or found == _both_marks
 }
 
@@ -274,7 +273,7 @@ func note_the_count(register: Integer, of_type: Model.Type) {
 func note_the_freed_class(register: Integer, of_type: Model.Type) {
     var key = state.layout.known_class_of(of_type)
     var noted = state.freed_classes[register]
-    if noted.class == String and noted != key {
+    if noted != null and noted != key {
         key = ""
     }
     state.freed_classes[register] = key
@@ -282,9 +281,9 @@ func note_the_freed_class(register: Integer, of_type: Model.Type) {
 
 func freed_class_of(register: Integer): String {
     var noted = state.freed_classes[register]
-    fallback noted.class == String
+    fallback noted != null
     var held_type = state.held_types[register]
-    fallback not held_type or state.layout.known_class_of(held_type) == noted
+    fallback held_type == null or state.layout.known_class_of(held_type) == noted
     return noted
 }
 
@@ -429,9 +428,8 @@ func release_because(register: Integer, reason: String) {
 
 func kept(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
-    if lowering.may_point(of_type) and not value.owned {
-        retain_counted(value.value, of_type)
-    }
+    fallback lowering.may_point(of_type) and not value.owned
+    retain_counted(value.value, of_type)
 }
 
 # ../../../documentation/optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted
@@ -458,7 +456,7 @@ func lower_a_kept_value(value: Compiler.Value?): Lowered {
 }
 
 func moved_register(read: HighIntermediaryRepresentation.Values.LocalRead): Integer {
-    if state.resumable_mode or not state.taken or not state.locals.contains(read.name) {
+    if state.resumable_mode or state.taken == null or not state.locals.contains(read.name) {
         return -1
     }
     var of_type = read.value_type
@@ -472,15 +470,15 @@ func moved_register(read: HighIntermediaryRepresentation.Values.LocalRead): Inte
         return -1
     }
     var register = state.locals[read.name]
-    crash register.class == Integer
+    crash register != null
     var holding = holding_scope(register)
     if holding < 0 or is_a_borrowed_source(read.name) {
         return -1
     }
     var scope = state.scopes[holding]
-    crash scope.class == List<Integer>
+    crash scope != null
     var at = scope.index_of(register)
-    crash at.class == Integer
+    crash at != null
     scope.remove_at(at)
     var handed = drop_site(register, of_type, "its last use hands it, uncounted, to the place that keeps it")
     state.function.proven_drops.append(handed)
@@ -490,7 +488,7 @@ func moved_register(read: HighIntermediaryRepresentation.Values.LocalRead): Inte
 func holding_scope(register: Integer): Integer {
     var innermost = state.scopes.count - 1
     var scope = state.scopes[innermost]
-    crash scope.class == List<Integer>
+    crash scope != null
     if scope.contains(register) {
         return innermost
     }
@@ -498,7 +496,7 @@ func holding_scope(register: Integer): Integer {
         return -1
     }
     var outermost = state.scopes[0]
-    crash outermost.class == List<Integer>
+    crash outermost != null
     fallback not outermost.contains(register)
     return -1
 }
@@ -516,7 +514,7 @@ func evaluates_once(statement: Compiler.Statement): Boolean {
         HighIntermediaryRepresentation.Statements.Declare: return true
         HighIntermediaryRepresentation.Statements.Assign: return true
         HighIntermediaryRepresentation.Statements.Assign.Attribute: return true
-        HighIntermediaryRepresentation.Statements.Evaluate: return not statement.waited
+        HighIntermediaryRepresentation.Statements.Evaluate: return statement.waited == null
         HighIntermediaryRepresentation.Statements.Return: return true
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return false
         HighIntermediaryRepresentation.Statements.If: return false
@@ -540,11 +538,10 @@ func is_a_borrowed_source(name: String): Boolean {
 
 func release_later(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
-    if lowering.may_point(of_type) and value.owned {
-        note_the_count(value.value, of_type)
-        state.pending_releases.append(value.value)
-        await_a_goodbye(value.value, of_type)
-    }
+    fallback lowering.may_point(of_type) and value.owned
+    note_the_count(value.value, of_type)
+    state.pending_releases.append(value.value)
+    await_a_goodbye(value.value, of_type)
 }
 
 func release_the_pending() {
@@ -554,14 +551,13 @@ func release_the_pending() {
 
 func discard(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
-    if lowering.may_point(of_type) and value.owned {
-        release_counted(value.value, of_type)
-        await_a_goodbye(value.value, of_type)
-    }
+    fallback lowering.may_point(of_type) and value.owned
+    release_counted(value.value, of_type)
+    await_a_goodbye(value.value, of_type)
 }
 
 func hold(register: Integer) {
-    crash state.scopes.last.class == List<Integer>
+    crash state.scopes.last != null
     state.scopes.last.append(register)
 }
 
@@ -570,7 +566,7 @@ func release_every_scope() {
     var index = state.scopes.count - 1
     while index >= 0 {
         var scope = state.scopes[index]
-        crash scope.class == List<Integer>
+        crash scope != null
         var place = 0
         while place < scope.count {
             var register = scope[place]
@@ -605,17 +601,16 @@ func note_a_drop_point(of_type: Model.Type, register: Integer) {
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place
 func note_the_drop(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and not instruction.dropping {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and instruction.dropping == null {
         instruction.dropping = drop_site(instruction.object, null, _kept)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Free and not instruction.dropping {
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Free and instruction.dropping == null {
         var freed = drop_site(instruction.pointer, null, "its memory is returned in {state.function.key}")
         if not state.register_names.contains(instruction.pointer) {
             freed.name = "the memory it frees"
         }
         instruction.dropping = freed
     }
-    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call and not instruction.dropping
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.dropping == null
     fallback instruction.function == "_release" and instruction.arguments.count == 1
     var released = instruction.arguments[0]
     instruction.dropping = drop_site(released, null, _last_use)
@@ -638,7 +633,7 @@ func written_line(line: Integer): Integer {
         return generated_lines.line_in(state.generated_declaration, state.generated_path, line, state.stand_in_line)
     }
     var owner_model = state.layout.program.class_named(state.drop_owner)
-    if not owner_model {
+    if owner_model == null {
         return line
     }
     return generated_lines.dropped_at(owner_model.file.path, line)
@@ -646,11 +641,11 @@ func written_line(line: Integer): Integer {
 
 func name_of(register: Integer, of_type: Model.Type?): String {
     var named = state.register_names[register]
-    if named.class == String {
+    if named != null {
         return "`{named}`"
     }
     var held: Model.Type? = of_type
-    if not held {
+    if held == null {
         held = state.held_types[register]
     }
     if held {

@@ -1,4 +1,4 @@
-var console = Console()
+uses console = Console()
 
 func AConditionProvesItsLinksInEveryPlace() {
     var last = Node()
@@ -57,9 +57,8 @@ func plain_and(node: Node, is_open: Boolean) {
     if is_open and node.next.next {
         console.print("and", node.next.next.name)
     }
-    if node.next.next and is_open {
-        console.print("and first", node.next.next.name)
-    }
+    fallback node.next.next and is_open
+    console.print("and first", node.next.next.name)
 }
 
 func plain_or(node: Node, is_open: Boolean) {
@@ -71,9 +70,8 @@ func plain_or(node: Node, is_open: Boolean) {
     if is_open and not node.next.next {
         console.print("or: open and none")
     }
-    if is_open or node.next.next {
-        console.print("or: either")
-    }
+    fallback is_open or node.next.next
+    console.print("or: either")
 }
 
 func plain_not(node: Node) {
@@ -125,42 +123,40 @@ func plain_while(node: Node) {
 }
 
 func tested_and(rig: Rig, is_open: Boolean) {
-    if is_open and rig.skeleton.heights[0].class == Float {
+    if is_open and rig.skeleton.heights[0] != null {
         console.print("and", rig.skeleton.heights[0])
     }
-    if rig.skeleton.heights[0].class == Float and is_open {
-        console.print("and first", rig.skeleton.heights[0])
-    }
+    fallback rig.skeleton.heights[0] != null and is_open
+    console.print("and first", rig.skeleton.heights[0])
 }
 
 func tested_or(rig: Rig, is_open: Boolean) {
-    if not is_open or not rig.skeleton.heights[0].class == Float {
+    if not is_open or not rig.skeleton.heights[0] != null {
         console.print("or: none")
     } else {
         console.print("or", rig.skeleton.heights[0])
     }
-    if is_open and not rig.skeleton.heights[0].class == Float {
+    if is_open and not rig.skeleton.heights[0] != null {
         console.print("or: open and none")
     }
-    if is_open or rig.skeleton.heights[0].class == Float {
-        console.print("or: either")
-    }
+    fallback is_open or rig.skeleton.heights[0] != null
+    console.print("or: either")
 }
 
 func tested_not(rig: Rig) {
-    if not rig.skeleton.heights[0].class == Float {
+    if not rig.skeleton.heights[0] != null {
         console.print("not: none")
     } else {
         console.print("not", rig.skeleton.heights[0])
     }
-    fallback rig.skeleton.heights[0].class == Float
+    fallback rig.skeleton.heights[0] != null
     console.print("reached")
 }
 
 func tested_else_if(rig: Rig, is_open: Boolean) {
     if not is_open {
         console.print("closed")
-    } else if rig.skeleton.heights[0].class == Float {
+    } else if rig.skeleton.heights[0] != null {
         console.print("else if", rig.skeleton.heights[0])
     } else {
         console.print("else if: none")
@@ -168,7 +164,7 @@ func tested_else_if(rig: Rig, is_open: Boolean) {
 }
 
 func tested_leaving(rig: Rig): Boolean {
-    if not rig.skeleton.heights[0].class == Float {
+    if not rig.skeleton.heights[0] != null {
         console.print("leaving")
         return false
     }
@@ -177,18 +173,18 @@ func tested_leaving(rig: Rig): Boolean {
 }
 
 func tested_fallback(rig: Rig, is_open: Boolean) {
-    fallback is_open and rig.skeleton.heights[0].class == Float
+    fallback is_open and rig.skeleton.heights[0] != null
     console.print("fallback", rig.skeleton.heights[0])
 }
 
 func tested_crash(rig: Rig, is_open: Boolean) {
-    crash is_open and rig.skeleton.heights[0].class == Float
+    crash is_open and rig.skeleton.heights[0] != null
     console.print("crash", rig.skeleton.heights[0])
 }
 
 func tested_while(rig: Rig) {
     var turns = 0
-    while turns < 2 and rig.skeleton.heights[0].class == Float {
+    while turns < 2 and rig.skeleton.heights[0] != null {
         console.print("while", rig.skeleton.heights[0])
         turns = turns + 1
     }

@@ -9,10 +9,8 @@ func lowered_an_update(assign: HighIntermediaryRepresentation.Statements.Assign.
     var on_itself = assign.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback on_itself
     var value = assign.value
-    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        return lowered_with(assign, value)
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return lowered_with(assign, value)
 }
 
 func lowered_with(
@@ -94,9 +92,7 @@ func amount_of(
 }
 
 func reads_its_own(value: Compiler.Value?, attribute: Model.AttributeModel): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var on_itself = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
-        return on_itself and value.attribute.name == attribute.name and value.attribute.owner == attribute.owner
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var on_itself = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return on_itself and value.attribute.name == attribute.name and value.attribute.owner == attribute.owner
 }

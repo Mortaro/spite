@@ -1,5 +1,5 @@
-var console = Console()
-var program = Program()
+uses console = Console()
+uses program = Program()
 
 var _passed = 0
 var _failed = 0
@@ -113,14 +113,14 @@ func _is_test(name: String): Boolean {
 
 func _is_left_out(named: String): Boolean {
     var notes = _notes()
-    fallback notes.class == Dictionary<String, String>
+    fallback notes != null
     var note = notes[named]
     if note == _is_unwanted or note == _is_not_named and _leaves_out_what_ran {
         return true
     }
     var has_run = note == _has_run
     notes[named] = _has_run
-    if note.class == String and note.starts_with(_is_skipped) {
+    if note != null and note.starts_with(_is_skipped) {
         _tell_a_skip(named, note)
         return true
     }
@@ -144,19 +144,19 @@ func _take_the_notes(written: String) {
 func _take_a_note(line: String) {
     var notes = _notes()
     var parts = line.split("\t")
-    fallback notes.class == Dictionary<String, String> and parts.count == 2
+    fallback notes != null and parts.count == 2
     var named = parts[0]
     notes[named] = parts[1]
 }
 
 func _is_a_test_run(): Boolean {
     var notes = _notes()
-    return notes.class == Dictionary<String, String>
+    return notes != null
 }
 
 func _some_ran(): Boolean {
     var notes = _notes()
-    fallback notes.class == Dictionary<String, String>
+    fallback notes != null
     var said = notes.values()
     return said.contains(_has_run)
 }
@@ -167,7 +167,7 @@ func _notes(): Dictionary<String, String>?
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _start(named: String) {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var no_arguments = List<String>()
     var process = Process(path, no_arguments)
     process.environment_variables["SPITE_TEST"] = named
@@ -181,7 +181,7 @@ func _start(named: String) {
         _failed = _failed + 1
         console.print("fail", named)
     }
-    fallback output.class == String
+    fallback output != null
     _print_indented(output)
 }
 

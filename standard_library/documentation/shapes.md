@@ -3,7 +3,7 @@
 A ray starts at a point and goes in one direction. With it you find out what the mouse points at, or what stands in the way of a shot.
 
 ```gdscript title=game_picking_basics/game_picking_basics.spite entry
-var console = Console()
+uses console = Console()
 
 func GamePickingBasics() {
     var low = Vector3(-1.0, -1.0, -1.0)
@@ -51,7 +51,7 @@ You can also read and set the numbers one by one: `ray.origin_x`, `ray.origin_y`
 `ray.direction_z`. `RayHit(4.0, normal)` makes a hit of your own.
 
 ```gdscript title=shot_targets/shot_targets.spite entry
-var console = Console()
+uses console = Console()
 
 func ShotTargets() {
     var origin = Vector3(0.0, 2.0, 0.0)
@@ -84,7 +84,7 @@ the floor at 2 the triangle at 1
 A box whose sides aren't turned. It is quick to test, so games put one around everything.
 
 ```gdscript title=crate_box/crate_box.spite entry
-var console = Console()
+uses console = Console()
 
 func CrateBox() {
     var low = Vector3(0.0, 0.0, 0.0)
@@ -123,7 +123,7 @@ The corners are also there number by number: `box.lowest_x`, `box.lowest_y`, `bo
 `box.highest_z`.
 
 ```gdscript title=two_boxes/two_boxes.spite entry
-var console = Console()
+uses console = Console()
 
 func TwoBoxes() {
     var low = Vector3(0.0, 0.0, 0.0)
@@ -174,7 +174,7 @@ The four numbers are `plane.normal_x`, `plane.normal_y`, `plane.normal_z` and `p
 below 0 when that point is behind it.
 
 ```gdscript title=wall_side/wall_side.spite entry
-var console = Console()
+uses console = Console()
 
 func WallSide() {
     var wall = Plane()
@@ -205,7 +205,7 @@ a new one faces (0, 1, 0)
 What a camera can see: the space between six planes. Ask it before you draw something.
 
 ```gdscript title=seen_crates/seen_crates.spite entry
-var console = Console()
+uses console = Console()
 
 func SeenCrates() {
     var projection = Matrix4<Float>()
@@ -238,7 +238,7 @@ A box just outside of a corner may count as seen. One that is seen always does.
 These classes use `Float`.
 
 ```gdscript title=seen_parts/seen_parts.spite entry
-var console = Console()
+uses console = Console()
 
 func SeenParts() {
     var projection = Matrix4<Float>()

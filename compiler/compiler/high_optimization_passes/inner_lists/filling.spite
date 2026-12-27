@@ -49,7 +49,7 @@ func put_in_place(set_at: Model.FunctionModel) {
 
 func given_in(block: HighIntermediaryRepresentation.Statements.Block?, before: Integer): Integer {
     var count = before
-    if not block {
+    if block == null {
         return count
     }
     var index = 0
@@ -83,7 +83,7 @@ func given_at_a_return(before: Integer): Integer {
 
 func given_after_a_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, before: Integer): Integer {
     var call = appending_call(evaluated)
-    if not call {
+    if call == null {
         return before
     }
     if putting {
@@ -102,18 +102,16 @@ func appending_call(
     evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
 ): HighIntermediaryRepresentation.Values.Call? {
     var call = evaluated.value
-    fallback not evaluated.waited and call.class == HighIntermediaryRepresentation.Values.Call
+    fallback evaluated.waited == null and call.class == HighIntermediaryRepresentation.Values.Call
     fallback call.function.name == library_members.list_append and call.arguments.count == 1
     fallback call.receiver and is_the_list(call.receiver)
     return call
 }
 
 func is_the_list(value: Compiler.Value): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var on_this = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
-        return on_this and key == "{value.attribute.owner}.{value.attribute.name}"
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var on_this = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return on_this and key == "{value.attribute.owner}.{value.attribute.name}"
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -169,9 +167,8 @@ func see_the_values_of(statement: Compiler.Statement) {
 
 func see_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     see_the_values_of(evaluated)
-    if appending_call(evaluated) {
-        remaining = remaining - 1
-    }
+    fallback appending_call(evaluated)
+    remaining = remaining - 1
 }
 
 func see_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
@@ -190,7 +187,7 @@ func see_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         current.decided_condition = rewriting.rewritten_or_none(current.decided_condition)
         see_a_block(current.then_branch)
         link = current.else_if
-        if not link {
+        if link == null {
             see_a_block(current.else_branch)
         }
     }
@@ -205,8 +202,7 @@ func see_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.ThisRead {
         this_reads = this_reads + 1
-    }
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         note_a_read(value)
     }
     return value
@@ -216,7 +212,6 @@ func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     if read.object.class == HighIntermediaryRepresentation.Values.ThisRead {
         own_reads = own_reads + 1
     }
-    if key == "{read.attribute.owner}.{read.attribute.name}" {
-        list_reads = list_reads + 1
-    }
+    fallback key == "{read.attribute.owner}.{read.attribute.name}"
+    list_reads = list_reads + 1
 }

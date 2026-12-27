@@ -1,4 +1,4 @@
-var _clock = Clock()
+uses _clock = Clock()
 
 var handle: Long = -1
 var closed = true
@@ -73,17 +73,19 @@ func close() {
 }
 
 func drop() {
-    close()
+    if handle != -1 {
+        _close_handle()
+    }
 }
 
 func _next_heard(idle_limit: Duration): Tcp.Connection? {
     var heard: Tcp.Connection? = null
     _last_look = _clock.elapsed()
-    while not heard {
+    while heard == null {
         _drop_the_silent(idle_limit)
         fallback not closed
         var ready = _next_ready(idle_limit)
-        fallback ready.class == Long
+        fallback ready != null
         if ready == handle {
             _take_in_a_client()
         } else if ready != -1 {
@@ -149,7 +151,7 @@ func _next_ready(idle_limit: Duration): Long? {
     if ready < 0 {
         return -1
     }
-    crash handles[ready].class == Long
+    crash handles[ready] != null
     _listens_first = handles[ready] != handle
     return handles[ready]
 }
@@ -270,7 +272,7 @@ func _first_returned(watched: Buffer, ready: Integer, count: Integer, entry_size
     var index = 0
     while ready > 0 and found < 0 and index < count {
         var returned = watched.read_unsigned_short_little_endian_at(index * entry_size + events_at)
-        crash returned.class == UnsignedShort
+        crash returned != null
         var returned_integer: Integer? = returned
         if returned_integer != 0 {
             found = index

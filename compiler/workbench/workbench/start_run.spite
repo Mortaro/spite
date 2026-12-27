@@ -1,9 +1,9 @@
-var clock = Clock()
-var program = Program()
-var environment = Environment()
-var disk = Disk()
-var processes = RunningProcesses()
-var leftovers = Leftovers()
+uses clock = Clock()
+uses program = Program()
+uses environment = Environment()
+uses disk = Disk()
+uses processes = RunningProcesses()
+uses leftovers = Leftovers()
 
 var first_output: Duration? = null
 var first_line = ""
@@ -16,8 +16,8 @@ var peak_of_the_server: Long = 0
 var peak_of_the_program: Long = 0
 var answers = List<String>()
 var stopped = ""
-var output_path = ""
-var errors_path = ""
+var output_path: Path = "."
+var errors_path: Path = "."
 
 var _started = clock.elapsed()
 var _answered_at: Duration? = null
@@ -30,29 +30,36 @@ var _pause_milliseconds = 200
 var _answer_letters = 200
 var _least_bytes: Long = 3221225472
 var _megabyte: Long = 1048576
-var _compiler: String
-var _folder: String
+var _compiler: Path
+var _folder: Path
+var _ended_path: Path
 
-func StartRun(its_compiler: String, its_folder: String) {
+func StartRun(its_compiler: Path, its_folder: Path) {
     _compiler = its_compiler
     _folder = its_folder
+    _ended_path = its_folder.joined(".spite/timing_ended.txt")
 }
 
 # ../../documentation/workbench.md#time-a-development-start
 func run(number: Integer, port: Integer, typed: List<String>, settle: Integer) {
     _port = port
-    output_path = "{_folder}/.spite/timing_run_{number}.out"
-    errors_path = "{_folder}/.spite/timing_run_{number}.err"
-    disk.make_folder("{_folder}/.spite")
+    var output: Path? = "{_folder}/.spite/timing_run_{number}.out"
+    crash output
+    var errors: Path? = "{_folder}/.spite/timing_run_{number}.err"
+    crash errors
+    output_path = output
+    errors_path = errors
+    var spite_folder = _folder.joined(".spite")
+    disk.make_folder(spite_folder)
     disk.write(output_path, "")
     disk.write(errors_path, "")
-    disk.remove_file(ended_path)
+    disk.remove_file(_ended_path)
     var given = environment.flags
     if port > 0 {
         given = "{given} --repl-port={port}"
     }
     var starting = Process(
-        "(\"{_compiler}\" {given} > \"{output_path}\" 2> \"{errors_path}\" && echo 0 > \"{ended_path}\" || echo 1 > \"{ended_path}\")",
+        "(\"{_compiler}\" {given} > \"{output_path}\" 2> \"{errors_path}\" && echo 0 > \"{_ended_path}\" || echo 1 > \"{_ended_path}\")",
         [],
     )
     starting.working_directory = _folder
@@ -62,7 +69,7 @@ func run(number: Integer, port: Integer, typed: List<String>, settle: Integer) {
     var is_going = true
     while is_going {
         look()
-        if first_output and not _answered_at {
+        if first_output and _answered_at == null {
             typed.each(type_a_line)
             _answered_at = clock.elapsed() - _started
         }
@@ -70,10 +77,6 @@ func run(number: Integer, port: Integer, typed: List<String>, settle: Integer) {
         program.sleep(a_tenth)
     }
     close()
-}
-
-func get_ended_path(): String {
-    return "{_folder}/.spite/timing_ended.txt"
 }
 
 func get_only_validates(): Boolean {
@@ -85,14 +88,14 @@ func passed(): Duration {
 }
 
 func has_ended(): Boolean {
-    var text = disk.text_of(ended_path)
+    var text = disk.text_of(_ended_path)
     return not text.is_empty
 }
 
 func look() {
     look_at_the_output()
     look_at_the_processes()
-    fallback not first_output
+    fallback first_output == null
     if compiler_ended and not _is_running and (program_running or only_validates) {
         answered_silently("(nothing printed: the program or the validation ended)")
     } else if _port > 0 and _is_running and listens() {
@@ -102,10 +105,10 @@ func look() {
 
 func look_at_the_output() {
     var now = passed()
-    if not compiler_ended and has_ended() {
+    if compiler_ended == null and has_ended() {
         compiler_ended = now
     }
-    fallback not first_output
+    fallback first_output == null
     var printed = disk.text_of(output_path).trimmed
     fallback not printed.is_empty
     first_output = now
@@ -120,9 +123,9 @@ func answered_silently(why: String) {
 }
 
 func shortened(text: String?, most: Integer): String {
-    fallback text.class == String
+    fallback text != null
     var part = text.trimmed.slice(0, most)
-    if part.class == String {
+    if part != null {
         return part
     }
     return text.trimmed
@@ -134,9 +137,8 @@ func look_at_the_processes() {
     _bytes_now = 0
     var own = processes_of_the_run()
     own.each(look_at_a_process)
-    if _is_running and not program_running {
-        program_running = passed()
-    }
+    fallback _is_running and program_running == null
+    program_running = passed()
 }
 
 func look_at_a_process(process: RunningProcess) {
@@ -179,7 +181,7 @@ func goes_on(settle: Integer): Boolean {
         var is_checked = only_validates and compiler_ended
         return now < long_enough and not is_checked
     }
-    if compiler_ended and not program_running and not only_validates {
+    if compiler_ended and program_running == null and not only_validates {
         stopped = "the compiler ended before the program ran"
         return false
     }
@@ -231,7 +233,7 @@ func type_a_line(line: String) {
     var taken = clock.elapsed() - before
     var milliseconds = taken.total('milliseconds')
     var shown = "no answer"
-    if is_sent and answer.class == String {
+    if is_sent and answer != null {
         shown = shortened(answer, _answer_letters)
     }
     answers.append("typed '{line}': answered in {milliseconds} ms: {shown}")
@@ -248,7 +250,6 @@ func close() {
         program.sleep(a_moment)
     }
     ended_after = clock.elapsed() - before
-    if not has_ended() {
-        leftovers.end_what_was_started()
-    }
+    fallback not has_ended()
+    leftovers.end_what_was_started()
 }

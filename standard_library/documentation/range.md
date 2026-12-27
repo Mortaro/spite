@@ -4,7 +4,7 @@ A range is all the numbers from one to another, both ends included. It only reme
 numbers takes no more room than one of three.
 
 ```gdscript title=stairs/stairs.spite entry
-var console = Console()
+uses console = Console()
 
 func Stairs() {
     (1..3).each(climb)
@@ -50,7 +50,7 @@ step 3
 | `range.to_list()` | a list of them |
 
 ```gdscript title=every_fifth/every_fifth.spite entry
-var console = Console()
+uses console = Console()
 
 func EveryFifth() {
     var range = Range(0, 9, 5)
@@ -87,7 +87,7 @@ These work as they do for [a list](list.md#do-something-with-each-one).
 | `range.all(is_prime)` | whether it is true for each. `true` for an empty range |
 
 ```gdscript title=square_numbers/square_numbers.spite entry
-var console = Console()
+uses console = Console()
 
 func SquareNumbers() {
     var squares = (1..5).map(square)
@@ -105,7 +105,7 @@ func square(number: Integer): Integer {
 ```
 
 ```gdscript title=even_numbers/even_numbers.spite entry
-var console = Console()
+uses console = Console()
 
 func EvenNumbers() {
     var range = 5..8

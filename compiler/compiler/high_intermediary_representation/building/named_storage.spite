@@ -29,7 +29,7 @@ func object_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): 
     fallback index
     var listed = index.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback listed.name == "attributes" and context.scope.internal_name_of("attributes").class != String
+        fallback listed.name == "attributes" and context.scope.internal_name_of("attributes") == null
         var own = literals.this_value()
         fallback own.value_type.kind == 'object'
         return own
@@ -38,7 +38,7 @@ func object_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): 
         fallback listed.name == "attributes"
         var instance = listed.target
         fallback instance.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-        fallback context.scope.internal_name_of(instance.name).class == String
+        fallback context.scope.internal_name_of(instance.name) != null
         var item = values.value_of(instance, null)
         fallback item.value_type.kind == 'object' and not item.value_type.is_nullable
         return item
@@ -51,10 +51,8 @@ func index_of(
 ): AbstractSyntaxTree.Shapes.Expressions.IndexExpression? {
     fallback member.name == "value"
     var indexed = member.target
-    if indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return indexed
-    }
-    return null
+    fallback indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return indexed
 }
 
 # ../../../../documentation/functions_and_operators.md#the-storage-behind-the-accessors
@@ -67,9 +65,9 @@ func attribute_of(
     fallback index
     fallback context.has_a_class(object.value_type)
     var name = values.known_key_name_of(index.index)
-    fallback name.class == String
+    fallback name != null
     var model = context.class_of(object.value_type)
-    fallback not model.attribute_named(language_names.attributes_member) and not model.function_named(language_names.attributes_getter)
+    fallback model.attribute_named(language_names.attributes_member) == null and model.function_named(language_names.attributes_getter) == null
     var is_outside = model.key != context.current_class.key
     fallback not is_outside or not name.starts_with("_")
     var attribute = model.attribute_named(name)
@@ -78,7 +76,7 @@ func attribute_of(
     return attribute
 }
 
-# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+# ../../../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute
 func get_is_in_a_member_the_compiler_wrote(): Boolean {
     var written = Symbols.Written.Members()
     var function = context.current_function
