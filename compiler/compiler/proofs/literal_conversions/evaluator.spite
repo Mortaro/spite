@@ -74,9 +74,8 @@ func stops_at(what: String) {
     failed = true
     fallback stopped_at.is_empty
     stopped_at = what
-    if not running_name.is_empty {
-        stopped_at = "{what} in {running_name}, line {running_line}"
-    }
+    fallback not running_name.is_empty
+    stopped_at = "{what} in {running_name}, line {running_line}"
 }
 
 func run_block(block: HighIntermediaryRepresentation.Statements.Block) {
@@ -104,9 +103,8 @@ func run_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.Stop: given_up_on_a_statement()
         HighIntermediaryRepresentation.Statements.Block: run_block(statement)
     }
-    if failed {
-        stops_at("a write or a stop it cannot follow")
-    }
+    fallback failed
+    stops_at("a write or a stop it cannot follow")
 }
 
 func given_up_on_a_statement() {
@@ -196,7 +194,8 @@ func evaluated(value: Compiler.Value?): Held {
     }
     var held = evaluated_by_its_kind(value)
     if failed {
-        stops_at(described(value))
+        var what = described(value)
+        stops_at(what)
     }
     return held
 }
@@ -214,8 +213,19 @@ func described(value: Compiler.Value): String {
         HighIntermediaryRepresentation.Values.Class.Object: return "reflection"
         HighIntermediaryRepresentation.Values.Class.OfValue: return "reflection"
         HighIntermediaryRepresentation.Values.Function.Fact: return "reflection"
+        HighIntermediaryRepresentation.Values.WholeNumber: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.DecimalNumber: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.TextConstant: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.NullConstant: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.LocalRead: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.ThisRead: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.Negation: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.Class.Membership: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.PresenceTest: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.Conversion: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.NumberRoom: return "a value it cannot work out"
+        HighIntermediaryRepresentation.Values.ShapeCall: return "a value it cannot work out"
     }
-    return "a value it cannot work out"
 }
 
 func evaluated_by_its_kind(value: Compiler.Value): Held {
