@@ -113,7 +113,13 @@ func add_a_line(line: String) {
 }
 
 func print_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    var parameters = parameters_text(declaration.parameters)
+    var name = declaration.name
+    var given = declaration.parameters
+    if declaration.slot_at >= 0 {
+        name = name_with_its_slot(declaration)
+        given = parameters_after_the_slot(declaration)
+    }
+    var parameters = parameters_text(given)
     var answer = ""
     if declaration.result {
         var result = type_text(declaration.result)
@@ -123,23 +129,23 @@ func print_function(declaration: AbstractSyntaxTree.Shapes.Declarations.Function
         }
     }
     if declaration.body == null {
-        lines.append("func {declaration.name}({parameters}){answer}")
+        lines.append("func {name}({parameters}){answer}")
         return
     }
     if not lays_out_a_file {
-        lines.append("func {declaration.name}({parameters}){answer} \{")
+        lines.append("func {name}({parameters}){answer} \{")
         declaration.body.statements.each(print_statement)
         lines.append("}")
         return
     }
-    var opening = "func {declaration.name}({parameters}){answer} \{"
+    var opening = "func {name}({parameters}){answer} \{"
     if declaration.body.statements.is_empty {
         lines.append("{opening} }")
         return
     }
-    if opening.length > widest and not declaration.parameters.is_empty {
-        lines.append("func {declaration.name}(")
-        add_the_parameters(declaration.parameters)
+    if opening.length > widest and not given.is_empty {
+        lines.append("func {name}(")
+        add_the_parameters(given)
         lines.append("){answer} \{")
     } else {
         lines.append(opening)
@@ -151,6 +157,32 @@ func print_function(declaration: AbstractSyntaxTree.Shapes.Declarations.Function
     var inside = printer.lines_inside(declaration.body)
     inside.each(add_a_line)
     lines.append("}")
+}
+
+# ../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func name_with_its_slot(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
+    var only = declaration.parameters[0]
+    crash only
+    var alone = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
+    alone.append(only)
+    var slot = parameters_text(alone)
+    var before = declaration.name_before_the_slot
+    var after = declaration.name_after_the_slot
+    return "{before}<{slot}>{after}"
+}
+
+func parameters_after_the_slot(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): List<AbstractSyntaxTree.Shapes.Declarations.Parameter> {
+    var given = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
+    var index = 1
+    while index < declaration.parameters.count {
+        var parameter = declaration.parameters[index]
+        crash parameter
+        given.append(parameter)
+        index = index + 1
+    }
+    return given
 }
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites

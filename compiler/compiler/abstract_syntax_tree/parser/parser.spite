@@ -527,6 +527,14 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     var start = advance()
     var name = function_name()
     var parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
+    var slot_at = -1
+    if check('less') {
+        slot_at = name.length
+        var slot = slot_parameter()
+        parameters.append(slot)
+        var after = name_after_the_slot()
+        name = "{name}{slot.name}{after}"
+    }
     if check('open_parenthesis') {
         step()
         read_parameters(parameters)
@@ -547,16 +555,62 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     var written = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(name, parameters, result, body)
     written.line = start.line
     written.path = path
+    written.slot_at = slot_at
     return written
 }
 
 func function_name(): String {
+    if check('less') {
+        return ""
+    }
     var token = current
     if token.kind == 'name' or token.kind == 'class_name' {
         return advance().text
     }
     keep_unfit('function_name')
     return ""
+}
+
+# ../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func slot_parameter(): AbstractSyntaxTree.Shapes.Declarations.Parameter {
+    step()
+    if not is_a_name(current) {
+        keep_unfit('slot_name')
+        return empty_parameter(false)
+    }
+    var name = advance()
+    if not check('colon') {
+        keep_unfit('slot_type')
+        return empty_parameter(false)
+    }
+    step()
+    var declared = type_reference()
+    if check('greater') {
+        step()
+    } else if check('comma') {
+        keep_unfit('second_slot')
+    } else {
+        keep_unfit('slot_close')
+    }
+    return AbstractSyntaxTree.Shapes.Declarations.Parameter(name.text, declared, false)
+}
+
+# ../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func name_after_the_slot(): String {
+    fallback not lost
+    var closing = tokens[position - 1]
+    crash closing
+    var after = ""
+    var token = current
+    var touches = token.line == closing.line and token.column == closing.column + 1
+    if token.kind == 'name' and touches {
+        step()
+        after = token.text
+    }
+    if check('less') {
+        keep_unfit('second_slot')
+    }
+    return after
 }
 
 func read_parameters(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>) {

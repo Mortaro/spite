@@ -272,6 +272,10 @@ func text_of(
             "function",
             "a function is declared 'func name()', so a name follows 'func', and found '{written}'",
         )
+        'slot_name': return "a slot holds a name and its type, as in 'func pad_<attribute: AttributeDeclaration>(size: Integer)', and found '{written}'"
+        'slot_type': return slot_type_text(tokens, piece.at)
+        'slot_close': return "expected the '>' that closes the slot and found '{written}'"
+        'second_slot': return "a function's name has one slot: keep one '<...>' and pass everything else as a parameter"
         'function_parameters': return "a function takes its parameters in parentheses, as in 'func name(value: Type)'"
         'parameter_name': return name_text(found, "parameter", "a parameter is declared 'name: Type', and found '{written}'")
         'parameter_colon': return parameter_colon_text(tokens, piece.at)
@@ -291,6 +295,14 @@ func text_of(
         'markup_closing_tag': return "this tag is never closed: close it with '/>', or with a closing tag naming it, as in '<View>' ... '</View>'"
         'nesting': return "this nests more than 256 levels deep, the limit for everything that nests (parentheses, brackets, braces, blocks, tags, types and text holes): give an inner part a name of its own"
     }
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func slot_type_text(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer): String {
+    var named = tokens[at - 1]
+    crash named
+    var slot = named.lexeme
+    return "a slot says what it stands for: write '<{slot}: AttributeDeclaration>', '<{slot}: FunctionDeclaration>' or '<{slot}: Argument>'"
 }
 
 # ../../../../../documentation/classes_and_files.md#singletons
