@@ -6,7 +6,8 @@ small program. None of them changes what a program prints, returns or crashes wi
 
 Not every optimisation here helps every program, and none has to. They are a collection of techniques, and the
 compiler applies each one where it finds the case it was made for. It finds that case by what the program does, never
-by the name of a class, and it looks while compiling, so a program without the case pays nothing.
+by the name of a class, and it looks while compiling, so a program without the case pays nothing. Which technique helps
+which program, with measured times, is on [a page of its own](techniques.md).
 
 ## A function does not count its own parameters
 
