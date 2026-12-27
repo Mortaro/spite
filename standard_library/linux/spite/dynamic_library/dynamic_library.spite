@@ -1,7 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
 var _system_linker = SystemLinker()
 
-var _linked: Long = 0
+var _linked_library: Long = 0
 var _kernel_handle: Long = 1
 var _no_place: Long = 0
 var _readable_writable_runnable = 7
@@ -106,11 +106,11 @@ func _close_library(library_handle: Long) {
     var image_size = header.read_long_little_endian_at(16)
     var table_size = header.read_long_little_endian_at(24)
     crash image.class == Long and image_size.class == Long and table_size.class == Long
-    if _linked == 0 {
+    if _linked_library == 0 {
         _unmapped(image, image_size)
     } else {
-        _system_linker.close_library(_linked)
-        _linked = 0
+        _system_linker.close_library(_linked_library)
+        _linked_library = 0
     }
     _unmapped(library_handle, table_size)
 }
@@ -124,7 +124,7 @@ func _linked_with_the_c_library(path: String): Long {
         _system_linker.close_library(library)
         return 0
     }
-    _linked = library
+    _linked_library = library
     return table
 }
 

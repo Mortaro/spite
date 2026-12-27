@@ -73,6 +73,40 @@ func look_in(
     return has_fixed
 }
 
+# ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func lines_taken_out(
+    context: HighIntermediaryRepresentation.Building.Context,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+): List<Integer> {
+    var lines = List<Integer>()
+    add_lines(context, block, lines, false)
+    return lines
+}
+
+func add_lines(
+    context: HighIntermediaryRepresentation.Building.Context,
+    block: AbstractSyntaxTree.Shapes.Statements.Block?,
+    lines: List<Integer>,
+    is_within_one: Boolean,
+) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var is_one = is_within_one or is_taken_out(context, statement)
+        if is_one {
+            lines.append(statement.line)
+        }
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+            add_lines(context, statement.then_branch, lines, is_one)
+            add_lines(context, statement.else_branch, lines, is_one)
+        } else if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+            add_lines(context, statement.body, lines, is_one)
+        }
+        index = index + 1
+    }
+}
+
 func add_a_block(
     context: HighIntermediaryRepresentation.Building.Context,
     blocks: List<AbstractSyntaxTree.Shapes.Statements.Block>,

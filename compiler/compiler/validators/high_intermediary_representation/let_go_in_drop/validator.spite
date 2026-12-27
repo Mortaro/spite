@@ -70,10 +70,10 @@ func is_set_by_a_function(
     context: HighIntermediaryRepresentation.Building.Context,
     held: Model.AttributeModel,
 ): Boolean {
-    if context.current_class.function_named("set_{held.name}") {
-        return true
-    }
-    return false
+    var setter = context.current_class.setter_of(held.name)
+    fallback setter and not setter.is_written_by_the_compiler and setter.declaration
+    var written = Symbols.Written.Members()
+    return not written.is_a_written_member(setter.declaration)
 }
 
 func empties(value: Compiler.Expression?, held: Model.Type): Boolean {
