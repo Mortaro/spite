@@ -1,12 +1,7 @@
-uses console = Console()
-
 var c_library = DynamicLibrary()
 
-var _letter_l = 108
-
-func ForeignCClassesOnLinux() {
-    var opened = c_library.load_file("libc.so.6")
-    crash opened
+func OnLinux() {
+    crash c_library.load_file("libc.so.6")
     c_library.declarations["length"] = DynamicLibrary.FunctionDeclaration(
         "strlen",
         [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
@@ -20,9 +15,9 @@ func ForeignCClassesOnLinux() {
         ],
         DynamicLibrary.CPointer,
     )
-    c_library.declarations["is_a_terminal"] = DynamicLibrary.FunctionDeclaration(
-        "isatty",
-        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
+    c_library.declarations["is_a_digit"] = DynamicLibrary.FunctionDeclaration(
+        "isdigit",
+        [DynamicLibrary.Argument("character", DynamicLibrary.CInt)],
         DynamicLibrary.CBool,
     )
     c_library.declarations["absolute"] = DynamicLibrary.FunctionDeclaration(
@@ -35,14 +30,6 @@ func ForeignCClassesOnLinux() {
         [DynamicLibrary.Argument("kept", DynamicLibrary.CPointer)],
         DynamicLibrary.CLong,
     )
-    var narrow = length("héllo")
-    var found = first_of("héllo", _letter_l)
-    var is_found = found != 0
-    var terminal = is_a_terminal(-1)
-    var positive = absolute(-7)
-    var now = seconds(0)
-    var has_begun = now > 0
-    console.print(narrow, is_found, terminal, positive, has_begun)
 }
 
 func length(text: String): Long {
@@ -58,9 +45,9 @@ func first_of(text: String, character: Integer): Long {
     return call.call()
 }
 
-func is_a_terminal(file: Integer): Boolean {
-    var call = DynamicLibrary.Call(c_library.declarations["is_a_terminal"])
-    call.arguments["file"] = file
+func is_a_digit(character: Integer): Boolean {
+    var call = DynamicLibrary.Call(c_library.declarations["is_a_digit"])
+    call.arguments["character"] = character
     return call.call()
 }
 

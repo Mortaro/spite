@@ -1,15 +1,20 @@
 uses console = Console()
+uses build = Build()
 
 var runtime = DynamicLibrary()
 
 var _garbage = 205
+
 var _smallest = 128
 var _size_step = 8
 var _damaged_sizes = 48
 
 func AForeignFaultOnADamagedHeapIsReportedInASession() {
-    var opened = runtime.load_file("ucrtbase.dll")
-    crash opened
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    crash runtime.load_file(library_name)
     runtime.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
         "memset",
         [
@@ -28,12 +33,6 @@ func AForeignFaultOnADamagedHeapIsReportedInASession() {
         ],
         DynamicLibrary.CPointer,
     )
-    var nowhere: Long = 0
-    var one: Long = 1
-    var faulting = DynamicLibrary.Call(runtime.declarations["fill"])
-    faulting.arguments["room"] = nowhere
-    faulting.arguments["byte"] = _garbage
-    faulting.arguments["size"] = one
     console.print("before the fault")
     var kept = List<DynamicLibrary.CBuffer>()
     while kept.count < _damaged_sizes {
@@ -47,8 +46,14 @@ func AForeignFaultOnADamagedHeapIsReportedInASession() {
         kept[index] = DynamicLibrary.CBuffer(size)
         index = index + 1
     }
-    var filled: Long = faulting.call()
+    var filled = lead_to_the_fault()
     console.print(filled, kept.count)
+}
+
+func lead_to_the_fault(): Long {
+    var nowhere: Long = 0
+    var filled = fill(nowhere, 1)
+    return filled + _smallest
 }
 
 func damage_blocks_of(size: Integer) {
@@ -58,8 +63,12 @@ func damage_blocks_of(size: Integer) {
 }
 
 func freed_block_of(size: Integer): Long {
-    var first_byte: Long = 1
     var room = DynamicLibrary.CBuffer(size)
+    return address_of(room)
+}
+
+func address_of(room: DynamicLibrary.CBuffer): Long {
+    var first_byte: Long = 1
     var call = DynamicLibrary.Call(runtime.declarations["address_of"])
     call.arguments["room"] = room
     call.arguments["byte"] = 0

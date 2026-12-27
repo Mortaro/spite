@@ -5,11 +5,16 @@ union Amount {
 }
 
 uses console = Console()
+uses build = Build()
 
 var c_library = DynamicLibrary()
 
-func ANumberInAUnionGoesIntoCOnLinux() {
-    var opened = c_library.load_file("libc.so.6")
+func ANumberInAUnionGoesIntoC() {
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    var opened = c_library.load_file(library_name)
     crash opened
     c_library.declarations["distance"] = DynamicLibrary.FunctionDeclaration(
         "abs",

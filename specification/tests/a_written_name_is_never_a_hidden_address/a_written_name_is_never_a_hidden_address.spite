@@ -1,10 +1,15 @@
 uses console = Console()
+uses build = Build()
 
 var c_runtime = DynamicLibrary()
 
 # ../../../documentation/foreign_libraries.md#a-function-at-an-address
-func AWrittenNameIsNeverAHiddenAddressOnLinux() {
-    crash c_runtime.load_file("libc.so.6")
+func AWrittenNameIsNeverAHiddenAddress() {
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    crash c_runtime.load_file(library_name)
     var found = c_runtime.exports().find_by_name("strlen")
     crash found
     measure_once(found.address)

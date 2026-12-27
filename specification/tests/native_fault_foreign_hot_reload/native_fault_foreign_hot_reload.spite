@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
 func NativeFaultForeignHotReload() {
-    var fixture_opened = fixture.load_file("tests/native_fault_foreign_hot_reload/fixture.dll")
+    var path = "tests/native_fault_foreign_hot_reload/fixture.dll"
+    if build.target_operating_system == "linux" {
+        path = "tests/native_fault_foreign_hot_reload/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(path)
     crash fixture_opened
     fixture.declarations["add_numbers"] = DynamicLibrary.FunctionDeclaration(
         "add_numbers",
