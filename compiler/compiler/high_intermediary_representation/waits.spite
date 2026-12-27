@@ -1686,22 +1686,50 @@ func called_apart(key: String, owner_key: String, own: List<String>, others: Lis
     var touched = List<String>()
     add_what_it_locks_from_outside(key, touched)
     fallback touched.is_empty
-    add_what_it_makes(key, owner_key, others)
+    var made = List<String>()
+    add_what_it_makes(key, owner_key, made)
+    add_what_runs_beyond_a_crash(key, made, others)
     var called = callees[key]
     if called == null {
         return true
     }
+    var apart = List<String>()
     var index = 0
     while index < called.count {
         var callee = called[index]
         if owner_of(callee) == owner_key and not called_through_a_type.contains(callee) {
             own.append(callee)
         } else {
-            others.append(callee)
+            apart.append(callee)
         }
         index = index + 1
     }
+    add_what_runs_beyond_a_crash(key, apart, others)
     return true
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func add_what_runs_beyond_a_crash(key: String, run: List<String>, waiting: List<String>) {
+    var asks_only_in_a_crash = asks_the_asserts_only_in_a_crash(key)
+    var index = 0
+    while index < run.count {
+        var next = run[index]
+        if not asks_only_in_a_crash or not is_of_the_asserts(next) {
+            waiting.append(next)
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func asks_the_asserts_only_in_a_crash(key: String): Boolean {
+    var called = callees_beyond_reports[key]
+    fallback called != null
+    return not called.any(is_of_the_asserts)
+}
+
+func is_of_the_asserts(key: String): Boolean {
+    return key.starts_with("Spite.Asserts.")
 }
 
 # ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
@@ -1719,11 +1747,13 @@ func locks_nothing(keys: List<String>): Boolean {
             var touched = List<String>()
             add_what_it_locks_from_outside(next, touched)
             fallback touched.is_empty
-            add_what_it_makes(next, "", waiting)
+            var run = List<String>()
+            add_what_it_makes(next, "", run)
             var called = callees[next]
             if called != null {
-                called.each(waiting.append)
+                called.each(run.append)
             }
+            add_what_runs_beyond_a_crash(next, run, waiting)
         }
     }
     return true
