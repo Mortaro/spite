@@ -2052,6 +2052,8 @@ value it is given, a call from what its function's answer comes from, and `null`
 nothing. An object made on any path, the answer of a function value, and a function that reaches itself in a circle
 are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
+A branch decided while compiling is read like any other, so a program is judged the same for every system
+(conformance/a_getter_is_judged_alike_for_every_system).
 
 What a function writes is known only once everything it reaches is studied. So a function that makes a new object, or whose
 own lines change its object or a singleton, is left out before that study: it stays a function whatever it calls.

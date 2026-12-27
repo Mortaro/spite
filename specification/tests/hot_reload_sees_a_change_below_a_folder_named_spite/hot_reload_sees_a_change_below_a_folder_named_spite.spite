@@ -26,7 +26,8 @@ func HotReloadSeesAChangeBelowAFolderNamedSpite() {
     compiler = named
     library = "{here}/../standard_library"
     var built = child.joined(".spite/build")
-    var made_file = built.joined(executable_name)
+    var quick_name = executable_name()
+    var made_file = built.joined(quick_name)
     remove_a_file(made_file)
     var build_key = built.joined("quick.build_key")
     remove_a_file(build_key)
@@ -56,7 +57,7 @@ func wait_for_the_manifest(built: Path) {
     }
 }
 
-func get_executable_name(): Path {
+func executable_name(): Path {
     if build.target_operating_system == "windows" {
         return "quick.exe"
     }
@@ -111,9 +112,8 @@ func with_its_folder_hidden(word: String): String {
         return word
     }
     var parts = word.split("/")
-    var name = parts.last
-    crash name != null
-    return "<folder>/{name}"
+    crash parts.last != null
+    return "<folder>/{parts.last}"
 }
 
 func is_absolute(word: String): Boolean {
@@ -141,9 +141,8 @@ func stop_the_compile_server(folder: Path) {
     var port: Integer? = port_text
     fallback port != null
     var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
-    }
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
 }
 
 func copy_a_text(name: String, to: Path) {

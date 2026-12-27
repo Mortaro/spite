@@ -8032,7 +8032,8 @@ A share gains nothing where the readers then compete for something else. So a lo
 machine-near form of the loop and of every function it calls: when one of them counts an object that other threads can
 have, or changes anything else in one step, the share is taken out again. Two threads that each count the same two texts
 200 times would take three times as long with it. Most reads count nothing:
-[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted.
+[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted. What runs only on
+the way to a crash isn't looked at: a block from which no `return` can be reached ends the program, whatever it counts.
 
 A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
 the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
