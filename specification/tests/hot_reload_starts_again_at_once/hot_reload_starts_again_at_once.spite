@@ -1,38 +1,16 @@
 uses console = Console()
 uses program = Program()
 uses build = Build()
+uses _clock = Clock()
 
-var _system = DynamicLibrary()
 var _starts = 20
 var _shown_length = 110
-var _reading = -2147483648
-var _others_only_read = 1
-var _open_existing = 3
-var _normal = 128
-var _nothing: Long = 0
+var _most_seconds = 30
 var _held = List<Long>()
+var _was_held = false
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func HotReloadStartsAgainAtOnce() {
-    crash _system.load_file("kernel32.dll")
-    _system.declarations["open_a_file"] = DynamicLibrary.FunctionDeclaration(
-        "CreateFileW",
-        [
-            DynamicLibrary.Argument("path", DynamicLibrary.CWideString)
-            DynamicLibrary.Argument("access", DynamicLibrary.CInt)
-            DynamicLibrary.Argument("sharing", DynamicLibrary.CInt)
-            DynamicLibrary.Argument("security", DynamicLibrary.CPointer)
-            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt)
-            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
-            DynamicLibrary.Argument("template", DynamicLibrary.CPointer)
-        ],
-        DynamicLibrary.CPointer,
-    )
-    _system.declarations["close_a_file"] = DynamicLibrary.FunctionDeclaration(
-        "CloseHandle",
-        [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
-        Nothing,
-    )
     var child: Path? = "{build.program}/quick"
     crash child
     make_a_folder(child)
@@ -50,6 +28,7 @@ func HotReloadStartsAgainAtOnce() {
     }
     let_go_of_everything()
     console.print("{ran} of {_starts} starts ran the program")
+    console.print("a watch file was held during a start: {_was_held}")
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
@@ -69,19 +48,10 @@ func hold_what_the_watcher_reads(folder: Path) {
 }
 
 func hold(path: String) {
-    var declared = _system.declarations["open_a_file"]
-    crash declared
-    var call = DynamicLibrary.Call(declared)
-    call.arguments["path"] = path
-    call.arguments["access"] = _reading
-    call.arguments["sharing"] = _others_only_read
-    call.arguments["security"] = _nothing
-    call.arguments["disposition"] = _open_existing
-    call.arguments["flags"] = _normal
-    call.arguments["template"] = _nothing
-    var handle: Long = call.call()
+    var handle = held_file(path)
     fallback handle != -1
     _held.append(handle)
+    _was_held = true
 }
 
 func let_go_of_everything() {
@@ -89,12 +59,23 @@ func let_go_of_everything() {
     _held = List<Long>()
 }
 
+func held_file(path: String): Long {
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.hold(path)
+    }
+    var linux = OnLinux()
+    return linux.hold(path)
+}
+
 func let_go(handle: Long) {
-    var declared = _system.declarations["close_a_file"]
-    crash declared
-    var call = DynamicLibrary.Call(declared)
-    call.arguments["handle"] = handle
-    call.call()
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        windows.let_go(handle)
+        return
+    }
+    var linux = OnLinux()
+    linux.let_go(handle)
 }
 
 func ran_once(child: Path): Boolean {
@@ -106,11 +87,13 @@ func ran_once(child: Path): Boolean {
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true
+    var began = _clock.elapsed()
     var code = running.run()
+    var took = _clock.elapsed() - began
     var printed = running.read_output_as_string()
     crash printed != null
     var lines = printed.trimmed.split("\n")
-    if code == 0 and lines.last == "ran" {
+    if code == 0 and lines.last == "ran" and took.total('seconds') < _most_seconds {
         return true
     }
     var said = printed.slice(0, _shown_length)

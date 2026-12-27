@@ -1,0 +1,48 @@
+var _system = DynamicLibrary()
+
+var _reading = -2147483648
+var _others_only_read = 1
+var _open_existing = 3
+var _normal = 128
+var _nothing: Long = 0
+
+func OnWindows() {
+    crash _system.load_file("kernel32.dll")
+    _system.declarations["open_a_file"] = DynamicLibrary.FunctionDeclaration(
+        "CreateFileW",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CWideString)
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("sharing", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("security", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("template", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["close_a_file"] = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+}
+
+func hold(path: String): Long {
+    var call = DynamicLibrary.Call(_system.declarations["open_a_file"])
+    call.arguments["path"] = path
+    call.arguments["access"] = _reading
+    call.arguments["sharing"] = _others_only_read
+    call.arguments["security"] = _nothing
+    call.arguments["disposition"] = _open_existing
+    call.arguments["flags"] = _normal
+    call.arguments["template"] = _nothing
+    var handle: Long = call.call()
+    return handle
+}
+
+func let_go(handle: Long) {
+    var call = DynamicLibrary.Call(_system.declarations["close_a_file"])
+    call.arguments["handle"] = handle
+    call.call()
+}

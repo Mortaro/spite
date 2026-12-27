@@ -1,6 +1,8 @@
 uses console = Console()
 
-var records = SystemRecords()
+var records = ProcessMemory()
+
+var _bytes_in_a_megabyte = 1048576
 
 var _lists = 20000
 var _items = 512
@@ -8,8 +10,8 @@ var _kept_every = 1000
 var _full_at_most = 130
 var _left_at_most = 45
 
-func ListsLetGoGiveTheirMemoryBackOnLinux() {
-    var before = records.resident_megabytes()
+func ListsLetGoGiveTheirMemoryBack() {
+    var before = resident_megabytes()
     var made = List<List<Long>>()
     var kept = List<List<Long>>()
     var index = 0
@@ -21,11 +23,11 @@ func ListsLetGoGiveTheirMemoryBackOnLinux() {
         }
         index = index + 1
     }
-    var full = records.resident_megabytes() - before
+    var full = resident_megabytes() - before
     var made_count = made.count
     console.print("made", made_count, "lists of 4 KB, a quarter more than their items at most:", full < _full_at_most)
     made = List<List<Long>>()
-    var left = records.resident_megabytes() - before
+    var left = resident_megabytes() - before
     console.print("most of it went back:", left < _left_at_most)
     var kept_sum = sum_of(kept)
     console.print("the kept ones hold", kept_sum)
@@ -53,4 +55,9 @@ func sum_of(lists: List<List<Long>>): Long {
         index = index + 1
     }
     return sum
+}
+
+func resident_megabytes(): Long {
+    var held = records.bytes_held()
+    return held / _bytes_in_a_megabyte
 }

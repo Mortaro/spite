@@ -1,0 +1,36 @@
+var c_library = DynamicLibrary()
+
+var _inside_the_room: Long = 1610612736
+var _taken_bytes: Long = 65536
+var _no_access = 0
+var _private_and_anonymous_unless_taken = 1048610
+var _no_file = -1
+var _no_offset: Long = 0
+
+func OnLinux() {
+    crash c_library.load_file("libc.so.6")
+    c_library.declarations["map"] = DynamicLibrary.FunctionDeclaration(
+        "mmap",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("protection", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("offset", DynamicLibrary.CLong)
+        ],
+        DynamicLibrary.CPointer,
+    )
+}
+
+func takes_the_room(): Boolean {
+    var call = DynamicLibrary.Call(c_library.declarations["map"])
+    call.arguments["address"] = _inside_the_room
+    call.arguments["size"] = _taken_bytes
+    call.arguments["protection"] = _no_access
+    call.arguments["flags"] = _private_and_anonymous_unless_taken
+    call.arguments["file"] = _no_file
+    call.arguments["offset"] = _no_offset
+    var taken: Long = call.call()
+    return taken == _inside_the_room
+}
