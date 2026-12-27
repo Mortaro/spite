@@ -2086,6 +2086,67 @@ func Points() {
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
 
+## Scattered free memory is grouped while a loop fills it with objects that stay
+
+A free list hands out the block freed last. After a program let go of many objects in any order, the list jumps all over
+the memory, and whatever is made next lies just as scattered. Making the objects takes no longer. Walking them does,
+because the processor waits for memory at every step.
+
+Here a shop cancels orders in any order and then lines up new ones, each holding the next:
+
+```gdscript piece
+var open = List<Order?>()
+
+func queue_of(length: Integer): Order {
+    var first = Order(0)
+    var made = 1
+    while made < length {
+        var order = Order(made)
+        order.next = first
+        first = order
+        made = made + 1
+    }
+    return first
+}
+```
+
+TIMES
+
+The compiler finds such a loop and groups the free blocks once, just before they are used: all the free blocks of one
+64 KiB chunk, then all of the next. The order inside a chunk doesn't matter, only that one chunk is used up before the next
+is touched.
+
+**Which loops have the case:**
+
+- Every pass makes an object of a size known while compiling, up to 1000 bytes.
+- The object stays after its pass. The loop puts it in another place each time (a list, an attribute of something that was
+  there before), or it holds an object of an earlier pass, or is held by one.
+
+A loop that knows how often it runs asks once, before it starts, and is not changed inside. Any other loop counts its
+objects down in a register and asks after 1024.
+
+**What happens when a loop asks** (`emit_the_grouping_routine` in `generators/x64/small_blocks.spite`). The routine does nothing unless
+the thread has at least 16384 free blocks and the loop makes at least one for every 16 of them. Then it looks at the free
+list, 64 blocks at a time. If they lie in more than 16 stretches, they are put with the others of their chunk, and it
+looks at the next 64. It stops at the first 64 that lie together, so a block is grouped at most once until it is used and
+freed again.
+
+**What it costs the others: nothing.** Freeing, allocating and the thread's state are as they were, and the routine is only
+in programs with such a loop. The first try asked at every free where the block lies, and made the compiler 8 % slower.
+
+**When it does not apply:**
+
+- a loop that keeps only the newest object, since that is the same block again and again
+- an object made only in some passes, or in a function the loop calls that was not written into it
+- a list that [keeps its objects in its storage](#a-lists-objects-sit-inside-its-storage), since those take no blocks of their own
+- blocks another thread freed, until their owner has taken them back
+- a function that waits, and a development build
+
+**What a moron can observe:** only the time.
+
+**Lives in:** `low_optimization_passes/grouped_blocks` finds the loops (`objects_that_stay.spite`) and writes the question (`pass.spite`).
+`--low-ir` shows it as `group the next free blocks for r7 bytes, after r8 objects made`.
+
 ## A thread keeps the large blocks it lets go of
 
 A block of more than 1016 bytes comes from the system heap, which every thread of the program shares behind one lock. A
@@ -7568,6 +7629,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
 | `stack_noted` | `note at r4 where this thread's stack stands` | the processor's own instructions, the same on both | |
 | `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
+| `free_blocks_grouped` | `r9 = group the next free blocks for r7 bytes, after r8 objects made` | the allocator's own routine, the same on both | |
 | `large_blocks_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |

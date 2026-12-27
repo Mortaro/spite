@@ -1,0 +1,255 @@
+# ../../../documentation/optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay
+
+var nests = LoopNests()
+var function: LowIntermediaryRepresentation.LowFunction
+
+var _operands = LowOptimizationPasses.Operands()
+var _definitions = List<List<Standing>>()
+var _copies = List<List<Integer>>()
+var _stores = List<List<Standing>>()
+var _largest_size: Long = 1000
+var _steps_left = 0
+var _most_steps = 32
+
+func ObjectsThatStay(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func found(): List<MadeInALoop> {
+    var made = every_object_made()
+    if made.is_empty {
+        return made
+    }
+    nests.read_the_function(function)
+    made = made.filter(is_made_in_every_pass)
+    if made.is_empty {
+        return made
+    }
+    read_the_registers()
+    made = made.filter(has_a_small_size)
+    return made.filter(stays_after_its_pass)
+}
+
+func every_object_made(): List<MadeInALoop> {
+    var made = List<MadeInALoop>()
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and not instruction.class_key.is_empty {
+                var object = MadeInALoop(block_index, instruction)
+                made.append(object)
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+    return made
+}
+
+func is_made_in_every_pass(made: MadeInALoop): Boolean {
+    var header = nests.innermost_of(made.block)
+    fallback header >= 0
+    made.outermost = nests.outermost_of(header)
+    return nests.runs_in_every_pass(made.block, header)
+}
+
+func read_the_registers() {
+    var register = 0
+    while register < function.register_count {
+        var definitions = List<Standing>()
+        _definitions.append(definitions)
+        var copies = List<Integer>()
+        _copies.append(copies)
+        var stores = List<Standing>()
+        _stores.append(stores)
+        register = register + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            read_an_instruction(block_index, instruction)
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func read_an_instruction(block: Integer, instruction: Compiler.Instruction) {
+    _operands.read(instruction)
+    var index = 0
+    while index < _operands.defines.count {
+        var register = _operands.defines[index]
+        var definitions = _definitions[register]
+        if definitions {
+            var definition = Standing(block, instruction)
+            definitions.append(definition)
+        }
+        index = index + 1
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        var copies = _copies[instruction.source]
+        crash copies.class == List<Integer>
+        copies.append(instruction.target)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.width == 'bits_64' {
+        var stores = _stores[instruction.source]
+        crash stores.class == List<Standing>
+        var store = Standing(block, instruction)
+        stores.append(store)
+    }
+}
+
+func has_a_small_size(made: MadeInALoop): Boolean {
+    var definitions = _definitions[made.allocation.size]
+    crash definitions.class == List<Standing>
+    fallback definitions.count == 1
+    var definition = definitions[0]
+    var constant = definition.instruction
+    if constant.class == LowIntermediaryRepresentation.Instructions.Constant {
+        made.size = constant.number
+        return constant.number > 0 and constant.number <= _largest_size
+    }
+    return false
+}
+
+func stays_after_its_pass(made: MadeInALoop): Boolean {
+    var header = nests.innermost_of(made.block)
+    var names = names_of(made.allocation.target)
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var stores = _stores[name]
+        crash stores.class == List<Standing>
+        var place = 0
+        while place < stores.count {
+            var store = stores[place]
+            if nests.holds(header, store.block) and keeps_it(store.instruction, names, header) {
+                return true
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func names_of(object: Integer): List<Integer> {
+    var names = List<Integer>()
+    names.append(object)
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var copies = _copies[name]
+        crash copies.class == List<Integer>
+        var place = 0
+        while place < copies.count {
+            var copy = copies[place]
+            if not names.contains(copy) {
+                names.append(copy)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return names
+}
+
+func keeps_it(instruction: Compiler.Instruction, names: List<Integer>, header: Integer): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        if names.contains(instruction.address) {
+            return instruction.address != instruction.source
+        }
+        _steps_left = _most_steps
+        return changes_in_the_loop(instruction.address, header) and was_there_before(instruction.address, header)
+    }
+    return false
+}
+
+func changes_in_the_loop(address: Integer, header: Integer): Boolean {
+    var definitions = _definitions[address]
+    crash definitions.class == List<Standing>
+    var index = 0
+    while index < definitions.count {
+        var definition = definitions[index]
+        if nests.holds(header, definition.block) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func was_there_before(register: Integer, header: Integer): Boolean {
+    fallback _steps_left > 0
+    _steps_left = _steps_left - 1
+    var definitions = _definitions[register]
+    crash definitions.class == List<Standing>
+    if register < function.parameter_count or definitions.is_empty {
+        return true
+    }
+    var index = 0
+    while index < definitions.count {
+        var definition = definitions[index]
+        if not nests.holds(header, definition.block) {
+            return true
+        }
+        index = index + 1
+    }
+    fallback definitions.count == 1
+    var only = definitions[0]
+    return leads_to_what_was_there(only.instruction, header)
+}
+
+func leads_to_what_was_there(instruction: Compiler.Instruction, header: Integer): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        return was_there_before(instruction.source, header)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return was_there_before(instruction.address, header)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        return was_there_before(instruction.left, header) and was_there_before(instruction.right, header)
+    }
+    return false
+}
+
+func known_count_of(header: Integer): KnownCount? {
+    var block = function.blocks[header]
+    crash block
+    var last = block.instructions.last
+    if last and last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        fallback nests.holds(header, last.when_true) and not nests.holds(header, last.when_false)
+        var index = block.instructions.count - 1
+        while index >= 0 {
+            var instruction = block.instructions[index]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target == last.condition {
+                return count_in(instruction, header)
+            }
+            index = index - 1
+        }
+    }
+    return null
+}
+
+func count_in(compare: LowIntermediaryRepresentation.Instructions.Compare, header: Integer): KnownCount? {
+    if compare.comparison == 'less' or compare.comparison == 'less_or_equal' {
+        return count_from(compare.left, compare.right, header)
+    }
+    if compare.comparison == 'greater' or compare.comparison == 'greater_or_equal' {
+        return count_from(compare.right, compare.left, header)
+    }
+    return null
+}
+
+func count_from(counter: Integer, limit: Integer, header: Integer): KnownCount? {
+    fallback not changes_in_the_loop(limit, header) and changes_in_the_loop(counter, header)
+    return KnownCount(counter, limit)
+}

@@ -1,0 +1,61 @@
+var _kernel = DynamicLibrary()
+var _counters_size = 72
+var _private_place = 7
+var _counted_faults: Long = 4294967296
+
+func ProcessMemory() {
+    var opened = _kernel.load_file("kernel32.dll")
+    crash opened
+    _kernel.declarations["this_process"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcess", [], Long)
+    _kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(
+        "K32GetProcessMemoryInfo",
+        [
+            DynamicLibrary.Argument("process", Long)
+            DynamicLibrary.Argument("counters", List<Long>)
+            DynamicLibrary.Argument("size", Integer)
+        ],
+        Integer,
+    )
+    _kernel.declarations["empty"] = DynamicLibrary.FunctionDeclaration(
+        "K32EmptyWorkingSet",
+        [DynamicLibrary.Argument("process", Long)],
+        Integer,
+    )
+}
+
+func put_every_page_aside() {
+    var emptying = DynamicLibrary.Call(_kernel.declarations["empty"])
+    emptying.arguments["process"] = this_process()
+    var answered: Integer = emptying.call()
+    crash answered != 0
+}
+
+func pages_touched(): Long {
+    return counter(0) / _counted_faults
+}
+
+func bytes_held(): Long {
+    return counter(_private_place)
+}
+
+func this_process(): Long {
+    var asking = DynamicLibrary.Call(_kernel.declarations["this_process"])
+    return asking.call()
+}
+
+func counter(place: Integer): Long {
+    var counters = List<Long>()
+    counters.append(_counters_size)
+    while counters.count <= _private_place + 1 {
+        counters.append(0)
+    }
+    var measuring = DynamicLibrary.Call(_kernel.declarations["memory"])
+    measuring.arguments["process"] = this_process()
+    measuring.arguments["counters"] = counters
+    measuring.arguments["size"] = _counters_size
+    var answered: Integer = measuring.call()
+    crash answered != 0
+    var counted = counters[place]
+    crash counted.class == Long
+    return counted
+}

@@ -1,0 +1,103 @@
+# ../../../documentation/optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay
+
+var flow = LowOptimizationPasses.Flow()
+var latches = List<List<Integer>>()
+
+var _innermost = List<Integer>()
+var _dominance = LowOptimizationPasses.Dominance()
+var _around = List<Integer>()
+var _last_header_seen = List<Integer>()
+
+func read_the_function(function: LowIntermediaryRepresentation.LowFunction) {
+    flow.find_the_edges(function)
+    _dominance.read_the_edges(flow.successors, flow.predecessors)
+    while _innermost.count < function.blocks.count {
+        _innermost.append(-1)
+        _around.append(-1)
+        _last_header_seen.append(-1)
+        var none_yet = List<Integer>()
+        latches.append(none_yet)
+    }
+    _dominance.order.each(find_the_latches_at)
+    _dominance.order.each(fill_the_loop_of)
+}
+
+func find_the_latches_at(block: Integer) {
+    var leaving = flow.successors[block]
+    crash leaving.class == List<Integer>
+    var index = 0
+    while index < leaving.count {
+        var target = leaving[index]
+        if _dominance.dominates(target, block) {
+            var ending = latches[target]
+            crash ending.class == List<Integer>
+            ending.append(block)
+        }
+        index = index + 1
+    }
+}
+
+func fill_the_loop_of(header: Integer) {
+    var ending = latches[header]
+    crash ending.class == List<Integer>
+    fallback not ending.is_empty
+    _around[header] = innermost_of(header)
+    _last_header_seen[header] = header
+    _innermost[header] = header
+    var waiting = ending.copy()
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken.class == Integer
+        if _last_header_seen[taken] != header {
+            _last_header_seen[taken] = header
+            _innermost[taken] = header
+            var coming = flow.predecessors_of(taken)
+            coming.each(waiting.append)
+        }
+    }
+}
+
+func holds(header: Integer, block: Integer): Boolean {
+    var current = innermost_of(block)
+    while current >= 0 {
+        if current == header {
+            return true
+        }
+        current = around(current)
+    }
+    return false
+}
+
+func innermost_of(block: Integer): Integer {
+    var header = _innermost[block]
+    crash header.class == Integer
+    return header
+}
+
+func around(header: Integer): Integer {
+    var outer = _around[header]
+    crash outer.class == Integer
+    return outer
+}
+
+func outermost_of(header: Integer): Integer {
+    var current = header
+    var outer = around(current)
+    while outer >= 0 {
+        current = outer
+        outer = around(current)
+    }
+    return current
+}
+
+func runs_in_every_pass(block: Integer, header: Integer): Boolean {
+    var ending = latches[header]
+    crash ending.class == List<Integer>
+    var index = 0
+    while index < ending.count {
+        var latch = ending[index]
+        fallback _dominance.dominates(block, latch)
+        index = index + 1
+    }
+    return true
+}

@@ -1,0 +1,107 @@
+# ../../../compiler/documentation/optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay
+
+var console = Console()
+var program = Program()
+
+var _orders = 60000
+var _stride = 104729
+var _shrinks_by = 3000
+
+func FreeMemoryIsGroupedForObjectsThatStay() {
+    var open = open_orders()
+    cancel_in_any_order(open)
+    var queue = queue_of(_orders / 2)
+    var queued = total_of(queue)
+    console.print("the queue holds", queued)
+    cancel_in_any_order(open)
+    var halved = halved_until_one(_orders * 1000)
+    var last_digits = total_of(halved)
+    console.print("the halved ones hold", last_digits)
+    var still_open = open.count_where(is_open)
+    console.print("still open", still_open)
+    var asked = lines_with(["group the next free blocks"])
+    console.print("asked by the first list and the two queues", asked)
+}
+
+func open_orders(): List<Order?> {
+    var open = List<Order?>()
+    var made = 0
+    while made < _orders {
+        var order = Order(1)
+        open.append(order)
+        made = made + 1
+    }
+    return open
+}
+
+func cancel_in_any_order(open: List<Order?>) {
+    var place = 0
+    var cancelled = 0
+    while cancelled < _orders * 2 / 3 {
+        place = (place + _stride) % open.count
+        open[place] = null
+        cancelled = cancelled + 1
+    }
+}
+
+func queue_of(length: Integer): Order {
+    var first = Order(0)
+    var made = 1
+    while made < length {
+        var order = Order(made)
+        order.next = first
+        first = order
+        made = made + 1
+    }
+    return first
+}
+
+func halved_until_one(start: Integer): Order {
+    var first = Order(start)
+    var left = start
+    while left != 1 {
+        left = left - left / _shrinks_by - 1
+        var order = Order(left % 7)
+        order.next = first
+        first = order
+    }
+    return first
+}
+
+func total_of(queue: Order): Long {
+    var total: Long = 0
+    var order: Order? = queue
+    while order {
+        total = total + order.amount
+        order = order.next
+    }
+    return total
+}
+
+func is_open(order: Order?): Boolean {
+    if order {
+        return true
+    }
+    return false
+}
+
+func lines_with(words: List<String>): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var lines = text.lines()
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if words.all(line.contains) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
