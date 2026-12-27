@@ -8042,6 +8042,8 @@ A thread never asks for a share while it has one: a writer that waits in between
 the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
 functions takes the lock alone: through a `type`, a function value, a foreign call, a helper of another class, a started
 call, the constructor of something it makes, or a `drop()` [it can run](proofs.md#a-call-runs-only-the-drops-it-can-let-go-of). So does one that reaches any other lock.
+What only a crash runs doesn't count: its report asks for the fallbacks the program took, which have a lock of their own, but the
+program ends there.
 
 A writer is not starved: it claims the lock first and then waits for the readers inside, and a reader that comes later
 steps back until the writer is done.
