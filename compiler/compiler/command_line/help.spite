@@ -1,0 +1,127 @@
+# ../../../documentation/compiler.md#errors-and-usage
+
+uses environment = Environment()
+uses console = Console()
+
+var kinds = SettingKinds()
+
+var _names = List<String>()
+var _words = Dictionary<String, String>()
+var _texts = Dictionary<String, String>()
+
+# ../../../documentation/compiler.md#errors-and-usage
+func get_asks(): Boolean {
+    return environment.help
+}
+
+# ../../../documentation/compiler.md#errors-and-usage
+func print_the_list() {
+    _write_the_texts()
+    Environment.attributes.each(note_a_flag)
+    _names.append("connect")
+    _words["connect"] = "--connect"
+    _words["test"] = "--test[=<name>]"
+    var sorted = sorted_names()
+    var widest = 0
+    var index = 0
+    while index < sorted.count {
+        var name = sorted[index]
+        var word = _words[name]
+        crash word != null
+        if word.length > widest {
+            widest = word.length
+        }
+        index = index + 1
+    }
+    console.print("spite [flags], in a program's folder")
+    console.print("")
+    index = 0
+    while index < sorted.count {
+        var name = sorted[index]
+        var word = _words[name]
+        crash word != null
+        var padded = word
+        while padded.length < widest + 3 {
+            padded = "{padded} "
+        }
+        var described = _texts[name]
+        if described != null {
+            console.print("{padded}{described}")
+        } else {
+            console.print("{padded}(no description)")
+        }
+        index = index + 1
+    }
+}
+
+func note_a_flag(attribute: AttributeDeclaration) {
+    fallback not attribute.name.starts_with("_")
+    fallback not kinds.is_launched(attribute.name)
+    var name = attribute.name
+    var flag = name.replace("_", "-")
+    var word = "--{flag}"
+    if attribute.class != Boolean {
+        var value_word = _value_word(name, attribute.class == Integer)
+        word = "--{flag}={value_word}"
+    }
+    _names.append(name)
+    _words[name] = word
+}
+
+func sorted_names(): List<String> {
+    var sorted = List<String>()
+    var index = 0
+    while index < _names.count {
+        var name = _names[index]
+        var place = 0
+        while place < sorted.count and not name < sorted[place] {
+            place = place + 1
+        }
+        sorted.insert(place, name)
+        index = index + 1
+    }
+    return sorted
+}
+
+func _value_word(name: String, is_a_number: Boolean): String {
+    if is_a_number {
+        return "<number>"
+    }
+    if name == "executable_path" or name == "optimization_report" {
+        return "<file>"
+    }
+    if name == "final_classes" or name == "cache_path" or name == "standard_library_path" {
+        return "<folder>"
+    }
+    if name == "target_operating_system" {
+        return "<system>"
+    }
+    return "<text>"
+}
+
+func _write_the_texts() {
+    _texts["build"] = "builds it and runs nothing"
+    _texts["cache_path"] = "the folder of the content cache"
+    _texts["command"] = "the line of Spite that --connect sends"
+    _texts["connect"] = "sends --command to the program that runs in this folder"
+    _texts["debug_memory"] = "counts what is allocated and freed"
+    _texts["desugar"] = "writes the merged classes with every operator as a call"
+    _texts["development"] = "a development build, made to change while it runs"
+    _texts["executable_path"] = "where the executable is written"
+    _texts["final_classes"] = "writes every class out as Spite, with its files merged"
+    _texts["help"] = "prints this list and ends"
+    _texts["high_ir"] = "writes the program in the compiler's high inner form"
+    _texts["hot_reload"] = "swaps saved changes into the running program"
+    _texts["low_ir"] = "writes the program in the compiler's low inner form"
+    _texts["machine_code"] = "writes the bytes of every function"
+    _texts["optimization_report"] = "writes what could not be made faster, and why"
+    _texts["optimized"] = "marks the build for your own code to read; changes nothing"
+    _texts["release"] = "the optimised build, run: what you ship and measure"
+    _texts["repl"] = "opens a REPL in the terminal beside the running program"
+    _texts["repl_port"] = "the port the REPL listens on; 0 takes a free one"
+    _texts["standard_library_path"] = "the standard library to compile against"
+    _texts["target_operating_system"] = "the system to build for: windows or linux"
+    _texts["test"] = "runs the tests of the program, or those named"
+    _texts["trace_fallbacks"] = "writes a line for each fallback taken"
+    _texts["validate_unreached"] = "looks for mistakes in what nothing reaches too"
+}
