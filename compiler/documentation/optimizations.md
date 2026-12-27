@@ -6949,7 +6949,7 @@ code in front of the loop can move it there. So in a release build the code that
 64-byte line: the head, or for [a loop that tests at the bottom](#a-loop-tests-its-condition-at-the-bottom) the block
 after it, which the copied test jumps back to.
 
-```spite
+```gdscript
 var total = 0
 var value = 1
 var round = 0
