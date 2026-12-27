@@ -598,8 +598,7 @@ new code may assume.
 Three facts come out while the functions of the whole program are lowered: that it runs threads, that it uses the pool, and that its waits are watched. The server
 keeps them and hands them to the small lowering before it starts (`LowIntermediaryRepresentation.threads_like_the_running` and its neighbours). So `_release` and every
 `_free_<class>` it writes count atomically where the running ones do (`tests/repl_line_keeps_the_counting_of_the_running_program`). It also knows every singleton the
-running program has before it lowers anything (`Lowering.know_the_running_singletons`), so `_ends` lets them go in the order as before
-(`tests/repl_line_keeps_the_order_singletons_are_let_go`).
+running program has before it lowers anything (`Lowering.know_the_running_singletons`), so `_ends` lets them go in the order as before.
 
 ### A class the program never made is made
 

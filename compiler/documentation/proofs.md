@@ -716,13 +716,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
   and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
   `may_write_items`, `note_the_drops_reached`).
-- **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
-  tests/a_made_object_that_cannot_hold_a_dropping_one_keeps_a_proof,
-  tests/an_object_is_not_let_go_where_it_is_made,
-  tests/reading_a_list_lets_go_of_none_of_its_items,
-  conformance/an_item_taken_out_or_written_over_undoes_a_proof,
-  conformance/a_drop_that_empties_a_proven_list_undoes_its_proof,
-  conformance/a_drop_that_runs_another_drop_undoes_a_proof.
+- **Checked by**: tests/reading_a_list_lets_go_of_none_of_its_items,
+  conformance/an_item_taken_out_or_written_over_undoes_a_proof.
 
 ### A block that answers before its crash is studied
 
@@ -795,10 +790,7 @@ long chain still reads each left side once, as below. The building itself reads 
   ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
 - **Lives in**: `high_intermediary_representation/local_drops.spite` (`LocalDrops`), asked by `assignments.spite`
   (`read_a_function`, `keep_the_local_drops_apart`, `note_the_drops_that_may_run`).
-- **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds, tests/a_drop_kept_local_keeps_a_proof,
-  conformance/a_drop_of_an_object_called_on_runs_anywhere, conformance/a_drop_that_lets_go_of_fields_runs_anywhere,
-  conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
-  tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
+- **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds.
 
 ### A drop of an object a singleton keeps never runs
 
@@ -855,13 +847,9 @@ long chain still reads each left side once, as below. The building itself reads 
   (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
   `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
   `proofs/proven_checks/kept_copies.spite`.
-- **Checked by**: conformance/an_assignment_lets_go_of_a_drop_that_shrinks_a_proven_list,
-  conformance/an_assignment_lets_go_of_a_drop_that_assigns_a_narrowed_attribute,
-  tests/a_block_end_cannot_break_a_proven_read,
-  conformance/a_blocks_end_lets_go_of_a_borrowed_local,
+- **Checked by**: conformance/a_blocks_end_lets_go_of_a_borrowed_local,
   conformance/a_loop_pass_end_lets_go_of_a_borrowed_local,
-  conformance/a_branchs_end_lets_go_before_its_proof_is_handed_on,
-  tests/a_branch_with_plain_locals_hands_its_proof_on.
+  conformance/a_branchs_end_lets_go_before_its_proof_is_handed_on.
 
 ### An accessor is called where its attribute is written and read
 
@@ -3407,8 +3395,7 @@ every build.
   `low_intermediary_representation/lowering/statements.spite` (`store_a_link_to_its_maker`).
 - **Checked by**: tests/a_helper_its_maker_keeps_is_freed_with_it,
   tests/a_helper_that_leaves_its_maker_keeps_it, tests/a_maker_let_go_while_its_helper_works_stays,
-  tests/a_maker_that_leaves_through_its_helper_is_kept,
-  tests/a_drop_that_reaches_its_helper_keeps_the_count.
+  tests/a_maker_that_leaves_through_its_helper_is_kept.
 
 ### An object whose end no `drop()` can show
 
@@ -3894,7 +3881,7 @@ refuses nothing (D1781).
   or write a list of the element's class.
 - **Falls back**: a counted read.
 - **Lives in**: the lowering, `statements.spite` (`is_a_borrowed_local`, `gather_the_sources`).
-- **Checked by**: tests/template_lend_drop, tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
+- **Checked by**: tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
   tests/member_templates.
 
 ### A count taken across an `if` that only computes is not taken
@@ -4702,10 +4689,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   known, and in a build that swaps code.
 - **Lives in**: `proofs/no_thread_counts/proof.spite` (`add_what_started_work_runs`).
 - **Checked by**: tests/a_helper_thread_counts_with_a_lock (bytes started work writes are locked, a class it never
-  reaches is not), tests/a_helper_locks_only_what_started_work_counts (a path only the program and its helpers count is
-  plain; a class counted only in a `drop()` started work runs, and one only in a singleton's constructor it runs, are
-  locked), tests/a_drop_beside_a_helper_loses_no_count (300 writes beside a `drop()` that counts the same file 20,000 times:
-  without the rule every run loses a count).
+  reaches is not).
 
 ### A band counts of its own object only what it reads
 
@@ -4987,8 +4971,7 @@ everywhere, each for a reason:
   singleton may take a lock it does not need.
 - **Lives in**: `high_intermediary_representation/waits.spite` (`drops_run_in`), which asks `held_drops.spite` through
   the assignments the pass `call_assignments` leaves.
-- **Checked by**: tests/a_drop_on_another_thread_locks_the_singleton_it_changes,
-  tests/singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock.
+- **Checked by**: tests/singletons_crossed_through_a_value_or_a_type_share_a_lock.
 
 ### No other thread touches a singleton
 
@@ -5428,7 +5411,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   (`lock_label_of`).
 - **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock,
   singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock),
-  singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock. The optimisation report names, under "Singletons
+  singletons_crossed_through_a_value_or_a_type_share_a_lock. The optimisation report names, under "Singletons
   other threads reach", the singletons a lock is shared with and why.
 
 ### Reading functions share the lock
@@ -5770,9 +5753,9 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Lives in**: `proofs/drops_keep_nothing_of_this`, the rule in
   `validators/high_intermediary_representation/kept_this_in_drop`.
 - **Checked by**: conformance/drop_keeps_this_in_a_list, conformance/drop_keeps_this_in_an_attribute,
-  conformance/drop_keeps_this_through_a_call, conformance/drop_keeps_a_function_value_bound_to_this,
+  conformance/drop_keeps_this_through_a_call,
   conformance/drop_keeps_a_list_holding_this,
-  conformance/drop_keeps_this_in_a_name_made_first; tests/drop_keeps_a_copy_of_this.
+  conformance/drop_keeps_this_in_a_name_made_first.
 
 ### Singletons that make each other in a circle are an error
 
