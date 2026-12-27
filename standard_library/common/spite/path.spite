@@ -25,6 +25,40 @@ func get_extension(): String {
     return extension
 }
 
+func name_without_extension(): String {
+    var name = get_name()
+    if name.starts_with(".") {
+        return name
+    }
+    var pieces = name.split(".")
+    if pieces.count < 2 {
+        return name
+    }
+    crash pieces.remove_last() != null
+    return pieces.join(".")
+}
+
+func with_extension(ending: String): Path {
+    var name = get_name()
+    var made = Path()
+    if name.is_empty or name == "." or name == ".." {
+        made._text = _text
+        made._written = _written
+        return made
+    }
+    var folder_text = _text.slice(0, _text.length - name.length)
+    var stem = name_without_extension()
+    var together = "{folder_text}{stem}"
+    if ending.starts_with(".") {
+        together = "{together}{ending}"
+    } else if not ending.is_empty {
+        together = "{together}.{ending}"
+    }
+    made._text = made._normalised(together)
+    made._written = made._opened(made._text)
+    return made
+}
+
 func parent(): Path {
     var opening = _volume_opening(_text)
     if opening != null {
