@@ -1,0 +1,100 @@
+union Held {
+    Lamp
+    Shade
+}
+
+type Named {
+    name: String
+}
+
+uses console = Console()
+
+func ANameOverAnEarlierOneLetsItsStatementGo() {
+    over_a_number()
+    over_an_object()
+    over_a_text()
+    of_a_union(true)
+    of_a_union(false)
+    of_a_type()
+    in_a_loop()
+}
+
+func over_a_number() {
+    var number = count_of([bought("first")])
+    console.print("after the first", number)
+    var number = count_of([bought("second")])
+    console.print("after the second", number)
+}
+
+func over_an_object() {
+    var lamp = first_of([bought("third"), bought("fourth")])
+    console.print("after the third", lamp.name)
+    var lamp = first_of([bought("fifth"), bought("sixth")])
+    console.print("after the fifth", lamp.name)
+}
+
+func over_a_text() {
+    var text = name_of([bought("seventh")])
+    console.print("after the seventh", text)
+    var text = name_of([bought("eighth")])
+    console.print("after the eighth", text)
+}
+
+func of_a_union(is_a_lamp: Boolean) {
+    var held: Held = picked([bought("ninth"), bought("tenth")], is_a_lamp)
+    console.print("after the union")
+    if held.class == Lamp {
+        console.print("it holds", held.name)
+    } else if held.class == Shade {
+        console.print("it holds a shade", held.width)
+    }
+}
+
+func of_a_type() {
+    var named: Named = named_of([bought("eleventh"), bought("twelfth")])
+    console.print("after the type")
+    console.print("it holds", named.name)
+}
+
+func in_a_loop() {
+    var round = 0
+    while round < 2 {
+        var held: Held = picked([bought("round {round}"), bought("beside {round}")], true)
+        console.print("in the loop")
+        if held.class == Lamp {
+            console.print("it holds", held.name)
+        }
+        round = round + 1
+    }
+}
+
+func bought(name: String): Lamp {
+    var lamp = Lamp(name)
+    console.print("bought", lamp.name)
+    return lamp
+}
+
+func count_of(lamps: List<Lamp>): Integer {
+    return lamps.count
+}
+
+func first_of(lamps: List<Lamp>): Lamp {
+    var first = lamps[0]
+    crash first
+    return first
+}
+
+func name_of(lamps: List<Lamp>): String {
+    return first_of(lamps).name
+}
+
+func picked(lamps: List<Lamp>, is_a_lamp: Boolean): Held {
+    if is_a_lamp {
+        return first_of(lamps)
+    }
+    return Shade()
+}
+
+func named_of(lamps: List<Lamp>): Named {
+    return first_of(lamps)
+}
