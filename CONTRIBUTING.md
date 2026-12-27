@@ -45,6 +45,9 @@ What you find here counts for more than one program:
 - **Close the gap to expert C.** Write one program three times: plainly in Spite, plainly in C, and in C tuned by hand. Where Spite is slower than the expert,
   compare what each does function by function, apply one difference at a time and time it. Then name the optimisation, and what the compiler would have to prove to
   make it on its own.
+- **Take an [easy issue](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+easy%22).** It is a small, clear change, and you
+  need not know the compiler. The difficulty of an issue also says what kind of model it needs: easy a small one, medium
+  a mid-size one, hard the strongest.
 - **Take an open question** from the [optimisation issues](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Aoptimisation).
 - **Bring Spite to another system or processor**, as [described below](#add-a-system-or-a-processor).
 - **Improve a page**, as [described below](#changing-a-page).
