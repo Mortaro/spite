@@ -1,0 +1,25 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/no_program_here"
+
+func HelpListsEveryFlag() {
+    make_a_folder(".spite")
+    make_a_folder(folder)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var process = Process(compiler, ["--help"])
+    process.working_directory = folder
+    process.with_errors = true
+    var code = process.run()
+    var output = process.read_output_as_string()
+    crash output != null
+    var text = output.replace("\r", "").trimmed
+    console.print(text)
+    var entries = Directory(folder).entries()
+    console.print("exit code", code, "files left behind", entries.count)
+}
+
+func make_a_folder(path: Path) {
+    crash Directory(path).create()
+}
