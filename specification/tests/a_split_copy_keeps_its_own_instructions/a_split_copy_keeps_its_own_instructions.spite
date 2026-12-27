@@ -1,11 +1,16 @@
 uses console = Console()
+uses build = Build()
 
 var library = DynamicLibrary()
 
 var _ten = 10
 
 func ASplitCopyKeepsItsOwnInstructions() {
-    var library_opened = library.load_file("ucrtbase.dll")
+    var library_file = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "libc.so.6"
+    }
+    var library_opened = library.load_file(library_file)
     crash library_opened
     library.declarations["long_magnitude"] = DynamicLibrary.FunctionDeclaration(
         "labs",

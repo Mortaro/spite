@@ -5,7 +5,11 @@ uses build = Build()
 var library = DynamicLibrary()
 
 func Sorting() {
-    var opened = opens_the_c_runtime()
+    var library_file = "msvcrt.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "libc.so.6"
+    }
+    var opened = library.load_file(library_file)
     crash opened
     library.declarations["qsort"] = DynamicLibrary.FunctionDeclaration(
         "qsort",
@@ -17,11 +21,4 @@ func Sorting() {
         ],
         Nothing,
     )
-}
-
-func opens_the_c_runtime(): Boolean {
-    if build.target_operating_system == "linux" {
-        return library.load_file("libc.so.6")
-    }
-    return library.load_file("msvcrt.dll")
 }

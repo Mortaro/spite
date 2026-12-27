@@ -1,5 +1,9 @@
 /* The library tests/memory_c_hands_out declares: built with zig cc -shared -Os -s -target x86_64-windows-gnu fixture.c -o fixture.dll */
+#ifdef _WIN32
 #define EXPORTED __declspec(dllexport)
+#else
+#define EXPORTED
+#endif
 
 static unsigned char block[64];
 

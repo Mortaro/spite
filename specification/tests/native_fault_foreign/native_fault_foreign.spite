@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
 func NativeFaultForeign() {
-    var fixture_opened = fixture.load_file("tests/native_fault_foreign/fixture.dll")
+    var library_file = "tests/native_fault_foreign/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/native_fault_foreign/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["add_numbers"] = DynamicLibrary.FunctionDeclaration(
         "add_numbers",

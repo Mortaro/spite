@@ -5,7 +5,7 @@ uses build = Build()
 var folder: Path = ".spite/restarted_three_times"
 
 var _counting = "$all = @\{}; foreach ($one in Get-CimInstance Win32_Process) \{ $all[[int]$one.ProcessId] = $one }; $wanted = [IO.Path]::GetFullPath($env:SPITE_COMPILER); $last = [IO.Path]::GetFullPath($env:COUNTS_UP_TO); $count = 0; $at = $all[$PID]; while ($at) \{ $path = ''; if ($at.ExecutablePath) \{ $path = [IO.Path]::GetFullPath($at.ExecutablePath) }; if ($path -eq $last) \{ break }; if ($path -eq $wanted) \{ $count++ }; $at = $all[[int]$at.ParentProcessId] }; $count"
-var _counting_on_linux = "at=$$; count=0; while [ $at -gt 1 ]; do path=$(readlink /proc/$at/exe); [ \"$path\" = \"$(readlink -f \"$COUNTS_UP_TO\")\" ] && break; [ \"$path\" = \"$(readlink -f \"$SPITE_COMPILER\")\" ] && count=$((count+1)); at=$(awk '/^PPid:/ \{print $2}' /proc/$at/status); done; echo $count"
+var _counting_on_linux = "count=0; at=$$; while [ $at -gt 1 ]; do path=$(readlink /proc/$at/exe); [ \"$path\" = \"$COUNTS_UP_TO\" ] && break; [ \"$path\" = \"$SPITE_COMPILER\" ] && count=$((count+1)); at=$(awk '/^PPid:/\{print $2\}' /proc/$at/status); done; echo $count"
 
 # ../../../compiler/documentation/architecture.md#one-compiler-runs-the-restarts
 func ABuildWithThreeRestartsKeepsOneCompiler() {
@@ -20,7 +20,17 @@ func ABuildWithThreeRestartsKeepsOneCompiler() {
     compiling.working_directory = folder
     compiling.keeps_errors_apart = true
     compiling.environment_variables["COUNTS_UP_TO"] = own_path
-    compiling.environment_variables["COUNTING"] = counting_script()
+    var shell = "powershell"
+    var script_switch = "-Command"
+    var counting = _counting
+    if build.target_operating_system == "linux" {
+        shell = "sh"
+        script_switch = "-c"
+        counting = _counting_on_linux
+    }
+    compiling.environment_variables["COUNTING"] = counting
+    compiling.environment_variables["COUNTING_SHELL"] = shell
+    compiling.environment_variables["COUNTING_SWITCH"] = script_switch
     var answered = compiling.run()
     crash answered != null
     var output = compiling.read_output_as_string()
@@ -32,20 +42,6 @@ func ABuildWithThreeRestartsKeepsOneCompiler() {
     var counted = output.trimmed
     console.print("ended with {answered} after {fixed} fixes")
     console.print("compilers alive: {counted}")
-}
-
-func counting_script(): String {
-    if build.target_operating_system == "linux" {
-        return _counting_on_linux
-    }
-    return _counting
-}
-
-func shell_line(): String {
-    if build.target_operating_system == "linux" {
-        return "    var counting = Process(\"sh\", [\"-c\", script])"
-    }
-    return "    var counting = Process(\"powershell\", [\"-NoProfile\", \"-Command\", script])"
 }
 
 func make_the_folder() {
@@ -64,8 +60,12 @@ func write_the_program() {
     lines.append("    var third = second")
     lines.append("    var script = program.environment(\"COUNTING\")")
     lines.append("    crash script != null")
-    var process_line = shell_line()
-    lines.append(process_line)
+    lines.append("    var shell = program.environment(\"COUNTING_SHELL\")")
+    lines.append("    crash shell != null")
+    lines.append("    var switch_name = program.environment(\"COUNTING_SWITCH\")")
+    lines.append("    crash switch_name != null")
+    lines.append("    var given = [switch_name, script]")
+    lines.append("    var counting = Process(shell, given)")
     lines.append("    var answered = counting.run_attached()")
     lines.append("    crash answered != null")
     lines.append("}")

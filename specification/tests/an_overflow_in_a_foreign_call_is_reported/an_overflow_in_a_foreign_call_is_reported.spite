@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var kernel = DynamicLibrary()
 
 func AnOverflowInAForeignCallIsReported() {
-    var opened = kernel.load_file("kernel32.dll")
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/an_overflow_in_a_foreign_call_is_reported/fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
     crash opened
     kernel.declarations["GetFileAttributesA"] = DynamicLibrary.FunctionDeclaration(
         "GetFileAttributesA",
