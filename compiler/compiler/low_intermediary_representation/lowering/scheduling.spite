@@ -27,9 +27,11 @@ func write_the_scheduler() {
     write_wait_on()
     write_start()
     write_step()
+    write_step_chain()
     write_run_once()
     write_remove_the_done()
     write_wait_for()
+    write_wait_in_a_call()
     write_joined()
     write_wait_for_a_helper()
     write_drain()
@@ -50,6 +52,20 @@ func state(): Integer {
 func loop_here(): Integer {
     var nothing = machine.none_listed()
     return machine.called("_scheduler_loop_here", nothing)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-waits-inside-a-call-steps-only-what-it-waits-for
+func stepped_outside(): Integer {
+    var here = loop_here()
+    var current = machine.loaded(here, 32)
+    var inside_a_call = machine.compared_to('not_equal', current, 0)
+    var stepped = machine.variable(0)
+    var outside = machine.opened_unless(inside_a_call)
+    var nothing = machine.none_listed()
+    var ran = machine.called("_scheduler_run_once", nothing)
+    machine.copied(stepped, ran)
+    machine.closed(outside)
+    return stepped
 }
 
 func call_with(key: String, first_register: Integer) {
@@ -346,6 +362,7 @@ func write_remove_the_done() {
     machine.finish()
 }
 
+# ../../../documentation/optimizations.md#a-call-that-waits-inside-a-call-steps-only-what-it-waits-for
 func write_wait_for() {
     machine.begin("_scheduler_wait_for", 1)
     var on_a_thread = machine.loaded(0, 24)
@@ -353,6 +370,13 @@ func write_wait_for() {
     call_with("_scheduler_joined", 0)
     machine.answered_nothing()
     machine.closed(stepped_here)
+    var here = loop_here()
+    var current = machine.loaded(here, 32)
+    var inside_a_call = machine.compared_to('not_equal', current, 0)
+    var in_a_call = machine.opened_when(inside_a_call)
+    call_with("_scheduler_wait_in_a_call", 0)
+    machine.answered_nothing()
+    machine.closed(in_a_call)
     var top = machine.loop_top()
     var done = machine.loaded(0, 8)
     var unfinished = machine.is_zero(done)
@@ -368,6 +392,72 @@ func write_wait_for() {
     machine.closed(moved)
     machine.loop_back(top, finished)
     machine.answered_nothing()
+    machine.finish()
+}
+
+func write_wait_in_a_call() {
+    machine.begin("_scheduler_wait_in_a_call", 1)
+    var top = machine.loop_top()
+    var done = machine.loaded(0, 8)
+    var unfinished = machine.is_zero(done)
+    var finished = machine.loop_while(unfinished)
+    var passed = machine.one_listed(0)
+    var finished_now = machine.called("_scheduler_step_chain", passed)
+    var done_now = machine.loaded(0, 8)
+    var still = machine.is_zero(done_now)
+    var nothing_finished = machine.is_zero(finished_now)
+    var stuck = machine.both(still, nothing_finished)
+    var moved = machine.opened_when(stuck)
+    call_with_nothing("_scheduler_pause")
+    machine.closed(moved)
+    machine.loop_back(top, finished)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-call-that-waits-inside-a-call-steps-only-what-it-waits-for
+func write_step_chain() {
+    machine.begin("_scheduler_step_chain", 1)
+    var here = loop_here()
+    var count = machine.variable(1)
+    var head = machine.loaded(here, 0)
+    var walking = machine.kept(head)
+    var counting = machine.loop_top()
+    var present = machine.compared_to('not_equal', walking, 0)
+    var counted = machine.loop_while(present)
+    machine.step_by(count, 1)
+    var next = machine.loaded(walking, 48)
+    machine.copied(walking, next)
+    machine.loop_back(counting, counted)
+    var finished = machine.variable(0)
+    var current = machine.kept(0)
+    var following = machine.loop_top()
+    var has_one = machine.compared_to('not_equal', current, 0)
+    var steps_left = machine.compared_to('greater', count, 0)
+    var goes_on = machine.both(has_one, steps_left)
+    var followed = machine.loop_while(goes_on)
+    var current_done = machine.loaded(current, 8)
+    var is_done = machine.compared_to('not_equal', current_done, 0)
+    var finished_one = machine.opened_when(is_done)
+    var nobody = machine.constant_of(0)
+    machine.copied(current, nobody)
+    machine.closed(finished_one)
+    var unfinished_one = machine.opened_unless(is_done)
+    var stepping = machine.loaded(current, 16)
+    var is_stepping = machine.compared_to('not_equal', stepping, 0)
+    var circle = machine.opened_when(is_stepping)
+    machine.halted(circle_text)
+    machine.closed(circle)
+    var passed = machine.one_listed(current)
+    var stepped_finished = machine.called("_scheduler_step", passed)
+    var total = machine.sum_of(finished, stepped_finished)
+    machine.copied(finished, total)
+    var further = machine.loaded(current, 32)
+    machine.copied(current, further)
+    machine.closed(unfinished_one)
+    machine.step_by(count, -1)
+    machine.loop_back(following, followed)
+    machine.answered(finished)
     machine.finish()
 }
 
@@ -392,8 +482,7 @@ func write_wait_for_a_helper() {
     var done = machine.loaded(0, 8)
     var unfinished = machine.is_zero(done)
     var finished = machine.loop_while(unfinished)
-    var nothing = machine.none_listed()
-    var stepped = machine.called("_scheduler_run_once", nothing)
+    var stepped = stepped_outside()
     var none_stepped = machine.is_zero(stepped)
     var moved = machine.opened_when(none_stepped)
     var one = machine.constant_of(1)
@@ -499,7 +588,7 @@ func write_sleep() {
     var top = machine.loop_top()
     var is_early = machine.compared('less', moment, deadline)
     var done = machine.loop_while(is_early)
-    var stepped = machine.called("_scheduler_run_once", nothing)
+    var stepped = stepped_outside()
     call_with("_scheduler_note_deadline", deadline)
     var none_stepped = machine.is_zero(stepped)
     var moved = machine.opened_when(none_stepped)

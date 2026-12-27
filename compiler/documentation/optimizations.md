@@ -5466,6 +5466,26 @@ Two tests used to expect the opposite, tests/frame_starts_past_an_object_a_call_
 `visitor.arrived` after its wait, to see that the visitor on the next line had started beside it. In the order of the lines the visitor
 comes afterwards, so the answer is `false`. They now ask from the frame loop, whose own lines poll.
 
+## A call that waits inside a call steps only what it waits for
+
+mortaro/spite#1584. A started call that is being stepped can stand in a wait that can't pause: a `drop()` that lets go of an
+object still holding a call, for example. Such a wait used to step every other call of the thread, and one of them could wait,
+in its own wait, for the call underneath, which can only go on when the wait above it ends. Neither could finish, and the program
+stopped with `every_started_call_waits_for_another=true`.
+
+So inside a call (the loop's slot for the call being stepped is not 0):
+
+- a wait for a call steps that call and each call it waits for, to the end of that chain. A call that is being stepped is never
+  stepped again: a chain that leads to one is a circle, and the program stops with `waits_for_a_call_that_waits_for_it=true`;
+- a wait for a helper thread and a sleep step nobody, and rest until their time (a sleep notes its deadline first).
+- a wait goes on at once when a call of its chain finished in the walk, and rests only when none did.
+
+Outside every call nothing changes: a wait or a sleep steps every call, since nothing that can be waited for stands on the stack.
+A call that polls a flag which another started call writes, without waiting for that call, is not stepped inside a call, so the
+program waits for ever: the rule decides who is stepped, not what a poll reads.
+
+Checked by: tests/started_calls_nested_in_a_drop_keep_their_order (four calls that stopped every time before the change).
+
 ## What follows a call to an own function follows what it started
 
 mortaro/spite#1465. `step()` calls `start()`, which starts `writer.write(note)`, and then reads `note.words`. The rest of `start()` was looked at,

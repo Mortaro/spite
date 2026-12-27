@@ -1,0 +1,46 @@
+# ../../../compiler/documentation/optimizations.md#a-call-that-waits-inside-a-call-steps-only-what-it-waits-for
+
+var console = Console()
+var program = Program()
+
+var caller = Caller()
+
+var _rounds = 40
+
+func StartedCallsNestedInADropKeepTheirOrder() {
+    var rounds = 0
+    while rounds < _rounds {
+        var calls = List<PlannedCall>()
+        var top = plan_zero()
+        calls.append(top)
+        var log = Log()
+        start_all(calls, log)
+        rest()
+        rounds = rounds + 1
+    }
+    console.print("through")
+}
+
+func plan_zero(): PlannedCall {
+    var two = PlannedCall(2, 0, 2)
+    var one = PlannedCall(1, 2, 0)
+    one.late.append(two)
+    var five = PlannedCall(5, 0, 0)
+    var zero = PlannedCall(0, 3, 1)
+    zero.early.append(one)
+    zero.late.append(five)
+    return zero
+}
+
+func start_all(calls: List<PlannedCall>, log: Log) {
+    var index = 0
+    while index < calls.count {
+        caller.run(calls[index], this, log)
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}
