@@ -35,23 +35,23 @@ func own_group(): String {
 
 func group_above(group: String): String {
     var name_at = group.last_index_of("/")
-    fallback name_at.class == Integer
+    fallback name_at != null
     var above = group.slice(0, name_at)
-    fallback above.class == String
+    fallback above != null
     return above
 }
 
 func keep_to_the_limits_of(group: String) {
     var most_memory = number_in(group, "memory.max")
     var taken_memory = number_in(group, "memory.current")
-    if most_memory.class == Long and taken_memory.class == Long {
+    if most_memory != null and taken_memory != null {
         installed = smaller_of(installed, most_memory)
         var left = most_memory - taken_memory + given_back_when_asked(group)
         free_memory = smaller_of(free_memory, left)
     }
     var most_swap = number_in(group, "memory.swap.max")
     var taken_swap = number_in(group, "memory.swap.current")
-    if most_swap.class == Long and taken_swap.class == Long {
+    if most_swap != null and taken_swap != null {
         free_swap = smaller_of(free_swap, most_swap - taken_swap)
     }
 }
@@ -84,7 +84,7 @@ func counted_in(text: String, name: String): Long {
         var line = lines[index]
         if line.starts_with(name) {
             var number: Long? = line.replace(name, "").replace("kB", "").trimmed
-            fallback number.class == Long
+            fallback number != null
             return number
         }
         index = index + 1
@@ -94,7 +94,7 @@ func counted_in(text: String, name: String): Long {
 
 func text_of(place: Path): String {
     var text = File(place).read_as_string()
-    fallback text.class == String
+    fallback text != null
     return text
 }
 

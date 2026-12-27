@@ -179,6 +179,9 @@ A fix of a single value changes only that value. `<Label count={_count.sum(1)} t
 A statement inside a block, such as an `if` or a `while` among the tags, is fixed as well. One that stands directly among the tags stays an error. Three `if`s that
 each return a tag don't become a `switch`.
 
+A fix that takes several lines away, such as the `if`s that become one chain, takes them all from the file with its tags as written
+(`conformance/a_chain_of_ifs_beside_a_tag`).
+
 ### A local that only returns its tag
 
 `var badge = <Badge text="kept" />` followed by `return badge` becomes `return <Badge text="kept" />`.

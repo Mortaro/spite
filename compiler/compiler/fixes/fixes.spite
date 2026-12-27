@@ -32,6 +32,8 @@ var later_problems = List<Diagnostics.Problem>()
 var later_rewritings = List<Diagnostics.Rewriting>()
 var later_path = ""
 var later_changes = List<LaterChange>()
+var block_last_named = List<Compiler.WrittenStatement>()
+var block_last_changed = List<Compiler.WrittenStatement>()
 var later_renamings = List<Renaming>()
 var later_moves = List<Move>()
 var later_followers = Dictionary<String, Boolean>()
@@ -537,6 +539,8 @@ func replaced_later(
     problem: Diagnostics.Problem,
 ) {
     var changed = written_block_of(tree, block, line)
+    block_last_named = block
+    block_last_changed = changed
     var change = LaterChange(changed, line, written, moved, false)
     change.problem = problem
     change.path = tree.path
@@ -586,11 +590,15 @@ func cut_later(
     found_later(tree, problem)
 }
 
-# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+# ../../documentation/fixes.md#a-fix-of-a-statement-reaches-a-tag
 func removed_with_the_last_fix(block: List<Compiler.WrittenStatement>, line: Integer) {
     var nothing = List<Compiler.WrittenStatement>()
     var none_moved = List<Compiler.WrittenStatement>()
-    var change = LaterChange(block, line, nothing, none_moved, false)
+    var changed = block
+    if block === block_last_named {
+        changed = block_last_changed
+    }
+    var change = LaterChange(changed, line, nothing, none_moved, false)
     change.path = later_path
     later_changes.append(change)
 }
