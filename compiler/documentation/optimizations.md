@@ -2113,8 +2113,8 @@ func queue_of(length: Integer): Order {
 TIMES
 
 The compiler finds such a loop and groups the free blocks once, just before they are used: all the free blocks of one
-64 KiB chunk, then all of the next. The order inside a chunk doesn't matter, only that one chunk is used up before the next
-is touched.
+64 KiB chunk in the order of their addresses, then all of the next. The new objects then lie nearly as they would in fresh
+memory, and the processor can fetch the next one before it is asked for.
 
 **Which loops have the case:**
 
