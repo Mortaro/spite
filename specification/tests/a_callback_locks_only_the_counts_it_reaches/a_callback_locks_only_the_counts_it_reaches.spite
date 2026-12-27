@@ -7,6 +7,7 @@ uses box = PostBox()
 uses board = Board()
 uses listener = Listener()
 uses drawer = Drawer()
+uses build = Build()
 
 var ticket = Ticket(17)
 var clapper = Clapper(23)
@@ -18,7 +19,11 @@ var _rounds = 200
 var _wait_for_ever = -1
 
 func ACallbackLocksOnlyTheCountsItReaches() {
-    var opened = kernel.load_file("kernel32.dll")
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/a_callback_locks_only_the_counts_it_reaches/fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
     crash opened
     kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
         "CreateThread",
