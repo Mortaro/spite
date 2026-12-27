@@ -133,6 +133,11 @@ This is `heroes.map_ages()`, the same as with `ages.append(heroes[index].age)`. 
 - the value is used twice, or the name has a written type;
 - the value isn't worked out every time and first, as when it is only appended inside an `if`.
 
+### A member with the plural's name
+
+A class may have a `price` and also `prices`. Then `orders.map_prices()` could mean either, and the compiler refuses it. So
+a loop that collects every `price` stays a loop.
+
 ### A loop over a list another object holds
 
 The list may be reached through attributes, as in `team.ages`, which becomes `team.ages.sum()`. The path holds plain attributes only, none of which can be
