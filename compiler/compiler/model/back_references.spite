@@ -88,6 +88,7 @@ var owners_of_locals = Dictionary<String, String>()
 var known_classes = Dictionary<String, ClassModel>()
 var held_back_without_null = List<String>()
 var given = GivenLinks()
+var self_holding = SelfHoldingParents()
 var is_judging = false
 var parameter_names = List<String>()
 var lists_of_locals = Dictionary<String, String>()
@@ -100,7 +101,7 @@ func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
         return true
     }
     fallback not counted_keys.contains(key)
-    var answer = points_back(program, attribute)
+    var answer = points_back(program, attribute) and not self_holding.counts(program, attribute)
     if answer {
         back_keys.append(key)
     } else {
@@ -1101,57 +1102,6 @@ func is_held_back(program: ProgramModel, attribute: AttributeModel, holder: Clas
     while index < target.declared_attributes.count {
         var owning = target.declared_attributes[index]
         if is_owned_across(program, attribute, holder, owning) {
-            return not another_link_counts(program, attribute, holder, target)
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
-func another_link_counts(
-    program: ProgramModel,
-    attribute: AttributeModel,
-    holder: ClassModel,
-    target: ClassModel,
-): Boolean {
-    fallback holder.key != target.key
-    var index = 0
-    while index < program.order.count {
-        var model = program.order[index]
-        if not model.is_singleton and has_a_counted_link(program, model, attribute, target) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func has_a_counted_link(
-    program: ProgramModel,
-    model: ClassModel,
-    attribute: AttributeModel,
-    target: ClassModel,
-): Boolean {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var other = model.declared_attributes[index]
-        if other.key != attribute.key and is_an_item_of_the_class(program, other.attribute_type, target.key) {
-            var reason = given.reason_to_count(this, other)
-            if not reason.is_empty and is_tied_to(program, other, model, target) {
-                return true
-            }
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func is_tied_to(program: ProgramModel, attribute: AttributeModel, holder: ClassModel, target: ClassModel): Boolean {
-    var index = 0
-    while index < target.declared_attributes.count {
-        var owning = target.declared_attributes[index]
-        if is_tied_across(program, attribute, holder, owning) {
             return true
         }
         index = index + 1
@@ -1168,16 +1118,6 @@ func is_owned_across(
     fallback not is_a_slot_of(given_a_new_object, attribute)
     var reason = given.reason_to_count(this, attribute)
     fallback reason.is_empty
-    return is_tied_across(program, attribute, holder, owning)
-}
-
-# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func is_tied_across(
-    program: ProgramModel,
-    attribute: AttributeModel,
-    holder: ClassModel,
-    owning: AttributeModel,
-): Boolean {
     var is_itself = owning.owner == attribute.owner and owning.name == attribute.name
     fallback not is_itself and is_a_link_of(linked, attribute, owning)
     fallback holds_the_class(program, owning.attribute_type, holder.key)
