@@ -88,7 +88,8 @@ These files may stand in a test's folder:
 
 ### A test of a known fault
 
-A test may show a bug that isn't repaired yet. Its `known_fault.txt` names the issue, such as `mortaro/spite#1614`. The runner still runs the test and counts it
+A test may show a bug that isn't repaired yet. Its `known_fault.txt` names the issue, such as `mortaro/spite#1614`, or
+`mortaro/spite#1655 on linux` when only one system has the bug. The runner still runs the test and counts it
 apart: `known fault: tests/...`. It isn't a failure, so every `FAILED` in a run is something new.
 
 Once the bug is repaired, the test passes, and that is reported as a failure until `known_fault.txt` is deleted. On Linux, a test for Windows only is

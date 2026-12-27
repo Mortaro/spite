@@ -153,7 +153,7 @@ while read -r folder; do
   while [ ! -f "$results/$name" ] && kill -0 "$running" 2>/dev/null; do sleep 1; done
   [ -f "$results/$name" ] || printf '1\nFAIL %s: it ended and never said whether it passed\n' "$folder" > "$results/$name"
   code=$(head -1 "$results/$name")
-  if [ -f "$folder/known_fault.txt" ]; then
+  if [ -f "$folder/known_fault.txt" ] && ! grep -q ' on windows' "$folder/known_fault.txt"; then
     issue=$(tr -d '\r\n' < "$folder/known_fault.txt")
     if [ "$code" = 0 ]; then
       failed=$((failed + 1)); echo "FAIL $folder: it passes now, so $issue no longer breaks it: delete its known_fault.txt"

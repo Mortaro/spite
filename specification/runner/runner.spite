@@ -310,7 +310,10 @@ func finish_one(child: Child) {
 func known_fault_of(folder: Path): String {
     var is_run_as_usual = not environment.linux and not environment.both and not environment.without_hot_reload
     fallback is_run_as_usual
-    return optional_text(folder, "known_fault.txt")
+    var told = optional_text(folder, "known_fault.txt")
+    var parts = told.split(" on ")
+    fallback parts.count < 2 or parts.last == build.target_operating_system
+    return told
 }
 
 # ../README.md#a-test-of-a-known-fault
