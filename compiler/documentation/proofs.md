@@ -398,6 +398,9 @@ long chain still reads each left side once, as below. The building itself reads 
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
   A read that asks whether the value is gone relies on no proof, so `crash grass.placements == null` and `fallback grass.placements == null` are allowed after such a call (`Crashes.note_a_question_for_absence`).
   So is a class test (`holder.figure.class == Circle`): it reads the value as declared and proves it again.
+  The cast of a literal that was [worked out while compiling](#a-cast-literal-is-a-t) runs nothing, so it changes nothing: `Quad()` with
+  `var color: Color = "#ffffff"` keeps every proof, though reading a color from a text fills a list
+  (`Call.is_worked_out_while_compiling`, tests/a_literal_cast_keeps_what_was_proven).
   A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
