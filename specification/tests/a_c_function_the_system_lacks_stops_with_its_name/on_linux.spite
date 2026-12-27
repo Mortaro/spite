@@ -1,0 +1,18 @@
+var system = DynamicLibrary()
+
+func OnLinux() {
+    crash system.load_file("libc.so.6")
+    var missing = "GetNothingAtAll"
+    system.declarations["process_id"] = DynamicLibrary.FunctionDeclaration("getpid", [], Integer)
+    system.declarations["nothing_at_all"] = DynamicLibrary.FunctionDeclaration(missing, [], Integer)
+}
+
+func process_id(): Integer {
+    var call = DynamicLibrary.Call(system.declarations["process_id"])
+    return call.call()
+}
+
+func nothing_at_all(): Integer {
+    var call = DynamicLibrary.Call(system.declarations["nothing_at_all"])
+    return call.call()
+}
