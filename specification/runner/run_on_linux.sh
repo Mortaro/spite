@@ -147,15 +147,27 @@ running=$!
 total=$(wc -l < .spite/run_order.txt)
 failed=0
 passed=0
+known=0
 while read -r folder; do
   name=$(basename "$folder")
   while [ ! -f "$results/$name" ] && kill -0 "$running" 2>/dev/null; do sleep 1; done
   [ -f "$results/$name" ] || printf '1\nFAIL %s: it ended and never said whether it passed\n' "$folder" > "$results/$name"
-  if [ "$(head -1 "$results/$name")" = 0 ]; then passed=$((passed + 1)); else failed=$((failed + 1)); fi
-  tail -n +2 "$results/$name"
-  told=$((passed + failed))
+  code=$(head -1 "$results/$name")
+  if [ -f "$folder/known_fault.txt" ]; then
+    issue=$(tr -d '\r\n' < "$folder/known_fault.txt")
+    if [ "$code" = 0 ]; then
+      failed=$((failed + 1)); echo "FAIL $folder: it passes now, so $issue no longer breaks it: delete its known_fault.txt"
+    else
+      known=$((known + 1)); echo "known fault: $folder: $issue is open, nothing new"
+    fi
+  else
+    if [ "$code" = 0 ]; then passed=$((passed + 1)); else failed=$((failed + 1)); fi
+    tail -n +2 "$results/$name"
+  fi
+  told=$((passed + failed + known))
   if [ $((told % 50)) = 0 ] && [ "$told" != "$total" ]; then echo "$told of $total run: $passed passed, $failed failed"; fi
 done < .spite/run_order.txt
 wait "$running"
+[ "$known" = 0 ] || echo "$known known faults, not counted as failed: each one's known_fault.txt names its issue"
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]
