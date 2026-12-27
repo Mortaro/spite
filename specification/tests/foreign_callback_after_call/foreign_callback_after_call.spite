@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var plain = DynamicLibrary()
 
 func ForeignCallbackAfterCall() {
-    var plain_opened = plain.load_file("tests/foreign_callback_after_call/fixture.dll")
+    var library_file = "tests/foreign_callback_after_call/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callback_after_call/fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["keep_click"] = DynamicLibrary.FunctionDeclaration(
         "keep_click",

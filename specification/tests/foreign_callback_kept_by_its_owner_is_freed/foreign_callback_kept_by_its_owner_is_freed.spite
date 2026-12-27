@@ -1,4 +1,5 @@
 uses console = Console()
+uses build = Build()
 
 var plain = DynamicLibrary()
 
@@ -6,7 +7,11 @@ var _first = 1
 var _second = 2
 
 func ForeignCallbackKeptByItsOwnerIsFreed() {
-    var plain_opened = plain.load_file("tests/foreign_callback_kept_by_its_owner_is_freed/fixture.dll")
+    var library_file = "tests/foreign_callback_kept_by_its_owner_is_freed/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callback_kept_by_its_owner_is_freed/fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["tick"] = DynamicLibrary.FunctionDeclaration(
         "tick",

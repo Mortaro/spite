@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var library = DynamicLibrary()
 
 func ForeignUnreachedSymbolIsNotImported() {
-    var library_opened = library.load_file("tests/foreign_unreached_symbol_is_not_imported/fixture.dll")
+    var library_file = "tests/foreign_unreached_symbol_is_not_imported/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_unreached_symbol_is_not_imported/fixture.so"
+    }
+    var library_opened = library.load_file(library_file)
     crash library_opened
     library.declarations["sum_of"] = DynamicLibrary.FunctionDeclaration(
         "add_numbers",
