@@ -49,7 +49,7 @@ func Battle() {
     show_health(troll)
 }
 
-func show_attribute(attribute: AttributeDeclaration, monster: Monster) {
+func show_<attribute: AttributeDeclaration>(monster: Monster) {
     console.print(attribute.name, "=", monster.attributes[attribute].value)
 }
 ```
