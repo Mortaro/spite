@@ -1584,7 +1584,9 @@ be null, a held-back function value) is freed by a count that knows it, written 
   its components; a class is cycle capable when its component has two classes or it holds itself. A store closes a
   cycle when its holder is cycle capable and its value may be a class of the holder's component: an attribute store
   that is not the constructor's first store of a fresh slot and not an attribute default, and `append`, `prepend`,
-  `insert` and `set_at` on a `List` or a `Dictionary`. A store into an object no other object reaches yet can never
+  `insert` and `set_at` on a `List` or a `Dictionary`. A list of a union or a `type` appends through
+  [a copy for the class it is given](proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type),
+  which closes a cycle as the written function does. A store into an object no other object reaches yet can never
   close a cycle, so a function value made, an object literal or a default costs nothing.
 - **The suspects.** A closing store calls `_cycle_suspect(holder)`: bit 63 of the holder's count marks it, and it goes
   into a hash set (on the process heap, never counted by `--debug-memory`). Every runtime cycle holds the holder of
@@ -1706,7 +1708,8 @@ their drop points and walked.
 **Checked by:** tests/a_function_value_leads_only_to_what_flows_into_it,
 tests/a_function_value_stored_in_another_object_is_freed, tests/an_own_function_value_set_by_index_is_freed,
 tests/a_copied_class_keeping_its_own_function_value_is_freed, tests/function_value_read_through_a_type_is_freed,
-tests/a_cycle_through_a_function_that_also_takes_null_is_freed.
+tests/a_cycle_through_a_function_that_also_takes_null_is_freed,
+tests/a_ring_in_a_list_of_a_type_is_freed, tests/a_link_from_a_list_of_a_type_keeps_its_parent.
 
 ## A store into an object no object holds closes no cycle
 
