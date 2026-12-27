@@ -316,9 +316,8 @@ func imports_from_the_system(
     state: Generators.X64.EmitterState,
     found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
 ): Boolean {
-    fallback state.program.imports_the_system
+    fallback found.is_always_there and is_always_the_same_library(state, found)
     var file_name = found.file_name.lower_case
-    fallback names.system_libraries.contains(file_name)
     var encoder = state.encoder
     var loaded = encoder.load_from_address(encoder.rax)
     var fixup = Generators.X64.Fixup(loaded, found.name, 0)
@@ -335,6 +334,14 @@ func imports_from_the_system(
         state.system_fixups.append(fixup)
     }
     return true
+}
+
+# ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
+func is_always_the_same_library(
+    state: Generators.X64.EmitterState,
+    found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
+): Boolean {
+    return state.program.imports_the_system and names.system_libraries.contains(found.file_name.lower_case)
 }
 
 # ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import

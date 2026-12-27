@@ -803,6 +803,8 @@ func foreign_call_of(
         crossed_answer = held.attribute_type
     }
     var answer = foreign_answer_of(crossed_answer)
+    var standard_library = Mapping.LibraryFile()
+    var is_of_the_library = standard_library.holds(context.path)
     if crossed_answer and crossed_answer.kind == 'shape' {
         var answered = answered_into_a_type(crossed_answer)
         arguments.append(answered)
@@ -811,6 +813,7 @@ func foreign_call_of(
         filling.calls_the_library_as_an_address = through_an_address
         filling.answers_into_the_last_argument = true
         filling.file_name = file_name
+        filling.is_declared_by_the_standard_library = is_of_the_library
         var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(filling, context.line)
         context.pending.append(evaluated)
         return answered
@@ -819,6 +822,7 @@ func foreign_call_of(
     made.arguments_by_value = by_value
     made.calls_the_library_as_an_address = through_an_address
     made.file_name = file_name
+    made.is_declared_by_the_standard_library = is_of_the_library
     if c_class and crossed_answer {
         var raw = fitting.fitted(made, crossed_answer)
         return crossing.answered_into(c_class, raw)
