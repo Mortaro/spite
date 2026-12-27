@@ -1,0 +1,57 @@
+# ../../documentation/proofs.md#a-check-another-build-needs-stays
+
+var open_functions = List<String>()
+var given_names = Dictionary<String, Boolean>()
+var whole_functions = Dictionary<String, Boolean>()
+
+func read(context: HighIntermediaryRepresentation.Building.Context) {
+    open_functions = context.open_functions
+    context.built_so_far.each(note_a_whole_function)
+    var library = Mapping.LibraryFile()
+    var trees = context.resolver.state.symbols.files.values()
+    var index = 0
+    while index < trees.count {
+        var tree = trees[index]
+        if not library.holds(tree.path) {
+            note_what_is_given_in(tree)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_whole_function(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback built.function.declaration and not is_left_open(built.function)
+    var declaration = built.function.declaration
+    whole_functions["{declaration.path}|{declaration.declared_key}"] = true
+}
+
+func note_what_is_given_in(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var walk = AbstractSyntaxTree.Walk(tree)
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        var is_whole = whole_functions.contains("{tree.path}|{found.function_name}")
+        if not is_whole and statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+            note_a_target(statement.target)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_target(target: Compiler.Expression?) {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        given_names[target.name] = true
+    } else if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        given_names[target.name] = true
+    }
+}
+
+func is_left_open(function: Model.FunctionModel): Boolean {
+    var key = function.key
+    return open_functions.contains(key)
+}
+
+func gives(name: String): Boolean {
+    return given_names.contains(name)
+}
