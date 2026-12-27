@@ -111,10 +111,6 @@ You are new to Spite, or tired, or your fingers still speak another language. Yo
 ```gdscript error
 const console = new Console();
 
-func Shop() {
-    show_total();
-}
-
 func show_total() {
     let products = [new Product(3), new Product(12), new Product(30)];
     let total = 0;
@@ -129,14 +125,10 @@ func show_total() {
 }
 ```
 
-It compiles, it prints `total: 45`, and your file now says:
+It compiles, `show_total()` prints `total: 45`, and your file now says:
 
 ```gdscript piece
 uses console = Console()
-
-func Shop() {
-    show_total()
-}
 
 func show_total() {
     var products = [Product(3), Product(12), Product(30)]

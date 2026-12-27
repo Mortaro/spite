@@ -5,7 +5,7 @@ what you mean, and what comes back is clean Spite.
 
 A shop has products, and each has a price:
 
-```gdscript title=shop/product.spite
+```gdscript piece
 var price: Integer
 
 func Product(starting_price: Integer) {
@@ -13,14 +13,10 @@ func Product(starting_price: Integer) {
 }
 ```
 
-This adds the prices up. It runs, even though half of it is JavaScript:
+This adds the prices up. It compiles, even though half of it is JavaScript, and `show_total()` prints `total: 45`:
 
-```gdscript title=shop/shop.spite entry
+```gdscript error
 const console = new Console();
-
-func Shop() {
-    show_total();
-}
 
 func show_total() {
     let products = [new Product(3), new Product(12), new Product(30)];
@@ -35,22 +31,12 @@ func show_total() {
     }
 }
 ```
-```output
-total: 45
-```
-```diagnostic
-fixed: Spite has no '+='; wrote 'total = total + products[idx].price'
-```
 
 Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`, and the last `if` of a
 function is a `fallback`: go on only if this is true.
 
 ```gdscript piece
 uses console = Console()
-
-func Shop() {
-    show_total()
-}
 
 func show_total() {
     var products = [Product(3), Product(12), Product(30)]
@@ -65,7 +51,7 @@ You don't have to know every rule before your first program works. You learn the
 Each repair prints one line with its place, what was wrong and what was written, so nothing changes behind your back:
 
 ```text
-shop/shop.spite:10: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.show_total)
+shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.show_total)
 ```
 
 There is nothing to switch on. It happens each time you compile, also while a program runs and you save a file.
