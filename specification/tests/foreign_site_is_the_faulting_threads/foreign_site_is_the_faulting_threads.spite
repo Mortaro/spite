@@ -1,5 +1,6 @@
 uses console = Console()
 uses waiter = Waiter()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 var blocking = ForeignCallback(waiter.block, 'no_context')
@@ -8,7 +9,11 @@ var _rounds = 400000000
 var _kept = 2
 
 func ForeignSiteIsTheFaultingThreads() {
-    var fixture_opened = fixture.load_file("tests/foreign_site_is_the_faulting_threads/fixture.dll")
+    var library_file = "tests/foreign_site_is_the_faulting_threads/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_site_is_the_faulting_threads/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["start_later"] = DynamicLibrary.FunctionDeclaration(
         "start_later",

@@ -1,9 +1,15 @@
 singleton
 
+uses build = Build()
+
 var fixture = DynamicLibrary()
 
 func Waiter() {
-    var fixture_opened = fixture.load_file("tests/foreign_site_is_the_faulting_threads/fixture.dll")
+    var library_file = "tests/foreign_site_is_the_faulting_threads/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_site_is_the_faulting_threads/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
     crash fixture_opened
     fixture.declarations["block_forever"] = DynamicLibrary.FunctionDeclaration("block_forever", [], Nothing)
 }
