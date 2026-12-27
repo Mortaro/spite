@@ -89,7 +89,7 @@ func value_text(
         }
         text = "{text}{word}"
         reach = token.column + word.length
-        if depth == 0 and follows_an_operand and binds_no_tighter(token.kind, operator) {
+        if depth == 0 and follows_an_operand and rule.binds_no_tighter(token.kind, operator) {
             is_split = true
         }
         if token.kind == 'open_parenthesis' or token.kind == 'open_bracket' or token.kind == 'open_brace' {
@@ -99,44 +99,13 @@ func value_text(
         if closes {
             depth = depth - 1
         }
-        follows_an_operand = closes or ends_an_operand(token.kind)
+        follows_an_operand = closes or rule.ends_an_operand(token.kind)
         index = index + 1
     }
     if is_split {
         return "({text})"
     }
     return text
-}
-
-func ends_an_operand(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
-    var is_a_name = kind == 'name' or kind == 'class_name' or kind == 'keyword_null'
-    var is_a_number = kind == 'integer_literal' or kind == 'decimal_literal'
-    var is_a_word = kind == 'text_literal' or kind == 'keyword_true' or kind == 'keyword_false'
-    return is_a_name or is_a_number or is_a_word
-}
-
-func binds_no_tighter(
-    kind: AbstractSyntaxTree.Tokens.Token.Kind,
-    operator: AbstractSyntaxTree.Tokens.Token.Kind,
-): Boolean {
-    var looser: List<AbstractSyntaxTree.Tokens.Token.Kind> = [
-        'and'
-        'or'
-        'equal_equal'
-        'not_equal'
-        'less'
-        'greater'
-        'less_or_equal'
-        'greater_or_equal'
-        'plus'
-        'minus'
-    ]
-    if looser.contains(kind) {
-        return true
-    }
-    var is_as_tight = kind == 'star' or kind == 'slash' or kind == 'percent'
-    var takes_a_product = operator == 'star' or operator == 'slash'
-    return is_as_tight and takes_a_product
 }
 
 func wrap_the_value(tokens: List<AbstractSyntaxTree.Tokens.Token>, place: Integer) {
