@@ -166,11 +166,11 @@ func _send_plain(bytes: Buffer): Boolean {
     return true
 }
 
-func _end_session(notify: Boolean) {
-    if notify and _session_up {
-        _send_close_notify()
-    }
-    _session_up = false
+func _say_goodbye() {
+    _send_close_notify()
+}
+
+func _free_the_session() {
     if _has_context {
         _security.delete_security_context(_region + _context_at)
         _has_context = false
@@ -183,8 +183,11 @@ func _end_session(notify: Boolean) {
         var whole: Long = 0
         _kernel.free_virtual(_region, whole, _release)
         _region = 0
-        _memory = Buffer(0)
     }
+}
+
+func _forget_what_came() {
+    _memory = Buffer(0)
     _received = 0
     _waiting = Buffer(0)
 }

@@ -222,6 +222,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
   an object that holds the handle and gives it back in `drop()`, and `String` for text.
+- A `drop()` only gives back to C. Everything an object holds goes by itself, so most classes have none. In it you may call C (or
+  a function that does nothing but one such call), read anything, write the object's own numbers and texts, and make values for
+  the call. Lines that only let go (`list = null`, `list.clear()`) are taken out; printing, counting, writing another object or a
+  singleton, and `held.close()` are errors. A goodbye goes into a function the program calls by name (`close()`).
 - What crosses is numbers, `Boolean`, text, lists of numbers and number-only `type`s; a class instance never does.
   Exceptions, generics, varargs and another runtime's memory cannot cross: wrap them on the library's side.
 

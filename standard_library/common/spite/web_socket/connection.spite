@@ -20,7 +20,6 @@ var _largest_two_byte_length = 65535
 var _payload_length_mask = 127
 var _reserved_bits_mask = 112
 var _low_byte_mask = 255
-var _going_away_code = 1001
 var _protocol_error_code = 1002
 var _unsupported_data_code = 1003
 var _no_status_code = 1005
@@ -101,16 +100,6 @@ func receive(): WebSocket.Message? {
 func close() {
     fallback not _closed and not _close_sent
     _send_close(1000)
-}
-
-func drop() {
-    fallback not _closed
-    if not _close_sent {
-        _send_close(_going_away_code)
-    }
-    _drain()
-    _connection.close()
-    _closed = true
 }
 
 func _take_data(frame: Buffer): WebSocket.Message? {

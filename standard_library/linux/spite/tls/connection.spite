@@ -106,14 +106,14 @@ func _send_plain(bytes: Buffer): Boolean {
     return written == count and flushed
 }
 
-func _end_session(notify: Boolean) {
-    if notify and _session_up {
-        _ssl.shut_down(_session)
-        if not _flush() {
-            _transport.close()
-        }
+func _say_goodbye() {
+    _ssl.shut_down(_session)
+    if not _flush() {
+        _transport.close()
     }
-    _session_up = false
+}
+
+func _free_the_session() {
     if _session != 0 {
         _ssl.free_session(_session)
         _session = 0
@@ -129,6 +129,9 @@ func _end_session(notify: Boolean) {
         _crypto.free_certificate(_trusted_certificates[index])
         index = index + 1
     }
+}
+
+func _forget_what_came() {
     _trusted_certificates.clear()
 }
 
