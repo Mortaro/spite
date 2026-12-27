@@ -2122,8 +2122,9 @@ Measured with 1.5 million orders made and 1.3 million of them cancelled in any o
 | each order holds the next, grouped | 156 ms | 5.5 ms |
 
 Grouping has a price, and a chain pays it back at once: whoever reads a chain walks it, and letting it go is one more walk. A
-whole program that fills a list, empties it in any order, makes 700,000 linked orders, walks them once and ends takes 335 ms
-instead of 569.
+whole program that fills a list, empties it in any order, makes 700,000 linked orders, walks them once and ends takes 336 ms
+instead of 571. The worst that was found is a program that links its orders again and again and then never follows a link: 1523
+ms instead of 1502.
 
 **A list doesn't pay it back.** Its objects can be fetched ahead, because their addresses stand side by side, so a walk
 saves only a quarter as much. A program that fills a list again and again and empties it without a walk took 1157 ms instead
