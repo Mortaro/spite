@@ -21,6 +21,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         return function
     }
     var made = objects.found()
+    made.each(count_beforehand)
     made.each(ask_for)
     var last = _counted.count - 1
     while last >= 0 {
@@ -33,15 +34,18 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     return function
 }
 
+func count_beforehand(made: MadeInALoop) {
+    if objects.nests.innermost_of(made.block) == made.outermost {
+        made.expected = objects.known_count_of(made.outermost)
+    }
+}
+
 func ask_for(made: MadeInALoop) {
     fallback not _asked.any(made.takes_the_same_blocks_as)
     var entrance = entrance_of(made.outermost)
     fallback entrance
     _asked.append(made)
-    var expected: KnownCount? = null
-    if objects.nests.innermost_of(made.block) == made.outermost {
-        expected = objects.known_count_of(made.outermost)
-    }
+    var expected = made.expected
     if expected {
         ask_before_the_loop(made, entrance, expected)
     } else {

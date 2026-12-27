@@ -5,6 +5,8 @@ var _pieces = 400000
 var _in_the_chain = 100000
 var _stride = 104729
 var _pages_at_most = 1500
+var _one_stays_of = 8
+var _numbers_in_a_large_block = 40000
 var _seen = 0
 
 # ../../../compiler/documentation/optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay
@@ -13,6 +15,37 @@ func AChainMadeFromScatteredFreeBlocksLiesTogetherOnLinux() {
     var scattered_pages = pages_walked(scattered)
     var together = scattered_pages < _pages_at_most
     console.print("a chain made from scattered free blocks lies together:", together)
+    var swept = chain_after_a_sweep()
+    var swept_pages = pages_walked(swept)
+    var still_together = swept_pages < fresh_pages * _times_as_many_pages_at_most
+    console.print("a chain made after a large block was asked for lies together:", still_together)
+}
+
+func chain_after_a_sweep(): Piece {
+    var pieces = List<Piece?>()
+    var made = 0
+    while made < _pieces {
+        var piece = Piece(made)
+        pieces.append(piece)
+        made = made + 1
+    }
+    var place = 0
+    var looked_at = 0
+    while looked_at < _pieces {
+        place = (place + _stride) % _pieces
+        if place % _one_stays_of != 0 {
+            pieces[place] = null
+        }
+        looked_at = looked_at + 1
+    }
+    var large = List<Long>()
+    while large.count < _numbers_in_a_large_block {
+        large.append(place)
+    }
+    _seen = _seen + large.count % 2
+    var chain = chain_of(_in_the_chain)
+    _seen = _seen + pieces.count % 2
+    return chain
 }
 
 func chain_from_scattered_blocks(): Piece {

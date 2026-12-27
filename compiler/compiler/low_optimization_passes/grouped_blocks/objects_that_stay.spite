@@ -221,7 +221,19 @@ func leads_to_what_was_there(instruction: Compiler.Instruction, header: Integer)
 }
 
 func known_count_of(header: Integer): KnownCount? {
-    var block = function.blocks[header]
+    var at_the_start = count_tested_in(header, header)
+    if at_the_start {
+        return at_the_start
+    }
+    var ending = nests.latches[header]
+    crash ending.class == List<Integer>
+    fallback ending.count == 1
+    var latch = ending[0]
+    return count_tested_in(latch, header)
+}
+
+func count_tested_in(tested: Integer, header: Integer): KnownCount? {
+    var block = function.blocks[tested]
     crash block
     var last = block.instructions.last
     if last and last.class == LowIntermediaryRepresentation.Instructions.Branch {
@@ -250,5 +262,23 @@ func count_in(compare: LowIntermediaryRepresentation.Instructions.Compare, heade
 
 func count_from(counter: Integer, limit: Integer, header: Integer): KnownCount? {
     fallback not changes_in_the_loop(limit, header) and changes_in_the_loop(counter, header)
+    fallback is_set_outside(counter, header)
     return KnownCount(counter, limit)
+}
+
+func is_set_outside(register: Integer, header: Integer): Boolean {
+    if register < function.parameter_count {
+        return true
+    }
+    var definitions = _definitions[register]
+    crash definitions.class == List<Standing>
+    var index = 0
+    while index < definitions.count {
+        var definition = definitions[index]
+        if not nests.holds(header, definition.block) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
