@@ -19,6 +19,10 @@ This adds the prices up. It runs, even though half of it is JavaScript:
 const console = new Console();
 
 func Shop() {
+    show_total();
+}
+
+func show_total() {
     let products = [new Product(3), new Product(12), new Product(30)];
     let total = 0;
     let idx = 0;
@@ -38,17 +42,21 @@ total: 45
 fixed: Spite has no '+='; wrote 'total = total + products[idx].price'
 ```
 
-Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`:
+Afterwards the file on your disk says this. Every list of products has `sum_price()`, because a `Product` has a `price`, and the last `if` of a
+function is a `fallback`: go on only if this is true.
 
 ```gdscript piece
 uses console = Console()
 
 func Shop() {
+    show_total()
+}
+
+func show_total() {
     var products = [Product(3), Product(12), Product(30)]
     var total = products.sum_price()
-    if total > 40 and not products.is_empty {
-        console.print("total:", total)
-    }
+    fallback total > 40 and not products.is_empty
+    console.print("total:", total)
 }
 ```
 
@@ -57,7 +65,7 @@ You don't have to know every rule before your first program works. You learn the
 Each repair prints one line with its place, what was wrong and what was written, so nothing changes behind your back:
 
 ```text
-shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.Shop)
+shop/shop.spite:10: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.show_total)
 ```
 
 There is nothing to switch on. It happens each time you compile, also while a program runs and you save a file.
@@ -101,7 +109,7 @@ shows you an error.
 | | `Request()` when only `Http.Request` can be meant | `Http.Request()` |
 | Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
 | Singletons made in place | `Console().print(text)` | `uses console = Console()` and `console.print(text)` |
-| | `uses console = Console()` | `uses console = Console()` |
+| | `var console = Console()` | `uses console = Console()` |
 | Endings | the last `if` of a function | a `fallback`, and its code moves left |
 | | `if`s in a row that can't both be true | `else if` |
 | | an `else` behind a body that returns | lines of their own |

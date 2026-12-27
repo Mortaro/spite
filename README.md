@@ -112,6 +112,10 @@ You are new to Spite, or tired, or your fingers still speak another language. Yo
 const console = new Console();
 
 func Shop() {
+    show_total();
+}
+
+func show_total() {
     let products = [new Product(3), new Product(12), new Product(30)];
     let total = 0;
     let idx = 0;
@@ -131,11 +135,14 @@ It compiles, it prints `total: 45`, and your file now says:
 uses console = Console()
 
 func Shop() {
+    show_total()
+}
+
+func show_total() {
     var products = [Product(3), Product(12), Product(30)]
     var total = products.sum_price()
-    if total > 40 and not products.is_empty {
-        console.print("total:", total)
-    }
+    fallback total > 40 and not products.is_empty
+    console.print("total:", total)
 }
 ```
 
