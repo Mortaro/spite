@@ -29,9 +29,8 @@ func Giving(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
     var key = function.function.key
-    if not bodies.contains(key) {
-        bodies[key] = function
-    }
+    fallback not bodies.contains(key)
+    bodies[key] = function
 }
 
 # ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
@@ -281,12 +280,10 @@ func get_way_of_letting_go(): String {
 }
 
 func is_held(value: Compiler.Value?): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        fallback value.object.class == HighIntermediaryRepresentation.Values.ThisRead
-        var held = high.model.class_named(value.attribute.attribute_type.name)
-        return not held or not held.is_singleton
-    }
-    return false
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var held = high.model.class_named(value.attribute.attribute_type.name)
+    return held == null or not held.is_singleton
 }
 
 # ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
@@ -299,9 +296,8 @@ func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var known = studied.facts
     var key = made.constructor.key
     var shown = made_class.shown
-    if known.waits(key) or known.calls_the_system(key) or known.writes_a_singleton(made.constructor) {
-        note("makes a '{shown}', which does more than hold values", _by_name)
-    }
+    fallback known.waits(key) or known.calls_the_system(key) or known.writes_a_singleton(made.constructor)
+    note("makes a '{shown}', which does more than hold values", _by_name)
 }
 
 func is_made_here(value: Compiler.Value?): Boolean {
@@ -327,7 +323,7 @@ func is_a_number_or_text(of_type: Model.Type): Boolean {
 func is_one_call_to_c(function: HighIntermediaryRepresentation.HighFunction): Boolean {
     var key = function.function.key
     var known = single_calls[key]
-    if known.class == Boolean {
+    if known != null {
         return known
     }
     var answer = holds_one_call_to_c(function)
@@ -368,7 +364,7 @@ func foreign_calls_among(statements: List<Compiler.Statement>): Integer? {
 func only_prepares_or_calls(statement: Compiler.Statement): Boolean {
     switch statement {
         HighIntermediaryRepresentation.Statements.Declare: return true
-        HighIntermediaryRepresentation.Statements.Evaluate: return not statement.waited
+        HighIntermediaryRepresentation.Statements.Evaluate: return statement.waited == null
         HighIntermediaryRepresentation.Statements.Return: return true
         HighIntermediaryRepresentation.Statements.Block: return true
         HighIntermediaryRepresentation.Statements.Stop: return true
