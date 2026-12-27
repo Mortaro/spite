@@ -34,7 +34,7 @@ What you find here counts for more than one program:
   every Spite program that has the pattern faster the next time it is compiled, with no change to any source.
 - **What models get wrong becomes a rule.** Spite is built almost entirely by AI agents, and the mistakes they make while building it become compile errors, so no
   later writer can make them again. That record of what goes wrong when models write code is useful far beyond this language.
-- **It is written down for others.** Every [optimisation](documentation/optimizations.md) has an example program and every [proof](documentation/proofs.md) says what
+- **It is written down for others.** Every [optimisation](documentation/optimizations.md) has an example program, [one page](compiler/documentation/techniques.md) says what helped which program and what didn't, and every [proof](documentation/proofs.md) says what
   it needs, so another compiler can be built from them. Decisions stand in the [decision log](decisions/DECISIONS.md) with who made them and why, and measurements and
   failed attempts stand in the issues, so nobody tries a wrong idea again blind.
 

@@ -1,0 +1,79 @@
+# Which technique helps which program
+
+No optimisation helps every program, and none has to. Spite's compiler keeps a collection of techniques. It looks at
+what your program does, finds the cases it knows, and applies to each the technique that was made for it. You write
+plain code and choose nothing.
+
+This page is for people who want to know what helps when. Each line is one case, with what it gained in the program
+it was measured with. How a technique works, and when it doesn't apply, stands on the page it links to.
+
+> The two times of a line come from the same program and the same machine, before and after. The lines were measured on
+> different days with different programs, so don't compare one line with another, and don't expect the same gain in
+> your program.
+
+## Where objects and lists lie
+
+| What the program does | Technique | Measured |
+|---|---|---|
+| a list is filled with new objects and read back | [A list's objects sit inside its storage](optimizations.md#a-lists-objects-sit-inside-its-storage) | 64 ms to 39 ms |
+| objects of whole numbers in a list, each walk reads one or two of their attributes | [A list's objects sit in one array per attribute](optimizations.md#a-lists-objects-sit-in-one-array-per-attribute) | 6.6 ms to 4.4 ms |
+| a list whose length is known, used in one function | [A local list of known size lives in the frame](optimizations.md#a-local-list-of-known-size-lives-in-the-frame) | 695 ms to 98 ms |
+| an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |
+| a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
+
+## Counting who holds an object
+
+| What the program does | Technique | Measured |
+|---|---|---|
+| a loop that takes an item and only reads it | [A name holding an item or an attribute is not counted](optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted) | 866 ms to 517 ms |
+| an attribute handed to a function that can't change it | [An attribute a call cannot assign is passed without counting](optimizations.md#an-attribute-a-call-cannot-assign-is-passed-without-counting) | 0.35 s to 0.22 s |
+| an item written back to the place it came from | [Storing an object into a list counts it only when it changes the slot](optimizations.md#storing-an-object-into-a-list-counts-it-only-when-it-changes-the-slot) | 0.36 s to 0.23 s |
+| an object taken and let go with nothing in between | [A count taken and let go with nothing between is never taken](optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken) | 0.77 s to 0.12 s |
+
+## Lists used in a special way
+
+| What the program does | Technique | Measured |
+|---|---|---|
+| a list whose smallest item is taken again and again | [A list used as a priority queue is kept as a heap](optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap) | 648 ms to 71 ms |
+
+## Loops and arithmetic
+
+| What the program does | Technique | Measured |
+|---|---|---|
+| a table filled once with values known while compiling | [What a function knows is followed through all its paths](optimizations.md#what-a-function-knows-is-followed-through-all-its-paths) | 90 ms to 27 ms |
+| a function handed to `each`, `map` and the like | [A call given a known closure gets its own copy of the callee](optimizations.md#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee) | 60 ms to 21 ms |
+| a division and a remainder of the same two numbers | [A division and a remainder of the same two numbers are one division](optimizations.md#a-division-and-a-remainder-of-the-same-two-numbers-are-one-division) | 56.9 ms to 29.0 ms |
+| one of two functions called through a value | [A call through one of two functions tests which it is](optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is) | 1.85 s to 1.18 s |
+| a small loop that runs very often | [A small hot loop begins on a cache line](optimizations.md#a-small-hot-loop-begins-on-a-cache-line) | 378 ms to 325 ms |
+| a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
+
+## Many threads
+
+| What the program does | Technique | Measured |
+|---|---|---|
+| many threads, each in a loop that calls one singleton | [A counted loop of calls to one singleton takes its lock once](optimizations.md#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once) | 136 ms to 6.7 ms |
+| many threads that mostly read a singleton and rarely change it | [A function that changes nothing shares its singleton's lock](optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock) | 2.23 s to 0.18 s |
+| a loop on several threads that asks a singleton again and again | [A singleton is made on first use, by a function of its own](optimizations.md#a-singleton-is-made-on-first-use-by-a-function-of-its-own) | 0.53 s to 0.016 s |
+
+## Good in one case, bad in another
+
+These taught us the most. Each is a win where it fits and a loss elsewhere, which is why the compiler has to find the
+case first.
+
+| Technique | Where it wins | Where it loses |
+|---|---|---|
+| whole objects stored in the list instead of beside it | a list read many times: 64 ms to 39 ms | a list filled once and read once: 6.6 ms to 14.6 ms, because growing it moves more |
+| freed memory sorted by where it lies, so that new objects lie together | a million objects made from scattered free memory, then walked: up to 35 times as long without it | the compiler itself: 8 % slower, because every object that is freed pays for the sorting |
+
+The second one was built for every program, and taken out again for that reason. It may come back for the classes it
+helps ([#1533](https://github.com/Mortaro/spite/issues/1533)).
+
+## What a technique needs before it joins
+
+1. **A case the compiler can recognise.** It goes by what the program does, never by the name of a class.
+2. **No price for the others.** The search happens while compiling. A program without the case runs exactly as before.
+3. **The same results.** Only time and memory may change.
+4. **Two programs that prove it:** one where the technique is used and wins, one that looks similar and is left alone.
+
+The complete collection, with every rule and exception, is in [Optimisations](optimizations.md). How the compiler lays
+out a class is in [Secret shapes](secret_shapes.md).
