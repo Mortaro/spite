@@ -40,7 +40,7 @@ This page lists what the compiler can prove, so that you can write code it under
 
 | You want to | Write |
 |---|---|
-| use a value that may be `null` | `if value`, `fallback value` or `crash value` before it; `if value.class == T` when `0` is a value too |
+| use a value that may be `null` | `if value`, `fallback value` or `crash value` before it; `if value != null` when `0` or an empty text is a value too |
 | read `list[index]` as a value and not as a `T?` | `if index < list.count` before it |
 | read the first three items | `crash list.count >= 3` |
 | loop over a list as fast as possible | `while index < list.count`, with `index = index + 1` last |
@@ -116,7 +116,7 @@ func word_at(tries: Integer): String? {
 5 3
 ```
 
-- `while word.class != String { }` leaves a `String`, and `while found.is_empty { }` leaves a `found[0]` that is there.
+- `while word == null { }` leaves a `String`, and `while found.is_empty { }` leaves a `found[0]` that is there.
 - Both sides of an `or` were false, so `while first == null or second == null { }` leaves both. An `and` says nothing, since either side may have ended the loop.
 
 ### A value proven present is a `T`

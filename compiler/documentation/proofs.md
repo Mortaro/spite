@@ -113,7 +113,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### A condition proves the links before what it asks
 
 - **Status**: built (mortaro/spite#1227, D5317).
-- **Rule**: a path (`a.b.c`) and a class test that says its value is there (`a.b.c.class == T`, `a.b.c.class != Null`) are
+- **Rule**: a path (`a.b.c`) and a test that says its value is there (`a.b.c.class == T`, `a.b.c != null`) are
   true only when every link before the value is there too. The builder writes the links out in front of it, `a and a.b
   and a.b.c`, wherever it stands in the condition of an `if`, an `else if`, a `while`, a `fallback` or a `crash`: alone, under
   `not`, or on either side of an `and` or an `or`. Everything that reads the condition after that sees the written-out
@@ -121,11 +121,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
   | the condition | where it holds | where it does not |
   |---|---|---|
-  | `a.b.c`, `a.b.c.class == T`, `a.b.c.class != Null` | `a`, `a.b` and `a.b.c` | nothing: any link may be the missing one |
+  | `a.b.c`, `a.b.c.class == T`, `a.b.c != null` | `a`, `a.b` and `a.b.c` | nothing: any link may be the missing one |
   | `not X` | no link | what `X` proves where it holds |
   | `X and Y` | both, and `Y` is read with `X` proven | nothing: either side may be the false one |
   | `X or Y` | nothing: either side may be the true one | both denied, and `Y` is read with `X` denied |
-  | `a.b.c.class != T`, `a.b.c.class == Null` | refused until `a` and `a.b` are proven | the same |
+  | `a.b.c.class != T`, `a.b.c == null` | refused until `a` and `a.b` are proven | the same |
 
   An `else`, what follows an `if` that leaves and what follows a `while` take the right column. A `while` body starts with
   the left one, tested again by every pass, until something in the body may change it.
@@ -245,7 +245,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built (mortaro/spite#1213, D5316).
 - **Rule**: an `else`, an `else if`'s condition included, starts with what is so when the condition is false, read as
   after an [`if` that leaves](#an-if-that-leaves-proves-the-rest): each `or` side written `not path` narrows that path
-  with the sides before it narrowed, `path.class == Null` narrows `path`, and other sides turned around prove `[]`
+  with the sides before it narrowed, `path == null` narrows `path`, and other sides turned around prove `[]`
   reads. A denied `and` proves nothing, since either side may be the false one. What the `then` calls or writes
   never reaches the `else`; a call later in the condition, and a write or a call in the `else`, undo a proof as anywhere.
 - **Buys**: `if one == null or one.animal == null { ... } else { one.animal.name }` needs no second check.
@@ -348,8 +348,8 @@ long chain still reads each left side once, as below. The building itself reads 
 
 - **Status**: built (mortaro/spite#1425).
 - **Rule**: what was proven before a `while` answers a test in that loop, its condition included, only when nothing in the loop takes the
-  proof back. When the body writes the name, the test reads the value with its declared type and runs: `name.class == String`
-  stays a test after `crash name.class == String` when the body ends with `name = names.first`. What the test proves then holds inside the loop, so the
+  proof back. When the body writes the name, the test reads the value with its declared type and runs: `name != null`
+  stays a test after `crash name != null` when the body ends with `name = names.first`. What the test proves then holds inside the loop, so the
   write in the body isn't [refused](#assigning-undoes-a-proof).
 - **Buys**: a loop that reads its name again at its end needs no check of its own before it.
 - **How**: `loops.spite` opens each loop with the names its body writes (`LoopTests.open`). `LoopTests.is_asked_in_a_loop` finds the first loop that was
@@ -428,7 +428,7 @@ long chain still reads each left side once, as below. The building itself reads 
   of the same path still in force at the end of the body proves it for the next pass, so only what comes after that
   check counts there (`NarrowedRead.next_pass_start`, `statements.spite`: `note_what_the_next_pass_starts_proven`):
   `while target.name != "dragon" { forget_target() crash target }` stands. A class test is such a check:
-  `fallback items[0].class == String` reads `items[0]` again rather than through the earlier proof
+  `fallback items[0] != null` reads `items[0]` again rather than through the earlier proof
   (`TypeTests.reads_a_class_again`), as a bare `fallback items[0]` did before presence was asked with the class.
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
   A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_moved_item` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
