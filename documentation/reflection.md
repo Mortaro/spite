@@ -252,11 +252,10 @@ func IndexedByTheWalk() {
     var keys = Dictionary<AttributeDeclaration, String>()
     keys[amount] = "price"
     var remarks = {"note": "remark"}
-    label_attributes(order, keys, remarks)
+    label_attribute(order, keys, remarks)
 }
 
-func label_attribute(
-    attribute: AttributeDeclaration,
+func label_<attribute: AttributeDeclaration>(
     order: Order,
     keys: Dictionary<AttributeDeclaration, String>,
     remarks: Dictionary<String, String>,
@@ -510,11 +509,11 @@ func CopyThroughSetters() {
     var kept = Watched()
     var fresh = Watched()
     fresh.label = "fresh"
-    copy_attributes(kept, fresh)
+    copy_attribute(kept, fresh)
     console.print(kept.label, kept.told)
 }
 
-func copy_attribute(attribute: AttributeDeclaration, kept: Watched, fresh: Watched) {
+func copy_<attribute: AttributeDeclaration>(kept: Watched, fresh: Watched) {
     var name = attribute.name
     var setter = Watched.functions["set_{name}"]
     if setter {

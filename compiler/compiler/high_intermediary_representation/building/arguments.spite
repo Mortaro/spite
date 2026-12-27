@@ -53,7 +53,7 @@ func spread_of(
 func spread_by(function: Model.FunctionModel, name: String, written: List<Compiler.Expression>): List<Compiler.Value>? {
     var templates = Templates(context, values)
     var owner = context.current_class
-    fallback owner.function_named(name) == null
+    fallback owner.callable_named(name) == null
     var index = 0
     while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
@@ -78,18 +78,16 @@ func spread_over(
     var templates = Templates(context, values)
     var outer_spread = values.spread_into
     values.spread_into = function
-    var plural_name = "{template.name}s"
-    var member_owner = values.owner_of_a_template(template, owner, plural_name)
+    var member_owner = values.owner_of_a_template(template, owner, template.name)
     if member_owner == null or member_owner.kind != 'parameters' {
         values.spread_into = outer_spread
         return null
     }
     var arguments = List<Compiler.Value>()
-    var word = values.walked_word(template)
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
-        var called_name = template.name.replace(word, parameter.name)
+        var called_name = values.filled_name(template, parameter.name)
         var made = templates.member_template_of(owner, called_name)
         crash made
         var own = literals.this_value()

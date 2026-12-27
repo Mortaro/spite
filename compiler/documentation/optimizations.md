@@ -3266,7 +3266,7 @@ makes an object or is passed one the caller made, or at most 40 when it calls no
 address and has no loop (a class's `_attribute_defaults`, which only writes each attribute's default), is replaced by a copy of
 the function's body. A call inside a
 loop that is passed an object the caller made is inlined up to 128 instructions, when the function is written in
-the program (not by the compiler) and makes no object itself: the row a walk fills (`fill_attributes(row, found,
+the program (not by the compiler) and makes no object itself: the row a walk fills (`fill_attribute(row, found,
 entity)`, unrolled into one function per attribute) then lives in the loop's registers instead of on the heap
 (`a_walked_crash_lines_read_is_the_rows_read`). The blocks that can
 only stop the program (a failed `crash` calling its [cold report](#a-crashs-report-is-a-cold-call)) are not counted,
@@ -4529,7 +4529,7 @@ A walk whose list is known while compiling is no loop in the program: the compil
 `Folder.nested_classes.each(walker)`, with `walker` taking a `Spite.Class`, makes one copy of `walker` for each class
 nested in the folder's class, in which the parameter is that class (`Runner<system>()`, `system.has_function(...)`,
 `system.name` are all constants); `Enum.values.each(walker)` calls `walker` once per value, with the value as a
-constant; and a template's plural (`fill_attributes(row)`, `run_phases_each()`) is one call of the template's copy
+constant; and a template called by its own name (`fill_attribute(row)`, `run_phase_each()`) is one call of the template's copy
 for each member it ranges over. `$type.values`, where the generic is bound to an enum, is a constant list of its
 values. Nothing of a walk is left at run time: no reflection object is made, no list of classes or values is
 kept, and a walker nobody walks is not compiled.
@@ -9156,7 +9156,7 @@ them, a lookup by a name or a pattern, a count, and a list known while compiling
 answers the functions the class writes, then each attribute's `get_` and `set_`, then what the class is given
 (`equals`, `copy`, `deep_copy`): the order the class's own text has once the compiler has written its members into it.
 
-A setter or getter that a template stands for (`set_attribute(attribute: AttributeDeclaration, ...)`) has no text, and
+A setter or getter that a template stands for (`set_<attribute: AttributeDeclaration>(...)`) has no text, and
 its function is made when something names it. The listing makes it, in its attribute's place. Read from the made
 functions alone, a listing named `set_level` only where a write to `level` had been built before it, so the class and
 its object could list different functions (mortaro/spite#1208).
@@ -9224,7 +9224,7 @@ func run(entity_count: Integer) {
     var entity = 0
     while entity < entity_count {
         var row = $row_type()
-        fill_attributes(row, entity)
+        fill_attribute(row, entity)
         system.update_each(row)
         entity = entity + 1
     }

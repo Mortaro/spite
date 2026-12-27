@@ -576,7 +576,7 @@ its read is the error everywhere.
   velocities[index]}` (`Moving` a `type`), then `mover.update_each(row)`. Its attributes are the items themselves, so
   `moving.position.left = 3.0` writes the list's item.
 - A generic runner builds the same row with a walk: `var row = $row_type()`, then on the next line
-  `fill_attributes(row, index)` whose template is `crash columns.attributes[attribute].value[index]` and then the line
+  `fill_attribute(row, index)` whose template is `crash columns.attributes[attribute].value[index]` and then the line
   `row.attributes[attribute].value = columns.attributes[attribute].value[index]`: a `[]` read answers a `T?` and a row holds
   items, so the template states each read with a `crash` line before the fill. The compiler writes those checks
   and the literal in its place.
@@ -591,23 +591,22 @@ its read is the error everywhere.
   (`ReferenceColumn<attribute.class>().at(rows[attribute.index])`, after `crash rows[attribute.index]`) is counted
   for the row. Keep the index
   expression to parameters, `attribute.index` and whole numbers; work anything else out before the walk. The
-  places may live in another object: pass its list straight in (`fill_attributes(row, matcher.rows)`) or read
+  places may live in another object: pass its list straight in (`fill_attribute(row, matcher.rows)`) or read
   `matcher.rows[attribute.index]` into the line's `var` (its items are numbers in a `List`), and never copy them into a
   list of the runner's first.
 - In a generic class that keeps values of a type it does not know (an engine's `Column<$component_type>`), use
   `List<$component_type>()`: one column class serves every component, and the walked row's line is
   `Column<attribute.class>().values[stored_row]` (after `var stored_row = found[attribute.index]`) for all of them.
 - A system may take components as arguments (`update_each(position: Position, velocity: Velocity)`); the runner
-  passes them with `system.phase_each(made_arguments(found))` on a line of its own, where `made_argument(argument:
-  Argument, rows: List<Integer>): argument.class` is `crash rows[argument.index]`, `var
+  passes them with `system.phase_each(made_argument(found))` on a line of its own, where `made_<argument:
+  Argument>(rows: List<Integer>): argument.class` is `crash rows[argument.index]`, `var
   stored_row = rows[argument.index]`, `crash Column<argument.class>().values[stored_row]` and `return
   Column<argument.class>().values[stored_row]` (an `if` on `argument.class == Entity` may choose another
-  line, such as `return Entity(entity)`). The template's `Argument` parameter must be a word of its name (`made_argument(argument: ...)`), or
-  it has no plural.
+  line, such as `return Entity(entity)`).
 - `null` is only for `T?`: `var target: Monster = null` is an error; write `var target: Monster? = null`
   for none yet, or `var target = Monster()` for a default. In a generic class write `var system = $system_type()`,
   in a template `var made = argument.class()`, and a local a walk fills is `var row = $row_type()` then
-  `fill_attributes(row, ...)`. An attribute the constructor gives a value on every path has no default:
+  `fill_attribute(row, ...)`. An attribute the constructor gives a value on every path has no default:
   `var target: Pet` (and `var held: $held_type` in a generic class), below the attributes with a default; a path that
   leaves it without a value is an error naming the path, and so is anything that reads it first: a line of the
   constructor before it is given, a function of the class the constructor calls before then, `this` handed out
@@ -659,7 +658,7 @@ its read is the error everywhere.
   `filter_alive()`, `count_alive()` and so on when the class has no member `alive`. `map_` takes the plural
   (`map_names`; a call to `map_name` is rewritten `map_names` for you, `fixed:`), the plural `plural` spells (`String`'s computed attribute) (`map_people` for `person`, never
   `map_persons`), and two members with one plural are an error: rename one. A template of your own answering
-  `List<member.class>` is declared in the plural too (`collect_members(member: ...)`). Over a list of a union, a name that
+  `List<member.class>` is declared in the plural too (`collect_<member: AttributeDeclaration>s()`). Over a list of a union, a name that
   is both a member class and an attribute every member has (`count_wheels`) is an error: rename one.
 - A `while` that only walks a list doing what one of these does (`var index = 0`, `while index <
   items.count`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
@@ -1095,26 +1094,28 @@ its read is the error everywhere.
   a function declaration or argument a template hands on gets a copy for that template's member, and an argument
   template one copy per function it fills, so two classes sharing a member name never share a copy. A template that would make a function
   the class already has is an error.
-- A **template** is a function with a parameter that is a word of its name, typed by what it ranges over:
+- A **template** is a function with one slot in its name, `<word: Type>`, typed by what it ranges over:
   `AttributeDeclaration`, `FunctionDeclaration` or `Argument` (the class is never written on the type:
-  the body says it). `func show_attribute(attribute: AttributeDeclaration, label:
-  Label)` answers `show_text(label)` and `show_copies(label)`, reading the member as
+  the body says it). A call writes the word's value and never the slot; what stands in the parentheses is always
+  an ordinary value, whatever it is called. `func show_<attribute: AttributeDeclaration>(
+  the body says it). `    label:
+  Label,
+  the body says it). `)` answers `show_text(label)` and `show_copies(label)`, reading the member as
   `label.attributes[attribute].value` (`label[attribute]` is `label.get_at(attribute)`, as every `[ ]` is; a member that is a function taking nothing is called); the class walked is the class of
   the value the body reads it on (read on several classes, the attributes they all have; read on a value held as a
-  `type` and on a class, each class filling the type gets a copy over its attributes the class has too). `func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
+  `type` and on a class, each class filling the type gets a copy over its attributes the class has too). `func set_<attribute: AttributeDeclaration>(value: attribute.class) {
   attributes[attribute].value = value }` makes `person.age = 2` and `person.name = "x"` work. An exact function
-  always wins. A parameter that is not a word of its name makes an ordinary function a walk calls, and a template
-  whose only parameter is its word's (`show_function(function: FunctionDeclaration)`), handed to `each` over a
+  always wins. A function without a slot is ordinary and a walk calls it, and a template
+  with no parameter beside its slot (`show_<function: FunctionDeclaration>()`), handed to `each` over a
   class's `.functions` or a function's `.arguments`, known while compiling or only at run time, is that walk's walker.
-- A template over **functions**: `func run_phase_each(phase: FunctionDeclaration, amount: Integer) {
+- A template over **functions**: `func run_<phase: FunctionDeclaration>_each(amount: Integer) {
   system.phase_each(amount) }` ranges over the functions of `system`'s class that fit `<phase>_each` (the template's
-  name from the word on is the pattern, never a call; the call in the body says the class); `run_phases_each(2)` runs it for every one in the order they were made,
+  name from the word on is the pattern, never a call; the call in the body says the class); `run_phase_each(2)`, its own name, runs it for every one in the order they were made,
   `run_render_each(2)` for one. Inside, `phase.name`, `phase.hole` (the text, a `String`, in place of `phase`) and `phase.index`.
   A name that fits nothing is an error listing the functions that fit. A template over **arguments**: `func
-  made_argument(argument: Argument, start: Integer): argument.class`, called as its plural spread into a call,
-  `system.update_each(made_arguments(start))`, once for each argument of `update_each`. A plain walker over arguments
-  may leave the word out of its name (`describe_taken`), but then it is no template: the plural of
-  `streamed_row(argument: Argument, ...)` is refused, naming `streamed_argument` to write. Another name with the hole
+  made_<argument: Argument>(start: Integer): argument.class`, called by its own name spread into a call,
+  `system.update_each(made_argument(start))`, once for each argument of `update_each`. A plain walker over arguments
+  is a function without a slot (`describe_taken(argument: Argument)`). Another name with the hole
   word is filled: in the copy for `update_all`, `system.phase_each(...)` calls `update_each`, refused when the class has none, and refused as naming two functions when the class also has a `phase_each` of its own (rename it or the parameter). `Attribute` and `Function` (bound to an object, with
   `declaration`, `value`, `instance`) make no template. A folder or an enum is walked as plain code, unrolled while
   compiling: `Shop.nested_classes.each(make)` with `make(part: Class)`, `Phase.values.each(run)` with `run(phase: Phase)`.
@@ -1384,7 +1385,7 @@ its read is the error everywhere.
   Constructors are never wrapped. There are no decorators or annotations: only code adds wrappers. A wrapper
   nothing wraps is never compiled, and an unwrapped function costs nothing more.
 - A wrapper hands the arguments on one by one with a template over arguments spread into `wrapped(...)`:
-  `wrapped(passed_arguments(call))` with `func passed_argument(argument: Argument, call: Call<T>): argument.class`
+  `wrapped(passed_argument(call))` with `func passed_<argument: Argument>(call: Call<T>): argument.class`
   is one copy per argument of each wrapped function (none for a function without arguments); a function handed `call`
   is compiled for it, so `call.arguments[argument.name]` and `call.call()` work inside.
 - Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), after a `fallback`

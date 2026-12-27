@@ -2035,7 +2035,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   1, 'render_each' 2), so ask 'phase.argument_count()' in a template over them, where each is walked on its own";
   asked of a walk that is not over functions, "'argument.argument_count()' is how many arguments the function a walk
   over functions stands for takes, so it is asked with no name in a template over functions, such as
-  'run_phase_each(phase: Spite.FunctionDeclaration)'".
+  'run_<phase: Spite.FunctionDeclaration>_each()'".
 - **Lives in**: embedded, `questions.spite` (`counted_arguments`, `pattern_argument_count`), judged by
   `validators/high_intermediary_representation/function_question` and `walked_argument_count`.
 - **Checked by**: tests/folded_argument_count, tests/system_phases, tests/streamed_rows; conformance/argument_count,
@@ -3466,13 +3466,13 @@ every build.
   name. Two forms do. A listing on an instance (`lamp.attributes.each(visit)`, `lamp.attributes[declaration]`, or a
   bare `attributes` inside the class) reads or writes attributes of the listed object's class and of no other; one on
   a class (`Lamp.attributes`, `$type.attributes`, `value.class.attributes`) gives declarations and reads no object. A
-  member template (`func take_attribute(attribute: AttributeDeclaration)`, called `lamp.take_act()`, or the library's
+  member template (`func take_<attribute: AttributeDeclaration>()`, called `lamp.take_act()`, or the library's
   `lamps.map_acts()`) reads the attribute its caller's name spells.
 - **How**: `model/listed_classes.spite` finds the class of each listed object from what the program wrote: `this`,
   a parameter, an attribute, a local made by a constructor (every class of that name) or taken from a list or a
   dictionary of a known class. Any other listed value, and every listing in a generic class, may be of any class, so
   every attribute is kept from the proof. An index by a declaration alone reads nothing while the program has no
-  listing or spread template (`fill_attributes(...)`) to get a declaration from. `model/attribute_templates.spite`
+  listing or spread template (`fill_attribute(...)`) to get a declaration from. `model/attribute_templates.spite`
   spells the names each template can be called by for an attribute (`take_act`, and without `get_` or `set_`), and
   looks for them among the names the program writes; a template named in the plural counts by its first letter.
 - **Buys**: a walk over one class leaves the proofs of every other class alone: [a function value bound to its own

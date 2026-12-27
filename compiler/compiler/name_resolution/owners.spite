@@ -41,7 +41,7 @@ func template_owner_of(template: Model.FunctionModel, model: Model.ClassModel): 
         found = attribute_owner(template, declaration, parameter.name, walk)
     } else if range == "Spite.FunctionDeclaration" {
         var used = function_owner(declaration, parameter.name, walk)
-        found = owner_named_by_the_template(used, declaration.name, parameter.name)
+        found = owner_named_by_the_template(used, declaration)
     }
     state.context = outer
     monomorphiser.fill_the_waiting()
@@ -96,7 +96,7 @@ func owner_without_a_read(
         declaration.path,
         declaration.line,
         state.context.shown,
-        declaration.name,
+        declaration.written_name,
         name,
         value,
         indexed,
@@ -282,7 +282,7 @@ func class_of_a_use(
         declaration.path,
         declaration.line,
         state.context.shown,
-        declaration.name,
+        declaration.written_name,
         name,
     )
     rule_answer.tell()
@@ -482,7 +482,7 @@ func common_attributes(
         declaration.path,
         declaration.line,
         state.context.shown,
-        declaration.name,
+        declaration.written_name,
         name,
         first_shown,
         second_shown,
@@ -545,34 +545,25 @@ func function_owner(
         declaration.path,
         declaration.line,
         state.context.shown,
-        declaration.name,
+        declaration.written_name,
         name,
     )
     rule_answer.tell()
     return owner
 }
 
-func owner_named_by_the_template(used: Model.Type?, template_name: String, name: String): Model.Type? {
+func owner_named_by_the_template(
+    used: Model.Type?,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Model.Type? {
     fallback used
     var parts = used.name.split("|")
     var class_key = parts[0]
     crash class_key != null
-    var pattern = pattern_named_by(template_name, name)
+    var length = declaration.name.length
+    var pattern = declaration.name.slice(declaration.slot_at, length)
+    crash pattern != null
     return Model.Type('parameters', "{class_key}|{pattern}")
-}
-
-func pattern_named_by(template_name: String, name: String): String {
-    var words = template_name.split("_")
-    var named = List<String>()
-    var index = 0
-    while index < words.count {
-        var word = words[index]
-        if word == name or not named.is_empty {
-            named.append(word)
-        }
-        index = index + 1
-    }
-    return named.join("_")
 }
 
 func owner_of_a_pattern_use(

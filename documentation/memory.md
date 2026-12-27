@@ -829,13 +829,13 @@ func run(mover: Mover) {
     var index = 0
     while index < columns.position.count {
         var row = $row_type()
-        fill_attributes(row, index)
+        fill_attribute(row, index)
         mover.update_each(row)
         index = index + 1
     }
 }
 
-func fill_attribute(attribute: AttributeDeclaration, row: $row_type, index: Integer) {
+func fill_<attribute: AttributeDeclaration>(row: $row_type, index: Integer) {
     crash columns.attributes[attribute].value[index]
     row.attributes[attribute].value = columns.attributes[attribute].value[index]
 }
@@ -928,14 +928,14 @@ func run(mover: Mover, entity_count: Integer) {
     while entity < entity_count {
         found.clear()
         var row = $row_type()
-        find_attributes(row, entity)
-        fill_attributes(row, found, entity)
+        find_attribute(row, entity)
+        fill_attribute(row, found, entity)
         mover.update_each(row)
         entity = entity + 1
     }
 }
 
-func find_attribute(attribute: AttributeDeclaration, row: $row_type, entity: Integer) {
+func find_<attribute: AttributeDeclaration>(row: $row_type, entity: Integer) {
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
         found.append(entity)
@@ -946,7 +946,7 @@ func find_attribute(attribute: AttributeDeclaration, row: $row_type, entity: Int
     }
 }
 
-func fill_attribute(attribute: AttributeDeclaration, row: $row_type, rows: List<Integer>, entity: Integer) {
+func fill_<attribute: AttributeDeclaration>(row: $row_type, rows: List<Integer>, entity: Integer) {
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
     } else {
@@ -1043,14 +1043,14 @@ func run(index: Integer) {
     found.clear()
     found.append(index)
     found.append(index)
-    run_phases_each()
+    run_phase_each()
 }
 
-func run_phase_each(phase: FunctionDeclaration) {
-    system.phase_each(made_arguments(found))
+func run_<phase: FunctionDeclaration>_each() {
+    system.phase_each(made_argument(found))
 }
 
-func made_argument(argument: Argument, rows: List<Integer>): argument.class {
+func made_<argument: Argument>(rows: List<Integer>): argument.class {
     crash rows[argument.index] != null
     var stored_row = rows[argument.index]
     crash Column<argument.class>().values[stored_row]

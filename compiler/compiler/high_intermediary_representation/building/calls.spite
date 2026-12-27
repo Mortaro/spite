@@ -101,7 +101,7 @@ func reflected_receiver(target: Compiler.Expression?): Compiler.Value? {
 func called_on_a_class(receiver: Compiler.Value, name: String, written: List<Compiler.Expression>): Compiler.Value {
     var templates = Templates(context, values)
     var owner = context.class_of(receiver.value_type)
-    var function = owner.function_named(name)
+    var function = owner.callable_named(name)
     if function == null {
         function = templates.member_template_of(owner, name)
     }
@@ -644,7 +644,7 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     if rebound {
         return rebound
     }
-    var function = context.current_class.function_named(name)
+    var function = context.current_class.callable_named(name)
     if function == null and questions.holds_a_function_value(name) {
         var held_value = values.value_of(call.callee, null)
         return questions.value_call_of(held_value, call.arguments)
@@ -1060,7 +1060,7 @@ func member_call(
     if filtered_by_class {
         return filtered_by_class
     }
-    var function = owner.function_named(callee.name)
+    var function = owner.callable_named(callee.name)
     if function == null and callee.name == "is_same_instance" {
         return same_instance(receiver, callee, call)
     }
@@ -1203,7 +1203,7 @@ func judge_a_call_on_the_walked(
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_walked_call(context, declared, receiver_type, callee.name)
     context.tell(unknown_member_answer)
-    var function = declared.function_named(callee.name)
+    var function = declared.callable_named(callee.name)
     if function == null {
         values.go_on_past_a_mistake()
         return
@@ -1579,7 +1579,7 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
         return union_method_call(receiver, name, arguments)
     }
     var owner = values.present_class_of(receiver)
-    var function = owner.function_named(name)
+    var function = owner.callable_named(name)
     if function == null {
         function = templates.member_template_of(owner, name)
     }

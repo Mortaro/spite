@@ -385,8 +385,7 @@ func declaration_copy_for(
         return known
     }
     var place = template.template_index
-    var word = values.walked_word(template)
-    var walked_name = replaced_word(template.name, word, attribute.name)
+    var walked_name = values.filled_name(template, attribute.name)
     var specialised_name = holder.unused_function_name(walked_name)
     return specialised_for_an_attribute(template, holder, place, copy_key, filler, attribute, specialised_name)
 }
@@ -700,6 +699,8 @@ func specialized_over_a_pattern(
     var walked_class = context.program.class_named(class_key)
     crash walked_class
     fallback place != null or not walks_by_the_name(template, name)
+    crash template.declaration
+    var template_name = template.declaration.written_name
     var fitting = fitting_names(word, function_part, holes)
     var rule = Validators.NameResolution.TemplateRange.Validator()
     var rule_answer = rule.check_a_matched_hole(
@@ -711,7 +712,7 @@ func specialized_over_a_pattern(
         context.current_class.shown,
         context.current_function.name,
         name,
-        template.name,
+        template_name,
         written,
         word,
         walked_class.shown,
@@ -1534,36 +1535,14 @@ func parameters_copy_key(
 func template_match(template: Model.FunctionModel, name: String): String? {
     crash template.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
-    var parameter = declaration.parameters[template.template_index]
-    crash parameter
-    var words = template.name.split("_")
-    var place = words.index_of(parameter.name)
-    var is_plural = false
-    if place == null {
-        place = words.index_of("{parameter.name}s")
-        is_plural = true
-    }
-    crash place != null
-    var before = List<String>()
-    var after = List<String>()
-    var word_index = 0
-    while word_index < words.count {
-        var word = words[word_index]
-        if word_index < place {
-            before.append(word)
-        }
-        if word_index > place {
-            after.append(word)
-        }
-        word_index = word_index + 1
-    }
-    var prefix = before.join("_")
-    if not prefix.is_empty {
-        prefix = "{prefix}_"
-    }
-    var suffix = after.join("_")
-    if not suffix.is_empty {
-        suffix = "_{suffix}"
+    var prefix = declaration.name_before_the_slot
+    var suffix = declaration.name_after_the_slot
+    var is_plural = values.template_takes_a_plural(template)
+    if is_plural {
+        var suffix_length = suffix.length
+        var rest = suffix.slice(1, suffix_length)
+        crash rest != null
+        suffix = rest
     }
     var fits = name.starts_with(prefix) and name.ends_with(suffix)
     var fixed_length = prefix.length + suffix.length
@@ -1609,29 +1588,7 @@ func walk_on(
 }
 
 func walks_by_the_name(template: Model.FunctionModel, name: String): Boolean {
-    if "{template.name}s" == name {
-        return true
-    }
-    var word = values.walked_word(template)
-    var plurals = List<String>()
-    plurals.append("{word}s")
-    plurals.append("{word}es")
-    if word.ends_with("y") {
-        var length = word.length
-        var stem = word.slice(0, length - 1)
-        crash stem != null
-        plurals.append("{stem}ies")
-    }
-    var index = 0
-    while index < plurals.count {
-        var plural = plurals[index]
-        var walked_name = replaced_word(template.name, word, plural)
-        if walked_name == name {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return template.name == name
 }
 
 func walked_over(
@@ -1641,8 +1598,7 @@ func walked_over(
     written: List<Compiler.Expression>,
 ): Compiler.Value {
     var calls = Calls(context, values)
-    var plural_name = "{template.name}s"
-    var written_owner = values.owner_of_a_template(template, owner, plural_name)
+    var written_owner = values.owner_of_a_template(template, owner, template.name)
     if written_owner == null {
         return values.unbuilt()
     }
@@ -1665,10 +1621,9 @@ func walked_over(
     var index = 0
     while index < names.count {
         var member = names[index]
-        var word = values.walked_word(template)
-        var called_name = replaced_word(template.name, word, member)
+        var called_name = values.filled_name(template, member)
         var clash = Validators.HighIntermediaryRepresentation.TemplateClash.Validator()
-        var clash_answer = clash.check(context, owner, template.name, called_name, member, member_owner)
+        var clash_answer = clash.check(context, owner, template, called_name, member, member_owner)
         clash_answer.tell()
         var function = member_template_of(owner, called_name)
         if function == null {

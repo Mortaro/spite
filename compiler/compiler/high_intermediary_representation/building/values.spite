@@ -685,10 +685,8 @@ func singular_candidates(written: String, is_plural: Boolean): List<String> {
 func template_takes_a_plural(template: Model.FunctionModel): Boolean {
     crash template.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
-    var parameter = declaration.parameters[template.template_index]
-    crash parameter
-    var words = template.name.split("_")
-    return not words.contains(parameter.name)
+    var after = declaration.name_after_the_slot
+    return after == "s" or after.starts_with("s_")
 }
 
 func walked_word(template: Model.FunctionModel): String {
@@ -697,6 +695,11 @@ func walked_word(template: Model.FunctionModel): String {
     var parameter = declaration.parameters[template.template_index]
     crash parameter
     return parameter.name
+}
+
+func filled_name(template: Model.FunctionModel, word: String): String {
+    crash template.declaration
+    return template.declaration.filled_with(word)
 }
 
 # ../../../../documentation/metaprogramming.md#walking-a-folder-or-an-enum

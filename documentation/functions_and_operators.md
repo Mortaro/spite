@@ -690,11 +690,11 @@ func Account(starting_balance: Integer, starting_owner: String) {
     owner = starting_owner
 }
 
-func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
+func set_<attribute: AttributeDeclaration>(value: attribute.class) {
     attributes[attribute].value = value
 }
 
-func get_attribute(attribute: AttributeDeclaration): attribute.class {
+func get_<attribute: AttributeDeclaration>(): attribute.class {
     return attributes[attribute].value
 }
 
@@ -723,7 +723,7 @@ balance 120
 owner BOB
 ```
 
-`owner` has its own setter here. `balance` hasn't, so the templates `set_attribute` and `get_attribute` get it. A template answers for all attributes
+`owner` has its own setter here. `balance` hasn't, so the templates `set_<attribute>` and `get_<attribute>` get it. A template answers for all attributes
 that have no function of their own ([metaprogramming.md](metaprogramming.md)).
 
 If the object is held as a `type` or a union, the setter that runs is the one of its real class:

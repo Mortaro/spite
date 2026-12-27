@@ -591,16 +591,23 @@ func generic_argument_text(argument: AbstractSyntaxTree.Shapes.Types.GenericArgu
 }
 
 func template_index_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Integer {
-    fallback declaration.slot_at < 0
-    var words = declaration.name.split("_")
-    var index = 0
-    while index < declaration.parameters.count {
-        var parameter = declaration.parameters[index]
-        var is_a_word = words.contains(parameter.name) or words.contains("{parameter.name}s")
-        if is_a_word and types.is_a_declaration_type(parameter.declared_type) {
-            return index
-        }
-        index = index + 1
+    fallback declaration.slot_at >= 0
+    var parameter = declaration.parameters[0]
+    crash parameter
+    crash parameter.declared_type
+    fallback not types.is_a_declaration_type(parameter.declared_type)
+    if parameter.declared_type.arguments.is_empty {
+        var written = parameter.declared_type.path.join(".")
+        var rule = Validators.NameResolution.TemplateRange.Validator()
+        var rule_answer = rule.check_a_slot(
+            parameter.name,
+            written,
+            declaration.path,
+            declaration.line,
+            state.context.shown,
+            declaration.written_name,
+        )
+        rule_answer.tell()
     }
     return -1
 }

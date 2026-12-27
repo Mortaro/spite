@@ -4,6 +4,7 @@ var names = Mapping.Names()
 var lexer = AbstractSyntaxTree.Lexer("", 0)
 var borrowed = Validators.AbstractSyntaxTree.BorrowedWord.Validator()
 var function_names = List<String>()
+var argument_templates = List<String>()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var gathered = Validators.Answer()
@@ -14,6 +15,8 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
     path = walk.file.path
     function_names = walk.function_declarations.map_names()
     class_name = starting_class_name
+    argument_templates = List<String>()
+    walk.function_declarations.each(note_an_argument_template)
     walk.expressions.each(check_found)
     return gathered
 }
@@ -50,12 +53,16 @@ func is_a_spread(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Bo
 func walks_a_template(spreading: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var callee = spreading.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var name = callee.name
-    fallback not function_names.contains(name) and name.ends_with("s")
-    var length = name.length
-    var singular = name.slice(0, length - 1)
-    crash singular != null
-    return function_names.contains(singular)
+    return argument_templates.contains(callee.name)
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-over-arguments
+func note_an_argument_template(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback function.slot_at >= 0
+    var slot = function.parameters[0]
+    fallback slot and slot.declared_type
+    fallback slot.declared_type.path.last == "Argument"
+    argument_templates.append(function.name)
 }
 
 func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {

@@ -758,10 +758,10 @@ uses console = Console()
 var prefix = ""
 
 func show(shown: $value_type) {
-    show_attributes(shown)
+    show_attribute(shown)
 }
 
-func show_attribute(attribute: AttributeDeclaration, shown: $value_type) {
+func show_<attribute: AttributeDeclaration>(shown: $value_type) {
     var name = attribute.name
     var value = shown.attributes[attribute].value
     if attribute.class.satisfies_type(Console.Printable) {
@@ -787,7 +787,7 @@ position.x = 3
 position.y = 4
 ```
 
-- `show_attributes(shown)` calls `show_attribute` once for each attribute, in the order in which you wrote them.
+- `show_attribute(shown)` calls `show_attribute` once for each attribute, in the order in which you wrote them.
 - `attribute.class` is the class of that attribute. It is known while compiling, so only the branch that fits is compiled, and `Outline<attribute.class>` is an `Outline` for exactly that class.
 - `shown.attributes[attribute].value` is the attribute's value, with its own type.
 - Private attributes are walked as well. To leave them out, begin with `fallback not name.starts_with("_")`.

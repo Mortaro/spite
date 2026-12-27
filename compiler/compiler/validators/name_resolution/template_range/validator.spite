@@ -13,9 +13,22 @@ func check_a_range(
     if written_type == "Spite.FunctionDeclaration" {
         advice = "write '{parameter}: Spite.FunctionDeclaration' and call the function on a value of '{owner}', as in 'value.{parameter}_each(...)'"
     } else if written_type == "Spite.Argument" {
-        advice = "write '{parameter}: Spite.Argument' and spread its plural into a call of the function whose arguments it walks"
+        advice = "write '{parameter}: Spite.Argument' and call it by its own name inside a call of the function whose arguments it walks"
     }
     var text = "'{parameter}: {written_type}<{owner}>' names its class, but a template's class comes from its body: {advice}"
+    return mistake(path, line, class_shown, function_name, text)
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
+func check_a_slot(
+    parameter: String,
+    written_type: String,
+    path: String,
+    line: Integer,
+    class_shown: String,
+    function_name: String,
+): Validators.Answer {
+    var text = "'<{parameter}: {written_type}>' says nothing to stand for: a slot is an 'AttributeDeclaration', a 'FunctionDeclaration' or an 'Argument', and any other value is a parameter in the parentheses"
     return mistake(path, line, class_shown, function_name, text)
 }
 
@@ -31,7 +44,7 @@ func check_an_attribute_owner(
     indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression?,
 ): Validators.Answer {
     fallback owner == null and passing_depth == 0
-    var because = "'{function_name}' is a template over the attributes of a class, because '{parameter}' is a word of its name"
+    var because = "'{function_name}' is a template over the attributes of a class"
     var text = "{because}, but its body reads '{parameter}' on no value, so nothing says which class: read it as '{value}.attributes[{parameter}].value' on a value of the class it walks"
     if indexed {
         crash indexed.target
@@ -54,7 +67,7 @@ func check_a_function_owner(
     parameter: String,
 ): Validators.Answer {
     fallback owner == null and passing_depth == 0
-    var text = "'{function_name}' is a template over functions, because '{parameter}' is a word of its name, but its body calls no function with '{parameter}' in its name, so nothing says which: call one as 'value.{parameter}_each(...)', where '{parameter}' stands for the part of the name that varies"
+    var text = "'{function_name}' is a template over functions, but its body calls no function with '{parameter}' in its name, so nothing says which: call one as 'value.{parameter}_each(...)', where '{parameter}' stands for the part of the name that varies"
     return mistake(path, line, class_shown, function_name, text)
 }
 

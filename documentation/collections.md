@@ -519,7 +519,7 @@ They are ordinary [templates](metaprogramming.md#templates-when-the-name-says-wh
 `filter_<member>`:
 
 ```gdscript piece
-func filter_member(member: AttributeDeclaration): List<$element_type> {
+func filter_<member: AttributeDeclaration>(): List<$element_type> {
     var filtered = List<$element_type>()
     var index = 0
     while index < _length {
@@ -540,7 +540,7 @@ The compiler writes one copy for each name that you use, and one for each functi
 Add one to `List` in a [`spite` folder beside your program](packages.md#the-spite-folder-beside-the-program):
 
 ```gdscript title=spite/list.spite
-func average_member(member: AttributeDeclaration): Float? {
+func average_<member: AttributeDeclaration>(): Float? {
     var item_count = count
     fallback item_count != 0
     var total = 0.0
@@ -583,7 +583,7 @@ func ListAverage() {
 `this[index]` is the list's own item. It is a template for the items because it reads `member` on one of them. If it reads the member on nothing, that is an error:
 
 ```gdscript title=spite/list.spite
-func total_member(member: AttributeDeclaration): Integer {
+func total_<member: AttributeDeclaration>(): Integer {
     return 0
 }
 ```
@@ -607,7 +607,7 @@ func UnusedMemberTemplate() {
 }
 ```
 ```diagnostic
-'total_member' is a template over the attributes of a class, because 'member' is a word of its name, but its body reads 'member' on no value, so nothing says which class
+'total_<member>' is a template over the attributes of a class, but its body reads 'member' on no value, so nothing says which class
 ```
 
 ---

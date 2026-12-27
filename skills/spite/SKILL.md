@@ -337,15 +337,16 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   compiler rewrites both ways: a function without parameters that only gives what is there becomes the getter, a getter
   that makes something on any path becomes the function. `hero.full_name()` on a getter is fixed to `hero.full_name`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
-  `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
+  `describe(attribute: AttributeDeclaration)`. A function with a slot in its name (`show_<attribute:
+  AttributeDeclaration>(label: Label)`, called `show_text(label)`) is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
-  `FunctionDeclaration` (`run_phase_each(phase: ...)` walks the `<phase>_each` functions its name says, called as
+  `FunctionDeclaration` (`run_<phase: FunctionDeclaration>_each` walks the `<phase>_each` functions its name says, called as
   `system.phase_each(...)`, which the copy for `update_each` fills to `update_each`, refused if the class also has a
   `phase_each` of its own; used whole, `phase` is that function's `FunctionDeclaration` and a member
   parameter its member's declaration, with `.name` the text; a walk over functions meets every one, the compiler's getters,
   setters, `equals`, `copy` and `deep_copy` too, and `phase.returns == T`, `phase.arguments.count` and `.is_empty` are
   decided in each copy, so `fallback phase.arguments.is_empty` keeps the ones called bare) or `Argument` (spread as
-  `system.update_each(made_arguments(row))`); the body says which class. A class's `.name` is always its short name
+  `system.update_each(made_argument(row))`); the body says which class. A class's `.name` is always its short name
   (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Class.instances`; the bare
   generic `Custom` is no class there, so any copy is matched with `kind.shares_same_generic_template(Custom<Glow>)`) and `.name_with_outer_classes` the dotted one; `.outer_class` is the folder's class it sits in (`null` at the root),
   `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it; `.call_declarations` lists every construction of it the source writes, each with its arguments as written (`.value`, unless `.is_computed`) and its `.source_file()`, `.source_line` and `.function_declaration` (the constructor it calls, whose `.source_file()` and `.source_line` name the version the program runs), so an asset cook walks `Framework.Psd.call_declarations`. To save or send a class or a function, use its `.fingerprint`: a `Long` (64-bit FNV-1a of `.name_with_outer_classes`, plus `.` and the function's name), the same in every build and every program while the name is, a number in the code when the class is known while compiling; a clash inside one program is a compile error, and a rename changes it. To know that both ends hold the same, compare `Message.attributes_fingerprint`: a `Long` that changes when a public attribute, or a class, enum, union or `type` inside, does. Find classes by walking,
@@ -377,8 +378,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   A wrapper is `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, compiled once per wrapped function:
   `wrapped` is the wrapped function bound to the call's object (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`),
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
-  or the body, and not calling on skips the call. `wrapped(passed_arguments(call))` spreads a template over arguments,
-  `passed_argument(argument: Argument, call: Call<T>): argument.class`, one copy per argument of the wrapped function. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
+  or the body, and not calling on skips the call. `wrapped(passed_argument(call))` spreads a template over arguments,
+  `passed_<argument: Argument>(call: Call<T>): argument.class`, one copy per argument of the wrapped function. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
   serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter or getter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`, `Seat.functions["get_gold"]`): a setter's wrapper runs on every write but a default, a getter's on every read; a getter or setter nobody wraps still reads or writes in place, and the reflection classes' accessors are never wrapped. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
   nothing more. [metaprogramming.md](https://github.com/mortaro/spite/blob/master/documentation/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
