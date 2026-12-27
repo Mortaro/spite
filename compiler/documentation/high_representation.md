@@ -83,15 +83,16 @@ the name goes right after that statement, as any local goes at the end of its bl
   statements stay side by side, where the passes that follow look for them. A list the compiler filled with nothing but
   numbers and texts, such as the one `console.print` is handed, stays as well. A build that swaps code asks more: a class of
   the program may gain a `drop()` while it runs, so there every object of one counts as shown.
-- **What stays as it was**: a name whose statement is the last of its block, one that a later statement still reads, and a
-  statement that declares a name again (`var lamp = ...` over an earlier `lamp`) or one of a union or a `type`, when that name is
-  read later.
+- **A name over an earlier one** (`var lamp = ...` where a `lamp` stands already): the earlier one goes right after the block, when the new
+  one has its value.
+- **What stays as it was**: a name whose statement is the last of its block, and one that a later statement still reads.
 
 The builder logs the end of such a statement as [a let-go](proofs.md#an-assignment-lets-go-of-what-it-overwrites), since a
 `drop()` may run there now.
 
 **Checked by**: tests/what_a_statement_made_goes_with_it, the same in a development build
-(tests/what_a_statement_made_goes_with_it_in_a_development_build), tests/what_is_still_read_outlives_its_statement.
+(tests/what_a_statement_made_goes_with_it_in_a_development_build), tests/what_is_still_read_outlives_its_statement,
+tests/a_name_over_an_earlier_one_lets_its_statement_go and its twin for a development build.
 
 ### A body records what it read
 

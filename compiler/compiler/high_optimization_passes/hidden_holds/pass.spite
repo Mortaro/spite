@@ -158,6 +158,7 @@ func close_the_life_at(block: HighIntermediaryRepresentation.Statements.Block, f
     fallback may_stand_apart(block, first, last)
     var in_front = List<Compiler.Statement>()
     var life = HighIntermediaryRepresentation.Statements.Block(0)
+    var hidden_by_it = List<Compiler.Statement>()
     var kept = List<Compiler.Statement>()
     var index = 0
     while index < block.statements.count {
@@ -167,11 +168,15 @@ func close_the_life_at(block: HighIntermediaryRepresentation.Statements.Block, f
         } else if index <= last {
             var is_kept = outlives(statement, block, last)
             put_into_the_life(statement, life, in_front, is_kept)
+            if is_kept {
+                note_what_it_hides(statement, hidden_by_it)
+            }
         }
         index = index + 1
     }
     in_front.each(kept.append)
     kept.append(life)
+    hidden_by_it.each(kept.append)
     index = last + 1
     while index < block.statements.count {
         kept.append(block.statements[index])
@@ -286,12 +291,31 @@ func may_stand_apart(block: HighIntermediaryRepresentation.Statements.Block, fir
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and outlives(statement, block, last) {
             var kind = statement.declared_type.kind
-            var is_known = kind == 'object' or kind == 'scalar' or kind == 'enumeration'
-            fallback statement.hides.is_empty and is_known
+            fallback is_held_by_its_address(kind) or kind == 'scalar' or kind == 'enumeration'
         }
         index = index + 1
     }
     return true
+}
+
+func is_held_by_its_address(kind: Model.Type.Kind): Boolean {
+    return kind == 'object' or kind == 'union' or kind == 'shape'
+}
+
+# ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
+func note_what_it_hides(statement: Compiler.Statement, hidden_by_it: List<Compiler.Statement>) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and not statement.hides.is_empty
+    var number = Model.Type('scalar', "Integer")
+    var nothing = HighIntermediaryRepresentation.Values.WholeNumber(number, 0, false)
+    var name = "{statement.name}$hides"
+    var declared = HighIntermediaryRepresentation.Statements.Declare(
+        name,
+        number,
+        nothing,
+        statement.line,
+        statement.hides,
+    )
+    hidden_by_it.append(declared)
 }
 
 func put_into_the_life(
@@ -309,7 +333,7 @@ func put_into_the_life(
     crash statement.value
     var given = statement.value
     var held_type = statement.declared_type
-    if held_type.kind == 'object' and not held_type.is_nullable {
+    if is_held_by_its_address(held_type.kind) and not held_type.is_nullable {
         held_type = held_type.nullable()
         given = HighIntermediaryRepresentation.Values.Conversion(held_type, 'nullable', given, "")
     }
