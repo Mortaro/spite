@@ -20,8 +20,8 @@ func conversion(
     converted: Model.Type,
     signature: String,
 ): Model.FunctionModel {
-    var key_parts = made_key.split(".")
-    var class_name = key_parts.last
+    var key_names = Model.KeyNames()
+    var class_name = key_names.last_piece_of(made_key, ".")
     crash class_name != null
     var source_name = given.name.replace(".", "_")
     var model_name = "{class_name}_from_{source_name}"
@@ -78,8 +78,8 @@ func fill(made: Model.FunctionModel, lines: List<String>) {
 
 # ../../../../documentation/metaprogramming.md#generics-and-codegen-values-
 func name_within_itself(owner: Model.ClassModel): String {
-    var parts = owner.file.namespace.split(".")
-    var name = parts.last
+    var key_names = Model.KeyNames()
+    var name = key_names.last_piece_of(owner.file.namespace, ".")
     crash name != null
     if owner.bound_types.is_empty {
         return name

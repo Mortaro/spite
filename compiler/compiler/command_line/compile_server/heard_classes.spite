@@ -39,11 +39,11 @@ func reads_alike(
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        var parts = key.split("|")
-        crash parts.last != null
-        fallback now.namespace != "String" or not watches.is_a_text(parts.last)
+        var key_names = Model.KeyNames()
+        var last_piece = key_names.last_piece_of(key, "|")
+        fallback now.namespace != "String" or not watches.is_a_text(last_piece)
         if key.starts_with(opening) {
-            var called = watches.function_answering(now, parts.last)
+            var called = watches.function_answering(now, last_piece)
             fallback called
             var read = Symbols.Live.Reads(watches, now, called)
             var written = read.reads_as_text

@@ -9,9 +9,8 @@ var plain_answers = ["String", "Boolean", "Buffer"]
 func check(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: String): Validators.Answer {
     gathered = Validators.Answer()
     path = file.path
-    var segments = starting_class_name.split(".")
-    crash segments.last != null
-    class_name = segments.last
+    var key_names = Model.KeyNames()
+    class_name = key_names.last_piece_of(starting_class_name, ".")
     own_name = own_name_of(file)
     sources = List<String>()
     file.declarations.each(check_declaration)
@@ -43,7 +42,8 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
 # ../../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var made = result_name(function)
-    var unqualified = made.split(".").last
+    var key_names = Model.KeyNames()
+    var unqualified = key_names.last_piece_of(made, ".")
     crash unqualified != null
     var answered = answered_by(function)
     var names_its_copy = answered != function.name and unqualified == "{answered}?"
@@ -135,8 +135,8 @@ func check_a_conversion_parameter(
     starting_class_name: String,
 ): Validators.Answer {
     var language_names = Model.LanguageNames()
-    var segments = starting_class_name.split(".")
-    fallback segments.last != null and function.name == segments.last and function.result and function.body
+    var key_names = Model.KeyNames()
+    fallback function.name == key_names.last_piece_of(starting_class_name, ".") and function.result and function.body
     fallback function.parameters.count == 1 and not function.is_a_conversion
     var only = function.parameters[0]
     fallback walk.function_named(language_names.from_name) == null and walk.function_named(only.name) == null
@@ -159,9 +159,8 @@ func check_a_conversion_answer(
     fallback function.parameters.count == 1
     var only = function.parameters[0]
     fallback only.name == "from"
-    var segments = starting_class_name.split(".")
-    crash segments.last != null
-    class_name = segments.last
+    var key_names = Model.KeyNames()
+    class_name = key_names.last_piece_of(starting_class_name, ".")
     own_name = own_name_of(file)
     if function.result {
         var answered = answered_by(function)

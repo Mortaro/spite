@@ -309,9 +309,15 @@ func _opens_like_a_browser(connection: Tcp.Connection, taken: Integer, line: Str
     if _holds_a_control_byte(line) {
         return true
     }
-    var words = line.trimmed.split(" ")
-    fallback words.last
-    return words.last.starts_with(_request_version)
+    var last_word = line.trimmed
+    var space_at = last_word.last_index_of(" ")
+    if space_at != null {
+        var after = space_at + 1
+        var piece = last_word.slice(after, last_word.length)
+        crash piece != null
+        last_word = piece
+    }
+    return last_word.starts_with(_request_version)
 }
 
 func _holds_a_control_byte(text: String): Boolean {

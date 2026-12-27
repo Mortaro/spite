@@ -882,6 +882,9 @@ The key of a function, an attribute, a union or an enum is its owner's key, a do
 `Model.KeyNames.owner_of(key)` cuts it at the last dot and answers `""` for a key with none. Splitting the key and joining
 all but the last piece makes a text for every piece, and the studies ask this for every function they walk.
 
+`Model.KeyNames.last_piece_of(text, separator)` answers what stands after the last separator, or the whole text where there
+is none. It allocates one text, while `split(separator).last` allocates a list and a text for every piece.
+
 ## A root named like a class of the library has its own key
 
 A program's folder, or a loaded one, may be named like a class of the library (`json/json.spite`, whose class is `Json`),
