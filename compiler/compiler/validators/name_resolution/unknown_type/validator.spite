@@ -41,6 +41,40 @@ func system_a_use_is_of(
     return another_systems_namespace(written, building)
 }
 
+# ../../../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
+func use_named(file: AbstractSyntaxTree.Shapes.SourceFile, name: String): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.is_a_use and declaration.name == name {
+            return declaration
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
+func is_typed_by_a_use(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    written: String,
+    line: Integer,
+    building: String,
+): Boolean {
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.line == line {
+            var system = system_a_use_is_of(declaration, building)
+            if not system.is_empty and written.starts_with("{system}.") {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func another_systems_text(name: String, building: String): String {
     var lowered = name.lower_case
     return "'{name}' is the standard library's namespace for {name}, and this program is built for {building}, whose library has no '{name}': code that names '{name}.' builds only for {name}, with '--target-operating-system={lowered}'; for every system, reach it through a class of the standard library"

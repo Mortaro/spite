@@ -266,6 +266,15 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     var unknown_answer = unknown.check_a_class_known_while_compiling(written, found, path, this, here)
     unknown_answer.tell()
     var building = state.symbols.standard_library.system
+    var is_a_uses_type = found == null and state.typing_function_name.is_empty and unknown.is_typed_by_a_use(
+        state.context.file,
+        written,
+        state.line,
+        building,
+    )
+    if is_a_uses_type {
+        return Model.Type('nothing', "")
+    }
     unknown_answer = unknown.check_another_systems_namespace(written, found, building, here)
     unknown_answer.tell()
     unknown_answer = unknown.check_a_root_namesake(written, found, state.symbols.map.root_namesakes, here)
