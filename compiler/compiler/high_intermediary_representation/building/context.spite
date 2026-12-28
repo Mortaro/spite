@@ -5,6 +5,7 @@ uses root_keys = Mapping.RootKeys()
 uses scalars = Model.Scalars()
 uses gathering = Diagnostics.Gathering()
 uses generated_lines = Diagnostics.GeneratedLines()
+uses handing_on = Fixes.AfterBuilding.HandedOn.Waiting()
 
 var program = Model.ProgramModel()
 var no_symbols = Mapping.FolderMap()
@@ -161,6 +162,8 @@ var written_call_count = 0
 var written_calls_described = 0
 var getter_sites = List<GetterSite>()
 var copied_calls = List<GetterSite>()
+var handed_on_calls = List<GetterSite>()
+var handed_on_needs = List<GetterSite>()
 var functions_used_by_name = Dictionary<String, Boolean>()
 var read_instead_of_called = Dictionary<String, Boolean>()
 var shape_classes = List<HighIntermediaryRepresentation.Values.Class.OfValue>()
@@ -392,12 +395,30 @@ func every_crash_site(): List<String> {
 
 # ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func note_a_getter_site(called: Model.FunctionModel, expression: Compiler.Expression) {
+    note_a_handed_on_call(called, expression)
     fallback called.parameters.is_empty and called.declaration
     var library = Mapping.LibraryFile()
     fallback library.standard_library.is_the_program or not library.holds(called.declaration.path)
     var written = path
     var site = GetterSite(written, called, expression, current_function)
     getter_sites.append(site)
+}
+
+# ../../../documentation/proofs.md#who-calls-a-function-that-only-hands-on
+func note_a_handed_on_call(called: Model.FunctionModel, expression: Compiler.Expression) {
+    fallback handing_on.waits_for(called)
+    var written = path
+    var site = GetterSite(written, called, expression, current_function)
+    handed_on_calls.append(site)
+}
+
+# ../../../documentation/proofs.md#who-calls-a-function-that-only-hands-on
+func note_a_handed_on_need(called: Model.FunctionModel) {
+    fallback handing_on.waits_for(called)
+    var written = path
+    var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(called.name)
+    var site = GetterSite(written, called, named, current_function)
+    handed_on_needs.append(site)
 }
 
 # ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
@@ -697,6 +718,7 @@ func note_where_it_was_taken(index: Integer) {
 }
 
 func need(function: Model.FunctionModel) {
+    note_a_handed_on_need(function)
     hand_on_an_undecided_fallback(function)
     var key = function.key
     fallback not queued_keys.contains(key)

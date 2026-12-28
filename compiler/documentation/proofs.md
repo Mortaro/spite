@@ -2048,6 +2048,18 @@ The names and places of all skipped tests are written into the text that `Spite.
   conformance/argument_count_missing, conformance/passed_argument_count, conformance/argument_count_disagrees,
   conformance/argument_count_outside_walk.
 
+### Who calls a function that only hands on
+
+- **Asks**: can every call of a function that only answers what a member answers be written as that member?
+- **Lives in**: `proofs/handed_on_functions/`, from the calls and the needs that `building/context.spite` notes for the functions the rule about them found.
+- **Used by**: [the fix that takes such a function out](fixes.md#a-function-that-only-hands-on).
+
+While a program is built, each function it reaches is asked for once for every place that uses it. A place that is written as a plain call or read notes itself too. So
+when as many calls were noted as the function was needed, the calls are all there are. A `type`, a union, a member template or a function passed as a value needs the
+function without such a call, and then the numbers differ and the function stays.
+
+A function that hands on what another such function hands on goes first. The other one follows in the next round, when its callers are written anew.
+
 ### Whether an answer is already there
 
 A getter gives a plain value or an object that is already there

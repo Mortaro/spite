@@ -325,11 +325,14 @@ give each a file.
 
 ## A function does not only answer a member
 
-A function that only passes on something of one of its attributes hides where the value comes from. It is an error:
+A function that only passes on something of one of its attributes hides where the value comes from. The compiler takes it out and writes what it passed on where it
+was called:
 
 ```text
-token.spite:3: error: 'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called
+token.spite:3: fixed: 'get_name' only handed on 'owner.name'; removed it and wrote 'owner.name' where it was called
 ```
+
+Where a caller can't be rewritten, for example because a `type` asks for the function, it is an error that shows what to write.
 
 These are fine:
 

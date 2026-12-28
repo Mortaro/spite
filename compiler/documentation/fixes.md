@@ -219,6 +219,15 @@ comparison out, and otherwise the error is told.
 never built. So after building, the compiler looks for such comparisons in the program's files that no copy built, and fixes or refuses them in the same
 way.
 
+### A function that only hands on
+
+`team.get_count()` with nothing in it but `return names.count` [is no function of its own](../../documentation/style.md#a-function-does-not-only-answer-a-member). The function
+goes, and each caller writes what it handed on: `team.count` becomes `team.names.count`, and `team.append(name)` becomes `team.names.append(name)`, in every file of the
+program. `func held()`, which only reads an attribute, becomes the getter `get_held` first and goes in the next round.
+
+It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a `type`, a union or a member
+template calls it, it is passed as a value, a caller is generic or stands in a package, or a function nobody calls names it.
+
 ### One call gets one fix
 
 `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.

@@ -1,0 +1,93 @@
+uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
+
+var code = Printers.Spite.WrittenCode()
+var rule = Validators.HighIntermediaryRepresentation.HandedOn.Validator()
+
+# ../../../../documentation/fixes.md#a-function-that-only-hands-on
+func fixed(
+    context: HighIntermediaryRepresentation.Building.Context,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    written: String,
+    refused: Diagnostics.Problem,
+) {
+    var table = context.resolver.state.symbols
+    var calls = rule.sites_of(context.handed_on_calls, declaration)
+    var index = 0
+    while index < calls.count {
+        var site = calls[index]
+        var tree = table.files[site.path]
+        crash tree
+        write_it_at(site.expression, written)
+        writer.later_trees[site.path] = tree
+        index = index + 1
+    }
+    var holder = table.files[declaration.path]
+    crash holder
+    var place = place_in(holder, declaration)
+    crash place != null
+    var removed = code.of_a_declaration(declaration)
+    holder.remove_declaration_at(place)
+    var problem = Diagnostics.Problem(
+        declaration.path,
+        declaration.line,
+        "'{declaration.name}' only handed on '{written}'; removed it and wrote '{written}' where it was called",
+    )
+    problem.class_name = refused.class_name
+    problem.function_name = refused.function_name
+    problem.is_fix = true
+    problem.removes(removed)
+    writer.found_later(holder, problem)
+}
+
+func place_in(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Integer? {
+    var index = 0
+    while index < tree.declarations.count {
+        var held = tree.declarations[index]
+        if held === declaration {
+            return index
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func write_it_at(called: Compiler.Expression, written: String) {
+    fallback replacements.replacement_of(called) == null
+    var receiver = rule.receiver_of(called)
+    var path = path_from(receiver, written, called.line)
+    if called.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+        var same_arguments = List<Compiler.Expression>()
+        called.arguments.each(same_arguments.append)
+        var calling = AbstractSyntaxTree.Shapes.Expressions.CallExpression(path, no_generics, same_arguments)
+        calling.line = called.line
+        replacements.add(called, calling)
+        return
+    }
+    replacements.add(called, path)
+}
+
+func path_from(receiver: Compiler.Expression?, written: String, line: Integer): Compiler.Expression {
+    var path = receiver
+    var names = written.split(".")
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if path {
+            var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, name)
+            member.line = line
+            path = member
+        } else {
+            var root = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+            root.line = line
+            path = root
+        }
+        index = index + 1
+    }
+    crash path
+    return path
+}

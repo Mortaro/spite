@@ -1,3 +1,5 @@
+uses waiting = Fixes.AfterBuilding.HandedOn.Waiting()
+
 var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
 var questions = Symbols.FileQuestions(symbols, "")
@@ -8,6 +10,8 @@ var declared_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeD
 var parameter_names = List<String>()
 var plain_getters = List<String>()
 var gathered = Validators.Answer()
+var refused_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var handed_on = List<String>()
 var is_to_be_a_getter = false
 var language_names = Model.LanguageNames()
 
@@ -35,8 +39,23 @@ func check_a_getter_to_be(
     return gathered
 }
 
+# ../../../../documentation/fixes.md#a-function-that-only-hands-on
+func wait_for_the_callers() {
+    var index = 0
+    while index < gathered.mistakes.count {
+        var problem = gathered.mistakes[index]
+        var function = refused_functions[index]
+        var written = handed_on[index]
+        crash function and written != null
+        waiting.add(problem, function, written)
+        index = index + 1
+    }
+}
+
 func start(walk: AbstractSyntaxTree.Walk, starting_class_name: String, starting_questions: Symbols.FileQuestions) {
     gathered = Validators.Answer()
+    refused_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    handed_on = List<String>()
     is_to_be_a_getter = false
     questions = starting_questions
     path = walk.file.path
@@ -86,7 +105,7 @@ func check_a_read(
     fallback reads_a_stored_member(read)
     var instance = instance_name
     var text = "'{function.name}' only reads '{written}', an attribute of another object: remove it, and write '{instance}.{written}' where it is called"
-    refuse(function, text)
+    refuse(function, text, written)
 }
 
 # ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
@@ -218,10 +237,12 @@ func get_instance_name(): String {
 func refuse_an_answer(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, written: String) {
     var instance = instance_name
     var text = "'{function.name}' only answers '{written}': remove it, and write '{instance}.{written}' where it is called"
-    refuse(function, text)
+    refuse(function, text, written)
 }
 
-func refuse(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, text: String) {
+func refuse(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, text: String, written: String) {
+    refused_functions.append(function)
+    handed_on.append(written)
     var problem = Diagnostics.Problem(path, function.line, text)
     problem.class_name = class_name
     problem.function_name = function.name

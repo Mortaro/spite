@@ -1,0 +1,128 @@
+var test_names = Testing.TestNames()
+
+# ../../../../documentation/fixes.md#a-function-that-only-hands-on
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    written: String,
+    built_places: Dictionary<String, Boolean>,
+): Validators.Answer {
+    var table = context.resolver.state.symbols
+    fallback table.may_fix_later(declaration.path) and not test_names.names_a_test(declaration.name)
+    var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(table)
+    fallback replaced.others_of(declaration).is_empty
+    var calls = sites_of(context.handed_on_calls, declaration)
+    var needs = sites_of(context.handed_on_needs, declaration)
+    fallback calls.count == needs.count
+    var index = 0
+    while index < calls.count {
+        var site = calls[index]
+        fallback can_be_rewritten(context, site, written)
+        index = index + 1
+    }
+    fallback not is_named_where_nothing_was_built(table, declaration, built_places)
+    var answer = Validators.Answer()
+    answer.fix = "write '{written}' where it is called"
+    return answer
+}
+
+func sites_of(
+    sites: List<HighIntermediaryRepresentation.Building.GetterSite>,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): List<HighIntermediaryRepresentation.Building.GetterSite> {
+    var found = List<HighIntermediaryRepresentation.Building.GetterSite>()
+    var index = 0
+    while index < sites.count {
+        var site = sites[index]
+        if site.called.declaration === declaration {
+            found.append(site)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../../documentation/fixes.md#a-function-that-only-hands-on
+func can_be_rewritten(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    written: String,
+): Boolean {
+    var table = context.resolver.state.symbols
+    var tree = table.files[site.path]
+    fallback tree and table.may_fix_later(site.path)
+    var owner = context.program.class_named(site.function.owner)
+    fallback owner and owner.bound_types.is_empty and site.function.bound_type_name.is_empty
+    fallback site.function.typed_copy == null and not site.function.is_a_walk_copy
+    if receiver_of(site.expression) or site.function.declaration == null {
+        return true
+    }
+    var root = written.split(".").first
+    crash root != null
+    var walk = AbstractSyntaxTree.Walk(tree)
+    fallback walk.function_named(site.function.declaration.name)
+    return not walk.names_a_local(site.function.declaration.name, root)
+}
+
+func receiver_of(called: Compiler.Expression): Compiler.Expression? {
+    if called.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        fallback called.callee
+        return receiver_of(called.callee)
+    }
+    if called.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return called.target
+    }
+    return null
+}
+
+# ../../../../documentation/fixes.md#a-function-that-only-hands-on
+func is_named_where_nothing_was_built(
+    table: Symbols.SymbolTable,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    built_places: Dictionary<String, Boolean>,
+): Boolean {
+    var accessors = Model.AccessorNames()
+    var read_name = accessors.name_as_read(declaration.name)
+    var index = 0
+    while index < table.walks.count {
+        var walk = table.walks[index]
+        if table.may_fix_later(walk.file.path) and is_named_in(walk, read_name, built_places) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_named_in(walk: AbstractSyntaxTree.Walk, name: String, built_places: Dictionary<String, Boolean>): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if name_written_in(found.expression) == name and is_in_an_unbuilt_function(walk, found, built_places) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func name_written_in(written: Compiler.Expression?): String {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return written.name
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return written.name
+    }
+    return ""
+}
+
+func is_in_an_unbuilt_function(
+    walk: AbstractSyntaxTree.Walk,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    built_places: Dictionary<String, Boolean>,
+): Boolean {
+    var function = walk.function_named(found.function_name)
+    fallback function
+    var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(function)
+    return not built_places.contains(copies.place)
+}
