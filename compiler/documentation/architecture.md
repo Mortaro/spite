@@ -1504,6 +1504,11 @@ mapped, its relocations applied); its handle is the address of the table it leav
 address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
 `library_function`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
 foreign call's first run finds a shared object's function as it finds a system call.
+The system linker keeps one table per file, known by its device and file number (`statx`, so a link or another path finds it). Its users are bytes
+waiting in a pipe of the file's own, since a `drop()` may call C and may not change the linker: it reads one byte, and the next opening forgets every
+table whose pipe is empty, unmapping an image the loader mapped itself. A library the system's linker opened is closed by that `drop()`, one `dlopen`
+for each user. A dependency the loader opened for another library stays open.
+
 A library that needs `libc.so.6` is opened through the system's dynamic linker (`DynamicLibrary.SystemLinker`), and
 the C library keeps each thread's state in `fs`. A thread's block keeps that state's address at `0x1F10`, zero until the
 thread has one, and every foreign call (`CallAt` with `waits_outside`) tests it right before the call: when it is zero

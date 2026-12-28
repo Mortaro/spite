@@ -1,0 +1,41 @@
+var library = DynamicLibrary()
+
+func Links() {
+    var opened = library.load_file("libc.so.6")
+    crash opened
+    library.declarations["soft_link"] = DynamicLibrary.FunctionDeclaration(
+        "symlink",
+        [DynamicLibrary.Argument("target", String), DynamicLibrary.Argument("path", String)],
+        DynamicLibrary.CInt,
+    )
+    library.declarations["hard_link"] = DynamicLibrary.FunctionDeclaration(
+        "link",
+        [DynamicLibrary.Argument("target", String), DynamicLibrary.Argument("path", String)],
+        DynamicLibrary.CInt,
+    )
+    library.declarations["remove_link"] = DynamicLibrary.FunctionDeclaration(
+        "unlink",
+        [DynamicLibrary.Argument("path", String)],
+        Nothing,
+    )
+}
+
+func soft_link(target: String, path: String): Integer {
+    var call = DynamicLibrary.Call(library.declarations["soft_link"])
+    call.arguments["target"] = target
+    call.arguments["path"] = path
+    return call.call()
+}
+
+func hard_link(target: String, path: String): Integer {
+    var call = DynamicLibrary.Call(library.declarations["hard_link"])
+    call.arguments["target"] = target
+    call.arguments["path"] = path
+    return call.call()
+}
+
+func remove_link(path: String) {
+    var call = DynamicLibrary.Call(library.declarations["remove_link"])
+    call.arguments["path"] = path
+    call.call()
+}
