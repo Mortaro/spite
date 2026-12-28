@@ -381,7 +381,9 @@ refuses only in what the program reaches (D4540, mortaro/spite#872): the plan ha
 function is checked and the program is still lowered and built, which is how the spec runner compiles conformance and
 docs tests ([architecture.md](architecture.md#checking-the-functions-nobody-calls)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
-wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
+wrapped function's (`: wrapped.returns`): it is built per function it wraps. The written values met while building them
+are [worked out](proofs.md#a-cast-literal-is-a-t) before they are put back, so one that can't become the type it is
+given to is refused with the words of a build (mortaro/spite#1615). A build that checks them, inspectable or not
 (D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same
 context, and then puts back everything the check made: `building/checkpoint.spite` remembers the context (the lists
 the builder only appends to are cut back to their length, a dictionary or a value is set back to a copy) and the
@@ -615,6 +617,9 @@ replaces code and state the build cannot see:
 | `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
 | `keeps_the_call_forms` | `function_lowering.spite` | true: a reload compares how a function is called |
 | `counts_singletons_in_places` | `function_lowering.spite` ([a place that can only hold singletons isn't counted](optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted)) | true: a reload can put another object there |
+
+`struct_words_in_registers` is not the mode but the target: how many words of a struct passed by value its calling convention
+puts in registers ([the convention table](#a-foreign-call-follows-the-convention-table)).
 
 `checks_the_memory` is not the mode but the `--debug-memory` option: the lowering counts and checks every allocation and
 reports the memory at the end.
@@ -1198,7 +1203,7 @@ later tree.
 ## The targets
 
 A target is a folder of `generators/` (`windows_x64`, `linux_x64`), chosen once by which one `compiler/compiler.spite`
-asks the plan for (`made_generator`, from `--target-operating-system`). There is one generator, `x64/generator.spite`'s
+asks the plan for (`BuildPlan.target()`, from `--target-operating-system`). There is one generator, `x64/generator.spite`'s
 `X64.Generator` (the outputs stage takes it as an `Outputs.Generator`); the plan hands it the target, an `X64.Target`
 (`windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite`) that names the system's convention, what it refuses,
 its `SystemEmitting` and its executable writer. No other code asks which system it builds for (D1709). Every piece of logic is written once, in the low IR or in
@@ -1260,6 +1265,23 @@ decimals the next `xmm` register, and the rest go on the stack in order. When th
 of decimal registers (`tells_the_decimal_count`, System V for a variadic function), `al` holds it before the call.
 The internal convention of Spite's own calls is the same table read by `pass_arguments` and `take_the_parameters`.
 
+A struct passed by value (`DynamicLibrary.CValue<Point>`) is laid out in a room first (`ForeignStructs.laid_out`), and the
+table's `struct_words_in_registers` says how it goes on. The lowering reads it as a setting of the plan, which takes it from
+the target's table, so no stage asks which system it builds for:
+
+- **0 (Microsoft x64):** a struct of 1, 2, 4 or 8 bytes is one whole-number argument, any other is the address of the room.
+  An answer comes back the same way: in `rax`, or through a room whose address goes first.
+- **2 (System V):** the struct goes as its words of eight bytes, each an argument of its own. A word that holds only decimals
+  is a decimal (`decimal_sizes`), any other a whole number. `CallAt.struct_words` says how many words belong together, and
+  `Frames.stacked_by_kind` keeps them together: all in registers, or all on the stack when there are more than two or when a
+  register for one of them is missing. What follows may still take the registers left. An answer of up to two words comes back
+  in `rax` and `rdx`, its decimal words in `xmm0` and `xmm1`, each kind counted apart (`CallAt.answer_decimal_size` and
+  `second_answer_decimal_size`; the emitter puts the two words in `rax` and `rdx`, where a pair of answers always is). A larger
+  one goes through a room whose address is the first whole-number argument.
+
+In a function that waits the room comes from the heap and is freed after the call, since its frame's stack doesn't outlive a wait.
+A function C calls takes and answers numbers only: a struct by value is refused there (`Foreign.Validator.check_a_callback`).
+
 `x64/allocation/allocation.spite` is the allocator's entry: its lists live in one object, `AllocationState` (`allocation_state.spite`), and
 `allocate` calls the phases by name, each a class of its own that reads and fills those lists through the state it is given:
 `lay_out_the_blocks` and `find_the_flow` (`block_flow.spite`: block layout, positions, edges, reachability, loop depths),
@@ -1308,7 +1330,7 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 
 | File | System detail |
 |---|---|
-| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: the plan gives it the target (`BuildPlan.windows_generator(low)`, `linux_generator(low)`), and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
+| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: the plan gives it the target (`BuildPlan.target()`, `generator_for(low)`), and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
 | `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, and an import of a system library by name |
 | `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, and the fault signals a crash rescue unblocks |
 | `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810), and which of them come back at once, for [the proof of endless loops](proofs.md#a-loop-that-can-never-end-is-an-error) |

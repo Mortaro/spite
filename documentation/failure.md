@@ -1010,7 +1010,7 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 | the place | the Spite function it happened in, with the line that function starts on. `-` when it was in a library |
 | `address=` | the memory that couldn't be read or written |
 | `code=` | the system's number for it, the same on Windows and Linux |
-| `at=` | the file with the failing instruction, and where in it |
+| `at=` | the file with the failing instruction, and where in it: a library says `library.dll+0x1029` or `library.so+0x1029`, and an address in no file is written alone |
 | `foreign=`, `library=`, `from=` | the C function that was running, its library, and the line of Spite that called it |
 | `spite.function`, `spite.caller` | the function, and those that called it |
 | `spite.map` | stands instead of the names when the `.functions` file is another build's |

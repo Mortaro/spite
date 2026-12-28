@@ -9,6 +9,7 @@ var _report_names: List<String> = [
     library_members.fault_image_start
     library_members.fault_mapped_file
     library_members.fault_module_path
+    library_members.fault_read_whole_file
     library_members.fault_report_room
     library_members.fault_write_byte
     library_members.fault_write_long
@@ -193,6 +194,10 @@ func report_access(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     if name == library_members.fault_mapped_file {
         var view = reporting.mapped_file(first, second)
         return lowering.single(view)
+    }
+    if name == library_members.fault_read_whole_file {
+        var bytes = reporting.read_whole_file(first, second)
+        return lowering.single(bytes)
     }
     var size = argument(call, 2)
     var length = reporting.module_path(first, second, size)

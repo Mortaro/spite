@@ -1,0 +1,58 @@
+type Point {
+    x: Integer
+    y: Integer
+}
+
+uses console = Console()
+
+var library = DynamicLibrary()
+
+func ForeignCallbackStructByValue() {
+    var library_opened = library.load_file("fixture.dll")
+    crash library_opened
+    library.declarations["each_point"] = DynamicLibrary.FunctionDeclaration(
+        "each_point",
+        [DynamicLibrary.Argument("each", Function<DynamicLibrary.CValue<Point>, Nothing>)],
+        Nothing,
+    )
+    library.declarations["made_by"] = DynamicLibrary.FunctionDeclaration(
+        "made_by",
+        [DynamicLibrary.Argument("maker", Function<Integer, DynamicLibrary.CValue<Point>>)],
+        Nothing,
+    )
+    library.declarations["keep"] = DynamicLibrary.FunctionDeclaration(
+        "keep",
+        [DynamicLibrary.Argument("procedure", Long)],
+        Nothing,
+    )
+    each_point(shown)
+    made_by(point_of)
+    keep(5)
+}
+
+func shown(_point: DynamicLibrary.CValue<Point>) {
+    console.print("a point")
+}
+
+func point_of(_size: Integer): DynamicLibrary.CValue<Point> {
+    var made: Point = Spot()
+    return made
+}
+
+func each_point(each: Function<DynamicLibrary.CValue<Point>, Nothing>) {
+    var call = DynamicLibrary.Call(library.declarations["each_point"])
+    call.arguments["each"] = each
+    call.call()
+}
+
+func made_by(maker: Function<Integer, DynamicLibrary.CValue<Point>>) {
+    var call = DynamicLibrary.Call(library.declarations["made_by"])
+    call.arguments["maker"] = maker
+    call.call()
+}
+
+func keep(procedure: Long) {
+    var call = DynamicLibrary.Call(library.declarations["keep"])
+    call.arguments["procedure"] = procedure
+    call.call()
+}

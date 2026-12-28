@@ -24,15 +24,30 @@ func emit(call: LowIntermediaryRepresentation.Instructions.CallAt) {
     if state.program.call_table >= 0 {
         places.note_a_call_site(call.line, call.frames, call.place)
     }
+    system.finish_a_foreign_call(state, call)
     if call.answers_32_bits {
         encoder.sign_extend_eax_into_rax()
     }
-    if call.answer_decimal_size > 0 {
-        encoder.rax_from_the_first_decimal_register(call.answer_decimal_size == 8)
-    }
+    take_the_decimal_answers(call)
     if call.target >= 0 {
         frames.write_from(call.target, encoder.rax)
     }
     fallback call.presence >= 0
     frames.write_from(call.presence, encoder.rdx)
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func take_the_decimal_answers(call: LowIntermediaryRepresentation.Instructions.CallAt) {
+    var first_is_decimal = call.answer_decimal_size > 0
+    if call.second_answer_decimal_size > 0 {
+        var second_register = 0
+        if first_is_decimal {
+            second_register = 1
+        }
+        encoder.register_from_xmm(encoder.rdx, second_register, call.second_answer_decimal_size == 8)
+    } else if first_is_decimal and call.presence >= 0 {
+        encoder.move_register(encoder.rdx, encoder.rax)
+    }
+    fallback first_is_decimal
+    encoder.rax_from_the_first_decimal_register(call.answer_decimal_size == 8)
 }

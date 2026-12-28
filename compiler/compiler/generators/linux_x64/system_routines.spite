@@ -59,6 +59,7 @@ var system_call_numbers = {
     "inotify_init1": 294
     "exit_group": 231
     "getrandom": 318
+    "memfd_create": 319
     "statx": 332
 }
 var carried_offsets = List<Integer>()
@@ -123,6 +124,7 @@ var _answer_one = "B8 01 00 00 00"
 var _answer_zero = "31 C0"
 var _file_opened = "52 48 89 CF 31 F6 31 D2 B8 02 00 00 00 0F 05 48 85 C0 78 48"
 var _file_measured = "50 48 89 C7 31 F6 BA 02 00 00 00 B8 08 00 00 00 0F 05 48 8B 4C 24 08 48 89 01"
+var _whole_file_read = "52 48 89 CF 31 F6 31 D2 B8 02 00 00 00 0F 05 48 85 C0 78 6B 50 31 FF BE 00 00 40 00 BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05 48 3D 00 F0 FF FF 77 37 49 89 C1 45 31 D2 48 8B 3C 24 4B 8D 34 11 BA 00 00 40 00 4C 29 D2 74 0E 31 C0 0F 05 48 85 C0 7E 05 49 01 C2 EB E0 5F B8 03 00 00 00 0F 05 5A 4C 89 12 4C 89 C8 EB 0B 5F B8 03 00 00 00 0F 05 5A 31 C0"
 var _file_mapped_to_read = "48 89 C6 4C 8B 04 24 31 FF BA 01 00 00 00 41 BA 02 00 00 00 45 31 C9 B8 09 00 00 00 0F 05 48 83 C4 10 48 3D 00 F0 FF FF 76 02 31 C0 EB 03 5A 31 C0"
 var _past_the_last_slot_is_none_left = "3D 50 01 00 00 72 05 B8 FF FF FF FF"
 var _closed_pipes_ignored = "6A 00 6A 00 6A 00 6A 01 BF 0D 00 00 00 48 89 E6 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05 48 83 C4 20"
@@ -564,11 +566,11 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["thread_slot_written"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
     bodies["clock_ticks"] = "49 89 C8 48 83 EC 10 BF 01 00 00 00 48 89 E6 B8 E4 00 00 00 0F 05 48 8B 04 24 48 69 C0 00 CA 9A 3B 48 03 44 24 08 48 83 C4 10 49 89 00 {_answer_one}"
-    bodies["frame_noted"] = "48 8B 44 24 40 48 89 41 08 48 89 29 {_answer_zero}"
     bodies["own_image"] = "48 B8 00 00 40 00 00 00 00 00"
     bodies["image_holding"] = "49 89 D0 48 89 CA 48 8D 82 00 00 C0 FF 48 C1 E8 1F 75 0E 49 C7 00 00 00 40 00 {_answer_one} EB 02 {_answer_zero}"
     bodies["image_path"] = "48 B8 6C 66 2F 65 78 65 00 00 50 48 B8 2F 70 72 6F 63 2F 73 65 50 48 89 E7 48 89 D6 44 89 C2 B8 59 00 00 00 0F 05 48 83 C4 10 48 85 C0 79 02 {_answer_zero}"
     bodies["file_mapped"] = "{_file_opened} {_file_measured} {_file_mapped_to_read}"
+    bodies["file_read_whole"] = _whole_file_read
     return bodies
 }
 
