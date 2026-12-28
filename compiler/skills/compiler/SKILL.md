@@ -82,6 +82,11 @@ Then add the relatives: another type, an attribute as well as a local, a call th
 **A test shows what its name says.** Ask: what would I have to break in the compiler so that this fails? If nothing comes to mind, the
 test shows nothing. Write down what you broke to see it fail.
 
+It runs on Windows and on Linux with one expected text. Only a test about something one system has, such as one of its own libraries, begins with
+`fallback build.target_operating_system == "windows"` in a function its constructor calls ([a test about one
+system](../../../specification/README.md#a-test-about-one-system)). A test of a fault that stays open for now gets a `known_fault.txt` with the issue
+(`mortaro/spite#12`), and the repair deletes that file.
+
 The folder, the file, the class and the constructor have the same name, also in `conformance/`. Otherwise the compiler renames them for you, and the test
 is another one than you wrote.
 
@@ -360,7 +365,7 @@ place in shared code has to be found and changed for it.
 - **When you want to write `if` for a system**, add a function to the contract that each system fills, with nothing where there is nothing to do.
 - **Look for the hidden ones.** `if words_in_registers > 0`, true on one system only, is such an `if`. Shared code once decided by the size of a struct
   how it goes to C. That was the rule of Windows, and Linux programs got garbage without a word.
-- Comparing files doesn't find such a rule. A test that runs on both systems with one expected text does, so general features never get a test
+- No pass and no code that prints machine code has such an `if` (D5659). Comparing files doesn't find a hidden one. A test that runs on both systems with one expected text does, so general features never get a test
   for one system.
 
 ## How the code is laid out
