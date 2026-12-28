@@ -1,0 +1,135 @@
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+var _space = 32
+var _maps_path = "/proc/self/maps"
+var _named_by_memory = "/memfd:"
+var _deleted = " (deleted)"
+var _fields_before_the_path = 5
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+func append_outside_the_program(address: Long) {
+    var room = _report_room()
+    var path = room + _path_at
+    var index = 0
+    while index < _maps_path.length {
+        var code = _maps_path.byte_at(index)
+        _write_byte(path + index, code)
+        index = index + 1
+    }
+    _write_byte(path + _maps_path.length, 0)
+    var size_at = room + _scratch_at
+    _write_long(size_at, 0)
+    var maps = _read_whole_file(path, size_at)
+    var size = _read_long(size_at)
+    if maps != 0 and appended_the_mapping(maps, maps + size, address) {
+        return
+    }
+    append("0x")
+    append_hexadecimal(address)
+}
+
+# A library is the run of lines that name its file, and its start is where the run starts.
+func appended_the_mapping(from: Long, end: Long, address: Long): Boolean {
+    var row = from
+    var name: Long = 0
+    var name_end: Long = 0
+    var name_start: Long = 0
+    while row < end {
+        var dash = character_at_or_after(row, end, _dash)
+        var space = character_at_or_after(dash, end, _space)
+        var start = hexadecimal_at(row, dash)
+        var stop = hexadecimal_at(dash + 1, space)
+        var path = path_of(row, end)
+        var path_end = character_at_or_after(path, end, _newline)
+        if not is_the_same_bytes(path, path_end, name, name_end) {
+            name = path
+            name_end = path_end
+            name_start = start
+        }
+        if address >= start and address < stop {
+            fallback path < path_end and _read_byte(path) == _slash
+            append_the_library(path, path_end, address - name_start)
+            return true
+        }
+        row = row_after(row, end)
+    }
+    return false
+}
+
+func path_of(row: Long, end: Long): Long {
+    var at = row
+    var field = 0
+    while field < _fields_before_the_path {
+        while at < end and _read_byte(at) != _space and _read_byte(at) != _newline {
+            at = at + 1
+        }
+        while at < end and _read_byte(at) == _space {
+            at = at + 1
+        }
+        field = field + 1
+    }
+    return at
+}
+
+func character_at_or_after(from: Long, end: Long, code: Integer): Long {
+    var at = from
+    while at < end and _read_byte(at) != code {
+        at = at + 1
+    }
+    return at
+}
+
+func is_the_same_bytes(first: Long, first_end: Long, second: Long, second_end: Long): Boolean {
+    var length = first_end - first
+    fallback second != 0 and second_end - second == length
+    var index: Long = 0
+    while index < length and _read_byte(first + index) == _read_byte(second + index) {
+        index = index + 1
+    }
+    return index == length
+}
+
+func ends_in(from: Long, end: Long, ending: String): Boolean {
+    var length = ending.length
+    fallback end - from >= length
+    var index = 0
+    while index < length {
+        fallback _read_byte(end - length + index) == ending.byte_at(index)
+        index = index + 1
+    }
+    return true
+}
+
+func starts_as(from: Long, end: Long, start: String): Boolean {
+    var length = start.length
+    fallback end - from >= length
+    var index = 0
+    while index < length {
+        fallback _read_byte(from + index) == start.byte_at(index)
+        index = index + 1
+    }
+    return true
+}
+
+# A library Spite loads itself is mapped from a memory file named after it, so its line reads "/memfd:<name> (deleted)".
+func append_the_library(path: Long, path_end: Long, offset: Long) {
+    var from = path
+    var end = path_end
+    if ends_in(from, end, _deleted) {
+        end = end - _deleted.length
+    }
+    if starts_as(from, end, _named_by_memory) {
+        from = from + _named_by_memory.length
+    }
+    var at = from
+    while at < end {
+        if _read_byte(at) == _slash {
+            from = at + 1
+        }
+        at = at + 1
+    }
+    append_memory(from, end - from)
+    append("+0x")
+    append_hexadecimal(offset)
+}
+
+func _read_whole_file(path: Long, size_at: Long): Long
