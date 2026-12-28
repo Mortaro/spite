@@ -55,9 +55,8 @@ func note_a_place(place: String) {
         return
     }
     fallback place.starts_with(whole_opening)
-    var parts = place.split(":")
-    var built = parts.last
-    crash built != null
+    var key_names = Model.KeyNames()
+    var built = key_names.last_piece_of(place, ":")
     var built_length = built.length
     var whole_start = whole_opening.length
     var at = place.slice(whole_start, length - built_length)
@@ -66,9 +65,8 @@ func note_a_place(place: String) {
 }
 
 func note_a_fraction(place: String) {
-    var parts = place.split(":")
-    var wanted = parts.last
-    crash wanted != null
+    var key_names = Model.KeyNames()
+    var wanted = key_names.last_piece_of(place, ":")
     var length = place.length
     var wanted_length = wanted.length
     var start = fraction_opening.length
@@ -152,9 +150,8 @@ func whole_form_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
     var parts = literal.text.split(".")
     var before = parts.first
     crash before != null
-    var halves = digits.split(".")
-    crash halves.last != null
-    var only_zeros = halves.last.replace("0", "").is_empty
+    var key_names = Model.KeyNames()
+    var only_zeros = key_names.last_piece_of(digits, ".").replace("0", "").is_empty
     if parts.count == 2 and only_zeros {
         return before
     }

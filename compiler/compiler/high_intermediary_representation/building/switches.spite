@@ -523,9 +523,8 @@ func member_key_of(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase)
     if class_path.is_empty or is_the_null_case(class_path) {
         var printer = Printers.Spite.ExpressionPrinter(switch_case.value)
         var text = printer.text()
-        var segments = text.split(".")
-        crash segments.last != null
-        return segments.last
+        var key_names = Model.KeyNames()
+        return key_names.last_piece_of(text, ".")
     }
     var type_arguments = state.values.type_arguments_of(switch_case.value)
     var member = state.context.resolver.types.class_type_in(
@@ -579,9 +578,8 @@ func check_the_nullable_cover(
         var classes_shown = classes_shown_of(united)
         every_shown = shown_members_of(classes_shown)
     } else {
-        var present_segments = present.name.split(".")
-        var present_name = present_segments.last
-        crash present_name != null
+        var key_names = Model.KeyNames()
+        var present_name = key_names.last_piece_of(present.name, ".")
         every.append(present_name)
         every_shown.append(present_name)
     }
@@ -614,9 +612,9 @@ func written_cases_of(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStat
         var switch_case = statement.cases[index]
         var printer = Printers.Spite.ExpressionPrinter(switch_case.value)
         var text = printer.text()
-        var segments = text.split(".")
-        crash segments.last != null
-        written.append(segments.last)
+        var key_names = Model.KeyNames()
+        var last_piece = key_names.last_piece_of(text, ".")
+        written.append(last_piece)
         index = index + 1
     }
     return written
@@ -729,9 +727,8 @@ func first_member_of(subject_type: Model.Type): String {
     var united = fitting.union_model_of(subject_type)
     var member = united.members[0]
     crash member
-    var member_segments = member.name.split(".")
-    crash member_segments.last != null
-    return member_segments.last
+    var key_names = Model.KeyNames()
+    return key_names.last_piece_of(member.name, ".")
 }
 
 func check_the_rest_of_values(

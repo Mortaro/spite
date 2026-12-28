@@ -1,14 +1,14 @@
 func check(context: HighIntermediaryRepresentation.Building.Context, made_type: Model.Type): Validators.Answer {
     fallback made_type.kind == 'shape' or made_type.kind == 'union'
-    var segments = made_type.name.split(".")
-    crash segments.last != null
+    var key_names = Model.KeyNames()
+    var last_piece = key_names.last_piece_of(made_type.name, ".")
     if made_type.kind == 'shape' {
         return mistake(
             context,
-            "'{segments.last}' is a type, so it makes no object: it says what a value must have; make an object of a class that fits it",
+            "'{last_piece}' is a type, so it makes no object: it says what a value must have; make an object of a class that fits it",
         )
     }
-    return mistake(context, "'{segments.last}' is a union, so it makes no object: make an object of one of its members")
+    return mistake(context, "'{last_piece}' is a union, so it makes no object: make an object of one of its members")
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {
