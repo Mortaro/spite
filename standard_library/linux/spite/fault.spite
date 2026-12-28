@@ -1,3 +1,156 @@
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#a-c-exception-through-a-spite-frame
+var _page = 4096
+var _most_pages_below = 8192
+var _elf_magic: Long = 1179403647
+var _low_word: Long = 65535
+var _program_headers_at = 32
+var _header_count_at = 56
+var _program_header_size = 56
+var _loaded_segment = 1
+var _dynamic_segment = 2
+var _strings_tag = 5
+var _symbols_tag = 6
+var _symbol_size = 24
+var _most_frames_walked = 64
+var _longest_message_start = 32
+var _noted_stack_bits: Long = 17592186044415
+var _noted_depth_shift = 44
+var _record_below_the_call = 16
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+func code_told(code: Long, address: Long): Long {
+    if code != _abort {
+        return code
+    }
+    var message = message_of_the_c_library(address)
+    if message == 0 or not is_about_the_heap(message) {
+        return code
+    }
+    return _heap_corruption
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
+func frame_of_the_call(address: Long, frame: Long): Long {
+    var room = _report_room()
+    var module_at = room + _scratch_at
+    _write_long(module_at, 0)
+    _find_the_module(address, module_at)
+    if _read_long(module_at) != 0 or reload_record_of(address) != 0 {
+        return frame
+    }
+    var noted = _foreign_frame()
+    if noted == 0 {
+        return frame
+    }
+    var stack = noted.bits_and(_noted_stack_bits) * 8
+    var record = stack - _record_below_the_call
+    var depth = noted.shifted_right(_noted_depth_shift) * 8
+    _write_long(record, stack + depth)
+    end_at_the_first_function(record)
+    return record
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
+func end_at_the_first_function(record: Long) {
+    var at = record
+    var steps = 0
+    while steps < _most_frames_walked {
+        var next = _read_long(at)
+        fallback is_the_caller(at, next)
+        if _read_long(next) == 0 {
+            _write_long(at, 0)
+            return
+        }
+        at = next
+        steps = steps + 1
+    }
+}
+
+func is_about_the_heap(message: Long): Boolean {
+    var end = message + _longest_message_start
+    var freeing = starts_as(message, end, "free") or starts_as(message, end, "double free") or starts_as(message, end, "munmap_chunk")
+    var allocating = starts_as(message, end, "malloc") or starts_as(message, end, "realloc") or starts_as(message, end, "mremap_chunk")
+    return freeing or allocating or starts_as(message, end, "corrupted")
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+func image_below(address: Long): Long {
+    var at = address - address % _page
+    var steps = 0
+    while steps < _most_pages_below {
+        if _read_long(at).bits_and(_low_half) == _elf_magic {
+            return at
+        }
+        at = at - _page
+        steps = steps + 1
+    }
+    return 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+func message_of_the_c_library(address: Long): Long {
+    var image = image_below(address)
+    fallback image != 0
+    var headers = image + _read_long(image + _program_headers_at)
+    var count = _read_long(image + _header_count_at).bits_and(_low_word)
+    var bias = image
+    var dynamic: Long = 0
+    var loaded = false
+    var index: Long = 0
+    while index < count {
+        var header = headers + index * _program_header_size
+        var kind = _read_long(header).bits_and(_low_half)
+        if kind == _loaded_segment and not loaded {
+            bias = image - _read_long(header + 16)
+            loaded = true
+        }
+        if kind == _dynamic_segment {
+            dynamic = _read_long(header + 16)
+        }
+        index = index + 1
+    }
+    fallback dynamic != 0
+    var entry = bias + dynamic
+    var strings: Long = 0
+    var symbols: Long = 0
+    while _read_long(entry) != 0 {
+        var tag = _read_long(entry)
+        var value = _read_long(entry + 8)
+        if tag == _strings_tag {
+            strings = absolute(value, bias, image)
+        }
+        if tag == _symbols_tag {
+            symbols = absolute(value, bias, image)
+        }
+        entry = entry + 16
+    }
+    fallback symbols != 0 and strings > symbols
+    var symbol = symbols
+    while symbol < strings {
+        var name = strings + _read_long(symbol).bits_and(_low_half)
+        var message_name = "__abort_msg"
+        var name_end = name + message_name.length + 1
+        if starts_as(name, name_end, message_name) and _read_byte(name + message_name.length) == 0 {
+            var value = _read_long(symbol + 8)
+            var record = _read_long(bias + value)
+            fallback record != 0
+            return record + 4
+        }
+        symbol = symbol + _symbol_size
+    }
+    return 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+func absolute(value: Long, bias: Long, image: Long): Long {
+    if value >= image {
+        return value
+    }
+    return bias + value
+}
+
+func _foreign_frame(): Long
+
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
 var _space = 32
 var _fields_before_the_path = 5

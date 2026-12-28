@@ -3,6 +3,7 @@ var _stack_overflow: Long = 3221225725
 var _illegal_instruction: Long = 3221225501
 var _heap_corruption: Long = 3221226356
 var _integer_division_by_zero: Long = 3221225620
+var _abort: Long = 1073741845
 var _low_half: Long = 4294967295
 var _first_leading_byte = 192
 var _code_start: Long = 4096
@@ -40,15 +41,20 @@ func report(code: Long, address: Long, detail: Long, accessed: Long, frame: Long
     }
     _write_long(room + _reporting_at, 1)
     var site = _foreign_site()
+    var told = code_told(code, address)
+    var held = frame
+    if site > 0 {
+        held = frame_of_the_call(address, frame)
+    }
     append("spite.fault\t")
-    append_the_kind(code, detail)
+    append_the_kind(told, detail)
     append("\t")
     if site == 0 {
         append_the_place(address)
     } else {
         append("-\t-\t-")
     }
-    append_the_code(code, accessed)
+    append_the_code(told, accessed)
     append("\tat=")
     append_the_module(address)
     if site > 0 {
@@ -59,7 +65,7 @@ func report(code: Long, address: Long, detail: Long, accessed: Long, frame: Long
     if site == 0 {
         named_frames(address, frame)
     } else {
-        callers_of_the_foreign_call(frame)
+        callers_of_the_foreign_call(held)
     }
     _write_long(room + _reporting_at, 0)
 }
@@ -142,6 +148,8 @@ func append_the_kind(code: Long, detail: Long) {
         append("heap-corruption")
     } else if code == _integer_division_by_zero {
         append("integer-division-by-zero")
+    } else if code == _abort {
+        append("abort")
     } else {
         append("fault")
     }
@@ -275,6 +283,10 @@ func append_the_file_name(module: Long) {
     }
     append_memory(path + start, length - start)
 }
+
+func code_told(code: Long, address: Long): Long
+
+func frame_of_the_call(address: Long, frame: Long): Long
 
 func append_outside_the_program(address: Long)
 

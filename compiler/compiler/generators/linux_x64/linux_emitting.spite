@@ -47,6 +47,36 @@ var _jump_if_not_equal = 133
 var _c_block_compared: List<Integer> = [101, 72, 131, 60, 37, 16, 31, 0, 0, 0]
 var _maker_into_rax: List<Integer> = [72, 139, 5]
 var _rax_tested: List<Integer> = [72, 133, 192]
+var _frame_packed_into_rax: List<Integer> = [
+    72
+    137
+    232
+    72
+    41
+    224
+    72
+    193
+    232
+    3
+    72
+    193
+    224
+    44
+    73
+    137
+    226
+    73
+    193
+    234
+    3
+    76
+    9
+    208
+]
+var _address_into_r10: List<Integer> = [76, 141, 21]
+var _third_slot_into_r10: List<Integer> = [77, 139, 82, 16]
+var _frame_slot_written: List<Integer> = [101, 74, 137, 4, 213, 128, 20, 0, 0]
+var _frame_slot_cleared: List<Integer> = [101, 74, 199, 4, 213, 128, 20, 0, 0, 0, 0, 0, 0]
 
 func LinuxEmitting(starting_state: Generators.X64.EmitterState) {
     routines = SystemRoutines(starting_state)
@@ -122,6 +152,38 @@ func prepare_a_foreign_call(
 ) {
     fallback call.waits_outside
     adopt_for_the_c_library(state)
+    note_the_frame(state)
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func finish_a_foreign_call(
+    state: Generators.X64.EmitterState,
+    call: LowIntermediaryRepresentation.Instructions.CallAt,
+) {
+    fallback call.waits_outside and state.program.foreign_slots >= 0
+    var encoder = state.encoder
+    point_r10_at_the_frame_slot(state)
+    _frame_slot_cleared.each(encoder.byte)
+}
+
+# ../../../../documentation/failure.md#who-called-the-c-function
+func note_the_frame(state: Generators.X64.EmitterState) {
+    fallback state.program.foreign_slots >= 0
+    var encoder = state.encoder
+    _frame_packed_into_rax.each(encoder.byte)
+    point_r10_at_the_frame_slot(state)
+    _frame_slot_written.each(encoder.byte)
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func point_r10_at_the_frame_slot(state: Generators.X64.EmitterState) {
+    var encoder = state.encoder
+    _address_into_r10.each(encoder.byte)
+    var at = encoder.position
+    encoder.dword(0)
+    var fixup = Generators.X64.Fixup(at, "", state.program.foreign_slots)
+    state.data_fixups.append(fixup)
+    _third_slot_into_r10.each(encoder.byte)
 }
 
 # ../../../documentation/architecture.md#the-linux-target

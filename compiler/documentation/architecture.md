@@ -1757,7 +1757,9 @@ lowering writes three handlers (`lowering.spite`): `_fault_handler`, the vectore
 thread is in a foreign call and the fault is outside the program's own code, and then leaves it to the library's
 own handlers; the current foreign-call site and library are kept in two thread slots (`thread_slot` at the start), so
 the decision and the report's `foreign=` are the faulting thread's own, and a foreign call puts back the site it found
-when it returns, so after a foreign call made from a callback the outer call's site holds again; `_frame_handler` reports a watched fault that
+when it returns, so after a foreign call made from a callback the outer call's site holds again; a third slot is the Linux emitter's (`prepare_a_foreign_call`
+writes the frame and the stack at the call in it, `finish_a_foreign_call` clears it), from which a fault inside a library walks
+to the callers, since a library keeps no frame pointer to walk by; `_frame_handler` reports a watched fault that
 reaches a Spite frame and any unwinding through one; `_unhandled_fault`, the unhandled-exception filter, reports one
 that reaches the bottom of a thread with no Spite frame on the way. All three call `_report_the_fault`
 (`fault_report_writing.spite`), which steps a copy of the faulting context out frame by frame with the same tables

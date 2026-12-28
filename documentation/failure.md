@@ -1006,7 +1006,7 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 
 | Part | What it says |
 |---|---|
-| `stack-overflow` | what happened: also `read-violation`, `write-violation`, `execute-violation`, `illegal-instruction`, `integer-division-by-zero`, `heap-corruption`, or `fault` for anything else |
+| `stack-overflow` | what happened: also `read-violation`, `write-violation`, `execute-violation`, `illegal-instruction`, `integer-division-by-zero`, `heap-corruption`, `abort`, or `fault` for anything else |
 | the place | the Spite function it happened in, with the line that function starts on. `-` when it was in a library |
 | `address=` | the memory that couldn't be read or written |
 | `code=` | the system's number for it, the same on Windows and Linux |
@@ -1047,6 +1047,15 @@ function `from=` lies in. In a line you send to a running program, the list ends
 
 A C++ library has to catch its exceptions before it returns to Spite. If one would travel through a Spite function, for example out of a callback, the
 program stops and reports where it was thrown, with `code=0xe06d7363`.
+
+On Linux the C++ library stops the program itself, after writing its own line. The report says `abort` with `code=0x40000015`, the C call
+that was running and its callers. It does not say where the exception was thrown or what it said.
+
+### When the C library stops the program
+
+On Linux, a C library that finds a fault of its own, such as `free` of an address inside a block, writes a line and stops the program. The
+report follows that line. It says `heap-corruption` when the line is about the heap, and `abort` otherwise, with the C call that was running and
+its callers.
 
 ## What it costs at run time
 
