@@ -114,6 +114,9 @@ func Kernel() {
 The compiler has to know the name. So the variable or attribute gets its text where it is declared, and nothing gives it another one. A name that is known only
 while the program runs is an error: declare the entry of `library.exports()` that has it, as [below](#a-function-at-an-address).
 
+The same holds for a whole declaration: in an attribute it works like in a local, and one that something gives another value is an error at the line that
+writes it into `declarations`.
+
 ### An entry filled on some paths
 
 A declaration that is written at the top level of the constructor is always there. One that is written elsewhere, for example inside an `if`, may be missing.
