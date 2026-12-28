@@ -1,4 +1,5 @@
 uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
 
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var rule = Validators.HighIntermediaryRepresentation.ComparedThrough.Validator()
@@ -13,10 +14,14 @@ func fixed(
     fallback answer.is_fixable
     var statement = context.block_statements[context.block_index]
     crash statement
+    var presence = HighIntermediaryRepresentation.Building.Compared.Presence(context)
+    if not rule.can_leave_first(context, presence, compared, through) {
+        write_it_out(context, presence, compared, through)
+        return
+    }
     fallback not sites.is_fixed_already(context, statement.line)
     var tree = sites.tree_of_a_statement(context, context.block_statements, statement.line)
     crash tree
-    var presence = HighIntermediaryRepresentation.Building.Compared.Presence(context)
     var tests = through.tests(presence, true)
     var needed = presence.all_of(tests)
     var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(needed)
@@ -33,4 +38,32 @@ func fixed(
         "'{whole}' reads through a value that may be null, and without it the function ended here anyway; wrote 'fallback {shown}' in front of it",
     )
     writer.replaced_later(tree, context.block_statements, statement.line, written, nothing_moved, problem)
+}
+
+# ../../../../documentation/fixes.md#a-comparison-through-a-value-that-may-be-null
+func write_it_out(
+    context: HighIntermediaryRepresentation.Building.Context,
+    presence: HighIntermediaryRepresentation.Building.Compared.Presence,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    through: HighIntermediaryRepresentation.Building.Compared.Through,
+) {
+    fallback replacements.replacement_of(compared) == null
+    crash compared.left and compared.right
+    var tree = sites.tree_of_a_value(context, compared)
+    crash tree
+    sites.reach_the_value(context, compared)
+    var tests = through.tests(presence, true)
+    var same = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(compared.left, compared.operator, compared.right)
+    same.line = compared.line
+    var written_out = presence.written_out(same, tests, 'and')
+    var whole = rule.text_of(compared)
+    var shown = rule.text_of(written_out)
+    replacements.add(compared, written_out)
+    var deciding = Fixes.AfterBuilding.DecidedCondition.Fix()
+    var problem = deciding.problem_at(
+        context,
+        context.line,
+        "'{whole}' reads through a value that may be null, and doesn't hold without it; wrote '{shown}'",
+    )
+    writer.found_later(tree, problem)
 }

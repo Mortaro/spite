@@ -20,6 +20,11 @@ func check(
     var whole = text_of(compared)
     var asked_with_it = presence.written_out(compared, present, 'and')
     var with_it = text_of(asked_with_it)
+    if can_be_written_out(context, compared, through) {
+        var written_out = Validators.Answer()
+        written_out.fix = "write '{with_it}'"
+        return written_out
+    }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     var refused = "'{whole}' reads through a value that may be null, which only the condition of a 'fallback' or a 'crash' may do"
     if compared.operator == 'equal_equal' {
@@ -32,6 +37,19 @@ func check(
         context,
         "{refused}: write '{without_it}', which holds with nothing there, or '{with_it}', which doesn't",
     )
+}
+
+# ../../../../documentation/fixes.md#a-comparison-through-a-value-that-may-be-null
+func can_be_written_out(
+    context: HighIntermediaryRepresentation.Building.Context,
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    through: HighIntermediaryRepresentation.Building.Compared.Through,
+): Boolean {
+    fallback compared.operator == 'equal_equal' and context.default_being_built.is_empty
+    fallback not through.asks_a_getter and not through.may_meet_two_nulls
+    var tree = sites.tree_of_a_value(context, compared)
+    fallback tree
+    return true
 }
 
 func text_of(written: Compiler.Expression): String {

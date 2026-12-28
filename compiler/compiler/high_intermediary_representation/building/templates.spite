@@ -857,6 +857,12 @@ func specialized_over_a_class(
     var member_fit = Validators.HighIntermediaryRepresentation.MemberFit.Validator()
     var member_fit_answer = member_fit.check(context, owner, name, member, element_class, member_type)
     context.tell(member_fit_answer)
+    if member_fit_answer.is_fixable {
+        var maps = Fixes.AfterBuilding.UnansweredMap.Fix()
+        var read_name = Model.AccessorNames().name_as_read(member)
+        maps.fixed(context, name, read_name)
+        return member_template_of(owner, "each_{read_name}")
+    }
     var template_index = template.template_index
     var bound = Model.TemplateBinding(
         template_index,

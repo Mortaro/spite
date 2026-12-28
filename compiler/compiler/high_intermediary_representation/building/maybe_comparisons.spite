@@ -32,6 +32,7 @@ func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): C
     context.scope.leave()
     name_the_held_again()
     fallback not tests.is_empty
+    through.may_meet_two_nulls = may_meet_two_nulls(binary)
     judge_the_place(binary, sites_before)
     var equal = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, 'equal_equal', right)
     equal.is_a_maybe_comparison = true
@@ -49,6 +50,37 @@ func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): C
     }
     var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', guarded)
     return values.value_of(negated, null)
+}
+
+# ../../../documentation/fixes.md#a-comparison-through-a-value-that-may-be-null
+func may_meet_two_nulls(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    if side_start == 0 {
+        return may_be_null(binary.left)
+    }
+    if tests.count == side_start {
+        return may_be_null(binary.right)
+    }
+    return true
+}
+
+func may_be_null(written: Compiler.Expression?): Boolean {
+    crash written
+    fallback written.class != AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return written.kind == 'keyword_null'
+    }
+    var operators = Operators(context, values)
+    if not operators.is_a_value_path(written) {
+        return true
+    }
+    var pending_before = context.pending.count
+    var sites_before = context.getter_sites.count
+    var read = values.value_of(written, null)
+    while context.pending.count > pending_before {
+        crash context.pending.remove_last()
+    }
+    context.getter_sites.truncate(sites_before)
+    return read.value_type.is_nullable
 }
 
 # ../../../../documentation/failure.md#comparing-needs-no-narrowing

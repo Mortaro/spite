@@ -78,6 +78,17 @@ Two classes of one folder that declare the same `union` or `type`, with the same
 [one in the folder's class](../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare). Two with the same name and different members stay,
 unless they would end up in the same class. That is an error.
 
+### A union of one class
+
+A union with one member says nothing its member doesn't, so [the union goes](../../documentation/values_and_types.md#unions) and the member is written wherever it was
+named, in the file that declares it and in every file that names it from outside. It stays an error when the one member may be `null`, when another file names the union
+and the member has type arguments or no class of its own, and when a file that names it can't be rewritten, such as one of a package.
+
+### A map that collects nothing
+
+`dogs.map_barks()` collects what each `bark` returns. When `bark` returns nothing and the call stands on a line of its own, only the calls counted, so it becomes
+`dogs.each_bark()`. When something reads the list it is an error, since only the moron knows whether `bark` should have returned a value.
+
 ### A passed singleton is taken out
 
 A parameter whose type is a singleton is [taken out](../../documentation/classes_and_files.md#a-singleton-is-never-passed), with its argument at each call, and the
@@ -192,8 +203,12 @@ line would have run, and it answered what a `fallback` answers. So it is
 - with `==`, where a missing value means false, and with the comparison first in its condition, so that nothing else ran before it;
 - with no getter on the way to the value, since the `fallback` would ask it a second time.
 
-Everywhere else it is an error that shows the line written out: in a loop, an inner block, a `var`, an argument or a constructor, with `!=`, with an `else`,
-in a function that answers a `Boolean?`, and in a generic class.
+Everywhere else a `==` is written out on its own line: `var is_three = held.size == 3` becomes `var is_three = held and held.size == 3`. A missing `held` never equals
+`3`, so there is one right form. It stays an error, which shows the line to write, where the moron has to choose or the compiler can't tell:
+
+- with `!=`, which may or may not hold when nothing is there;
+- when the other side may be `null` too, or is a call or a calculation, since two missing values could count as equal;
+- in a generic class, whose copies may differ, and through a getter.
 
 A read through a getter waits until it's known [whether the getter becomes a function](#a-getter-and-a-function-change-places). If it does, that fix writes the
 comparison out, and otherwise the error is told.

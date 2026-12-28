@@ -35,9 +35,14 @@ func check(
         advice = ": reading an attribute and discarding it does nothing"
     }
     if called.starts_with("map_") and member_shown == "nothing" {
+        if stands_alone(context, called) {
+            var fixable = Validators.Answer()
+            fixable.fix = "write 'each_{member}'"
+            return fixable
+        }
         return mistake(
             context,
-            "'{called}': the member '{member}' of '{element_shown}' returns nothing, but 'map_' needs it to return a value (to only call it for each element, write 'each_{member}()')",
+            "'{called}': the member '{member}' of '{element_shown}' returns nothing, but 'map_' needs it to return a value (return a value from '{member}', or call it with 'each_{member}()' on a line of its own)",
         )
     }
     if called.starts_with("sort_by_") and member_shown == "Boolean" {
@@ -55,6 +60,20 @@ func check(
         context,
         "'{called}': the member '{member}' of '{element_shown}' is {article} {member_shown}, but '{prefix}' needs it {needs}{advice}",
     )
+}
+
+# ../../../../documentation/fixes.md#a-map-that-collects-nothing
+func stands_alone(context: HighIntermediaryRepresentation.Building.Context, called: String): Boolean {
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    var tree = sites.tree_of(context)
+    fallback tree and context.current_function.declaration
+    fallback context.current_function.declaration.result == null
+    fallback not context.current_function.declaration.name.starts_with("get_")
+    var statement = context.block_statements[context.block_index]
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+    var calls = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
+    var call = calls.called_in(context, called)
+    return call and statement.value === call
 }
 
 func test_prefix_of(called: String): String {

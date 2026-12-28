@@ -3,6 +3,7 @@ var collected = List<String>()
 var collects = false
 var was = List<String>()
 var now = List<String>()
+var carried_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
 
 # ../../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func rewrite(tree: AbstractSyntaxTree.Shapes.SourceFile, names: Dictionary<String, String>) {
@@ -22,6 +23,15 @@ func names_written_in(declaration: Compiler.Declaration): List<String> {
     collected = List<String>()
     collects = true
     rewrite_declaration(declaration)
+    collects = false
+    return collected
+}
+
+func names_written_in_a_file(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    collected = List<String>()
+    collects = true
+    var nothing_renamed = Dictionary<String, String>()
+    rewrite(tree, nothing_renamed)
     collects = false
     return collected
 }
@@ -96,6 +106,8 @@ func rewrite_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
     fallback written != null
     note(dotted, written)
     named.path = written.split(".")
+    fallback not carried_arguments.is_empty
+    named.arguments = carried_arguments
 }
 
 func rewrite_argument(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument) {

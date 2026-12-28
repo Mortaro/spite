@@ -14,6 +14,16 @@ func check(
     return answer
 }
 
+# ../../../../documentation/fixes.md#a-union-of-one-class
+func check_a_declaration(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration): Validators.Answer {
+    fallback declaration.member_names.count == 1 and declaration.member_names.first != "Nothing"
+    var member = declaration.member_types[0]
+    fallback member and not member.is_nullable
+    var answer = Validators.Answer()
+    answer.fix = "write '{declaration.member_names.first}' itself"
+    return answer
+}
+
 func has_one_member(members: List<Model.Type>): Boolean {
     var first = members[0]
     crash first

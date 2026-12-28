@@ -1,0 +1,77 @@
+# ../../documentation/fixes.md#a-union-of-one-class
+
+var table: SymbolTable
+var holder: AbstractSyntaxTree.Shapes.SourceFile
+var name: String
+
+func OutsideNames(
+    starting_table: SymbolTable,
+    starting_holder: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_name: String,
+) {
+    table = starting_table
+    holder = starting_holder
+    name = starting_name
+}
+
+func files_naming_it(): List<AbstractSyntaxTree.Shapes.SourceFile> {
+    var naming = List<AbstractSyntaxTree.Shapes.SourceFile>()
+    var index = 0
+    while index < table.paths_read.count {
+        var path = table.paths_read[index]
+        var tree = table.files[path]
+        if tree and tree !== holder and not spellings_in(tree).is_empty {
+            naming.append(tree)
+        }
+        index = index + 1
+    }
+    return naming
+}
+
+# ../../documentation/fixes.md#a-union-of-one-class
+func spellings_in(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var rewriter = Fixes.Symbols.RepeatedDeclaration.Rewriter()
+    var written = rewriter.names_written_in_a_file(tree)
+    var spellings = List<String>()
+    var index = 0
+    while index < written.count {
+        var spelling = written[index]
+        if not spellings.contains(spelling) and names_it(spelling, tree) {
+            spellings.append(spelling)
+        }
+        index = index + 1
+    }
+    return spellings
+}
+
+func names_it(spelling: String, tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    fallback spelling.ends_with(".{name}")
+    var length = spelling.length - name.length - 1
+    var owner = spelling.slice(0, length)
+    crash owner != null
+    var reached = table.find(owner, tree.namespace)
+    fallback reached
+    return reached.namespace == holder.namespace
+}
+
+# ../../documentation/fixes.md#a-union-of-one-class
+func can_name_outside(member: AbstractSyntaxTree.Shapes.Types.NamedType): Boolean {
+    var member_name = member.path.join(".")
+    var reached = table.find(member_name, holder.namespace)
+    fallback reached
+    return member.arguments.is_empty and files_naming_it().all(can_be_written)
+}
+
+func can_be_written(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    return table.may_fix_later(tree.path)
+}
+
+func named_from(tree: AbstractSyntaxTree.Shapes.SourceFile, member_name: String): String {
+    var reached = table.find(member_name, holder.namespace)
+    crash reached
+    var from_outside = table.find(member_name, tree.namespace)
+    if from_outside and from_outside.namespace == reached.namespace {
+        return member_name
+    }
+    return reached.namespace
+}
