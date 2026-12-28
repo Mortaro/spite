@@ -77,7 +77,10 @@ place. To open your own copy of one of them, name its path.
 `d3dcompiler_47.dll` and `vulkan-1.dll` are the exception: programs often bring them, so the one beside your program comes first. If you don't bring one, a file left there
 by somebody else would run in your program.
 
-The library is closed when the object goes. Each function is looked up once, at its first call.
+A file that two objects open is one library: the two have one `handle`, and the library has one set of its own variables. That is so also when the two paths
+differ, such as a relative one and a link to the same file. A copy of the file is another library.
+
+The library is closed when the last object that opened it goes. Each function is looked up once, at its first call.
 
 ### What a library exports
 
