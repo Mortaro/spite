@@ -1,61 +1,43 @@
-var _kernel = DynamicLibrary()
-var _counters_size = 72
-var _private_place = 7
-var _counted_faults: Long = 4294967296
+uses build = Build()
 
-func ProcessMemory() {
-    var opened = _kernel.load_file("kernel32.dll")
-    crash opened
-    _kernel.declarations["this_process"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcess", [], Long)
-    _kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(
-        "K32GetProcessMemoryInfo",
-        [
-            DynamicLibrary.Argument("process", Long)
-            DynamicLibrary.Argument("counters", List<Long>)
-            DynamicLibrary.Argument("size", Integer)
-        ],
-        Integer,
-    )
-    _kernel.declarations["empty"] = DynamicLibrary.FunctionDeclaration(
-        "K32EmptyWorkingSet",
-        [DynamicLibrary.Argument("process", Long)],
-        Integer,
-    )
-}
+var _clear_refs: Path = "/proc/self/clear_refs"
+var _references: Path = "/proc/self/smaps_rollup"
+var _kilobytes_a_page = 4
 
 func put_every_page_aside() {
-    var emptying = DynamicLibrary.Call(_kernel.declarations["empty"])
-    emptying.arguments["process"] = this_process()
-    var answered: Integer = emptying.call()
-    crash answered != 0
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        windows.put_every_page_aside()
+        return
+    }
+    var path: Path? = _clear_refs
+    crash path
+    crash File(path).append_string("1")
 }
 
 func pages_touched(): Long {
-    return counter(0) / _counted_faults
-}
-
-func bytes_held(): Long {
-    return counter(_private_place)
-}
-
-func this_process(): Long {
-    var asking = DynamicLibrary.Call(_kernel.declarations["this_process"])
-    return asking.call()
-}
-
-func counter(place: Integer): Long {
-    var counters = List<Long>()
-    counters.append(_counters_size)
-    while counters.count <= _private_place + 1 {
-        counters.append(0)
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.pages_touched()
     }
-    var measuring = DynamicLibrary.Call(_kernel.declarations["memory"])
-    measuring.arguments["process"] = this_process()
-    measuring.arguments["counters"] = counters
-    measuring.arguments["size"] = _counters_size
-    var answered: Integer = measuring.call()
-    crash answered != 0
-    var counted = counters[place]
-    crash counted.class == Long
-    return counted
+    var path: Path? = _references
+    crash path
+    var text = File(path).read_as_string()
+    crash text != null
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("Referenced:") {
+            var parts = line.split(" ")
+            var written = parts[parts.count - 2]
+            crash written != null
+            var kilobytes: Long? = written
+            crash kilobytes != null
+            return kilobytes / _kilobytes_a_page
+        }
+        index = index + 1
+    }
+    crash
+    return 0
 }

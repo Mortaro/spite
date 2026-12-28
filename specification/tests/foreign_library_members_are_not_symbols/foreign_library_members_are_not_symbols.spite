@@ -1,27 +1,47 @@
 uses console = Console()
-
-var c_runtime = DynamicLibrary()
-var kernel = DynamicLibrary()
-var libraries = List<DynamicLibrary>()
+uses build = Build()
 
 func ForeignLibraryMembersAreNotSymbols() {
-    var kernel_opened = kernel.load_file("kernel32.dll")
-    crash kernel_opened
-    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
-    crash c_runtime_opened
-    libraries.append(c_runtime)
-    libraries.append(kernel)
-    var found = libraries.find_by_file_name("kernel32.dll")
+    var opened = libraries()
+    var wanted = wanted_name
+    var found = opened.find_by_file_name(wanted)
     crash found
-    console.print("found by file name:", found.file_name)
-    var sorted = libraries.sort_by_file_name()
+    console.print("found by file name:", found.file_name == wanted)
+    var sorted = opened.sort_by_file_name()
     var first = sorted[0]
     crash first
-    console.print("first by file name:", first.file_name)
-    var opened = c_runtime.handle != 0
-    console.print("a handle is the attribute, not a symbol:", opened)
+    console.print("first by file name:", first.file_name == wanted)
+    var has_a_handle = a_handle
+    console.print("a handle is the attribute, not a symbol:", has_a_handle)
     var attribute_count = DynamicLibrary.attributes.count
     var function_count = DynamicLibrary.functions.count
     var is_listed = attribute_count > 0 and function_count > 0
     console.print("attributes and functions are reflection:", is_listed)
+}
+
+func libraries(): List<DynamicLibrary> {
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.libraries()
+    }
+    var linux = OnLinux()
+    return linux.libraries()
+}
+
+func get_wanted_name(): String {
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.wanted
+    }
+    var linux = OnLinux()
+    return linux.wanted
+}
+
+func get_a_handle(): Boolean {
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.has_a_handle
+    }
+    var linux = OnLinux()
+    return linux.has_a_handle
 }

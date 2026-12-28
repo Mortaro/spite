@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var runtime = DynamicLibrary()
 
 func AForeignCallFilledInEveryBranchGetsItsArgument() {
-    var opened = runtime.load_file("ucrtbase.dll")
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    var opened = runtime.load_file(library_name)
     crash opened
     runtime.declarations["absolute"] = DynamicLibrary.FunctionDeclaration(
         "abs",

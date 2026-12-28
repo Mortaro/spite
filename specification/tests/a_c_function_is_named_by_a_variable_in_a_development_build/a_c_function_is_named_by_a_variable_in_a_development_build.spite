@@ -1,42 +1,21 @@
 uses console = Console()
-
-var system = DynamicLibrary()
-var symbol = "GetCurrentProcessId"
-
-var _start = "Get"
+uses build = Build()
 
 func AcFunctionIsNamedByAVariableInADevelopmentBuild() {
-    crash system.load_file("kernel32.dll")
-    var name = "GetCurrentProcessId"
-    var whole = "{_start}CurrentProcessId"
-    var declared = DynamicLibrary.FunctionDeclaration("GetCurrentProcessId", [], Integer)
-    system.declarations["by_a_local"] = DynamicLibrary.FunctionDeclaration(name, [], Integer)
-    system.declarations["by_an_attribute"] = DynamicLibrary.FunctionDeclaration(symbol, [], Integer)
-    system.declarations["put_together"] = DynamicLibrary.FunctionDeclaration(whole, [], Integer)
-    system.declarations["declared_before"] = declared
-    var first = by_a_local()
-    var second = by_an_attribute()
-    var third = put_together()
-    var fourth = declared_before()
+    var asked = numbers()
+    var first = asked[0]
+    var second = asked[1]
+    var third = asked[2]
+    var fourth = asked[3]
+    crash first and second and third and fourth
     console.print(first > 0, first == second, second == third, third == fourth)
 }
 
-func by_a_local(): Integer {
-    var call = DynamicLibrary.Call(system.declarations["by_a_local"])
-    return call.call()
-}
-
-func by_an_attribute(): Integer {
-    var call = DynamicLibrary.Call(system.declarations["by_an_attribute"])
-    return call.call()
-}
-
-func put_together(): Integer {
-    var call = DynamicLibrary.Call(system.declarations["put_together"])
-    return call.call()
-}
-
-func declared_before(): Integer {
-    var call = DynamicLibrary.Call(system.declarations["declared_before"])
-    return call.call()
+func numbers(): List<Integer> {
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.numbers()
+    }
+    var linux = OnLinux()
+    return linux.numbers()
 }

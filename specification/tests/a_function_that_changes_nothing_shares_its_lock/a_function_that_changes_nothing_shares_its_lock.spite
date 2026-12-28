@@ -2,6 +2,7 @@ uses asker = Asker()
 uses console = Console()
 uses program = Program()
 uses ledger = Ledger()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
@@ -10,7 +11,11 @@ var _rounds = 2000
 
 # ../../../compiler/documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
 func AFunctionThatChangesNothingSharesItsLock() {
-    var opened = fixture.load_file("tests/a_function_that_changes_nothing_shares_its_lock/fixture.so")
+    var fixture_path = "tests/a_function_that_changes_nothing_shares_its_lock/fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_path = "tests/a_function_that_changes_nothing_shares_its_lock/fixture.so"
+    }
+    var opened = fixture.load_file(fixture_path)
     crash opened
     fixture.declarations["ask_on_threads"] = DynamicLibrary.FunctionDeclaration(
         "ask_on_threads",
