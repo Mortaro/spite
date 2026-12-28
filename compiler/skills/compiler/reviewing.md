@@ -62,6 +62,8 @@ Several pull requests land together, because one full proof takes hours and cost
 1. **Close the list.** Take what is ready, and say so. What comes later waits for the next landing. A list that stays open never lands.
 2. **Join the pull requests one after the other** on a branch from the newest `master`, with merges. After a clash, read both sides: a function that one
    side moved and the other changed is lost without a message.
+   **Steps 3 to 6 run as one script**, without anybody watching. It stops at a failure that makes the rest pointless, and writes one short file: what
+   passed, and the name of each failed test. Read that file once, at the end. Looking in between costs more than all the reading of the change.
 3. **Build twice.** The compiler in use builds the new one, and the new one builds itself. Everything below is done with the second.
 4. **Test what is most likely to break first**: every test that changed, those of the areas touched, those that read optimised code, and whatever failed
    in the last landing. On Windows and on Linux.

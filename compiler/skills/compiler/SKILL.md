@@ -565,6 +565,8 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 
 ## While you work on the compiler
 
+- **Start long work once, and read its answer once.** Put the build, your tests and the tests of what you touched into one background command that
+  ends by printing only the failures. Don't come back between the steps, don't look whether it's still running, and never print a whole log.
 - Before every install, and after a change to the library, run `--validate-unreached` alone in `standard_library/`, once as it is and
   once with `--target-operating-system=linux`. Do it in a copy that has `documentation/` beside it, since it rewrites files and
   checks the links in comments.
