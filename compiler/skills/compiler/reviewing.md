@@ -42,7 +42,7 @@ needs a test in the same pull request. A wrong place is a reason to send it back
 | what the compiler refuses or rewrites | `specification/conformance/` |
 | faster or smaller code | `specification/tests/`, with a check of the listing or the report, not only of the answer |
 | an example on a page | the page itself. Its programs run with `--documentation` |
-| a program that uses the compiler's own classes | nowhere: test what a user can see. The exception is a proof or a pass that nothing shows from outside |
+| a program that uses the compiler's own classes | nowhere: test what shows from outside. The exception is a proof or a pass that shows nowhere else |
 
 - The new test stands beside its relatives: search for the class or the message with `git grep` first. If a test for it exists, it is extended, and no second one is made.
 - It's a test and not a leftover: no program for trying things out, no copied helper class, no file that nothing reads.
