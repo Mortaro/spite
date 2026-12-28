@@ -381,7 +381,9 @@ refuses only in what the program reaches (D4540, mortaro/spite#872): the plan ha
 function is checked and the program is still lowered and built, which is how the spec runner compiles conformance and
 docs tests ([architecture.md](architecture.md#checking-the-functions-nobody-calls)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
-wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
+wrapped function's (`: wrapped.returns`): it is built per function it wraps. The written values met while building them
+are [worked out](proofs.md#a-cast-literal-is-a-t) before they are put back, so one that can't become the type it is
+given to is refused with the words of a build (mortaro/spite#1615). A build that checks them, inspectable or not
 (D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same
 context, and then puts back everything the check made: `building/checkpoint.spite` remembers the context (the lists
 the builder only appends to are cut back to their length, a dictionary or a value is set back to a copy) and the
