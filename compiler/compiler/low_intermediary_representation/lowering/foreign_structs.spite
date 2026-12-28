@@ -169,25 +169,94 @@ func struct_or_null(argument: Compiler.Value): Integer {
     return address
 }
 
-# ../../../../documentation/foreign_libraries.md#a-struct-by-value-or-by-address
-func passed_by_value(argument: Compiler.Value): Integer {
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func pass_by_value(
+    argument: Compiler.Value,
+    arguments: List<Integer>,
+    decimal_sizes: List<Integer>,
+    struct_words: List<Integer>,
+) {
     var shape = shape_of(argument)
     var size = size_of(shape)
     var room = laid_out(argument)
     copies.append(room)
-    if not in_a_register(size) {
-        return room
+    if not goes_in_words and not fits_in_registers(size) {
+        arguments.append(room)
+        decimal_sizes.append(0)
+        struct_words.append(1)
+        return
     }
-    var width = register_width_of(size)
-    var bits = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(bits, room, 0, width, false, "", false)
-    lowering.emit(loaded)
-    return bits
+    var sizes = decimal_sizes_of_the_words(shape)
+    var index = 0
+    while index < sizes.count {
+        var width = register_width_of(size - index * _pointer_size)
+        var word = lowering.new_register()
+        var loaded = LowIntermediaryRepresentation.Instructions.Load(
+            word,
+            room,
+            index * _pointer_size,
+            width,
+            false,
+            "",
+            false,
+        )
+        lowering.emit(loaded)
+        arguments.append(word)
+        decimal_sizes.append(sizes[index])
+        struct_words.append(sizes.count)
+        index = index + 1
+    }
 }
 
-# ../../../../documentation/foreign_libraries.md#a-struct-by-value-or-by-address
-func in_a_register(size: Integer): Boolean {
+func get_goes_in_words(): Boolean {
+    return lowering.state.program.settings.struct_words_in_registers > 0
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func fits_in_registers(size: Integer): Boolean {
+    if goes_in_words {
+        return size <= lowering.state.program.settings.struct_words_in_registers * _pointer_size
+    }
     return size == 1 or size == 2 or size == 4 or size == 8
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func decimal_sizes_of_the_words(shape: Model.ShapeModel): List<Integer> {
+    var size = size_of(shape)
+    var taken = padded(size, _pointer_size)
+    var sizes = List<Integer>()
+    while sizes.count * _pointer_size < taken {
+        if goes_in_words {
+            sizes.append(_pointer_size)
+        } else {
+            sizes.append(0)
+        }
+    }
+    note_the_whole_words(shape, 0, sizes)
+    return sizes
+}
+
+func note_the_whole_words(shape: Model.ShapeModel, base: Integer, sizes: List<Integer>) {
+    var offsets = offsets_of(shape)
+    var place = 0
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        crash member.answer
+        if member.is_an_attribute {
+            var offset = offsets[place]
+            crash offset != null
+            if is_inline(member.answer) {
+                var nested = lowering.state.layout.program.shape_keyed(member.answer.name)
+                crash nested
+                note_the_whole_words(nested, base + offset, sizes)
+            } else if lowering.decimal_size_of(member.answer) == 0 {
+                sizes[(base + offset) / _pointer_size] = 0
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
 }
 
 func register_width_of(size: Integer): LowIntermediaryRepresentation.Instructions.Load.Width {
@@ -203,26 +272,33 @@ func register_width_of(size: Integer): LowIntermediaryRepresentation.Instruction
     return 'bits_64'
 }
 
-# ../../../../documentation/foreign_libraries.md#a-struct-by-value-or-by-address
-func answered_in_a_register(answer_room: Integer, answered: Integer, argument: Compiler.Value) {
-    var shape = shape_of(argument)
-    var size = size_of(shape)
-    var width = register_width_of(size)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(answer_room, 0, answered, width, "", false)
-    lowering.emit(stored)
-}
-
-func answer_size_of(argument: Compiler.Value): Integer {
-    var shape = shape_of(argument)
-    return size_of(shape)
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func answered_in_registers(answer_room: Integer, size: Integer, answered: List<Integer>) {
+    var index = 0
+    while index < answered.count {
+        var word = answered[index]
+        var width = register_width_of(size - index * _pointer_size)
+        var stored = LowIntermediaryRepresentation.Instructions.Store(
+            answer_room,
+            index * _pointer_size,
+            word,
+            width,
+            "",
+            false,
+        )
+        lowering.emit(stored)
+        index = index + 1
+    }
 }
 
 func laid_out(argument: Compiler.Value): Integer {
     var shape = shape_of(argument)
-    var size = size_of(shape)
+    var written_size = size_of(shape)
+    var size = padded(written_size, _pointer_size)
     var room = lowering.new_register()
     if lowering.state.resumable_mode {
-        var allocated = LowIntermediaryRepresentation.Instructions.Allocate(room, size, 0, 0)
+        var bytes = lowering.constant(size)
+        var allocated = LowIntermediaryRepresentation.Instructions.Allocate(room, bytes, 0, 0)
         lowering.emit(allocated)
     } else {
         var reserved = LowIntermediaryRepresentation.Instructions.FrameRoom(room, size, -1)

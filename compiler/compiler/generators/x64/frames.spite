@@ -236,42 +236,84 @@ func pass_by_position(call: LowIntermediaryRepresentation.Instructions.CallAt): 
 
 # ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
 func pass_by_kind(call: LowIntermediaryRepresentation.Instructions.CallAt): Integer {
-    var whole_count = 0
-    var decimal_count = 0
+    var on_the_stack = stacked_by_kind(call)
     var stacked_count = 0
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        var size = decimal_size_at(call.decimal_sizes, index)
-        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
-            decimal_count = decimal_count + 1
-        } else if size == 0 and whole_count < state.parameter_registers.count {
-            whole_count = whole_count + 1
-        } else {
+        if on_the_stack[index] == true {
             read_into(encoder.rax, argument)
             encoder.store_outgoing(stacked_count)
             stacked_count = stacked_count + 1
         }
         index = index + 1
     }
-    whole_count = 0
-    decimal_count = 0
+    var whole_count = 0
+    var decimal_count = 0
     index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var size = decimal_size_at(call.decimal_sizes, index)
-        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
+        var is_in_a_register = on_the_stack[index] == false
+        if is_in_a_register and size > 0 {
             read_into(encoder.rax, argument)
             encoder.decimal_register_from(decimal_count, encoder.rax, size == 8)
             decimal_count = decimal_count + 1
-        } else if size == 0 and whole_count < state.parameter_registers.count {
+        } else if is_in_a_register {
             var register = state.parameter_registers[whole_count]
+            crash register != null
             read_into(register, argument)
             whole_count = whole_count + 1
         }
         index = index + 1
     }
     return decimal_count
+}
+
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func stacked_by_kind(call: LowIntermediaryRepresentation.Instructions.CallAt): List<Boolean> {
+    var on_the_stack = List<Boolean>()
+    var whole_count = 0
+    var decimal_count = 0
+    while on_the_stack.count < call.arguments.count {
+        var first = on_the_stack.count
+        var words = words_together_at(call.struct_words, first)
+        var decimals = decimals_among(call.decimal_sizes, first, words)
+        var wholes = words - decimals
+        var finds_whole_registers = whole_count + wholes <= state.parameter_registers.count
+        var finds_decimal_registers = decimal_count + decimals <= state.convention.decimal_argument_registers
+        var is_small = words == 1 or words <= state.convention.struct_words_in_registers
+        var fits = is_small and finds_whole_registers and finds_decimal_registers
+        if fits {
+            whole_count = whole_count + wholes
+            decimal_count = decimal_count + decimals
+        }
+        var word = 0
+        while word < words {
+            on_the_stack.append(not fits)
+            word = word + 1
+        }
+    }
+    return on_the_stack
+}
+
+func words_together_at(struct_words: List<Integer>, index: Integer): Integer {
+    if index < struct_words.count {
+        return struct_words[index]
+    }
+    return 1
+}
+
+func decimals_among(sizes: List<Integer>, first: Integer, words: Integer): Integer {
+    var decimals = 0
+    var word = 0
+    while word < words {
+        if decimal_size_at(sizes, first + word) > 0 {
+            decimals = decimals + 1
+        }
+        word = word + 1
+    }
+    return decimals
 }
 
 func decimal_size_at(sizes: List<Integer>, index: Integer): Integer {
