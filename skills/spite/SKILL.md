@@ -178,6 +178,46 @@ only the list until its first item, so make lists freely;
 an object of a class no union or `type` holds and no `.class` test names carries no class word, only its count and
 attributes).
 
+## Test what you write
+
+A test is a function named `test_` and something. It does one thing, and says with `crash` what has to be true:
+
+```gdscript
+# tests/tests.spite
+func Tests() {
+    load "../shop"
+}
+```
+```gdscript
+# tests/cart_tests.spite
+var cart = Cart()
+
+func CartTests() {
+    cart.add(3)
+}
+
+func test_a_price_is_added() {
+    cart.add(12)
+    crash cart.total == 15
+}
+
+func test_every_test_starts_anew() {
+    crash cart.total == 3
+}
+```
+
+- **Run them:** `spite --test` in the folder of the tests, and `--test=CartTests` or `--test=test_a_price_is_added` for some of them. When one passes, run them all.
+- **Check values with `crash`, never by printing them.** Printed text proves nothing: nobody compares it. A failed `crash` names the file, the line and
+  the values. Print only what you want to see while you look for a fault.
+- **See it fail once.** Write the test before the repair, or make the expected number wrong for one run. A test that can't fail checks nothing.
+- **Test the edges:** empty, one, the last one, a missing value, wrong input. Write down the value you expect, don't work it out with the code you test.
+- **Every way through a test reaches a `crash`,** or the compiler refuses it. So write `crash price`, not `fallback price`, for something that has to be there.
+- **Only for one system:** start with `fallback build.target_operating_system == "linux"`. Elsewhere the test counts as skipped.
+- **Each test has its own process and a new object.** The constructor of its class prepares what all its tests need, and nothing is left over from another test.
+- **A repaired fault keeps its test.** Never change an expected value only to make a test pass.
+
+More: [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md).
+
 ## Bind a library instead of rewriting it
 
 When a mature library already does the job (compression, a database, a codec, physics, a graphics API), bind it
