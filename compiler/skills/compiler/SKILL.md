@@ -336,6 +336,9 @@ tick its boxes: that comes after the [review](reviewing.md).
 - **A validator finds a mistake and writes its words.** It is handed content (tokens, a tree, facts), decides from that
   content, and never reads files or applies fixes. No caller decides a mistake and hands a validator the words.
 - **A fixer rewrites.** It is told the fix can be done and assumes the problem is there.
+- **Whatever can be fixed is fixed, never refused** (D1767). Before you write an error, ask what the author can only have meant. If there is one
+  answer, the compiler writes it into the file and prints a `fixed:` line. An error is for a real choice, and it names the choices. A
+  message like "write X instead" or "delete the ','" is a fix that nobody has built yet.
 - **A printer writes text.** No other stage does.
 - **A generator holds system details only.** Anything true on every system belongs in the low intermediary representation
   ([one layer for each system](#one-layer-for-each-system)).

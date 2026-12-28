@@ -20,6 +20,7 @@ Read the whole difference, commit by commit, and the function around each change
   rare case?
 - Does shared code ask which system it is on, also by a flag that only one system sets? That goes back
   ([one layer for each system](SKILL.md#one-layer-for-each-system)).
+- Is a new error really a choice for the author? When it names one right spelling, it has to be a fix.
 - Does every changed file belong to the change? The compiler rewrites sources by itself, also those of other tests.
 - Is a proof used where it doesn't hold: another thread, a hot reload, a value that someone else holds too?
 
