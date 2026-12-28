@@ -169,7 +169,7 @@ func struct_or_null(argument: Compiler.Value): Integer {
     return address
 }
 
-# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
 func pass_by_value(
     argument: Compiler.Value,
     arguments: List<Integer>,
@@ -189,6 +189,7 @@ func pass_by_value(
     var sizes = decimal_sizes_of_the_words(shape)
     var index = 0
     while index < sizes.count {
+        var decimal_size = sizes[index]
         var width = register_width_of(size - index * _pointer_size)
         var word = lowering.new_register()
         var loaded = LowIntermediaryRepresentation.Instructions.Load(
@@ -202,7 +203,7 @@ func pass_by_value(
         )
         lowering.emit(loaded)
         arguments.append(word)
-        decimal_sizes.append(sizes[index])
+        decimal_sizes.append(decimal_size)
         struct_words.append(sizes.count)
         index = index + 1
     }
@@ -212,7 +213,7 @@ func get_goes_in_words(): Boolean {
     return lowering.state.program.settings.struct_words_in_registers > 0
 }
 
-# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
 func fits_in_registers(size: Integer): Boolean {
     if goes_in_words {
         return size <= lowering.state.program.settings.struct_words_in_registers * _pointer_size
@@ -220,7 +221,7 @@ func fits_in_registers(size: Integer): Boolean {
     return size == 1 or size == 2 or size == 4 or size == 8
 }
 
-# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
 func decimal_sizes_of_the_words(shape: Model.ShapeModel): List<Integer> {
     var size = size_of(shape)
     var taken = padded(size, _pointer_size)
@@ -272,7 +273,7 @@ func register_width_of(size: Integer): LowIntermediaryRepresentation.Instruction
     return 'bits_64'
 }
 
-# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
 func answered_in_registers(answer_room: Integer, size: Integer, answered: List<Integer>) {
     var index = 0
     while index < answered.count {
