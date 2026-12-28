@@ -4,38 +4,54 @@ uses standard_library = Mapping.StandardLibrary()
 uses hashing = Cryptography.Sha256()
 
 var read = Dictionary<String, String>()
+var reads_the_stamp = false
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func note(path: String, namespace: String, text_digest: String) {
-    fallback not standard_library.holds(path)
+    fallback not is_of_the_system(path)
     var forward = path.replace("\\", "/")
     var key_names = Model.KeyNames()
     read[forward] = "{namespace}\t{key_names.last_piece_of(forward, "/")}\t{text_digest}\n"
+    if forward.ends_with("/cache/executable_stamp.spite") {
+        reads_the_stamp = true
+    }
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func is_of_the_system(path: String): Boolean {
+    fallback standard_library.holds(path)
+    var forward = path.replace("\\", "/")
+    var system = standard_library.system_folder
+    return forward.starts_with("{system}/")
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func digest(map: Mapping.FolderMap): Buffer {
-    var lines = read.values()
-    var classes = map.every_class()
-    var index = 0
-    while index < classes.count {
-        var class_file = classes[index]
-        var line = common_line(class_file.path, class_file.namespace)
-        if not line.is_empty {
-            lines.append(line)
+    var lines = read
+    if reads_the_stamp {
+        lines = read.copy()
+        var classes = map.every_class()
+        var index = 0
+        while index < classes.count {
+            var class_file = classes[index]
+            var forward = class_file.path.replace("\\", "/")
+            var line = common_line(forward, class_file.namespace)
+            if not line.is_empty {
+                lines[forward] = line
+            }
+            index = index + 1
         }
-        index = index + 1
     }
     var order = Compiler.TextOrder()
-    var sorted = order.sorted(lines)
+    var each_line = lines.values()
+    var sorted = order.sorted(each_line)
     var joined = sorted.join("")
     var bytes: Buffer = joined
     return hashing.hash(bytes)
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
-func common_line(path: String, namespace: String): String {
-    var forward = path.replace("\\", "/")
+func common_line(forward: String, namespace: String): String {
     fallback forward.starts_with("{standard_library.folder}/common/") and forward.ends_with(".spite")
     var file_path: Path? = forward
     crash file_path
@@ -46,7 +62,7 @@ func common_line(path: String, namespace: String): String {
     var bytes: Buffer = text
     var quick = QuickDigest()
     quick.add(bytes)
-    var segments = forward.split("/")
-    crash segments.last != null
-    return "{namespace}\t{segments.last}\t{quick.text}\n"
+    var key_names = Model.KeyNames()
+    var name = key_names.last_piece_of(forward, "/")
+    return "{namespace}\t{name}\t{quick.text}\n"
 }
