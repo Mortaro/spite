@@ -4,15 +4,17 @@ uses build = Build()
 var runtime = DynamicLibrary()
 
 func ALinuxBuildReportsAnAbort() {
+    abort_the_program()
+}
+
+func abort_the_program() {
     fallback build.target_operating_system == "linux"
     var opened = runtime.load_file("libc.so.6")
     crash opened
     runtime.declarations["abort"] = DynamicLibrary.FunctionDeclaration("abort", [], Nothing)
+    var declared = runtime.declarations["abort"]
+    crash declared
     console.print("before the abort")
-    give_up()
-}
-
-func give_up() {
-    var call = DynamicLibrary.Call(runtime.declarations["abort"])
+    var call = DynamicLibrary.Call(declared)
     call.call()
 }

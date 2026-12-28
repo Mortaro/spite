@@ -11,6 +11,7 @@ var _dynamic_segment = 2
 var _strings_tag = 5
 var _symbols_tag = 6
 var _symbol_size = 24
+var _most_frames_walked = 64
 var _longest_message_start = 32
 var _noted_stack_bits: Long = 17592186044415
 var _noted_depth_shift = 44
@@ -18,9 +19,13 @@ var _record_below_the_call = 16
 
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
 func code_told(code: Long, address: Long): Long {
-    fallback code == _abort
+    if code != _abort {
+        return code
+    }
     var message = message_of_the_c_library(address)
-    fallback message != 0 and is_about_the_heap(message)
+    if message == 0 or not is_about_the_heap(message) {
+        return code
+    }
     return _heap_corruption
 }
 
@@ -30,14 +35,35 @@ func frame_of_the_call(address: Long, frame: Long): Long {
     var module_at = room + _scratch_at
     _write_long(module_at, 0)
     _find_the_module(address, module_at)
-    fallback _read_long(module_at) == 0 and reload_record_of(address) == 0
+    if _read_long(module_at) != 0 or reload_record_of(address) != 0 {
+        return frame
+    }
     var noted = _foreign_frame()
-    fallback noted != 0
+    if noted == 0 {
+        return frame
+    }
     var stack = noted.bits_and(_noted_stack_bits) * 8
     var record = stack - _record_below_the_call
     var depth = noted.shifted_right(_noted_depth_shift) * 8
     _write_long(record, stack + depth)
+    end_at_the_first_function(record)
     return record
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
+func end_at_the_first_function(record: Long) {
+    var at = record
+    var steps = 0
+    while steps < _most_frames_walked {
+        var next = _read_long(at)
+        fallback is_the_caller(at, next)
+        if _read_long(next) == 0 {
+            _write_long(at, 0)
+            return
+        }
+        at = next
+        steps = steps + 1
+    }
 }
 
 func is_about_the_heap(message: Long): Boolean {
@@ -70,7 +96,7 @@ func message_of_the_c_library(address: Long): Long {
     var bias = image
     var dynamic: Long = 0
     var loaded = false
-    var index = 0
+    var index: Long = 0
     while index < count {
         var header = headers + index * _program_header_size
         var kind = _read_long(header).bits_and(_low_half)
@@ -105,7 +131,8 @@ func message_of_the_c_library(address: Long): Long {
         var message_name = "__abort_msg"
         var name_end = name + message_name.length + 1
         if starts_as(name, name_end, message_name) and _read_byte(name + message_name.length) == 0 {
-            var record = _read_long(bias + _read_long(symbol + 8))
+            var value = _read_long(symbol + 8)
+            var record = _read_long(bias + value)
             fallback record != 0
             return record + 4
         }
