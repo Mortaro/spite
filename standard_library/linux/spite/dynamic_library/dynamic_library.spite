@@ -2,8 +2,10 @@
 
 uses _system_linker = SystemLinker()
 
-var _linked_library: Long = 0
 var _kernel_handle: Long = 1
+var _linked_library: Long = 0
+var _users_file = -1
+var _one_user: Long = 1
 var _no_place: Long = 0
 var _readable_writable_runnable = 7
 var _readable_writable = 3
@@ -69,12 +71,66 @@ func _open_a_system_library(path: String): Long {
 func _open_library(path: String): Long {
     var located = _located(path)
     fallback located != null
+    var file = _system_linker.file_identity(located)
+    fallback file != null
+    _forget_the_unused()
     var bytes = located._whole_file()
     fallback bytes != null
-    if _needs_the_c_library(bytes) {
-        return _linked_with_the_c_library(located)
+    var held = _system_linker.share(file)
+    if held != 0 {
+        _linked_library = 0
+        if _needs_the_c_library(bytes) {
+            _linked_library = _system_linker.open(located)
+            crash _linked_library != 0
+        }
+        _users_file = _system_linker.users_end(held)
+        return held
     }
-    return _loaded(bytes)
+    var table: Long = 0
+    var linked: Long = 0
+    if _needs_the_c_library(bytes) {
+        linked = _system_linker.open(located)
+        fallback linked != 0
+        table = _system_linker.table_for(linked)
+        if table == 0 {
+            _system_linker.close_library(linked)
+        }
+    } else {
+        table = _loaded(bytes)
+    }
+    fallback table != 0
+    var kept = _system_linker.keep(file, table, linked)
+    if kept != table {
+        _discard(table, linked)
+    }
+    _linked_library = linked
+    _users_file = _system_linker.users_end(kept)
+    return kept
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func _forget_the_unused() {
+    var unused = _system_linker.unused()
+    var index = 0
+    while index < unused.count {
+        var table = unused[index]
+        crash table.class == Long
+        var linked = _system_linker.forget(table)
+        _discard(table, linked)
+        index = index + 1
+    }
+}
+
+func _discard(table: Long, linked: Long) {
+    var header = table._memory(_table_header)
+    var image = header.read_long_little_endian_at(8)
+    var image_size = header.read_long_little_endian_at(16)
+    var table_size = header.read_long_little_endian_at(24)
+    crash image != null and image_size != null and table_size != null
+    if linked == 0 {
+        _unmapped(image, image_size)
+    }
+    _unmapped(table, table_size)
 }
 
 func _exports_of(table: Long): List<DynamicLibrary.Export> {
@@ -102,31 +158,32 @@ func _exports_of(table: Long): List<DynamicLibrary.Export> {
 
 func _close_library(library_handle: Long) {
     fallback library_handle != 0 and library_handle != _kernel_handle
-    var header = library_handle._memory(_table_header)
-    var image = header.read_long_little_endian_at(8)
-    var image_size = header.read_long_little_endian_at(16)
-    var table_size = header.read_long_little_endian_at(24)
-    crash image != null and image_size != null and table_size != null
-    if _linked_library == 0 {
-        _unmapped(image, image_size)
-    } else {
+    _leave_the_users()
+    if _linked_library != 0 {
         _system_linker.close_library(_linked_library)
         _linked_library = 0
     }
-    _unmapped(library_handle, table_size)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
-func _linked_with_the_c_library(path: String): Long {
-    var library = _system_linker.open(path)
-    fallback library != 0
-    var table = _system_linker.table_for(library)
-    if table == 0 {
-        _system_linker.close_library(library)
-        return 0
-    }
-    _linked_library = library
-    return table
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func _leave_the_users() {
+    var taken = Buffer(1)
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["leave"] = DynamicLibrary.FunctionDeclaration(
+        "read",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+        ],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(system.declarations["leave"])
+    call.arguments["file"] = _users_file
+    call.arguments["room"] = taken
+    call.arguments["size"] = _one_user
+    call.call()
 }
 
 func _located(path: String): String? {

@@ -51,6 +51,26 @@ func value_named(name: String): Compiler.Expression? {
     return value_of_an_attribute(name)
 }
 
+# ../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+func first_value_of(name: String): Compiler.Expression? {
+    if is_a_local(name) {
+        var index = 0
+        while index < walk.statements.count {
+            var found = walk.statements[index]
+            var statement = found.statement
+            if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+                return statement.value
+            }
+            index = index + 1
+        }
+        return null
+    }
+    fallback owner
+    var attribute = owner.attribute_named(name)
+    fallback attribute and attribute.declaration
+    return attribute.declaration.value
+}
+
 func text_put_together(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String? {
     var whole = ""
     var index = 0

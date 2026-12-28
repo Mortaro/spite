@@ -195,6 +195,25 @@ func check_a_name_known_while_running(
     )
 }
 
+# ../../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+func check_a_declaration_that_changes(
+    context: HighIntermediaryRepresentation.Building.Context,
+    name: String,
+    path: String,
+    line: Integer,
+): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var answer = rules.mistake_at(
+        context,
+        line,
+        "'{name}' is given another value, so the compiler cannot know which function this entry declares: write 'DynamicLibrary.FunctionDeclaration(...)' here, or keep it in a variable that nothing gives another value",
+    )
+    var problem = answer.mistakes[0]
+    crash problem
+    problem.file_path = path
+    return answer
+}
+
 # ../../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
 func check_a_declared_function(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -304,7 +323,7 @@ func a_callback_parameter(
     var article = article_of(shown)
     return mistake(
         context,
-        "'{written}' is called by C, which passes numbers and addresses: '{parameter}' is {article} {shown}, so take it as a number or a Boolean: a callback cannot take text yet, so text or a struct C passes is taken as its address, a Long, which it can keep or hand back to C",
+        "'{written}' is called by C, which passes numbers and addresses: '{parameter}' is {article} {shown}, so take it as a number or a Boolean: a callback cannot take text or a struct by value yet, so where C passes the address of either, take that address, a Long, which it can keep or hand back to C",
     )
 }
 

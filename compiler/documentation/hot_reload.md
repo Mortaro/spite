@@ -523,12 +523,12 @@ Nothing stays in memory when the program ends, however it ends. The run starts t
   waits for the lock.
 
 When the system can't start a server, for example because memory ran out for a moment, or when one ends with a fault, the log says so and the keeper starts
-another one.
+another one. The first time, the program says it too, in one line: "spite: no compile server runs (why), so saves and typed lines wait for the next one".
 
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. The program looks once a second, without waiting
 (`_is_held_by_another`), and speaks after three seconds without a keeper, or after thirty when it has never seen one: on a busy computer the keeper may start later than the
-program. A server that has only ended says nothing, since the keeper starts the next one.
+program. A server that has only ended is told by no more than the line above, since the keeper starts the next one.
 
 A program that waits ten seconds for the code of a function's first call says that it waits for its server. No check point is reached meanwhile.
 
