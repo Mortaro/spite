@@ -1,9 +1,15 @@
 uses console = Console()
+uses build = Build()
 
 var absent = DynamicLibrary()
 
 func ForeignMissingLibrary() {
-    var absent_opened = absent.load_file("tests/foreign_missing_library/absent.dll")
+    var absent_opened = false
+    if build.target_operating_system == "linux" {
+        absent_opened = absent.load_file("tests/foreign_missing_library/absent.so")
+    } else {
+        absent_opened = absent.load_file("tests/foreign_missing_library/absent.dll")
+    }
     console.print("opened:", absent_opened)
     absent.declarations["click"] = DynamicLibrary.FunctionDeclaration(
         "click",

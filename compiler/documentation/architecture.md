@@ -1492,6 +1492,13 @@ layouts it reads are those of the running program's host (`ProgramModel.running`
 yet, [hot_reload.md](hot_reload.md#a-reload-reaches-only-what-the-running-program-has)). No other line of
 the layout asks the mode.
 
+### A foreign function that is missing
+
+A function is looked up at its first call, and a program whose library lacks it stops there, naming the function, the library's file and the line
+of the call. A file written in place in `load_file` is part of the text in the executable. A file held in a variable is known only while the
+program runs, so the `ForeignAddress` instruction also holds the `DynamicLibrary` object (`holder`), and the stop writes its `file_name`
+(mortaro/spite#1661). Nothing is read before the lookup fails.
+
 ### The Linux target
 
 `linux_x64` holds what Linux does differently (D5058). `executable_and_linkable_format.spite`

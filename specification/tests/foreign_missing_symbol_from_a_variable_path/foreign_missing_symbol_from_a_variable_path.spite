@@ -1,11 +1,16 @@
 uses console = Console()
+uses build = Build()
 
 var plain = DynamicLibrary()
 
 func ForeignMissingSymbolFromAVariablePath() {
     var path = "nothing.dll"
     if plain.file_name.is_empty {
-        path = "tests/foreign_missing_symbol_from_a_variable_path/fixture.dll"
+        var ending = "dll"
+        if build.target_operating_system == "linux" {
+            ending = "so"
+        }
+        path = "tests/foreign_missing_symbol_from_a_variable_path/fixture.{ending}"
     }
     var plain_opened = plain.load_file(path)
     crash plain_opened

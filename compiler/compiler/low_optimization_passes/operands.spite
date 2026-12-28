@@ -17,7 +17,7 @@ func read(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.Store: read_store(instruction)
         LowIntermediaryRepresentation.Instructions.Call: read_call(instruction)
         LowIntermediaryRepresentation.Instructions.CallAt: read_call_at(instruction)
-        LowIntermediaryRepresentation.Instructions.ForeignAddress: read_single(instruction.target, instruction.library)
+        LowIntermediaryRepresentation.Instructions.ForeignAddress: read_foreign_address(instruction)
         LowIntermediaryRepresentation.Instructions.DataAddress: read_data_address(instruction)
         LowIntermediaryRepresentation.Instructions.FunctionAddress: read_function_address(instruction)
         LowIntermediaryRepresentation.Instructions.Allocate: read_single(instruction.target, instruction.size)
@@ -156,6 +156,13 @@ func read_pair(target: Integer, left: Integer, right: Integer) {
     use(left)
     use(right)
     define(target)
+}
+
+func read_foreign_address(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
+    read_single(found.target, found.library)
+    if found.holder >= 0 {
+        use(found.holder)
+    }
 }
 
 func read_copy_bytes(copying: LowIntermediaryRepresentation.Instructions.CopyBytes) {
