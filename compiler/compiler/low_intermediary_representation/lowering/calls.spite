@@ -1,3 +1,5 @@
+uses environment = Environment()
+var _frame_record_size = 16
 uses made_functions = Diagnostics.MadeFunctions()
 
 var state = FunctionLoweringState()
@@ -701,10 +703,16 @@ func lower_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall)
     var tracked = state.program.reports_faults
     var found_site = -1
     var found_library = -1
+    var found_frame = -1
+    var notes_frames = tracked and environment.target_operating_system == "linux"
     if tracked {
         found_site = foreign_slot_value(0)
         found_library = foreign_slot_value(8)
         note_the_foreign_call(call, library_handle)
+    }
+    if notes_frames {
+        found_frame = foreign_slot_value(16)
+        note_the_frame()
     }
     lowering.emit(called)
     if answered_by and answered_in_a_register {
@@ -714,6 +722,9 @@ func lower_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall)
     if tracked {
         set_the_foreign_slot(0, found_site)
         set_the_foreign_slot(8, found_library)
+    }
+    if notes_frames {
+        set_the_foreign_slot(16, found_frame)
     }
     structs.written_back()
     callbacks.restore()
@@ -772,6 +783,18 @@ func site_number_of(text: String): Long {
     var digest = Model.Digest()
     digest.add_text(text)
     return digest.first * _site_spread + digest.second + 1
+}
+
+# ../../../../documentation/failure.md#who-called-the-c-function
+func note_the_frame() {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var record = machine.room(_frame_record_size)
+    var noted = List<Integer>()
+    noted.append(record)
+    var noting = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "frame_noted", noted)
+    lowering.emit(noting)
+    set_the_foreign_slot(16, record)
 }
 
 # ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
