@@ -47,9 +47,25 @@ Rules for agents. People start at [README.md](README.md).
   change is small and clear. `difficulty: medium`: a mid-size model, for several files or one part of the compiler to understand first.
   `difficulty: hard`: the strongest model, for memory, threads, proofs or the whole compiler. An issue that a model of its level
   couldn't finish goes one level up, with a comment that says where it got stuck.
+- Before you begin one, read its newest comments and search the decisions for its number. A later decision wins, and an issue it has overtaken is
+  corrected or closed instead of built.
+- A fault becomes an issue when the compiler in use has it. One that only your own build has is repaired there.
+- An issue about a fault holds the program that shows it, what it prints and what it should print.
 - An issue being worked on is assigned to Mortaro and has a comment naming the branch. Unassign it when the work lands or stops.
 - A commit says `Refs mortaro/spite#12`, never `Closes`: an issue is closed by hand, once its code is on `master` and every box has its proof.
 - A subagent reports what it finds; the session that started it checks the finding against the decisions and files it.
+
+## Pull requests
+
+Every change arrives as one, also from the same computer. [The walk from an issue to a pull request](compiler/skills/compiler/SKILL.md#from-an-issue-to-a-pull-request)
+has the commands and the text it needs, and [the rules](compiler/skills/compiler/SKILL.md#pull-requests) say when it is ready. In short:
+
+- It's a draft from the first commit on, and you push after every finished step.
+- One issue, `Refs` and never `Closes`, a table of its boxes with what shows each, and what you did not check.
+- The last line `Ready: <commit>` means that nothing more is coming. Then stop: don't merge it and don't close the issue.
+- Whoever merges it follows [the review page](compiler/skills/compiler/reviewing.md).
+- This repository is public. No private project, person, address, key or path of somebody's computer is named in a commit, an issue, a
+  pull request or a page.
 
 ## Commits
 

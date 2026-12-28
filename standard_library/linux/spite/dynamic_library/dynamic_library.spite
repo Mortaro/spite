@@ -2,12 +2,15 @@
 
 uses _system_linker = SystemLinker()
 
-var _linked_library: Long = 0
 var _kernel_handle: Long = 1
+var _linked_library: Long = 0
+var _users_file = -1
+var _one_user: Long = 1
 var _no_place: Long = 0
 var _readable_writable_runnable = 7
 var _readable_writable = 3
 var _private_and_anonymous = 34
+var _private_copy = 2
 var _no_file = -1
 var _no_offset: Long = 0
 var _page = 4096
@@ -69,12 +72,66 @@ func _open_a_system_library(path: String): Long {
 func _open_library(path: String): Long {
     var located = _located(path)
     fallback located != null
+    var file = _system_linker.file_identity(located)
+    fallback file != null
+    _forget_the_unused()
     var bytes = located._whole_file()
     fallback bytes != null
-    if _needs_the_c_library(bytes) {
-        return _linked_with_the_c_library(located)
+    var held = _system_linker.share(file)
+    if held != 0 {
+        _linked_library = 0
+        if _needs_the_c_library(bytes) {
+            _linked_library = _system_linker.open(located)
+            crash _linked_library != 0
+        }
+        _users_file = _system_linker.users_end(held)
+        return held
     }
-    return _loaded(bytes)
+    var table: Long = 0
+    var linked: Long = 0
+    if _needs_the_c_library(bytes) {
+        linked = _system_linker.open(located)
+        fallback linked != 0
+        table = _system_linker.table_for(linked)
+        if table == 0 {
+            _system_linker.close_library(linked)
+        }
+    } else {
+        table = _loaded(bytes, located)
+    }
+    fallback table != 0
+    var kept = _system_linker.keep(file, table, linked)
+    if kept != table {
+        _discard(table, linked)
+    }
+    _linked_library = linked
+    _users_file = _system_linker.users_end(kept)
+    return kept
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func _forget_the_unused() {
+    var unused = _system_linker.unused()
+    var index = 0
+    while index < unused.count {
+        var table = unused[index]
+        crash table.class == Long
+        var linked = _system_linker.forget(table)
+        _discard(table, linked)
+        index = index + 1
+    }
+}
+
+func _discard(table: Long, linked: Long) {
+    var header = table._memory(_table_header)
+    var image = header.read_long_little_endian_at(8)
+    var image_size = header.read_long_little_endian_at(16)
+    var table_size = header.read_long_little_endian_at(24)
+    crash image != null and image_size != null and table_size != null
+    if linked == 0 {
+        _unmapped(image, image_size)
+    }
+    _unmapped(table, table_size)
 }
 
 func _exports_of(table: Long): List<DynamicLibrary.Export> {
@@ -102,31 +159,32 @@ func _exports_of(table: Long): List<DynamicLibrary.Export> {
 
 func _close_library(library_handle: Long) {
     fallback library_handle != 0 and library_handle != _kernel_handle
-    var header = library_handle._memory(_table_header)
-    var image = header.read_long_little_endian_at(8)
-    var image_size = header.read_long_little_endian_at(16)
-    var table_size = header.read_long_little_endian_at(24)
-    crash image != null and image_size != null and table_size != null
-    if _linked_library == 0 {
-        _unmapped(image, image_size)
-    } else {
+    _leave_the_users()
+    if _linked_library != 0 {
         _system_linker.close_library(_linked_library)
         _linked_library = 0
     }
-    _unmapped(library_handle, table_size)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
-func _linked_with_the_c_library(path: String): Long {
-    var library = _system_linker.open(path)
-    fallback library != 0
-    var table = _system_linker.table_for(library)
-    if table == 0 {
-        _system_linker.close_library(library)
-        return 0
-    }
-    _linked_library = library
-    return table
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func _leave_the_users() {
+    var taken = Buffer(1)
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["leave"] = DynamicLibrary.FunctionDeclaration(
+        "read",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+        ],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(system.declarations["leave"])
+    call.arguments["file"] = _users_file
+    call.arguments["room"] = taken
+    call.arguments["size"] = _one_user
+    call.call()
 }
 
 func _located(path: String): String? {
@@ -159,7 +217,7 @@ func _exists(path: String): Boolean {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
-func _loaded(bytes: Buffer): Long {
+func _loaded(bytes: Buffer, path: String): Long {
     fallback _is_a_shared_object(bytes)
     var headers_at = bytes.read_integer_little_endian_at(32)
     var header_size = bytes.read_unsigned_short_little_endian_at(54)
@@ -192,7 +250,7 @@ func _loaded(bytes: Buffer): Long {
     lowest = lowest - lowest % _page
     highest = highest + (_page - highest % _page) % _page
     var span: Long = highest - lowest
-    var image = _mapped(span, _readable_writable_runnable)
+    var image = _mapped_under_its_name(path, span)
     fallback image > 0
     var bias = image - lowest
     _copy_the_segments(bytes, bias)
@@ -543,6 +601,14 @@ func _text_at(address: Long, image_end: Long): String {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 func _mapped(size: Long, protection: Integer): Long {
+    return _map(size, protection, _private_and_anonymous, _no_file)
+}
+
+func _mapped_file_pages(size: Long, file: Integer): Long {
+    return _map(size, _readable_writable_runnable, _private_copy, file)
+}
+
+func _map(size: Long, protection: Integer, flags: Integer, file: Integer): Long {
     var system = DynamicLibrary()
     system._open_the_kernel()
     system.declarations["map"] = DynamicLibrary.FunctionDeclaration(
@@ -561,10 +627,60 @@ func _mapped(size: Long, protection: Integer): Long {
     call.arguments["address"] = _no_place
     call.arguments["size"] = size
     call.arguments["protection"] = protection
-    call.arguments["flags"] = _private_and_anonymous
-    call.arguments["file"] = _no_file
+    call.arguments["flags"] = flags
+    call.arguments["file"] = file
     call.arguments["offset"] = _no_offset
     return call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+func _mapped_under_its_name(path: String, size: Long): Long {
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["create"] = DynamicLibrary.FunctionDeclaration(
+        "memfd_create",
+        [DynamicLibrary.Argument("name", DynamicLibrary.CString), DynamicLibrary.Argument("flags", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    system.declarations["grow"] = DynamicLibrary.FunctionDeclaration(
+        "ftruncate",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CInt), DynamicLibrary.Argument("size", DynamicLibrary.CLong)],
+        DynamicLibrary.CInt,
+    )
+    system.declarations["close"] = DynamicLibrary.FunctionDeclaration(
+        "close",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
+        Nothing,
+    )
+    var slash = path.last_index_of("/")
+    var name = path
+    if slash != null {
+        var after = path.slice(slash + 1, path.length)
+        crash after != null
+        name = after
+    }
+    var creating = DynamicLibrary.Call(system.declarations["create"])
+    creating.arguments["name"] = name
+    creating.arguments["flags"] = 0
+    var file: Integer = creating.call()
+    if file < 0 {
+        return _mapped(size, _readable_writable_runnable)
+    }
+    var growing = DynamicLibrary.Call(system.declarations["grow"])
+    growing.arguments["file"] = file
+    growing.arguments["size"] = size
+    var grown: Integer = growing.call()
+    var image: Long = -1
+    if grown == 0 {
+        image = _mapped_file_pages(size, file)
+    }
+    var closing = DynamicLibrary.Call(system.declarations["close"])
+    closing.arguments["file"] = file
+    closing.call()
+    if image > 0 {
+        return image
+    }
+    return _mapped(size, _readable_writable_runnable)
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces

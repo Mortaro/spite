@@ -183,6 +183,8 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.names_what_is_made = writes_a_report
     settings.keeps_the_call_forms = swaps
     settings.counts_singletons_in_places = swaps
+    var convention = target().convention_table()
+    settings.struct_words_in_registers = convention.struct_words_in_registers
     return settings
 }
 
@@ -300,17 +302,14 @@ func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): Generator
     return plain
 }
 
-# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
-    var target = Generators.WindowsX64()
-    return generator_for(low, target)
-}
-
-# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
-    var target = Generators.LinuxX64()
-    target.carries_every_routine = swaps
-    return generator_for(low, target)
+# ../../documentation/architecture.md#the-targets
+func target(): Generators.X64.Target {
+    if environment.target_operating_system != "linux" {
+        return Generators.WindowsX64()
+    }
+    var linux = Generators.LinuxX64()
+    linux.carries_every_routine = swaps
+    return linux
 }
 
 # ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
@@ -323,14 +322,12 @@ func calls_that_come_back(): List<String> {
 }
 
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func generator_for(
-    low: LowIntermediaryRepresentation.LoweredProgram,
-    target: Generators.X64.Target,
-): Generators.X64.Generator {
+func generator_for(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
     var shape = call_shape()
     var allocating = value_allocation()
     var keeping = block_keeping(low)
-    var generator = Generators.X64.Generator(low, shape, allocating, keeping, target)
+    var system = target()
+    var generator = Generators.X64.Generator(low, shape, allocating, keeping, system)
     generator.crash_rescuing = crash_rescuing()
     generator.marks_its_code = writes_machine_code
     generator.allows_only_small_executables = allows_only_small_executables

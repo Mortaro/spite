@@ -446,9 +446,9 @@ func local_place(): String {
     if has_a_drive {
         keyed = top_path.lower_case
     }
-    var segments = top_path.split("/")
-    crash segments.last != null
-    var label = label_of(segments.last)
+    var key_names = Model.KeyNames()
+    var last_piece = key_names.last_piece_of(top_path, "/")
+    var label = label_of(last_piece)
     var number = number_of(keyed)
     repository_name = "{label}_{number}"
     return "{copies}/{repository_name}"
@@ -517,9 +517,8 @@ func cloned_place(): String {
         crash sliced_trimmed != null
         trimmed = sliced_trimmed
     }
-    var segments = trimmed.split("/")
-    crash segments.last != null
-    var name = segments.last
+    var key_names = Model.KeyNames()
+    var name = key_names.last_piece_of(trimmed, "/")
     if name.ends_with(".git") {
         var name_length = name.length
         var sliced_name = name.slice(0, name_length - 4)

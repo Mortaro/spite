@@ -31,9 +31,10 @@ func collision(
     earlier: HighIntermediaryRepresentation.Building.Fingerprinted,
     later: HighIntermediaryRepresentation.Building.Fingerprinted,
 ): Diagnostics.Problem {
-    var segments = earlier.path.replace("\\", "/").split("/")
-    crash segments.last != null
-    var text = "'{later.text}' has the fingerprint {later.fingerprint}, the same as '{earlier.text}' (line {earlier.line} of {segments.last}), and a fingerprint names one declaration for good: rename one of them"
+    var key_names = Model.KeyNames()
+    var forward_path = earlier.path.replace("\\", "/")
+    var earlier_file = key_names.last_piece_of(forward_path, "/")
+    var text = "'{later.text}' has the fingerprint {later.fingerprint}, the same as '{earlier.text}' (line {earlier.line} of {earlier_file}), and a fingerprint names one declaration for good: rename one of them"
     var problem = Diagnostics.Problem(later.path, later.line, text)
     problem.class_name = later.class_name
     problem.function_name = later.function_name
