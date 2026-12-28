@@ -1,0 +1,55 @@
+uses console = Console()
+uses program = Program()
+
+var _root: Path = ".spite"
+var _digest_at: Long = 480
+var _digest_bytes = 32
+
+# ../../../compiler/documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func CompilersOfBothSystemsShareACache() {
+    write_the_program()
+    var windows = digest_built_for("windows")
+    var linux = digest_built_for("linux")
+    var differing = 0
+    var at = 0
+    while at < windows.count {
+        if windows[at] != linux[at] {
+            differing = differing + 1
+        }
+        at = at + 1
+    }
+    console.print("both say the same source:", differing == 0)
+}
+
+func write_the_program() {
+    var folder = _root.joined("named")
+    crash Directory(folder).create()
+    var written = "uses console = Console()\n\nfunc Named() \{\n    console.print(\"x\")\n}\n"
+    var entry = _root.joined("named/named.spite")
+    crash File(entry).write_string(written)
+}
+
+func digest_built_for(target: String): List<Integer> {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var process = Process(
+        compiler,
+        ["--build", "--hot-reload=false", "--target-operating-system={target}", "--executable-path=.spite/{target}.exe"],
+    )
+    process.working_directory = _root.joined("named")
+    var code = process.run()
+    crash code != null
+    crash code == 0
+    var executable: Path? = "{_root}/named/.spite/{target}.exe"
+    crash executable
+    var digest = File(executable).read_buffer_at(_digest_at, _digest_bytes)
+    crash digest != null
+    var bytes = List<Integer>()
+    var at = 0
+    while at < _digest_bytes {
+        var byte: Integer = digest[at]
+        bytes.append(byte)
+        at = at + 1
+    }
+    return bytes
+}

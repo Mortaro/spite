@@ -7,7 +7,7 @@ var read = Dictionary<String, String>()
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func note(path: String, namespace: String, text_digest: String) {
-    fallback not is_of_the_system(path)
+    fallback not standard_library.holds(path)
     var forward = path.replace("\\", "/")
     var segments = forward.split("/")
     crash segments.last != null
@@ -15,19 +15,39 @@ func note(path: String, namespace: String, text_digest: String) {
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
-func is_of_the_system(path: String): Boolean {
-    fallback standard_library.holds(path)
-    var forward = path.replace("\\", "/")
-    var system = standard_library.system_folder
-    return forward.starts_with("{system}/")
-}
-
-# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
-func digest(): Buffer {
+func digest(map: Mapping.FolderMap): Buffer {
     var lines = read.values()
+    var classes = map.every_class()
+    var index = 0
+    while index < classes.count {
+        var class_file = classes[index]
+        var line = common_line(class_file.path, class_file.namespace)
+        if not line.is_empty {
+            lines.append(line)
+        }
+        index = index + 1
+    }
     var order = Compiler.TextOrder()
     var sorted = order.sorted(lines)
     var joined = sorted.join("")
     var bytes: Buffer = joined
     return hashing.hash(bytes)
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func common_line(path: String, namespace: String): String {
+    var forward = path.replace("\\", "/")
+    fallback forward.starts_with("{standard_library.folder}/common/") and forward.ends_with(".spite")
+    var file_path: Path? = forward
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    crash text != null
+    var bytes: Buffer = text
+    var quick = QuickDigest()
+    quick.add(bytes)
+    var segments = forward.split("/")
+    crash segments.last != null
+    return "{namespace}\t{segments.last}\t{quick.text}\n"
 }
