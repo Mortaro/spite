@@ -48,7 +48,7 @@ var of_one_build = 0
 var left_behind = 0
 var network_tests = NetworkTests()
 var copies_of_tests = CopiesOfTests()
-var known_faults = 0
+var known_faults = KnownFaults()
 var one_system = OneSystem()
 
 var _refused_mark = "skipped on Linux:"
@@ -132,9 +132,7 @@ func Runner() {
         }
         console.print("{passed} passed, {failed} failed")
     }
-    if known_faults > 0 {
-        console.print("{known_faults} known faults, not counted as failed: each one's known_fault.txt names its issue")
-    }
+    known_faults.tell()
     network_tests.tell_the_count()
     if left_behind > 0 {
         console.print("{left_behind} left behind in {copies_folder}, which fails the run and is no test")
@@ -316,9 +314,7 @@ func known_fault_of(folder: Path): String {
     var is_run_as_usual = not environment.linux and not environment.both and not environment.without_hot_reload
     fallback is_run_as_usual
     var told = optional_text(folder, "known_fault.txt")
-    var parts = told.split(" on ")
-    fallback parts.count < 2 or parts.last == build.target_operating_system
-    return told
+    return known_faults.issue_on_this_system(told)
 }
 
 # ../README.md#a-test-of-a-known-fault
@@ -327,8 +323,7 @@ func judge_the_known_fault(folder: String, issue: String, passes: Boolean) {
         fail(folder, "it passes now, so {issue} no longer breaks it: delete its known_fault.txt")
         return
     }
-    known_faults = known_faults + 1
-    console.print("known fault: {folder}: {issue} is open, nothing new")
+    known_faults.meets(folder, issue)
 }
 
 func make_the_runner_folder() {
