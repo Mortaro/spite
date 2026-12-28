@@ -22,26 +22,27 @@ func is_of_the_system(path: String): Boolean {
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
-func digest(map: Mapping.FolderMap): Buffer {
-    var lines = read
+func take_the_shared_folder(map: Mapping.FolderMap) {
     var paths = read.keys()
-    if paths.any(is_the_stamps_file) {
-        lines = read.copy()
-        var classes = map.every_class()
-        var index = 0
-        while index < classes.count {
-            var class_file = classes[index]
-            var forward = class_file.path.replace("\\", "/")
-            var line = common_line(forward, class_file.namespace)
-            if not line.is_empty {
-                lines[forward] = line
-            }
-            index = index + 1
+    fallback paths.any(is_the_stamps_file)
+    var classes = map.every_class()
+    var index = 0
+    while index < classes.count {
+        var class_file = classes[index]
+        var forward = class_file.path.replace("\\", "/")
+        var line = common_line(forward, class_file.namespace)
+        if not line.is_empty {
+            read[forward] = line
         }
+        index = index + 1
     }
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func digest(): Buffer {
+    var lines = read.values()
     var order = Compiler.TextOrder()
-    var each_line = lines.values()
-    var sorted = order.sorted(each_line)
+    var sorted = order.sorted(lines)
     var joined = sorted.join("")
     var bytes: Buffer = joined
     return hashing.hash(bytes)
