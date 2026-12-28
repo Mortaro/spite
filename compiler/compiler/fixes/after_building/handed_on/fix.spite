@@ -1,24 +1,31 @@
 uses writer = Fixes()
 uses replacements = Printers.Spite.Replacements()
+uses waiting = Waiting()
 
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.HighIntermediaryRepresentation.HandedOn.Validator()
+var only_answers = Validators.AbstractSyntaxTree.OnlyAnswersAMember.Validator()
 
 # ../../../../documentation/fixes.md#a-function-that-only-hands-on
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
+    answer: Validators.Answer,
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     written: String,
     refused: Diagnostics.Problem,
 ) {
+    fallback answer.is_fixable
     var table = context.resolver.state.symbols
+    crash declaration.body
+    var handed_on = only_answers.answer_of(declaration.body.statements[0])
+    var hands_on_a_call = handed_on.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var calls = rule.sites_of(context.handed_on_calls, declaration)
     var index = 0
     while index < calls.count {
         var site = calls[index]
         var tree = table.files[site.path]
         crash tree
-        write_it_at(site.expression, written)
+        write_it_at(site.expression, written, hands_on_a_call)
         writer.later_trees[site.path] = tree
         index = index + 1
     }
@@ -26,6 +33,9 @@ func fixed(
     crash holder
     var place = place_in(holder, declaration)
     crash place != null
+    var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(declaration)
+    var declared_at = copies.place
+    waiting.taken_out[declared_at] = true
     var removed = code.of_a_declaration(declaration)
     holder.remove_declaration_at(place)
     var problem = Diagnostics.Problem(
@@ -55,20 +65,23 @@ func place_in(
     return null
 }
 
-func write_it_at(called: Compiler.Expression, written: String) {
+# ../../../../documentation/fixes.md#a-function-that-only-hands-on
+func write_it_at(called: Compiler.Expression, written: String, hands_on_a_call: Boolean) {
     fallback replacements.replacement_of(called) == null
     var receiver = rule.receiver_of(called)
     var path = path_from(receiver, written, called.line)
-    if called.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-        var same_arguments = List<Compiler.Expression>()
-        called.arguments.each(same_arguments.append)
-        var calling = AbstractSyntaxTree.Shapes.Expressions.CallExpression(path, no_generics, same_arguments)
-        calling.line = called.line
-        replacements.add(called, calling)
+    if not hands_on_a_call {
+        replacements.add(called, path)
         return
     }
-    replacements.add(called, path)
+    var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var same_arguments = List<Compiler.Expression>()
+    if called.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        called.arguments.each(same_arguments.append)
+    }
+    var calling = AbstractSyntaxTree.Shapes.Expressions.CallExpression(path, no_generics, same_arguments)
+    calling.line = called.line
+    replacements.add(called, calling)
 }
 
 func path_from(receiver: Compiler.Expression?, written: String, line: Integer): Compiler.Expression {

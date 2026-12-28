@@ -52,16 +52,24 @@ func check_a_function(
             "'{name}()' gives a value that is already there, so it must be the getter '{getter_name}', but {owner.shown} already has '{read_name}': keep one of them",
         )
     }
-    var walk = AbstractSyntaxTree.Walk(owner.file)
-    var questions = Symbols.FileQuestions(context.resolver.state.symbols, owner.file.path)
-    var class_name = owner.file.class_name
-    var refused = answers_a_member.check_a_getter_to_be(walk, class_name, questions, copies.declaration)
-    if refused.is_a_mistake and not questions.may_fix_later() {
+    var refused = check_what_it_hands_on(context, copies)
+    if refused.is_a_mistake and not context.resolver.state.symbols.may_fix_later(owner.file.path) {
         return refused
     }
     var answer = Validators.Answer()
     answer.fix = "'{name}()' gives a value that is already there, so it is the getter '{getter_name}'"
     return answer
+}
+
+# ../../../../documentation/fixes.md#a-function-that-only-hands-on
+func check_what_it_hands_on(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+): Validators.Answer {
+    var file = context.current_class.file
+    var walk = AbstractSyntaxTree.Walk(file)
+    var questions = Symbols.FileQuestions(context.resolver.state.symbols, file.path)
+    return answers_a_member.check_a_getter_to_be(walk, file.class_name, questions, copies.declaration)
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

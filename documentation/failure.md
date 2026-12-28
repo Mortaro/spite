@@ -444,9 +444,9 @@ sold
 ripe: false
 ```
 
-Everywhere else the value in front is asked for first, as in `is_ripe`. `var is_ripe = fruit.days == 3` is a compile error, since a missing `fruit` would
-quietly count as unripe. With `!=` you say which of the two you mean: `fruit == null or fruit.days != 3` holds without a fruit, and
-`fruit and fruit.days != 3` doesn't.
+Everywhere else the value in front is asked for first, as in `is_ripe`. Write `var is_ripe = fruit.days == 3` and the compiler writes the `fruit and` in front
+of it, so a missing `fruit` is there to see. With `!=` it is a compile error, because only you know which of the two you mean: `fruit == null or fruit.days != 3`
+holds without a fruit, and `fruit and fruit.days != 3` doesn't. It is one too where both sides may be null.
 
 ### A call that may answer null is held before it is compared through
 

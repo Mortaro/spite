@@ -1,5 +1,7 @@
 # ../../../documentation/proofs.md#whether-an-answer-is-already-there
 
+uses handing_on = Fixes.AfterBuilding.HandedOn.Waiting()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -96,7 +98,8 @@ func note_what_changes(
         if copied_calls.reaches(copies.place) and not is_kept_as_a_function(copies, tags) {
             enter(copies)
             var answer = rule.check_a_function(context, copies, origins, purity)
-            if answer.is_fixable {
+            var handed_on = rule.check_what_it_hands_on(context, copies)
+            if answer.is_fixable and not handed_on.is_a_mistake {
                 copied_calls.changing[copies.place] = true
             }
         }
@@ -112,6 +115,7 @@ func note_a_function(high: HighIntermediaryRepresentation.HighFunction) {
     fallback context.resolver.state.symbols.may_write_a_later_fix(function.declaration.path)
     var made = HighIntermediaryRepresentation.Building.DeclaredCopies(function.declaration)
     var place = made.place
+    fallback not handing_on.taken_out.contains(place)
     var before = known[place]
     if before {
         before.copied.append(function)

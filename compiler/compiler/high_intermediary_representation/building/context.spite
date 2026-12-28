@@ -405,8 +405,15 @@ func note_a_getter_site(called: Model.FunctionModel, expression: Compiler.Expres
 }
 
 # ../../../documentation/proofs.md#who-calls-a-function-that-only-hands-on
+func waits_for_its_callers(called: Model.FunctionModel): Boolean {
+    fallback not handing_on.places.is_empty and called.declaration
+    var copies = DeclaredCopies(called.declaration)
+    return handing_on.places.contains(copies.place)
+}
+
+# ../../../documentation/proofs.md#who-calls-a-function-that-only-hands-on
 func note_a_handed_on_call(called: Model.FunctionModel, expression: Compiler.Expression) {
-    fallback handing_on.waits_for(called)
+    fallback waits_for_its_callers(called)
     var written = path
     var site = GetterSite(written, called, expression, current_function)
     handed_on_calls.append(site)
@@ -414,7 +421,7 @@ func note_a_handed_on_call(called: Model.FunctionModel, expression: Compiler.Exp
 
 # ../../../documentation/proofs.md#who-calls-a-function-that-only-hands-on
 func note_a_handed_on_need(called: Model.FunctionModel) {
-    fallback handing_on.waits_for(called)
+    fallback waits_for_its_callers(called)
     var written = path
     var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(called.name)
     var site = GetterSite(written, called, named, current_function)

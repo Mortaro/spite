@@ -57,10 +57,27 @@ func may_meet_two_nulls(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     if side_start == 0 {
         return may_be_null(binary.left)
     }
-    if tests.count == side_start {
+    if tests.count == side_start and not reads_through_a_link(binary.right) {
         return may_be_null(binary.right)
     }
     return true
+}
+
+func reads_through_a_link(written: Compiler.Expression?): Boolean {
+    crash written
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    var text = printer.text()
+    var index = 0
+    while index < through.links.count {
+        var link = through.links[index]
+        var link_printer = Printers.Spite.ExpressionPrinter(link)
+        var link_text = link_printer.text()
+        if text.starts_with("{link_text}.") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func may_be_null(written: Compiler.Expression?): Boolean {

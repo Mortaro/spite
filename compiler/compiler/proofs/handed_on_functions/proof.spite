@@ -9,7 +9,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var rule = Validators.HighIntermediaryRepresentation.HandedOn.Validator()
 var fixing = Fixes.AfterBuilding.HandedOn.Fix()
-var fixable_places = Dictionary<String, Boolean>()
+var fixable_places = Dictionary<String, Validators.Answer>()
 var built_places = Dictionary<String, Boolean>()
 var sees_every_call: Boolean
 
@@ -19,6 +19,7 @@ func Proof(starting_sees_every_call: Boolean) {
 
 # ../../../documentation/proofs.md#who-calls-a-function-that-only-hands-on
 func check(high: HighIntermediaryRepresentation.HighProgram) {
+    waiting.taken_out.clear()
     fallback not waiting.problems.is_empty
     crash high.context
     context = high.context
@@ -57,7 +58,7 @@ func note_when_fixable(index: Integer) {
     var answer = rule.check(context, declaration, written, built_places)
     fallback answer.is_fixable
     var place = place_of(declaration)
-    fixable_places[place] = true
+    fixable_places[place] = answer
 }
 
 func fix_or_tell(index: Integer) {
@@ -67,14 +68,15 @@ func fix_or_tell(index: Integer) {
     crash declaration and written != null and problem
     fallback is_still_written(declaration)
     var place = place_of(declaration)
-    if not fixable_places.contains(place) {
-        var answer = Validators.Answer()
-        answer.mistakes.append(problem)
-        context.tell_and_go_on(answer)
+    var answer = fixable_places[place]
+    if answer == null {
+        var refused = Validators.Answer()
+        refused.mistakes.append(problem)
+        context.tell_and_go_on(refused)
         return
     }
     fallback not is_called_by_one_that_goes_too(declaration)
-    fixing.fixed(context, declaration, written, problem)
+    fixing.fixed(context, answer, declaration, written, problem)
 }
 
 func is_still_written(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
