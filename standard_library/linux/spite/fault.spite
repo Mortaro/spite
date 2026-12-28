@@ -1,33 +1,29 @@
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
 var _space = 32
-var _maps_path = "/proc/self/maps"
-var _named_by_memory = "/memfd:"
-var _deleted = " (deleted)"
 var _fields_before_the_path = 5
 
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
 func append_outside_the_program(address: Long) {
     var room = _report_room()
     var path = room + _path_at
+    var maps_path = "/proc/self/maps"
     var index = 0
-    while index < _maps_path.length {
-        var code = _maps_path.byte_at(index)
+    while index < maps_path.length {
+        var code = maps_path.byte_at(index)
         _write_byte(path + index, code)
         index = index + 1
     }
-    _write_byte(path + _maps_path.length, 0)
+    _write_byte(path + maps_path.length, 0)
     var size_at = room + _scratch_at
     _write_long(size_at, 0)
     var maps = _read_whole_file(path, size_at)
     var size = _read_long(size_at)
-    if maps != 0 and appended_the_mapping(maps, maps + size, address) {
-        return
-    }
+    fallback maps == 0 or not appended_the_mapping(maps, maps + size, address)
     append("0x")
     append_hexadecimal(address)
 }
 
-# A library is the run of lines that name its file, and its start is where the run starts.
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
 func appended_the_mapping(from: Long, end: Long, address: Long): Boolean {
     var row = from
     var name: Long = 0
@@ -110,15 +106,17 @@ func starts_as(from: Long, end: Long, start: String): Boolean {
     return true
 }
 
-# A library Spite loads itself is mapped from a memory file named after it, so its line reads "/memfd:<name> (deleted)".
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
 func append_the_library(path: Long, path_end: Long, offset: Long) {
     var from = path
     var end = path_end
-    if ends_in(from, end, _deleted) {
-        end = end - _deleted.length
+    var deleted = " (deleted)"
+    if ends_in(from, end, deleted) {
+        end = end - deleted.length
     }
-    if starts_as(from, end, _named_by_memory) {
-        from = from + _named_by_memory.length
+    var named_by_memory = "/memfd:"
+    if starts_as(from, end, named_by_memory) {
+        from = from + named_by_memory.length
     }
     var at = from
     while at < end {
