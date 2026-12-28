@@ -926,15 +926,16 @@ func run_test(folder: Path) {
     }
     var output_path = folder.joined("expected_output.txt")
     var output_file = File(output_path)
+    var expected_output = ""
     if output_file.exists() {
-        var expected_output = optional_text(folder, "expected_output.txt")
-        var printed = printed_by(running)
-        var moved = in_the_folder(printed, copy, folder)
-        var output = answers.cleaned(moved)
-        if not answers.prints_in_order(output, expected_output) {
-            fail(folder, "the output differs\n  expected: {expected_output}\n  got:      {output}")
-            return
-        }
+        expected_output = optional_text(folder, "expected_output.txt")
+    }
+    var printed = printed_by(running)
+    var moved = in_the_folder(printed, copy, folder)
+    var output = answers.cleaned(moved)
+    if not answers.prints_in_order(output, expected_output) {
+        fail(folder, "the output differs\n  expected: {expected_output}\n  got:      {output}")
+        return
     }
     fallback builds_the_same_elsewhere(folder, copy, flags)
     if environment.heal {

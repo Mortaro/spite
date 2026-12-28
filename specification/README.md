@@ -73,7 +73,7 @@ These files may stand in a test's folder:
 | `<name>.spite` | the program. It has the folder's name |
 | `expected_errors.txt` | the errors, word for word. Every `conformance/` test has it |
 | `expected_exit_code.txt` | the exit code. Every `tests/` program has it |
-| `expected_output.txt` | what the program prints, errors included. `...` stands for any text |
+| `expected_output.txt` | what the program prints, errors included. `...` stands for any text. Without this file the program may print nothing |
 | `input.txt` | what it reads from the console |
 | `arguments.txt` | what it is started with |
 | `flags.txt` | flags for the compiler |
