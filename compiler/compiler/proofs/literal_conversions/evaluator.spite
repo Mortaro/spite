@@ -6,6 +6,7 @@ var default_chunks = Dictionary<String, Dictionary<String, List<Compiler.Stateme
 var drops_with_work = Dictionary<String, Boolean>()
 var numbers = Numbers()
 var intrinsics = Intrinsics()
+var library = Mapping.LibraryFile()
 var nothing = Held('nothing')
 var frame = Frame(nothing)
 var answered_and_dropped = Held('nothing')
@@ -72,10 +73,16 @@ func counts_a_step(): Boolean {
 # ../../../documentation/proofs.md#a-cast-literal-is-a-t
 func stops_at(what: String) {
     failed = true
-    fallback stopped_at.is_empty
+    fallback stopped_at.is_empty and not runs_library_code()
     stopped_at = what
     fallback not running_name.is_empty
     stopped_at = "{what}, in {running_name} line {running_line}"
+}
+
+func runs_library_code(): Boolean {
+    var owner = program.class_named(running_name)
+    fallback owner
+    return library.holds(owner.file.path)
 }
 
 func run_block(block: HighIntermediaryRepresentation.Statements.Block) {
