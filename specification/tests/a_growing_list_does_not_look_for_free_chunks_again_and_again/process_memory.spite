@@ -1,10 +1,16 @@
+uses build = Build()
+
 var _kernel = DynamicLibrary()
 var _counters_size = 72
 var _private_place = 7
 var _counted_faults: Long = 4294967296
 
 func ProcessMemory() {
-    var opened = _kernel.load_file("kernel32.dll")
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/a_growing_list_does_not_look_for_free_chunks_again_and_again/fixture.so"
+    }
+    var opened = _kernel.load_file(library_file)
     crash opened
     _kernel.declarations["this_process"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcess", [], Long)
     _kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(

@@ -2,7 +2,7 @@
 # conformance_on_linux.sh COMPILER FOLDER...: on Linux, from specification/, compiles each conformance/<name> given with COMPILER in a fresh
 # copy, .copies_conformance/<name>, and compares what it reports with expected_errors.txt as the Windows runner does: every expected line once in
 # any order, `...` standing for any text, a fixed program compiled again and taken as it is, a formatted one equal to its expected source.
-# SPITE_JOBS at a time (default 4). Prints FAIL per failing test, REFUSED per program for Windows only, and a count; exits 1 on a failure.
+# SPITE_JOBS at a time (default 4). Prints FAIL per failing test, SKIPPED per program for Windows only, and a count; exits 1 on a failure.
 # ../README.md#the-suite-on-linux
 set -u
 compiler=${1:?name the compiler built for Linux}
@@ -86,7 +86,7 @@ check_one() {
   if [ ! -f "$folder/expected_errors.txt" ]; then echo "FAIL $folder: it has no expected_errors.txt"; return; fi
   system=""
   [ -f "$folder/runs_on.txt" ] && system=$(tr -d '\r\n' < "$folder/runs_on.txt")
-  if [ -n "$system" ] && [ "$system" != linux ]; then echo "REFUSED $folder: it runs on $system only (runs_on.txt)"; return; fi
+  if [ -n "$system" ] && [ "$system" != linux ]; then echo "SKIPPED $folder: it runs on $system only (runs_on.txt)"; return; fi
   # ../README.md#a-test-on-the-whole-network-says-so
   if [ ! -f "$folder/listens_on_the_network.txt" ] && grep -rqE --include='*.spite' '\.(listen|open)_everywhere\(' "$folder"; then
     echo "FAIL $folder: it listens on the whole network and no mark says so: use 127.0.0.1 or ::1, or say why in its listens_on_the_network.txt"
@@ -116,7 +116,7 @@ check_one() {
   named_as_the_test < "$results/first_as_printed.txt" > "$results/first.txt"
   refusal=$(grep -m1 -E '_built_for_linux|for another system than this compiler' "$results/first.txt")
   if [ -n "$refusal" ] && ! grep -q -E '_built_for_linux|for another system than this compiler' "$folder/expected_errors.txt"; then
-    echo "REFUSED $folder: $refusal"
+    echo "SKIPPED $folder: $refusal"
     return
   fi
   # only formatting is expected when no line is anything else
@@ -156,11 +156,11 @@ rm -rf -- "${copies:?}" .spite/conformance
 mkdir -p .spite "$copies"
 printf '%s\n' "$@" | CONFORMANCE_ON_LINUX_ONE=1 xargs -P "${SPITE_JOBS:-4}" -n 1 sh "$0" "$compiler" | tee .spite/conformance_ran.txt | grep --line-buffered -v '^PASSED'
 passed=$(grep -c '^PASSED' .spite/conformance_ran.txt)
-refused=$(grep -c '^REFUSED' .spite/conformance_ran.txt)
+refused=$(grep -c '^SKIPPED' .spite/conformance_ran.txt)
 failed=$(($# - passed - refused))
 # ../README.md#every-failed-test-is-named
 printf '%s\n' "$@" | sed 's#/$##' | awk 'FILENAME != "-" { sub(/:$/, "", $2); told[$2] = 1; next }
   !told[$0] { print "FAIL " $0 ": its compile ended and never said whether it passed" }' .spite/conformance_ran.txt -
 rm -rf -- "${copies:?}"
-echo "conformance: $passed passed, $failed failed, $refused refused for Linux"
+echo "conformance: $passed passed, $failed failed, $refused skipped on Linux"
 [ "$failed" = 0 ]

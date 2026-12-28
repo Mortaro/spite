@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var kernel = DynamicLibrary()
 
 func ForeignNames() {
-    var kernel_opened = kernel.load_file("kernel32.dll")
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_names/fixture.so"
+    }
+    var kernel_opened = kernel.load_file(library_file)
     crash kernel_opened
     kernel.declarations["tick_count"] = DynamicLibrary.FunctionDeclaration("GetTickCount64", [], Long)
     kernel.declarations["current_process_identifier"] = DynamicLibrary.FunctionDeclaration(

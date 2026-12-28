@@ -77,7 +77,10 @@ place. To open your own copy of one of them, name its path.
 `d3dcompiler_47.dll` and `vulkan-1.dll` are the exception: programs often bring them, so the one beside your program comes first. If you don't bring one, a file left there
 by somebody else would run in your program.
 
-The library is closed when the object goes. Each function is looked up once, at its first call.
+A file that two objects open is one library: the two have one `handle`, and the library has one set of its own variables. That is so also when the two paths
+differ, such as a relative one and a link to the same file. A copy of the file is another library.
+
+The library is closed when the last object that opened it goes. Each function is looked up once, at its first call.
 
 ### What a library exports
 
@@ -113,6 +116,9 @@ func Kernel() {
 
 The compiler has to know the name. So the variable or attribute gets its text where it is declared, and nothing gives it another one. A name that is known only
 while the program runs is an error: declare the entry of `library.exports()` that has it, as [below](#a-function-at-an-address).
+
+The same holds for a whole declaration: in an attribute it works like in a local, and one that something gives another value is an error at the line that
+writes it into `declarations`.
 
 ### An entry filled on some paths
 
@@ -568,7 +574,8 @@ under an [`if` on the build](packages.md#load-is-a-bundle-boundary).
 ### A library that needs the C library
 
 A Spite program on Linux uses no C library, but nearly every other library there does. You don't have to do anything about it. When you open such a
-library, Spite has the system's own dynamic linker load it, together with the C library that it needs. Threads, callbacks and the reports of crashes work as
+library, or one that has code to run as it is opened (every library that a C compiler builds with its usual settings has), Spite has the
+system's own dynamic linker load it, together with the C library that it needs. Threads, callbacks and the reports of crashes work as
 with any other.
 
 A name without a `/` is looked for in the folder in which the program runs, and then where the system looks for its libraries.

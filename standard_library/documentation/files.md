@@ -199,6 +199,8 @@ levels/desert levels/sea/map.txt
 | `level.name` | the last part |
 | `level.extension` | what comes after the last dot of the name. Empty if there is none, and for names such as `.gitignore` |
 | `level.parent()` | the folder it is in. `.` if the path has only one part |
+| `level.name_without_extension()` | the name without what comes after its last dot, such as `goblin` for `monsters/goblin.png`. `.gitignore` stays whole. A function, since it builds a text |
+| `level.with_extension(ending)` | the same path with another ending: `monsters/goblin.spite`. The ending may be written with its dot or without, and `""` takes it off. A `.` or `..` path has no name to change, so it stays as it is |
 | `level.joined(other)` | `other` seen from this folder. If `other` starts at the root or a drive, it is `other` alone |
 | `level.is_rooted` | whether it starts at the root (`/`) or a drive (`C:`) |
 | `level.is_on_a_volume` | whether it is in a [`Volume`](#volume), and not on the disk |

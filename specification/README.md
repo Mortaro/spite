@@ -78,12 +78,22 @@ These files may stand in a test's folder:
 | `arguments.txt` | what it is started with |
 | `flags.txt` | flags for the compiler |
 | `runs_on.txt` | `windows` or `linux`, for a test of one system only |
+| `known_fault.txt` | [the open issue that breaks it](#a-test-of-a-known-fault) |
 | `listens_on_the_network.txt` | [why it must listen on every address](#a-test-on-the-whole-network-says-so) |
 | `runs_alone.txt` | empty. [It runs after all others, one at a time](#a-test-that-compares-times-runs-alone) |
 | `expected_output_on_linux.txt` | what it prints on Linux, where that differs |
 | `same_bytes_in_another_folder.txt` | empty. It asks that a build in another folder gives the same bytes |
 | `measures_the_build.txt` | [what a development build may answer differently](#what-a-test-may-answer-differently), and why |
 | `runs_in_one_build.txt` | [why only one build can run it](#a-test-about-one-build) |
+
+### A test of a known fault
+
+A test may show a bug that isn't repaired yet. Its `known_fault.txt` names the issue, such as `mortaro/spite#1614`, or
+`mortaro/spite#1655 on linux` when only one system has the bug. The runner still runs the test and counts it
+apart: `known fault: tests/...`. It isn't a failure, so every `FAILED` in a run is something new.
+
+Once the bug is repaired, the test passes, and that is reported as a failure until `known_fault.txt` is deleted. On Linux, a test for Windows only is
+`skipped`, which is no failure either.
 
 ### Every run starts fresh
 
@@ -151,6 +161,14 @@ runs it. On Linux nobody is asked, so it runs there every time.
 
 The compiler listens there itself while a build waits for the program it started. A test that listens on one of these ports
 fails now and then when another test is built at the same moment.
+
+### A test about one system
+
+A test of something only one system has, such as one of its libraries, says so in the program: the constructor calls a function whose first line is
+`fallback build.target_operating_system == "windows"` (or `"linux"`). The C functions it needs are declared in a class of their own. On the other system
+it is built and run like any other test, has to print nothing and end with 0, and is reported as `skipped: <test>: it is about windows only`.
+Everything general runs on both systems, as one test with one expected output. Where such a test needs a library of its
+own, `fixture.dll` and `fixture.so` are built from one `fixture.c`, and the program picks by `build.target_operating_system`.
 
 ### A program for another system is built and not run
 

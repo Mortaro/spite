@@ -1,10 +1,15 @@
 uses console = Console()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func ReplLineKeepsTheNamesOfForeignCalls() {
-    var fixture_opened = fixture.load_file("tests/repl_line_keeps_the_names_of_foreign_calls/fixture.dll")
+    var path = "tests/repl_line_keeps_the_names_of_foreign_calls/fixture.dll"
+    if build.target_operating_system == "linux" {
+        path = "tests/repl_line_keeps_the_names_of_foreign_calls/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(path)
     crash fixture_opened
     fixture.declarations["add_numbers"] = DynamicLibrary.FunctionDeclaration(
         "add_numbers",

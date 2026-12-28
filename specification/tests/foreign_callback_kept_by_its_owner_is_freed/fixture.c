@@ -1,5 +1,9 @@
 /* The foreign library of tests/foreign_callback_kept_by_its_owner_*: built with zig cc -shared next to the program. */
+#ifdef _WIN32
 #define EXPORTED __declspec(dllexport)
+#else
+#define EXPORTED
+#endif
 
 /* Kept with user data last and called later, the way Vulkan keeps a debug messenger. */
 static void (*kept_tick)(int count, void* context) = 0;

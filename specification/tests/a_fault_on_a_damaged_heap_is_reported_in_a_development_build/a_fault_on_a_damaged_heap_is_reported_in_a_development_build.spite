@@ -1,11 +1,16 @@
 uses console = Console()
+uses build = Build()
 
 var runtime = DynamicLibrary()
 
 var _garbage = 205
 
 func AFaultOnADamagedHeapIsReportedInADevelopmentBuild() {
-    var opened = runtime.load_file("ucrtbase.dll")
+    var library_file = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "libc.so.6"
+    }
+    var opened = runtime.load_file(library_file)
     crash opened
     runtime.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
         "memset",

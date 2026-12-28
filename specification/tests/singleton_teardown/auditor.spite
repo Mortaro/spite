@@ -3,11 +3,16 @@ singleton
 uses witness = Witness()
 uses clerk = Clerk()
 uses ledger = Ledger()
+uses build = Build()
 
 var plain = DynamicLibrary()
 
 func Auditor() {
-    var plain_opened = plain.load_file("tests/foreign_library/fixture.dll")
+    var library_file = "tests/foreign_library/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_library/fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["sum_of"] = DynamicLibrary.FunctionDeclaration(
         "add_numbers",

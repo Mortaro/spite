@@ -11,6 +11,7 @@ This compiles `game/game.spite` and the classes it uses, and runs the result. Th
 
 ```bash
 spite                               the development build, run: save a file and it changes while it runs
+spite --help                        lists every flag and how it is written, then ends
 spite --release                     the optimised build, run: what you ship and measure
 spite --build                       build without running (add --release for the optimised executable)
 spite --test                        build, start the program once and run its tests

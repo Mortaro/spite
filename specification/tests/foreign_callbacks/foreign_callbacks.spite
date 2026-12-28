@@ -1,12 +1,17 @@
 uses console = Console()
 uses windows = Windows()
+uses build = Build()
 
 var plain = DynamicLibrary()
 var declared = DynamicLibrary()
 var scale = 3
 
 func ForeignCallbacks() {
-    var declared_opened = declared.load_file("tests/foreign_callbacks/fixture.dll")
+    var library_file = "tests/foreign_callbacks/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callbacks/fixture.so"
+    }
+    var declared_opened = declared.load_file(library_file)
     crash declared_opened
     declared.declarations["declared_sum_mapped"] = DynamicLibrary.FunctionDeclaration(
         "sum_mapped",
@@ -27,7 +32,7 @@ func ForeignCallbacks() {
         ],
         Long,
     )
-    var plain_opened = plain.load_file("tests/foreign_callbacks/fixture.dll")
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["sum_mapped"] = DynamicLibrary.FunctionDeclaration(
         "sum_mapped",

@@ -1,0 +1,48 @@
+uses console = Console()
+uses build = Build()
+
+var first = Counter()
+var second = Counter()
+
+func ALibraryOpenedTwiceIsOneLibrary() {
+    var ending = "dll"
+    if build.target_operating_system == "linux" {
+        ending = "so"
+    }
+    count_in("fixture", ending)
+    count_in("linked", ending)
+}
+
+func count_in(name: String, ending: String) {
+    var folder = "tests/a_library_opened_twice_is_one_library"
+    var opened = first.open("{folder}/{name}.{ending}")
+    var again = second.open("./{folder}/../a_library_opened_twice_is_one_library/{name}.{ending}")
+    crash opened and again
+    var same_handle = first.library.handle == second.library.handle
+    var through_first = first.counted()
+    var through_second = second.counted()
+    console.print(name, same_handle, through_first, through_second)
+    var through_third = counted_by_one_that_goes("{folder}/{name}.{ending}")
+    var after_it_went = second.counted()
+    console.print(through_third, after_it_went)
+    var other = "linked"
+    if name == "linked" {
+        other = "fixture"
+    }
+    var other_opened = second.open("{folder}/{other}.{ending}")
+    var kept = first.counted()
+    crash other_opened
+    console.print(first.library.handle == second.library.handle, kept)
+    var both_gone = first.open("{folder}/{other}.{ending}") and second.open("{folder}/{other}.{ending}")
+    var anew = first.open("{folder}/{name}.{ending}")
+    crash both_gone and anew
+    var counted_anew = first.counted()
+    console.print(counted_anew)
+}
+
+func counted_by_one_that_goes(path: String): Integer {
+    var third = Counter()
+    var opened = third.open(path)
+    crash opened
+    return third.counted()
+}

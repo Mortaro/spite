@@ -882,6 +882,9 @@ The key of a function, an attribute, a union or an enum is its owner's key, a do
 `Model.KeyNames.owner_of(key)` cuts it at the last dot and answers `""` for a key with none. Splitting the key and joining
 all but the last piece makes a text for every piece, and the studies ask this for every function they walk.
 
+`Model.KeyNames.last_piece_of(text, separator)` answers what stands after the last separator, or the whole text where there
+is none. It allocates one text, while `split(separator).last` allocates a list and a text for every piece.
+
 ## A root named like a class of the library has its own key
 
 A program's folder, or a loaded one, may be named like a class of the library (`json/json.spite`, whose class is `Json`),
@@ -1501,6 +1504,11 @@ mapped, its relocations applied); its handle is the address of the table it leav
 address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
 `library_function`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
 foreign call's first run finds a shared object's function as it finds a system call.
+The system linker keeps one table per file, known by its device and file number (`statx`, so a link or another path finds it). Its users are bytes
+waiting in a pipe of the file's own, since a `drop()` may call C and may not change the linker: it reads one byte, and the next opening forgets every
+table whose pipe is empty, unmapping an image the loader mapped itself. A library the system's linker opened is closed by that `drop()`, one `dlopen`
+for each user. A dependency the loader opened for another library stays open.
+
 A library that needs `libc.so.6` is opened through the system's dynamic linker (`DynamicLibrary.SystemLinker`), and
 the C library keeps each thread's state in `fs`. A thread's block keeps that state's address at `0x1F10`, zero until the
 thread has one, and every foreign call (`CallAt` with `waits_outside`) tests it right before the call: when it is zero
@@ -1636,7 +1644,7 @@ what was let go, and a program that keeps taking and letting go of the same size
 chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes.
 A program that makes and drops the same every round would give its chunks back and fetch them again each time, so the heap
 keeps the same account as the small chunks: no sweep runs while sixteen times what was fetched again is more than all
-that was let go. Checked by: tests/lists_let_go_give_their_memory_back_on_linux,
+that was let go. Checked by: tests/lists_let_go_give_their_memory_back,
 tests/what_a_program_rebuilds_every_round_stays_on_linux.
 
 ### An executable that grows too large

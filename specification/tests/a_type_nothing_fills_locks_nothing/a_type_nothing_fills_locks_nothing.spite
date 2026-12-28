@@ -2,6 +2,7 @@ uses console = Console()
 uses program = Program()
 
 uses choir = Choir()
+uses build = Build()
 var horse = Horse()
 var kernel = DynamicLibrary()
 
@@ -9,7 +10,11 @@ var _wait_for_ever = -1
 
 # ../../../compiler/documentation/proofs.md#a-type-nothing-fills-holds-nothing
 func ATypeNothingFillsLocksNothing() {
-    var opened = kernel.load_file("kernel32.dll")
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/a_type_nothing_fills_locks_nothing/fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
     crash opened
     kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
         "CreateThread",

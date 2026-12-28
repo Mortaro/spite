@@ -83,6 +83,210 @@ var _indirect_function_symbol = 10
 var _table_header = 32
 var _table_entry = 16
 var _open_now = 2
+var _current_directory = -100
+var _basic_status = 2047
+var _follow_links = 0
+var _file_number_offset = 32
+var _device_major_offset = 136
+var _device_minor_offset = 140
+var _pipe_that_never_waits_and_closes_on_run = 526336
+var _pipe_ends_size = 8
+var _one: Long = 1
+var _status_size = 256
+var _table_of_file = Dictionary<String, Long>()
+var _file_of_table = Dictionary<Long, String>()
+var _users_read_end = Dictionary<Long, Integer>()
+var _users_write_end = Dictionary<Long, Integer>()
+var _linked_of_table = Dictionary<Long, Long>()
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func file_identity(path: String): String? {
+    var status = Buffer(_status_size)
+    var index = 0
+    while index < _status_size {
+        status.append(0)
+        index = index + 1
+    }
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["status"] = DynamicLibrary.FunctionDeclaration(
+        "statx",
+        [
+            DynamicLibrary.Argument("directory", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("path", DynamicLibrary.CString),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("mask", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("status_room", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    var call = DynamicLibrary.Call(system.declarations["status"])
+    call.arguments["directory"] = _current_directory
+    call.arguments["path"] = path
+    call.arguments["flags"] = _follow_links
+    call.arguments["mask"] = _basic_status
+    call.arguments["status_room"] = status
+    var asked = call.call()
+    fallback asked == 0
+    var file_number = status.read_long_little_endian_at(_file_number_offset)
+    var device_major = status.read_integer_little_endian_at(_device_major_offset)
+    var device_minor = status.read_integer_little_endian_at(_device_minor_offset)
+    crash file_number != null and device_major != null and device_minor != null
+    return "{device_major}:{device_minor}:{file_number}"
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func share(file: String): Long {
+    var table = _table_of_file[file]
+    fallback table != null
+    fallback _taken(table)
+    _add_users(table, 2)
+    return table
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func keep(file: String, table: Long, linked: Long): Long {
+    var kept = share(file)
+    if kept != 0 {
+        return kept
+    }
+    var ends = Buffer(_pipe_ends_size)
+    ends.append_long_little_endian(_no_offset)
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["pipe"] = DynamicLibrary.FunctionDeclaration(
+        "pipe2",
+        [DynamicLibrary.Argument("ends", Buffer), DynamicLibrary.Argument("flags", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    var call = DynamicLibrary.Call(system.declarations["pipe"])
+    call.arguments["ends"] = ends
+    call.arguments["flags"] = _pipe_that_never_waits_and_closes_on_run
+    var made = call.call()
+    var read_end = ends.read_integer_little_endian_at(0)
+    var write_end = ends.read_integer_little_endian_at(4)
+    crash made == 0 and read_end != null and write_end != null
+    _table_of_file[file] = table
+    _file_of_table[table] = file
+    _users_read_end[table] = read_end
+    _users_write_end[table] = write_end
+    _linked_of_table[table] = linked
+    _add_users(table, 1)
+    return table
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func users_end(table: Long): Integer {
+    var read_end = _users_read_end[table]
+    crash read_end != null
+    return read_end
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func unused(): List<Long> {
+    var found = List<Long>()
+    var tables = _users_read_end.keys()
+    var index = 0
+    while index < tables.count {
+        var table = tables[index]
+        crash table.class == Long
+        if _taken(table) {
+            _add_users(table, 1)
+        } else {
+            found.append(table)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func forget(table: Long): Long {
+    var read_end = _users_read_end[table]
+    var write_end = _users_write_end[table]
+    var file = _file_of_table[table]
+    crash read_end != null and write_end != null and file != null
+    var linked = _linked_of_table[table]
+    crash linked != null
+    _close_file(read_end)
+    _close_file(write_end)
+    _users_read_end.remove_at(table)
+    _users_write_end.remove_at(table)
+    _file_of_table.remove_at(table)
+    _linked_of_table.remove_at(table)
+    var current = _table_of_file[file]
+    if current != null and current == table {
+        _table_of_file.remove_at(file)
+    }
+    return linked
+}
+
+func _taken(table: Long): Boolean {
+    var read_end = _users_read_end[table]
+    fallback read_end != null
+    var taken = Buffer(1)
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["take"] = DynamicLibrary.FunctionDeclaration(
+        "read",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+        ],
+        DynamicLibrary.CLong,
+    )
+    var declared = system.declarations["take"]
+    fallback declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["file"] = read_end
+    call.arguments["room"] = taken
+    call.arguments["size"] = _one
+    var read = call.call()
+    return read == _one
+}
+
+func _add_users(table: Long, users: Integer) {
+    var write_end = _users_write_end[table]
+    crash write_end != null
+    var bytes = Buffer(users)
+    var index = 0
+    while index < users {
+        bytes.append(0)
+        index = index + 1
+    }
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["give"] = DynamicLibrary.FunctionDeclaration(
+        "write",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+        ],
+        DynamicLibrary.CLong,
+    )
+    var call = DynamicLibrary.Call(system.declarations["give"])
+    call.arguments["file"] = write_end
+    call.arguments["room"] = bytes
+    var size: Long = users
+    call.arguments["size"] = size
+    var written = call.call()
+    crash written == size
+}
+
+func _close_file(file: Integer) {
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["shut"] = DynamicLibrary.FunctionDeclaration(
+        "close",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(system.declarations["shut"])
+    call.arguments["file"] = file
+    call.call()
+}
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 func open(path: String): Long {

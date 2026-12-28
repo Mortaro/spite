@@ -1,0 +1,43 @@
+var _library = DynamicLibrary()
+
+func OnLinux() {
+    var opened = _library.load_file("libc.so.6")
+    crash opened
+    _library.declarations["start"] = DynamicLibrary.FunctionDeclaration(
+        "pthread_create",
+        [
+            DynamicLibrary.Argument("thread", List<Long>)
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("routine", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Integer,
+    )
+    _library.declarations["wait"] = DynamicLibrary.FunctionDeclaration(
+        "pthread_join",
+        [DynamicLibrary.Argument("thread", Long), DynamicLibrary.Argument("result", Long)],
+        Integer,
+    )
+}
+
+func start(routine: Long, context: Long): Long {
+    var thread = List<Long>()
+    thread.append(0)
+    var call = DynamicLibrary.Call(_library.declarations["start"])
+    call.arguments["thread"] = thread
+    call.arguments["attributes"] = 0
+    call.arguments["routine"] = routine
+    call.arguments["context"] = context
+    var refusal: Integer = call.call()
+    crash refusal == 0
+    var made = thread[0]
+    crash made != null
+    return made
+}
+
+func wait(handle: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["wait"])
+    call.arguments["thread"] = handle
+    call.arguments["result"] = 0
+    return call.call()
+}

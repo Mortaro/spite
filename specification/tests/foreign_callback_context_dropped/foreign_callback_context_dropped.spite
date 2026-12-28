@@ -1,9 +1,14 @@
 uses console = Console()
+uses build = Build()
 
 var plain = DynamicLibrary()
 
 func ForeignCallbackContextDropped() {
-    var plain_opened = plain.load_file("tests/foreign_callback_context_dropped/fixture.dll")
+    var library_file = "tests/foreign_callback_context_dropped/fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/foreign_callback_context_dropped/fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
     crash plain_opened
     plain.declarations["keep_tick"] = DynamicLibrary.FunctionDeclaration(
         "keep_tick",

@@ -82,6 +82,20 @@ run_test() {
   fi
   written=$(tr -d '\r\n' < "$folder/expected_exit_code.txt")
   wanted=$(( (written % 256 + 256) % 256 ))
+  # ../README.md#a-test-about-one-system
+  about=$(awk '{ sub(/\r$/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
+    before ~ /^func .*\{$/ && /^fallback build\.target_operating_system == "(windows|linux)"$/ { split($0, part, "\""); print part[2]; exit }
+    { before = $0 }' "$project/$name.spite" 2>/dev/null)
+  if [ -n "$about" ] && [ "$about" != linux ]; then
+    left=$(printf '%s\n' "$output" | grep -v '^spite: repl listening on 127\.0\.0\.1:' | tr -d ' \t\r\n')
+    if [ "$code" != 0 ] || [ -n "$left" ]; then
+      echo "FAIL $folder: it is about $about only, so here it prints nothing and ends with 0, and it answered $code"
+      printf '%s\n' "$output" | head -5 | sed 's/^/  /'
+      return 1
+    fi
+    echo "skipped: $folder: it is about $about only"
+    return 3
+  fi
   if [ "$code" = 124 ] && [ "$wanted" != 124 ]; then
     echo "FAIL $folder: stopped after $limit seconds, the program did not finish"; return 1
   fi
@@ -147,15 +161,32 @@ running=$!
 total=$(wc -l < .spite/run_order.txt)
 failed=0
 passed=0
+known=0
+skipped=0
 while read -r folder; do
   name=$(basename "$folder")
   while [ ! -f "$results/$name" ] && kill -0 "$running" 2>/dev/null; do sleep 1; done
   [ -f "$results/$name" ] || printf '1\nFAIL %s: it ended and never said whether it passed\n' "$folder" > "$results/$name"
-  if [ "$(head -1 "$results/$name")" = 0 ]; then passed=$((passed + 1)); else failed=$((failed + 1)); fi
-  tail -n +2 "$results/$name"
-  told=$((passed + failed))
+  code=$(head -1 "$results/$name")
+  if [ "$code" = 3 ]; then
+    skipped=$((skipped + 1))
+    tail -n +2 "$results/$name"
+  elif [ -f "$folder/known_fault.txt" ] && ! grep -q ' on windows' "$folder/known_fault.txt"; then
+    issue=$(tr -d '\r\n' < "$folder/known_fault.txt")
+    if [ "$code" = 0 ]; then
+      failed=$((failed + 1)); echo "FAIL $folder: it passes now, so $issue no longer breaks it: delete its known_fault.txt"
+    else
+      known=$((known + 1)); echo "known fault: $folder: $issue is open, nothing new"
+    fi
+  else
+    if [ "$code" = 0 ]; then passed=$((passed + 1)); else failed=$((failed + 1)); fi
+    tail -n +2 "$results/$name"
+  fi
+  told=$((passed + failed + known + skipped))
   if [ $((told % 50)) = 0 ] && [ "$told" != "$total" ]; then echo "$told of $total run: $passed passed, $failed failed"; fi
 done < .spite/run_order.txt
 wait "$running"
+[ "$known" = 0 ] || echo "$known known faults, not counted as failed: each one's known_fault.txt names its issue"
+[ "$skipped" = 0 ] || echo "$skipped skipped: each one is about the other system only"
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]

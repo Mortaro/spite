@@ -1,5 +1,6 @@
 uses console = Console()
 uses visitor = Visitor()
+uses build = Build()
 
 var kernel = DynamicLibrary()
 var visiting = ForeignCallback(visitor.run, 'no_context')
@@ -8,7 +9,11 @@ var _for_ever = -1
 
 # ../../../compiler/documentation/optimizations.md#a-crash-report-joins-the-trails
 func FallbackLinesKeepTheirOrderAcrossThreads() {
-    var kernel_opened = kernel.load_file("kernel32.dll")
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "tests/fallback_lines_keep_their_order_across_threads/fixture.so"
+    }
+    var kernel_opened = kernel.load_file(library_file)
     crash kernel_opened
     kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
         "CreateThread",

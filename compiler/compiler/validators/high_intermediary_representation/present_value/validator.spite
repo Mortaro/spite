@@ -1,6 +1,7 @@
 var answer = Validators.Answer()
 var asks_plainly = false
 var unproven_way: HighIntermediaryRepresentation.Building.UnprovenWay? = null
+var cast_words = ""
 
 # ../../../../documentation/proofs.md#narrowing-a-t
 func check(
@@ -12,6 +13,7 @@ func check(
     fallback site.value_type.is_nullable and not proof.is_proven_present(site)
     asks_plainly = is_asked_plainly(context, site.value_type)
     unproven_way = site.unproven_way
+    cast_words = words_of_a_cast(site.value)
     if site.kind == "boolean" {
         check_a_maybe_boolean(context, site)
     }
@@ -38,6 +40,15 @@ func check(
     }
     note_a_present_value(context, site.value_type)
     return answer
+}
+
+# ../../../../documentation/proofs.md#a-cast-literal-is-a-t
+func words_of_a_cast(value: Compiler.Value?): String {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return words_of_a_cast(value.converted)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and not value.not_worked_out.is_empty
+    return ". {value.not_worked_out}"
 }
 
 func check_a_maybe_boolean(
@@ -242,7 +253,7 @@ func article_of(shown: String): String {
 
 func add_a_mistake(context: HighIntermediaryRepresentation.Building.Context, text: String) {
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    var problem = rules.problem_at(context, context.line, text)
+    var problem = rules.problem_at(context, context.line, "{text}{cast_words}")
     problem.says_of_this_place = unproven_words
     answer.mistakes.append(problem)
 }

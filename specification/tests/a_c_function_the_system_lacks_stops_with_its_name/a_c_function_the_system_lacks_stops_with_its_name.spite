@@ -1,13 +1,8 @@
 uses console = Console()
-
-var kernel = DynamicLibrary()
+uses build = Build()
 
 # ../../../documentation/foreign_libraries.md#opening-a-library
 func AcFunctionTheSystemLacksStopsWithItsName() {
-    crash kernel.load_file("kernel32.dll")
-    var missing = "GetNothingAtAll"
-    kernel.declarations["process_id"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcessId", [], Integer)
-    kernel.declarations["nothing_at_all"] = DynamicLibrary.FunctionDeclaration(missing, [], Integer)
     var round = 0
     while round < 3 {
         var number = process_id()
@@ -19,11 +14,19 @@ func AcFunctionTheSystemLacksStopsWithItsName() {
 }
 
 func process_id(): Integer {
-    var call = DynamicLibrary.Call(kernel.declarations["process_id"])
-    return call.call()
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.process_id()
+    }
+    var linux = OnLinux()
+    return linux.process_id()
 }
 
 func nothing_at_all(): Integer {
-    var call = DynamicLibrary.Call(kernel.declarations["nothing_at_all"])
-    return call.call()
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.nothing_at_all()
+    }
+    var linux = OnLinux()
+    return linux.nothing_at_all()
 }
