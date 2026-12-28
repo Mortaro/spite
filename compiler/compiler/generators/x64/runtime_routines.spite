@@ -286,6 +286,38 @@ func stop_with_pieces(texts: List<String>, numbers: List<Integer>, signed_number
     exit_after_a_crash()
 }
 
+# ../../../documentation/architecture.md#a-foreign-function-that-is-missing
+func stop_naming_a_held_text(before: String, after: String, holder: Integer, places: List<Integer>) {
+    gate_the_crash()
+    var before_label = label_of_text(before)
+    write_a_label(before_label)
+    load_a_held_text(holder, places)
+    fixups.call_routine(state.text_writer)
+    var after_label = label_of_text(after)
+    write_a_label(after_label)
+    exit_after_a_crash()
+}
+
+# ../../../documentation/architecture.md#a-foreign-function-that-is-missing
+func load_a_held_text(holder: Integer, places: List<Integer>) {
+    var home = state.allocation.answers.home_of(holder)
+    if state.allocation.answers.is_a_volatile_home(home) {
+        var frame_slot = state.allocation.answers.frame_slot_of(holder)
+        encoder.load_frame_slot(encoder.rax, frame_slot)
+    } else {
+        frames.read_into(encoder.rax, holder)
+    }
+    var text_place = places[0]
+    var buffer_place = places[1]
+    var storage_place = places[2]
+    var length_place = places[3]
+    crash text_place != null and buffer_place != null and storage_place != null and length_place != null
+    encoder.load_quad_from(encoder.rax, encoder.rax, text_place)
+    encoder.load_double_word_from(encoder.rdx, encoder.rax, length_place, false)
+    encoder.load_quad_from(encoder.rax, encoder.rax, buffer_place)
+    encoder.load_quad_from(encoder.rcx, encoder.rax, storage_place)
+}
+
 # ../../../documentation/optimizations.md#a-value-leaves-a-scratch-register-only-around-a-call
 func keep_the_numbers(numbers: List<Integer>) {
     var index = 0

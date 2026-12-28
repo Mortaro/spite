@@ -67,18 +67,33 @@ func look_up_in_each_library(found: LowIntermediaryRepresentation.Instructions.F
 }
 
 func look_up(found: LowIntermediaryRepresentation.Instructions.ForeignAddress, slot: Integer) {
+    if found.holder >= 0 {
+        var held = [found.holder]
+        runtime_routines.keep_the_numbers(held)
+    }
     var name_at = encoder.load_address_of(encoder.rdx)
     var name_fixup = Generators.X64.Fixup(name_at, "name", slot)
     state.slot_fixups.append(name_fixup)
     system.call_a_primitive("library_function")
     encoder.test_rax()
     var found_it = encoder.jump_if(opcodes.jump_if_not_equal_code)
+    stop_for_a_missing_function(found)
+    fixups.patch_here(found_it)
+}
+
+# ../../../../documentation/architecture.md#a-foreign-function-that-is-missing
+func stop_for_a_missing_function(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
     var missing = "the foreign function '{found.name}' is not in its library"
     if not found.file_name.is_empty {
         missing = "the foreign function '{found.name}' is not in its library, '{found.file_name}'"
     }
-    runtime_routines.stop_with(missing, 1)
-    fixups.patch_here(found_it)
+    if found.holder >= 0 {
+        var before = "spite: {missing}, '"
+        var after = "' in {state.current_key} at line {found.line}\n"
+        runtime_routines.stop_naming_a_held_text(before, after, found.holder, found.name_places)
+        return
+    }
+    runtime_routines.stop_with(missing, found.line)
 }
 
 func keep_the_first_owner(found: LowIntermediaryRepresentation.Instructions.ForeignAddress, slot: Integer) {

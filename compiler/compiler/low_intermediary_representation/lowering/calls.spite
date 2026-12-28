@@ -773,6 +773,11 @@ func symbol_address(call: HighIntermediaryRepresentation.Values.ForeignCall, lib
         call.file_name,
         call.is_declared_by_the_standard_library,
     )
+    found.line = lowering.state.line
+    if call.file_name.is_empty {
+        found.holder = library
+        found.name_places = places_of_a_file_name(library_model)
+    }
     lowering.emit(found)
     return address
 }
@@ -880,6 +885,21 @@ func bytes_for_c(buffer: Integer): Integer {
     var chosen = LowIntermediaryRepresentation.Instructions.Select(handed, is_missing, ended, storage)
     lowering.emit(chosen)
     return handed
+}
+
+# ../../../documentation/architecture.md#a-foreign-function-that-is-missing
+func places_of_a_file_name(library_model: Model.ClassModel): List<Integer> {
+    var library_members = Symbols.LibraryMembers()
+    var file_name_attribute = library_model.attribute_named(library_members.dynamic_library_file_name)
+    var string_model = state.layout.program.class_named("String")
+    crash file_name_attribute and string_model
+    var buffer_attribute = string_model.attribute_named(library_members.buffer)
+    var length_attribute = string_model.attribute_named(library_members.length)
+    crash buffer_attribute and length_attribute
+    var file_name_offset = state.layout.offset_of(file_name_attribute)
+    var buffer_offset = state.layout.offset_of(buffer_attribute)
+    var length_offset = state.layout.offset_of(length_attribute)
+    return [file_name_offset, buffer_offset, state.layout.storage_offset, length_offset]
 }
 
 func bytes_of_text(text: Integer): Integer {
