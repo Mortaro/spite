@@ -4,7 +4,6 @@ uses standard_library = Mapping.StandardLibrary()
 uses hashing = Cryptography.Sha256()
 
 var read = Dictionary<String, String>()
-var reads_the_stamp = false
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func note(path: String, namespace: String, text_digest: String) {
@@ -12,8 +11,6 @@ func note(path: String, namespace: String, text_digest: String) {
     var forward = path.replace("\\", "/")
     var key_names = Model.KeyNames()
     read[forward] = "{namespace}\t{key_names.last_piece_of(forward, "/")}\t{text_digest}\n"
-    fallback forward.ends_with("cache/executable_stamp.spite")
-    reads_the_stamp = true
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
@@ -27,7 +24,8 @@ func is_of_the_system(path: String): Boolean {
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func digest(map: Mapping.FolderMap): Buffer {
     var lines = read
-    if reads_the_stamp {
+    var paths = read.keys()
+    if paths.any(is_the_stamps_file) {
         lines = read.copy()
         var classes = map.every_class()
         var index = 0
@@ -47,6 +45,11 @@ func digest(map: Mapping.FolderMap): Buffer {
     var joined = sorted.join("")
     var bytes: Buffer = joined
     return hashing.hash(bytes)
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func is_the_stamps_file(path: String): Boolean {
+    return path.ends_with("cache/executable_stamp.spite")
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
