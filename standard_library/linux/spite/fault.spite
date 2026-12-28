@@ -22,8 +22,8 @@ func code_told(code: Long, address: Long): Long {
     if code != _abort {
         return code
     }
-    var message = message_of_the_c_library(address)
-    if message == 0 or not is_about_the_heap(message) {
+    var message = _message_of_the_c_library(address)
+    if message == 0 or not _is_about_the_heap(message) {
         return code
     }
     return _heap_corruption
@@ -46,12 +46,33 @@ func frame_of_the_call(address: Long, frame: Long): Long {
     var record = stack - _record_below_the_call
     var depth = noted.shifted_right(_noted_depth_shift) * 8
     _write_long(record, stack + depth)
-    end_at_the_first_function(record)
+    _end_at_the_first_function(record)
     return record
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
+func append_outside_the_program(address: Long) {
+    var room = _report_room()
+    var path = room + _path_at
+    var maps_path = "/proc/self/maps"
+    var index = 0
+    while index < maps_path.length {
+        var code = maps_path.byte_at(index)
+        _write_byte(path + index, code)
+        index = index + 1
+    }
+    _write_byte(path + maps_path.length, 0)
+    var size_at = room + _scratch_at
+    _write_long(size_at, 0)
+    var maps = _read_whole_file(path, size_at)
+    var size = _read_long(size_at)
+    fallback maps == 0 or not _appended_the_mapping(maps, maps + size, address)
+    append("0x")
+    append_hexadecimal(address)
+}
+
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
-func end_at_the_first_function(record: Long) {
+func _end_at_the_first_function(record: Long) {
     var at = record
     var steps = 0
     while steps < _most_frames_walked {
@@ -66,15 +87,15 @@ func end_at_the_first_function(record: Long) {
     }
 }
 
-func is_about_the_heap(message: Long): Boolean {
+func _is_about_the_heap(message: Long): Boolean {
     var end = message + _longest_message_start
-    var freeing = starts_as(message, end, "free") or starts_as(message, end, "double free") or starts_as(message, end, "munmap_chunk")
-    var allocating = starts_as(message, end, "malloc") or starts_as(message, end, "realloc") or starts_as(message, end, "mremap_chunk")
-    return freeing or allocating or starts_as(message, end, "corrupted")
+    var freeing = _starts_as(message, end, "free") or _starts_as(message, end, "double free") or _starts_as(message, end, "munmap_chunk")
+    var allocating = _starts_as(message, end, "malloc") or _starts_as(message, end, "realloc") or _starts_as(message, end, "mremap_chunk")
+    return freeing or allocating or _starts_as(message, end, "corrupted")
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
-func image_below(address: Long): Long {
+func _image_below(address: Long): Long {
     var at = address - address % _page
     var steps = 0
     while steps < _most_pages_below {
@@ -88,8 +109,8 @@ func image_below(address: Long): Long {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
-func message_of_the_c_library(address: Long): Long {
-    var image = image_below(address)
+func _message_of_the_c_library(address: Long): Long {
+    var image = _image_below(address)
     fallback image != 0
     var headers = image + _read_long(image + _program_headers_at)
     var count = _read_long(image + _header_count_at).bits_and(_low_word)
@@ -117,10 +138,10 @@ func message_of_the_c_library(address: Long): Long {
         var tag = _read_long(entry)
         var value = _read_long(entry + 8)
         if tag == _strings_tag {
-            strings = absolute(value, bias, image)
+            strings = _absolute(value, bias, image)
         }
         if tag == _symbols_tag {
-            symbols = absolute(value, bias, image)
+            symbols = _absolute(value, bias, image)
         }
         entry = entry + 16
     }
@@ -130,7 +151,7 @@ func message_of_the_c_library(address: Long): Long {
         var name = strings + _read_long(symbol).bits_and(_low_half)
         var message_name = "__abort_msg"
         var name_end = name + message_name.length + 1
-        if starts_as(name, name_end, message_name) and _read_byte(name + message_name.length) == 0 {
+        if _starts_as(name, name_end, message_name) and _read_byte(name + message_name.length) == 0 {
             var value = _read_long(symbol + 8)
             var record = _read_long(bias + value)
             fallback record != 0
@@ -142,7 +163,7 @@ func message_of_the_c_library(address: Long): Long {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
-func absolute(value: Long, bias: Long, image: Long): Long {
+func _absolute(value: Long, bias: Long, image: Long): Long {
     if value >= image {
         return value
     }
@@ -156,47 +177,26 @@ var _space = 32
 var _fields_before_the_path = 5
 
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
-func append_outside_the_program(address: Long) {
-    var room = _report_room()
-    var path = room + _path_at
-    var maps_path = "/proc/self/maps"
-    var index = 0
-    while index < maps_path.length {
-        var code = maps_path.byte_at(index)
-        _write_byte(path + index, code)
-        index = index + 1
-    }
-    _write_byte(path + maps_path.length, 0)
-    var size_at = room + _scratch_at
-    _write_long(size_at, 0)
-    var maps = _read_whole_file(path, size_at)
-    var size = _read_long(size_at)
-    fallback maps == 0 or not appended_the_mapping(maps, maps + size, address)
-    append("0x")
-    append_hexadecimal(address)
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
-func appended_the_mapping(from: Long, end: Long, address: Long): Boolean {
+func _appended_the_mapping(from: Long, end: Long, address: Long): Boolean {
     var row = from
     var name: Long = 0
     var name_end: Long = 0
     var name_start: Long = 0
     while row < end {
-        var dash = character_at_or_after(row, end, _dash)
-        var space = character_at_or_after(dash, end, _space)
+        var dash = _character_at_or_after(row, end, _dash)
+        var space = _character_at_or_after(dash, end, _space)
         var start = hexadecimal_at(row, dash)
         var stop = hexadecimal_at(dash + 1, space)
-        var path = path_of(row, end)
-        var path_end = character_at_or_after(path, end, _newline)
-        if not is_the_same_bytes(path, path_end, name, name_end) {
+        var path = _path_of(row, end)
+        var path_end = _character_at_or_after(path, end, _newline)
+        if not _is_the_same_bytes(path, path_end, name, name_end) {
             name = path
             name_end = path_end
             name_start = start
         }
         if address >= start and address < stop {
             fallback path < path_end and _read_byte(path) == _slash
-            append_the_library(path, path_end, address - name_start)
+            _append_the_library(path, path_end, address - name_start)
             return true
         }
         row = row_after(row, end)
@@ -204,7 +204,7 @@ func appended_the_mapping(from: Long, end: Long, address: Long): Boolean {
     return false
 }
 
-func path_of(row: Long, end: Long): Long {
+func _path_of(row: Long, end: Long): Long {
     var at = row
     var field = 0
     while field < _fields_before_the_path {
@@ -219,7 +219,7 @@ func path_of(row: Long, end: Long): Long {
     return at
 }
 
-func character_at_or_after(from: Long, end: Long, code: Integer): Long {
+func _character_at_or_after(from: Long, end: Long, code: Integer): Long {
     var at = from
     while at < end and _read_byte(at) != code {
         at = at + 1
@@ -227,7 +227,7 @@ func character_at_or_after(from: Long, end: Long, code: Integer): Long {
     return at
 }
 
-func is_the_same_bytes(first: Long, first_end: Long, second: Long, second_end: Long): Boolean {
+func _is_the_same_bytes(first: Long, first_end: Long, second: Long, second_end: Long): Boolean {
     var length = first_end - first
     fallback second != 0 and second_end - second == length
     var index: Long = 0
@@ -237,7 +237,7 @@ func is_the_same_bytes(first: Long, first_end: Long, second: Long, second_end: L
     return index == length
 }
 
-func ends_in(from: Long, end: Long, ending: String): Boolean {
+func _ends_in(from: Long, end: Long, ending: String): Boolean {
     var length = ending.length
     fallback end - from >= length
     var index = 0
@@ -248,7 +248,7 @@ func ends_in(from: Long, end: Long, ending: String): Boolean {
     return true
 }
 
-func starts_as(from: Long, end: Long, start: String): Boolean {
+func _starts_as(from: Long, end: Long, start: String): Boolean {
     var length = start.length
     fallback end - from >= length
     var index = 0
@@ -260,15 +260,15 @@ func starts_as(from: Long, end: Long, start: String): Boolean {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports
-func append_the_library(path: Long, path_end: Long, offset: Long) {
+func _append_the_library(path: Long, path_end: Long, offset: Long) {
     var from = path
     var end = path_end
     var deleted = " (deleted)"
-    if ends_in(from, end, deleted) {
+    if _ends_in(from, end, deleted) {
         end = end - deleted.length
     }
     var named_by_memory = "/memfd:"
-    if starts_as(from, end, named_by_memory) {
+    if _starts_as(from, end, named_by_memory) {
         from = from + named_by_memory.length
     }
     var at = from

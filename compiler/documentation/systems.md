@@ -59,6 +59,12 @@ calendar of the system, and Linux opens none.
 
 - `_is_a_system_library(path)`: whether the name must come from the system's folder. Always `false` on Linux, where a name is never looked for beside the program.
 
+### Fault
+
+- `code_told(code, address)`: the code a report names. Linux reads the C library's message of an abort, and answers a damaged heap when it's about one.
+- `frame_of_the_call(address, frame)`: the frame whose callers a fault in C code names. Linux takes the one noted before the call, Windows gets it with the fault.
+- `append_outside_the_program(address)`: adds the library that holds an address outside the program to the report.
+
 ### File
 
 - `get_is_executable()`: whether the owner may run it. Always `false` on Windows, which asks the name instead.
