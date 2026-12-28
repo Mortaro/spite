@@ -1,15 +1,24 @@
 # ../../../documentation/foreign_libraries.md#opening-a-library
 
 uses console = Console()
+uses build = Build()
 
 var shared = DynamicLibrary()
 var scale = 3
 
 func ALinuxBuildOpensASharedObject() {
     var missing = DynamicLibrary()
-    var missing_opened = missing.load_file("tests/a_linux_build_opens_a_shared_object/missing.so")
+    var missing_path = "tests/a_linux_build_opens_a_shared_object/missing.dll"
+    if build.target_operating_system == "linux" {
+        missing_path = "tests/a_linux_build_opens_a_shared_object/missing.so"
+    }
+    var missing_opened = missing.load_file(missing_path)
     console.print("missing", missing_opened)
-    var opened = shared.load_file("tests/a_linux_build_opens_a_shared_object/fixture.so")
+    var fixture_path = "tests/a_linux_build_opens_a_shared_object/fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_path = "tests/a_linux_build_opens_a_shared_object/fixture.so"
+    }
+    var opened = shared.load_file(fixture_path)
     crash opened
     shared.declarations["added"] = DynamicLibrary.FunctionDeclaration(
         "added",

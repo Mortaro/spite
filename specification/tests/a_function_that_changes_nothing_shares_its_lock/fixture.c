@@ -1,34 +1,51 @@
-/* The shared object tests/a_function_that_changes_nothing_shares_its_lock opens through the system's dynamic
-   linker, since it needs the C library:
-   gcc -shared -fPIC -O1 -o fixture.so fixture.c */
+/* The library tests/a_function_that_changes_nothing_shares_its_lock opens, one source for both systems:
+   gcc -shared -fPIC -O1 -o fixture.so fixture.c
+   zig cc -shared -O1 -s -o fixture.dll fixture.c */
+#ifdef _WIN32
+#include <windows.h>
+#define EXPORTED __declspec(dllexport)
+typedef HANDLE made_thread;
+static void start_thread(made_thread *made, void *(*run)(void *), void *given) {
+    *made = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)(void *)run, given, 0, 0);
+}
+static void join_thread(made_thread made) {
+    WaitForSingleObject(made, INFINITE);
+    CloseHandle(made);
+}
+#else
 #include <pthread.h>
+#define EXPORTED
+typedef pthread_t made_thread;
+static void start_thread(made_thread *made, void *(*run)(void *), void *given) { pthread_create(made, 0, run, given); }
+static void join_thread(made_thread made) { pthread_join(made, 0); }
+#endif
 
-typedef int (*asked)(long, long);
+typedef int (*asked)(long long, long long);
 
 struct work {
     asked ask;
-    long thread;
-    long rounds;
-    long answered;
+    long long thread;
+    long long rounds;
+    long long answered;
 };
 
 /* Each thread asks the Spite function again and again and adds up what it answers. */
 static void *ask_often(void *given) {
     struct work *work = given;
-    for (long round = 0; round < work->rounds; round++) work->answered += work->ask(work->thread, round);
+    for (long long round = 0; round < work->rounds; round++) work->answered += work->ask(work->thread, round);
     return 0;
 }
 
-int ask_on_threads(int threads, int rounds, asked ask) {
-    pthread_t made[64];
+EXPORTED int ask_on_threads(int threads, int rounds, asked ask) {
+    made_thread made[64];
     struct work works[64];
-    long answered = 0;
+    long long answered = 0;
     for (int thread = 0; thread < threads; thread++) {
         works[thread] = (struct work){ask, thread, rounds, 0};
-        pthread_create(&made[thread], 0, ask_often, &works[thread]);
+        start_thread(&made[thread], ask_often, &works[thread]);
     }
     for (int thread = 0; thread < threads; thread++) {
-        pthread_join(made[thread], 0);
+        join_thread(made[thread]);
         answered += works[thread].answered;
     }
     return (int)answered;

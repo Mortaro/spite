@@ -2,6 +2,7 @@
 
 uses console = Console()
 uses comparisons = Comparisons()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
@@ -9,7 +10,11 @@ var _threads = 8
 var _count = 2000
 
 func ASingletonReadFromCCallbacksDoesNotSerialiseThem() {
-    var fixture_opened = fixture.load_file("tests/a_singleton_read_from_c_callbacks_does_not_serialise_them/fixture.so")
+    var fixture_path = "tests/a_singleton_read_from_c_callbacks_does_not_serialise_them/fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_path = "tests/a_singleton_read_from_c_callbacks_does_not_serialise_them/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(fixture_path)
     crash fixture_opened
     fixture.declarations["sort_on_threads"] = DynamicLibrary.FunctionDeclaration(
         "sort_on_threads",

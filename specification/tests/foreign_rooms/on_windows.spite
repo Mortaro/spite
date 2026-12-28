@@ -1,0 +1,57 @@
+var c_library = DynamicLibrary()
+var kernel = DynamicLibrary()
+
+func OnWindows() {
+    crash c_library.load_file("ucrtbase.dll")
+    crash kernel.load_file("kernel32.dll")
+    c_library.declarations["working_directory"] = DynamicLibrary.FunctionDeclaration(
+        "_getcwd",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    kernel.declarations["executable_path"] = DynamicLibrary.FunctionDeclaration(
+        "GetModuleFileNameA",
+        [
+            DynamicLibrary.Argument("module", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CInt,
+    )
+    c_library.declarations["transformed"] = DynamicLibrary.FunctionDeclaration(
+        "strxfrm",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CSize,
+    )
+}
+
+func transformed(room: DynamicLibrary.CBuffer, text: String, size: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["transformed"])
+    call.arguments["room"] = room
+    call.arguments["text"] = text
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func working_directory(room: DynamicLibrary.CBuffer, size: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["working_directory"])
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func executable_path(room: DynamicLibrary.CBuffer, size: Long): Long {
+    var call = DynamicLibrary.Call(kernel.declarations["executable_path"])
+    call.arguments["module"] = 0
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    var written: Integer = call.call()
+    return written
+}

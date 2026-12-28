@@ -1,7 +1,13 @@
+uses build = Build()
+
 var fixture = DynamicLibrary()
 
 func Threads() {
-    var opened = fixture.load_file("tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.so")
+    var fixture_path = "tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_path = "tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.so"
+    }
+    var opened = fixture.load_file(fixture_path)
     crash opened
     fixture.declarations["sort_on_threads"] = DynamicLibrary.FunctionDeclaration(
         "sort_on_threads",

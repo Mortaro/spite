@@ -1636,7 +1636,7 @@ what was let go, and a program that keeps taking and letting go of the same size
 chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes.
 A program that makes and drops the same every round would give its chunks back and fetch them again each time, so the heap
 keeps the same account as the small chunks: no sweep runs while sixteen times what was fetched again is more than all
-that was let go. Checked by: tests/lists_let_go_give_their_memory_back_on_linux,
+that was let go. Checked by: tests/lists_let_go_give_their_memory_back,
 tests/what_a_program_rebuilds_every_round_stays_on_linux.
 
 ### An executable that grows too large

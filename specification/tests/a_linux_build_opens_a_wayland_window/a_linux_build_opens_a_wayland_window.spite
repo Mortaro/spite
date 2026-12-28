@@ -2,6 +2,7 @@
 
 uses console = Console()
 uses program = Program()
+uses build = Build()
 
 var _marker = "SPITE_WAYLAND_TEST"
 var _width = 320
@@ -12,6 +13,11 @@ var _pause_milliseconds = 10
 var _inside_weston = "d=$(mktemp -d); XDG_RUNTIME_DIR=$d weston --backend=headless --socket=wayland-test --scale=2 --idle-time=0 > /dev/null 2>&1 & w=$!; i=0; while [ ! -S $d/wayland-test ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; {_marker}=1 XDG_RUNTIME_DIR=$d WAYLAND_DISPLAY=wayland-test \"$0\"; c=$?; kill $w; wait $w; rm -r $d; exit $c"
 
 func ALinuxBuildOpensAWaylandWindow() {
+    ask_linux()
+}
+
+func ask_linux() {
+    fallback build.target_operating_system == "linux"
     var inside = program.environment(_marker)
     if inside != null {
         open_a_window()
@@ -23,7 +29,7 @@ func ALinuxBuildOpensAWaylandWindow() {
     var code = weston.run()
     var output = weston.read_output_as_string()
     crash output != null
-    var trimmed = output.trim()
+    var trimmed = output.trimmed
     console.print(trimmed)
     console.print("exit", code)
 }
@@ -53,7 +59,7 @@ func open_a_window() {
 
 func print_each(events: List<Window.Event>) {
     var index = 0
-    while index < events.count() {
+    while index < events.count {
         var event = events[index]
         console.print("event", event.kind, event.width, event.height, event.scale)
         index = index + 1
