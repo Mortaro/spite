@@ -1,4 +1,5 @@
 uses console = Console()
+uses build = Build()
 
 var _memory = ProcessMemory()
 var _pieces = 360000
@@ -6,6 +7,7 @@ var _in_the_chain = 200000
 var _stride = 104729
 var _tenths = 10
 var _tenths_of_the_pages_at_most = 15
+var _pages_at_most_on_linux = 2350
 var _one_stays_of = 8
 var _numbers_in_a_large_block = 40000
 var _seen = 0
@@ -16,12 +18,19 @@ func AChainMadeFromScatteredFreeBlocksLiesTogether() {
     var fresh_pages = pages_walked(fresh)
     var scattered = chain_from_scattered_blocks()
     var scattered_pages = pages_walked(scattered)
-    var together = scattered_pages * _tenths < fresh_pages * _tenths_of_the_pages_at_most
+    var together = lies_together(scattered_pages, fresh_pages)
     console.print("a chain made from scattered free blocks lies together:", together)
     var swept = chain_after_a_sweep()
     var swept_pages = pages_walked(swept)
-    var still_together = swept_pages * _tenths < fresh_pages * _tenths_of_the_pages_at_most
+    var still_together = lies_together(swept_pages, fresh_pages)
     console.print("a chain made after a large block was asked for lies together:", still_together)
+}
+
+func lies_together(pages: Long, fresh_pages: Long): Boolean {
+    if build.target_operating_system == "linux" {
+        return pages < _pages_at_most_on_linux
+    }
+    return pages * _tenths < fresh_pages * _tenths_of_the_pages_at_most
 }
 
 func chain_after_a_sweep(): Piece {

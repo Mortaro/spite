@@ -4,6 +4,7 @@ uses environment = Environment()
 var program = Program()
 
 var command_line = CommandLine()
+var told_the_console = false
 
 var _most_starts = 1000
 var _restart_pause_milliseconds = 3000
@@ -82,6 +83,9 @@ func note_that_another_one_starts(answered: Integer?, launch: Launch) {
     }
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(log_path, "no compile server runs ({why}), so the keeper starts another one")
+    fallback not told_the_console
+    told_the_console = true
+    launch.tell_the_console("spite: no compile server runs ({why}), so saves and typed lines wait for the next one")
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -94,6 +98,7 @@ func serve_once(id: String, launch: Launch) {
     var serving = Process(compiler, words)
     serving.working_directory = launch.folder()
     var served = serving.run_attached()
+    fallback not launch.is_stopped(id)
     note_that_another_one_starts(served, launch)
 }
 

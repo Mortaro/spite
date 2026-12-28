@@ -1,0 +1,30 @@
+var kernel = DynamicLibrary()
+
+var _where_the_room_starts: Long = 6442450944
+var _taken_bytes: Long = 65536
+var _reserving = 8192
+var _no_access = 1
+
+func OnWindows() {
+    crash kernel.load_file("kernel32.dll")
+    kernel.declarations["allocate"] = DynamicLibrary.FunctionDeclaration(
+        "VirtualAlloc",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("protection", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CPointer,
+    )
+}
+
+func takes_the_room(): Boolean {
+    var call = DynamicLibrary.Call(kernel.declarations["allocate"])
+    call.arguments["address"] = _where_the_room_starts
+    call.arguments["size"] = _taken_bytes
+    call.arguments["kind"] = _reserving
+    call.arguments["protection"] = _no_access
+    var taken: Long = call.call()
+    return taken == _where_the_room_starts or taken == 0
+}

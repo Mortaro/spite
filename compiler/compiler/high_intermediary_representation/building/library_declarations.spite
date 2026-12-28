@@ -9,6 +9,9 @@ var written_declarations = List<AbstractSyntaxTree.Shapes.Expressions.CallExpres
 var written_symbols = List<String>()
 var is_written_on_every_path = false
 var loaded_file = ""
+var changing_name = ""
+var changing_line = 0
+var changing_path = ""
 
 func LibraryDeclarations(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -38,6 +41,16 @@ func made_from(
     var printer = Printers.Spite.ExpressionPrinter(named.target.target)
     var holder_text = printer.text()
     gather_the_writes(library, named.target.target, key)
+    if not changing_name.is_empty {
+        var changing_answer = rule.check_a_declaration_that_changes(
+            context,
+            changing_name,
+            changing_path,
+            changing_line,
+        )
+        context.tell(changing_answer)
+        return null
+    }
     var shown = shown_declarations()
     var found_answer = rule.check_a_declared_function(context, shown, key, holder_text)
     context.tell(found_answer)
@@ -160,6 +173,7 @@ func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key
     written_symbols = List<String>()
     is_written_on_every_path = false
     loaded_file = ""
+    changing_name = ""
     var holder_name = name_of_a_holder(holder)
     fallback not holder_name.is_empty
     var owner_key = owner_of_a_holder(library, holder_name)
@@ -231,9 +245,29 @@ func gather_in(
             }
         }
         note_a_load(statement, holder_name)
+        note_a_changing_declaration(names, statement, holder_name, key)
         gather_inside(names, statement, holder_name, key)
         index = index + 1
     }
+}
+
+# ../../../../documentation/foreign_libraries.md#a-name-in-a-variable
+func note_a_changing_declaration(
+    names: WrittenNames,
+    statement: Compiler.WrittenStatement,
+    holder_name: String,
+    key: String,
+) {
+    var written = value_written_to(statement, holder_name, key)
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var unchanging = names.value_named(written.name)
+    fallback unchanging == null
+    var first = names.first_value_of(written.name)
+    var made = declaration_made_by(first)
+    fallback made and names.owner
+    changing_name = written.name
+    changing_line = statement.line
+    changing_path = names.owner.file.path
 }
 
 func symbol_known_in(names: WrittenNames, made: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
@@ -288,6 +322,15 @@ func declaration_written_by(
     holder_name: String,
     key: String,
 ): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    var written = value_written_to(statement, holder_name, key)
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        var behind = names.value_named(written.name)
+        return declaration_made_by(behind)
+    }
+    return declaration_made_by(written)
+}
+
+func value_written_to(statement: Compiler.WrittenStatement, holder_name: String, key: String): Compiler.Expression? {
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
     fallback statement.target
     fallback statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
@@ -298,12 +341,7 @@ func declaration_written_by(
     fallback name_of_a_holder(listed.target.target) == holder_name
     var written_key = values.key_name_of(listed.index)
     fallback written_key == key
-    var written = statement.value
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var behind = names.value_of_a_local(written.name)
-        return declaration_made_by(behind)
-    }
-    return declaration_made_by(written)
+    return statement.value
 }
 
 func declaration_made_by(written: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {

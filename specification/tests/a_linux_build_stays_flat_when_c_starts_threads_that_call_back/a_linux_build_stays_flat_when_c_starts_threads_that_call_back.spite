@@ -1,6 +1,7 @@
 # ../../../documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 
 uses console = Console()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 
@@ -9,9 +10,11 @@ var _threads = 3000
 var _allowed_growth_in_kilobytes = 2048
 
 func ALinuxBuildStaysFlatWhenCStartsThreadsThatCallBack() {
-    var fixture_opened = fixture.load_file(
-        "tests/a_linux_build_stays_flat_when_c_starts_threads_that_call_back/fixture.so",
-    )
+    var fixture_path = "tests/a_linux_build_stays_flat_when_c_starts_threads_that_call_back/fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_path = "tests/a_linux_build_stays_flat_when_c_starts_threads_that_call_back/fixture.so"
+    }
+    var fixture_opened = fixture.load_file(fixture_path)
     crash fixture_opened
     fixture.declarations["add_on_new_threads"] = DynamicLibrary.FunctionDeclaration(
         "add_on_new_threads",

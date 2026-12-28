@@ -175,6 +175,9 @@ skip Tests.SystemTests.test_only_on_linux (system_tests.spite:4)
 5 tests, 4 passed, 0 failed, 1 skipped
 ```
 
+Skip only what one system alone has, such as one of its libraries. A test of something every system has runs on every
+system, with one expected result.
+
 ## Run tests from a program
 
 A program can also run tests by itself, with [`Test`](../standard_library/documentation/testing.md):

@@ -1,5 +1,4 @@
 uses console = Console()
-uses build = Build()
 
 var c_runtime = DynamicLibrary()
 
@@ -7,11 +6,7 @@ var _past_the_frame_room = 300
 var _short_lines = 100
 
 func ATextCopiedForAForeignCallLivesInTheFrame() {
-    var library_file = "ucrtbase.dll"
-    if build.target_operating_system == "linux" {
-        library_file = "libc.so.6"
-    }
-    var opened = c_runtime.load_file(library_file)
+    var opened = opens_the_c_runtime()
     crash opened
     c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
         "strlen",
@@ -29,13 +24,15 @@ func ATextCopiedForAForeignCallLivesInTheFrame() {
         long = "{long}0123456789"
     }
     lines.append(long)
-    var total: Long = 0
-    var at = 0
-    while at < lines.count {
-        total = total + length_of(lines[at])
-        at = at + 1
-    }
+    var total = lines.sum_by(length_of)
     console.print("measured", total)
+}
+
+func opens_the_c_runtime(): Boolean {
+    if c_runtime.load_file("ucrtbase.dll") {
+        return true
+    }
+    return c_runtime.load_file("libc.so.6")
 }
 
 func length_of(text: String): Long {

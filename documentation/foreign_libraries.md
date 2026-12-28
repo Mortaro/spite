@@ -77,7 +77,10 @@ place. To open your own copy of one of them, name its path.
 `d3dcompiler_47.dll` and `vulkan-1.dll` are the exception: programs often bring them, so the one beside your program comes first. If you don't bring one, a file left there
 by somebody else would run in your program.
 
-The library is closed when the object goes. Each function is looked up once, at its first call.
+A file that two objects open is one library: the two have one `handle`, and the library has one set of its own variables. That is so also when the two paths
+differ, such as a relative one and a link to the same file. A copy of the file is another library.
+
+The library is closed when the last object that opened it goes. Each function is looked up once, at its first call.
 
 ### What a library exports
 
@@ -113,6 +116,9 @@ func Kernel() {
 
 The compiler has to know the name. So the variable or attribute gets its text where it is declared, and nothing gives it another one. A name that is known only
 while the program runs is an error: declare the entry of `library.exports()` that has it, as [below](#a-function-at-an-address).
+
+The same holds for a whole declaration: in an attribute it works like in a local, and one that something gives another value is an error at the line that
+writes it into `declarations`.
 
 ### An entry filled on some paths
 
@@ -256,7 +262,8 @@ func Pointer() {
 In C this is `PtInRect(const RECT *rectangle, POINT point)`:
 
 - **`Rectangle`** is passed as its address. What C writes into it is there after the call. A `Rectangle?` can be `null`, which C sees as `NULL`.
-- **`DynamicLibrary.CValue<Point>`** is passed as a value, and can be returned as one.
+- **`DynamicLibrary.CValue<Point>`** is passed as a value, and can be returned as one, whatever its size and wherever it stands among the arguments. The
+  compiler hands it over as each system's C does.
 
 If C wants to know how large a struct is, `Rectangle.size` is its size in bytes.
 
@@ -510,7 +517,8 @@ What to know about it:
 - **It doesn't keep its object alive** when the object itself holds it.
 - **C may call from a thread of its own.** Then the function may use only its locals, attributes that hold values, and singletons. The compiler checks
   that, and makes the singletons safe for it.
-- **It takes and returns numbers.** A text arrives as its address, a `Long`. A `Boolean` is C's 32-bit one. For a `bool` of one byte, use `Byte`.
+- **It takes and returns numbers.** A text arrives as its address, a `Long`. A struct that C passes or expects by value isn't possible yet. A `Boolean` is
+  C's 32-bit one. For a `bool` of one byte, use `Byte`.
 - **The types have to match C's.** Nothing can check that for you.
 - **An object that holds one can't be copied**, since C knows only the first. Make another object.
 

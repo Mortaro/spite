@@ -95,7 +95,7 @@ among its members, and a `type`, stay one word.
   be ([development builds](development_builds.md#a-number-is-never-counted)).
 
 Checked by `tests/a_number_in_a_union_allocates_nothing` and, for copies, reflection, Json, `switch` and calls into C, by
-`tests/a_number_in_a_union_answers_as_before_everywhere` and `tests/a_number_in_a_union_goes_into_c_on_linux`.
+`tests/a_number_in_a_union_answers_as_before_everywhere` and `tests/a_number_in_a_union_goes_into_c`.
 
 ## An attribute of two words
 

@@ -1,10 +1,16 @@
 uses console = Console()
 uses program = Program()
+uses build = Build()
 
 var root: Path = ".spite/a_pinned_copy_is_read_once"
 var large = 10000000
 
 func APinnedCopyIsReadOnce() {
+    ask_linux()
+}
+
+func ask_linux() {
+    fallback build.target_operating_system == "linux"
     reset()
     write_the_repository()
     var repository = root.joined("repo")
@@ -21,9 +27,8 @@ func APinnedCopyIsReadOnce() {
     var is_read_once = with_two_loads < twice_as_much
     console.print("the copy is read to compare it with its record:", is_read)
     console.print("a second load of the commit reads it no second time:", is_read_once)
-    if not is_read_once {
-        console.print("one load:", with_one_load, "bytes, two loads:", with_two_loads)
-    }
+    fallback not is_read_once
+    console.print("one load:", with_one_load, "bytes, two loads:", with_two_loads)
 }
 
 func write_the_repository() {

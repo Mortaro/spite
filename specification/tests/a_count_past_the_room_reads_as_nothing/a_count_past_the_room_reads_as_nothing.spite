@@ -1,11 +1,15 @@
 uses console = Console()
+uses build = Build()
 
-var c_runtime = DynamicLibrary()
+var c_library = DynamicLibrary()
 
 func ACountPastTheRoomReadsAsNothing() {
-    var opened = c_runtime.load_file("ucrtbase.dll")
-    crash opened
-    c_runtime.declarations["transformed"] = DynamicLibrary.FunctionDeclaration(
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    crash c_library.load_file(library_name)
+    c_library.declarations["transformed"] = DynamicLibrary.FunctionDeclaration(
         "strxfrm",
         [
             DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
@@ -32,7 +36,7 @@ func ACountPastTheRoomReadsAsNothing() {
 }
 
 func transformed(room: DynamicLibrary.CBuffer, text: String, size: Long): Long {
-    var call = DynamicLibrary.Call(c_runtime.declarations["transformed"])
+    var call = DynamicLibrary.Call(c_library.declarations["transformed"])
     call.arguments["room"] = room
     call.arguments["text"] = text
     call.arguments["size"] = size

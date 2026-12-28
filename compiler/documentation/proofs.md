@@ -1156,7 +1156,7 @@ long chain still reads each left side once, as below. The building itself reads 
   which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
   against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
   `===` between two objects it made is worked out; one that may be a singleton stays for the run.
-  Where it stops, the "may be null" error of the line adds what stopped it and in which class and line: a kind of value
+  Where it stops, the "may be null" error of the line adds what stopped it and in which class and line of the program (never of the library, where it names the call): a kind of value
   (a call, a foreign call, a function value, reflection, an attribute, an object being made) or the step budget.
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
@@ -5455,7 +5455,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   tests/singletons_crossed_beside_started_work_share_a_lock_in_development (the same program in a development build, which
   starts no such work: they share a lock and nothing waits forever),
   tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross),
-  tests/crossed_singletons_stop_with_a_report_on_windows (two such singletons, crossed by a thread that Windows started).
+  tests/crossed_singletons_stop_with_a_report (two such singletons, crossed by a thread the system started).
 
 ### Singletons whose locks cross share one lock
 
