@@ -22,6 +22,23 @@ func is_of_the_system(path: String): Boolean {
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func take_the_shared_folder(map: Mapping.FolderMap) {
+    var paths = read.keys()
+    fallback paths.any(is_the_stamps_file)
+    var classes = map.every_class()
+    var index = 0
+    while index < classes.count {
+        var class_file = classes[index]
+        var forward = class_file.path.replace("\\", "/")
+        var line = common_line(forward, class_file.namespace)
+        if not line.is_empty {
+            read[forward] = line
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func digest(): Buffer {
     var lines = read.values()
     var order = Compiler.TextOrder()
@@ -29,4 +46,26 @@ func digest(): Buffer {
     var joined = sorted.join("")
     var bytes: Buffer = joined
     return hashing.hash(bytes)
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func is_the_stamps_file(path: String): Boolean {
+    return path.ends_with("cache/executable_stamp.spite")
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func common_line(forward: String, namespace: String): String {
+    fallback forward.starts_with("{standard_library.folder}/common/") and forward.ends_with(".spite")
+    var file_path: Path? = forward
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    crash text != null
+    var bytes: Buffer = text
+    var quick = QuickDigest()
+    quick.add(bytes)
+    var key_names = Model.KeyNames()
+    var name = key_names.last_piece_of(forward, "/")
+    return "{namespace}\t{name}\t{quick.text}\n"
 }
