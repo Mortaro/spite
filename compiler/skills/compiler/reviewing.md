@@ -33,6 +33,23 @@ Read the whole difference, commit by commit, and the function around each change
 4. Go through each box of the issue word by word, and run the issue's own program yourself.
 5. Compare each new test's name with what it does. Several have passed that tested something else.
 
+**Every pull request has its tests, and they are in the right place.** Go through the changed behaviour, not through the changed files: each one
+needs a test in the same pull request. A wrong place is a reason to send it back.
+
+| The change | Its test belongs in |
+|---|---|
+| what a program does or answers, the library included | `specification/tests/` |
+| what the compiler refuses or rewrites | `specification/conformance/` |
+| faster or smaller code | `specification/tests/`, with a check of the listing or the report, not only of the answer |
+| an example on a page | the page itself. Its programs run with `--documentation` |
+| a program that uses the compiler's own classes | nowhere: test what shows from outside. The exception is a proof or a pass that shows nowhere else |
+
+- The new test stands beside its relatives: search for the class or the message with `git grep` first. If a test for it exists, it is extended, and no second one is made.
+- It's a test and not a leftover: no program for trying things out, no copied helper class, no file that nothing reads.
+- It checks with `crash`, as the [Spite skill](../../../skills/spite/SKILL.md#test-what-you-write) says. Printed text is for tests of the printing itself.
+- It runs on both systems, unless only one of them has the feature.
+- A pull request without a test says why none is possible. "It was hard to test" isn't a reason.
+
 "It no longer happens" is the claim that's wrong most often. Test it with the compiler the issue was reported with.
 
 ## 4. What does it cost?
@@ -62,6 +79,8 @@ Several pull requests land together, because one full proof takes hours and cost
 1. **Close the list.** Take what is ready, and say so. What comes later waits for the next landing. A list that stays open never lands.
 2. **Join the pull requests one after the other** on a branch from the newest `master`, with merges. After a clash, read both sides: a function that one
    side moved and the other changed is lost without a message.
+   **Steps 3 to 6 run as one script**, without anybody watching. It stops at a failure that makes the rest pointless, and writes one short file: what
+   passed, and the name of each failed test. Read that file once, at the end. Looking in between costs more than all the reading of the change.
 3. **Build twice.** The compiler in use builds the new one, and the new one builds itself. Everything below is done with the second.
 4. **Test what is most likely to break first**: every test that changed, those of the areas touched, those that read optimised code, and whatever failed
    in the last landing. On Windows and on Linux.

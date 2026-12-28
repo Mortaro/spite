@@ -79,6 +79,8 @@ word in your own expected text are faults of the test. If it passes, it doesn't 
 
 Then add the relatives: another type, an attribute as well as a local, a call through a function value.
 
+What to show for which kind of change, and how to run the tests: [Test the compiler](#test-the-compiler).
+
 **A test shows what its name says.** Ask: what would I have to break in the compiler so that this fails? If nothing comes to mind, the
 test shows nothing. Write down what you broke to see it fail.
 
@@ -570,6 +572,8 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 
 ## While you work on the compiler
 
+- **Start long work once, and read its answer once.** Put the build, your tests and the tests of what you touched into one background command that
+  ends by printing only the failures. Don't come back between the steps, don't look whether it's still running, and never print a whole log.
 - Before every install, and after a change to the library, run `--validate-unreached` alone in `standard_library/`, once as it is and
   once with `--target-operating-system=linux`. Do it in a copy that has `documentation/` beside it, since it rewrites files and
   checks the links in comments.
@@ -586,6 +590,42 @@ issue, as #1403 did for paths written as text.
 On Linux the tests run with `sh runner/suite_on_linux.sh <compiler> tests/<name> conformance/<name>`
 ([the suite on Linux](../../../specification/README.md#the-suite-on-linux)). Hot reload and the REPL can only be tried on
 Windows.
+
+## Test the compiler
+
+How to write a test at all stands in the [Spite skill](../../../skills/spite/SKILL.md#test-what-you-write). This is what's different for the compiler.
+
+**Choose by what the change does:**
+
+| You changed | Show |
+|---|---|
+| what a program answers | the value, in a development and a release build |
+| an error or a fix | the whole message with file and line, and the rewritten source. Compile the rewritten source again: it has to be clean |
+| an optimisation | that it happened: a line of `--low-ir` or `--optimization-report`. The right answer alone doesn't show it. Then a program where it must **not** happen |
+| memory | `--debug-memory`: as many frees as allocations |
+| a crash report | the report, in both builds |
+| hot reload | a running program, a save, and what it prints after it |
+| the cache | the same bytes with an empty cache, a full one, and one filled by another version of the source |
+| something about one system | the same program on both systems. A test for one system only is for a feature that only one has |
+
+**Try to break your own change** with what other tests forget: `null`, an empty list, a union, a generic class, a class of a package, a function passed
+as a value, a loop that never runs, two threads, a file with an earlier error in it.
+
+**Run them** in `specification/`, with your compiler in `compiler/.spite/`:
+
+```bash
+runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name> --both
+```
+
+- `--both` builds each test twice and compares the answers. A difference between the two builds is a fault, also when each looks right.
+- An empty `--tests=` runs all of them. While you work, run your tests and those of the code you touched. The whole suite runs once, for the landing.
+- **Let the runner choose the cache.** All tests share `.suite_cache`, so the library is read once. Don't delete it, and give a test a cache of its own
+  only when the test is about the cache. A test that calls the compiler passes the folder from `CACHE_PATH` on.
+- Each test still writes its program to the disk (mortaro/spite#1691). So don't run a large group again and again to look for one fault: run the one test.
+- **A failure is real until you know its cause.** Run the test alone and with the compiler from before your change. "It fails now and then" is a fault too.
+- Linux runs before the push, not after it. A listing that only Linux reaches once stopped every hot reload there, while Windows passed all tests.
+
+Tests are moving to the form that calls the compiler from a `test_` function and checks everything with `crash` (mortaro/spite#1689).
 
 ## Build and prove
 
