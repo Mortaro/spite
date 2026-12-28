@@ -26,7 +26,9 @@ gh issue view N -R mortaro/spite --json title,body,comments --jq '.title, .body,
 git grep -n "spite#N\b" -- decisions
 ```
 
-The newest comment wins over the text, and a later decision wins over both. Copy every open box (`- [ ]`) into a file of your own.
+The newest comment wins over the text, and a later decision wins over both. A note at the top that a refactor or a newer issue takes
+this one over counts too: then there's nothing to do here. "Partly done" means that part of it is on `master`, and the comments say
+which. Copy every open box (`- [ ]`) into a file of your own.
 
 **Check:** you can say for each box what somebody would see when it's done. When two of the sources disagree, or a box needs new syntax or
 a new public name, stop here and ask. Name both sentences.
@@ -57,6 +59,8 @@ The compiler repairs your file while it reads it, so keep a copy for the next tr
 
 **Check:** you see what the issue describes, word for word. If you don't, you may have a different program: use the issue's own text.
 Only when every open box works with the issue's own program has the fault gone. Then go on with step 4, and your test shows it.
+"It's repaired already" also needs the other half: the same test must fail with the compiler the issue was reported with. If it passes
+there too, it isn't the issue's fault that you tested.
 
 ### 4. Write the test, and see it fail
 
@@ -75,6 +79,12 @@ word in your own expected text are faults of the test. If it passes, it doesn't 
 
 Then add the relatives: another type, an attribute as well as a local, a call through a function value.
 
+**A test shows what its name says.** Ask: what would I have to break in the compiler so that this fails? If nothing comes to mind, the
+test shows nothing. Write down what you broke to see it fail.
+
+The folder, the file, the class and the constructor have the same name, also in `conformance/`. Otherwise the compiler renames them for you, and the test
+is another one than you wrote.
+
 ### 5. Find the cause
 
 Start from what you can see: search for the words of the message with `git grep -n "words" -- compiler`, and read the whole function that
@@ -83,6 +93,9 @@ decides. Then read who calls it.
 **Check:** write one sentence: "`function` in `file` decides X, but it should decide Y, because Z." If you can't fill in the Z, you have
 found the place and not the cause: read on.
 
+A build takes long, so prove the sentence first. Print the value the function decides by, or change the one line, and see that the issue's
+program answers differently. A complete repair of a wrong cause has cost a whole night here.
+
 ### 6. Repair it there
 
 As little code as it takes, in the style of the file. Look at how the neighbouring case does it. Never do one of these:
@@ -90,6 +103,8 @@ As little code as it takes, in the style of the file. Look at how the neighbouri
 - a special case for the test, or the name of a library class in the compiler
 - a changed or deleted test, so that it passes
 - the same logic written once for Windows and once for Linux
+- an `if` for a system in a pass, in the lowering or in the code that prints machine code. A flag or a number that is only set on one
+  system is the same `if` ([one layer for each system](#one-layer-for-each-system))
 - a second walk over the whole program for one rare case
 - a proof or a search that starts again for each function, class or statement it meets: twice the program must not take four times as long
 
@@ -117,6 +132,9 @@ Run your test, then the tests of what you touched: `git grep -l "a word of your 
 
 Your compiler is a development build and works about eight times slower than the one you started with. So give the runner more time, with
 `--time-limit=600`: "stopped after 100 seconds" says nothing about your change.
+
+**Code that both systems share is tested on both.** On Windows, `--target-operating-system=linux --build` makes the Linux program, and you run
+it on a Linux computer. If you have none, write "Linux: not run". A repair for one system has often shown the same fault on the other.
 
 **Check:** your test passes now. For every other failed test, put `spite_before` back and run it again. Fails there too: name it in
 the report. Passes there: your change broke it, so go back to step 5. Only a test that ran out of time is run once more, alone, before you believe it.
@@ -240,6 +258,16 @@ need. The page that describes the feature must be true now.
 
 ### 10. Open the pull request
 
+**The compiler rewrites sources while it reads them**, also those of a test in whose folder you ran it. So look before you commit:
+
+```bash
+git status --short
+git diff --name-only "$(git merge-base HEAD origin/master)"
+```
+
+Every file in both lists is one you meant to change. Put any other back with `git checkout origin/master -- <file>`. For experiments, copy
+a test's folder to a place outside of the repository.
+
 ```bash
 git add <each file by its name>
 git commit
@@ -280,6 +308,8 @@ tick its boxes: that comes after the [review](reviewing.md).
 | `if size > 255` | a private attribute that names the number: `var _largest_byte = 255` |
 | `console.print` or `program.exit` in a class that doesn't have it | `uses console = Console()` at the top of that class's file |
 | an attribute or parameter that nothing reads | take it out, or read it. In a test, print it |
+| `fallback index >= 0` in a function that answers `-1` for "none" | `fallback` answers 0 there, which is a place in the list. Write `if index < 0 { return -1 }`, or answer `Integer?` |
+| `if file_name { … }` where an empty text is a value too | `if file_name != null`: an empty text, list or dictionary counts as false, and so does 0 |
 | a comment that explains | a better name. A comment is one link to a page, outside of functions |
 | several runs of one test at once | one after the other: they share the test's folder |
 
@@ -302,7 +332,8 @@ tick its boxes: that comes after the [review](reviewing.md).
   content, and never reads files or applies fixes. No caller decides a mistake and hands a validator the words.
 - **A fixer rewrites.** It is told the fix can be done and assumes the problem is there.
 - **A printer writes text.** No other stage does.
-- **A generator holds system details only.** Anything true on every system belongs in the low intermediary representation.
+- **A generator holds system details only.** Anything true on every system belongs in the low intermediary representation
+  ([one layer for each system](#one-layer-for-each-system)).
 - **Whatever goes wrong silently is a bug.** Give a compile error, or a crash that names its cause. Never guess.
 - **The defaults are known by their mark.** A stage that treats a class's defaults apart asks the function's
   `defaults` block (`runs_only_its_defaults`, `is_its_defaults`, `rest_after_the_defaults`), never the name
@@ -313,6 +344,24 @@ tick its boxes: that comes after the [review](reviewing.md).
   list in `build_plan/`, or hand the stage a setting or an implementation
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
   `compiler_stages_never_test_the_mode` lists the places that still do: never add one.
+
+### One layer for each system
+
+Shared code asks a question, and each system answers it in a folder of its own. So a further system is a further folder, and no
+place in shared code has to be found and changed for it.
+
+| What differs | Where the answer stands |
+|---|---|
+| how a call to C passes its values | `generators/x64/conventions/`, one table for each convention |
+| system calls, the start, faults, unwinding, the executable's format | `generators/windows_x64/` and `generators/linux_x64/`, through the contract `X64.SystemEmitting` |
+| what the compiler itself needs of the computer | `compiler/systems/windows/` and `compiler/systems/linux/` |
+| what a program needs of it | `standard_library/windows/` and `standard_library/linux/` |
+
+- **When you want to write `if` for a system**, add a function to the contract that each system fills, with nothing where there is nothing to do.
+- **Look for the hidden ones.** `if words_in_registers > 0`, true on one system only, is such an `if`. Shared code once decided by the size of a struct
+  how it goes to C. That was the rule of Windows, and Linux programs got garbage without a word.
+- Comparing files doesn't find such a rule. A test that runs on both systems with one expected text does, so general features never get a test
+  for one system.
 
 ## How the code is laid out
 
@@ -417,6 +466,9 @@ Most of them had landed long ago, and between them lay forgotten repairs of two 
   still fails has found a fault, so the repair is brought over instead. When the branch really isn't needed, its issue
   gets a line with its last commit and the reason, its commits go into a `git bundle`, and then it goes.
 - **Leave the branches of others alone**: one that an open pull request or an assigned issue names belongs to somebody.
+- **Never a bare `git stash` or `git stash pop`.** All worktrees share one stash, so you'd take somebody else's work. Commit to your branch.
+- In a script, `cd folder || exit 1`: after a failed `cd`, everything that follows happens in the wrong place. Never delete with a
+  variable that may be empty: `"${folder:?}"`.
 - A closed pull request keeps no branch: what is still wanted of it moves to a new one, or into its issue.
 
 ## Pull requests
@@ -426,6 +478,8 @@ how each change came about.
 
 1. **Push early, as a draft.** Open the pull request against `master` with your first commit, and push after each finished step.
    Work that only lies on one computer is lost with it.
+   When the test that shows your fault stands only in the branch of a landing, begin from that branch and give it as `--base`. Your pull request
+   then shows only your own change.
 2. **At most five issues, better one.** Small pull requests land the same day, and the compiler everybody works with stays new.
    Leave out what can't be finished and say so.
 3. **Name the issues as `Refs mortaro/spite#N`, never `Closes`.** An issue is closed after its code is on `master` and each box has its

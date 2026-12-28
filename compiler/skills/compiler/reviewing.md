@@ -18,6 +18,9 @@ Read the whole difference, commit by commit, and the function around each change
 - What did this code protect before? A condition that was taken away had a reason: `git log -S` finds it.
 - Is there a special case, a library class named in the compiler, a rule written twice for two systems, or a walk over the program for one
   rare case?
+- Does shared code ask which system it is on, also by a flag that only one system sets? That goes back
+  ([one layer for each system](SKILL.md#one-layer-for-each-system)).
+- Does every changed file belong to the change? The compiler rewrites sources by itself, also those of other tests.
 - Is a proof used where it doesn't hold: another thread, a hot reload, a value that someone else holds too?
 
 ## 3. Do the tests show it?
@@ -27,6 +30,7 @@ Read the whole difference, commit by commit, and the function around each change
 3. Look at every changed test and every changed expected text. The change needs a decision or a clear reason, or it hides a step back.
    `runs_on.txt` and `runs_in_one_build.txt` need a reason too.
 4. Go through each box of the issue word by word, and run the issue's own program yourself.
+5. Compare each new test's name with what it does. Several have passed that tested something else.
 
 "It no longer happens" is the claim that's wrong most often. Test it with the compiler the issue was reported with.
 
@@ -50,5 +54,34 @@ run of every test that reads optimised code. If one of those tests got a new exp
   is already right, so that it stays. Don't write the solution as a riddle: a small model needs the rule, what must not change, and which wrong repair would look right.
 - **A repair that covers up the fault, or a weakened test, never lands**, even when everything is green.
 
-After the landing, close the issue only when its code is on `master` and each box has its proof. Then the branch goes
-([Branches and worktrees](SKILL.md#branches-and-worktrees)).
+## 6. Land it
+
+Several pull requests land together, because one full proof takes hours and costs the same for one change as for ten.
+
+1. **Close the list.** Take what is ready, and say so. What comes later waits for the next landing. A list that stays open never lands.
+2. **Join the pull requests one after the other** on a branch from the newest `master`, with merges. After a clash, read both sides: a function that one
+   side moved and the other changed is lost without a message.
+3. **Build twice.** The compiler in use builds the new one, and the new one builds itself. Everything below is done with the second.
+4. **Test what is most likely to break first**: every test that changed, those of the areas touched, those that read optimised code, and whatever failed
+   in the last landing. On Windows and on Linux.
+5. **Check the standard library whole**, for both systems, with `--validate-unreached`.
+6. **Compare the speed** on a computer with nothing else to do: the programs of the baseline, and the compiler building itself.
+7. **Publish**: `master` first, then the compiler in use. Keep the three compilers before it, so that going back takes a minute.
+8. **Run the rest of the tests at once**, in one go. Look at every new failure. A real step back is repaired now or taken out again.
+9. **Close issues last**, one after the other, and look at GitHub's `master` for the commit each time. Every box has a test or an output that shows it.
+   An issue with an open box stays open, or the rest moves to an issue of its own. Take the assignment off.
+10. **Clean up**: the branches of the merged pull requests, their worktrees, the test copies
+    ([Branches and worktrees](SKILL.md#branches-and-worktrees)).
+
+A fault that only the new build has is repaired in the landing. A fault that the compiler in use has, too, is an issue and doesn't stop the landing.
+
+## Handing out an issue
+
+- Read it with its comments right before, and search `decisions/` for a later word on it. Several hours have gone into issues that a newer decision had
+  already changed.
+- Say which issue, which folder, which branch it starts from, which compiler to use, and which tests to run by name. The rest stands in
+  [the walk](SKILL.md#from-an-issue-to-a-pull-request).
+- When your text and the issue disagree, the agent can't know who is right. Read both, and correct the issue first.
+- One agent, one folder. Two that write to the same files lose work.
+- Ask for the cause and the failing test first if the issue looks easy but nobody has read the code. The label can be wrong: then it goes one level up.
+- Assign the issue when the work starts, and take the assignment off when it stops.
