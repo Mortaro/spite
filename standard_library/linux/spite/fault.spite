@@ -11,7 +11,6 @@ var _dynamic_segment = 2
 var _strings_tag = 5
 var _symbols_tag = 6
 var _symbol_size = 24
-var _most_frames_walked = 64
 var _longest_message_start = 32
 var _noted_stack_bits: Long = 17592186044415
 var _noted_depth_shift = 44
@@ -46,7 +45,6 @@ func frame_of_the_call(address: Long, frame: Long): Long {
     var record = stack - _record_below_the_call
     var depth = noted.shifted_right(_noted_depth_shift) * 8
     _write_long(record, stack + depth)
-    _end_at_the_first_function(record)
     return record
 }
 
@@ -69,22 +67,6 @@ func append_outside_the_program(address: Long) {
     fallback maps == 0 or not _appended_the_mapping(maps, maps + size, address)
     append("0x")
     append_hexadecimal(address)
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/failure.md#who-called-the-c-function
-func _end_at_the_first_function(record: Long) {
-    var at = record
-    var steps = 0
-    while steps < _most_frames_walked {
-        var next = _read_long(at)
-        fallback is_the_caller(at, next)
-        if _read_long(next) == 0 {
-            _write_long(at, 0)
-            return
-        }
-        at = next
-        steps = steps + 1
-    }
 }
 
 func _is_about_the_heap(message: Long): Boolean {
