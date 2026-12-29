@@ -160,11 +160,14 @@ cd compiler/compiler
 This can take 20 minutes, so start it in the background. Only one such build at a time.
 
 ```bash
-../.spite/spite.exe --build --development --hot-reload=false --standard-library-path=../../standard_library --executable-path=../.spite/spite_next.exe < /dev/null
+../.spite/spite.exe --build --development --hot-reload=false --standard-library-path=../../standard_library < /dev/null
 cd ../.spite
 mv spite.exe spite_before.exe; mv spite.functions spite_before.functions
-mv spite_next.exe spite.exe; mv spite_next.functions spite.functions
+cp ../compiler/.spite/build/compiler.exe spite.exe; cp ../compiler/.spite/build/compiler.functions spite.functions
 ```
+
+On Linux the built file is `compiler`, without an ending. From here on, `spite` typed alone is the wrong compiler: it's the installed one and doesn't
+have your change.
 
 Run your test, then the tests of what you touched: `git grep -l "a word of your feature" -- specification` finds them.
 
@@ -594,6 +597,7 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 
 ## Never do
 
+- Test with the installed `spite`: only the compiler you built has your change ([test the compiler](#test-the-compiler)).
 - Write C, or standard library code, in the compiler.
 - Name a library class or member as text where reflection can name it: a rename must break the build.
 - Declare a `union` or a `type` whose members another one already holds with the same meaning.
@@ -642,7 +646,24 @@ How to write a test at all stands in the [Spite skill](../../../skills/spite/SKI
 **Try to break your own change** with what other tests forget: `null`, an empty list, a union, a generic class, a class of a package, a function passed
 as a value, a loop that never runs, two threads, a file with an earlier error in it.
 
-**Run them** in `specification/`, with your compiler in `compiler/.spite/`:
+**Never test with the installed `spite`.** It doesn't have your change, so its tests pass and say nothing. The installed compiler builds yours, and
+yours compiles and runs the tests, with the library of this repository:
+
+```bash
+cd compiler/compiler
+spite --release --build --standard-library-path=../../standard_library < /dev/null
+cd ../../tests
+../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library < /dev/null
+```
+
+- Type the whole path. `spite --test` in `tests/` runs too, but then the installed compiler compiles the tests.
+- Built it in step 7 already? Then skip the first two lines. Changed the compiler since? Then build again, or you test the change before.
+- `--test=UnionTests` runs one group, `--test=test_union_declared_with_equals` one test.
+- Is `SPITE_COMPILER` set in your terminal? Unset it: the tests that call the compiler use that one instead.
+
+Where each new test goes stands in [the page of the tests](../../../tests/README.md).
+
+**The groups that haven't moved to `tests/` yet** run in `specification/`, with your compiler in `compiler/.spite/`:
 
 ```bash
 runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name> --both

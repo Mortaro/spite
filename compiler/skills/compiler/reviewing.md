@@ -27,7 +27,8 @@ Read the whole difference, commit by commit, and the function around each change
 ## 3. Do the tests show it?
 
 1. Run the new tests with **the compiler from before the change**. Each must fail, for the reason the issue names.
-2. Run them with the compiler of the branch. Each must pass.
+2. Run them with a compiler you built from the branch, by its whole path ([test the compiler](SKILL.md#test-the-compiler)). Each must pass. The
+   installed `spite` doesn't have the change, so what it answers proves nothing here.
 3. Look at every changed test and every changed expected text. The change needs a decision or a clear reason, or it hides a step back.
    `runs_on.txt` and `runs_in_one_build.txt` need a reason too.
 4. Go through each box of the issue word by word, and run the issue's own program yourself.
