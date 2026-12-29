@@ -69,7 +69,12 @@ func build_all(written: List<Compiler.WrittenStatement>) {
         if is_the_program {
             note_a_statement(written, index)
         }
-        build(statement)
+        if state.context.open_lines[statement.line] {
+            var forgotten = ForgottenWrites(state.context)
+            forgotten.leave_open(statement)
+        } else {
+            build(statement)
+        }
         state.context.block_statements = written
         index = index + 1
     }
@@ -972,7 +977,8 @@ func forget_what_the_call_writes(written: Compiler.Expression?) {
 func forget_after_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        forget_after_an_own_call(callee.name)
+        var forgotten = ForgottenWrites(state.context)
+        forgotten.forget_after_an_own_call(callee.name)
     }
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     forget_after_a_shrinking_call(callee)
@@ -1022,22 +1028,6 @@ func forget_after_a_receiver_call(call: HighIntermediaryRepresentation.Values.Ca
     var shrunk = ShrunkLists()
     fallback shrunk.through_reads(owner, call.function)
     state.context.scope.forget_every_read()
-}
-
-func forget_after_an_own_call(called: String) {
-    var function = state.context.current_class.function_named(called)
-    fallback function
-    fallback function.declaration
-    var reader = Written.Attributes()
-    var names = reader.of(function.declaration)
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        if state.context.scope.internal_name_of(name) == null {
-            state.context.scope.forget_mentions(name)
-        }
-        index = index + 1
-    }
 }
 
 func build_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {

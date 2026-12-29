@@ -1,0 +1,212 @@
+# ../../../documentation/architecture.md#a-function-that-takes-a-class-is-checked-as-it-is-written
+
+var code = Printers.Spite.WrittenCode()
+var lines = Dictionary<Integer, Boolean>()
+
+var _names = List<String>()
+var _parameters = List<String>()
+var _walked = [
+    "Spite.Class"
+    "Spite.AttributeDeclaration"
+    "Spite.Attribute"
+    "Spite.FunctionDeclaration"
+    "Spite.Argument"
+]
+var _digit_zero = 48
+var _digit_nine = 57
+var _upper_a = 65
+var _upper_z = 90
+var _underscore = 95
+var _lower_a = 97
+var _lower_z = 122
+
+func lines_of(function: Model.FunctionModel): Dictionary<Integer, Boolean> {
+    function.parameters.each(note_a_parameter)
+    fallback function.declaration
+    var known = 0
+    while known < _names.count {
+        known = _names.count
+        read_a_block(function.declaration.body, false)
+    }
+    return lines
+}
+
+func names_in_the_statement(statement: Compiler.WrittenStatement): List<String> {
+    var text = code.of_a_statement(statement)
+    return names_in(text, false)
+}
+
+func note_a_parameter(parameter: Model.ParameterModel) {
+    var described = parameter.parameter_type
+    fallback is_a_kind_a_call_decides(described) or described.is_a_bound_attribute or parameter.is_variadic or _walked.contains(described.name)
+    note(parameter.name)
+    _parameters.append(parameter.name)
+}
+
+func is_a_kind_a_call_decides(described: Model.Type): Boolean {
+    switch described.kind {
+        'shape': return true
+        'function': return true
+        'handle': return true
+        'parameters': return true
+        'pattern': return true
+        'nothing': return false
+        'scalar': return false
+        'object': return false
+        'enumeration': return false
+        'union': return false
+    }
+}
+
+func note(name: String) {
+    fallback not _names.contains(name)
+    _names.append(name)
+}
+
+func read_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?, is_inside: Boolean) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        read_a_statement(statement, is_inside)
+        index = index + 1
+    }
+}
+
+func read_a_statement(statement: Compiler.WrittenStatement, is_inside: Boolean) {
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.Block: read_a_block(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: read_an_if(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: read_a_while(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: read_a_switch(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_a_variable(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: read_an_assignment(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: read_a_guard(statement.condition, statement.line, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: read_a_guard(statement.condition, statement.line, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_a_plain_statement(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_a_plain_statement(statement, is_inside)
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: read_a_plain_statement(statement, is_inside)
+    }
+}
+
+func read_an_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, is_inside: Boolean) {
+    var is_open = read_a_condition(statement.condition, statement.line, is_inside)
+    read_a_block(statement.then_branch, is_open)
+    read_a_block(statement.else_branch, is_open)
+}
+
+func read_a_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement, is_inside: Boolean) {
+    var is_open = read_a_condition(statement.condition, statement.line, is_inside)
+    read_a_block(statement.body, is_open)
+}
+
+func read_a_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement, is_inside: Boolean) {
+    var is_open = read_a_condition(statement.value, statement.line, is_inside)
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        read_a_block(switch_case.body, is_open)
+        index = index + 1
+    }
+}
+
+func read_a_guard(condition: Compiler.Expression?, line: Integer, is_inside: Boolean) {
+    fallback read_a_condition(condition, line, is_inside)
+}
+
+func read_a_condition(condition: Compiler.Expression?, line: Integer, is_inside: Boolean): Boolean {
+    var text = code.of_an_expression(condition)
+    var is_open = is_inside or names_an_open_one(text)
+    if is_open {
+        lines[line] = true
+        var plain = names_in(text, true)
+        plain.each(note)
+    }
+    return is_open
+}
+
+func read_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement, is_inside: Boolean) {
+    fallback reads_an_open_line(statement, is_inside)
+    note(statement.name)
+}
+
+func read_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, is_inside: Boolean) {
+    fallback reads_an_open_line(statement, is_inside)
+    var text = code.of_an_expression(statement.target)
+    var written = names_in(text, false)
+    written.each(note)
+}
+
+func read_a_plain_statement(statement: Compiler.WrittenStatement, is_inside: Boolean) {
+    fallback reads_an_open_line(statement, is_inside)
+}
+
+func reads_an_open_line(statement: Compiler.WrittenStatement, is_inside: Boolean): Boolean {
+    var text = code.of_a_statement(statement)
+    var is_open = is_inside or names_an_open_one(text)
+    if is_open {
+        lines[statement.line] = true
+    }
+    return is_open
+}
+
+func names_an_open_one(text: String): Boolean {
+    var written = names_in(text, false)
+    var index = 0
+    while index < written.count {
+        var name = written[index]
+        if _names.contains(name) or is_built_from_an_open_one(name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
+func is_built_from_an_open_one(name: String): Boolean {
+    var words = name.split("_")
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        if _parameters.contains(word) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func names_in(text: String, only_plain: Boolean): List<String> {
+    var found = List<String>()
+    var length = text.length
+    var start = 0
+    var at = 0
+    while at <= length {
+        var is_part = at < length and is_in_a_name(text, at)
+        if not is_part {
+            add_the_name(found, text, start, at, only_plain)
+            start = at + 1
+        }
+        at = at + 1
+    }
+    return found
+}
+
+func add_the_name(found: List<String>, text: String, start: Integer, end: Integer, only_plain: Boolean) {
+    fallback end > start
+    var is_a_member = start > 0 and text[start - 1] == "."
+    var is_called = end < text.length and text[end] == "("
+    fallback not only_plain or not is_a_member and not is_called
+    var name = text.slice(start, end)
+    crash name != null
+    found.append(name)
+}
+
+func is_in_a_name(text: String, at: Integer): Boolean {
+    var code_of_it = text.byte_at(at)
+    var is_a_digit = code_of_it >= _digit_zero and code_of_it <= _digit_nine
+    var is_upper = code_of_it >= _upper_a and code_of_it <= _upper_z
+    var is_lower = code_of_it >= _lower_a and code_of_it <= _lower_z
+    return is_a_digit or is_upper or is_lower or code_of_it == _underscore
+}

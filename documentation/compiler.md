@@ -325,7 +325,8 @@ game.spite:9: error: this class has no function 'missing_function' (in Game.neve
 Run it before you share a change. Three things to know:
 
 - A function of a generic class is only checked for the types it is used with.
-- A function that is handed a `Class` or a declaration is checked for the ones a walk or call hands it.
+- In a function that is handed a `Class`, a `type`, a function or a declaration, the lines that depend on what it is handed are checked
+  for each one a call or a walk hands it. Every other line is checked even when nothing calls the function.
 - An attribute that only an uncalled function reads counts as read.
 
 In a file that nothing names, a build still follows the `load` lines, so leaving the file out never changes what is built.

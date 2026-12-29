@@ -371,6 +371,20 @@ so the checks a compile server runs after a swap never judge code no one wrote. 
 proven by the same outputs on every test and the same or better times on the benchmarks it affects, not by
 identical bytes.
 
+### A function that takes a class is checked as it is written
+
+A function whose parameter is a `Class`, a `type`, a function or a declaration is compiled once for each one it is called with, so
+when nothing calls it there is nothing to compile it for. `--validate-unreached` builds it as it is written and leaves out the
+statements the parameter decides (mortaro/spite#1546). `building/open_statements.spite` finds them:
+
+- a statement that names the parameter, or a variable or attribute that such a statement writes;
+- everything inside an `if`, `while` or `switch` whose condition names one;
+- a statement that names a variable such a condition asks about, since the condition may narrow it.
+
+`Statements` skips them, and forgets what the program's own functions they call may write. Every other statement is judged as in any
+function. Whether the function returns on every way isn't judged once a statement was left out. What the parameter decides is checked
+when a call or a walk hands one over.
+
 ### Checking the functions nobody calls
 
 Every function of the program's own classes outside a generic class is built in a build that checks everything

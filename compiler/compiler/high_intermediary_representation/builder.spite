@@ -386,7 +386,7 @@ func keep_a_function(function: Model.FunctionModel) {
     var is_plain = not function.is_an_attribute and not is_a_copy_only
     var is_its_own = binding.member.is_empty and not function.is_a_walk_copy
     var is_kept = is_declared and is_plain and is_its_own and bound_pattern.function.is_empty
-    fallback is_kept and function.has_a_body and takes_only_values(function)
+    fallback is_kept and function.has_a_body and answers_a_value(function)
     fallback not is_written_for_the_class(function)
     context.need(function)
 }
@@ -397,30 +397,8 @@ func is_written_for_the_class(function: Model.FunctionModel): Boolean {
     return written.is_a_written_member(function.declaration)
 }
 
-func takes_only_values(function: Model.FunctionModel): Boolean {
-    var index = 0
-    while index < function.parameters.count {
-        var parameter = function.parameters[index]
-        fallback not parameter.is_variadic and is_a_value(parameter.parameter_type)
-        fallback not is_a_walked_member(parameter.parameter_type)
-        index = index + 1
-    }
-    if function.answer {
-        return is_a_value(function.answer)
-    }
-    return true
-}
-
-# ../../../documentation/metaprogramming.md#walking-a-programs-structure
-func is_a_walked_member(described: Model.Type): Boolean {
-    var ranges = [
-        "Spite.AttributeDeclaration"
-        "Spite.Attribute"
-        "Spite.FunctionDeclaration"
-        "Spite.Argument"
-        "Spite.Class"
-    ]
-    return ranges.contains(described.name) or described.is_a_bound_attribute
+func answers_a_value(function: Model.FunctionModel): Boolean {
+    return function.answer == null or is_a_value(function.answer)
 }
 
 func is_a_value(described: Model.Type): Boolean {
@@ -431,7 +409,7 @@ func is_a_value(described: Model.Type): Boolean {
         'union': return true
         'nothing': return true
         'function': return false
-        'shape': return false
+        'shape': return true
         'handle': return false
         'parameters': return false
         'pattern': return false
@@ -787,6 +765,7 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     var check = function.written_place
     fallback not gathering.has_failed(check)
     gathering.start_a_building_check(check)
+    leave_open_what_a_class_decides(function)
     var queued_before = context.queued.count
     var waiting_before = context.waiting.count
     var values = Building.Values(context)
@@ -799,7 +778,18 @@ func build_a_waiting_function(function: Model.FunctionModel) {
         build_a_listed_body(function)
     }
     leave_what_a_failed_check_asked_for(check, queued_before, waiting_before)
+    context.open_lines = Dictionary<Integer, Boolean>()
+    context.leaves_a_statement_open = false
     gathering.start_a_check("")
+}
+
+# ../../documentation/architecture.md#a-function-that-takes-a-class-is-checked-as-it-is-written
+func leave_open_what_a_class_decides(function: Model.FunctionModel) {
+    fallback context.checks_the_unreached and function.typed_copy == null and function.bound_type == null
+    var binding = function.binding_or_empty()
+    fallback binding.member.is_empty and not function.is_a_walk_copy
+    var open = Building.OpenStatements()
+    context.open_lines = open.lines_of(function)
 }
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
@@ -1008,7 +998,9 @@ func build_function(function: Model.FunctionModel) {
     }
     var missing_return = Validators.HighIntermediaryRepresentation.MissingReturn.Validator()
     var missing_return_answer = missing_return.check(context, body, end_line)
-    context.tell(missing_return_answer)
+    if not context.leaves_a_statement_open {
+        context.tell(missing_return_answer)
+    }
     finish_after_the_defaults(function, defaults, body)
 }
 

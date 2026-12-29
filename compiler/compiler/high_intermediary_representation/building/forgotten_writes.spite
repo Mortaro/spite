@@ -1,0 +1,29 @@
+var context: Context
+
+func ForgottenWrites(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/architecture.md#a-function-that-takes-a-class-is-checked-as-it-is-written
+func leave_open(statement: Compiler.WrittenStatement) {
+    context.leaves_a_statement_open = true
+    var open = OpenStatements()
+    var names = open.names_in_the_statement(statement)
+    names.each(forget_after_an_own_call)
+}
+
+func forget_after_an_own_call(called: String) {
+    var function = context.current_class.function_named(called)
+    fallback function
+    fallback function.declaration
+    var reader = Written.Attributes()
+    var names = reader.of(function.declaration)
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if context.scope.internal_name_of(name) == null {
+            context.scope.forget_mentions(name)
+        }
+        index = index + 1
+    }
+}
