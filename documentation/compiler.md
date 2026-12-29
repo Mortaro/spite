@@ -308,8 +308,8 @@ A build looks only at what the program reaches. A mistake in a function that not
 waits until something uses it. `--validate-unreached` looks at everything: every file of the program's folder and of the packages it loads,
 and every function in them, constructors and the values variables start with included, also in a class that nothing makes.
 
-A class with `generic` values isn't checked until your program gives it a type: with nothing in the place of `$item`, there
-is nothing to check its code against. Its functions are checked where your program calls them.
+In a class with `generic` values that nothing makes, every line that doesn't depend on the type is checked. A line that does, such as
+`item.name` where `item` is a `$item`, is checked for each type your program gives the class.
 
 ```gdscript piece
 func never_called(): Integer {
@@ -324,7 +324,7 @@ game.spite:9: error: this class has no function 'missing_function' (in Game.neve
 
 Run it before you share a change. Three things to know:
 
-- A function of a generic class is only checked for the types it is used with.
+- A line of a generic class that depends on the type is only checked for the types it is used with.
 - In a function that is handed a `Class`, a `type`, a function or a declaration, the lines that depend on what it is handed are checked
   for each one a call or a walk hands it. Every other line is checked even when nothing calls the function.
 - An attribute that only an uncalled function reads counts as read.

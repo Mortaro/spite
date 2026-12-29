@@ -385,6 +385,23 @@ statements the parameter decides (mortaro/spite#1546). `building/open_statements
 function. Whether the function returns on every way isn't judged once a statement was left out. What the parameter decides is checked
 when a call or a walk hands one over.
 
+### A generic class nobody makes is checked with a stand-in
+
+A generic class is compiled once for each type it is given, so one that nobody makes has no copy to check. `--validate-unreached`
+makes one (mortaro/spite#1546): `building/stand_ins.spite` gives each `generic` the first type that satisfies what it asks for, a
+number, a text or a `Boolean` before a class of the program, and an `Integer` where it asks for nothing. The copy goes when the check
+puts everything back.
+
+What the type decides is left out, as it is for [a class handed over](#a-function-that-takes-a-class-is-checked-as-it-is-written):
+`OpenStatements` also begins with the `generic` names, the attributes and answers whose type names one, and the class's own name. So no
+mistake is told that only the stand-in has. A message names the class as it is written, without a type.
+
+A default that names one of these isn't built either, nor is a call that fills a template of the class.
+The unused-attribute rule doesn't count the copy's reads: it reads a generic class as it is written.
+
+A class stays unchecked when no type in the program satisfies one of its `generic` lines, or when a type in it is asked of the generic
+itself, as `Column<$system_type.argument_class("update_each", 0)>` is.
+
 ### Checking the functions nobody calls
 
 Every function of the program's own classes outside a generic class is built in a build that checks everything

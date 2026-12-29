@@ -1,0 +1,160 @@
+# ../../../documentation/architecture.md#a-generic-class-nobody-makes-is-checked-with-a-stand-in
+
+var code = Printers.Spite.WrittenCode()
+var keys = Dictionary<String, Boolean>()
+var context: Context
+
+var _type_question = ".argument_class("
+
+func StandIns(starting_context: Context) {
+    context = starting_context
+}
+
+func make_every() {
+    var every = context.resolver.state.symbols.map.every_class()
+    every.each(make_one)
+}
+
+func make_one(class_file: Mapping.ClassFile) {
+    var library = Mapping.LibraryFile()
+    fallback library.standard_library.is_the_program or not library.holds(class_file.path)
+    var file = context.resolver.state.symbols.file_for(class_file.path)
+    fallback file
+    var generics = generics_of(file)
+    fallback not generics.is_empty and not file.declarations.any(asks_a_type)
+    var given = List<Model.Type>()
+    var index = 0
+    while index < generics.count {
+        var number = Model.Type('scalar', "Integer")
+        given.append(number)
+        index = index + 1
+    }
+    var first = copy_with(class_file, given)
+    fallback finds_fitting_types(first, generics, given)
+    var made = copy_with(class_file, given)
+    fallback fits_every(made, generics, given)
+    keys[made.key] = true
+    leave_its_defaults_open(made)
+}
+
+func generics_of(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+): List<AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration> {
+    var found = List<AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration>()
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
+            found.append(declaration)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func asks_a_type(declaration: Compiler.Declaration): Boolean {
+    var text = code.of_a_declaration(declaration)
+    return text.index_of(_type_question) != null
+}
+
+func copy_with(class_file: Mapping.ClassFile, given: List<Model.Type>): Model.ClassModel {
+    var monomorphiser = context.resolver.monomorphiser
+    var key = monomorphiser.instance_key(class_file.namespace, given)
+    var stood_already = context.program.has(key)
+    var made = monomorphiser.instance_named(class_file.namespace, given)
+    var model = context.program.class_named(made.name)
+    crash model
+    if not stood_already {
+        model.shown = context.resolver.state.symbols.map.written_name_of(class_file.namespace)
+    }
+    return model
+}
+
+func finds_fitting_types(
+    copy: Model.ClassModel,
+    generics: List<AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration>,
+    given: List<Model.Type>,
+): Boolean {
+    var index = 0
+    while index < generics.count {
+        var fitting = fitting_type(copy, generics[index])
+        fallback fitting
+        given[index] = fitting
+        index = index + 1
+    }
+    return true
+}
+
+func fits_every(
+    copy: Model.ClassModel,
+    generics: List<AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration>,
+    given: List<Model.Type>,
+): Boolean {
+    var index = 0
+    while index < generics.count {
+        fallback is_satisfied(copy, generics[index], given[index])
+        index = index + 1
+    }
+    return true
+}
+
+func is_satisfied(
+    copy: Model.ClassModel,
+    generic_line: AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration?,
+    given: Model.Type?,
+): Boolean {
+    crash generic_line
+    crash given
+    if generic_line.bound == null {
+        return true
+    }
+    var wanted = context.resolver.types.type_in(generic_line.bound, copy, generic_line.line)
+    var values = Values(context)
+    var fits = Fitting(context, values)
+    return fits.satisfies(given, wanted)
+}
+
+func fitting_type(
+    copy: Model.ClassModel,
+    generic_line: AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration?,
+): Model.Type? {
+    var candidates = [
+        Model.Type('scalar', "Integer")
+        Model.Type('scalar', "Float")
+        Model.Type('object', "String")
+        Model.Type('scalar', "Boolean")
+    ]
+    add_the_plain_classes(candidates)
+    var index = 0
+    while index < candidates.count {
+        var candidate = candidates[index]
+        if is_satisfied(copy, generic_line, candidate) {
+            return candidate
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func add_the_plain_classes(candidates: List<Model.Type>) {
+    var index = 0
+    while index < context.program.order.count {
+        var model = context.program.order[index]
+        if model.bound_types.is_empty and not model.is_singleton {
+            var described = model.type_of_an_instance()
+            candidates.append(described)
+        }
+        index = index + 1
+    }
+}
+
+func leave_its_defaults_open(made: Model.ClassModel) {
+    var open = OpenStatements()
+    var names = open.open_attributes_of(made)
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        context.open_defaults["{made.key}.{name}"] = true
+        index = index + 1
+    }
+}

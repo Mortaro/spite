@@ -5,6 +5,8 @@ var lines = Dictionary<Integer, Boolean>()
 
 var _names = List<String>()
 var _parameters = List<String>()
+var _attributes = List<String>()
+var _templates = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var _walked = [
     "Spite.Class"
     "Spite.AttributeDeclaration"
@@ -12,6 +14,7 @@ var _walked = [
     "Spite.FunctionDeclaration"
     "Spite.Argument"
 ]
+var _getter_mark = "get_"
 var _digit_zero = 48
 var _digit_nine = 57
 var _upper_a = 65
@@ -29,6 +32,93 @@ func lines_of(function: Model.FunctionModel): Dictionary<Integer, Boolean> {
         read_a_block(function.declaration.body, false)
     }
     return lines
+}
+
+# ../../../documentation/architecture.md#a-generic-class-nobody-makes-is-checked-with-a-stand-in
+func note_what_a_stand_in_decides(owner: Model.ClassModel, function: Model.FunctionModel) {
+    note_the_open_ones_of(owner)
+    fallback function.declaration
+    function.declaration.parameters.each(note_an_open_parameter)
+}
+
+func open_attributes_of(owner: Model.ClassModel): List<String> {
+    note_the_open_ones_of(owner)
+    return _attributes
+}
+
+func note_the_open_ones_of(owner: Model.ClassModel) {
+    var key_names = Model.KeyNames()
+    var own_name = key_names.last_piece_of(owner.shown, ".")
+    note(own_name)
+    owner.file.declarations.each(note_a_generic)
+    var known = 0
+    while known < _names.count {
+        known = _names.count
+        owner.file.declarations.each(note_a_declaration)
+    }
+}
+
+func note_a_generic(declaration: Compiler.Declaration) {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
+    var names = names_in(declaration.name, false)
+    names.each(note)
+}
+
+func note_a_declaration(declaration: Compiler.Declaration) {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+        note_an_attribute(declaration)
+    } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        note_an_answer(declaration)
+    }
+}
+
+func note_an_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    var text = code.of_a_declaration(declaration)
+    fallback names_an_open_one(text) and not _attributes.contains(declaration.name)
+    _attributes.append(declaration.name)
+    note(declaration.name)
+}
+
+func note_an_answer(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    note_a_template(declaration)
+    fallback names_an_open_type(declaration.result)
+    note(declaration.name)
+    fallback declaration.name.starts_with(_getter_mark)
+    var read_as = declaration.name.slice(_getter_mark.length, declaration.name.length)
+    fallback read_as
+    note(read_as)
+}
+
+# ../../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
+func note_a_template(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback declaration.slot_at >= 0 and not _templates.contains(declaration)
+    var text = code.of_a_declaration(declaration)
+    fallback names_an_open_one(text)
+    _templates.append(declaration)
+}
+
+func fills_an_open_template(name: String): Boolean {
+    var index = 0
+    while index < _templates.count {
+        var template = _templates[index]
+        if name.starts_with(template.name_before_the_slot) and name.ends_with(template.name_after_the_slot) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func note_an_open_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    fallback names_an_open_type(parameter.declared_type)
+    note(parameter.name)
+}
+
+func names_an_open_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
+    fallback written
+    var printer = Printers.Spite.TypePrinter(written)
+    var text = printer.text()
+    return names_an_open_one(text)
 }
 
 func names_in_the_statement(statement: Compiler.WrittenStatement): List<String> {
@@ -155,7 +245,7 @@ func names_an_open_one(text: String): Boolean {
     var index = 0
     while index < written.count {
         var name = written[index]
-        if _names.contains(name) or is_built_from_an_open_one(name) {
+        if _names.contains(name) or is_built_from_an_open_one(name) or fills_an_open_template(name) {
             return true
         }
         index = index + 1

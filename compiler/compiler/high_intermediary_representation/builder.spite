@@ -331,6 +331,9 @@ func mark_a_wrapped_function(key: String) {
 func check_the_unreached() {
     var before = Building.Checkpoint(context, program)
     context.checks_the_unreached = true
+    var stand_ins = Building.StandIns(context)
+    stand_ins.make_every()
+    context.stand_ins = stand_ins.keys
     var checked_classes = 0
     var keeps_going = true
     while keeps_going {
@@ -355,6 +358,8 @@ func check_the_unreached() {
     before.put_back()
     context.program.renew_the_study()
     context.checks_the_unreached = false
+    context.stand_ins = Dictionary<String, Boolean>()
+    context.open_defaults = Dictionary<String, Boolean>()
     defaults_built = context.made_classes.count
 }
 
@@ -363,7 +368,9 @@ func keep_the_checked(first: Integer) {
     var index = first
     while index < program.built_functions.count {
         var checked = program.built_functions[index]
-        program.checked_functions.append(checked)
+        if not context.stand_ins.contains(checked.function.owner) {
+            program.checked_functions.append(checked)
+        }
         index = index + 1
     }
 }
@@ -373,7 +380,8 @@ func keep_the_functions_of(key: String) {
     crash model
     var library = Mapping.LibraryFile()
     var is_checked = library.standard_library.is_the_program or not library.holds(model.file.path)
-    fallback model.bound_types.is_empty and is_checked
+    var is_made_here = model.bound_types.is_empty or context.stand_ins.contains(model.key)
+    fallback is_made_here and is_checked
     context.need_defaults(model.key)
     model.declared_functions.each(keep_a_function)
 }
@@ -789,6 +797,11 @@ func leave_open_what_a_class_decides(function: Model.FunctionModel) {
     var binding = function.binding_or_empty()
     fallback binding.member.is_empty and not function.is_a_walk_copy
     var open = Building.OpenStatements()
+    if context.stand_ins.contains(function.owner) {
+        var owner = context.program.class_named(function.owner)
+        crash owner
+        open.note_what_a_stand_in_decides(owner, function)
+    }
     context.open_lines = open.lines_of(function)
 }
 
@@ -1324,7 +1337,10 @@ func default_groups_of(owner: Model.ClassModel): List<Statements.Block> {
     while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         context.default_being_built = attribute.name
-        var assigned = default_of(attribute)
+        var assigned: Compiler.Statement? = null
+        if not context.open_defaults.contains("{owner.key}.{attribute.name}") {
+            assigned = default_of(attribute)
+        }
         context.default_being_built = ""
         var group = Statements.Block(0)
         context.pending.each(group.statements.append)
