@@ -53,6 +53,17 @@ stage is a folder beside that file, and the class named like the folder is its e
 You can look at the program halfway: `--high-ir` writes the high representation next to the executable, `--low-ir` the low
 one, `--machine-code` the bytes made from it, and `--optimization-report=<file>` what could not be made cheaper and why.
 
+## Build it and test it
+
+```bash
+$ cd compiler/compiler
+$ spite --release --build --standard-library-path=../../standard_library
+$ cd ../../tests
+$ ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library
+```
+
+The installed `spite` builds the new compiler, and the new compiler compiles and runs [the tests](../../tests/README.md).
+
 ## Three ideas that explain most of the code
 
 **Each kind of folder does one kind of thing.** A stage makes a new form of the program. A pass changes a form into a better

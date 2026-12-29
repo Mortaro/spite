@@ -5,21 +5,26 @@ Every test of Spite stands in this folder. Its groups move here from [`specifica
 
 ## Run them
 
+Build the compiler of this repository, and let that one run the tests:
+
 ```bash
-$ cd tests
-$ spite --test
+$ cd compiler/compiler
+$ spite --release --build --standard-library-path=../../standard_library
+$ cd ../../tests
+$ ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library
 ```
 
-That builds the compiler of this repository and tests it. `spite --test=UnionTests` runs one group, and
-`spite --test=test_union_declared_with_equals` one test ([testing](../documentation/testing.md#run-some-of-the-tests)).
+The `spite` in the second line is the installed one, and it only builds the new compiler. The new compiler then compiles and runs every test, with
+the library of this repository. A plain `spite --test` in this folder would test the installed compiler instead.
 
-To test a compiler that is built already, name it in `SPITE_COMPILER`.
+`--test=UnionTests` runs one group, and `--test=test_union_declared_with_equals` one test
+([testing](../documentation/testing.md#run-some-of-the-tests)).
 
 ## Where things stand
 
 ```text
 tests/
-    tests.spite                 builds the compiler before the tests run
+    tests.spite                 the program the tests belong to
     compiled.spite              what a test asks a compiled program
     unions/
         union_tests.spite       the tests about unions
@@ -41,6 +46,20 @@ func test_union_declared_with_equals() {
 that compiles once the compiler has fixed it. `...` in a line stands for anything. When the answer is another one, the test shows it.
 
 A test works on a copy, so the program itself is never changed.
+
+## A test that runs a program
+
+```gdscript piece
+func test_a_tag_the_compiler_writes_is_not_judged_as_written() {
+    var program = Compiled("markup", "a_tag_the_compiler_writes_is_not_judged_as_written")
+    crash program.prints(["a label says first"])
+}
+```
+
+`prints` compiles the program, runs it, and is true if it ends well and prints exactly these lines in this order. `stops_with(1, […])` is for a
+program that has to end with another number, such as one that crashes.
+
+A new test rarely needs this: what a function answers is asked right in the test, with `crash box.size == 3`.
 
 ### What the compiler says
 
