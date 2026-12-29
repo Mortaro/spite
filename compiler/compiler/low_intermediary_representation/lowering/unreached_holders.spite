@@ -21,8 +21,10 @@ var occurrences = Dictionary<String, List<Occurrence>>()
 var readers = Dictionary<String, List<String>>()
 var kept = Dictionary<String, Boolean>()
 var keeping = Dictionary<String, Boolean>()
+var kept_by_none_so_far = Dictionary<String, Boolean>()
 var unreached = Dictionary<String, Boolean>()
 var reaching = Dictionary<String, Boolean>()
+var unreached_so_far = Dictionary<String, Boolean>()
 var owned = Dictionary<String, Boolean>()
 var stored_otherwise = Dictionary<String, Boolean>()
 var made_by = Dictionary<String, List<String>>()
@@ -799,7 +801,7 @@ func is_kept(key: String, index: Integer): Boolean {
     if function == null {
         return index != 0 or not is_written_in_place(key)
     }
-    if keeping.contains(memo_key) {
+    if keeping.contains(memo_key) or kept_by_none_so_far.contains(memo_key) {
         assumed = true
         return false
     }
@@ -821,6 +823,12 @@ func is_kept(key: String, index: Integer): Boolean {
     keeping.remove_at(memo_key)
     if answer or not assumed or keeping.is_empty {
         kept[memo_key] = answer
+    } else {
+        kept_by_none_so_far[memo_key] = true
+    }
+    if keeping.is_empty {
+        kept_by_none_so_far = Dictionary<String, Boolean>()
+        assumed = false
     }
     assumed = assumed or outer_assumed
     return answer
@@ -870,7 +878,7 @@ func parameter_is_unreached(key: String, index: Integer): Boolean {
     if unreached.contains(memo_key) {
         return unreached[memo_key] == true
     }
-    if reaching.contains(memo_key) {
+    if reaching.contains(memo_key) or unreached_so_far.contains(memo_key) {
         assumed = true
         return true
     }
@@ -883,6 +891,12 @@ func parameter_is_unreached(key: String, index: Integer): Boolean {
     reaching.remove_at(memo_key)
     if not answer or not assumed or reaching.is_empty {
         unreached[memo_key] = answer
+    } else {
+        unreached_so_far[memo_key] = true
+    }
+    if reaching.is_empty {
+        unreached_so_far = Dictionary<String, Boolean>()
+        assumed = false
     }
     assumed = assumed or outer_assumed
     return answer
