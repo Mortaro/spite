@@ -1,657 +1,657 @@
 func test_a_branchs_end_lets_go_before_its_proof_is_handed_on() {
-    var program = Compiled("null", "a_branchs_end_lets_go_before_its_proof_is_handed_on")
+    var program = Compiled("missing_values", "a_branchs_end_lets_go_before_its_proof_is_handed_on")
     crash program.is_refused(["a_branchs_end_lets_go_before_its_proof_is_handed_on.spite:23: error: 'keeper.current' was proven before line 20, where the block's end, letting go of its locals, runs 'ABranchsEndLetsGoBeforeItsProofIsHandedOn.Resource.drop', which may assign 'current' again, so this read would use what the call left there, unproven: prove 'keeper.current' again after that line (in ABranchsEndLetsGoBeforeItsProofIsHandedOn.name_after)", "resource.spite:8: error: 'drop' only gives things back to C, but this changes 'current' of another object: do it in a function called by name before the object goes (in ABranchsEndLetsGoBeforeItsProofIsHandedOn.Resource.drop)"])
 }
 
 func test_a_call_reaching_a_writer_through_function_values_undoes_a_proof() {
-    var program = Compiled("null", "a_call_reaching_a_writer_through_function_values_undoes_a_proof")
+    var program = Compiled("missing_values", "a_call_reaching_a_writer_through_function_values_undoes_a_proof")
     crash program.is_refused(["board.spite:19: error: 'this.current' was proven before line 18, where gathering the values of this line in a list, through 'ACallReachingAWriterThroughFunctionValuesUndoesAProof.Board.clear_current', may assign 'current' again, so this read would use what the call left there, unproven: prove 'this.current' again after that line (in ACallReachingAWriterThroughFunctionValuesUndoesAProof.Board.run)", "resource.spite:8: error: 'drop' only gives things back to C, but this calls 'clear_current' of an object it holds: what an object holds goes by itself, so take this out (in ACallReachingAWriterThroughFunctionValuesUndoesAProof.Resource.drop)"])
 }
 
 func test_a_comparison_through_a_function_that_may_answer_null() {
-    var program = Compiled("null", "a_comparison_through_a_function_that_may_answer_null")
+    var program = Compiled("missing_values", "a_comparison_through_a_function_that_may_answer_null")
     crash program.is_refused(["a_comparison_through_a_function_that_may_answer_null.spite:6: error: this value may be null (it is an AComparisonThroughAFunctionThatMayAnswerNull.Box?), so 'size' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AComparisonThroughAFunctionThatMayAnswerNull.AComparisonThroughAFunctionThatMayAnswerNull)"])
 }
 
 func test_a_comparison_through_null_is_refused() {
-    var program = Compiled("null", "a_comparison_through_null_is_refused")
+    var program = Compiled("missing_values", "a_comparison_through_null_is_refused")
     crash program.is_refused(["box.spite:1: fixed: the default of 'size' was made and then replaced by the constructor on every path; removed it, 'var size: Integer' (in Box)", "box.spite:2: fixed: a variable came after a variable without a default here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Box)", "box.spite:3: fixed: a variable came after a variable without a default here; moved it up, since a file is ordered (as above)", "pair.spite:3: fixed: the default of 'first' was made and then replaced by the constructor on every path; removed it, 'var first: $item_type?' (in Pair)", "pair.spite:10: error: 'first.size == other.size' reads through a value that may be null, which only the condition of a 'fallback' or a 'crash' may do: write 'first and first.size == other.size' (in AComparisonThroughNullIsRefused.Pair.starts_like)", "a_comparison_through_null_is_refused.spite:25: error: 'box.inner.size != 3' reads through a value that may be null, which only the condition of a 'fallback' or a 'crash' may do: write 'box == null or box.inner == null or box.inner.size != 3', which holds with nothing there, or 'box and box.inner and box.inner.size != 3', which doesn't (in AComparisonThroughNullIsRefused.is_another)", "a_comparison_through_null_is_refused.spite:34: error: 'box.size == wanted' reads through a value that may be null, which only the condition of a 'fallback' or a 'crash' may do: write 'box and box.size == wanted' (in AComparisonThroughNullIsRefused.is_wanted)", "a_comparison_through_null_is_refused.spite:40: error: 'box.inner.label == box.label' reads through a value that may be null, which only the condition of a 'fallback' or a 'crash' may do: write 'box.inner and box.inner.label == box.label' (in AComparisonThroughNullIsRefused.is_like_its_inner)", "a_comparison_through_null_is_refused.spite:45: error: 'box.size == measure()' reads through a value that may be null, which only the condition of a 'fallback' or a 'crash' may do: write 'box and box.size == measure()' (in AComparisonThroughNullIsRefused.is_measured)"])
 }
 
 func test_a_comparison_through_null_is_written_out() {
-    var program = Compiled("null", "a_comparison_through_null_is_written_out")
+    var program = Compiled("missing_values", "a_comparison_through_null_is_written_out")
     crash program.is_healed(["a_comparison_through_null_is_written_out.spite:26: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (in AComparisonThroughNullIsWrittenOut.keep)", "a_comparison_through_null_is_written_out.spite:31: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (as above)", "a_comparison_through_null_is_written_out.spite:35: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (as above)", "holder.spite:7: fixed: 'held.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'held and held.size == 3' (in AComparisonThroughNullIsWrittenOut.Holder.Holder)", "a_comparison_through_null_is_written_out.spite:53: fixed: 'box.label.length == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.label != null and box.label.length == 3' (in AComparisonThroughNullIsWrittenOut.is_maybe_three)", "a_comparison_through_null_is_written_out.spite:57: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (as above)", "a_comparison_through_null_is_written_out.spite:62: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (as above)", "a_comparison_through_null_is_written_out.spite:69: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (as above)", "a_comparison_through_null_is_written_out.spite:76: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (as above)", "a_comparison_through_null_is_written_out.spite:87: fixed: 'box.size == 3' reads through a value that may be null, and doesn't hold without it; wrote 'box and box.size == 3' (as above)"])
     crash program.is_changed("a_comparison_through_null_is_written_out.spite", ["-     var three = box.size == 3", "+     var three = box and box.size == 3", "-     console.print(\"three: \{box.size == 3}\")", "+     console.print(\"three: \{box and box.size == 3}\")", "-     show(box.size == 3)", "+     show(box and box.size == 3)", "-     return box.label.length == 3", "+     return box and box.label != null and box.label.length == 3", "-     return ready and box.size == 3", "+     return ready and (box and box.size == 3)", "-     while rounds < 3 and box.size == 3 \{", "+     while rounds < 3 and (box and box.size == 3) \{", "-     if box.size == 3 \{", "+     if box and box.size == 3 \{", "-     if box.size == 3 \{", "+     if box and box.size == 3 \{", "-         if box.size == 3 \{", "+         if box and box.size == 3 \{"])
 }
 
 func test_a_fix_on_a_narrowing_taken_back_is_not_written() {
-    var program = Compiled("null", "a_fix_on_a_narrowing_taken_back_is_not_written")
+    var program = Compiled("missing_values", "a_fix_on_a_narrowing_taken_back_is_not_written")
     crash program.is_refused(["a_fix_on_a_narrowing_taken_back_is_not_written.spite:9: error: 'thing.plain' was proven before line 8, where 'clear(...)' may assign 'store', which 'get_plain' reads, so this read would call it again unproven: prove 'thing.plain' again after that line (in AFixOnANarrowingTakenBackIsNotWritten.AFixOnANarrowingTakenBackIsNotWritten)"])
 }
 
 func test_a_local_of_a_narrowed_attribute_after_a_call_that_clears_it() {
-    var program = Compiled("null", "a_local_of_a_narrowed_attribute_after_a_call_that_clears_it")
+    var program = Compiled("missing_values", "a_local_of_a_narrowed_attribute_after_a_call_that_clears_it")
     crash program.is_refused(["a_local_of_a_narrowed_attribute_after_a_call_that_clears_it.spite:9: error: 'thing.store' was proven before line 8, where 'clear(...)' may assign 'store' again, so this read would use what the call left there, unproven: prove 'thing.store' again after that line (in ALocalOfANarrowedAttributeAfterACallThatClearsIt.ALocalOfANarrowedAttributeAfterACallThatClearsIt)"])
 }
 
 func test_a_maybe_null_class_into_a_type_is_refused() {
-    var program = Compiled("null", "a_maybe_null_class_into_a_type_is_refused")
+    var program = Compiled("missing_values", "a_maybe_null_class_into_a_type_is_refused")
     crash program.is_refused(["a_maybe_null_class_into_a_type_is_refused.spite:15: error: this value may be null (it is an AMaybeNullClassIntoATypeIsRefused.Label?), but a Component is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AMaybeNullClassIntoATypeIsRefused.AMaybeNullClassIntoATypeIsRefused)", "a_maybe_null_class_into_a_type_is_refused.spite:17: error: this value may be null (it is an AMaybeNullClassIntoATypeIsRefused.Label?), but a Component is needed (as above)", "a_maybe_null_class_into_a_type_is_refused.spite:20: error: this value may be null (it is an AMaybeNullClassIntoATypeIsRefused.Label?), but a Component is needed (as above)", "a_maybe_null_class_into_a_type_is_refused.spite:25: error: this value may be null (it is an AMaybeNullClassIntoATypeIsRefused.Titled?), but a Component is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AMaybeNullClassIntoATypeIsRefused.AMaybeNullClassIntoATypeIsRefused)", "a_maybe_null_class_into_a_type_is_refused.spite:28: error: this value may be null (it is an AMaybeNullClassIntoATypeIsRefused.Label?), but a Component is needed (as above)", "a_maybe_null_class_into_a_type_is_refused.spite:42: error: this value may be null (it is an AMaybeNullClassIntoATypeIsRefused.Label?), but a Component is needed (as above)"])
 }
 
 func test_a_moved_item_is_proven_again() {
-    var program = Compiled("null", "a_moved_item_is_proven_again")
+    var program = Compiled("missing_values", "a_moved_item_is_proven_again")
     crash program.is_refused(["a_moved_item_is_proven_again.spite:27: error: 'friends[0].life' was proven before line 26, where 'insert(...)' may put another item in 'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line (in AMovedItemIsProvenAgain.insert_one)", "a_moved_item_is_proven_again.spite:36: error: 'friends[0].life' was proven before line 35, where 'prepend(...)' may put another item in 'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line (in AMovedItemIsProvenAgain.put_one_in_front)", "a_moved_item_is_proven_again.spite:44: error: 'friends[0].life' was proven before line 43, where 'reverse(...)' may put another item in 'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line (in AMovedItemIsProvenAgain.turn_them)", "a_moved_item_is_proven_again.spite:52: error: 'friends[0].life' was proven before line 51, where 'turn(...)' may put another item in 'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line (in AMovedItemIsProvenAgain.turn_them_through_a_call)", "a_moved_item_is_proven_again.spite:65: error: 'friends[0].life' was proven before line 64, where 'reverse(...)' may put another item in 'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line (in AMovedItemIsProvenAgain.turn_them_through_a_value)", "a_moved_item_is_proven_again.spite:74: error: 'friends[0].life' was proven before line 73, where a write into the list may put another item in 'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line (in AMovedItemIsProvenAgain.write_through_another_name)", "a_moved_item_is_proven_again.spite:84: error: 'reverse(...)' inside this loop may put another item in 'friends[0]', which undoes what was proven about 'friends[0].life' before the loop, and the next pass would read it unproven: prove it inside the loop instead (in AMovedItemIsProvenAgain.turn_them_in_a_loop)", "a_moved_item_is_proven_again.spite:97: error: 'known[\"first\"].life' was proven before line 96, where 'change(...)' may put another item in 'known[\"first\"]', so this read would use an item nobody checked: prove 'known[\"first\"].life' again after that line (in AMovedItemIsProvenAgain.change_a_value)", "a_moved_item_is_proven_again.spite:110: error: 'friends[0].life' was proven before line 108, where 'leave_the_first(...)' may put another item in 'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line (in AMovedItemIsProvenAgain.prove_only_the_place)"])
 }
 
 func test_a_not_after_a_call_becomes_a_null_check_that_is_taken() {
-    var program = Compiled("null", "a_not_after_a_call_becomes_a_null_check_that_is_taken")
+    var program = Compiled("missing_values", "a_not_after_a_call_becomes_a_null_check_that_is_taken")
     crash program.is_healed(["a_not_after_a_call_becomes_a_null_check_that_is_taken.spite:10: fixed: 'not crowd.placements' only asked whether the value is there; wrote 'crowd.placements == null' (in ANotAfterACallBecomesANullCheckThatIsTaken.ANotAfterACallBecomesANullCheckThatIsTaken)", "a_not_after_a_call_becomes_a_null_check_that_is_taken.spite:20: fixed: 'not crowd.placements' only asked whether the value is there; wrote 'crowd.placements == null' (as above)"])
     crash program.is_changed("a_not_after_a_call_becomes_a_null_check_that_is_taken.spite", ["-     crash not crowd.placements", "+     crash crowd.placements == null", "-     fallback not crowd.placements", "+     fallback crowd.placements == null"])
 }
 
 func test_a_proven_lookup_is_not_checked_again() {
-    var program = Compiled("null", "a_proven_lookup_is_not_checked_again")
+    var program = Compiled("missing_values", "a_proven_lookup_is_not_checked_again")
     crash program.is_healed(["gun.spite:7: fixed: 'camera' was already narrowed by the proof that every value it can hold is present; removed this check (in AProvenLookupIsNotCheckedAgain.Gun.aim)"])
 }
 
 func test_a_repeated_crash_past_a_present_value_goes() {
-    var program = Compiled("null", "a_repeated_crash_past_a_present_value_goes")
+    var program = Compiled("missing_values", "a_repeated_crash_past_a_present_value_goes")
     crash program.is_healed(["a_repeated_crash_past_a_present_value_goes.spite:17: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedCrashPastAPresentValueGoes.show)"])
 }
 
 func test_a_repeated_fallback_past_a_present_value_goes() {
-    var program = Compiled("null", "a_repeated_fallback_past_a_present_value_goes")
+    var program = Compiled("missing_values", "a_repeated_fallback_past_a_present_value_goes")
     crash program.is_healed(["a_repeated_fallback_past_a_present_value_goes.spite:17: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedFallbackPastAPresentValueGoes.show)"])
 }
 
 func test_a_repeated_if_past_a_present_value_goes() {
-    var program = Compiled("null", "a_repeated_if_past_a_present_value_goes")
+    var program = Compiled("missing_values", "a_repeated_if_past_a_present_value_goes")
     crash program.is_healed(["a_repeated_if_past_a_present_value_goes.spite:17: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed the 'if' and kept the code it runs (in ARepeatedIfPastAPresentValueGoes.show)"])
 }
 
 func test_a_wait_where_started_work_changes_a_narrowing_is_refused() {
-    var program = Compiled("null", "a_wait_where_started_work_changes_a_narrowing_is_refused")
+    var program = Compiled("missing_values", "a_wait_where_started_work_changes_a_narrowing_is_refused")
     crash program.is_refused(["keeper.spite:14: error: 'this.held' was proven before line 13, where 'text_of(...)', through work the compiler started, which runs while this waits, 'AWaitWhereStartedWorkChangesANarrowingIsRefused.Waiter.go' and 'AWaitWhereStartedWorkChangesANarrowingIsRefused.Keeper.forget', may assign 'held' again, so this read would use what the call left there, unproven: prove 'this.held' again after that line (in AWaitWhereStartedWorkChangesANarrowingIsRefused.Keeper.read_across_a_file_read)"])
 }
 
 func test_a_walker_taking_an_attribute_that_may_be_null() {
-    var program = Compiled("null", "a_walker_taking_an_attribute_that_may_be_null")
+    var program = Compiled("missing_values", "a_walker_taking_an_attribute_that_may_be_null")
     crash program.is_refused(["a_walker_taking_an_attribute_that_may_be_null.spite:5: error: 'show_number' takes a 'Spite.Attribute<Integer>?', and 'label.attributes.each(show_number)' hands it an attribute that is always there: take it without the '?' (in AWalkerTakingAnAttributeThatMayBeNull.AWalkerTakingAnAttributeThatMayBeNull)"])
 }
 
 func test_a_way_that_ends_unproven_leaves_a_maybe() {
-    var program = Compiled("null", "a_way_that_ends_unproven_leaves_a_maybe")
+    var program = Compiled("missing_values", "a_way_that_ends_unproven_leaves_a_maybe")
     crash program.is_refused(["a_way_that_ends_unproven_leaves_a_maybe.spite:16: error: this value may be null (it is a String?, which line 14 leaves unproven), but a String is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null' (in AWayThatEndsUnprovenLeavesAMaybe.named)"])
 }
 
 func test_a_write_a_piece_hears_undoes_a_proof() {
-    var program = Compiled("null", "a_write_a_piece_hears_undoes_a_proof")
+    var program = Compiled("missing_values", "a_write_a_piece_hears_undoes_a_proof")
     crash program.is_refused(["a_write_a_piece_hears_undoes_a_proof.spite:17: error: 'names[index]' was proven before line 16, where 'count_up(...)', through the markup at panel.spite:12, 'AWriteAPieceHearsUndoesAProof.Shape.set_radius' and 'AWriteAPieceHearsUndoesAProof.Manifest.read_lines', may shrink what it reads, so this read may fall outside it: prove 'names[index]' again after that line (in AWriteAPieceHearsUndoesAProof.marked)"])
 }
 
 func test_a_write_in_a_branch_undoes_what_was_proven_before_it() {
-    var program = Compiled("null", "a_write_in_a_branch_undoes_what_was_proven_before_it")
+    var program = Compiled("missing_values", "a_write_in_a_branch_undoes_what_was_proven_before_it")
     crash program.is_refused(["a_write_in_a_branch_undoes_what_was_proven_before_it.spite:21: error: this value may be null (it is an AWriteInABranchUndoesWhatWasProvenBeforeIt.Fighter?, which line 16 leaves unproven): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AWriteInABranchUndoesWhatWasProvenBeforeIt.show)"])
 }
 
 func test_a_write_in_an_else_undoes_what_it_starts_with() {
-    var program = Compiled("null", "a_write_in_an_else_undoes_what_it_starts_with")
+    var program = Compiled("missing_values", "a_write_in_an_else_undoes_what_it_starts_with")
     crash program.is_refused(["a_write_in_an_else_undoes_what_it_starts_with.spite:13: error: this value may be null (it is an AWriteInAnElseUndoesWhatItStartsWith.Weapon?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AWriteInAnElseUndoesWhatItStartsWith.show)"])
 }
 
 func test_a_write_undoes_what_was_proven_behind_a_type() {
-    var program = Compiled("null", "a_write_undoes_what_was_proven_behind_a_type")
+    var program = Compiled("missing_values", "a_write_undoes_what_was_proven_behind_a_type")
     crash program.is_refused(["a_write_undoes_what_was_proven_behind_a_type.spite:18: error: 'fighter.life' was proven before line 17, where a write through another object may assign 'life' again, so this read would use what that write left there, unproven: prove 'fighter.life' again after that line (in AWriteUndoesWhatWasProvenBehindAType.hurt)"])
 }
 
 func test_an_item_taken_out_or_written_over_undoes_a_proof() {
-    var program = Compiled("null", "an_item_taken_out_or_written_over_undoes_a_proof")
+    var program = Compiled("missing_values", "an_item_taken_out_or_written_over_undoes_a_proof")
     crash program.is_refused(["an_item_taken_out_or_written_over_undoes_a_proof.spite:20: error: 'names.first' was proven before line 19, where 'remove_at(...)' may assign '_length', which 'get_first' reads, so this read would call it again unproven: prove 'names.first' again after that line (in AnItemTakenOutOrWrittenOverUndoesAProof.first_after_taking_out)", "an_item_taken_out_or_written_over_undoes_a_proof.spite:26: error: 'names.first' was proven before line 25, where 'set_at(...)' may assign '_length', which 'get_first' reads, so this read would call it again unproven: prove 'names.first' again after that line (in AnItemTakenOutOrWrittenOverUndoesAProof.first_after_writing_over)", "resource.spite:8: error: 'drop' only gives things back to C, but this empties 'names', which another object may hold too: do it in a function called by name before the object goes (in AnItemTakenOutOrWrittenOverUndoesAProof.Resource.drop)"])
 }
 
 func test_assigned_start_undoes_narrowing() {
-    var program = Compiled("null", "assigned_start_undoes_narrowing")
+    var program = Compiled("missing_values", "assigned_start_undoes_narrowing")
     crash program.is_refused(["assigned_start_undoes_narrowing.spite:13: error: this value may be null (it is an AssignedStartUndoesNarrowing.Weapon?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AssignedStartUndoesNarrowing.run)"])
 }
 
 func test_assignment_value_takes_back_the_target_proof() {
-    var program = Compiled("null", "assignment_value_takes_back_the_target_proof")
+    var program = Compiled("missing_values", "assignment_value_takes_back_the_target_proof")
     crash program.is_refused(["assignment_value_takes_back_the_target_proof.spite:8: error: 'keeper.target' was proven before line 8, where 'made(...)' may assign 'target' again, so this read would use what the call left there, unproven: prove 'keeper.target' again after that line (in AssignmentValueTakesBackTheTargetProof.AssignmentValueTakesBackTheTargetProof)"])
 }
 
 func test_branch_undoes_proof() {
-    var program = Compiled("null", "branch_undoes_proof")
+    var program = Compiled("missing_values", "branch_undoes_proof")
     crash program.is_refused(["branch_undoes_proof.spite:2: fixed: the default of 'target' was made and then replaced by the constructor on every path; removed it, 'var target: Target?' (in BranchUndoesProof)", "branch_undoes_proof.spite:3: fixed: a variable came after a variable without a default here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in BranchUndoesProof)", "branch_undoes_proof.spite:17: error: this value may be null (it is a BranchUndoesProof.Target?, which the 'if' on line 14 leaves unproven when it is true), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in BranchUndoesProof.describe)"])
 }
 
 func test_call_on_other_undoes_narrowing() {
-    var program = Compiled("null", "call_on_other_undoes_narrowing")
+    var program = Compiled("missing_values", "call_on_other_undoes_narrowing")
     crash program.is_refused(["call_on_other_undoes_narrowing.spite:13: error: 'keeper.target' was proven before line 12, where 'forget(...)' may assign 'target' again, so this read would use what the call left there, unproven: prove 'keeper.target' again after that line (in CallOnOtherUndoesNarrowing.run)"])
 }
 
 func test_call_undoes_proof() {
-    var program = Compiled("null", "call_undoes_proof")
+    var program = Compiled("missing_values", "call_undoes_proof")
     crash program.is_refused(["call_undoes_proof.spite:2: fixed: the default of 'target' was made and then replaced by the constructor on every path; removed it, 'var target: Monster?' (in CallUndoesProof)", "call_undoes_proof.spite:3: fixed: a variable came after a variable without a default here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in CallUndoesProof)", "call_undoes_proof.spite:4: fixed: a variable came after a variable without a default here; moved it up, since a file is ordered (as above)", "call_undoes_proof.spite:21: error: this value may be null (it is a CallUndoesProof.Monster?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in CallUndoesProof.forgetting)", "monster.spite:2: error: the attribute 'loot' is never read: remove it (in Monster.)", "call_undoes_proof.spite:27: error: 'names[0]' was proven before line 26, where 'clear_names(...)' may shrink what it reads, so this read may fall outside it: prove 'names[0]' again after that line (in CallUndoesProof.shrinking)", "call_undoes_proof.spite:34: error: 'local_names[0]' was proven before line 33, where 'empty(...)' may shrink what it reads, so this read may fall outside it: prove 'local_names[0]' again after that line (in CallUndoesProof.passing)", "call_undoes_proof.spite:50: error: 'forget_target(...)' inside this loop may change 'target', which undoes what was proven about 'this.target' before the loop, and the next pass would read it unproven: prove it inside the loop instead (in CallUndoesProof.looping)"])
 }
 
 func test_check_of_a_local_of_a_narrowed_attribute() {
-    var program = Compiled("null", "check_of_a_local_of_a_narrowed_attribute")
+    var program = Compiled("missing_values", "check_of_a_local_of_a_narrowed_attribute")
     crash program.is_healed(["check_of_a_local_of_a_narrowed_attribute.spite:8: fixed: 'if held' was decided while compiling and was always true here, since 'held' is proven present here, so it told a reader nothing; removed the 'if' and kept the code it runs (in CheckOfALocalOfANarrowedAttribute.CheckOfALocalOfANarrowedAttribute)"])
 }
 
 func test_classes_keyword_null_as_name() {
-    var program = Compiled("null", "classes_keyword_null_as_name")
+    var program = Compiled("missing_values", "classes_keyword_null_as_name")
     crash program.is_refused(["classes_keyword_null_as_name.spite:4: error: expected the name of a variable and found 'null'"])
 }
 
 func test_copy_to_narrow() {
-    var program = Compiled("null", "copy_to_narrow")
+    var program = Compiled("missing_values", "copy_to_narrow")
     crash program.is_healed(["copy_to_narrow.spite:8: fixed: 'watcher' only copied 'tracker' so it could be narrowed; narrowed 'tracker' itself and used it directly (in CopyToNarrow.look)"])
 }
 
 func test_copy_to_narrow_across_a_call_handed_only_the_copy() {
-    var program = Compiled("null", "copy_to_narrow_across_a_call_handed_only_the_copy")
+    var program = Compiled("missing_values", "copy_to_narrow_across_a_call_handed_only_the_copy")
     crash program.is_healed(["copy_to_narrow_across_a_call_handed_only_the_copy.spite:10: fixed: 'inner' only copied 'holder.inner' so it could be narrowed; narrowed 'holder.inner' itself and used it directly (in CopyToNarrowAcrossACallHandedOnlyTheCopy.show_a_copy)"])
     crash program.is_changed("copy_to_narrow_across_a_call_handed_only_the_copy.spite", ["-     var inner = holder.inner", "-     fallback inner", "-     fill(inner)", "-     var is_empty = inner.empty", "+     fallback holder.inner", "+     fill(holder.inner)", "+     var is_empty = holder.inner.empty"])
 }
 
 func test_copy_to_narrow_across_an_own_call() {
-    var program = Compiled("null", "copy_to_narrow_across_an_own_call")
+    var program = Compiled("missing_values", "copy_to_narrow_across_an_own_call")
     crash program.is_healed(["copy_to_narrow_across_an_own_call.spite:12: fixed: 'held' only copied 'inner' so it could be narrowed; narrowed 'inner' itself and used it directly (in CopyToNarrowAcrossAnOwnCall.show_a_copy)"])
     crash program.is_changed("copy_to_narrow_across_an_own_call.spite", ["-     var held = inner", "-     fallback held", "+     fallback inner", "-     var is_empty = held.empty", "+     var is_empty = inner.empty"])
 }
 
 func test_copy_to_narrow_conditions() {
-    var program = Compiled("null", "copy_to_narrow_conditions")
+    var program = Compiled("missing_values", "copy_to_narrow_conditions")
     crash program.is_healed(["copy_to_narrow_conditions.spite:13: fixed: 'watcher' only copied 'tracker' so it could be narrowed; narrowed 'tracker' itself and used it directly (in CopyToNarrowConditions.leave_when_missing)", "copy_to_narrow_conditions.spite:22: fixed: 'watcher' only copied 'tracker' so it could be narrowed; narrowed 'tracker' itself and used it directly (as above)", "copy_to_narrow_conditions.spite:30: fixed: 'watcher' only copied 'tracker' so it could be narrowed; narrowed 'tracker' itself and used it directly (as above)"])
 }
 
 func test_copy_to_narrow_not_leaving() {
-    var program = Compiled("null", "copy_to_narrow_not_leaving")
+    var program = Compiled("missing_values", "copy_to_narrow_not_leaving")
     crash program.is_healed(["copy_to_narrow_not_leaving.spite:10: fixed: 'watcher' only copied 'tracker' so it could be narrowed; narrowed 'tracker' itself and used it directly (in CopyToNarrowNotLeaving.report_when_missing)"])
 }
 
 func test_copy_to_narrow_of_a_called_copy() {
-    var program = Compiled("null", "copy_to_narrow_of_a_called_copy")
+    var program = Compiled("missing_values", "copy_to_narrow_of_a_called_copy")
     crash program.is_healed(["copy_to_narrow_of_a_called_copy.spite:7: fixed: 'chosen' only copied 'last' so it could be narrowed; narrowed 'last' itself and used it directly (in CopyToNarrowOfACalledCopy.CopyToNarrowOfACalledCopy)"])
     crash program.is_changed("copy_to_narrow_of_a_called_copy.spite", ["-     var chosen = last", "-     crash chosen", "-     chosen()", "+     crash last", "+     last()"])
 }
 
 func test_copy_to_narrow_of_a_copy() {
-    var program = Compiled("null", "copy_to_narrow_of_a_copy")
+    var program = Compiled("missing_values", "copy_to_narrow_of_a_copy")
     crash program.is_healed(["copy_to_narrow_of_a_copy.spite:10: fixed: 'receiver' only copied 'call.inner' so it could be narrowed; narrowed 'call.inner' itself and used it directly (in CopyToNarrowOfACopy.search_of)", "copy_to_narrow_of_a_copy.spite:13: fixed: 'source' only copied 'receiver.inner' so it could be narrowed; narrowed 'receiver.inner' itself and used it directly (in CopyToNarrowOfACopy.search_of)", "copy_to_narrow_of_a_copy.spite:21: fixed: 'receiver' only copied 'call.inner' so it could be narrowed; narrowed 'call.inner' itself and used it directly (as above)", "copy_to_narrow_of_a_copy.spite:23: fixed: 'source' only copied 'receiver.inner' so it could be narrowed; narrowed 'receiver.inner' itself and used it directly (as above)", "copy_to_narrow_of_a_copy.spite:25: fixed: 'deepest' only copied 'source.inner' so it could be narrowed; narrowed 'source.inner' itself and used it directly (in CopyToNarrowOfACopy.chained)"])
     crash program.is_changed("copy_to_narrow_of_a_copy.spite", ["-     var receiver = call.inner", "-     crash receiver", "-     if receiver.name == \"split\" \{", "-         var source = receiver.inner", "-         crash source", "-         console.print(source.name)", "+     crash call.inner", "+     if call.inner.name == \"split\" \{", "+         crash call.inner.inner", "+         console.print(call.inner.inner.name)", "-     console.print(receiver.name)", "+     console.print(call.inner.name)", "-     var receiver = call.inner", "-     fallback receiver", "-     var source = receiver.inner", "-     fallback source", "-     var deepest = source.inner", "-     fallback deepest", "-     console.print(\"\{receiver.name} \{source.name} \{deepest.name}\")", "+     fallback call.inner", "+     fallback call.inner.inner", "+     fallback call.inner.inner.inner", "+     console.print(\"\{call.inner.name} \{call.inner.inner.name} \{call.inner.inner.inner.name}\")"])
 }
 
 func test_copy_to_narrow_of_a_function_attribute() {
-    var program = Compiled("null", "copy_to_narrow_of_a_function_attribute")
+    var program = Compiled("missing_values", "copy_to_narrow_of_a_function_attribute")
     crash program.is_healed(["copy_to_narrow_of_a_function_attribute.spite:12: fixed: 'pressing' only copied 'button.on_press' so it could be narrowed; narrowed 'button.on_press' itself and used it directly (in CopyToNarrowOfAFunctionAttribute.press)", "copy_to_narrow_of_a_function_attribute.spite:19: fixed: 'label' only copied 'button.label' so it could be narrowed; narrowed 'button.label' itself and used it directly (in CopyToNarrowOfAFunctionAttribute.show)", "copy_to_narrow_of_a_function_attribute.spite:13: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'pressing'; wrote 'fallback pressing' and moved the code it ran left (in CopyToNarrowOfAFunctionAttribute.press)", "copy_to_narrow_of_a_function_attribute.spite:20: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'label'; wrote 'fallback label' and moved the code it ran left (in CopyToNarrowOfAFunctionAttribute.show)"])
 }
 
 func test_copy_to_narrow_of_a_kept_copy() {
-    var program = Compiled("null", "copy_to_narrow_of_a_kept_copy")
+    var program = Compiled("missing_values", "copy_to_narrow_of_a_kept_copy")
     crash program.is_healed(["copy_to_narrow_of_a_kept_copy.spite:12: fixed: 'source' only copied 'receiver.inner' so it could be narrowed; narrowed 'receiver.inner' itself and used it directly (in CopyToNarrowOfAKeptCopy.kept)"])
     crash program.is_changed("copy_to_narrow_of_a_kept_copy.spite", ["-     var source = receiver.inner", "-     fallback source", "-     console.print(source.name)", "+     fallback receiver.inner", "+     console.print(receiver.inner.name)"])
 }
 
 func test_copy_to_narrow_with_two_locals_of_one_name() {
-    var program = Compiled("null", "copy_to_narrow_with_two_locals_of_one_name")
+    var program = Compiled("missing_values", "copy_to_narrow_with_two_locals_of_one_name")
     crash program.is_healed(["copy_to_narrow_with_two_locals_of_one_name.spite:7: fixed: 'copy' only copied 'first' so it could be narrowed; narrowed 'first' itself and used it directly (in CopyToNarrowWithTwoLocalsOfOneName.CopyToNarrowWithTwoLocalsOfOneName)", "copy_to_narrow_with_two_locals_of_one_name.spite:12: fixed: 'copy' only copied 'names.first' so it could be narrowed; narrowed 'names.first' itself and used it directly (in CopyToNarrowWithTwoLocalsOfOneName.CopyToNarrowWithTwoLocalsOfOneName)", "copy_to_narrow_with_two_locals_of_one_name.spite:11: fixed: 'copy_again' was never read, and making it does nothing; removed it (in CopyToNarrowWithTwoLocalsOfOneName.CopyToNarrowWithTwoLocalsOfOneName)", "copy_to_narrow_with_two_locals_of_one_name.spite:6: fixed: 'first' only copied 'names.first' so it could be narrowed; narrowed 'names.first' itself and used it directly (in CopyToNarrowWithTwoLocalsOfOneName.CopyToNarrowWithTwoLocalsOfOneName)"])
 }
 
 func test_crash_and_call_undoes_proof() {
-    var program = Compiled("null", "crash_and_call_undoes_proof")
+    var program = Compiled("missing_values", "crash_and_call_undoes_proof")
     crash program.is_refused(["crash_and_call_undoes_proof.spite:52: error: 'rack.item' was proven before line 51, where a call here, which reaches 'CrashAndCallUndoesProof.cleared', may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in CrashAndCallUndoesProof.show)"])
 }
 
 func test_crash_call_undoes_proof() {
-    var program = Compiled("null", "crash_call_undoes_proof")
+    var program = Compiled("missing_values", "crash_call_undoes_proof")
     crash program.is_refused(["crash_call_undoes_proof.spite:53: error: 'rack.item' was proven before line 52, where 'cleared(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in CrashCallUndoesProof.show)"])
 }
 
 func test_dropped_nullable_answer() {
-    var program = Compiled("null", "dropped_nullable_answer")
+    var program = Compiled("missing_values", "dropped_nullable_answer")
     crash program.is_refused(["dropped_nullable_answer.spite:12: error: 'names.remove_last()' answers a 'String?' and drops it: an answer must be used, at least with 'fallback names.remove_last()' to carry on without it or 'crash names.remove_last()' when that is a bug (in DroppedNullableAnswer.forget_the_last)"])
 }
 
 func test_fallback_and_call_undoes_proof() {
-    var program = Compiled("null", "fallback_and_call_undoes_proof")
+    var program = Compiled("missing_values", "fallback_and_call_undoes_proof")
     crash program.is_refused(["fallback_and_call_undoes_proof.spite:52: error: 'rack.item' was proven before line 51, where 'cleared(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in FallbackAndCallUndoesProof.show)"])
 }
 
 func test_fallback_call_undoes_proof() {
-    var program = Compiled("null", "fallback_call_undoes_proof")
+    var program = Compiled("missing_values", "fallback_call_undoes_proof")
     crash program.is_refused(["fallback_call_undoes_proof.spite:53: error: 'rack.item' was proven before line 52, where 'cleared(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in FallbackCallUndoesProof.show)"])
 }
 
 func test_falling_end_of_nullable_answer() {
-    var program = Compiled("null", "falling_end_of_nullable_answer")
+    var program = Compiled("missing_values", "falling_end_of_nullable_answer")
     crash program.is_refused(["falling_end_of_nullable_answer.spite:12: error: 'look_for' answers an Integer?, but when 'value > 5' is false (line 9, an 'if' with no 'else') it reaches its end without a 'return', so a caller would get a null nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in FallingEndOfNullableAnswer.look_for)"])
 }
 
 func test_joined_maybe_boolean() {
-    var program = Compiled("null", "joined_maybe_boolean")
+    var program = Compiled("missing_values", "joined_maybe_boolean")
     crash program.is_refused(["joined_maybe_boolean.spite:6: error: this is a Boolean? used by a condition, which would only test that it is there, not that it is true: prove it is there first ('crash index < flags.count' proves 'flags[index]') or switch over it (in JoinedMaybeBoolean.JoinedMaybeBoolean)"])
 }
 
 func test_maybe_boolean_conditions() {
-    var program = Compiled("null", "maybe_boolean_conditions")
+    var program = Compiled("missing_values", "maybe_boolean_conditions")
     crash program.is_refused(["maybe_boolean_conditions.spite:16: error: this is a Boolean? used by a condition, which would only test that it is there, not that it is true: prove it is there first ('crash index < flags.count' proves 'flags[index]') or switch over it (in MaybeBooleanConditions.tested)"])
 }
 
 func test_maybe_null_into_type() {
-    var program = Compiled("null", "maybe_null_into_type")
+    var program = Compiled("missing_values", "maybe_null_into_type")
     crash program.is_refused(["cat.spite:1: fixed: the attribute 'lives' was never read, and making it does nothing; removed it (in Cat.)", "dog.spite:1: fixed: the attribute 'barks' was never read, and making it does nothing; removed it (in Dog.)", "maybe_null_into_type.spite:10: error: this value may be null (it is a MaybeNullIntoType.Pet?), but a MaybeNullIntoType.Pet is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in MaybeNullIntoType.MaybeNullIntoType)", "maybe_null_into_type.spite:16: error: 'box.pet' was proven before line 15, where 'empty(...)' may assign 'pet' again, so this read would use what the call left there, unproven: prove 'box.pet' again after that line (in MaybeNullIntoType.MaybeNullIntoType)"])
 }
 
 func test_maybe_null_type_value_called() {
-    var program = Compiled("null", "maybe_null_type_value_called")
+    var program = Compiled("missing_values", "maybe_null_type_value_called")
     crash program.is_refused(["maybe_null_type_value_called.spite:5: error: this value may be null (it is a MaybeNullTypeValueCalled.Thing.Shown?): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in MaybeNullTypeValueCalled.MaybeNullTypeValueCalled)"])
 }
 
 func test_narrowed_locals_checked_again() {
-    var program = Compiled("null", "narrowed_locals_checked_again")
+    var program = Compiled("missing_values", "narrowed_locals_checked_again")
     crash program.is_healed(["narrowed_locals_checked_again.spite:17: fixed: 'door' was already narrowed by 'fallback door' on line 16; removed the 'if' and kept the code it runs (in NarrowedLocalsCheckedAgain.open)", "narrowed_locals_checked_again.spite:24: fixed: 'door' was already narrowed by 'fallback door' on line 23; removed the 'if' and kept the code it runs (in NarrowedLocalsCheckedAgain.close)", "narrowed_locals_checked_again.spite:31: fixed: 'door' was already narrowed by 'crash door' on line 30; removed the 'if' and kept the code it runs (in NarrowedLocalsCheckedAgain.knock)"])
 }
 
 func test_narrowed_name_reassigned() {
-    var program = Compiled("null", "narrowed_name_reassigned")
+    var program = Compiled("missing_values", "narrowed_name_reassigned")
     crash program.is_refused(["narrowed_name_reassigned.spite:14: error: this value may be null (it is a NarrowedNameReassigned.Box?), so 'label' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in NarrowedNameReassigned.after_null)", "narrowed_name_reassigned.spite:22: error: assigning to 'held' inside this loop undoes a narrowing made before the loop, and the next pass would read it unproven: narrow it inside the loop instead (in NarrowedNameReassigned.in_a_loop)"])
 }
 
 func test_narrowed_past_a_branch_that_falls_through() {
-    var program = Compiled("null", "narrowed_past_a_branch_that_falls_through")
+    var program = Compiled("missing_values", "narrowed_past_a_branch_that_falls_through")
     crash program.is_refused(["narrowed_past_a_branch_that_falls_through.spite:17: error: 'rack.shelf.item' was proven before line 15, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'rack.shelf.item' again after that line (in NarrowedPastABranchThatFallsThrough.show)"])
 }
 
 func test_narrowed_past_a_branch_write_to_an_earlier_attribute() {
-    var program = Compiled("null", "narrowed_past_a_branch_write_to_an_earlier_attribute")
+    var program = Compiled("missing_values", "narrowed_past_a_branch_write_to_an_earlier_attribute")
     crash program.is_refused(["narrowed_past_a_branch_write_to_an_earlier_attribute.spite:18: error: 'rack.shelf.item' was proven before line 16, where a write through another object may assign 'shelf' again, so this read would use what that write left there, unproven: prove 'rack.shelf.item' again after that line (in NarrowedPastABranchWriteToAnEarlierAttribute.show)"])
 }
 
 func test_narrowed_past_a_branch_write_to_an_object_handed_on() {
-    var program = Compiled("null", "narrowed_past_a_branch_write_to_an_object_handed_on")
+    var program = Compiled("missing_values", "narrowed_past_a_branch_write_to_an_object_handed_on")
     crash program.is_refused(["narrowed_past_a_branch_write_to_an_object_handed_on.spite:19: error: 'kept.item' was proven before line 17, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'kept.item' again after that line (in NarrowedPastABranchWriteToAnObjectHandedOn.run)"])
 }
 
 func test_narrowed_past_a_call_writing_an_earlier_attribute() {
-    var program = Compiled("null", "narrowed_past_a_call_writing_an_earlier_attribute")
+    var program = Compiled("missing_values", "narrowed_past_a_call_writing_an_earlier_attribute")
     crash program.is_refused(["narrowed_past_a_call_writing_an_earlier_attribute.spite:15: error: 'rack.shelf.item' was proven before line 14, where 'replace(...)' may assign 'shelf' again, so this read would use what the call left there, unproven: prove 'rack.shelf.item' again after that line (in NarrowedPastACallWritingAnEarlierAttribute.show)"])
 }
 
 func test_narrowed_past_a_call_writing_an_object_handed_on() {
-    var program = Compiled("null", "narrowed_past_a_call_writing_an_object_handed_on")
+    var program = Compiled("missing_values", "narrowed_past_a_call_writing_an_object_handed_on")
     crash program.is_refused(["narrowed_past_a_call_writing_an_object_handed_on.spite:18: error: 'box.held.item' was proven before line 17, where 'place(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'box.held.item' again after that line (in NarrowedPastACallWritingAnObjectHandedOn.show)"])
 }
 
 func test_narrowed_past_a_nullable_write_to_an_earlier_attribute() {
-    var program = Compiled("null", "narrowed_past_a_nullable_write_to_an_earlier_attribute")
+    var program = Compiled("missing_values", "narrowed_past_a_nullable_write_to_an_earlier_attribute")
     crash program.is_refused(["narrowed_past_a_nullable_write_to_an_earlier_attribute.spite:17: error: 'rack.shelf' was proven before line 16, where a write through another object may assign 'shelf' again, so this read would use what that write left there, unproven: prove 'rack.shelf' again after that line (in NarrowedPastANullableWriteToAnEarlierAttribute.show)"])
 }
 
 func test_narrowed_past_a_nullable_write_to_an_object_handed_on() {
-    var program = Compiled("null", "narrowed_past_a_nullable_write_to_an_object_handed_on")
+    var program = Compiled("missing_values", "narrowed_past_a_nullable_write_to_an_object_handed_on")
     crash program.is_refused(["narrowed_past_a_nullable_write_to_an_object_handed_on.spite:18: error: 'kept.item' was proven before line 17, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'kept.item' again after that line (in NarrowedPastANullableWriteToAnObjectHandedOn.run)"])
 }
 
 func test_narrowed_past_a_write_through_another_object() {
-    var program = Compiled("null", "narrowed_past_a_write_through_another_object")
+    var program = Compiled("missing_values", "narrowed_past_a_write_through_another_object")
     crash program.is_refused(["narrowed_past_a_write_through_another_object.spite:17: error: 'shelf.item' was proven before line 16, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'shelf.item' again after that line (in NarrowedPastAWriteThroughAnotherObject.show)"])
 }
 
 func test_narrowed_past_a_write_to_an_attribute_read_through_a_type() {
-    var program = Compiled("null", "narrowed_past_a_write_to_an_attribute_read_through_a_type")
+    var program = Compiled("missing_values", "narrowed_past_a_write_to_an_attribute_read_through_a_type")
     crash program.is_refused(["narrowed_past_a_write_to_an_attribute_read_through_a_type.spite:20: error: 'holder.shelf.item' was proven before line 19, where a write through another object may assign 'shelf' again, so this read would use what that write left there, unproven: prove 'holder.shelf.item' again after that line (in NarrowedPastAWriteToAnAttributeReadThroughAType.show)"])
 }
 
 func test_narrowed_past_a_write_to_an_earlier_attribute() {
-    var program = Compiled("null", "narrowed_past_a_write_to_an_earlier_attribute")
+    var program = Compiled("missing_values", "narrowed_past_a_write_to_an_earlier_attribute")
     crash program.is_refused(["narrowed_past_a_write_to_an_earlier_attribute.spite:16: error: 'rack.shelf.item' was proven before line 15, where a write through another object may assign 'shelf' again, so this read would use what that write left there, unproven: prove 'rack.shelf.item' again after that line (in NarrowedPastAWriteToAnEarlierAttribute.show)"])
 }
 
 func test_narrowed_past_a_write_to_an_object_handed_on() {
-    var program = Compiled("null", "narrowed_past_a_write_to_an_object_handed_on")
+    var program = Compiled("missing_values", "narrowed_past_a_write_to_an_object_handed_on")
     crash program.is_refused(["narrowed_past_a_write_to_an_object_handed_on.spite:17: error: 'kept.item' was proven before line 16, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'kept.item' again after that line (in NarrowedPastAWriteToAnObjectHandedOn.run)"])
 }
 
 func test_narrowed_past_a_write_to_an_object_passed_on() {
-    var program = Compiled("null", "narrowed_past_a_write_to_an_object_passed_on")
+    var program = Compiled("missing_values", "narrowed_past_a_write_to_an_object_passed_on")
     crash program.is_refused(["narrowed_past_a_write_to_an_object_passed_on.spite:17: error: 'kept.item' was proven before line 16, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'kept.item' again after that line (in NarrowedPastAWriteToAnObjectPassedOn.run)"])
 }
 
 func test_narrowed_past_the_branch_that_does_not_return() {
-    var program = Compiled("null", "narrowed_past_the_branch_that_does_not_return")
+    var program = Compiled("missing_values", "narrowed_past_the_branch_that_does_not_return")
     crash program.is_refused(["narrowed_past_the_branch_that_does_not_return.spite:21: error: 'rack.shelf.item' was proven before line 19, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'rack.shelf.item' again after that line (in NarrowedPastTheBranchThatDoesNotReturn.show)"])
 }
 
 func test_narrowed_read_after_a_write_in_a_branch_that_returns() {
-    var program = Compiled("null", "narrowed_read_after_a_write_in_a_branch_that_returns")
+    var program = Compiled("missing_values", "narrowed_read_after_a_write_in_a_branch_that_returns")
     crash program.is_refused(["narrowed_read_after_a_write_in_a_branch_that_returns.spite:16: error: 'rack.shelf.item' was proven before line 15, where a write through another object may assign 'item' again, so this read would use what that write left there, unproven: prove 'rack.shelf.item' again after that line (in NarrowedReadAfterAWriteInABranchThatReturns.show)"])
 }
 
 func test_narrowing_may_not_fit() {
-    var program = Compiled("null", "narrowing_may_not_fit")
+    var program = Compiled("missing_values", "narrowing_may_not_fit")
     crash program.is_refused(["narrowing_may_not_fit.spite:8: error: this value is an Integer, which may not fit in a Tiny: write 'var converted: Tiny? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in NarrowingMayNotFit.NarrowingMayNotFit)"])
 }
 
 func test_narrowing_names_the_side_to_bound() {
-    var program = Compiled("null", "narrowing_names_the_side_to_bound")
+    var program = Compiled("missing_values", "narrowing_names_the_side_to_bound")
     crash program.is_refused(["narrowing_names_the_side_to_bound.spite:12: error: this value is an UnsignedInteger, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value <= largest \{ }') (in NarrowingNamesTheSideToBound.signed_of)", "narrowing_names_the_side_to_bound.spite:16: error: this value is an Integer, which may not fit in an UnsignedInteger: write 'var converted: UnsignedInteger? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest \{ }') (in NarrowingNamesTheSideToBound.unsigned_of)"])
 }
 
 func test_null_compared_with_null() {
-    var program = Compiled("null", "null_compared_with_null")
+    var program = Compiled("missing_values", "null_compared_with_null")
     crash program.is_refused(["null_compared_with_null.spite:4: error: 'null' is compared with 'null': write 'value == null' to ask whether a value is there (in NullComparedWithNull.NullComparedWithNull)"])
 }
 
 func test_null_into_a_plain_class() {
-    var program = Compiled("null", "null_into_a_plain_class")
+    var program = Compiled("missing_values", "null_into_a_plain_class")
     crash program.is_refused(["null_into_a_plain_class.spite:7: error: 'null' is given where a NullIntoAPlainClass.Box is needed, and a NullIntoAPlainClass.Box never holds null: write 'NullIntoAPlainClass.Box?' where none is a real answer, otherwise give it a real NullIntoAPlainClass.Box (in NullIntoAPlainClass.NullIntoAPlainClass)", "null_into_a_plain_class.spite:12: error: 'null' is given where a NullIntoAPlainClass.Box is needed, and a NullIntoAPlainClass.Box never holds null (as above)"])
 }
 
 func test_null_into_a_plain_class_with_arguments() {
-    var program = Compiled("null", "null_into_a_plain_class_with_arguments")
+    var program = Compiled("missing_values", "null_into_a_plain_class_with_arguments")
     crash program.is_refused(["null_into_a_plain_class_with_arguments.spite:10: error: 'null' is given where a NullIntoAPlainClassWithArguments.Crate is needed, and a NullIntoAPlainClassWithArguments.Crate never holds null: write 'NullIntoAPlainClassWithArguments.Crate?' where none is a real answer, otherwise give it a real NullIntoAPlainClassWithArguments.Crate (in NullIntoAPlainClassWithArguments.packed)", "null_into_a_plain_class_with_arguments.spite:15: error: 'null' is given where a NullIntoAPlainClassWithArguments.Crate is needed, and a NullIntoAPlainClassWithArguments.Crate never holds null (as above)"])
 }
 
 func test_null_into_a_plain_type_of_attributes() {
-    var program = Compiled("null", "null_into_a_plain_type_of_attributes")
+    var program = Compiled("missing_values", "null_into_a_plain_type_of_attributes")
     crash program.is_refused(["null_into_a_plain_type_of_attributes.spite:15: error: 'null' is given where a Sized is needed, and a Sized never holds null: write 'Sized?' where none is a real answer, otherwise give it a real Sized (in NullIntoAPlainTypeOfAttributes.largest)", "null_into_a_plain_type_of_attributes.spite:20: error: 'null' is given where a Sized is needed, and a Sized never holds null (as above)", "null_into_a_plain_type_of_attributes.spite:26: error: 'null' is given where a Sized is needed, and a Sized never holds null (as above)"])
 }
 
 func test_null_on_the_left_is_fixed() {
-    var program = Compiled("null", "null_on_the_left_is_fixed")
+    var program = Compiled("missing_values", "null_on_the_left_is_fixed")
     crash program.is_healed(["null_on_the_left_is_fixed.spite:9: fixed: 'null != count' asks whether the value is there: wrote 'count != null' in its place (in NullOnTheLeftIsFixed.show)", "null_on_the_left_is_fixed.spite:12: fixed: 'null == count' asks whether the value is there: wrote 'count == null' in its place (in NullOnTheLeftIsFixed.show)"])
 }
 
 func test_null_without_a_type() {
-    var program = Compiled("null", "null_without_a_type")
+    var program = Compiled("missing_values", "null_without_a_type")
     crash program.is_refused(["null_without_a_type.spite:4: error: 'null' has no type here: it is written only where a type that may be null is expected, like 'var target: Monster? = null' (in NullWithoutAType.NullWithoutAType)"])
 }
 
 func test_nullable_fits_no_type_null_cannot_answer() {
-    var program = Compiled("null", "nullable_fits_no_type_null_cannot_answer")
+    var program = Compiled("missing_values", "nullable_fits_no_type_null_cannot_answer")
     crash program.is_refused(["nullable_fits_no_type_null_cannot_answer.spite:13: error: this value may be null (it is a NullableFitsNoTypeNullCannotAnswer.Rock?), but a Singer is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in NullableFitsNoTypeNullCannotAnswer.perform)"])
 }
 
 func test_nullable_ordering() {
-    var program = Compiled("null", "nullable_ordering")
+    var program = Compiled("missing_values", "nullable_ordering")
     crash program.is_refused(["nullable_ordering.spite:5: error: this value may be null (it is an Integer?), so '>' cannot use it yet: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableOrdering.NullableOrdering)"])
 }
 
 func test_nullable_short_added() {
-    var program = Compiled("null", "nullable_short_added")
+    var program = Compiled("missing_values", "nullable_short_added")
     crash program.is_refused(["nullable_short_added.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortAdded.NullableShortAdded)"])
 }
 
 func test_nullable_short_compared_greater() {
-    var program = Compiled("null", "nullable_short_compared_greater")
+    var program = Compiled("missing_values", "nullable_short_compared_greater")
     crash program.is_refused(["nullable_short_compared_greater.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortComparedGreater.NullableShortComparedGreater)"])
 }
 
 func test_nullable_short_compared_greater_or_equal() {
-    var program = Compiled("null", "nullable_short_compared_greater_or_equal")
+    var program = Compiled("missing_values", "nullable_short_compared_greater_or_equal")
     crash program.is_refused(["nullable_short_compared_greater_or_equal.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortComparedGreaterOrEqual.NullableShortComparedGreaterOrEqual)"])
 }
 
 func test_nullable_short_compared_less() {
-    var program = Compiled("null", "nullable_short_compared_less")
+    var program = Compiled("missing_values", "nullable_short_compared_less")
     crash program.is_refused(["nullable_short_compared_less.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortComparedLess.NullableShortComparedLess)"])
 }
 
 func test_nullable_short_compared_less_or_equal() {
-    var program = Compiled("null", "nullable_short_compared_less_or_equal")
+    var program = Compiled("missing_values", "nullable_short_compared_less_or_equal")
     crash program.is_refused(["nullable_short_compared_less_or_equal.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortComparedLessOrEqual.NullableShortComparedLessOrEqual)"])
 }
 
 func test_nullable_short_divided() {
-    var program = Compiled("null", "nullable_short_divided")
+    var program = Compiled("missing_values", "nullable_short_divided")
     crash program.is_refused(["nullable_short_divided.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortDivided.NullableShortDivided)"])
 }
 
 func test_nullable_short_multiplied() {
-    var program = Compiled("null", "nullable_short_multiplied")
+    var program = Compiled("missing_values", "nullable_short_multiplied")
     crash program.is_refused(["nullable_short_multiplied.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortMultiplied.NullableShortMultiplied)"])
 }
 
 func test_nullable_short_negated() {
-    var program = Compiled("null", "nullable_short_negated")
+    var program = Compiled("missing_values", "nullable_short_negated")
     crash program.is_refused(["nullable_short_negated.spite:11: error: this value may be null (it is a Short?), so '-' cannot use it yet: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Short = value' on the line above, which is 0 when it is null (in NullableShortNegated.NullableShortNegated)"])
 }
 
 func test_nullable_short_on_the_left() {
-    var program = Compiled("null", "nullable_short_on_the_left")
+    var program = Compiled("missing_values", "nullable_short_on_the_left")
     crash program.is_refused(["nullable_short_on_the_left.spite:11: error: this value may be null (it is a Short?), so '+' cannot use it yet: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Short = value' on the line above, which is 0 when it is null (in NullableShortOnTheLeft.NullableShortOnTheLeft)"])
 }
 
 func test_nullable_short_passed() {
-    var program = Compiled("null", "nullable_short_passed")
+    var program = Compiled("missing_values", "nullable_short_passed")
     crash program.is_refused(["nullable_short_passed.spite:12: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortPassed.NullableShortPassed)"])
 }
 
 func test_nullable_short_remainder() {
-    var program = Compiled("null", "nullable_short_remainder")
+    var program = Compiled("missing_values", "nullable_short_remainder")
     crash program.is_refused(["nullable_short_remainder.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortRemainder.NullableShortRemainder)"])
 }
 
 func test_nullable_short_returned() {
-    var program = Compiled("null", "nullable_short_returned")
+    var program = Compiled("missing_values", "nullable_short_returned")
     crash program.is_refused(["nullable_short_returned.spite:23: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortReturned.get_answers)"])
 }
 
 func test_nullable_short_subtracted() {
-    var program = Compiled("null", "nullable_short_subtracted")
+    var program = Compiled("missing_values", "nullable_short_subtracted")
     crash program.is_refused(["nullable_short_subtracted.spite:11: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableShortSubtracted.NullableShortSubtracted)"])
 }
 
 func test_nullable_tiny_added() {
-    var program = Compiled("null", "nullable_tiny_added")
+    var program = Compiled("missing_values", "nullable_tiny_added")
     crash program.is_refused(["nullable_tiny_added.spite:11: error: this value may be null (it is a Tiny?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableTinyAdded.NullableTinyAdded)"])
 }
 
 func test_nullable_unsigned_short_added() {
-    var program = Compiled("null", "nullable_unsigned_short_added")
+    var program = Compiled("missing_values", "nullable_unsigned_short_added")
     crash program.is_refused(["nullable_unsigned_short_added.spite:11: error: this value may be null (it is an UnsignedShort?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableUnsignedShortAdded.NullableUnsignedShortAdded)"])
 }
 
 func test_preset_answers_null() {
-    var program = Compiled("null", "preset_answers_null")
+    var program = Compiled("missing_values", "preset_answers_null")
     crash program.is_refused(["meters.spite:9: error: the preset constructor 'Marathon' answers 'Meters?', but a preset constructor answers exactly its class, 'Meters', never null: name a special value of the class it is in (in Meters)"])
 }
 
 func test_proof_undone_by_clear() {
-    var program = Compiled("null", "proof_undone_by_clear")
+    var program = Compiled("missing_values", "proof_undone_by_clear")
     crash program.is_refused(["proof_undone_by_clear.spite:14: error: 'items[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash items[0] != null', 'fallback items[0] != null' or 'if items[0] != null \{ }', or prove the count first, 'crash items.count > 0' (in ProofUndoneByClear.shrink_then_read)"])
 }
 
 func test_proof_undone_by_remove_first() {
-    var program = Compiled("null", "proof_undone_by_remove_first")
+    var program = Compiled("missing_values", "proof_undone_by_remove_first")
     crash program.is_refused(["proof_undone_by_remove_first.spite:15: error: 'items[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash items[0] != null', 'fallback items[0] != null' or 'if items[0] != null \{ }', or prove the count first, 'crash items.count > 0' (in ProofUndoneByRemoveFirst.shrink_then_read)"])
 }
 
 func test_proof_undone_by_remove_last() {
-    var program = Compiled("null", "proof_undone_by_remove_last")
+    var program = Compiled("missing_values", "proof_undone_by_remove_last")
     crash program.is_refused(["proof_undone_by_remove_last.spite:15: error: 'items[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash items[0] != null', 'fallback items[0] != null' or 'if items[0] != null \{ }', or prove the count first, 'crash items.count > 0' (in ProofUndoneByRemoveLast.shrink_then_read)"])
 }
 
 func test_proof_undone_by_remove_swapping() {
-    var program = Compiled("null", "proof_undone_by_remove_swapping")
+    var program = Compiled("missing_values", "proof_undone_by_remove_swapping")
     crash program.is_refused(["proof_undone_by_remove_swapping.spite:14: error: 'items[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash items[0] != null', 'fallback items[0] != null' or 'if items[0] != null \{ }', or prove the count first, 'crash items.count > 0' (in ProofUndoneByRemoveSwapping.shrink_then_read)"])
 }
 
 func test_proof_undone_by_remove_where() {
-    var program = Compiled("null", "proof_undone_by_remove_where")
+    var program = Compiled("missing_values", "proof_undone_by_remove_where")
     crash program.is_refused(["proof_undone_by_remove_where.spite:14: error: 'items[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash items[0] != null', 'fallback items[0] != null' or 'if items[0] != null \{ }', or prove the count first, 'crash items.count > 0' (in ProofUndoneByRemoveWhere.shrink_then_read)"])
 }
 
 func test_proof_undone_by_swap() {
-    var program = Compiled("null", "proof_undone_by_swap")
+    var program = Compiled("missing_values", "proof_undone_by_swap")
     crash program.is_refused(["proof_undone_by_swap.spite:14: error: 'items[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash items[0] != null', 'fallback items[0] != null' or 'if items[0] != null \{ }', or prove the count first, 'crash items.count > 0' (in ProofUndoneBySwap.shrink_then_read)"])
 }
 
 func test_proof_undone_by_truncate() {
-    var program = Compiled("null", "proof_undone_by_truncate")
+    var program = Compiled("missing_values", "proof_undone_by_truncate")
     crash program.is_refused(["proof_undone_by_truncate.spite:14: error: 'items[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash items[0] != null', 'fallback items[0] != null' or 'if items[0] != null \{ }', or prove the count first, 'crash items.count > 0' (in ProofUndoneByTruncate.shrink_then_read)"])
 }
 
 func test_proven_present_answer_checked() {
-    var program = Compiled("null", "proven_present_answer_checked")
+    var program = Compiled("missing_values", "proven_present_answer_checked")
     crash program.is_healed(["proven_present_answer_checked.spite:5: fixed: 'found' was already narrowed by the proof that every value it can hold is present; removed the 'if' and kept the code it runs (in ProvenPresentAnswerChecked.ProvenPresentAnswerChecked)"])
 }
 
 func test_proven_present_attribute_checked() {
-    var program = Compiled("null", "proven_present_attribute_checked")
+    var program = Compiled("missing_values", "proven_present_attribute_checked")
     crash program.is_healed(["proven_present_attribute_checked.spite:6: fixed: 'target' was already narrowed by the proof that every value it can hold is present; removed this check (in ProvenPresentAttributeChecked.ProvenPresentAttributeChecked)"])
 }
 
 func test_proven_present_checked() {
-    var program = Compiled("null", "proven_present_checked")
+    var program = Compiled("missing_values", "proven_present_checked")
     crash program.is_healed(["proven_present_checked.spite:5: fixed: 'shown' was already narrowed by the proof that every value it can hold is present; removed this check (in ProvenPresentChecked.ProvenPresentChecked)"])
 }
 
 func test_receiver_call_undoes_proof() {
-    var program = Compiled("null", "receiver_call_undoes_proof")
+    var program = Compiled("missing_values", "receiver_call_undoes_proof")
     crash program.is_refused(["receiver_call_undoes_proof.spite:10: error: 'names[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash names[0] != null', 'fallback names[0] != null' or 'if names[0] != null \{ }', or prove the count first, 'crash names.count > 0' (in ReceiverCallUndoesProof.ReceiverCallUndoesProof)"])
 }
 
 func test_returned_local_narrowing() {
-    var program = Compiled("null", "returned_local_narrowing")
+    var program = Compiled("missing_values", "returned_local_narrowing")
     crash program.is_refused(["returned_local_narrowing.spite:9: error: this value is a Float, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in ReturnedLocalNarrowing.rounded)"])
 }
 
 func test_same_instance_against_null() {
-    var program = Compiled("null", "same_instance_against_null")
+    var program = Compiled("missing_values", "same_instance_against_null")
     crash program.is_refused(["same_instance_against_null.spite:5: error: 'null' is not an object to be the same as: write 'box == null' (in SameInstanceAgainstNull.SameInstanceAgainstNull)"])
 }
 
 func test_shape_attribute_may_be_null() {
-    var program = Compiled("null", "shape_attribute_may_be_null")
+    var program = Compiled("missing_values", "shape_attribute_may_be_null")
     crash program.is_refused(["shape_attribute_may_be_null.spite:18: error: 'ShapeAttributeMayBeNull.Owner' does not fit type 'Keeper': attribute 'pet' is a ShapeAttributeMayBeNull.Cat?, but the type needs a ShapeAttributeMayBeNull.Named (in ShapeAttributeMayBeNull.ShapeAttributeMayBeNull)"])
 }
 
 func test_shrink_undoes_proof_in_a_compared_variable() {
-    var program = Compiled("null", "shrink_undoes_proof_in_a_compared_var")
+    var program = Compiled("missing_values", "shrink_undoes_proof_in_a_compared_var")
     crash program.is_refused(["shrink_undoes_proof_in_a_compared_var.spite:13: error: 'items[0]' was proven before line 11, where 'remove_first(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofInAComparedVar.work)"])
 }
 
 func test_shrink_undoes_proof_in_a_crash() {
-    var program = Compiled("null", "shrink_undoes_proof_in_a_crash")
+    var program = Compiled("missing_values", "shrink_undoes_proof_in_a_crash")
     crash program.is_refused(["shrink_undoes_proof_in_a_crash.spite:12: error: 'items[0]' was proven before line 11, where 'remove_first(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofInACrash.work)"])
 }
 
 func test_shrink_undoes_proof_in_a_fallback() {
-    var program = Compiled("null", "shrink_undoes_proof_in_a_fallback")
+    var program = Compiled("missing_values", "shrink_undoes_proof_in_a_fallback")
     crash program.is_refused(["shrink_undoes_proof_in_a_fallback.spite:12: error: 'items[0]' was proven before line 11, where 'remove_first(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofInAFallback.work)"])
 }
 
 func test_shrink_undoes_proof_in_an_if() {
-    var program = Compiled("null", "shrink_undoes_proof_in_an_if")
+    var program = Compiled("missing_values", "shrink_undoes_proof_in_an_if")
     crash program.is_refused(["shrink_undoes_proof_in_an_if.spite:14: error: 'items[0]' was proven before line 11, where 'remove_first(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofInAnIf.work)"])
 }
 
 func test_shrink_undoes_proof_inside_its_if() {
-    var program = Compiled("null", "shrink_undoes_proof_inside_its_if")
+    var program = Compiled("missing_values", "shrink_undoes_proof_inside_its_if")
     crash program.is_refused(["shrink_undoes_proof_inside_its_if.spite:12: error: 'items[0]' was proven before line 11, where 'remove_first(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofInsideItsIf.work)"])
 }
 
 func test_shrink_undoes_proof_of_a_local() {
-    var program = Compiled("null", "shrink_undoes_proof_of_a_local")
+    var program = Compiled("missing_values", "shrink_undoes_proof_of_a_local")
     crash program.is_refused(["shrink_undoes_proof_of_a_local.spite:7: error: 'names[0]' was proven before line 6, where 'empty(...)' may shrink what it reads, so this read may fall outside it: prove 'names[0]' again after that line (in ShrinkUndoesProofOfALocal.ShrinkUndoesProofOfALocal)"])
 }
 
 func test_shrink_undoes_proof_through_a_call() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_call")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_call")
     crash program.is_refused(["shrink_undoes_proof_through_a_call.spite:12: error: 'items[0]' was proven before line 11, where 'trim(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughACall.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_called_answer() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_called_answer")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_called_answer")
     crash program.is_refused(["shrink_undoes_proof_through_a_called_answer.spite:12: error: 'items[0]' was proven before line 11, where 'trim(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughACalledAnswer.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_conditional_call() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_conditional_call")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_conditional_call")
     crash program.is_refused(["shrink_undoes_proof_through_a_conditional_call.spite:14: error: 'items[0]' was proven before line 12, where 'trim(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughAConditionalCall.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_deeper_call() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_deeper_call")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_deeper_call")
     crash program.is_refused(["shrink_undoes_proof_through_a_deeper_call.spite:12: error: 'items[0]' was proven before line 11, where 'trim(...)', through 'ShrinkUndoesProofThroughADeeperCall.deeper', may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughADeeperCall.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_function_value() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_function_value")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_function_value")
     crash program.is_refused(["shrink_undoes_proof_through_a_function_value.spite:13: error: 'items[0]' was proven before line 12, where a call through a function value may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughAFunctionValue.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_held_method() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_held_method")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_held_method")
     crash program.is_refused(["shrink_undoes_proof_through_a_held_method.spite:8: error: 'clearer.names[0]' was proven before line 7, where a call through a function value may shrink what it reads, so this read may fall outside it: prove 'clearer.names[0]' again after that line (in ShrinkUndoesProofThroughAHeldMethod.ShrinkUndoesProofThroughAHeldMethod)"])
 }
 
 func test_shrink_undoes_proof_through_a_local_alias() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_local_alias")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_local_alias")
     crash program.is_refused(["shrink_undoes_proof_through_a_local_alias.spite:18: error: 'items[0]' was proven before line 17, where 'clear(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughALocalAlias.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_parameter_that_is_the_attribute() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_parameter_that_is_the_attribute")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_parameter_that_is_the_attribute")
     crash program.is_refused(["shrink_undoes_proof_through_a_parameter_that_is_the_attribute.spite:21: error: 'items[0]' was proven before line 20, where 'clear(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughAParameterThatIsTheAttribute.run)"])
 }
 
 func test_shrink_undoes_proof_through_a_passed_function() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_passed_function")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_passed_function")
     crash program.is_refused(["shrink_undoes_proof_through_a_passed_function.spite:12: error: 'items[0]' was proven before line 11, where 'trim(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofThroughAPassedFunction.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_renewed_attribute() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_renewed_attribute")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_renewed_attribute")
     crash program.is_refused(["shrink_undoes_proof_through_a_renewed_attribute.spite:17: error: 'shelf.items[0]' was proven before line 16, where 'renew(...)' may shrink what it reads, so this read may fall outside it: prove 'shelf.items[0]' again after that line (in ShrinkUndoesProofThroughARenewedAttribute.work)"])
 }
 
 func test_shrink_undoes_proof_through_a_write_to_another_object() {
-    var program = Compiled("null", "shrink_undoes_proof_through_a_write_to_another_object")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_a_write_to_another_object")
     crash program.is_refused(["shrink_undoes_proof_through_a_write_to_another_object.spite:18: error: 'shelf.items[0]' was proven before line 17, where a write through another object may shrink what it reads, so this read may fall outside it: prove 'shelf.items[0]' again after that line (in ShrinkUndoesProofThroughAWriteToAnotherObject.work)"])
 }
 
 func test_shrink_undoes_proof_through_an_alias_of_another_object() {
-    var program = Compiled("null", "shrink_undoes_proof_through_an_alias_of_another_object")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_an_alias_of_another_object")
     crash program.is_refused(["shrink_undoes_proof_through_an_alias_of_another_object.spite:18: error: 'shelf.items[0]' was proven before line 17, where 'clear(...)' may shrink what it reads, so this read may fall outside it: prove 'shelf.items[0]' again after that line (in ShrinkUndoesProofThroughAnAliasOfAnotherObject.work)"])
 }
 
 func test_shrink_undoes_proof_through_an_object_call() {
-    var program = Compiled("null", "shrink_undoes_proof_through_an_object_call")
+    var program = Compiled("missing_values", "shrink_undoes_proof_through_an_object_call")
     crash program.is_refused(["shrink_undoes_proof_through_an_object_call.spite:7: error: 'clearer.names[0]' was proven before line 6, where 'shrink(...)' may shrink what it reads, so this read may fall outside it: prove 'clearer.names[0]' again after that line (in ShrinkUndoesProofThroughAnObjectCall.ShrinkUndoesProofThroughAnObjectCall)"])
 }
 
 func test_store_through_nullable() {
-    var program = Compiled("null", "store_through_nullable")
+    var program = Compiled("missing_values", "store_through_nullable")
     crash program.is_refused(["store_through_nullable.spite:9: error: this value may be null (it is a StoreThroughNullable.Box?): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in StoreThroughNullable.run)", "store_through_nullable.spite:11: error: this value may be null (it is a StoreThroughNullable.Box?) (as above)", "box.spite:2: error: the attribute 'label' is never read: remove it (in Box.)"])
 }
 
 func test_store_through_nullable_attribute() {
-    var program = Compiled("null", "store_through_nullable_attribute")
+    var program = Compiled("missing_values", "store_through_nullable_attribute")
     crash program.is_refused(["store_through_nullable_attribute.spite:5: error: this value may be null (it is a StoreThroughNullableAttribute.Box?): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in StoreThroughNullableAttribute.StoreThroughNullableAttribute)"])
 }
 
 func test_terminal_if_with_a_proven_check() {
-    var program = Compiled("null", "terminal_if_with_a_proven_check")
+    var program = Compiled("missing_values", "terminal_if_with_a_proven_check")
     crash program.is_healed(["terminal_if_with_a_proven_check.spite:11: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'receiver.inner != null'; wrote 'fallback receiver.inner != null' and moved the code it ran left (in TerminalIfWithAProvenCheck.show)", "terminal_if_with_a_proven_check.spite:12: fixed: 'receiver.inner != null' was already checked on line 11, and nothing between could change it; removed this check (in TerminalIfWithAProvenCheck.show)"])
     crash program.is_changed("terminal_if_with_a_proven_check.spite", ["-     if receiver.inner != null \{", "-         crash receiver.inner != null", "-         console.print(receiver.inner)", "-     }", "+     fallback receiver.inner != null", "+     console.print(receiver.inner)"])
 }
 
 func test_unproven_null_attribute() {
-    var program = Compiled("null", "unproven_null_attribute")
+    var program = Compiled("missing_values", "unproven_null_attribute")
     crash program.is_refused(["unproven_null_attribute.spite:10: error: this value may be null (it is an UnprovenNullAttribute.Item?), so 'label' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in UnprovenNullAttribute.show)"])
 }
 
 func test_unproven_nullable_parameter() {
-    var program = Compiled("null", "unproven_nullable_parameter")
+    var program = Compiled("missing_values", "unproven_nullable_parameter")
     crash program.is_refused(["unproven_nullable_parameter.spite:8: error: this value may be null (it is an UnprovenNullableParameter.Item?), so 'label' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in UnprovenNullableParameter.show)"])
 }
 
 func test_write_in_a_then_undoes_after_the_if() {
-    var program = Compiled("null", "write_in_a_then_undoes_after_the_if")
+    var program = Compiled("missing_values", "write_in_a_then_undoes_after_the_if")
     crash program.is_refused(["write_in_a_then_undoes_after_the_if.spite:19: error: this value may be null (it is a WriteInAThenUndoesAfterTheIf.Item?, which line 15 leaves unproven), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in WriteInAThenUndoesAfterTheIf.show)"])
 }
