@@ -1161,13 +1161,11 @@ long chain still reads each left side once, as below. The building itself reads 
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
-  buffer, or more than 1 000 000 steps for one literal (20 000 000 for all the literals written in the program's own
-  classes). A literal in a library class counts only its own 1 000 000 (mortaro/spite#798). A literal the compiler
+  buffer, or more than 1 000 000 steps for one literal: a cast constructor is ordinary code, so its loop may never end.
+  Each literal is counted alone, so how many others a program has never decides whether one is proven (mortaro/spite#1704). A literal the compiler
   makes up (a reflected class's `source_files` and `source_directories` paths) counts no steps at all, in any class:
-  its text is where the program's folder sits, so no budget may depend on it (mortaro/spite#801). The program's
-  20 000 000 are spent only by text the program wrote, so its literals are proven the same wherever its folder sits.
-  A literal is remembered by its cast constructor, its text and the budget it ran under, so a program literal past the
-  program's budget never leaves the compiler's path with the same text unproven. A local holding a literal is not
+  its text is where the program's folder sits, so no budget may depend on it (mortaro/spite#801).
+  A literal is remembered by its cast constructor, its text and whether its steps are counted. A local holding a literal is not
   a literal, an interpolated text is not one, and neither is text joined with `+`. A check of one such value is the
   "already narrowed" error of the next section.
 - **Lives in**: `proofs/literal_conversions` (what an intrinsic means is read from
