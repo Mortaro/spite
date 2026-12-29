@@ -1,5 +1,8 @@
 uses kernel = Windows.Kernel32()
 
+var _every_processor_group = 65535
+var _memory_status_size = 64
+var _bytes_in_a_megabyte: Long = 1048576
 var _timer_all_access = 2031619
 var _longest_classic_path = 260
 
@@ -227,4 +230,25 @@ func _without_the_long_mark(path: String): String {
     var plain = path.slice(mark.length, path.length)
     crash plain
     return plain
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _processor_count(): Integer {
+    return kernel.active_processor_count(_every_processor_group)
+}
+
+func _free_megabytes(): Long {
+    var status = Buffer(_memory_status_size)
+    status._take_zeroed(_memory_status_size)
+    status.write_integer_little_endian_at(0, _memory_status_size)
+    var asked = kernel.global_memory_status(status)
+    fallback asked != 0
+    var free = status.read_long_little_endian_at(16)
+    var can_be_given_out = status.read_long_little_endian_at(32)
+    crash free != null and can_be_given_out != null
+    var least = free
+    if can_be_given_out < free {
+        least = can_be_given_out
+    }
+    return least / _bytes_in_a_megabyte
 }

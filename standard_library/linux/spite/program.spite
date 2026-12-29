@@ -151,3 +151,37 @@ func _text_length(room: Buffer): Long {
     }
     return length
 }
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _processor_count(): Integer {
+    var lines = _lines_of("/proc/cpuinfo")
+    var processors = lines.filter(_is_a_processor)
+    return processors.count
+}
+
+func _is_a_processor(line: String): Boolean {
+    return line.starts_with("processor")
+}
+
+func _free_megabytes(): Long {
+    var lines = _lines_of("/proc/meminfo")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("MemAvailable:") {
+            var number = line.replace("MemAvailable:", "").replace("kB", "").trimmed
+            var kilobytes: Long? = number
+            fallback kilobytes != null
+            return kilobytes / 1024
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func _lines_of(path: Path): List<String> {
+    var file = File(path)
+    var text = file.read_as_string()
+    fallback text != null
+    return text.split("\n")
+}

@@ -783,6 +783,20 @@ func Kernel32() {
         ],
         Nothing,
     )
+    _library.declarations["active_processor_count"] = DynamicLibrary.FunctionDeclaration(
+        "GetActiveProcessorCount",
+        [
+            DynamicLibrary.Argument("group", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["global_memory_status"] = DynamicLibrary.FunctionDeclaration(
+        "GlobalMemoryStatusEx",
+        [
+            DynamicLibrary.Argument("status", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["wait_for_single_object"] = DynamicLibrary.FunctionDeclaration(
         "WaitForSingleObject",
         [
@@ -1645,6 +1659,18 @@ func wait_for_object(handle: Long, milliseconds: Integer) {
     call.arguments["handle"] = handle
     call.arguments["milliseconds"] = milliseconds
     call.call()
+}
+
+func active_processor_count(group: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["active_processor_count"])
+    call.arguments["group"] = group
+    return call.call()
+}
+
+func global_memory_status(status: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["global_memory_status"])
+    call.arguments["status"] = status
+    return call.call()
 }
 
 func wait_for_single_object(handle: Long, milliseconds: Integer): Integer {

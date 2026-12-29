@@ -9,6 +9,12 @@ var _has_run = "has run"
 var _is_unwanted = "unwanted"
 var _is_not_named = "not named"
 var _is_skipped = "skip "
+var _waiting = List<String>()
+var _said = Dictionary<Integer, String>()
+var _running = Dictionary<Integer, Process>()
+var _next = 0
+var _told = 0
+var _memory_for_one: Long = 1500
 var _tested: Spite.Class?
 var _chosen: String?
 
@@ -20,6 +26,7 @@ func Test(starting_tested: Spite.Class) {
 func run() {
     crash _tested
     _run_nested(_tested)
+    _run_the_waiting()
     if _runs_them_all() and not _is_a_test_run() and _passed + _failed == 0 {
         console.print("no test ran: {_tested.name_with_outer_classes} has no function whose name starts with 'test_'")
         program.exit(1)
@@ -34,6 +41,7 @@ func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_t
     _run_the_entry_class(_tested, started)
     _run_nested(_tested)
     loaded.each(_run_class)
+    _run_the_waiting()
     if not _some_ran() and _runs_them_all() {
         console.print(without_tests)
         program.exit(1)
@@ -101,7 +109,7 @@ func _is_called_here(tested: Spite.Class, declaration: Spite.FunctionDeclaration
     var named = "{tested.name_with_outer_classes}.{declaration.name}"
     fallback not _is_left_out(named)
     if _runs_them_all() {
-        _start(named)
+        _waiting.append(named)
         return false
     }
     return _chosen == named
@@ -132,7 +140,8 @@ func _tell_a_skip(named: String, note: String) {
     _skipped = _skipped + 1
     fallback _runs_them_all()
     var place = note.replace(_is_skipped, "")
-    console.print("skip", named, "({place})")
+    _said[_waiting.count] = "skip {named} ({place})"
+    _waiting.append("")
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-some-of-the-tests
@@ -165,35 +174,90 @@ func _some_ran(): Boolean {
 func _notes(): Dictionary<String, String>?
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
-func _start(named: String) {
+func _run_the_waiting() {
+    var processors = program._processor_count()
+    var most = processors - processors / 4
+    var a_moment = Duration(2, 'milliseconds')
+    while _told < _waiting.count {
+        while _next < _waiting.count and _has_room(most) {
+            _start(_next)
+            _next = _next + 1
+        }
+        var told_before = _told
+        _collect()
+        _tell_in_order()
+        if _told == told_before {
+            program.sleep(a_moment)
+        }
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _has_room(most: Integer): Boolean {
+    var beside = _running.count
+    return beside == 0 or beside < most and program._free_megabytes() > _memory_for_one
+}
+
+func _start(place: Integer) {
+    var named = _waiting[place]
+    fallback named != null and named != ""
     var path = program.executable_path()
     crash path != null
     var no_arguments = List<String>()
     var process = Process(path, no_arguments)
     process.environment_variables["SPITE_TEST"] = named
     process.with_errors = true
-    var code = process.run()
-    var output = process.read_output_as_string()
-    if code == 0 {
-        _passed = _passed + 1
-        console.print("pass", named)
-    } else {
-        _failed = _failed + 1
-        console.print("fail", named)
-    }
-    fallback output != null
-    _print_indented(output)
+    crash process._begin_beside()
+    _running[place] = process
 }
 
-func _print_indented(output: String) {
-    var lines = output.split("\n")
+func _collect() {
+    var places = _running.keys()
     var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var trimmed = line.trimmed
-        if not trimmed.is_empty {
-            console.print("    {trimmed}")
+    while index < places.count {
+        var place = places[index]
+        var process = _running[place]
+        if process and process._has_ended_beside() {
+            _said[place] = _verdict(place, process)
+            _running.remove_at(place)
         }
         index = index + 1
+    }
+}
+
+func _verdict(place: Integer, process: Process): String {
+    var named = _waiting[place]
+    crash named != null
+    var printed = ""
+    var output = process.read_output_as_string()
+    if output != null {
+        printed = output
+    }
+    if process._ended_with == 0 {
+        _passed = _passed + 1
+        return "pass {named}\n{printed}"
+    }
+    _failed = _failed + 1
+    return "fail {named}\n{printed}"
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _tell_in_order() {
+    var said = _said[_told]
+    while said != null {
+        var lines = said.split("\n")
+        var verdict = lines.remove_first()
+        console.print(verdict)
+        lines.each(_print_indented)
+        _said.remove_at(_told)
+        _told = _told + 1
+        said = _said[_told]
+    }
+}
+
+func _print_indented(line: String) {
+    var trimmed = line.trimmed
+    if not trimmed.is_empty {
+        console.print("    {trimmed}")
     }
 }

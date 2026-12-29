@@ -1,6 +1,8 @@
 uses kernel = Windows.Kernel32()
 uses _program = Program()
 
+var _beside: Long = 0
+var _beside_reading: Long = 0
 var _pipe_size = 1048576
 var _startup_size = 104
 var _information_size = 24
@@ -238,6 +240,52 @@ func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_r
     var code = answer.read_integer_little_endian_at(0)
     crash code != null
     return code
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _begin_beside(): Boolean {
+    var ends = _pipe_ends()
+    fallback ends != null
+    _beside_reading = _first_handle(ends)
+    var writing = _second_handle(ends)
+    var startup = _startup()
+    startup.write_integer_little_endian_at(60, _uses_standard_handles)
+    startup.write_long_little_endian_at(88, writing)
+    startup.write_long_little_endian_at(96, writing)
+    var information = _information()
+    var made = _launched("", 1, 0, startup, information)
+    _close_handle(writing)
+    if not made {
+        _close_handle(_beside_reading)
+        return false
+    }
+    _beside = _first_handle(information)
+    var first_thread = _second_handle(information)
+    _close_handle(first_thread)
+    _output = Buffer(0)
+    return true
+}
+
+func _has_ended_beside(): Boolean {
+    var waited = _wait_for_single_object(_beside, 0)
+    _read_all_that_waits()
+    fallback waited == _finished_waiting
+    var answer = Buffer(4)
+    answer._take_zeroed(4)
+    var asked = _exit_code_of_process(_beside, answer)
+    crash asked != 0
+    _ended_with = answer.read_integer_little_endian_at(0)
+    _close_handle(_beside)
+    _close_handle(_beside_reading)
+    return true
+}
+
+func _read_all_that_waits() {
+    crash _output != null
+    var got = _read_what_waits(_beside_reading, _output)
+    while got > 0 {
+        got = _read_what_waits(_beside_reading, _output)
+    }
 }
 
 func _read_what_waits(handle: Long, into: Buffer): Integer {
