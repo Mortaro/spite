@@ -1,0 +1,59 @@
+# README.md#a-program-the-compiler-rewrites
+
+var before: List<String>
+var after: List<String>
+
+var _found = List<String>()
+
+func Difference(starting_before: List<String>, starting_after: List<String>) {
+    before = starting_before
+    after = starting_after
+}
+
+func lines(): List<String> {
+    var old_at = 0
+    var new_at = 0
+    while old_at < before.count or new_at < after.count {
+        var gone = next_shared(old_at, new_at)
+        var came = shared_place(old_at + gone, new_at)
+        tell(before, old_at, gone, "- ")
+        tell(after, new_at, came - new_at, "+ ")
+        old_at = old_at + gone + 1
+        new_at = came + 1
+    }
+    return _found
+}
+
+func next_shared(old_at: Integer, new_at: Integer): Integer {
+    var best = before.count - old_at
+    var best_cost = best + after.count - new_at
+    var gone = 0
+    while old_at + gone < before.count {
+        var place = shared_place(old_at + gone, new_at)
+        var cost = gone + place - new_at
+        if place < after.count and cost < best_cost {
+            best = gone
+            best_cost = cost
+        }
+        gone = gone + 1
+    }
+    return best
+}
+
+func shared_place(old_at: Integer, new_at: Integer): Integer {
+    var line = before[old_at]
+    var place = new_at
+    while place < after.count and after[place] != line {
+        place = place + 1
+    }
+    return place
+}
+
+func tell(told_lines: List<String>, from: Integer, count: Integer, mark: String) {
+    var told = 0
+    while told < count {
+        var line = told_lines[from + told]
+        _found.append("{mark}{line}")
+        told = told + 1
+    }
+}

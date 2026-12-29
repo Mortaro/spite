@@ -1,0 +1,217 @@
+uses program = Program()
+uses console = Console()
+
+var flags = List<String>()
+var topic: String
+var name: String
+
+var _answers = Answers()
+var _printed = List<String>()
+var _exit_code: Integer? = null
+var _copies = ".spite/copies"
+var _fix_mark = ": fixed: "
+var _own_builds = ["--development", "--hot-reload", "--repl", "--release"]
+
+# README.md#a-test-that-compiles-a-program
+func Compiled(starting_topic: String, starting_name: String) {
+    topic = starting_topic
+    name = starting_name
+}
+
+func is_refused(wanted: List<String>): Boolean {
+    copy_the_program()
+    compile()
+    if _exit_code == 0 {
+        console.print("it compiled, and it must be refused")
+        return false
+    }
+    return says(wanted) and is_taken_as_fixed()
+}
+
+func is_healed(wanted: List<String>): Boolean {
+    copy_the_program()
+    compile()
+    if _exit_code != 0 {
+        console.print("it must compile once it is fixed, and it was refused")
+        _printed.each(show)
+        return false
+    }
+    return says(wanted) and is_taken_as_fixed()
+}
+
+func is_changed(file: Path, wanted: List<String>): Boolean {
+    var original = program_folder().joined(file)
+    var rewritten = copy_folder().joined(file)
+    var before = lines_of(original)
+    var after = lines_of(rewritten)
+    var difference = Difference(before, after)
+    var found = difference.lines()
+    if _answers.are_in_order(found, wanted) {
+        return true
+    }
+    console.print("{file} is changed like this:")
+    found.each(show)
+    return false
+}
+
+func says(wanted: List<String>): Boolean {
+    var told = _answers.without_what_does_not_count(_printed)
+    if _answers.are_the_same(told, wanted) {
+        return true
+    }
+    console.print("the compiler said:")
+    told.each(show)
+    return false
+}
+
+# README.md#a-fixed-program-is-compiled-again
+func is_taken_as_fixed(): Boolean {
+    var first = _answers.without_what_does_not_count(_printed)
+    var was_fixed = first.any(is_a_fix)
+    if not was_fixed {
+        return true
+    }
+    var refused_before = first.map(_answers.without_digits)
+    compile()
+    var second = _answers.without_what_does_not_count(_printed)
+    var index = 0
+    while index < second.count {
+        var line = second[index]
+        var bare = _answers.without_digits(line)
+        if is_a_fix(line) or not refused_before.contains(bare) {
+            console.print("compiled again, its fixed source is not taken as it is:", line)
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func show(line: String) {
+    console.print(line)
+}
+
+func is_a_fix(line: String): Boolean {
+    return line.contains(_fix_mark)
+}
+
+func compile() {
+    var given = arguments_for_the_compiler()
+    var tested = compiler()
+    var process = Process(tested, given)
+    process.working_directory = project_folder()
+    process.keeps_errors_apart = true
+    _exit_code = process.run()
+    var said = process.read_errors_as_string()
+    crash _exit_code != null and said != null
+    var forward = said.replace("\r", "").replace("\\", "/")
+    var here = forward.replace("{working_folder()}/{copy_folder()}/", "")
+    _printed = here.split("\n")
+}
+
+func arguments_for_the_compiler(): List<String> {
+    var given = flags.copy()
+    var written = flags.join(" ")
+    if not written.contains("--build") and not written.contains("--validate-unreached") {
+        given.append("--build")
+    }
+    if not written.contains("--validate-unreached") {
+        given.append("--validate-unreached")
+    }
+    if not _own_builds.any(written.contains) {
+        given.append("--release")
+    }
+    given.append("--cache-path={working_folder()}/.spite/cache_of_the_programs")
+    given.append("--standard-library-path={working_folder()}/../standard_library")
+    return given
+}
+
+func compiler(): String {
+    var given = program.environment("SPITE_COMPILER")
+    if given != null {
+        return given
+    }
+    return "{working_folder()}/../compiler/compiler/.spite/build/compiler.exe"
+}
+
+func working_folder(): String {
+    var folder = program.working_directory()
+    crash folder != null
+    return folder.replace("\\", "/")
+}
+
+func program_folder(): Path {
+    var folder: Path? = "{topic}/.programs/{name}"
+    crash folder
+    return folder
+}
+
+func copy_folder(): Path {
+    var folder: Path? = ".spite/copies/{topic}/{name}"
+    crash folder
+    return folder
+}
+
+# README.md#a-program-beside-its-spite-folder
+func project_folder(): Path {
+    var folder = copy_folder()
+    var inside: Path? = name
+    var entry: Path? = "{name}/{name}.spite"
+    crash inside and entry
+    var nested_path = folder.joined(entry)
+    var nested = File(nested_path)
+    if nested.exists() {
+        return folder.joined(inside)
+    }
+    return folder
+}
+
+func copy_the_program() {
+    var to = copy_folder()
+    var last_copy = Directory(to)
+    crash not last_copy.exists() or last_copy.remove_all()
+    make_a_folder(".spite")
+    make_a_folder(".spite/copies")
+    var topic_folder = to.parent()
+    make_a_folder(topic_folder)
+    var from = program_folder()
+    copy_a_folder(from, to)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create() or folder.exists()
+}
+
+func copy_a_folder(from: Path, to: Path) {
+    make_a_folder(to)
+    var source = Directory(from)
+    var entries = source.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        var entry_path: Path? = entry.path
+        crash entry_path
+        var entry_name: Path? = entry_path.name
+        crash entry_name
+        var target = to.joined(entry_name)
+        if entry.class == Directory {
+            copy_a_folder(entry_path, target)
+        } else if entry.class == File {
+            var bytes = entry.read_as_buffer()
+            crash bytes != null
+            var copied = File(target)
+            crash copied.write_buffer(bytes)
+        }
+        index = index + 1
+    }
+}
+
+func lines_of(path: Path): List<String> {
+    var file = File(path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    crash text != null
+    return text.replace("\r", "").split("\n")
+}
