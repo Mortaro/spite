@@ -30,6 +30,37 @@ The newest comment wins over the text, and a later decision wins over both. A no
 this one over counts too: then there's nothing to do here. "Partly done" means that part of it is on `master`, and the comments say
 which. Copy every open box (`- [ ]`) into a file of your own.
 
+#### Is it still wanted, and still missing?
+
+Always ask both before you write anything. An issue keeps the words of the day it was filed, and the language moves on.
+
+**Has a decision made after it changed what it asks for?** Such a decision often names the feature and not the issue. So search for the
+words of the feature too, in every spelling you can think of, and read the rows that are newer than the issue:
+
+```bash
+since=$(gh issue view N -R mortaro/spite --json createdAt --jq '.createdAt[0:10]')
+git grep -h -i -E "typed cop|per class" -- decisions | awk -F'|' -v since="$since" '$2 >= " " since'
+```
+
+**Is it built already?** Look for the work under the issue's number and under the feature's words, then try it:
+
+```bash
+git log origin/master --oneline --grep="#N\b"
+gh pr list -R mortaro/spite --state all --search "N"
+git grep -n -i -E "typed cop|per class" -- documentation compiler/documentation specification
+```
+
+Run the issue's program with the newest compiler. A page or a commit that says it works isn't enough: see it work.
+
+| You find | You do |
+|---|---|
+| A later decision asks for something else | Change nothing. Name the decision in a comment on the issue, and stop |
+| Every open box works already | Write no second version. Bring the test that shows it, and say so in the pull request |
+| Some of the boxes work already | Do the others, and say which ones you left out and why |
+| A decision that only seems to touch it | Ask. Name the decision and the sentence of the issue |
+
+Do the same before you file an issue: it may be open, built or decided against.
+
 **Check:** you can say for each box what somebody would see when it's done. When two of the sources disagree, or a box needs new syntax or
 a new public name, stop here and ask. Name both sentences.
 
