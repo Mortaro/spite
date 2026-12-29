@@ -1,0 +1,126 @@
+func test_a_call_a_crash_reports_is_told_once() {
+    var program = Compiled("failure", "a_call_a_crash_reports_is_told_once")
+    crash program.is_healed(["a_call_a_crash_reports_is_told_once.spite:5: fixed: 'names.remove_first().class == String' only asked whether the value is there; wrote 'names.remove_first() != null' (in ACallACrashReportsIsToldOnce.ACallACrashReportsIsToldOnce)"])
+}
+
+func test_a_repeated_crash_past_a_harmless_call_goes() {
+    var program = Compiled("failure", "a_repeated_crash_past_a_harmless_call_goes")
+    crash program.is_healed(["a_repeated_crash_past_a_harmless_call_goes.spite:15: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedCrashPastAHarmlessCallGoes.show)"])
+}
+
+func test_a_repeated_crash_past_a_new_object_goes() {
+    var program = Compiled("failure", "a_repeated_crash_past_a_new_object_goes")
+    crash program.is_healed(["a_repeated_crash_past_a_new_object_goes.spite:19: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedCrashPastANewObjectGoes.show)"])
+}
+
+func test_a_repeated_crash_past_nothing_between_goes() {
+    var program = Compiled("failure", "a_repeated_crash_past_nothing_between_goes")
+    crash program.is_healed(["a_repeated_crash_past_nothing_between_goes.spite:14: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedCrashPastNothingBetweenGoes.show)"])
+}
+
+func test_a_repeated_fallback_past_a_harmless_call_goes() {
+    var program = Compiled("failure", "a_repeated_fallback_past_a_harmless_call_goes")
+    crash program.is_healed(["a_repeated_fallback_past_a_harmless_call_goes.spite:15: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedFallbackPastAHarmlessCallGoes.show)"])
+}
+
+func test_a_repeated_fallback_past_a_new_object_goes() {
+    var program = Compiled("failure", "a_repeated_fallback_past_a_new_object_goes")
+    crash program.is_healed(["a_repeated_fallback_past_a_new_object_goes.spite:19: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedFallbackPastANewObjectGoes.show)"])
+}
+
+func test_a_repeated_fallback_past_nothing_between_goes() {
+    var program = Compiled("failure", "a_repeated_fallback_past_nothing_between_goes")
+    crash program.is_healed(["a_repeated_fallback_past_nothing_between_goes.spite:14: fixed: 'rack.shelf.item' was already narrowed by 'fallback rack.shelf.item' on line 13; removed this check (in ARepeatedFallbackPastNothingBetweenGoes.show)"])
+}
+
+func test_classes_keyword_crash_as_name() {
+    var program = Compiled("failure", "classes_keyword_crash_as_name")
+    crash program.is_refused(["classes_keyword_crash_as_name.spite:4: error: expected the name of a variable and found 'crash'"])
+}
+
+func test_classes_keyword_fallback_as_name() {
+    var program = Compiled("failure", "classes_keyword_fallback_as_name")
+    crash program.is_refused(["classes_keyword_fallback_as_name.spite:4: error: expected the name of a variable and found 'fallback'"])
+}
+
+func test_crash_on_plain_local() {
+    var program = Compiled("failure", "crash_on_plain_local")
+    crash program.is_healed(["crash_on_plain_local.spite:5: fixed: this value cannot be null here (it is a CrashOnPlainLocal.Tracker), so 'crash' on it proved nothing; removed the check (in CrashOnPlainLocal.CrashOnPlainLocal)"])
+}
+
+func test_crash_over_what_a_function_answers() {
+    var program = Compiled("failure", "crash_over_what_a_function_answers")
+    crash program.is_refused(["crash_over_what_a_function_answers.spite:8: error: 'crash names_an_amount(source)' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in CrashOverWhatAFunctionAnswers.CrashOverWhatAFunctionAnswers)"])
+}
+
+func test_crash_takes_no_message() {
+    var program = Compiled("failure", "crash_takes_no_message")
+    crash program.is_refused(["crash_takes_no_message.spite:5: error: ',' is left over after the end of the statement: a statement is one line"])
+}
+
+func test_crash_then_if_on_plain_value() {
+    var program = Compiled("failure", "crash_then_if_on_plain_value")
+    crash program.is_healed(["crash_then_if_on_plain_value.spite:10: fixed: this value cannot be null here (it is a CrashThenIfOnPlainValue.Tracker), so 'crash' on it proved nothing; removed the check (in CrashThenIfOnPlainValue.show)", "crash_then_if_on_plain_value.spite:12: fixed: 'if spare' was decided while compiling and was always true here, since 'spare' is proven present here, so it told a reader nothing; removed the 'if' and kept the code it runs (in CrashThenIfOnPlainValue.show)"])
+    crash program.is_changed("crash_then_if_on_plain_value.spite", ["-     crash tracker", "-     if spare \{", "-         console.print(spare.name)", "-     }", "+     console.print(spare.name)"])
+}
+
+func test_decided_fallback_false() {
+    var program = Compiled("failure", "decided_fallback_false")
+    crash program.is_healed(["decided_fallback_false.spite:9: fixed: 'fallback 1 > 2' was decided while compiling and was always false here, so the function always answered nothing from here; wrote 'return null' in place of it and the code after it (in DecidedFallbackFalse.get_answer)"])
+}
+
+func test_decided_fallback_false_ends_the_body() {
+    var program = Compiled("failure", "decided_fallback_false_ends_the_body")
+    crash program.is_healed(["decided_fallback_false_ends_the_body.spite:10: fixed: 'fallback 1 > 2' was decided while compiling and was always false here, so the function always answered nothing from here; removed it with the code after it (in DecidedFallbackFalseEndsTheBody.check)"])
+}
+
+func test_fallback_built_with_arguments() {
+    var program = Compiled("failure", "fallback_built_with_arguments")
+    crash program.is_refused(["fallback_built_with_arguments.spite:9: error: 'fallback' returns what the answer type builds with no arguments, and a Slot has none (its constructor takes arguments): make the result 'Slot?' so the fallback returns null, or write 'crash not text.is_empty' if this is the moron's mistake (in FallbackBuiltWithArguments.slot_of)"])
+}
+
+func test_fallback_on_plain_value() {
+    var program = Compiled("failure", "fallback_on_plain_value")
+    crash program.is_healed(["fallback_on_plain_value.spite:9: fixed: this value cannot be null here (it is a FallbackOnPlainValue.Tracker), so 'fallback' on it proved nothing; removed the check (in FallbackOnPlainValue.show)"])
+}
+
+func test_fallback_takes_no_message() {
+    var program = Compiled("failure", "fallback_takes_no_message")
+    crash program.is_refused(["fallback_takes_no_message.spite:8: error: ',' is left over after the end of the statement: a statement is one line"])
+}
+
+func test_folded_crash() {
+    var program = Compiled("failure", "folded_crash")
+    crash program.is_refused(["slot.spite:4: error: 'crash not $slot_type.has_function(\"append\")' always halts in FoldedCrash.Slot<List<String>>: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedCrash.Slot.fits)"])
+}
+
+func test_folded_crash_after_a_decided_if() {
+    var program = Compiled("failure", "folded_crash_after_a_decided_if")
+    crash program.is_refused(["folded_crash_after_a_decided_if.spite:13: error: 'crash 3 > 4' always halts over FoldedCrashAfterADecidedIf.Part: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedCrashAfterADecidedIf.check_a_folder)"])
+}
+
+func test_folded_crash_and_side() {
+    var program = Compiled("failure", "folded_crash_and_side")
+    crash program.is_refused(["runner.spite:6: error: ...always halts in FoldedCrashAndSide.Runner<FoldedCrashAndSide.Mover>: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks..."])
+}
+
+func test_folded_crash_called_by_its_name() {
+    var program = Compiled("failure", "folded_crash_called_by_its_name")
+    crash program.is_refused(["troll.spite:4: error: 'crash 1 == 2' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedCrashCalledByItsName.Troll.roar)"])
+}
+
+func test_folded_crash_checked() {
+    var program = Compiled("failure", "folded_crash_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["folded_crash_checked.spite:5: error: 'crash 1 == 2' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedCrashChecked.FoldedCrashChecked)"])
+}
+
+func test_folded_crash_in_a_called_helper() {
+    var program = Compiled("failure", "folded_crash_in_a_called_helper")
+    crash program.is_refused(["folded_crash_in_a_called_helper.spite:14: error: 'crash 2 < 1' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedCrashInACalledHelper.helper)"])
+}
+
+func test_returns_checked_through_a_lone_fallback_caller() {
+    var program = Compiled("failure", "returns_checked_through_a_lone_fallback_caller")
+    crash program.is_refused(["returns_checked_through_a_lone_fallback_caller.spite:21: error: 'null' is given where a Boolean is needed, and a Boolean never holds null: write 'Boolean?' where none is a real answer, otherwise give it a real Boolean (in ReturnsCheckedThroughALoneFallbackCaller.mirrored)", "returns_checked_through_a_lone_fallback_caller.spite:50: error: 'kept' answers a Boolean, but when 'folder == place' is false (line 46, an 'if' with no 'else') it reaches its end without a 'return', so a caller would get a Boolean nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in ReturnsCheckedThroughALoneFallbackCaller.kept)"])
+}

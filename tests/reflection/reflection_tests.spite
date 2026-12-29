@@ -1,0 +1,247 @@
+func test_a_children_brace_with_nothing_declared() {
+    var program = Compiled("reflection", "a_children_brace_with_nothing_declared")
+    crash program.is_refused(["box.spite:2: error: '\{children}' places what the tag of 'Box' holds, and 'Box' declares no 'children': write 'var children = List<Stage.Piece>()', naming what it takes"])
+}
+
+func test_a_declaration_that_changes_is_refused() {
+    var program = Compiled("reflection", "a_declaration_that_changes_is_refused")
+    crash program.is_refused(["a_declaration_that_changes_is_refused.spite:8: error: 'declared' is given another value, so the compiler cannot know which function this entry declares: write 'DynamicLibrary.FunctionDeclaration(...)' here, or keep it in a variable that nothing gives another value (in ADeclarationThatChangesIsRefused.asked)"])
+}
+
+func test_a_tree_node_nobody_declared() {
+    var program = Compiled("reflection", "a_tree_node_nobody_declared")
+    crash program.is_refused(["lamp.spite:4: error: 'tree_node' is not a local, an attribute or a function of 'ATreeNodeNobodyDeclared.Lamp' (in ATreeNodeNobodyDeclared.Lamp.look)"])
+}
+
+func test_attribute_chain_without_a_declared_answer() {
+    var program = Compiled("reflection", "attribute_chain_without_a_declared_answer")
+    crash program.is_refused(["attribute_chain_without_a_declared_answer.spite:3: error: the type of 'base' is not written, and its value is not one the compiler reads before the functions: write it, 'var base: Type = ...' (in AttributeChainWithoutADeclaredAnswer)"])
+}
+
+func test_call_of_a_run_time_declaration() {
+    var program = Compiled("reflection", "call_of_a_run_time_declaration")
+    crash program.is_refused(["call_of_a_run_time_declaration.spite:5: error: this call runs a declaration known only while running, so it fills no arguments: such a call runs a function that takes none, and a function that takes arguments is called through a declaration named in the code, as 'Spite.Call(Monster.functions[\"hurt\"], troll)', or through the one a walk hands over, as in 'Monster.functions.each(call_it)' (in CallOfARunTimeDeclaration.CallOfARunTimeDeclaration)"])
+}
+
+func test_decimal_declared_may_not_fit() {
+    var program = Compiled("reflection", "decimal_declared_may_not_fit")
+    crash program.is_refused(["decimal_declared_may_not_fit.spite:7: error: this value is a Float, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in DecimalDeclaredMayNotFit.DecimalDeclaredMayNotFit)"])
+}
+
+func test_declaration_not_tied_to_a_class() {
+    var program = Compiled("reflection", "declaration_not_tied_to_a_class")
+    crash program.is_refused(["declaration_not_tied_to_a_class.spite:11: error: 'troll.attributes[picked]' indexes a DeclarationNotTiedToAClass.Monster with a declaration the compiler cannot tie to a class, so it cannot check that the declaration is one of DeclarationNotTiedToAClass.Monster's own: keep it in a 'var' given once, from 'DeclarationNotTiedToAClass.Monster.attributes[...]', or index by its name, 'troll.attributes[picked.name]' (in DeclarationNotTiedToAClass.DeclarationNotTiedToAClass)"])
+}
+
+func test_declaration_of_another_class() {
+    var program = Compiled("reflection", "declaration_of_another_class")
+    crash program.is_refused(["declaration_of_another_class.spite:6: error: 'health' is a declaration of DeclarationOfAnotherClass.Monster, and 'rat' is a DeclarationOfAnotherClass.Rat: an instance is indexed only by a declaration of its own class (in DeclarationOfAnotherClass.DeclarationOfAnotherClass)"])
+}
+
+func test_declaration_one_per_line() {
+    var program = Compiled("reflection", "declaration_one_per_line")
+    crash program.is_healed(["declaration_one_per_line.spite:2: fixed: the entries of an enum or a union are one per line, not separated by commas; removed the ',' and wrote one entry per line (in DeclarationOnePerLine)"])
+    crash program.is_changed("declaration_one_per_line.spite", ["-     'knight', 'mage'", "+     'knight'", "+     'mage'"])
+}
+
+func test_declaration_order() {
+    var program = Compiled("reflection", "declaration_order")
+    crash program.is_healed(["declaration_order.spite:7: fixed: a variable came after the constructor here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in DeclarationOrder)"])
+}
+
+func test_declared_attribute_value_unprintable() {
+    var program = Compiled("reflection", "declared_attribute_value_unprintable")
+    crash program.is_refused(["declared_attribute_value_unprintable.spite:6: error: 'DeclaredAttributeValueUnprintable.Box' does not fit type 'Printable': a value shows as text through String(from: DeclaredAttributeValueUnprintable.Box), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program (in DeclaredAttributeValueUnprintable.DeclaredAttributeValueUnprintable)"])
+}
+
+func test_declared_type_with_arguments_in_a_list() {
+    var program = Compiled("reflection", "declared_type_with_arguments_in_a_list")
+    crash program.is_healed(["declared_type_with_arguments_in_a_list.spite:9: fixed: 'Phase' is not a generic class, so it takes no type in '<>'; wrote 'Phase' alone (in DeclaredTypeWithArgumentsInAList.DeclaredTypeWithArgumentsInAList)"])
+    crash program.is_changed("declared_type_with_arguments_in_a_list.spite", ["-     var phases = List<Phase<Integer>>()", "+     var phases = List<Phase>()"])
+}
+
+func test_declared_type_with_arguments_on_a_number() {
+    var program = Compiled("reflection", "declared_type_with_arguments_on_a_number")
+    crash program.is_healed(["declared_type_with_arguments_on_a_number.spite:4: fixed: 'Integer' is not a generic class, so it takes no type in '<>'; wrote 'Integer' alone (in DeclaredTypeWithArgumentsOnANumber.DeclaredTypeWithArgumentsOnANumber)", "declared_type_with_arguments_on_a_number.spite:4: fixed: '1' is already an Integer, so writing the type says it twice; wrote 'var number = 1' (in DeclaredTypeWithArgumentsOnANumber.DeclaredTypeWithArgumentsOnANumber)"])
+    crash program.is_changed("declared_type_with_arguments_on_a_number.spite", ["-     var number: Integer<Float> = 1", "+     var number = 1"])
+}
+
+func test_declared_type_with_arguments_on_a_type() {
+    var program = Compiled("reflection", "declared_type_with_arguments_on_a_type")
+    crash program.is_healed(["declared_type_with_arguments_on_a_type.spite:12: fixed: 'Phase' is not a generic class, so it takes no type in '<>'; wrote 'Phase' alone (in DeclaredTypeWithArgumentsOnAType.show)"])
+    crash program.is_changed("declared_type_with_arguments_on_a_type.spite", ["- func show(phase: Phase<Integer>) \{", "+ func show(phase: Phase) \{"])
+}
+
+func test_declared_type_with_arguments_on_an_answer() {
+    var program = Compiled("reflection", "declared_type_with_arguments_on_an_answer")
+    crash program.is_healed(["declared_type_with_arguments_on_an_answer.spite:13: fixed: 'Phase' is not a generic class, so it takes no type in '<>'; wrote 'Phase' alone (in DeclaredTypeWithArgumentsOnAnAnswer.get_given)"])
+    crash program.is_changed("declared_type_with_arguments_on_an_answer.spite", ["- func get_given(): Phase<Integer> \{", "+ func get_given(): Phase \{"])
+}
+
+func test_declared_type_with_arguments_on_an_attribute() {
+    var program = Compiled("reflection", "declared_type_with_arguments_on_an_attribute")
+    crash program.is_healed(["declared_type_with_arguments_on_an_attribute.spite:8: fixed: 'Phase' is not a generic class, so it takes no type in '<>'; wrote 'Phase' alone (in DeclaredTypeWithArgumentsOnAnAttribute)"])
+    crash program.is_changed("declared_type_with_arguments_on_an_attribute.spite", ["- var held: Phase<Integer>? = null", "+ var held: Phase? = null"])
+}
+
+func test_function_asks_its_declaration() {
+    var program = Compiled("reflection", "function_asks_its_declaration")
+    crash program.is_healed(["function_asks_its_declaration.spite:7: fixed: Spite.Function has no 'returns' of its own, and its declaration has it; wrote 'hurt.declaration.returns' (in FunctionAsksItsDeclaration.FunctionAsksItsDeclaration)"])
+    crash program.is_changed("function_asks_its_declaration.spite", ["-     console.print(hurt.returns)", "+     console.print(hurt.declaration.returns)"])
+}
+
+func test_function_reflection() {
+    var program = Compiled("reflection", "function_reflection")
+    crash program.is_refused(["runner.spite:7: error: '$system_type.has_function(...)' is decided while compiling, so the name it asks for is written as a literal: '$system_type.has_function(\"run_each\")', or a pattern such as \"<phase>_each\" (in FunctionReflection.Runner.run)"])
+}
+
+func test_let_declaration() {
+    var program = Compiled("reflection", "let_declaration")
+    crash program.is_healed(["let_declaration.spite:4: fixed: Spite has no 'let'; wrote 'var' (in LetDeclaration)"])
+    crash program.is_changed("let_declaration.spite", ["-     let total = 1", "+     var total = 1"])
+}
+
+func test_reflection_call_as_value() {
+    var program = Compiled("reflection", "reflection_call_as_value")
+    crash program.is_refused(["reflection_call_as_value.spite:8: error: 'call' is a call known while compiling, which becomes the plain call itself and has no object to pass on: fill it with 'call.arguments[\"name\"] = value' and run it with 'call.call()' (in ReflectionCallAsValue.ReflectionCallAsValue)"])
+}
+
+func test_reflection_call_filled_twice() {
+    var program = Compiled("reflection", "reflection_call_filled_twice")
+    crash program.is_refused(["reflection_call_filled_twice.spite:7: error: 'call.arguments[\"amount\"]' is already set: a call fills each argument once, before 'call.call()' runs it (in ReflectionCallFilledTwice.ReflectionCallFilledTwice)"])
+}
+
+func test_reflection_call_other_class() {
+    var program = Compiled("reflection", "reflection_call_other_class")
+    crash program.is_refused(["reflection_call_other_class.spite:7: error: 'rock' is a 'ReflectionCallOtherClass.Rock', and 'hurt' is declared by 'ReflectionCallOtherClass.Monster': a call runs a declaration on an instance of its own class (in ReflectionCallOtherClass.ReflectionCallOtherClass)"])
+}
+
+func test_reflection_call_unfilled() {
+    var program = Compiled("reflection", "reflection_call_unfilled")
+    crash program.is_refused(["reflection_call_unfilled.spite:7: error: 'call' leaves the argument 'velocity' of 'hurt' unfilled: set 'call.arguments[\"velocity\"]' before 'call()' (in ReflectionCallUnfilled.ReflectionCallUnfilled)"])
+}
+
+func test_reflection_call_unknown_argument() {
+    var program = Compiled("reflection", "reflection_call_unknown_argument")
+    crash program.is_refused(["reflection_call_unknown_argument.spite:8: error: 'hurt' has no argument 'speed', so 'call.arguments[\"speed\"]' fills nothing (in ReflectionCallUnknownArgument.ReflectionCallUnknownArgument)"])
+}
+
+func test_reflection_class_function_call() {
+    var program = Compiled("reflection", "reflection_class_function_call")
+    crash program.is_refused(["reflection_class_function_call.spite:2: error: 'ReflectionClassFunctionCall.Weapon' is a class, not a value: write 'ReflectionClassFunctionCall.Weapon()' to make one, and give it a name with 'var ... = '..."])
+}
+
+func test_reflection_count_crash() {
+    var program = Compiled("reflection", "reflection_count_crash")
+    crash program.is_refused(["reflection_count_crash.spite:8: error: 'crash Part.nested_classes.count == 3' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionCountCrash.ReflectionCountCrash)"])
+}
+
+func test_reflection_declaration_value() {
+    var program = Compiled("reflection", "reflection_declaration_value")
+    crash program.is_refused(["reflection_declaration_value.spite:10: error: 'attribute.value' reads an attribute of an instance, and 'attribute' describes a declaration: walk the instance's own attributes, 'monster.attributes', or read 'monster.attributes[attribute]' (in ReflectionDeclarationValue.show)"])
+}
+
+func test_reflection_has_no_casing() {
+    var program = Compiled("reflection", "reflection_has_no_casing")
+    crash program.is_refused(["reflection_has_no_casing.spite:10: error: a Spite.AttributeDeclaration has no attribute or function 'pascal_case_name' (in ReflectionHasNoCasing.show)"])
+}
+
+func test_reflection_name_crash() {
+    var program = Compiled("reflection", "reflection_name_crash")
+    crash program.is_refused(["reflection_name_crash.spite:7: error: 'crash Monster.name == \"Ghost\"' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionNameCrash.ReflectionNameCrash)"])
+}
+
+func test_reflection_names() {
+    var program = Compiled("reflection", "reflection_names")
+    crash program.is_refused(["table.spite:1: error: the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte cast constructors and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'table_attributes' (in Table)", "table.spite:2: error: the attribute 'class' has a name reflection gives every object: 'value.class' is its class, and one of its own would hide it. Name it something else, like 'table_class' (in Table)", "table.spite:4: error: the function 'functions' has a name reflection gives every object: 'value.functions' lists its functions, and one of its own would hide it. Name it something else, like 'table_functions' (in Table)", "table.spite:8: error: the function 'instances' has a name reflection gives every object: 'Monster.instances' lists every live instance of a class, and one of its own would hide it. Name it something else, like 'table_instances' (in Table)", "table.spite:12: error: the function 'get_attributes' is read as 'attributes', a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte cast constructors and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'get_table_attributes' (in Table)"])
+}
+
+func test_reflection_names_accessor() {
+    var program = Compiled("reflection", "reflection_names_accessor")
+    crash program.is_refused(["table.spite:1: error: the function 'get_attributes' is read as 'attributes', a name reflection gives every object: ..."])
+}
+
+func test_reflection_names_class_attribute() {
+    var program = Compiled("reflection", "reflection_names_class_attribute")
+    crash program.is_refused(["table.spite:1: error: the attribute 'class' has a name reflection gives every object: 'value.class' is its class, and one of its own would hide it. Name it something else, like 'table_class' (in Table)"])
+}
+
+func test_reflection_names_contains_crash() {
+    var program = Compiled("reflection", "reflection_names_contains_crash")
+    crash program.is_refused(["reflection_names_contains_crash.spite:8: error: 'crash Part.nested_classes.map_names().contains(\"Gamma\")' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionNamesContainsCrash.ReflectionNamesContainsCrash)"])
+}
+
+func test_reflection_names_function() {
+    var program = Compiled("reflection", "reflection_names_function")
+    crash program.is_refused(["table.spite:1: error: the function 'functions' has a name reflection gives every object: 'value.functions' lists its functions, and one of its own would hide it. Name it something else, like 'table_functions' (in Table)"])
+}
+
+func test_reflection_names_functions_attribute() {
+    var program = Compiled("reflection", "reflection_names_functions_attribute")
+    crash program.is_refused(["table.spite:1: error: the attribute 'functions' has a name reflection gives every object: 'value.functions' lists its functions, and one of its own would hide it. Name it something else, like 'table_functions' (in Table)"])
+}
+
+func test_reflection_names_get_class() {
+    var program = Compiled("reflection", "reflection_names_get_class")
+    crash program.is_refused(["table.spite:3: error: the function 'get_class' is read as 'class', a name reflection gives every object: 'value.class' is its class, and one of its own would hide it. Name it something else, like 'get_table_class' (in Table)"])
+}
+
+func test_reflection_names_set_accessor() {
+    var program = Compiled("reflection", "reflection_names_set_accessor")
+    crash program.is_refused(["table.spite:3: error: the function 'set_attributes' is read as 'attributes', a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte cast constructors and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'set_table_attributes' (in Table)"])
+}
+
+func test_reflection_namespace_name_crash() {
+    var program = Compiled("reflection", "reflection_namespace_name_crash")
+    crash program.is_refused(["reflection_namespace_name_crash.spite:8: error: 'crash Part.name_with_outer_classes == \"Other\"' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionNamespaceNameCrash.ReflectionNamespaceNameCrash)"])
+}
+
+func test_reflection_read_only() {
+    var program = Compiled("reflection", "reflection_read_only")
+    crash program.is_refused(["reflection_read_only.spite:5: error: 'name' is read-only: 'Class' answers it through get_name() and has no set_name(value) (in ReflectionReadOnly.ReflectionReadOnly)"])
+}
+
+func test_reflection_reopened_function() {
+    var program = Compiled("reflection", "reflection_reopened_function")
+    crash program.is_refused(["reflection_reopened_function/../spite/class.spite:1: error: 'get_is_singleton' is a reflection function of Spite.Class, and reflection functions cannot be replaced: a reopening may add functions of its own, so give this one a name the reflection class does not have (in Spite.Class.get_is_singleton)"])
+}
+
+func test_reflection_starts_with_crash() {
+    var program = Compiled("reflection", "reflection_starts_with_crash")
+    crash program.is_refused(["reflection_starts_with_crash.spite:8: error: 'crash Part.Alpha.name_with_outer_classes.starts_with(\"Other.\")' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionStartsWithCrash.ReflectionStartsWithCrash)"])
+}
+
+func test_reflection_unknown_class_answer() {
+    var program = Compiled("reflection", "reflection_unknown_class_answer")
+    crash program.is_refused(["reflection_unknown_class_answer.spite:10: error: 'kind' is not a class known while compiling, so it cannot be a type here (in ReflectionUnknownClassAnswer.made_of)"])
+}
+
+func test_reflection_unknown_class_local() {
+    var program = Compiled("reflection", "reflection_unknown_class_local")
+    crash program.is_refused(["reflection_unknown_class_local.spite:12: error: 'kind' is not a class known while compiling, so it cannot be a type here (in ReflectionUnknownClassLocal.count_of)"])
+}
+
+func test_reflection_unknown_class_type() {
+    var program = Compiled("reflection", "reflection_unknown_class_type")
+    crash program.is_refused(["reflection_unknown_class_type.spite:10: error: 'kind' is not a class known while compiling, so it cannot be a type here (in ReflectionUnknownClassType.ReflectionUnknownClassType)"])
+}
+
+func test_set_value_pinned_by_a_declaration_name() {
+    var program = Compiled("reflection", "set_value_pinned_by_a_declaration_name")
+    crash program.is_refused(["set_value_pinned_by_a_declaration_name.spite:18: error: a SetValuePinnedByADeclarationName.Shown cannot be used where an Integer is needed (in SetValuePinnedByADeclarationName.write_one)"])
+}
+
+func test_type_declared_empty() {
+    var program = Compiled("reflection", "type_declared_empty")
+    crash program.is_refused(["type_declared_empty.spite:1: error: 'type Held' lists no members, so it says nothing of what its values are: list the functions and attributes they are used through, or name their class, or a union of their classes (in TypeDeclaredEmpty)"])
+}
+
+func test_type_declared_with_commas() {
+    var program = Compiled("reflection", "type_declared_with_commas")
+    crash program.is_refused(["type_declared_with_commas.spite:2: error: ',' is left over after the end of the statement: a statement is one line"])
+}
+
+func test_type_declared_with_equals() {
+    var program = Compiled("reflection", "type_declared_with_equals")
+    crash program.is_refused(["type_declared_with_equals.spite:1: error: expected an opening brace and found '='"])
+}

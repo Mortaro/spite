@@ -1,0 +1,491 @@
+func test_a_blocks_end_lets_go_of_a_borrowed_local() {
+    var program = Compiled("other_languages", "a_blocks_end_lets_go_of_a_borrowed_local")
+    crash program.is_refused(["a_blocks_end_lets_go_of_a_borrowed_local.spite:21: error: 'keeper.current' was proven before line 17, where 'swap_the_resources(...)', which reaches 'ABlocksEndLetsGoOfABorrowedLocal.Resource.drop', may assign 'current' again, so this read would use what the call left there, unproven: prove 'keeper.current' again after that line (in ABlocksEndLetsGoOfABorrowedLocal.name_after)", "resource.spite:8: error: 'drop' only gives things back to C, but this changes 'current' of another object: do it in a function called by name before the object goes (in ABlocksEndLetsGoOfABorrowedLocal.Resource.drop)"])
+}
+
+func test_a_call_that_lets_go_of_a_borrowed_holder_undoes_a_proof() {
+    var program = Compiled("other_languages", "a_call_that_lets_go_of_a_borrowed_holder_undoes_a_proof")
+    crash program.is_refused(["a_call_that_lets_go_of_a_borrowed_holder_undoes_a_proof.spite:17: error: 'names.first' was proven before line 16, where 'swap_the_resources(...)' may assign '_length', which 'get_first' reads, so this read would call it again unproven: prove 'names.first' again after that line (in ACallThatLetsGoOfABorrowedHolderUndoesAProof.first_of)", "resource.spite:8: error: 'drop' only gives things back to C, but this empties 'names', which another object may hold too: do it in a function called by name before the object goes (in ACallThatLetsGoOfABorrowedHolderUndoesAProof.Resource.drop)"])
+}
+
+func test_a_class_test_for_presence_is_fixed() {
+    var program = Compiled("other_languages", "a_class_test_for_presence_is_fixed")
+    crash program.is_healed(["a_class_test_for_presence_is_fixed.spite:25: fixed: 'count.class == Integer' only asked whether the value is there; wrote 'count != null' (in AClassTestForPresenceIsFixed.numbers)", "a_class_test_for_presence_is_fixed.spite:29: fixed: 'count.class != Integer' only asked whether the value is there; wrote 'count == null' (in AClassTestForPresenceIsFixed.numbers)", "a_class_test_for_presence_is_fixed.spite:33: fixed: 'count.class == Null' only asked whether the value is there; wrote 'count == null' (in AClassTestForPresenceIsFixed.numbers)", "a_class_test_for_presence_is_fixed.spite:34: fixed: 'count.class != Null' only asked whether the value is there; wrote 'count != null' (in AClassTestForPresenceIsFixed.numbers)", "a_class_test_for_presence_is_fixed.spite:39: fixed: 'monster.class == Monster' only asked whether the value is there; wrote 'monster != null' (in AClassTestForPresenceIsFixed.monsters)", "a_class_test_for_presence_is_fixed.spite:41: fixed: 'monster != null' only asked whether the value is there; wrote 'monster' (in AClassTestForPresenceIsFixed.monsters)", "a_class_test_for_presence_is_fixed.spite:49: fixed: 'monster.class != Monster' only asked whether the value is there; wrote 'monster == null' (in AClassTestForPresenceIsFixed.monsters)", "a_class_test_for_presence_is_fixed.spite:57: fixed: 'purse.class == Purse' only asked whether the value is there; wrote 'purse != null' (in AClassTestForPresenceIsFixed.purses)", "a_class_test_for_presence_is_fixed.spite:66: fixed: 'reading.class != Null' only asked whether the value is there; wrote 'reading != null' (in AClassTestForPresenceIsFixed.readings)", "a_class_test_for_presence_is_fixed.spite:74: fixed: 'name.class == String' only asked whether the value is there; wrote 'name != null' (in AClassTestForPresenceIsFixed.texts)"])
+}
+
+func test_a_drop_that_hands_this_on() {
+    var program = Compiled("other_languages", "a_drop_that_hands_this_on")
+    crash program.is_refused(["node.spite:10: error: 'drop' only gives things back to C, but this changes another object in 'forget': do it in a function called by name before the object goes (in ADropThatHandsThisOn.Node.drop)"])
+}
+
+func test_a_fix_asks_only_for_the_words_of_its_own_file() {
+    var program = Compiled("other_languages", "a_fix_asks_only_for_the_words_of_its_own_file")
+    crash program.is_healed(["shelf.spite:5: fixed: 'equals' is what an operator calls, so 'written.equals(\"broken\")' is written 'written == \"broken\"'; rewrote it (in AFixAsksOnlyForTheWordsOfItsOwnFile.Shelf.take)", "shelf.spite:5: fixed: 'equals' is what an operator calls, so 'written.equals(\"name\")' is written 'written == \"name\"'; rewrote it (in AFixAsksOnlyForTheWordsOfItsOwnFile.Shelf.take)", "item.spite:5: fixed: 'equals' is what an operator calls, so 'name.equals(other.name)' is written 'name == other.name'; rewrote it (in AFixAsksOnlyForTheWordsOfItsOwnFile.Item.equals)"])
+    crash program.is_changed("item.spite", ["-     return name.equals(other.name) and broken == other.broken", "+     return name == other.name and broken == other.broken"])
+    crash program.is_changed("shelf.spite", ["-     fallback written.equals(\"broken\") or written.equals(\"name\")", "+     fallback written == \"broken\" or written == \"name\""])
+}
+
+func test_a_flag_asked_for_both_values_is_fixed() {
+    var program = Compiled("other_languages", "a_flag_asked_for_both_values_is_fixed")
+    crash program.is_healed(["a_flag_asked_for_both_values_is_fixed.spite:10: fixed: 'flag == true or flag == false' only asked whether the value is there; wrote 'flag != null' (in AFlagAskedForBothValuesIsFixed.show)", "a_flag_asked_for_both_values_is_fixed.spite:13: fixed: 'flag != true and flag != false' only asked whether the value is there; wrote 'flag == null' (in AFlagAskedForBothValuesIsFixed.show)"])
+}
+
+func test_a_function_that_only_hands_on_stays_for_a_type() {
+    var program = Compiled("other_languages", "a_function_that_only_hands_on_stays_for_a_type")
+    crash program.is_refused(["shelf.spite:7: error: 'fits' only answers 'rack.fits': remove it, and write 'shelf.rack.fits' where it is called (in Shelf.fits)", "shelf.spite:11: error: 'holds' only answers 'rack.holds': remove it, and write 'shelf.rack.holds' where it is called (in Shelf.holds)"])
+}
+
+func test_a_getter_is_judged_alike_for_every_system() {
+    var program = Compiled("other_languages", "a_getter_is_judged_alike_for_every_system")
+    crash program.is_refused(["a_getter_is_judged_alike_for_every_system.spite:11: error: 'get_executable_name' makes a new object, so it must be the function 'executable_name()', but a_getter_is_judged_alike_for_every_system.spite:7 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterIsJudgedAlikeForEverySystem.get_executable_name)"])
+}
+
+func test_a_link_before_a_test_for_null_is_still_asked() {
+    var program = Compiled("other_languages", "a_link_before_a_test_for_null_is_still_asked")
+    crash program.is_refused(["a_link_before_a_test_for_null_is_still_asked.spite:9: error: this value may be null (it is an ALinkBeforeATestForNullIsStillAsked.Node?), so 'next' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in ALinkBeforeATestForNullIsStillAsked.show)"])
+}
+
+func test_a_loop_pass_end_lets_go_of_a_borrowed_local() {
+    var program = Compiled("other_languages", "a_loop_pass_end_lets_go_of_a_borrowed_local")
+    crash program.is_refused(["a_loop_pass_end_lets_go_of_a_borrowed_local.spite:23: error: 'keeper.current' was proven before line 18, where 'swap_the_resources(...)', which reaches 'ALoopPassEndLetsGoOfABorrowedLocal.Resource.drop', may assign 'current' again, so this read would use what the call left there, unproven: prove 'keeper.current' again after that line (in ALoopPassEndLetsGoOfABorrowedLocal.name_after)", "resource.spite:8: error: 'drop' only gives things back to C, but this changes 'current' of another object: do it in a function called by name before the object goes (in ALoopPassEndLetsGoOfABorrowedLocal.Resource.drop)"])
+}
+
+func test_a_not_that_asks_for_null_is_fixed() {
+    var program = Compiled("other_languages", "a_not_that_asks_for_null_is_fixed")
+    crash program.is_healed(["a_not_that_asks_for_null_is_fixed.spite:48: fixed: 'not first' only asked whether the value is there; wrote 'first == null' (in ANotThatAsksForNullIsFixed.monsters)", "a_not_that_asks_for_null_is_fixed.spite:48: fixed: 'not second' only asked whether the value is there; wrote 'second == null' (in ANotThatAsksForNullIsFixed.monsters)", "a_not_that_asks_for_null_is_fixed.spite:52: fixed: 'not first.friend' only asked whether the value is there; wrote 'first.friend == null' (in ANotThatAsksForNullIsFixed.monsters)", "a_not_that_asks_for_null_is_fixed.spite:57: fixed: 'not guest' only asked whether the value is there; wrote 'guest == null' (in ANotThatAsksForNullIsFixed.guests)", "a_not_that_asks_for_null_is_fixed.spite:65: fixed: 'not mood' only asked whether the value is there; wrote 'mood == null' (in ANotThatAsksForNullIsFixed.moods)", "a_not_that_asks_for_null_is_fixed.spite:73: fixed: 'not found(monster)' only asked whether the value is there; wrote 'found(monster) == null' (in ANotThatAsksForNullIsFixed.links)", "a_not_that_asks_for_null_is_fixed.spite:84: fixed: 'not waited' only asked whether the value is there; wrote 'waited == null' (in ANotThatAsksForNullIsFixed.wait_for_one)", "a_not_that_asks_for_null_is_fixed.spite:112: fixed: 'not monster' only asked whether the value is there; wrote 'monster == null' (in ANotThatAsksForNullIsFixed.replaced)", "a_not_that_asks_for_null_is_fixed.spite:122: fixed: 'not taken' only asked whether the value is there; wrote 'taken == null' (in ANotThatAsksForNullIsFixed.taken_in_turn)", "a_not_that_asks_for_null_is_fixed.spite:130: fixed: 'not last' only asked whether the value is there; wrote 'last == null' (in ANotThatAsksForNullIsFixed.taken_in_turn)", "a_not_that_asks_for_null_is_fixed.spite:139: fixed: 'not monster' only asked whether the value is there; wrote 'monster == null' (as above)", "a_not_that_asks_for_null_is_fixed.spite:107: fixed: 'not monster' only asked whether the value is there; wrote 'monster == null' (as above)", "a_not_that_asks_for_null_is_fixed.spite:112: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'monster == null'; wrote 'fallback monster == null' and moved the code it ran left (in ANotThatAsksForNullIsFixed.replaced)"])
+}
+
+func test_a_number_named_for_one_prop_is_written_in_it() {
+    var program = Compiled("other_languages", "a_number_named_for_one_prop_is_written_in_it")
+    crash program.is_healed(["a_number_named_for_one_prop_is_written_in_it.spite:13: fixed: '_speed' only named the number 1.5 for the prop 'attack_speed', and a prop names the number it is given; wrote 'attack_speed=\{1.5}' and removed '_speed' (in ANumberNamedForOnePropIsWrittenInIt)"])
+    crash program.is_changed("a_number_named_for_one_prop_is_written_in_it.spite", ["- var _speed = 1.5", "-     return <Sword attack_speed=\{_speed} />", "+     return <Sword attack_speed=\{1.5} />"])
+}
+
+func test_a_path_asked_for_its_ending_in_one_line() {
+    var program = Compiled("other_languages", "a_path_asked_for_its_ending_in_one_line")
+    crash program.is_refused(["a_path_asked_for_its_ending_in_one_line.spite:8: error: the ending of a path is asked here: write 'path.extension == \"txt\"' on the 'Path' (in APathAskedForItsEndingInOneLine.show)"])
+}
+
+func test_a_proof_waits_for_the_whole_build() {
+    var program = Compiled("other_languages", "a_proof_waits_for_the_whole_build")
+    crash program.is_refused(["holder.spite:12: fixed: 'Cat()' was constructed inside an argument of 'pets.append', and a constructor call is never an argument; made it first on a line of its own, 'var cat = Cat()', and passed 'cat' (in Holder.nullable_union)", "holder.spite:13: fixed: 'Dog()' was constructed inside an argument of 'pets.append', and a constructor call is never an argument; made it first on a line of its own, 'var dog = Dog()', and passed 'dog' (in Holder.nullable_union)", "a_proof_waits_for_the_whole_build.spite:8: error: this value may be null (it is an AProofWaitsForTheWholeBuild.Holder.Pet?): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AProofWaitsForTheWholeBuild.AProofWaitsForTheWholeBuild)"])
+}
+
+func test_a_question_for_null_already_answered_goes() {
+    var program = Compiled("other_languages", "a_question_for_null_already_answered_goes")
+    crash program.is_healed(["a_question_for_null_already_answered_goes.spite:16: fixed: 'count' was already an Integer, narrowed by the 'if count == null' on line 12, which leaves; wrote 'is_on' in place of 'is_on and count != null' (in AQuestionForNullAlreadyAnsweredGoes.ask)", "a_question_for_null_already_answered_goes.spite:24: fixed: 'count' was already an Integer, narrowed by 'crash count != null' on line 23; wrote 'is_on' in place of 'count == null or is_on' (in AQuestionForNullAlreadyAnsweredGoes.turn)", "a_question_for_null_already_answered_goes.spite:33: fixed: 'count' was already an Integer, narrowed by 'fallback count != null' on line 31; wrote 'index < 2' in place of 'index < 2 and count != null' (in AQuestionForNullAlreadyAnsweredGoes.walk)"])
+    crash program.is_changed("a_question_for_null_already_answered_goes.spite", ["-     if is_on and count != null \{", "+     if is_on \{", "-     if count == null or is_on \{", "+     if is_on \{", "-     while index < 2 and count != null \{", "+     while index < 2 \{"])
+}
+
+func test_a_sum_read_without_its_call_is_asked_for_its_class() {
+    var program = Compiled("other_languages", "a_sum_read_without_its_call_is_asked_for_its_class")
+    crash program.is_refused(["a_sum_read_without_its_call_is_asked_for_its_class.spite:6: error: this name holds a function, not its answer: 'sum' is a function of List_of_Integer: write 'sum()' where the name is set (in ASumReadWithoutItsCallIsAskedForItsClass.ASumReadWithoutItsCallIsAskedForItsClass)"])
+}
+
+func test_a_test_for_null_a_proof_decides_is_removed() {
+    var program = Compiled("other_languages", "a_test_for_null_a_proof_decides_is_removed")
+    crash program.is_healed(["a_test_for_null_a_proof_decides_is_removed.spite:6: fixed: 'first' cannot be null here (it is an Integer), so this test proved nothing; removed the check (in ATestForNullAProofDecidesIsRemoved.ATestForNullAProofDecidesIsRemoved)", "a_test_for_null_a_proof_decides_is_removed.spite:9: fixed: 'second' was an Integer here, so it was never Null and this test was decided while compiling; removed it (in ATestForNullAProofDecidesIsRemoved.ATestForNullAProofDecidesIsRemoved)"])
+}
+
+func test_a_test_for_null_after_it_was_filled_is_removed() {
+    var program = Compiled("other_languages", "a_test_for_null_after_it_was_filled_is_removed")
+    crash program.is_healed(["a_test_for_null_after_it_was_filled_is_removed.spite:16: fixed: 'sizes' cannot be null here (it is a Dictionary<Integer, Integer>), so this test proved nothing; removed the check (in ATestForNullAfterItWasFilledIsRemoved.mark)"])
+}
+
+func test_a_value_never_null_is_asked_for_null() {
+    var program = Compiled("other_languages", "a_value_never_null_is_asked_for_null")
+    crash program.is_refused(["a_value_never_null_is_asked_for_null.spite:13: error: 'monster' is an AValueNeverNullIsAskedForNull.Monster, which is never null: remove this test (in AValueNeverNullIsAskedForNull.objects)", "a_value_never_null_is_asked_for_null.spite:20: error: 'monster.mood' is an AValueNeverNullIsAskedForNull.Monster.Mood, which is never null: remove this test (in AValueNeverNullIsAskedForNull.enums)", "a_value_never_null_is_asked_for_null.spite:27: error: 'items' is a List<Integer>, which is never null: remove this test (in AValueNeverNullIsAskedForNull.lists)", "a_value_never_null_is_asked_for_null.spite:32: error: 'name' is a String, which is never null: remove this test (in AValueNeverNullIsAskedForNull.texts)", "a_value_never_null_is_asked_for_null.spite:37: error: 'count' is an Integer, which is never null: remove this test (in AValueNeverNullIsAskedForNull.numbers)"])
+}
+
+func test_a_while_in_a_generic_class_stays_for_one_type() {
+    var program = Compiled("other_languages", "a_while_in_a_generic_class_stays_for_one_type")
+    crash program.is_healed(["walker.spite:24: fixed: this 'while' could only run once; wrote 'if rounds < 3' (in Walker.answer_once)", "a_while_in_a_generic_class_stays_for_one_type.spite:4: fixed: 'Walker<Integer>(...)' makes a 'AWhileInAGenericClassStaysForOneType.Walker<Integer>' from its arguments alone, so the '<>' says nothing; wrote 'Walker(...)' (in AWhileInAGenericClassStaysForOneType.AWhileInAGenericClassStaysForOneType)", "a_while_in_a_generic_class_stays_for_one_type.spite:6: fixed: 'Walker<String>(...)' makes a 'AWhileInAGenericClassStaysForOneType.Walker<String>' from its arguments alone, so the '<>' says nothing; wrote 'Walker(...)' (in AWhileInAGenericClassStaysForOneType.AWhileInAGenericClassStaysForOneType)", "walker.spite:24: fixed: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback rounds < 3' and moved the code it ran left (in AWhileInAGenericClassStaysForOneType.Walker.answer_once)"])
+    crash program.is_changed("a_while_in_a_generic_class_stays_for_one_type.spite", ["-     var numbers = Walker<Integer>(2)", "+     var numbers = Walker(2)", "-     var words = Walker<String>(\"two\")", "+     var words = Walker(\"two\")"])
+}
+
+func test_an_empty_text_given_for_a_path() {
+    var program = Compiled("other_languages", "an_empty_text_given_for_a_path")
+    crash program.is_refused(["an_empty_text_given_for_a_path.spite:5: error: 'place' is only used as a path, and an empty text is none: declare 'place: Path?' and give it 'null' here (in AnEmptyTextGivenForAPath.AnEmptyTextGivenForAPath)"])
+}
+
+func test_bitwise_on_boolean() {
+    var program = Compiled("other_languages", "bitwise_on_boolean")
+    crash program.is_refused(["bitwise_on_boolean.spite:5: error: a Boolean has no attribute or function 'bits_inverted' (in BitwiseOnBoolean.BitwiseOnBoolean)"])
+}
+
+func test_bitwise_on_double() {
+    var program = Compiled("other_languages", "bitwise_on_double")
+    crash program.is_refused(["bitwise_on_double.spite:5: error: a Double has no function 'bits_and': the bitwise functions are on the whole numbers, Tiny to UnsignedLong. Cast it first, like 'var whole: Long = value' (in BitwiseOnDouble.BitwiseOnDouble)"])
+}
+
+func test_bitwise_on_float() {
+    var program = Compiled("other_languages", "bitwise_on_float")
+    crash program.is_refused(["bitwise_on_float.spite:5: error: a Float has no function 'shifted_right': the bitwise functions are on the whole numbers, Tiny to UnsignedLong. Cast it first, like 'var whole: Long = value' (in BitwiseOnFloat.BitwiseOnFloat)"])
+}
+
+func test_borrowed_increment() {
+    var program = Compiled("other_languages", "borrowed_increment")
+    crash program.is_healed(["borrowed_increment.spite:7: fixed: Spite has no '++'; wrote 'total = total + 1' (in BorrowedIncrement)", "borrowed_increment.spite:8: fixed: Spite has no '--'; wrote 'lives = lives - 1' (in BorrowedIncrement)", "borrowed_increment.spite:9: fixed: Spite has no '*='; wrote 'total = total * (lives + 1)' (in BorrowedIncrement)"])
+    crash program.is_changed("borrowed_increment.spite", ["-     total++", "-     lives--", "-     total *= lives + 1", "+     total = total + 1", "+     lives = lives - 1", "+     total = total * (lives + 1)"])
+}
+
+func test_borrowed_new() {
+    var program = Compiled("other_languages", "borrowed_new")
+    crash program.is_healed(["borrowed_new.spite:4: fixed: there is no 'new' in Spite, and a class is made by calling its own name; wrote 'Creature(' (in BorrowedNew)"])
+    crash program.is_changed("borrowed_new.spite", ["-     var rat = new Creature(\"rat\")", "+     var rat = Creature(\"rat\")"])
+}
+
+func test_borrowed_operators() {
+    var program = Compiled("other_languages", "borrowed_operators")
+    crash program.is_healed(["borrowed_operators.spite:9: fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and' (in BorrowedOperators)"])
+    crash program.is_changed("borrowed_operators.spite", ["-     if tall && wide \{", "+     if tall and wide \{"])
+}
+
+func test_borrowed_operators_or_not() {
+    var program = Compiled("other_languages", "borrowed_operators_or_not")
+    crash program.is_healed(["borrowed_operators_or_not.spite:5: fixed: Spite writes 'not' as a word, and has no '!'; wrote 'not' (in BorrowedOperatorsOrNot)", "borrowed_operators_or_not.spite:5: fixed: Spite writes 'or' as a word, and has no '||'; wrote 'or' (in BorrowedOperatorsOrNot)"])
+    crash program.is_changed("borrowed_operators_or_not.spite", ["-     if !shown || false \{", "+     if not shown or false \{"])
+}
+
+func test_borrowed_syntax() {
+    var program = Compiled("other_languages", "borrowed_syntax")
+    crash program.is_healed(["borrowed_syntax.spite:6: fixed: Spite has no '+='; wrote 'total = total + 1' (in BorrowedSyntax)"])
+    crash program.is_changed("borrowed_syntax.spite", ["-     total += 1", "+     total = total + 1"])
+}
+
+func test_borrowed_this() {
+    var program = Compiled("other_languages", "borrowed_this")
+    crash program.is_healed(["borrowed_this.spite:6: fixed: a class reads its own attributes by name, not through 'this.'; wrote 'name' (in BorrowedThis)"])
+    crash program.is_changed("borrowed_this.spite", ["-     console.print(this.name)", "+     console.print(name)"])
+}
+
+func test_borrowed_words_fixed() {
+    var program = Compiled("other_languages", "borrowed_words_fixed")
+    crash program.is_healed(["borrowed_words_fixed.spite:3: fixed: Spite has no 'fn'; wrote 'func' (in BorrowedWordsFixed)", "borrowed_words_fixed.spite:4: fixed: Spite has no 'const'; wrote 'var' (in BorrowedWordsFixed)", "borrowed_words_fixed.spite:5: fixed: Spite has no 'nil'; wrote 'null' (in BorrowedWordsFixed)", "borrowed_words_fixed.spite:8: fixed: Spite has no 'elif'; wrote 'else if' (in BorrowedWordsFixed)", "borrowed_words_fixed.spite:14: fixed: Spite has no 'def'; wrote 'func' (in BorrowedWordsFixed)"])
+    crash program.is_changed("borrowed_words_fixed.spite", ["- fn BorrowedWordsFixed() \{", "-     const limit = 3", "-     var found: Integer? = nil", "+ func BorrowedWordsFixed() \{", "+     var limit = 3", "+     var found: Integer? = null", "-     } elif limit > 2 \{", "+     } else if limit > 2 \{", "- def doubled(value: Integer): Integer \{", "+ func doubled(value: Integer): Integer \{"])
+}
+
+func test_break_statement() {
+    var program = Compiled("other_languages", "break_statement")
+    crash program.is_refused(["break_statement.spite:7: error: Spite has no 'break': a loop stops in its own condition"])
+}
+
+func test_bytes_refuse_a_type_asking_for_class() {
+    var program = Compiled("other_languages", "bytes_refuse_a_type_asking_for_class")
+    crash program.is_refused(["holder.spite:5: error: 'Holder.shown' is the 'type' Shown, which asks for 'class', and the bytes do not carry an object's class, and Buffer(from:) at bytes_refuse_a_type_asking_for_class/bytes_refuse_a_type_asking_for_class.spite:5 writes it: make it private, '_shown', so it stays out, or convert a class without it (in BytesRefuseATypeAskingForClass.Holder)"])
+}
+
+func test_bytes_refuse_to_read_a_type_asking_for_class() {
+    var program = Compiled("other_languages", "bytes_refuse_to_read_a_type_asking_for_class")
+    crash program.is_refused(["holder.spite:5: error: 'Holder.shown' is the 'type' Shown, which asks for 'class', and the bytes do not carry an object's class, and a cast constructor from Buffer at bytes_refuse_to_read_a_type_asking_for_class/bytes_refuse_to_read_a_type_asking_for_class.spite:5 reads it: make it private, '_shown', so it stays out, or convert a class without it (in BytesRefuseToReadATypeAskingForClass.Holder)"])
+}
+
+func test_classes_bare_singleton_statement() {
+    var program = Compiled("other_languages", "classes_bare_singleton_statement")
+    crash program.is_refused(["classes_bare_singleton_statement.spite:4: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ClassesBareSingletonStatement.ClassesBareSingletonStatement)", "classes_bare_singleton_statement.spite:4: error: 'console' answers a 'Console' and drops it: an answer must be used, so keep it in a variable that is read, pass it, return it or compare it (in ClassesBareSingletonStatement.ClassesBareSingletonStatement)"])
+}
+
+func test_classes_keyword_this_as_name() {
+    var program = Compiled("other_languages", "classes_keyword_this_as_name")
+    crash program.is_refused(["classes_keyword_this_as_name.spite:4: error: expected the name of a variable and found 'this'"])
+}
+
+func test_continue_statement() {
+    var program = Compiled("other_languages", "continue_statement")
+    crash program.is_refused(["continue_statement.spite:8: error: Spite has no 'continue': a loop goes on in its own condition"])
+}
+
+func test_decimal_too_large_for_float() {
+    var program = Compiled("other_languages", "decimal_too_large_for_float")
+    crash program.is_refused(["decimal_too_large_for_float.spite:4: fixed: '500000000000000000000000000000000000000.0' is already a Float, so writing the type says it twice; wrote 'var far = 500000000000000000000000000000000000000.0' (in DecimalTooLargeForFloat.DecimalTooLargeForFloat)", "decimal_too_large_for_float.spite:4: error: 500000000000000000000000000000000000000.0 does not fit in a Float, whose largest number is 3.4028235e+38: declare it a Double, which holds up to 1.7976931348623157e+308, or write a smaller number (in DecimalTooLargeForFloat.DecimalTooLargeForFloat)"])
+}
+
+func test_do_statement() {
+    var program = Compiled("other_languages", "do_statement")
+    crash program.is_refused(["do_statement.spite:6: error: Spite has no 'do': an 'if' on a value that may be null narrows it in place, 'if value != null \{ ... } else \{ ... }', and inside the block 'value' is the value itself"])
+}
+
+func test_drop_keeps_a_list_holding_this() {
+    var program = Compiled("other_languages", "drop_keeps_a_list_holding_this")
+    crash program.is_refused(["node.spite:7: error: 'drop' can't keep 'this': 'keep_all' keeps it, but the object is freed when 'drop' returns; keep a copy instead, 'copy()', if its data is needed afterwards (in DropKeepsAListHoldingThis.Node.drop)"])
+}
+
+func test_drop_keeps_this_in_a_list() {
+    var program = Compiled("other_languages", "drop_keeps_this_in_a_list")
+    crash program.is_refused(["node.spite:6: error: 'drop' can't keep 'this': 'append' keeps it, but the object is freed when 'drop' returns; keep a copy instead, 'copy()', if its data is needed afterwards (in DropKeepsThisInAList.Node.drop)"])
+}
+
+func test_drop_keeps_this_in_a_name_made_first() {
+    var program = Compiled("other_languages", "drop_keeps_this_in_a_name_made_first")
+    crash program.is_refused(["guest.spite:14: error: 'drop' can't keep 'this': it is stored in 'guest', but the object is freed when 'drop' returns; keep a copy instead, 'copy()', if its data is needed afterwards (in DropKeepsThisInANameMadeFirst.Guest.drop)"])
+}
+
+func test_drop_keeps_this_in_an_attribute() {
+    var program = Compiled("other_languages", "drop_keeps_this_in_an_attribute")
+    crash program.is_refused(["node.spite:6: error: 'drop' can't keep 'this': it is stored in 'dropped', but the object is freed when 'drop' returns; keep a copy instead, 'copy()', if its data is needed afterwards (in DropKeepsThisInAnAttribute.Node.drop)"])
+}
+
+func test_drop_keeps_this_through_a_call() {
+    var program = Compiled("other_languages", "drop_keeps_this_through_a_call")
+    crash program.is_refused(["node.spite:6: error: 'drop' can't keep 'this': 'keep' keeps it, but the object is freed when 'drop' returns; keep a copy instead, 'copy()', if its data is needed afterwards (in DropKeepsThisThroughACall.Node.drop)"])
+}
+
+func test_esoteric_largest() {
+    var program = Compiled("other_languages", "esoteric_largest")
+    crash program.is_refused(["esoteric_largest.spite:5: error: the number 255 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 255', and write the name here, or write Byte.Largest() if it means that (in EsotericLargest.EsotericLargest)"])
+}
+
+func test_esoteric_number() {
+    var program = Compiled("other_languages", "esoteric_number")
+    crash program.is_refused(["esoteric_number.spite:5: error: the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here (in EsotericNumber.EsotericNumber)"])
+}
+
+func test_esoteric_preset() {
+    var program = Compiled("other_languages", "esoteric_preset")
+    crash program.is_refused(["esoteric_preset.spite:6: error: the number 3.14159 is Double.Pi() or Float.Pi(): write Double.Pi() or Float.Pi() instead of the number (in EsotericPreset.EsotericPreset)"])
+}
+
+func test_esoteric_preset_exact() {
+    var program = Compiled("other_languages", "esoteric_preset_exact")
+    crash program.is_healed(["esoteric_preset_exact.spite:6: fixed: the number 3.1415927 is Float.Pi(), digit for digit; wrote Float.Pi() (in EsotericPresetExact.EsotericPresetExact)"])
+    crash program.is_changed("esoteric_preset_exact.spite", ["-     var area = _radius * _radius * 3.1415927", "+     var area = _radius * _radius * Float.Pi()"])
+}
+
+func test_failing_statement_hides_unread_attribute() {
+    var program = Compiled("other_languages", "failing_statement_hides_unread_attribute")
+    crash program.is_refused(["failing_statement_hides_unread_attribute.spite:11: error: a String has no attribute or function 'missing_function' (in FailingStatementHidesUnreadAttribute.show)"])
+}
+
+func test_failing_statement_hides_unread_local() {
+    var program = Compiled("other_languages", "failing_statement_hides_unread_local")
+    crash program.is_refused(["failing_statement_hides_unread_local.spite:4: error: this class has no function 'missing_function' (in FailingStatementHidesUnreadLocal.FailingStatementHidesUnreadLocal)"])
+}
+
+func test_file_scope_statement() {
+    var program = Compiled("other_languages", "file_scope_statement")
+    crash program.is_refused(["file_scope_statement.spite:3: error: a file holds declarations and nothing else, so a statement cannot stand here"])
+}
+
+func test_for_statement() {
+    var program = Compiled("other_languages", "for_statement")
+    crash program.is_refused(["for_statement.spite:6: error: Spite has no 'for': Spite has only the 'while' loop. Write 'while', or the member templates 'each_<member>()', 'map_<member>()' and 'filter_<member>()'"])
+}
+
+func test_getter_before_a_later_read_in_a_statement() {
+    var program = Compiled("other_languages", "getter_before_a_later_read_in_a_statement")
+    crash program.is_refused(["rack.spite:3: fixed: 'get_writing' does something (it changes its own object), so it is the function 'writing()': renamed it and wrote 1 of its reads as calls (in GetterBeforeALaterReadInAStatement.Rack.get_writing)", "getter_before_a_later_read_in_a_statement.spite:11: error: 'rack.item' was proven before line 11, where 'writing(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterBeforeALaterReadInAStatement.show)"])
+}
+
+func test_guard_de_morgan() {
+    var program = Compiled("other_languages", "guard_de_morgan")
+    crash program.is_healed(["guard_de_morgan.spite:10: fixed: this 'if' only returned; wrote 'fallback not (count < 0 or count > limit)' in its place (in GuardDeMorgan.announce)", "guard_de_morgan.spite:10: fixed: 'not (count < 0 or count > limit)' only compares whole numbers, which are never NaN, so the 'not' goes in: wrote 'fallback count >= 0 and count <= limit' in its place (in GuardDeMorgan.announce)"])
+}
+
+func test_import_text_becomes_load() {
+    var program = Compiled("other_languages", "import_text_becomes_load")
+    crash program.is_healed(["import_text_becomes_load.spite:4: fixed: there are no imports: 'load \"folder\"' inside a function brings a folder into the program, and every class is named by its folders; wrote 'load \"tools\"' (in ImportTextBecomesLoad)"])
+    crash program.is_changed("import_text_becomes_load.spite", ["-     import \"tools\"", "+     load \"tools\""])
+}
+
+func test_import_text_beside_more_is_refused() {
+    var program = Compiled("other_languages", "import_text_beside_more_is_refused")
+    crash program.is_refused(["import_text_beside_more_is_refused.spite:4: error: there are no imports: 'load \"folder\"' inside a function brings a folder into the program, and every class is named by its folders"])
+}
+
+func test_import_text_outside_a_function_is_refused() {
+    var program = Compiled("other_languages", "import_text_outside_a_function_is_refused")
+    crash program.is_refused(["import_text_outside_a_function_is_refused.spite:2: error: there are no imports: 'load \"folder\"' inside a function brings a folder into the program, and every class is named by its folders"])
+}
+
+func test_import_word_is_refused() {
+    var program = Compiled("other_languages", "import_word_is_refused")
+    crash program.is_refused(["import_word_is_refused.spite:4: error: there are no imports: 'load \"folder\"' inside a function brings a folder into the program, and every class is named by its folders"])
+}
+
+func test_increment_is_refused() {
+    var program = Compiled("other_languages", "increment_is_refused")
+    crash program.is_healed(["increment_is_refused.spite:5: fixed: Spite has no '++'; wrote 'index = index + 1' (in IncrementIsRefused)"])
+    crash program.is_changed("increment_is_refused.spite", ["-     index++", "+     index = index + 1"])
+}
+
+func test_json_refuses_a_type_asking_for_class() {
+    var program = Compiled("other_languages", "json_refuses_a_type_asking_for_class")
+    crash program.is_refused(["holder.spite:5: error: 'Holder.shown' is the 'type' Shown, which says what it has, not what it is, so there is no class to read it back into, and Json(from:) at json_refuses_a_type_asking_for_class/json_refuses_a_type_asking_for_class.spite:5 writes it: make it private, '_shown', so it stays out, or convert a class without it (in JsonRefusesATypeAskingForClass.Holder)"])
+}
+
+func test_json_refuses_to_read_a_type_asking_for_class() {
+    var program = Compiled("other_languages", "json_refuses_to_read_a_type_asking_for_class")
+    crash program.is_refused(["holder.spite:5: error: 'Holder.shown' is the 'type' Shown, which says what it has, not what it is, so there is no class to read it back into, and a cast constructor from Json at json_refuses_to_read_a_type_asking_for_class/json_refuses_to_read_a_type_asking_for_class.spite:6 reads it: make it private, '_shown', so it stays out, or convert a class without it (in JsonRefusesToReadATypeAskingForClass.Holder)"])
+}
+
+func test_jsx_statement_among_returned_children() {
+    var program = Compiled("other_languages", "jsx_statement_among_returned_children")
+    crash program.is_refused(["jsx_statement_among_returned_children.spite:12: error: '<Panel>' holds the statement 'if shown \{' among its children, and only a tag a constructor that takes no arguments assembles holds statements: build its children in a local list and hand it as 'children=\{list}'"])
+}
+
+func test_library_wider_bitwise_operand() {
+    var program = Compiled("other_languages", "library_wider_bitwise_operand")
+    crash program.is_refused(["standard_library/common/masks.spite:7: error: 'flags.bits_and(mask)' works in a Byte, since a bitwise function takes its receiver's type, and 'mask' is a Long, which would be cut to fit: store the receiver in a Long first ('var wide: Long = flags'), or store 'mask' in a Byte first if it fits one (in LibraryWiderBitwiseOperand.StandardLibrary.Common.Masks.low_byte)"])
+}
+
+func test_preload_as_value() {
+    var program = Compiled("other_languages", "preload_as_value")
+    crash program.is_refused(["preload_as_value.spite:2: error: 'preload' is a statement on a line of its own, like 'preload \"folder\"': it is not a function, and it has no value"])
+}
+
+func test_preload_computed_folder() {
+    var program = Compiled("other_languages", "preload_computed_folder")
+    crash program.is_refused(["preload_computed_folder.spite:4: error: a program's 'preload' names its folder or file with text, like 'preload \"textures\"': the compiler reads every preloaded file before it compiles, so the path cannot be computed (in PreloadComputedFolder)"])
+}
+
+func test_preload_empty() {
+    var program = Compiled("other_languages", "preload_empty")
+    crash program.is_refused(["preload_empty.spite:2: error: 'preload \"\"' names no folder: write the folder's path, like 'preload \"engine\"'"])
+}
+
+func test_preload_from_another_computer() {
+    var program = Compiled("other_languages", "preload_from_another_computer")
+    crash program.is_refused(["preload_from_another_computer.spite:2: error: 'preload \"file://server.invalid/share@a3f2c91\"' names a folder on another computer, and compiling would contact it: preload a repository by its https:// or ssh:// address, or a folder on this computer"])
+}
+
+func test_preload_function() {
+    var program = Compiled("other_languages", "preload_function")
+    crash program.is_refused(["preload_function.spite:7: error: 'preload' is a keyword and cannot name a function: give it a name that says what it preloads, like 'preload_textures'"])
+}
+
+func test_preload_git_local_missing() {
+    var program = Compiled("other_languages", "preload_git_local_missing")
+    crash program.is_refused(["preload_git_local_missing.spite:4: error: 'preload \"../no_such_repository@0123456\"' names the repository '../no_such_repository', and there is no folder '../no_such_repository'"])
+}
+
+func test_preload_git_no_repository() {
+    var program = Compiled("other_languages", "preload_git_no_repository")
+    crash program.is_refused(["preload_git_no_repository.spite:2: error: 'preload \"art@a3f2c91\"' names no repository: 'art' is neither a URL nor a path starting with ./, ../, / or a drive letter: write 'preload \"github.com/example/engine@a3f2c91\"' or 'preload \"../engine@a3f2c91\"'"])
+}
+
+func test_preload_git_without_commit() {
+    var program = Compiled("other_languages", "preload_git_without_commit")
+    crash program.is_refused(["preload_git_without_commit.spite:2: error: 'preload \"github.com/example/art\"' names a repository without its commit, and a preload from a repository is pinned: write its commit after the repository, like 'preload \"github.com/example/art@a3f2c91\"'"])
+}
+
+func test_preload_in_switch() {
+    var program = Compiled("other_languages", "preload_in_switch")
+    crash program.is_refused(["preload_in_switch.spite:11: error: a 'preload' goes on a line of its own in the function, or under an 'if' the build decides, never inside a 'while' or a 'switch' (in PreloadInSwitch)"])
+}
+
+func test_preload_of_a_missing_folder() {
+    var program = Compiled("other_languages", "preload_of_a_missing_folder")
+    crash program.is_refused(["preload_of_a_missing_folder.spite:2: error: the file or folder 'nowhere_at_all' does not exist"])
+}
+
+func test_preload_parameter_name() {
+    var program = Compiled("other_languages", "preload_parameter_name")
+    crash program.is_refused(["preload_parameter_name.spite:7: error: 'preload' is a keyword and cannot name a parameter: give it a name that says what it preloads, like 'preload_textures'"])
+}
+
+func test_preload_parentheses() {
+    var program = Compiled("other_languages", "preload_parentheses")
+    crash program.is_healed(["preload_parentheses.spite:5: fixed: 'preload' is a keyword, not a function; wrote 'preload \"textures\"' (in PreloadParentheses)"])
+    crash program.is_changed("preload_parentheses.spite", ["-     preload(\"textures\")", "+     preload \"textures\""])
+}
+
+func test_preload_single_letter_name() {
+    var program = Compiled("other_languages", "preload_single_letter_name")
+    crash program.is_refused(["preload_single_letter_name.spite:4: error: 'preload \"d\"' makes the volume 'd', and a single letter cannot name a volume, since 'd://' is a drive on Windows: rename the folder"])
+}
+
+func test_preload_two_folders_one_name() {
+    var program = Compiled("other_languages", "preload_two_folders_one_name")
+    crash program.is_refused(["preload_two_folders_one_name.spite:5: error: 'small/art' and 'large/art' both make the volume 'art', and a volume comes from one folder: rename one of them"])
+}
+
+func test_preload_unknown_condition() {
+    var program = Compiled("other_languages", "preload_unknown_condition")
+    crash program.is_refused(["preload_unknown_condition.spite:5: error: this 'if' holds a 'preload', so the compiler decides it, and it cannot decide this condition: around a 'preload' a condition reads only Build fields (through 'var build = Build()' beside the attributes), text, whole numbers, true and false, joined by ==, !=, and, or and not"])
+}
+
+func test_preload_unread() {
+    var program = Compiled("other_languages", "preload_unread")
+    crash program.is_refused(["preload_unread.spite:4: error: 'preload \"extras\"' makes the volume 'extras', and no 'Volume(\"extras\")' reads it: read it through 'var extras = Volume(\"extras\")' beside the attributes, or remove the preload"])
+}
+
+func test_preload_url_name() {
+    var program = Compiled("other_languages", "preload_url_name")
+    crash program.is_refused(["preload_url_name.spite:4: error: 'preload \"https\"' makes the volume 'https', and 'https://' opens a URL, which a path never names: rename the folder"])
+}
+
+func test_preload_variable_name() {
+    var program = Compiled("other_languages", "preload_variable_name")
+    crash program.is_refused(["preload_variable_name.spite:4: error: 'preload' is a keyword and cannot name a variable: give it a name that says what it preloads, like 'preload_textures'"])
+}
+
+func test_presence_proof_waits_for_the_whole_build() {
+    var program = Compiled("other_languages", "presence_proof_waits_for_the_whole_build")
+    crash program.is_refused(["shelf.spite:12: error: 'missing' is not a local, an attribute or a function of 'PresenceProofWaitsForTheWholeBuild.Shelf' (in PresenceProofWaitsForTheWholeBuild.Shelf.report)"])
+}
+
+func test_self_is_this() {
+    var program = Compiled("other_languages", "self_is_this")
+    crash program.is_healed(["self_is_this.spite:6: fixed: a class reads its own attributes by name, not through 'self.'; wrote 'name' (in SelfIsThis)"])
+    crash program.is_changed("self_is_this.spite", ["-     console.print(self.name)", "+     console.print(name)"])
+}
+
+func test_set_this_by_name() {
+    var program = Compiled("other_languages", "set_this_by_name")
+    crash program.is_healed(["set_this_by_name.spite:5: fixed: 'count.set_this(4)' is what writing it calls; wrote 'count = 4' (in SetThisByName.SetThisByName)"])
+    crash program.is_changed("set_this_by_name.spite", ["-     count.set_this(4)", "+     count = 4"])
+}
+
+func test_shrink_before_a_later_read_in_a_statement() {
+    var program = Compiled("other_languages", "shrink_before_a_later_read_in_a_statement")
+    crash program.is_refused(["shrink_before_a_later_read_in_a_statement.spite:18: error: 'rack.values[1]' was proven before line 18, where 'trimmed(...)' may shrink what it reads, so this read may fall outside it: prove 'rack.values[1]' again after that line (in ShrinkBeforeALaterReadInAStatement.show)"])
+}
+
+func test_switch_rest_for_nothing() {
+    var program = Compiled("other_languages", "switch_rest_for_nothing")
+    crash program.is_healed(["switch_rest_for_nothing.spite:23: fixed: every member of 'Creature' already had a case, so '_:' answered for nothing; removed it (in SwitchRestForNothing.describe)", "switch_rest_for_nothing.spite:31: fixed: every value of 'Light' already had a case, so '_:' answered for nothing; removed it (in SwitchRestForNothing.show)"])
+    crash program.is_changed("switch_rest_for_nothing.spite", ["-         _: console.print(\"nothing\")", "-         _: console.print(\"nothing\")"])
+}
+
+func test_symbol_for_text() {
+    var program = Compiled("other_languages", "symbol_for_text")
+    crash program.is_refused(["symbol_for_text.spite:9: fixed: 'world' in single quotes is an enum value literal, and text is wanted here; wrote \"world\" (in SymbolForText.SymbolForText)", "symbol_for_text.spite:10: error: 'SymbolForText.has_function(...)' is decided while compiling, so the name it asks for is written as a literal: 'SymbolForText.has_function(\"run_each\")', or a pattern such as \"<phase>_each\" (in SymbolForText.SymbolForText)"])
+}
+
+func test_template_this_attributes() {
+    var program = Compiled("other_languages", "template_this_attributes")
+    crash program.is_refused(["bag.spite:4: fixed: a class reads its own attributes by name, not through 'this.'; wrote 'attributes' (in Bag)", "bag.spite:4: error: a Spite.Attribute<Integer> cannot be used where an Integer is needed (in TemplateThisAttributes.Bag.get_size)"])
+}
+
+func test_this_accessor_by_name() {
+    var program = Compiled("other_languages", "this_accessor_by_name")
+    crash program.is_healed(["this_accessor_by_name.spite:5: fixed: 'count.get_this()' is what reading it calls; wrote 'count' (in ThisAccessorByName.ThisAccessorByName)"])
+    crash program.is_changed("this_accessor_by_name.spite", ["-     var read = count.get_this()", "+     var read = count"])
+}
+
+func test_this_function_call() {
+    var program = Compiled("other_languages", "this_function_call")
+    crash program.is_healed(["this_function_call.spite:9: fixed: a class calls its own functions by name, not through 'this.'; wrote 'shown()' (in ThisFunctionCall)"])
+    crash program.is_changed("this_function_call.spite", ["-     return this.shown(2)", "+     return shown(2)"])
+}
+
+func test_this_with_a_local() {
+    var program = Compiled("other_languages", "this_with_a_local")
+    crash program.is_refused(["this_with_a_local.spite:10: error: a class reads its own attributes and calls its own functions by name: write 'name', not 'this.name'"])
+}
+
+func test_unread_singleton_made_for_what_it_does() {
+    var program = Compiled("other_languages", "unread_singleton_made_for_what_it_does")
+    crash program.is_refused(["unread_singleton_made_for_what_it_does.spite:2: error: the attribute 'greeter' is never read: remove it, or read something of it if what making it does must stay (in UnreadSingletonMadeForWhatItDoes.)"])
+}
+
+func test_walk_map_below_another_statement() {
+    var program = Compiled("other_languages", "walk_map_below_another_statement")
+    crash program.is_healed(["walk_map_below_another_statement.spite:17: fixed: this 'while' walked every element of 'given' only to collect what 'starting_spot' answers for each; wrote 'var spots = given.map(starting_spot)' (in WalkMapBelowAnotherStatement.placed)"])
+    crash program.is_changed("walk_map_below_another_statement.spite", ["+ ", "-     var spots = List<Integer>()", "-     var index = 0", "-     while index < given.count \{", "-         var found = given[index]", "-         var spot = starting_spot(found)", "-         spots.append(spot)", "-         index = index + 1", "-     }", "+     var spots = given.map(starting_spot)"])
+}
+
+func test_wider_bitwise_operand() {
+    var program = Compiled("other_languages", "wider_bitwise_operand")
+    crash program.is_refused(["wider_bitwise_operand.spite:10: error: 'flags.bits_and(mask)' works in a Byte, since a bitwise function takes its receiver's type, and 'mask' is a Long, which would be cut to fit: store the receiver in a Long first ('var wide: Long = flags'), or store 'mask' in a Byte first if it fits one (in WiderBitwiseOperand.WiderBitwiseOperand)"])
+}

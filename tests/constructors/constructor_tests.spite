@@ -1,0 +1,487 @@
+func test_a_cast_to_boolean_only_reads() {
+    var program = Compiled("constructors", "a_cast_to_boolean_only_reads")
+    crash program.is_refused(["a_cast_to_boolean_only_reads/../spite/boolean.spite:1: error: 'Boolean(from: ACastToBooleanOnlyReads.Basket)' is what a condition on a ACastToBooleanOnlyReads.Basket runs, and it changes 'from': a cast to Boolean only reads its value (in Boolean.Boolean_from_ACastToBooleanOnlyReads_Basket)"])
+}
+
+func test_a_class_nothing_makes_has_its_constructor_checked() {
+    var program = Compiled("constructors", "a_class_nothing_makes_has_its_constructor_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["needy.spite:5: error: an Integer has no attribute or function 'nothing_of_the_kind' (in AClassNothingMakesHasItsConstructorChecked.Needy.Needy)", "probe_helper.spite:3: error: an Integer has no attribute or function 'no_such_thing' (in AClassNothingMakesHasItsConstructorChecked.ProbeHelper.ProbeHelper)", "defaulted.spite:1: error: this class has no function 'missing_function' (in AClassNothingMakesHasItsConstructorChecked.Defaulted._attribute_defaults)"])
+}
+
+func test_a_constructor_of_a_plain_class_drops_its_written_type() {
+    var program = Compiled("constructors", "a_constructor_of_a_plain_class_drops_its_written_type")
+    crash program.is_healed(["a_constructor_of_a_plain_class_drops_its_written_type.spite:3: fixed: 'AConstructorOfAPlainClassDropsItsWrittenType.Tracker' is not a generic class, so it takes no type in '<>'; wrote 'AConstructorOfAPlainClassDropsItsWrittenType.Tracker' alone (in AConstructorOfAPlainClassDropsItsWrittenType)"])
+    crash program.is_changed("a_constructor_of_a_plain_class_drops_its_written_type.spite", ["- var held = Tracker<Integer>()", "+ var held = Tracker()"])
+}
+
+func test_a_constructor_pulled_out_of_an_argument_never_takes_a_keyword() {
+    var program = Compiled("constructors", "a_constructor_pulled_out_of_an_argument_never_takes_a_keyword")
+    crash program.is_healed(["a_constructor_pulled_out_of_an_argument_never_takes_a_keyword.spite:5: fixed: 'If(\"ready\")' was constructed inside an argument of 'branches.append', and a constructor call is never an argument; made it first on a line of its own, 'var made_if = If(\"ready\")', and passed 'made_if' (in AConstructorPulledOutOfAnArgumentNeverTakesAKeyword.AConstructorPulledOutOfAnArgumentNeverTakesAKeyword)", "a_constructor_pulled_out_of_an_argument_never_takes_a_keyword.spite:7: fixed: 'Return(3)' was constructed inside an argument of 'leaving.append', and a constructor call is never an argument; made it first on a line of its own, 'var made_return = Return(3)', and passed 'made_return' (in AConstructorPulledOutOfAnArgumentNeverTakesAKeyword.AConstructorPulledOutOfAnArgumentNeverTakesAKeyword)", "a_constructor_pulled_out_of_an_argument_never_takes_a_keyword.spite:10: fixed: 'first' only copied 'branches.first' so it could be narrowed; narrowed 'branches.first' itself and used it directly (in AConstructorPulledOutOfAnArgumentNeverTakesAKeyword.AConstructorPulledOutOfAnArgumentNeverTakesAKeyword)", "a_constructor_pulled_out_of_an_argument_never_takes_a_keyword.spite:11: fixed: 'last' only copied 'leaving.first' so it could be narrowed; narrowed 'leaving.first' itself and used it directly (in AConstructorPulledOutOfAnArgumentNeverTakesAKeyword.AConstructorPulledOutOfAnArgumentNeverTakesAKeyword)"])
+    crash program.is_changed("a_constructor_pulled_out_of_an_argument_never_takes_a_keyword.spite", ["-     branches.append(If(\"ready\"))", "+     var made_if = If(\"ready\")", "+     branches.append(made_if)", "-     leaving.append(Return(3))", "-     var first = branches.first", "-     var last = leaving.first", "-     crash first and last", "-     console.print(first.condition, last.answer)", "+     var made_return = Return(3)", "+     leaving.append(made_return)", "+     crash branches.first and leaving.first", "+     console.print(branches.first.condition, leaving.first.answer)"])
+}
+
+func test_a_constructor_taking_a_class_nothing_makes_is_checked() {
+    var program = Compiled("constructors", "a_constructor_taking_a_class_nothing_makes_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["tested.spite:6: error: an Integer has no attribute or function 'no_such_thing' (in AConstructorTakingAClassNothingMakesIsChecked.Tested.Tested)"])
+}
+
+func test_a_constructor_taking_from_is_told_once_where_it_is_written() {
+    var program = Compiled("constructors", "a_constructor_taking_from_is_told_once_where_it_is_written")
+    crash program.is_refused(["gate.spite:3: error: 'Gate(from: String)' answers nothing, but its 'from' makes it a cast constructor: write 'func Gate(from: String): Gate?' and answer the Gate it makes, or name the parameter otherwise for a constructor (in Gate)"])
+}
+
+func test_a_default_is_repaired_once() {
+    var program = Compiled("constructors", "a_default_is_repaired_once")
+    crash program.is_healed(["holder.spite:2: fixed: 'sum' is what an operator calls, so 'first.sum(4)' is written 'first + 4'; rewrote it (in ADefaultIsRepairedOnce.Holder.Holder)", "holder.spite:4: fixed: 'words.count()' calls what List<String> answers as an attribute; wrote 'words.count' (in ADefaultIsRepairedOnce.Holder.Holder)", "holder.spite:5: fixed: 'Double(first)' is what writing 'first' here already does, since its place casts it; wrote 'first' (in ADefaultIsRepairedOnce.Holder.Holder)"])
+}
+
+func test_a_getter_a_type_reads_makes_an_object() {
+    var program = Compiled("constructors", "a_getter_a_type_reads_makes_an_object")
+    crash program.is_refused(["body.spite:3: error: 'get_mirrored' makes a new object, so it must be the function 'mirrored()', but the type HasAMirror reads 'mirrored' as an attribute: make it a 'Function' in the type (in AGetterATypeReadsMakesAnObject.Body.get_mirrored)"])
+}
+
+func test_a_getter_called_in_a_default_is_read_there() {
+    var program = Compiled("constructors", "a_getter_called_in_a_default_is_read_there")
+    crash program.is_healed(["picture.spite:11: fixed: 'texture()' gives a value that is already there, so it is the getter 'get_texture': renamed it (in AGetterCalledInADefaultIsReadThere.Picture.texture)", "a_getter_called_in_a_default_is_read_there.spite:4: fixed: '_source.with_layer(\"a\").texture()' calls what AGetterCalledInADefaultIsReadThere.Picture answers as an attribute; wrote '_source.with_layer(\"a\").texture' (in AGetterCalledInADefaultIsReadThere.AGetterCalledInADefaultIsReadThere)"])
+    crash program.is_changed("a_getter_called_in_a_default_is_read_there.spite", ["- var _texture = _source.with_layer(\"a\").texture()", "+ var _texture = _source.with_layer(\"a\").texture"])
+    crash program.is_changed("picture.spite", ["- func texture(): Picture \{", "+ func get_texture(): Picture \{"])
+}
+
+func test_a_getter_read_in_an_argument_makes_an_object() {
+    var program = Compiled("constructors", "a_getter_read_in_an_argument_makes_an_object")
+    crash program.is_refused(["body.spite:3: error: 'get_mirrored' makes a new object, so it must be the function 'mirrored()', but a_getter_read_in_an_argument_makes_an_object.spite:5 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterReadInAnArgumentMakesAnObject.Body.get_mirrored)"])
+}
+
+func test_a_getter_that_makes_an_object_is_fixed() {
+    var program = Compiled("constructors", "a_getter_that_makes_an_object_is_fixed")
+    crash program.is_healed(["body.spite:4: fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': renamed it and wrote 2 of its reads as calls (in AGetterThatMakesAnObjectIsFixed.Body.get_mirrored)"])
+}
+
+func test_a_mistake_in_a_default_hides_none_in_the_constructor() {
+    var program = Compiled("constructors", "a_mistake_in_a_default_hides_none_in_the_constructor")
+    crash program.is_refused(["a_mistake_in_a_default_hides_none_in_the_constructor.spite:3: error: this class has no function 'missing_default' (in AMistakeInADefaultHidesNoneInTheConstructor.AMistakeInADefaultHidesNoneInTheConstructor)", "a_mistake_in_a_default_hides_none_in_the_constructor.spite:6: error: this class has no function 'missing_function' (in AMistakeInADefaultHidesNoneInTheConstructor.AMistakeInADefaultHidesNoneInTheConstructor)", "a_mistake_in_a_default_hides_none_in_the_constructor.spite:12: error: this class has no function 'missing_as_well' (in AMistakeInADefaultHidesNoneInTheConstructor.show)"])
+}
+
+func test_a_null_check_a_fix_made_needless_beside_a_mistake() {
+    var program = Compiled("constructors", "a_null_check_a_fix_made_needless_beside_a_mistake")
+    crash program.is_refused(["a_null_check_a_fix_made_needless_beside_a_mistake.spite:10: fixed: 'value % 100' always fits in a Tiny here, so 'small' was never null; wrote 'var small: Tiny = value % 100' (in ANullCheckAFixMadeNeedlessBesideAMistake.crashed)", "a_null_check_a_fix_made_needless_beside_a_mistake.spite:11: fixed: 'small' cannot be null here (it is a Tiny), so this test proved nothing; removed the check (in ANullCheckAFixMadeNeedlessBesideAMistake.crashed)", "a_null_check_a_fix_made_needless_beside_a_mistake.spite:5: error: the number 105 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 105', and write the name here (in ANullCheckAFixMadeNeedlessBesideAMistake.ANullCheckAFixMadeNeedlessBesideAMistake)"])
+}
+
+func test_a_prop_that_gives_the_default_is_removed() {
+    var program = Compiled("constructors", "a_prop_that_gives_the_default_is_removed")
+    crash program.is_healed(["a_prop_that_gives_the_default_is_removed.spite:9: fixed: 'top=\{0}' gives 'top' the default 'Box' already has; removed it (in APropThatGivesTheDefaultIsRemoved.made)", "a_prop_that_gives_the_default_is_removed.spite:9: fixed: 'shown' gives 'shown' the default 'Box' already has; removed it (in APropThatGivesTheDefaultIsRemoved.made)", "a_prop_that_gives_the_default_is_removed.spite:9: fixed: 'label=\"box\"' gives 'label' the default 'Box' already has; removed it (in APropThatGivesTheDefaultIsRemoved.made)"])
+    crash program.is_changed("a_prop_that_gives_the_default_is_removed.spite", ["-     return <Box top=\{0} left=\{4} shown label=\"box\" />", "+     return <Box left=\{4} />"])
+}
+
+func test_a_written_type_a_constructor_already_gives_is_removed() {
+    var program = Compiled("constructors", "a_written_type_a_constructor_already_gives_is_removed")
+    crash program.is_healed(["a_written_type_a_constructor_already_gives_is_removed.spite:3: fixed: 'Vector3(1.0, 2.0, 3.0)' is already a Vector3<Float> from its arguments, so writing the type says it twice; wrote 'var spot = Vector3(1.0, 2.0, 3.0)' (in AWrittenTypeAConstructorAlreadyGivesIsRemoved)", "a_written_type_a_constructor_already_gives_is_removed.spite:4: fixed: 'Vector3(1, 2, 3)' is already a Vector3<Integer> from its arguments, so writing the type says it twice; wrote 'var counted = Vector3(1, 2, 3)' (in AWrittenTypeAConstructorAlreadyGivesIsRemoved)", "a_written_type_a_constructor_already_gives_is_removed.spite:8: fixed: 'Vector3(0.5, 1.5, 2.5)' is already a Vector3<Float> from its arguments, so writing the type says it twice; wrote 'var local = Vector3(0.5, 1.5, 2.5)' (in AWrittenTypeAConstructorAlreadyGivesIsRemoved.AWrittenTypeAConstructorAlreadyGivesIsRemoved)", "a_written_type_a_constructor_already_gives_is_removed.spite:9: fixed: 'Vector3(1, 2.5, 0)' is already a Vector3<Float> from its arguments, so writing the type says it twice; wrote 'var mixed = Vector3(1, 2.5, 0)' (in AWrittenTypeAConstructorAlreadyGivesIsRemoved.AWrittenTypeAConstructorAlreadyGivesIsRemoved)", "a_written_type_a_constructor_already_gives_is_removed.spite:9: fixed: the number 1 stands for a Float here, and a decimal is always written with its point; wrote 1.0 (in AWrittenTypeAConstructorAlreadyGivesIsRemoved.AWrittenTypeAConstructorAlreadyGivesIsRemoved)", "a_written_type_a_constructor_already_gives_is_removed.spite:9: fixed: the number 0 stands for a Float here, and a decimal is always written with its point; wrote 0.0 (in AWrittenTypeAConstructorAlreadyGivesIsRemoved.AWrittenTypeAConstructorAlreadyGivesIsRemoved)"])
+    crash program.is_changed("a_written_type_a_constructor_already_gives_is_removed.spite", ["- var spot: Vector3<Float> = Vector3(1.0, 2.0, 3.0)", "- var counted: Vector3<Integer> = Vector3(1, 2, 3)", "+ var spot = Vector3(1.0, 2.0, 3.0)", "+ var counted = Vector3(1, 2, 3)", "-     var local: Vector3<Float> = Vector3(0.5, 1.5, 2.5)", "-     var mixed: Vector3<Float> = Vector3(1, 2.5, 0)", "+     var local = Vector3(0.5, 1.5, 2.5)", "+     var mixed = Vector3(1.0, 2.5, 0.0)"])
+}
+
+func test_an_observer_the_program_makes_reaches_who_joins_it() {
+    var program = Compiled("constructors", "an_observer_the_program_makes_reaches_who_joins_it")
+    crash program.is_refused(["an_observer_the_program_makes_reaches_who_joins_it.spite:15: error: 'names[index]' was proven before line 14, where 'tell(...)', through 'AnObserverTheProgramMakesReachesWhoJoinsIt.Board.hear' and 'AnObserverTheProgramMakesReachesWhoJoinsIt.Manifest.read_lines', may shrink what it reads, so this read may fall outside it: prove 'names[index]' again after that line (in AnObserverTheProgramMakesReachesWhoJoinsIt.marked)"])
+}
+
+func test_an_unread_name_goes_with_a_conversion_that_only_answers() {
+    var program = Compiled("constructors", "an_unread_name_goes_with_a_conversion_that_only_answers")
+    crash program.is_healed(["an_unread_name_goes_with_a_conversion_that_only_answers.spite:6: fixed: 'far' was never read, and making it does nothing; removed it (in AnUnreadNameGoesWithAConversionThatOnlyAnswers.AnUnreadNameGoesWithAConversionThatOnlyAnswers)", "an_unread_name_goes_with_a_conversion_that_only_answers.spite:7: fixed: 'near' was never read, and nothing written to it does anything; removed it and every write (in AnUnreadNameGoesWithAConversionThatOnlyAnswers.AnUnreadNameGoesWithAConversionThatOnlyAnswers)", "an_unread_name_goes_with_a_conversion_that_only_answers.spite:3: fixed: the attribute 'wide' was never read, and making it does nothing; removed it (in AnUnreadNameGoesWithAConversionThatOnlyAnswers.)"])
+    crash program.is_changed("an_unread_name_goes_with_a_conversion_that_only_answers.spite", ["- var wide: Meters? = \"wide\"", "- ", "-     var far: Meters? = \"north\"", "-     var near: Meters? = null", "-     near = \"near\""])
+}
+
+func test_an_unread_name_whose_conversion_does_something() {
+    var program = Compiled("constructors", "an_unread_name_whose_conversion_does_something")
+    crash program.is_refused(["an_unread_name_whose_conversion_does_something.spite:10: error: 'called' is never read, but making it runs 'Gate(from: String)', and it calls the system: remove it, or do that in a function and call it (in AnUnreadNameWhoseConversionDoesSomething.AnUnreadNameWhoseConversionDoesSomething)", "an_unread_name_whose_conversion_does_something.spite:11: error: 'written' is never read, but making it runs 'Gate(from: String)', and it calls the system: remove it, or do that in a function and call it (in AnUnreadNameWhoseConversionDoesSomething.AnUnreadNameWhoseConversionDoesSomething)", "an_unread_name_whose_conversion_does_something.spite:13: error: 'counted' is never read, but making it runs 'Ticket(from: String)', and it changes a singleton: remove it, or do that in a function and call it (in AnUnreadNameWhoseConversionDoesSomething.AnUnreadNameWhoseConversionDoesSomething)", "an_unread_name_whose_conversion_does_something.spite:14: error: 'dropped' is never read, but making it runs 'Lamp(from: String)', and it calls the system: remove it, or do that in a function and call it (in AnUnreadNameWhoseConversionDoesSomething.AnUnreadNameWhoseConversionDoesSomething)", "an_unread_name_whose_conversion_does_something.spite:17: error: 'stopping' is never read, but making it runs 'Sum(from: Integer)', and it may stop the program, or something runs when what it makes goes: remove it, or do that in a function and call it (in AnUnreadNameWhoseConversionDoesSomething.AnUnreadNameWhoseConversionDoesSomething)", "an_unread_name_whose_conversion_does_something.spite:4: error: the attribute 'kept' is never read, but making it runs 'Anchor(from: String)', and it calls the system: remove it, or do that in a function and call it (in AnUnreadNameWhoseConversionDoesSomething.)", "an_unread_name_whose_conversion_does_something.spite:5: error: the attribute 'later' is never read, but making it runs 'Anchor(from: String)', and it calls the system: remove it, or do that in a function and call it (in AnUnreadNameWhoseConversionDoesSomething.)"])
+}
+
+func test_attribute_without_default_moved_down() {
+    var program = Compiled("constructors", "attribute_without_default_moved_down")
+    crash program.is_healed(["hunt.spite:2: fixed: a variable came after a variable without a default here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Hunt)"])
+}
+
+func test_attribute_without_default_on_one_side() {
+    var program = Compiled("constructors", "attribute_without_default_on_one_side")
+    crash program.is_refused(["hunt.spite:1: error: the attribute 'target' has no default, so the constructor gives it its value, but the 'if' at line 4 gives it one on one side only: give it a value on every path of the constructor, or write a default (in Hunt)"])
+}
+
+func test_attribute_without_default_read_by_a_default() {
+    var program = Compiled("constructors", "attribute_without_default_read_by_a_default")
+    crash program.is_refused(["hunt.spite:1: error: the default of 'label' reads 'target', which has no default: the defaults run before the constructor gives 'target' its value, so give 'label' a default that does not read 'target' and set it in the constructor (in AttributeWithoutDefaultReadByADefault.Hunt)"])
+}
+
+func test_attribute_without_default_read_in_a_call() {
+    var program = Compiled("constructors", "attribute_without_default_read_in_a_call")
+    crash program.is_refused(["hunt.spite:2: error: the attribute 'target' has no default, so the constructor gives it its value, but line 5 calls 'described', which uses it, before it has one: give it its value before anything reads it, or write a default (in Hunt)"])
+}
+
+func test_attribute_without_default_read_through_a_named_function_by_a_default() {
+    var program = Compiled("constructors", "attribute_without_default_read_through_a_named_function_by_a_default")
+    crash program.is_refused(["holder.spite:4: error: the default of 'ran' reads 'name', which has no default: the defaults run before the constructor gives 'name' its value, so give 'ran' a default that does not read 'name' and set it in the constructor (in AttributeWithoutDefaultReadThroughANamedFunctionByADefault.Holder)"])
+}
+
+func test_attribute_without_default_read_through_a_named_function_in_the_constructor() {
+    var program = Compiled("constructors", "attribute_without_default_read_through_a_named_function_in_the_constructor")
+    crash program.is_refused(["holder.spite:4: error: the attribute 'name' has no default, so the constructor gives it its value, but line 7 calls 'rest', which uses it, before it has one: give it its value before anything reads it, or write a default (in Holder)"])
+}
+
+func test_attribute_without_default_returns_first() {
+    var program = Compiled("constructors", "attribute_without_default_returns_first")
+    crash program.is_refused(["hunt.spite:4: error: this 'if' only leaves the constructor, and a constructor is setup, not logic: take already resolved values, or write 'crash is_kept' when this is a bug (in Hunt.Hunt)", "hunt.spite:1: error: the attribute 'target' has no default, so the constructor gives it its value, but the 'return' at line 5 leaves before it has one: give it a value on every path of the constructor, or write a default (in Hunt)"])
+}
+
+func test_bare_setter_call_in_the_constructor_refused() {
+    var program = Compiled("constructors", "bare_setter_call_in_the_constructor_refused")
+    crash program.is_healed(["meter.spite:4: fixed: 'set_turns(3)' is what writing it calls; wrote 'turns = 3' (in BareSetterCallInTheConstructorRefused.Meter.Meter)"])
+    crash program.is_changed("bare_setter_call_in_the_constructor_refused.spite", [])
+}
+
+func test_call_in_constructor_argument() {
+    var program = Compiled("constructors", "call_in_constructor_argument")
+    crash program.is_refused(["call_in_constructor_argument.spite:5: error: 'shouted(source)' is called inside an argument of 'Token': compute it first into a named 'var' and pass the name (in CallInConstructorArgument.CallInConstructorArgument)"])
+}
+
+func test_cast_answer_may_be_null() {
+    var program = Compiled("constructors", "cast_answer_may_be_null")
+    crash program.is_refused(["cast_answer_may_be_null.spite:5: error: this value may be null (it is an IpAddress?), but an IpAddress is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in CastAnswerMayBeNull.CastAnswerMayBeNull)"])
+}
+
+func test_compared_without_a_cast() {
+    var program = Compiled("constructors", "compared_without_a_cast")
+    crash program.is_refused(["compared_without_a_cast.spite:8: error: a String cannot be used where a ComparedWithoutACast.Price is needed: a value is cast to the class a place wants through that class's cast constructor, and ComparedWithoutACast.Price declares no 'Price(from: String)' (in ComparedWithoutACast.ComparedWithoutACast)", "compared_without_a_cast.spite:15: error: a String cannot be used where a ComparedWithoutACast.Price is needed (as above)"])
+}
+
+func test_constructor_argument_call_alone() {
+    var program = Compiled("constructors", "constructor_argument_call_alone")
+    crash program.is_healed(["constructor_argument_call_alone.spite:4: fixed: 'Counter(1)' was constructed inside an argument of 'show', and a constructor call is never an argument; made it first on a line of its own, 'var counter = Counter(1)', and passed 'counter' (in ConstructorArgumentCallAlone.ConstructorArgumentCallAlone)"])
+    crash program.is_changed("constructor_argument_call_alone.spite", ["-     show(Counter(1))", "+     var counter = Counter(1)", "+     show(counter)"])
+}
+
+func test_constructor_argument_in_crash() {
+    var program = Compiled("constructors", "constructor_argument_in_crash")
+    crash program.is_healed(["constructor_argument_in_crash.spite:4: fixed: 'Counter(1)' was constructed inside an argument of 'reads', and a constructor call is never an argument; made it first on a line of its own, 'var counter = Counter(1)', and passed 'counter' (in ConstructorArgumentInCrash.ConstructorArgumentInCrash)"])
+    crash program.is_changed("constructor_argument_in_crash.spite", ["-     crash reads(Counter(1))", "+     var counter = Counter(1)", "+     crash reads(counter)"])
+}
+
+func test_constructor_argument_in_default() {
+    var program = Compiled("constructors", "constructor_argument_in_default")
+    crash program.is_refused(["constructor_argument_in_default.spite:3: error: 'Counter(1)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter = Counter(1)', and pass 'counter' (in ConstructorArgumentInDefault.)"])
+}
+
+func test_constructor_argument_in_fallback() {
+    var program = Compiled("constructors", "constructor_argument_in_fallback")
+    crash program.is_healed(["constructor_argument_in_fallback.spite:9: fixed: 'Counter(1)' was constructed inside an argument of 'reads', and a constructor call is never an argument; made it first on a line of its own, 'var counter = Counter(1)', and passed 'counter' (in ConstructorArgumentInFallback.check)"])
+    crash program.is_changed("constructor_argument_in_fallback.spite", ["-     fallback reads(Counter(1))", "+     var counter = Counter(1)", "+     fallback reads(counter)"])
+}
+
+func test_constructor_argument_in_if() {
+    var program = Compiled("constructors", "constructor_argument_in_if")
+    crash program.is_refused(["constructor_argument_in_if.spite:4: error: 'Counter(1)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter = Counter(1)', and pass 'counter' (in ConstructorArgumentInIf.ConstructorArgumentInIf)"])
+}
+
+func test_constructor_argument_in_return() {
+    var program = Compiled("constructors", "constructor_argument_in_return")
+    crash program.is_healed(["constructor_argument_in_return.spite:9: fixed: 'Counter(1)' was constructed inside an argument of 'reads', and a constructor call is never an argument; made it first on a line of its own, 'var counter = Counter(1)', and passed 'counter' (in ConstructorArgumentInReturn.get_answer)"])
+    crash program.is_changed("constructor_argument_in_return.spite", ["-     return reads(Counter(1))", "+     var counter = Counter(1)", "+     return reads(counter)"])
+}
+
+func test_constructor_argument_name_taken() {
+    var program = Compiled("constructors", "constructor_argument_name_taken")
+    crash program.is_refused(["constructor_argument_name_taken.spite:5: error: 'Counter(counter)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter_2 = Counter(counter)', and pass 'counter_2' (in ConstructorArgumentNameTaken.ConstructorArgumentNameTaken)"])
+}
+
+func test_constructor_argument_names_differ_in_one_function() {
+    var program = Compiled("constructors", "constructor_argument_names_differ_in_one_function")
+    crash program.is_refused(["constructor_argument_names_differ_in_one_function.spite:5: error: 'Counter(counter)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter_2 = Counter(counter)', and pass 'counter_2' (in ConstructorArgumentNamesDifferInOneFunction.ConstructorArgumentNamesDifferInOneFunction)", "constructor_argument_names_differ_in_one_function.spite:6: error: 'Counter(3)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter_3 = Counter(3)', and pass 'counter_3' (in ConstructorArgumentNamesDifferInOneFunction.ConstructorArgumentNamesDifferInOneFunction)"])
+}
+
+func test_constructor_argument_names_stay_free() {
+    var program = Compiled("constructors", "constructor_argument_names_stay_free")
+    crash program.is_healed(["constructor_argument_names_stay_free.spite:6: fixed: 'OrderLine(3)' was constructed inside an argument of 'lines.append', and a constructor call is never an argument; made it first on a line of its own, 'var order_line = OrderLine(3)', and passed 'order_line' (in ConstructorArgumentNamesStayFree.ConstructorArgumentNamesStayFree)", "constructor_argument_names_stay_free.spite:7: fixed: 'OrderLine(12)' was constructed inside an argument of 'lines.append', and a constructor call is never an argument; made it first on a line of its own, 'var order_line_3 = OrderLine(12)', and passed 'order_line_3' (in ConstructorArgumentNamesStayFree.ConstructorArgumentNamesStayFree)"])
+    crash program.is_changed("constructor_argument_names_stay_free.spite", ["-     lines.append(OrderLine(3))", "-     lines.append(OrderLine(12))", "+     var order_line = OrderLine(3)", "+     lines.append(order_line)", "+     var order_line_3 = OrderLine(12)", "+     lines.append(order_line_3)"])
+}
+
+func test_constructor_argument_refused_twice() {
+    var program = Compiled("constructors", "constructor_argument_refused_twice")
+    crash program.is_refused(["constructor_argument_refused_twice.spite:5: error: 'Counter(counter)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter_2 = Counter(counter)', and pass 'counter_2' (in ConstructorArgumentRefusedTwice.ConstructorArgumentRefusedTwice)", "constructor_argument_refused_twice.spite:6: error: 'Counter(counter)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter_3 = Counter(counter)', and pass 'counter_3' (in ConstructorArgumentRefusedTwice.ConstructorArgumentRefusedTwice)"])
+}
+
+func test_constructor_argument_repeated_in_a_function() {
+    var program = Compiled("constructors", "constructor_argument_repeated_in_a_function")
+    crash program.is_healed(["constructor_argument_repeated_in_a_function.spite:5: fixed: 'OrderLine(3)' was constructed inside an argument of 'lines.append', and a constructor call is never an argument; made it first on a line of its own, 'var order_line = OrderLine(3)', and passed 'order_line' (in ConstructorArgumentRepeatedInAFunction.ConstructorArgumentRepeatedInAFunction)", "constructor_argument_repeated_in_a_function.spite:6: fixed: 'OrderLine(12)' was constructed inside an argument of 'lines.append', and a constructor call is never an argument; made it first on a line of its own, 'var order_line_2 = OrderLine(12)', and passed 'order_line_2' (in ConstructorArgumentRepeatedInAFunction.ConstructorArgumentRepeatedInAFunction)", "constructor_argument_repeated_in_a_function.spite:7: fixed: 'OrderLine(30)' was constructed inside an argument of 'lines.append', and a constructor call is never an argument; made it first on a line of its own, 'var order_line_3 = OrderLine(30)', and passed 'order_line_3' (in ConstructorArgumentRepeatedInAFunction.ConstructorArgumentRepeatedInAFunction)"])
+    crash program.is_changed("constructor_argument_repeated_in_a_function.spite", ["-     lines.append(OrderLine(3))", "-     lines.append(OrderLine(12))", "-     lines.append(OrderLine(30))", "+     var order_line = OrderLine(3)", "+     lines.append(order_line)", "+     var order_line_2 = OrderLine(12)", "+     lines.append(order_line_2)", "+     var order_line_3 = OrderLine(30)", "+     lines.append(order_line_3)"])
+}
+
+func test_constructor_as_argument() {
+    var program = Compiled("constructors", "constructor_as_argument")
+    crash program.is_refused(["constructor_as_argument.spite:7: fixed: 'CounterButton(screen.id)' was constructed inside an argument of 'screen.add', and a constructor call is never an argument; made it first on a line of its own, 'var counter_button = CounterButton(screen.id)', and passed 'counter_button' (in ConstructorAsArgument.ConstructorAsArgument)", "constructor_as_argument.spite:8: fixed: 'Font()' was constructed inside an argument of 'Label', and a constructor call is never an argument; made it first on a line of its own, 'var font = Font()', and passed 'font' (in ConstructorAsArgument.ConstructorAsArgument)", "constructor_as_argument.spite:10: fixed: 'Font()' was constructed inside an argument of 'Label', and a constructor call is never an argument; made it first on a line of its own, 'var font_2 = Font()', and passed 'font_2' (in ConstructorAsArgument.ConstructorAsArgument)", "constructor_as_argument.spite:11: fixed: 'Font()' was constructed inside an argument of 'Label', and a constructor call is never an argument; made it first on a line of its own, 'var font_3 = Font()', and passed 'font_3' (in ConstructorAsArgument.ConstructorAsArgument)", "constructor_as_argument.spite:17: fixed: 'CounterButton(3)' was constructed inside an argument of 'screen.holds', and a constructor call is never an argument; made it first on a line of its own, 'var counter_button = CounterButton(3)', and passed 'counter_button' (in ConstructorAsArgument.checked)", "constructor_as_argument.spite:22: fixed: 'Font()' was constructed inside an argument of 'Label', and a constructor call is never an argument; made it first on a line of its own, 'var font = Font()', and passed 'font' (as above)", "constructor_as_argument.spite:22: fixed: 'Label(font)' was constructed inside an argument of 'relabel', and a constructor call is never an argument; made it first on a line of its own, 'var label = Label(font)', and passed 'label' (in ConstructorAsArgument.made)", "constructor_as_argument.spite:13: error: 'Label(font_2)' is constructed inside an argument of 'relabel': a constructor call is never an argument, so make it first on a line of its own, 'var label_2 = Label(font_2)', and pass 'label_2' (in ConstructorAsArgument.ConstructorAsArgument)", "constructor_as_argument.spite:15: error: 'Label(font_3)' is constructed inside an argument of 'relabel': a constructor call is never an argument, so make it first on a line of its own, 'var label_3 = Label(font_3)', and pass 'label_3' (in ConstructorAsArgument.ConstructorAsArgument)", "constructor_as_argument.spite:10: error: 'label' is never read: remove it (in ConstructorAsArgument.ConstructorAsArgument)"])
+}
+
+func test_constructor_dotted_as_argument() {
+    var program = Compiled("constructors", "constructor_dotted_as_argument")
+    crash program.is_healed(["constructor_dotted_as_argument.spite:4: fixed: 'Game.Player()' was constructed inside an argument of 'score_of', and a constructor call is never an argument; made it first on a line of its own, 'var player = Game.Player()', and passed 'player' (in ConstructorDottedAsArgument.ConstructorDottedAsArgument)"])
+    crash program.is_changed("constructor_dotted_as_argument.spite", ["-     var total = score_of(Game.Player())", "+     var player = Game.Player()", "+     var total = score_of(player)"])
+}
+
+func test_constructor_guard() {
+    var program = Compiled("constructors", "constructor_guard")
+    crash program.is_refused(["gate.spite:4: error: this 'if' only leaves the constructor, and a constructor is setup, not logic: take already resolved values, or write 'crash not starting_size < 0' when this is a bug (in Gate.Gate)"])
+}
+
+func test_constructor_in_a_comparison_argument() {
+    var program = Compiled("constructors", "constructor_in_a_comparison_argument")
+    crash program.is_refused(["displacement.spite:2: fixed: the attribute 'down' was never read, and nothing written to it does anything; removed it and every write (in Displacement.)", "constructor_in_a_comparison_argument.spite:6: error: 'Displacement(1, 2)' is constructed inside an argument of 'console.print': a constructor call is never an argument, so make it first on a line of its own, 'var displacement = Displacement(1, 2)', and pass 'displacement' (in ConstructorInAComparisonArgument.ConstructorInAComparisonArgument)", "displacement.spite:3: error: the parameter 'starting_down' is never read: remove it, or name it '_starting_down' if the signature needs it (in Displacement.Displacement)"])
+}
+
+func test_constructor_in_constructor() {
+    var program = Compiled("constructors", "constructor_in_constructor")
+    crash program.is_healed(["constructor_in_constructor.spite:4: fixed: 'Font()' was constructed inside an argument of 'Label', and a constructor call is never an argument; made it first on a line of its own, 'var font = Font()', and passed 'font' (in ConstructorInConstructor.ConstructorInConstructor)"])
+    crash program.is_changed("constructor_in_constructor.spite", ["-     var label = Label(Font())", "+     var font = Font()", "+     var label = Label(font)"])
+}
+
+func test_constructor_makes_in_a_circle() {
+    var program = Compiled("constructors", "constructor_makes_in_a_circle")
+    crash program.is_refused(["egg.spite:5: error: 'ConstructorMakesInACircle.Egg' makes 'ConstructorMakesInACircle.Chicken', which makes 'ConstructorMakesInACircle.Egg': objects that make each other in a circle never finish being made, so one of them has to be handed in through a constructor or made only where it is needed (in ConstructorMakesInACircle.Egg.Egg)"])
+}
+
+func test_constructor_side_effect_attribute() {
+    var program = Compiled("constructors", "constructor_side_effect_attribute")
+    crash program.is_refused(["constructor_side_effect_attribute.spite:3: error: the attribute 'server' is never read: remove it (in ConstructorSideEffectAttribute.)"])
+}
+
+func test_conversion_answers_another_class() {
+    var program = Compiled("constructors", "conversion_answers_another_class")
+    crash program.is_refused(["meters.spite:7: error: the cast constructor 'Meters' answers 'Integer?', but a cast constructor always answers its class's '?', whether or not it can fail: write ': Meters?' and answer null for a value it cannot convert (in Meters)"])
+}
+
+func test_conversion_by_name_argument() {
+    var program = Compiled("constructors", "conversion_by_name_argument")
+    crash program.is_healed(["conversion_by_name_argument.spite:7: fixed: 'IpAddress(text)' is what writing 'text' here already does, since its place casts it; wrote 'text' (in ConversionByNameArgument.ConversionByNameArgument)"])
+    crash program.is_changed("conversion_by_name_argument.spite", ["-     connect(IpAddress(text), _port)", "+     connect(text, _port)"])
+}
+
+func test_conversion_by_name_return() {
+    var program = Compiled("constructors", "conversion_by_name_return")
+    crash program.is_healed(["conversion_by_name_return.spite:9: fixed: 'Color(text)' is what writing 'text' here already does, since its place casts it; wrote 'text' (in ConversionByNameReturn.parsed)"])
+    crash program.is_changed("conversion_by_name_return.spite", ["-     return Color(text)", "+     return text"])
+}
+
+func test_conversion_by_name_typed() {
+    var program = Compiled("constructors", "conversion_by_name_typed")
+    crash program.is_healed(["conversion_by_name_typed.spite:4: fixed: 'Integer(\"42\")' is what writing '\"42\"' here already does, since its place casts it; wrote '\"42\"' (in ConversionByNameTyped.ConversionByNameTyped)"])
+    crash program.is_changed("conversion_by_name_typed.spite", ["-     var age: Integer? = Integer(\"42\")", "+     var age: Integer? = \"42\""])
+}
+
+func test_conversion_by_name_untyped() {
+    var program = Compiled("constructors", "conversion_by_name_untyped")
+    crash program.is_refused(["conversion_by_name_untyped.spite:5: error: 'Float(count)' calls a cast constructor by name, and the compiler applies a cast constructor only where a value meets the class it makes: give 'count' a place that wants it, as in 'var converted: Float = count' (in ConversionByNameUntyped.ConversionByNameUntyped)"])
+}
+
+func test_conversion_plain_answer() {
+    var program = Compiled("constructors", "conversion_plain_answer")
+    crash program.is_healed(["meters.spite:7: fixed: the cast constructor 'Meters(from: String)' answers its class's '?', whether or not it can fail; wrote ': Meters?' (in Meters.Meters_from_String)"])
+    crash program.is_changed("meters.spite", ["- func Meters(from: String): Meters \{", "+ func Meters(from: String): Meters? \{"])
+}
+
+func test_conversion_twice() {
+    var program = Compiled("constructors", "conversion_twice")
+    crash program.is_refused(["meters.spite:13: error: 'Meters' has two cast constructors from one type: a class has one cast constructor from each type, so delete one (in Meters)"])
+}
+
+func test_conversion_without_from() {
+    var program = Compiled("constructors", "conversion_without_from")
+    crash program.is_healed(["meters.spite:7: fixed: 'Meters' answers a value and is named after its class, so it is a cast constructor, whose one parameter is named 'from'; renamed 'text' to 'from' (in Meters.Meters_from_String)", "meters.spite:1: fixed: the default of 'amount' was made and then replaced by the constructor on every path; removed it, 'var amount: Integer' (in Meters)"])
+    crash program.is_changed("conversion_without_from.spite", [])
+}
+
+func test_default_guard() {
+    var program = Compiled("constructors", "default_guard")
+    crash program.is_refused(["default_guard.spite:20: fixed: this 'if' only returned 'false', which is what 'fallback' returns when its condition fails; wrote 'fallback handle != -1' in its place (in DefaultGuard.is_open)", "default_guard.spite:27: fixed: this 'if' only returned '0', which is what 'fallback' returns when its condition fails; wrote 'fallback not text.is_empty' in its place (in DefaultGuard.first_code)", "default_guard.spite:34: fixed: this 'if' only returned '0.0', which is what 'fallback' returns when its condition fails; wrote 'fallback not divisor <= 0.0' in its place (in DefaultGuard.ratio)", "default_guard.spite:41: fixed: this 'if' only returned '\"\"', which is what 'fallback' returns when its condition fails; wrote 'fallback ready' in its place (in DefaultGuard.label)", "default_guard.spite:49: fixed: this 'if' only returned 'null', which is what 'fallback' returns when its condition fails; wrote 'fallback not missing' in its place (in DefaultGuard.find_name)", "default_guard.spite:52: fixed: this 'if' only returned 'null', which is what 'fallback' returns when its condition fails; wrote 'fallback name.class == String' in its place (in DefaultGuard.find_name)", "default_guard.spite:59: fixed: this 'if' only returned 'false', which is what 'fallback' returns when its condition fails; wrote 'fallback not (count < 0 or count > limit)' in its place (in DefaultGuard.send)", "default_guard.spite:62: fixed: this 'if' only returned 'false', which is what 'fallback' returns when its condition fails; wrote 'fallback count != 0 or limit != 0' in its place (in DefaultGuard.send)", "default_guard.spite:81: fixed: this 'if' only returned '0', which is what 'fallback' returns when its condition fails; wrote 'fallback not index > 2' in its place (in DefaultGuard.walk)", "default_guard.spite:90: fixed: this 'if' only returned '0', which is what 'fallback' returns when its condition fails; wrote 'fallback (not first or not second) and third' in its place (in DefaultGuard.kept_count)", "gate.spite:4: error: this 'if' only leaves the constructor, and a constructor is setup, not logic: take already resolved values, or write 'crash not starting_size < 0' when this is a bug (in Gate.Gate)"])
+}
+
+func test_default_reads_its_own_attribute() {
+    var program = Compiled("constructors", "default_reads_its_own_attribute")
+    crash program.is_refused(["default_reads_its_own_attribute.spite:3: error: the default of '_count' reads '_count' itself, and '_count' has no value until its default is done: give it a default that does not read it (in DefaultReadsItsOwnAttribute)"])
+}
+
+func test_default_the_constructor_replaces_is_removed() {
+    var program = Compiled("constructors", "default_the_constructor_replaces_is_removed")
+    crash program.is_healed(["holder.spite:1: fixed: the default of 'values' was made and then replaced by the constructor on every path; removed it, 'var values: List<Integer>' (in Holder)", "holder.spite:2: fixed: the default of 'label' was made and then replaced by the constructor on every path; removed it, 'var label: String' (in Holder)", "holder.spite:3: fixed: a variable came after a variable without a default here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Holder)"])
+}
+
+func test_default_writes_its_own_attribute() {
+    var program = Compiled("constructors", "default_writes_its_own_attribute")
+    crash program.is_refused(["default_writes_its_own_attribute.spite:3: error: the default of '_count' writes '_count' itself, and '_count' has no value until its default is done: give it a default that does not write it (in DefaultWritesItsOwnAttribute)"])
+}
+
+func test_defaults_write_in_a_circle() {
+    var program = Compiled("constructors", "defaults_write_in_a_circle")
+    crash program.is_refused(["defaults_write_in_a_circle.spite:3: error: the default of 'started' writes '_ready', whose default reads 'started': the defaults are given in the order their reads need, and these need each other in a circle, so none of them can come first: give one of them a default that reads or writes none of the others (in DefaultsWriteInACircle)"])
+}
+
+func test_empty_constructor() {
+    var program = Compiled("constructors", "empty_constructor")
+    crash program.is_healed(["holder.spite:3: fixed: 'Holder' had an empty constructor, and a class without one is made from its defaults; removed it (in Holder)"])
+    crash program.is_changed("empty_constructor.spite", [])
+}
+
+func test_entry_constructor_arguments() {
+    var program = Compiled("constructors", "entry_constructor_arguments")
+    crash program.is_refused(["entry_constructor_arguments.spite:3: error: 'EntryConstructorArguments' is the entry constructor, and it takes no arguments: a program reads its run-time settings through Environment() and what its build decided through Build(), anywhere (in EntryConstructorArguments)"])
+}
+
+func test_failed_constructor() {
+    var program = Compiled("constructors", "failed_constructor")
+    crash program.is_refused(["failed_constructor.spite:4: error: there is no generic class 'Asset.Pak' here: a class name is looked up in this class's folder, each parent folder, then the whole program (in FailedConstructor.FailedConstructor)"])
+}
+
+func test_fallback_in_constructor() {
+    var program = Compiled("constructors", "fallback_in_constructor")
+    crash program.is_refused(["gate.spite:4: error: 'fallback' is not allowed in a constructor: a constructor is setup, not logic. Take already resolved values, or use 'crash' when absence is a bug (in Gate.Gate)"])
+}
+
+func test_fallback_in_entry_constructor() {
+    var program = Compiled("constructors", "fallback_in_entry_constructor")
+    crash program.is_refused(["fallback_in_entry_constructor.spite:5: error: 'fallback' is not allowed in a constructor: a constructor is setup, not logic. Take already resolved values, or use 'crash' when absence is a bug (in FallbackInEntryConstructor.FallbackInEntryConstructor)"])
+}
+
+func test_function_shape_default() {
+    var program = Compiled("constructors", "function_shape_default")
+    crash program.is_refused(["holder.spite:3: error: the attribute 'held' is declared '$held_type', not '$held_type?', so it never holds null: write 'var held: $held_type' with no default when the constructor gives it its value, 'var held: $held_type = $held_type()' for a default when every type given for $held_type is made with no arguments, or 'var held: $held_type? = null' for none yet, narrowed before use (in FunctionShapeDefault.Holder)"])
+}
+
+func test_guard_returns_made_object() {
+    var program = Compiled("constructors", "guard_returns_made_object")
+    crash program.is_healed(["guard_returns_made_object.spite:9: fixed: this 'if' only returned 'Mark()', which is what 'fallback' returns when its condition fails; wrote 'fallback not wanted' in its place (in GuardReturnsMadeObject.check)"])
+}
+
+func test_idle_entry_named_constructor() {
+    var program = Compiled("constructors", "idle_entry_named_constructor")
+    crash program.is_refused(["idle_entry_named_constructor.spite:5: error: nothing in this program ever runs: a program runs by constructing its class, and 'IdleEntryNamedConstructor' has no constructor. Write 'func IdleEntryNamedConstructor() \{ }' and call its functions there; a folder that other programs load is checked with --validate-unreached (in IdleEntryNamedConstructor)"])
+}
+
+func test_literal_conversion_as_argument() {
+    var program = Compiled("constructors", "literal_conversion_as_argument")
+    crash program.is_refused(["literal_conversion_as_argument.spite:4: error: the literal \"no colour\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionAsArgument.LiteralConversionAsArgument)"])
+}
+
+func test_literal_conversion_as_attribute() {
+    var program = Compiled("constructors", "literal_conversion_as_attribute")
+    crash program.is_refused(["literal_conversion_as_attribute.spite:3: error: the literal \"no colour\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionAsAttribute.LiteralConversionAsAttribute)"])
+}
+
+func test_literal_conversion_as_return() {
+    var program = Compiled("constructors", "literal_conversion_as_return")
+    crash program.is_refused(["literal_conversion_as_return.spite:9: error: the literal \"no colour\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionAsReturn.made)"])
+}
+
+func test_literal_conversion_checked_again() {
+    var program = Compiled("constructors", "literal_conversion_checked_again")
+    crash program.is_healed(["literal_conversion_checked_again.spite:4: fixed: 'held' is always there; wrote 'var held: Color = \"#ffffff\"' (in LiteralConversionCheckedAgain.LiteralConversionCheckedAgain)", "literal_conversion_checked_again.spite:5: fixed: 'held' was already narrowed by the proof that every value it can hold is present; removed this check (in LiteralConversionCheckedAgain.LiteralConversionCheckedAgain)"])
+}
+
+func test_literal_conversion_color() {
+    var program = Compiled("constructors", "literal_conversion_color")
+    crash program.is_refused(["literal_conversion_color.spite:4: error: the literal \"chartreuse-ish\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionColor.LiteralConversionColor)"])
+}
+
+func test_literal_conversion_in_a_branch_not_taken() {
+    var program = Compiled("constructors", "literal_conversion_in_a_branch_not_taken")
+    crash program.is_refused(["literal_conversion_in_a_branch_not_taken.spite:6: error: the literal \"twelve\" does not convert: 'Integer(from: String)' answers null for it (in LiteralConversionInABranchNotTaken.LiteralConversionInABranchNotTaken)"])
+}
+
+func test_literal_conversion_interpolated_is_not_a_literal() {
+    var program = Compiled("constructors", "literal_conversion_interpolated_is_not_a_literal")
+    crash program.is_refused(["literal_conversion_interpolated_is_not_a_literal.spite:5: error: this value may be null (it is a Color?), but a Color is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LiteralConversionInterpolatedIsNotALiteral.LiteralConversionInterpolatedIsNotALiteral)"])
+}
+
+func test_literal_conversion_ip_address() {
+    var program = Compiled("constructors", "literal_conversion_ip_address")
+    crash program.is_refused(["literal_conversion_ip_address.spite:4: error: the literal \"not a host!\" does not convert: 'IpAddress(from: String)' answers null for it (in LiteralConversionIpAddress.LiteralConversionIpAddress)"])
+}
+
+func test_literal_conversion_local_is_not_a_literal() {
+    var program = Compiled("constructors", "literal_conversion_local_is_not_a_literal")
+    crash program.is_refused(["literal_conversion_local_is_not_a_literal.spite:5: error: this value may be null (it is a Color?), but a Color is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LiteralConversionLocalIsNotALiteral.LiteralConversionLocalIsNotALiteral)"])
+}
+
+func test_literal_conversion_refused_in_check() {
+    var program = Compiled("constructors", "literal_conversion_refused_in_check")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["literal_conversion_refused_in_check.spite:4: error: the literal \"no colour\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionRefusedInCheck.LiteralConversionRefusedInCheck)"])
+}
+
+func test_literal_conversion_refused_in_development() {
+    var program = Compiled("constructors", "literal_conversion_refused_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.is_refused(["literal_conversion_refused_in_development.spite:4: error: the literal \"no colour\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionRefusedInDevelopment.LiteralConversionRefusedInDevelopment)"])
+}
+
+func test_literal_conversion_says_where_it_stops() {
+    var program = Compiled("constructors", "literal_conversion_says_where_it_stops")
+    crash program.is_refused(["literal_conversion_says_where_it_stops.spite:4: error: this value may be null (it is a LiteralConversionSaysWhereItStops.Pair?), but a LiteralConversionSaysWhereItStops.Pair is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value'. 'Pair(from: String)' of \"ada\" is not worked out while compiling: it stops at step 1000000, the most one literal gets, in LiteralConversionSaysWhereItStops.Pair line 12 (in LiteralConversionSaysWhereItStops.LiteralConversionSaysWhereItStops)"])
+}
+
+func test_literal_conversion_side_effect_is_not_folded() {
+    var program = Compiled("constructors", "literal_conversion_side_effect_is_not_folded")
+    crash program.is_refused(["literal_conversion_side_effect_is_not_folded.spite:4: error: this value may be null (it is a LiteralConversionSideEffectIsNotFolded.Loud?), but a LiteralConversionSideEffectIsNotFolded.Loud is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value'. 'Loud(from: String)' of \"hello\" is not worked out while compiling: it stops at a call of 'Console.print', in LiteralConversionSideEffectIsNotFolded.Loud line 6 (in LiteralConversionSideEffectIsNotFolded.LiteralConversionSideEffectIsNotFolded)"])
+}
+
+func test_lost_write_made_by_a_function() {
+    var program = Compiled("constructors", "lost_write_made_by_a_function")
+    crash program.is_refused(["lost_write_made_by_a_function.spite:6: error: 'fresh.count' is written here and 'fresh' is never read after it: 'fresh' is a 'LostWriteMadeByAFunction.Tally' only this function holds, so the write is lost when it is let go. Use what was written, return 'fresh', keep it in an attribute or a list, or drop the write (in LostWriteMadeByAFunction.LostWriteMadeByAFunction)"])
+}
+
+func test_lost_writes_made_object() {
+    var program = Compiled("constructors", "lost_writes_made_object")
+    crash program.is_refused(["lost_writes_made_object.spite:5: error: 'made.width' is written here and 'made' is never read after it: 'made' is a 'LostWritesMadeObject.Layout' only this function holds, so the write is lost when it is let go. Use what was written, return 'made', keep it in an attribute or a list, or drop the write (in LostWritesMadeObject.LostWritesMadeObject)", "layout.spite:1: error: the attribute 'width' is never read: remove it (in Layout.)"])
+}
+
+func test_missing_conversion() {
+    var program = Compiled("constructors", "missing_conversion")
+    crash program.is_refused(["missing_conversion.spite:5: error: a MissingConversion.Point cannot be used where an IpAddress is needed: a value is cast to the class a place wants through that class's cast constructor, and IpAddress declares no 'IpAddress(from: MissingConversion.Point)' (in MissingConversion.MissingConversion)"])
+}
+
+func test_null_attribute_the_constructor_assigns() {
+    var program = Compiled("constructors", "null_attribute_the_constructor_assigns")
+    crash program.is_refused(["null_attribute_the_constructor_assigns.spite:7: error: the attribute 'weapon' is declared 'Weapon', not 'Weapon?', so it never holds null: write 'var weapon: Weapon' with no default when the constructor gives it its value, 'var weapon: Weapon = ' and an object of a class that fits Weapon for a default, or 'var weapon: Weapon? = null' for none yet, narrowed before use (in NullAttributeTheConstructorAssigns)", "hunt.spite:1: error: the attribute 'target' is declared 'Pet', not 'Pet?', so it never holds null: write 'var target: Pet' with no default when the constructor gives it its value, 'var target: Pet = Pet()' for a default, or 'var target: Pet? = null' for none yet, narrowed before use (in Hunt)"])
+}
+
+func test_null_default_boolean() {
+    var program = Compiled("constructors", "null_default_boolean")
+    crash program.is_refused(["null_default_boolean.spite:4: error: the variable 'ready' is declared 'Boolean', not 'Boolean?', so '= null' would make a default Boolean rather than nothing: write 'var ready: Boolean? = null' for none yet, narrowed before use, or 'var ready = false' for a default (in NullDefaultBoolean.NullDefaultBoolean)"])
+}
+
+func test_null_default_locals() {
+    var program = Compiled("constructors", "null_default_locals")
+    crash program.is_refused(["null_default_locals.spite:4: error: the variable 'count' is declared 'Integer', not 'Integer?', so '= null' would make a default Integer rather than nothing: write 'var count: Integer? = null' for none yet, narrowed before use, or 'var count = 0' for a default (in NullDefaultLocals.NullDefaultLocals)", "null_default_locals.spite:5: error: the variable 'label' is declared 'String', not 'String?', so '= null' would make a default String rather than nothing: write 'var label: String? = null' for none yet, narrowed before use, or 'var label = \"\"' for a default (in NullDefaultLocals.NullDefaultLocals)"])
+}
+
+func test_null_defaults() {
+    var program = Compiled("constructors", "null_defaults")
+    crash program.is_refused(["null_defaults.spite:3: error: the attribute 'target' is declared 'Monster', not 'Monster?', so it never holds null: write 'var target: Monster' with no default when the constructor gives it its value, 'var target: Monster = Monster()' for a default, or 'var target: Monster? = null' for none yet, narrowed before use (in NullDefaults)", "null_defaults.spite:5: error: the attribute 'names' is declared 'List<String>', not 'List<String>?', so it never holds null: write 'var names: List<String>' with no default when the constructor gives it its value, 'var names: List<String> = List<String>()' for a default, or 'var names: List<String>? = null' for none yet, narrowed before use (in NullDefaults)", "null_defaults.spite:8: error: the variable 'count' is declared 'Integer', not 'Integer?', so '= null' would make a default Integer rather than nothing: write 'var count: Integer? = null' for none yet, narrowed before use, or 'var count = 0' for a default (in NullDefaults.NullDefaults)"])
+}
+
+func test_one_compile_tells_what_its_own_fix_makes_wrong() {
+    var program = Compiled("constructors", "one_compile_tells_what_its_own_fix_makes_wrong")
+    crash program.is_refused(["meters.spite:7: fixed: 'Meters' answers a value and is named after its class, so it is a cast constructor, whose one parameter is named 'from'; renamed 'text' to 'from' (in Meters.Meters_from_String)", "one_compile_tells_what_its_own_fix_makes_wrong.spite:6: error: this value may be null (it is an OneCompileTellsWhatItsOwnFixMakesWrong.Meters?), but an OneCompileTellsWhatItsOwnFixMakesWrong.Meters is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in OneCompileTellsWhatItsOwnFixMakesWrong.OneCompileTellsWhatItsOwnFixMakesWrong)"])
+    crash program.is_changed("meters.spite", ["- func Meters(text: String): Meters? \{", "-     var read: Integer? = text", "+ func Meters(from: String): Meters? \{", "+     var read: Integer? = from"])
+}
+
+func test_preset_without_brackets_as_a_default() {
+    var program = Compiled("constructors", "preset_without_brackets_as_a_default")
+    crash program.is_healed(["preset_without_brackets_as_a_default.spite:3: fixed: a special value of a class is a preset constructor, called on the class, so 'Float.Pi' is 'Float.Pi()'; wrote it (in PresetWithoutBracketsAsADefault.PresetWithoutBracketsAsADefault)", "preset_without_brackets_as_a_default.spite:4: fixed: a special value of a class is a preset constructor, called on the class, so 'Float.Tau' is 'Float.Tau()'; wrote it (in PresetWithoutBracketsAsADefault.PresetWithoutBracketsAsADefault)"])
+    crash program.is_changed("preset_without_brackets_as_a_default.spite", ["- var half_turn = Float.Pi", "- var turn = Float.Tau", "+ var half_turn = Float.Pi()", "+ var turn = Float.Tau()"])
+}
+
+func test_two_types_with_a_conversion() {
+    var program = Compiled("constructors", "two_types_with_a_conversion")
+    crash program.is_refused(["two_types_with_a_conversion/two_types_with_a_conversion.spite:6: error: 'TwoTypesWithAConversion.Shelf' meets both 'Boolean.Sized' and 'Boolean.Stocked', and each has a Boolean(from:), so neither is the one: write Boolean(from: TwoTypesWithAConversion.Shelf) for it (in TwoTypesWithAConversion.TwoTypesWithAConversion)"])
+}
+
+func test_written_conversion() {
+    var program = Compiled("constructors", "written_conversion")
+    crash program.is_refused(["written_conversion.spite:8: error: a cast constructor is never called by name: the compiler applies it where a value meets the class it makes, so cast by assignment: 'var converted: WrittenConversion.Mood? = value' (in WrittenConversion.WrittenConversion)"])
+}

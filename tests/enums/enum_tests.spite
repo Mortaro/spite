@@ -1,0 +1,527 @@
+func test_a_getter_with_an_effect_in_the_middle_of_a_switch() {
+    var program = Compiled("enums", "a_getter_with_an_effect_in_the_middle_of_a_switch")
+    crash program.is_refused(["a_getter_with_an_effect_in_the_middle_of_a_switch.spite:6: error: 'hero.best.life' calls 'AGetterWithAnEffectInTheMiddleOfASwitch.Hero.get_best' again here, and 'AGetterWithAnEffectInTheMiddleOfASwitch.Hero.get_best' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = hero.best.life' and narrow 'held' (in AGetterWithAnEffectInTheMiddleOfASwitch.AGetterWithAnEffectInTheMiddleOfASwitch)", "hero.spite:9: error: 'get_best' does something (it changes its own object), so it must be the function 'best()', but a_getter_with_an_effect_in_the_middle_of_a_switch.spite:6 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterWithAnEffectInTheMiddleOfASwitch.Hero.get_best)"])
+}
+
+func test_a_switch_with_one_exception_and_a_value_left_out() {
+    var program = Compiled("enums", "a_switch_with_one_exception_and_a_value_left_out")
+    crash program.is_refused(["a_switch_with_one_exception_and_a_value_left_out.spite:17: error: this switch over 'kind' has no case for 'potion': a switch over an enum covers every value, so a value added later cannot be forgotten; add the cases (in ASwitchWithOneExceptionAndAValueLeftOut.family)"])
+}
+
+func test_an_enum_switch_naming_every_value_with_one_exception_is_an_if() {
+    var program = Compiled("enums", "an_enum_switch_naming_every_value_with_one_exception_is_an_if")
+    crash program.is_healed(["an_enum_switch_naming_every_value_with_one_exception_is_an_if.spite:16: fixed: every case of this switch but 'sword' did the same thing, and the cases named every value; wrote 'if kind == 'sword'' with the shared case in its 'else' (in AnEnumSwitchNamingEveryValueWithOneExceptionIsAnIf.family_of)", "an_enum_switch_naming_every_value_with_one_exception_is_an_if.spite:16: fixed: the body of this 'if' always leaves, so what follows needs no 'else'; wrote it as lines of its own (in AnEnumSwitchNamingEveryValueWithOneExceptionIsAnIf.family_of)"])
+    crash program.is_changed("an_enum_switch_naming_every_value_with_one_exception_is_an_if.spite", ["-     switch kind \{", "-         'sword': return 1", "-         'bow': return 2", "-         'staff': return 2", "-         'potion': return 2", "+     if kind == 'sword' \{", "+         return 1", "+     return 2"])
+}
+
+func test_boolean_or_null_switch_returning() {
+    var program = Compiled("enums", "boolean_or_null_switch_returning")
+    crash program.is_refused(["boolean_or_null_switch_returning.spite:10: error: this value may be null (it is a Boolean?): narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null' (in BooleanOrNullSwitchReturning.named)"])
+}
+
+func test_boolean_switch_call_as_case() {
+    var program = Compiled("enums", "boolean_switch_call_as_case")
+    crash program.is_refused(["boolean_switch_call_as_case.spite:9: error: 'agreed()' is a call, and a case of a switch over a Boolean is one of its values written out, like true: to choose by what 'agreed()' holds, compare with an 'if' (in BooleanSwitchCallAsCase.say)"])
+}
+
+func test_build_setting_enum_value() {
+    var program = Compiled("enums", "build_setting_enum_value")
+    program.flags = ["--mood=furious"]
+    crash program.is_refused(["error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"])
+}
+
+func test_case_opens_a_multi_line_if() {
+    var program = Compiled("enums", "case_opens_a_multi_line_if")
+    crash program.is_refused(["case_opens_a_multi_line_if.spite:18: error: the 'if' this case opens spans several lines: a case is one line, so move the 'if' into a function named for what it does and call it here (in CaseOpensAMultiLineIf.show)"])
+}
+
+func test_case_opens_a_multi_line_while() {
+    var program = Compiled("enums", "case_opens_a_multi_line_while")
+    crash program.is_refused(["case_opens_a_multi_line_while.spite:11: error: the 'while' this case opens spans several lines: a case is one line, so move the 'while' into a function named for what it does and call it here (in CaseOpensAMultiLineWhile.count_down)"])
+}
+
+func test_case_two_statements_boolean() {
+    var program = Compiled("enums", "case_two_statements_boolean")
+    crash program.is_refused(["case_two_statements_boolean.spite:9: error: this case runs 2 statements: a case is one statement, so move them into a function named for what they do and call it here (in CaseTwoStatementsBoolean.show)"])
+}
+
+func test_case_two_statements_enum() {
+    var program = Compiled("enums", "case_two_statements_enum")
+    crash program.is_refused(["case_two_statements_enum.spite:14: error: this case runs 2 statements: a case is one statement, so move them into a function named for what they do and call it here (in CaseTwoStatementsEnum.show)"])
+}
+
+func test_case_two_statements_nullable() {
+    var program = Compiled("enums", "case_two_statements_nullable")
+    crash program.is_refused(["case_two_statements_nullable.spite:10: error: this case runs 2 statements: a case is one statement, so move them into a function named for what they do and call it here (in CaseTwoStatementsNullable.greet)"])
+}
+
+func test_classes_keyword_enum_as_name() {
+    var program = Compiled("enums", "classes_keyword_enum_as_name")
+    crash program.is_refused(["classes_keyword_enum_as_name.spite:4: error: expected the name of a variable and found 'enum'"])
+}
+
+func test_classes_keyword_switch_as_name() {
+    var program = Compiled("enums", "classes_keyword_switch_as_name")
+    crash program.is_refused(["classes_keyword_switch_as_name.spite:4: error: expected the name of a variable and found 'switch'"])
+}
+
+func test_comment_above_enum() {
+    var program = Compiled("enums", "comment_above_enum")
+    crash program.is_healed(["comment_above_enum.spite:3: fixed: a comment above an enum belongs to its class; moved it to the top of the file (in CommentAboveEnum)", "comment_above_enum.spite:4: fixed: an enum came after a uses line here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in CommentAboveEnum)"])
+    crash program.is_changed("comment_above_enum.spite", ["- uses console = Console()", "+ # notes.md#top", "- # notes.md#top", "+ uses console = Console()", "+ "])
+}
+
+func test_constructor_argument_in_switch() {
+    var program = Compiled("enums", "constructor_argument_in_switch")
+    crash program.is_refused(["constructor_argument_in_switch.spite:4: error: 'Counter(1)' is constructed inside an argument of 'reads': a constructor call is never an argument, so make it first on a line of its own, 'var counter = Counter(1)', and pass 'counter' (in ConstructorArgumentInSwitch.ConstructorArgumentInSwitch)"])
+}
+
+func test_control_case_two_statements() {
+    var program = Compiled("enums", "control_case_two_statements")
+    crash program.is_refused(["control_case_two_statements.spite:15: error: this case runs 2 statements: a case is one statement, so move them into a function named for what they do and call it here (in ControlCaseTwoStatements.greet)"])
+}
+
+func test_control_switch_boolean_missing_false() {
+    var program = Compiled("enums", "control_switch_boolean_missing_false")
+    crash program.is_refused(["control_switch_boolean_missing_false.spite:5: error: this switch over 'count > 2' has no case for false: a switch over a Boolean covers true and false, so neither can be forgotten; add the cases, or write an 'if' (in ControlSwitchBooleanMissingFalse.ControlSwitchBooleanMissingFalse)"])
+}
+
+func test_control_switch_boolean_missing_true() {
+    var program = Compiled("enums", "control_switch_boolean_missing_true")
+    crash program.is_refused(["control_switch_boolean_missing_true.spite:5: error: this switch over 'count > 2' has no case for true: a switch over a Boolean covers true and false, so neither can be forgotten; add the cases, or write an 'if' (in ControlSwitchBooleanMissingTrue.ControlSwitchBooleanMissingTrue)"])
+}
+
+func test_control_switch_class_case_on_enum() {
+    var program = Compiled("enums", "control_switch_class_case_on_enum")
+    crash program.is_refused(["control_switch_class_case_on_enum.spite:17: error: 'Light' is a class, and a case of a switch over a ControlSwitchClassCaseOnEnum.Light is one of its values, like 'red', never a class (in ControlSwitchClassCaseOnEnum.kind_of)"])
+}
+
+func test_control_switch_enum_missing() {
+    var program = Compiled("enums", "control_switch_enum_missing")
+    crash program.is_refused(["control_switch_enum_missing.spite:15: error: this switch over 'light' has no case for 'amber': a switch over an enum covers every value, so a value added later cannot be forgotten; add the cases (in ControlSwitchEnumMissing.seconds_for)"])
+}
+
+func test_control_switch_enum_missing_hot_reload() {
+    var program = Compiled("enums", "control_switch_enum_missing_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.is_refused(["control_switch_enum_missing_hot_reload.spite:15: error: this switch over 'light' has no case for 'amber': a switch over an enum covers every value, so a value added later cannot be forgotten; add the cases (in ControlSwitchEnumMissingHotReload.seconds_for)"])
+}
+
+func test_control_switch_number_no_rest() {
+    var program = Compiled("enums", "control_switch_number_no_rest")
+    crash program.is_refused(["control_switch_number_no_rest.spite:9: error: 'switch number' chooses among values with no closed set, so no case list is ever whole: switch on an enum's values or a union's members, or write the choice as 'if' tests (in ControlSwitchNumberNoRest.name_of)"])
+}
+
+func test_control_switch_text_no_rest() {
+    var program = Compiled("enums", "control_switch_text_no_rest")
+    crash program.is_refused(["control_switch_text_no_rest.spite:9: error: 'switch language' chooses among values with no closed set, so no case list is ever whole: switch on an enum's values or a union's members, or write the choice as 'if' tests (in ControlSwitchTextNoRest.greeting_in)"])
+}
+
+func test_control_switch_value_on_nullable() {
+    var program = Compiled("enums", "control_switch_value_on_nullable")
+    crash program.is_refused(["control_switch_value_on_nullable.spite:14: error: ...narrow it first... (in ControlSwitchValueOnNullable.name_of)"])
+}
+
+func test_control_switch_value_outside_enum() {
+    var program = Compiled("enums", "control_switch_value_outside_enum")
+    crash program.is_refused(["control_switch_value_outside_enum.spite:16: error: 'blue' is not a value of ... (in ControlSwitchValueOutsideEnum.seconds_for)"])
+}
+
+func test_control_switch_value_single_case() {
+    var program = Compiled("enums", "control_switch_value_single_case")
+    crash program.is_healed(["control_switch_value_single_case.spite:15: fixed: this switch only asked what 'light' is; wrote 'return light == 'red'' (in ControlSwitchValueSingleCase.is_stop)"])
+    crash program.is_changed("control_switch_value_single_case.spite", ["-     switch light \{", "-         'red': return true", "-         _: return false", "-     }", "+     return light == 'red'"])
+}
+
+func test_conversion_by_name_enum() {
+    var program = Compiled("enums", "conversion_by_name_enum")
+    crash program.is_refused(["conversion_by_name_enum.spite:10: error: 'Mood(text)' calls a cast constructor by name, and the compiler applies a cast constructor only where a value meets the class it makes: give 'text' a place that wants it, as in 'var converted: ConversionByNameEnum.Mood? = text' (in ConversionByNameEnum.ConversionByNameEnum)"])
+}
+
+func test_declared_type_with_arguments_on_an_enum() {
+    var program = Compiled("enums", "declared_type_with_arguments_on_an_enum")
+    crash program.is_healed(["declared_type_with_arguments_on_an_enum.spite:9: fixed: 'Phase' is not a generic class, so it takes no type in '<>'; wrote 'Phase' alone (in DeclaredTypeWithArgumentsOnAnEnum.DeclaredTypeWithArgumentsOnAnEnum)"])
+    crash program.is_changed("declared_type_with_arguments_on_an_enum.spite", ["-     var phase: Phase<Integer> = 'idle'", "+     var phase: Phase = 'idle'"])
+}
+
+func test_default_answer_enum() {
+    var program = Compiled("enums", "default_answer_enum")
+    crash program.is_refused(["default_answer_enum.spite:14: error: 'fallback' returns what the answer type builds with no arguments, and a Weekday has none (an enum is never built, so it has no value to fall back to): make the result 'Weekday?' so the fallback returns null, or write 'crash index == 1' if this is the moron's mistake (in DefaultAnswerEnum.day_of)"])
+}
+
+func test_enum_each_value_refused() {
+    var program = Compiled("enums", "enum_each_value_refused")
+    crash program.is_refused(["enum_each_value_refused.spite:7: error: a List<EnumEachValueRefused.Post> has no attribute or function 'each_published' (in EnumEachValueRefused.EnumEachValueRefused)"])
+}
+
+func test_enum_from_text() {
+    var program = Compiled("enums", "enum_from_text")
+    crash program.is_refused(["enum_from_text.spite:10: error: this value may be null (it is an EnumFromText.Mood?), but an EnumFromText.Mood is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in EnumFromText.EnumFromText)"])
+}
+
+func test_enum_literal_with_one_enum_no_context() {
+    var program = Compiled("enums", "enum_literal_with_one_enum_no_context")
+    crash program.is_refused(["enum_literal_with_one_enum_no_context.spite:9: error: 'calm' is an enum value literal, and no enum is expected here: declare the enum it belongs to and write it where that enum is expected (in EnumLiteralWithOneEnumNoContext.EnumLiteralWithOneEnumNoContext)"])
+}
+
+func test_enum_nullable_member_not_candidate() {
+    var program = Compiled("enums", "enum_nullable_member_not_candidate")
+    crash program.is_refused(["enum_nullable_member_not_candidate.spite:7: error: 'EnumNullableMemberNotCandidate.Post' has no attribute or zero argument function 'published' for 'filter_published', and no enum of its members lists 'published' (in EnumNullableMemberNotCandidate.EnumNullableMemberNotCandidate)"])
+}
+
+func test_enum_number_not_whole() {
+    var program = Compiled("enums", "enum_number_not_whole")
+    crash program.is_refused(["enum_number_not_whole.spite:1: error: an enum value's number is a whole number written out, as in ''admin' = 7' (in EnumNumberNotWhole)"])
+}
+
+func test_enum_number_too_large() {
+    var program = Compiled("enums", "enum_number_too_large")
+    crash program.is_refused(["enum_number_too_large.spite:1: error: 'large' would be number 2147483648 of enum 'Size', which does not fit an Integer: an enum value's number is an Integer (in EnumNumberTooLarge)"])
+}
+
+func test_enum_number_written_elsewhere() {
+    var program = Compiled("enums", "enum_number_written_elsewhere")
+    crash program.is_refused(["enum_number_written_elsewhere.spite:7: error: '=' is left over after the end of the statement: a statement is one line"])
+}
+
+func test_enum_numbers() {
+    var program = Compiled("enums", "enum_numbers")
+    crash program.is_refused(["enum_numbers.spite:1: error: 'user' and 'guest' both have the number 8 in enum 'Role': a value's number is its identity, so give one of them another (in EnumNumbers)", "enum_numbers.spite:7: error: 'large' would be number 2147483648 of enum 'Size', which does not fit an Integer: an enum value's number is an Integer (in EnumNumbers)"])
+}
+
+func test_enum_numbers_separated_by_commas() {
+    var program = Compiled("enums", "enum_numbers_separated_by_commas")
+    crash program.is_healed(["enum_numbers_separated_by_commas.spite:2: fixed: the entries of an enum or a union are one per line, not separated by commas; removed the ',' and wrote one entry per line (in EnumNumbersSeparatedByCommas)"])
+    crash program.is_changed("enum_numbers_separated_by_commas.spite", ["-     'low' = 1,", "+     'low' = 1"])
+}
+
+func test_enum_numbers_some_and_not_others() {
+    var program = Compiled("enums", "enum_numbers_some_and_not_others")
+    crash program.is_refused(["enum_numbers_some_and_not_others.spite:1: error: enum 'Format' numbers some of its values and not 'r8g8b8a8_srgb': number every value of an enum with '=', or none (in EnumNumbersSomeAndNotOthers)"])
+}
+
+func test_enum_reopening_replaces() {
+    var program = Compiled("enums", "enum_reopening_replaces")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["enum_reopening_replaces.spite:4: fixed: 'load \"package\"' loaded a folder nothing in the program uses; removed it (in EnumReopeningReplaces.EnumReopeningReplaces)", "package/weather.spite: error: the class 'EnumReopeningReplaces.Package.Weather' hides the class 'EnumReopeningReplaces.Weather' (weather.spite): inside 'EnumReopeningReplaces.Package' the name 'Weather' would mean this class, so give one of them a clearer name"])
+}
+
+func test_enum_sum_value_refused() {
+    var program = Compiled("enums", "enum_sum_value_refused")
+    crash program.is_refused(["enum_sum_value_refused.spite:7: error: a List<EnumSumValueRefused.Post> has no attribute or function 'sum_published' (in EnumSumValueRefused.EnumSumValueRefused)"])
+}
+
+func test_enum_switch_call_as_case() {
+    var program = Compiled("enums", "enum_switch_call_as_case")
+    crash program.is_refused(["enum_switch_call_as_case.spite:22: error: 'stop()' is a call, and a case of a switch over a Light is one of its values written out, like 'red': to choose by what 'stop()' holds, compare with an 'if' (in EnumSwitchCallAsCase.show)"])
+}
+
+func test_enum_switch_name_as_case() {
+    var program = Compiled("enums", "enum_switch_name_as_case")
+    crash program.is_refused(["enum_switch_name_as_case.spite:16: error: 'stop' is a name, and a case of a switch over a Light is one of its values written out, like 'red': to choose by what 'stop' holds, compare with an 'if' (in EnumSwitchNameAsCase.show)"])
+}
+
+func test_enum_template_member_and_value() {
+    var program = Compiled("enums", "enum_template_member_and_value")
+    crash program.is_refused(["enum_template_member_and_value.spite:5: error: 'count_published' could read the member 'published' of 'EnumTemplateMemberAndValue.Post' or compare 'stage' with 'published', a value of its enum: rename the member 'published' (in EnumTemplateMemberAndValue.EnumTemplateMemberAndValue)"])
+}
+
+func test_enum_template_no_member() {
+    var program = Compiled("enums", "enum_template_no_member")
+    crash program.is_refused(["enum_template_no_member.spite:5: error: 'EnumTemplateNoMember.Post' has no attribute or zero argument function 'deleted' for 'any_deleted', and no enum of its members lists 'deleted' (in EnumTemplateNoMember.EnumTemplateNoMember)"])
+}
+
+func test_enum_value_a_getter_is_named_like() {
+    var program = Compiled("enums", "enum_value_a_getter_is_named_like")
+    crash program.is_refused(["enum_value_a_getter_is_named_like.spite:5: error: 'count_published' could read the member 'published' of 'EnumValueAGetterIsNamedLike.Post' or compare 'stage' with 'published', a value of its enum: rename the member 'published' (in EnumValueAGetterIsNamedLike.EnumValueAGetterIsNamedLike)"])
+}
+
+func test_enum_value_ambiguous() {
+    var program = Compiled("enums", "enum_value_ambiguous")
+    crash program.is_refused(["enum_value_ambiguous.spite:14: error: 'calm' is an enum value literal, and no enum is expected here: declare the enum it belongs to and write it where that enum is expected (in EnumValueAmbiguous.EnumValueAmbiguous)"])
+}
+
+func test_enum_value_an_attribute_and_a_getter_list() {
+    var program = Compiled("enums", "enum_value_an_attribute_and_a_getter_list")
+    crash program.is_refused(["enum_value_an_attribute_and_a_getter_list.spite:5: error: 'count_published' could read 'stage' or 'mood', whose enums both list 'published': write the comparison as a Boolean member of EnumValueAnAttributeAndAGetterList.Post, or pass a function (in EnumValueAnAttributeAndAGetterList.EnumValueAnAttributeAndAGetterList)"])
+}
+
+func test_enum_value_listed_twice() {
+    var program = Compiled("enums", "enum_value_listed_twice")
+    crash program.is_healed(["enum_value_listed_twice.spite:1: fixed: 'Light' listed 'red' twice; removed the second (in EnumValueListedTwice)"])
+    crash program.is_changed("enum_value_listed_twice.spite", ["-     'red'"])
+}
+
+func test_enum_value_name() {
+    var program = Compiled("enums", "enum_value_name")
+    crash program.is_healed(["enum_value_name.spite:1: fixed: the enum value 'Knight' must be written in snake_case; renamed it 'knight' everywhere (in EnumValueName)"])
+    crash program.is_changed("enum_value_name.spite", ["-     'Knight'", "+     'knight'"])
+}
+
+func test_enum_value_templates() {
+    var program = Compiled("enums", "enum_value_templates")
+    crash program.is_refused(["enum_value_templates.spite:5: error: 'filter_draft' could read 'stage' or 'review', whose enums both list 'draft': write the comparison as a Boolean member of EnumValueTemplates.Post, or pass a function (in EnumValueTemplates.EnumValueTemplates)"])
+}
+
+func test_enum_walker_kind() {
+    var program = Compiled("enums", "enum_walker_kind")
+    crash program.is_refused(["enum_walker_kind.spite:9: error: 'each' calls 'show_value' with each 'EnumWalkerKind.Diet', but 'show_value' takes 'Spite.EnumValue' (in EnumWalkerKind.EnumWalkerKind)"])
+}
+
+func test_enum_with_equals() {
+    var program = Compiled("enums", "enum_with_equals")
+    crash program.is_healed(["enum_with_equals.spite:1: fixed: an enum's values follow its name in braces, with no '='; removed the '=' (in EnumWithEquals)"])
+    crash program.is_changed("enum_with_equals.spite", ["- enum Job = \{", "+ enum Job \{"])
+}
+
+func test_fallback_enum_result() {
+    var program = Compiled("enums", "fallback_enum_result")
+    crash program.is_refused(["fallback_enum_result.spite:14: error: 'fallback' returns what the answer type builds with no arguments, and a Light has none (an enum is never built, so it has no value to fall back to): make the result 'Light?' so the fallback returns null, or write 'crash text == \"stop\"' if this is the moron's mistake (in FallbackEnumResult.light_of)"])
+}
+
+func test_file_name_camel_case() {
+    var program = Compiled("enums", "file_name_camel_case")
+    crash program.is_healed(["toolHelper.spite: fixed: 'toolHelper.spite' was not named in snake_case, every file is lowercase words joined by '_'; renamed it 'tool_helper.spite'"])
+    crash program.is_changed("tool_helper.spite", ["+ var name = \"helper\"", "+ "])
+}
+
+func test_folder_name_taken_without_case() {
+    var program = Compiled("enums", "folder_name_taken_without_case")
+    crash program.is_refused(["BigPart: error: the folder 'BigPart' is not named in snake_case: every folder is lowercase words joined by '_', so rename it 'big_part'"])
+}
+
+func test_function_name_case() {
+    var program = Compiled("enums", "function_name_case")
+    crash program.is_refused(["function_name_case.spite:5: fixed: the function 'calcTotal' must be written in snake_case; renamed it 'calc_total' everywhere (in FunctionNameCase)", "function_name_case.spite:5: error: 'calc_total' abbreviates 'calc', which could mean 'calculate' or 'calculator': write the word you mean. Spite has no abbreviations outside its own keywords (in FunctionNameCase)"])
+}
+
+func test_generic_named_on_an_enum() {
+    var program = Compiled("enums", "generic_named_on_an_enum")
+    crash program.is_refused(["generic_named_on_an_enum.spite:4: error: 'Monster.Phase' is not a generic class, so it takes no type in '<>': write 'Monster.Phase' alone"])
+}
+
+func test_getter_with_an_effect_after_switch() {
+    var program = Compiled("enums", "getter_with_an_effect_after_switch")
+    crash program.is_refused(["thing.spite:4: fixed: 'get_reading' does something (it changes its own object), so it is the function 'reading()': renamed it and wrote 3 of its reads as calls (in GetterWithAnEffectAfterSwitch.Thing.get_reading)", "getter_with_an_effect_after_switch.spite:12: error: this value may be null (it is a GetterWithAnEffectAfterSwitch.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in GetterWithAnEffectAfterSwitch.GetterWithAnEffectAfterSwitch)"])
+}
+
+func test_left_over_after_switch() {
+    var program = Compiled("enums", "left_over_after_switch")
+    crash program.is_healed(["left_over_after_switch.spite:16: fixed: 'console' was left over after the '}' that closes a statement, and a statement ends with its line; moved it to a line of its own (in LeftOverAfterSwitch)"])
+    crash program.is_changed("left_over_after_switch.spite", ["-     } console.print(\"done\")", "+     }", "+     console.print(\"done\")"])
+}
+
+func test_literal_conversion_enum_name() {
+    var program = Compiled("enums", "literal_conversion_enum_name")
+    crash program.is_refused(["literal_conversion_enum_name.spite:9: error: the literal \"knee\" does not convert: 'Part(from: String)' answers null for it (in LiteralConversionEnumName.LiteralConversionEnumName)"])
+}
+
+func test_literal_conversion_enum_number() {
+    var program = Compiled("enums", "literal_conversion_enum_number")
+    crash program.is_refused(["literal_conversion_enum_number.spite:9: error: the literal 9 does not convert: Part has no value of that number (in LiteralConversionEnumNumber.LiteralConversionEnumNumber)"])
+}
+
+func test_literal_conversion_enum_owner() {
+    var program = Compiled("enums", "literal_conversion_enum_owner")
+    crash program.is_refused(["literal_conversion_enum_owner.spite:9: error: the literal -2.5 does not convert: 'Job(from: Float)' answers null for it (in LiteralConversionEnumOwner.LiteralConversionEnumOwner)"])
+}
+
+func test_load_in_switch() {
+    var program = Compiled("enums", "load_in_switch")
+    crash program.is_refused(["load_in_switch.spite:11: error: a 'load' goes on a line of its own in the function, or under an 'if' the build decides, never inside a 'while' or a 'switch' (in LoadInSwitch)"])
+}
+
+func test_lone_enum_file() {
+    var program = Compiled("enums", "lone_enum_file")
+    crash program.is_refused(["stage.spite:1: error: 'enum Stage' is a file of its own, and an enum belongs to the class that uses it: declare it inside that class ('Owner.Stage'), and outside it give a value by its short form ('draft') (in Stage)"])
+}
+
+func test_members_of_an_enum_value() {
+    var program = Compiled("enums", "members_of_an_enum_value")
+    crash program.is_refused(["members_of_an_enum_value.spite:10: error: a MembersOfAnEnumValue.Shade has no attributes or functions to reach with '.' (in MembersOfAnEnumValue.MembersOfAnEnumValue)"])
+}
+
+func test_memory_replaced_switch_branch() {
+    var program = Compiled("enums", "memory_replaced_switch_branch")
+    crash program.is_refused(["memory_replaced_switch_branch.spite:23: error: 'layout' was read from 'layouts[0]', so assigning it here changes only 'layout', and nothing reads 'layout' after: 'layouts' still holds the old item. Write 'layouts[0] = made' to replace the item, or give the new value a 'var' of its own (in MemoryReplacedSwitchBranch.replace_by)"])
+}
+
+func test_missing_case_colon() {
+    var program = Compiled("enums", "missing_case_colon")
+    crash program.is_healed(["missing_case_colon.spite:15: fixed: a case is written 'value:' or 'Class:'; wrote the ':' after 'red' (in MissingCaseColon)"])
+    crash program.is_changed("missing_case_colon.spite", ["-         'red' return 30", "+         'red': return 30"])
+}
+
+func test_missing_switch_case() {
+    var program = Compiled("enums", "missing_switch_case")
+    crash program.is_refused(["missing_switch_case.spite:10: error: this switch over 'Held' has no case for File: a switch over a union covers every member, so a member added later cannot be forgotten; add the cases (in MissingSwitchCase.MissingSwitchCase)"])
+}
+
+func test_null_into_a_plain_enum() {
+    var program = Compiled("enums", "null_into_a_plain_enum")
+    crash program.is_refused(["null_into_a_plain_enum.spite:8: fixed: the default of 'mood' was made and then replaced by the constructor on every path; removed it, 'var mood: Mood' (in NullIntoAPlainEnum)", "null_into_a_plain_enum.spite:11: error: 'null' is given where a Mood is needed, and a Mood never holds null: write 'Mood?' where none is a real answer, otherwise give it a real Mood (in NullIntoAPlainEnum.NullIntoAPlainEnum)", "null_into_a_plain_enum.spite:18: error: 'null' is given where a Mood is needed, and a Mood never holds null (as above)"])
+}
+
+func test_nullable_enum_returned() {
+    var program = Compiled("enums", "nullable_enum_returned")
+    crash program.is_refused(["nullable_enum_returned.spite:16: error: this value may be null (it is a NullableEnumReturned.Level?), but a NullableEnumReturned.Level is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in NullableEnumReturned.get_choose)"])
+}
+
+func test_nullable_switch_without_null() {
+    var program = Compiled("enums", "nullable_switch_without_null")
+    crash program.is_refused(["nullable_switch_without_null.spite:14: error: this switch over 'target' has no case for Null: 'target' is a Monster?, and a switch over a 'T?' covers its value and null, so a null cannot be forgotten; add the cases (in NullableSwitchWithoutNull.describe)"])
+}
+
+func test_rest_case_in_boolean_switch() {
+    var program = Compiled("enums", "rest_case_in_boolean_switch")
+    crash program.is_refused(["rest_case_in_boolean_switch.spite:8: error: '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body), or choose among values with no closed set with an 'if' (in RestCaseInBooleanSwitch.show)"])
+}
+
+func test_rest_case_in_enum_switch() {
+    var program = Compiled("enums", "rest_case_in_enum_switch")
+    crash program.is_refused(["rest_case_in_enum_switch.spite:13: error: '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body), or choose among values with no closed set with an 'if' (in RestCaseInEnumSwitch.show)"])
+}
+
+func test_same_path_write_in_a_switch_case_that_stays() {
+    var program = Compiled("enums", "same_path_write_in_a_switch_case_that_stays")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteInASwitchCaseThatStays.Item.get_read_it)", "same_path_write_in_a_switch_case_that_stays.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteInASwitchCaseThatStays.)", "same_path_write_in_a_switch_case_that_stays.spite:57: error: this value may be null (it is a SamePathWriteInASwitchCaseThatStays.Item?), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathWriteInASwitchCaseThatStays.show)"])
+}
+
+func test_shrink_undoes_proof_in_a_switch() {
+    var program = Compiled("enums", "shrink_undoes_proof_in_a_switch")
+    crash program.is_refused(["shrink_undoes_proof_in_a_switch.spite:15: error: 'items[0]' was proven before line 11, where 'remove_first(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line (in ShrinkUndoesProofInASwitch.work)"])
+}
+
+func test_switch_case_naming_a_type() {
+    var program = Compiled("enums", "switch_case_naming_a_type")
+    crash program.is_refused(["switch_case_naming_a_type.spite:22: error: 'Named' is a type, so it is not a case: a case names a class, and a class is never a type: ask whether the class fits it with 'if creature.class.satisfies_type(Named)', which narrows 'creature' to that type inside (in SwitchCaseNamingAType.shown_of)"])
+}
+
+func test_switch_case_that_does_not_return() {
+    var program = Compiled("enums", "switch_case_that_does_not_return")
+    crash program.is_refused(["switch_case_that_does_not_return.spite:19: error: 'called_out' answers a String, but in the case Null of the 'switch' at line 15 it reaches its end without a 'return', so a caller would get a String nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in SwitchCaseThatDoesNotReturn.called_out)"])
+}
+
+func test_switch_case_twice_same_body() {
+    var program = Compiled("enums", "switch_case_twice_same_body")
+    crash program.is_healed(["switch_case_twice_same_body.spite:15: fixed: this switch had two cases for 'red' that did the same thing; removed the second (in SwitchCaseTwiceSameBody.seconds_for)"])
+    crash program.is_changed("switch_case_twice_same_body.spite", ["-         'red': return 30"])
+}
+
+func test_switch_chain() {
+    var program = Compiled("enums", "switch_chain")
+    crash program.is_healed(["switch_chain.spite:31: fixed: the body of this 'if' always leaves, so what follows needs no 'else'; wrote it as lines of its own (in SwitchChain.seconds_for)", "switch_chain.spite:55: fixed: the body of this 'if' always leaves, so what follows needs no 'else'; wrote it as lines of its own (as above)", "switch_chain.spite:31: fixed: these 3 'if's each compared 'light' with one of its enum values and returned; wrote 'switch light' with a case for each value (in SwitchChain.seconds_for)"])
+    crash program.is_changed("switch_chain.spite", ["-     if light == 'red' \{", "-         return 30", "-     } else if light == 'amber' \{", "-         return 5", "-     } else if light == 'green' \{", "-         return 20", "+     switch light \{", "+         'red': return 30", "+         'amber': return 5", "+         'green': return 20", "-     crash", "-     } else if index == 1 \{", "-         return \"one\"", "+     if index == 1 \{", "+         return \"one\"", "+     }"])
+}
+
+func test_switch_chain_else_if() {
+    var program = Compiled("enums", "switch_chain_else_if")
+    crash program.is_healed(["switch_chain_else_if.spite:13: fixed: the body of this 'if' always leaves, so what follows needs no 'else'; wrote it as lines of its own (in SwitchChainElseIf.seconds_for)", "switch_chain_else_if.spite:13: fixed: these 3 'if's each compared 'light' with one of its enum values and returned; wrote 'switch light' with a case for each value, what followed them being the case of 'off' (in SwitchChainElseIf.seconds_for)"])
+    crash program.is_changed("switch_chain_else_if.spite", ["-     if light == 'red' \{", "-         return 30", "-     } else if light == 'amber' \{", "-         return 5", "-     } else if light == 'green' \{", "-         return 20", "-     } else \{", "-         return 0", "+     switch light \{", "+         'red': return 30", "+         'amber': return 5", "+         'green': return 20", "+         'off': return 0"])
+}
+
+func test_switch_chain_or() {
+    var program = Compiled("enums", "switch_chain_or")
+    crash program.is_healed(["switch_chain_or.spite:15: fixed: these 3 'if's each compared 'word' with one of its enum values and returned; wrote 'switch word' with a case for each value, what followed them being the case of 'long' (in SwitchChainOr.width_of)"])
+    crash program.is_changed("switch_chain_or.spite", ["-     if word == 'byte' or word == 'tiny' \{", "-         return 1", "+     switch word \{", "+         'byte': return 1", "+         'tiny': return 1", "+         'short': return 2", "+         'integer': return 4", "+         'float': return 4", "+         'long': return 0", "-     if word == 'short' \{", "-         return 2", "-     }", "-     if word == 'integer' or word == 'float' \{", "-         return 4", "-     }", "-     return 0"])
+}
+
+func test_switch_missing_a_member_sharing_a_last_name() {
+    var program = Compiled("enums", "switch_missing_a_member_sharing_a_last_name")
+    crash program.is_refused(["switch_missing_a_member_sharing_a_last_name.spite:14: error: this switch over 'Held' has no case for Second.Item: a switch over a union covers every member, so a member added later cannot be forgotten; add the cases (in SwitchMissingAMemberSharingALastName.describe)"])
+}
+
+func test_switch_on_a_type_value() {
+    var program = Compiled("enums", "switch_on_a_type_value")
+    crash program.is_refused(["switch_on_a_type_value.spite:18: error: 'switch held' chooses among values with no closed set, so no case list is ever whole: switch on an enum's values or a union's members, or write the choice as 'if' tests, asking 'if held.class.satisfies_type(...)' for a type it may fit (in SwitchOnATypeValue.shown_of)"])
+}
+
+func test_switch_on_text() {
+    var program = Compiled("enums", "switch_on_text")
+    crash program.is_refused(["switch_on_text.spite:5: error: 'switch word' chooses among values with no closed set, so no case list is ever whole: switch on an enum's values or a union's members, or write the choice as 'if' tests (in SwitchOnText.SwitchOnText)"])
+}
+
+func test_switch_one_case_if() {
+    var program = Compiled("enums", "switch_one_case_if")
+    crash program.is_healed(["switch_one_case_if.spite:13: fixed: a switch with one case and '_:' is an if; wrote 'if creature.class == Fish', returning early, and then what '_:' did (in SwitchOneCaseIf.fins_of)", "switch_one_case_if.spite:13: fixed: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback creature.class == Fish' and moved the code it ran left (in SwitchOneCaseIf.fins_of)", "fish.spite:1: fixed: the attribute 'fins' was never read, and making it does nothing; removed it (in Fish.)"])
+    crash program.is_changed("switch_one_case_if.spite", ["-     switch creature \{", "-         Fish: return 3", "-         _: return 0", "-     }", "+     fallback creature.class == Fish", "+     return 3"])
+}
+
+func test_switch_one_exception() {
+    var program = Compiled("enums", "switch_one_exception")
+    crash program.is_healed(["switch_one_exception.spite:15: fixed: every case of this switch but 'Fish' did the same thing, and the cases named every value; wrote 'if creature.class == Fish' with the shared case in its 'else' (in SwitchOneException.show)", "cat.spite:1: fixed: the attribute 'legs' was never read, and making it does nothing; removed it (in Cat.)", "dog.spite:1: fixed: the attribute 'legs' was never read, and making it does nothing; removed it (as above)", "fish.spite:1: fixed: the attribute 'legs' was never read, and making it does nothing; removed it (as above)"])
+    crash program.is_changed("switch_one_exception.spite", ["-     switch creature \{", "-         Cat: console.print(\"walks\")", "-         Dog: console.print(\"walks\")", "-         Fish: console.print(\"swims\")", "+     if creature.class == Fish \{", "+         console.print(\"swims\")", "+     } else \{", "+         console.print(\"walks\")"])
+}
+
+func test_switch_over_a_nullable_type_value() {
+    var program = Compiled("enums", "switch_over_a_nullable_type_value")
+    crash program.is_refused(["switch_over_a_nullable_type_value.spite:11: error: 'switch held' chooses among values with no closed set, so no case list is ever whole: switch on an enum's values or a union's members, or write the choice as 'if' tests, asking 'if held.class.satisfies_type(...)' for a type it may fit (in SwitchOverANullableTypeValue.SwitchOverANullableTypeValue)"])
+}
+
+func test_switch_over_a_value_of_a_type() {
+    var program = Compiled("enums", "switch_over_a_value_of_a_type")
+    crash program.is_refused(["switch_over_a_value_of_a_type.spite:22: error: 'switch value' chooses among values with no closed set, so no case list is ever whole: switch on an enum's values or a union's members, or write the choice as 'if' tests, asking 'if value.class.satisfies_type(...)' for a type it may fit (in SwitchOverAValueOfAType.shown_of)"])
+}
+
+func test_switch_rest_case() {
+    var program = Compiled("enums", "switch_rest_case")
+    crash program.is_refused(["switch_rest_case.spite:26: error: the case 'Cat' does the same as '_:', and '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body) (in SwitchRestCase.same_as_rest)", "switch_rest_case.spite:34: error: '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body), or choose among values with no closed set with an 'if' (in SwitchRestCase.rest_first)"])
+    crash program.is_changed("switch_rest_case.spite", [])
+}
+
+func test_switch_rest_not_last() {
+    var program = Compiled("enums", "switch_rest_not_last")
+    crash program.is_refused(["switch_rest_not_last.spite:13: error: '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body), or choose among values with no closed set with an 'if' (in SwitchRestNotLast.describe)"])
+}
+
+func test_switch_rest_refused() {
+    var program = Compiled("enums", "switch_rest_refused")
+    crash program.is_refused(["switch_rest_refused.spite:15: error: '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body), or choose among values with no closed set with an 'if' (in SwitchRestRefused.describe)"])
+}
+
+func test_switch_same_as_rest() {
+    var program = Compiled("enums", "switch_same_as_rest")
+    crash program.is_refused(["switch_same_as_rest.spite:13: error: the case 'Cat' does the same as '_:', and '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body) (in SwitchSameAsRest.describe)"])
+}
+
+func test_switch_single_case() {
+    var program = Compiled("enums", "switch_single_case")
+    crash program.is_refused(["switch_single_case.spite:18: fixed: this switch only asked what 'creature' is; wrote 'return creature.class == Fish' (in SwitchSingleCase.is_fish)", "switch_single_case.spite:25: fixed: a switch with one case and '_:' is an if; wrote 'if creature.class == Fish', returning early, and then what '_:' did (in SwitchSingleCase.fins_of)", "switch_single_case.spite:29: error: '_:' answers for what the switch does not name, so a value added later slips past it: name every value with a case of its own (cases may share a one-line body), or choose among values with no closed set with an 'if' (in SwitchSingleCase.allowed)"])
+}
+
+func test_switch_subject_holding_a_call_does_not_narrow() {
+    var program = Compiled("enums", "switch_subject_holding_a_call_does_not_narrow")
+    crash program.is_refused(["switch_subject_holding_a_call_does_not_narrow.spite:9: error: this value may be null (it is a SwitchSubjectHoldingACallDoesNotNarrow.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SwitchSubjectHoldingACallDoesNotNarrow.SwitchSubjectHoldingACallDoesNotNarrow)"])
+}
+
+func test_switch_without_null_every_case_returning() {
+    var program = Compiled("enums", "switch_without_null_every_case_returning")
+    crash program.is_refused(["switch_without_null_every_case_returning.spite:15: error: this switch over 'monster' has no case for Null: 'monster' is a Monster?, and a switch over a 'T?' covers its value and null, so a null cannot be forgotten; add the cases (in SwitchWithoutNullEveryCaseReturning.called_out)"])
+}
+
+func test_symbol_not_in_enum() {
+    var program = Compiled("enums", "symbol_not_in_enum")
+    crash program.is_refused(["symbol_not_in_enum.spite:9: error: ...'orange'...'sword'...", "symbol_not_in_enum.spite:9: fixed: 'set_weapon('orange')' is what writing it calls; wrote 'weapon = 'orange'' (in SymbolNotInEnum.SymbolNotInEnum)"])
+}
+
+func test_type_arguments_on_enum() {
+    var program = Compiled("enums", "type_arguments_on_enum")
+    crash program.is_healed(["type_arguments_on_enum.spite:9: fixed: 'Phase' is not a generic class, so it takes no type in '<>'; wrote 'Phase' alone (in TypeArgumentsOnEnum.TypeArgumentsOnEnum)"])
+    crash program.is_changed("type_arguments_on_enum.spite", ["-     var phase: Phase<Integer> = 'day'", "+     var phase: Phase = 'day'"])
+}
+
+func test_type_name_case() {
+    var program = Compiled("enums", "type_name_case")
+    crash program.is_refused(["type_name_case.spite:2: error: a type's members are written 'name: Type', and found 'func'"])
+}
+
+func test_upper_is_upper_case() {
+    var program = Compiled("enums", "upper_is_upper_case")
+    crash program.is_healed(["upper_is_upper_case.spite:4: fixed: String has no function 'upper': Spite spells it 'upper_case', since no name is abbreviated; renamed it (in UpperIsUpperCase.UpperIsUpperCase)", "upper_is_upper_case.spite:4: fixed: '\"spite\".upper_case()' calls what String answers as an attribute; wrote '\"spite\".upper_case' (in UpperIsUpperCase.UpperIsUpperCase)"])
+    crash program.is_changed("upper_is_upper_case.spite", ["-     var shouted = \"spite\".upper()", "+     var shouted = \"spite\".upper_case"])
+}
+
+func test_value_switch() {
+    var program = Compiled("enums", "value_switch")
+    crash program.is_refused(["value_switch.spite:41: error: this switch has two cases for 'red' that do different things: keep the one you mean (in ValueSwitch.twice)"])
+}

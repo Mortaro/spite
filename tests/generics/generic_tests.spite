@@ -1,0 +1,353 @@
+func test_a_constructors_attribute_given_elsewhere_breaks_a_proof() {
+    var program = Compiled("generics", "a_constructors_attribute_given_elsewhere_breaks_a_proof")
+    crash program.is_refused(["workshop.spite:9: error: 'this.hero' was proven before line 8, where 'hire(...)', through 'AConstructorsAttributeGivenElsewhereBreaksAProof.Hero.Hero', may assign 'hero' again, so this read would use what the call left there, unproven: prove 'this.hero' again after that line (in AConstructorsAttributeGivenElsewhereBreaksAProof.Workshop.finish)"])
+}
+
+func test_a_conversion_written_with_no_answer_is_given_it() {
+    var program = Compiled("generics", "a_conversion_written_with_no_answer_is_given_it")
+    crash program.is_healed(["gate.spite:7: fixed: the cast constructor 'Gate(from: String)' answers its class's '?', whether or not it can fail; wrote ': Gate?' (in Gate.Gate_from_String)"])
+    crash program.is_changed("gate.spite", ["- func Gate(from: String) \{", "+ func Gate(from: String): Gate? \{"])
+}
+
+func test_a_generic_class_nothing_makes_is_checked() {
+    var program = Compiled("generics", "a_generic_class_nothing_makes_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["tested.spite:8: error: an Integer has no attribute or function 'no_such_thing' (in AGenericClassNothingMakesIsChecked.Tested.add)"])
+}
+
+func test_a_generic_constructor_nothing_calls_is_checked() {
+    var program = Compiled("generics", "a_generic_constructor_nothing_calls_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["tested.spite:8: error: an Integer has no attribute or function 'no_such_thing' (in AGenericConstructorNothingCallsIsChecked.Tested.Tested)"])
+}
+
+func test_a_generic_name_is_not_guessed_as_a_plain_class() {
+    var program = Compiled("generics", "a_generic_name_is_not_guessed_as_a_plain_class")
+    crash program.is_refused(["a_generic_name_is_not_guessed_as_a_plain_class.spite:3: error: unknown type 'Node' (in AGenericNameIsNotGuessedAsAPlainClass.)"])
+}
+
+func test_a_list_literal_where_a_generic_holder_is_wanted() {
+    var program = Compiled("generics", "a_list_literal_where_a_generic_holder_is_wanted")
+    crash program.is_refused(["a_list_literal_where_a_generic_holder_is_wanted.spite:4: error: a List<Integer> cannot be used where an AListLiteralWhereAGenericHolderIsWanted.Cup<Integer> is needed (in AListLiteralWhereAGenericHolderIsWanted.AListLiteralWhereAGenericHolderIsWanted)"])
+}
+
+func test_a_preset_number_and_a_said_generic_in_a_prop() {
+    var program = Compiled("generics", "a_preset_number_and_a_said_generic_in_a_prop")
+    crash program.is_healed(["a_preset_number_and_a_said_generic_in_a_prop.spite:9: fixed: 'Vector3<Float>(...)' makes a 'Vector3<Float>' from its arguments alone, so the '<>' says nothing; wrote 'Vector3(...)' (in APresetNumberAndASaidGenericInAProp.made)", "a_preset_number_and_a_said_generic_in_a_prop.spite:9: fixed: the number 3.1415927 is Float.Pi(), digit for digit; wrote Float.Pi() (in APresetNumberAndASaidGenericInAProp.made)"])
+    crash program.is_changed("a_preset_number_and_a_said_generic_in_a_prop.spite", ["-     return <Badge text=\"kept\" size=\{3.1415927} position=\{Vector3<Float>(1.0, 2.0, 3.0)} />", "+     return <Badge text=\"kept\" size=\{Float.Pi()} position=\{Vector3(1.0, 2.0, 3.0)} />"])
+}
+
+func test_a_tree_node_is_given_by_the_compiler() {
+    var program = Compiled("generics", "a_tree_node_is_given_by_the_compiler")
+    crash program.is_refused(["a_tree_node_is_given_by_the_compiler.spite:10: error: nothing writes 'tree_node', which follows the place in the tree: move the object with its append_child(), insert_child() or remove_from_parent() (in ATreeNodeIsGivenByTheCompiler)", "lamp.spite:1: error: 'tree_node' has its value before the constructor runs, given with the place in the tree: declare it without one, 'var tree_node: TreeNode<Stage.Piece>', where Stage.Piece is what the tree holds (in Lamp)", "bulb.spite:1: error: 'tree_node' is the place in a tree, so its type names what the tree holds: 'TreeNode<Stage.Piece>', where Stage.Piece is a type, a union or a class (in Bulb)"])
+}
+
+func test_attribute_without_default_never_given() {
+    var program = Compiled("generics", "attribute_without_default_never_given")
+    crash program.is_refused(["hunt.spite:1: error: the attribute 'target' has no default, so the constructor gives it its value, but the constructor never gives it one: give it a value on every path of the constructor, or write a default (in Hunt)"])
+}
+
+func test_attribute_without_default_read_before_given() {
+    var program = Compiled("generics", "attribute_without_default_read_before_given")
+    crash program.is_refused(["hunt.spite:2: error: the attribute 'target' has no default, so the constructor gives it its value, but line 5 reads it before it has one: give it its value before anything reads it, or write a default (in Hunt)"])
+}
+
+func test_branches_that_differ_in_a_bare_generic_prop_become_one() {
+    var program = Compiled("generics", "branches_that_differ_in_a_bare_generic_prop_become_one")
+    crash program.is_healed(["card.spite:5: fixed: the branches made the same 'Row', differing only in 'place'; wrote one tag whose 'place' reads 'row_place', computed by 'get_row_place': 'row_place' is only made up from the tag and the prop, so give it a name that says what it is (in Card.Card)", "card.spite:8: fixed: 'get_row_place' makes a new object, so it is the function 'row_place()': renamed it and wrote 1 of its reads as calls (in BranchesThatDifferInABareGenericPropBecomeOne.Card.get_row_place)"])
+    crash program.is_changed("branches_that_differ_in_a_bare_generic_prop_become_one.spite", [])
+    crash program.is_changed("card.spite", ["+     <Row title=\"a\" place=\{row_place()} />", "+ }", "+ ", "+ func row_place(): Vector3<Float> \{", "-         <Row title=\"a\" place=\{Vector3(1.0, 2.0, 3.0)} />", "-     } else \{", "-         <Row title=\"a\" place=\{Vector3(0.0, 2.0, 3.0)} />", "+         return Vector3(1.0, 2.0, 3.0)", "+     return Vector3(0.0, 2.0, 3.0)"])
+}
+
+func test_classes_dropped_generic_construction() {
+    var program = Compiled("generics", "classes_dropped_generic_construction")
+    crash program.is_refused(["classes_dropped_generic_construction.spite:4: error: 'Box<Integer>(3)' makes a 'Box' and drops it: a constructed object must be kept and used, so a class whose construction is the whole point should be a function instead; turn 'Box' into a function of the class that needs it, or keep the object in a variable that is read (in ClassesDroppedGenericConstruction.ClassesDroppedGenericConstruction)"])
+}
+
+func test_classes_inline_generic_singleton() {
+    var program = Compiled("generics", "classes_inline_generic_singleton")
+    crash program.is_healed(["classes_inline_generic_singleton.spite:4: fixed: 'Column<Health>()' is a singleton, and was made here; wrote 'uses column = Column<Health>()' at the top of the file, and used 'column' (in ClassesInlineGenericSingleton.ClassesInlineGenericSingleton)"])
+    crash program.is_changed("classes_inline_generic_singleton.spite", ["+ uses column = Column<Health>()", "-     var count = Column<Health>().values.count", "+     var count = column.values.count"])
+}
+
+func test_classes_keyword_generic_as_name() {
+    var program = Compiled("generics", "classes_keyword_generic_as_name")
+    crash program.is_refused(["classes_keyword_generic_as_name.spite:4: error: expected the name of a variable and found 'generic'"])
+}
+
+func test_codegen_bound_to_a_type_is_fixed() {
+    var program = Compiled("generics", "codegen_bound_to_a_type_is_fixed")
+    crash program.is_healed(["checker.spite:8: fixed: 'item.class == $wanted_type' compares a class with a type, which no class equals: wrote 'item.class.satisfies_type($wanted_type)' in its place, which asks whether the class fits it (in CodegenBoundToATypeIsFixed.Checker.holds)", "checker.spite:12: fixed: 'item.class != $wanted_type' compares a class with a type, which no class equals: wrote 'not item.class.satisfies_type($wanted_type)' in its place, which asks whether the class fits it (in CodegenBoundToATypeIsFixed.Checker.misses)", "checker.spite:12: fixed: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback not item.class.satisfies_type($wanted_type)' and moved the code it ran left (in CodegenBoundToATypeIsFixed.Checker.misses)"])
+}
+
+func test_codegen_compared_with_a_type() {
+    var program = Compiled("generics", "codegen_compared_with_a_type")
+    crash program.is_refused(["shelf.spite:6: error: 'CodegenComparedWithAType.Named' is a type, not a class, so '$item_type' is never equal to it: ask whether the class fits it with '$item_type.satisfies_type(CodegenComparedWithAType.Named)' (in CodegenComparedWithAType.Shelf.show)", "shelf.spite:10: error: 'CodegenComparedWithAType.Pet' is a union, not a class, so '$item_type' is never equal to it: test for one of the classes it holds, or ask whether the class is one of them with 'not $item_type.satisfies_type(CodegenComparedWithAType.Pet)' (in CodegenComparedWithAType.Shelf.hide)"])
+}
+
+func test_codegen_compared_with_a_type_is_fixed() {
+    var program = Compiled("generics", "codegen_compared_with_a_type_is_fixed")
+    crash program.is_healed(["shelf.spite:4: fixed: '$item_type == CodegenComparedWithATypeIsFixed.Named' compares a class with a type, which no class equals: wrote '$item_type.satisfies_type(CodegenComparedWithATypeIsFixed.Named)' in its place, which asks whether the class fits it (in CodegenComparedWithATypeIsFixed.Shelf.get_kind)", "shelf.spite:7: fixed: '$item_type != CodegenComparedWithATypeIsFixed.Pet' compares a class with a type, which no class equals: wrote 'not $item_type.satisfies_type(CodegenComparedWithATypeIsFixed.Pet)' in its place, which asks whether the class fits it (in CodegenComparedWithATypeIsFixed.Shelf.get_kind)", "codegen_compared_with_a_type_is_fixed.spite:24: fixed: 'attribute.class == Named' compares a class with a type, which no class equals: wrote 'attribute.class.satisfies_type(Named)' in its place, which asks whether the class fits it (in CodegenComparedWithATypeIsFixed.show)", "dog.spite:1: fixed: the attribute 'name' was never read, and making it does nothing; removed it (in Dog.)"])
+}
+
+func test_codegen_literal() {
+    var program = Compiled("generics", "codegen_literal")
+    crash program.is_refused(["codegen_literal.spite:4: error: a codegen value is a type, and 'true' is a value: pass it to the constructor or set an attribute, and the compiler decides the branch where the value is known"])
+}
+
+func test_codegen_named_call_site() {
+    var program = Compiled("generics", "codegen_named_call_site")
+    crash program.is_refused(["codegen_named_call_site.spite:4: error: ':' is left over after the end of the statement: a statement is one line"])
+}
+
+func test_codegen_values() {
+    var program = Compiled("generics", "codegen_values")
+    crash program.is_refused(["box.spite:9: error: this class has no 'generic $other_type' line, so '$other_type' cannot be used as a type (in CodegenValues.Box.)", "codegen_values.spite:4: fixed: 'Box<Integer>(...)' makes a 'CodegenValues.Box<Integer>' from its arguments alone, so the '<>' says nothing; wrote 'Box(...)' (in CodegenValues.CodegenValues)"])
+}
+
+func test_constructor_generic_as_argument() {
+    var program = Compiled("generics", "constructor_generic_as_argument")
+    crash program.is_healed(["constructor_generic_as_argument.spite:4: fixed: 'List<String>()' was constructed inside an argument of 'count_of', and a constructor call is never an argument; made it first on a line of its own, 'var list = List<String>()', and passed 'list' (in ConstructorGenericAsArgument.ConstructorGenericAsArgument)"])
+    crash program.is_changed("constructor_generic_as_argument.spite", ["-     var total = count_of(List<String>())", "+     var list = List<String>()", "+     var total = count_of(list)"])
+}
+
+func test_copy_to_narrow_in_a_generic_class() {
+    var program = Compiled("generics", "copy_to_narrow_in_a_generic_class")
+    crash program.is_healed(["field.spite:10: fixed: the body of this 'if' always leaves, so what follows needs no 'else'; wrote it as lines of its own (in Field.write)", "field.spite:22: fixed: 'last' only copied 'value.last' so it could be narrowed; narrowed 'value.last' itself and used it directly (in CopyToNarrowInAGenericClass.Field.write_list)"])
+}
+
+func test_dead_check_in_generic_class() {
+    var program = Compiled("generics", "dead_check_in_generic_class")
+    crash program.is_refused(["holder.spite:11: error: 'tracker' is already narrowed by 'fallback tracker' on line 10: remove this check (in DeadCheckInGenericClass.Holder.watch)"])
+}
+
+func test_declared_type_with_arguments_on_a_codegen_value() {
+    var program = Compiled("generics", "declared_type_with_arguments_on_a_codegen_value")
+    crash program.is_healed(["box.spite:9: fixed: '$held' is not a generic class, so it takes no type in '<>'; wrote '$held' alone (in DeclaredTypeWithArgumentsOnACodegenValue.Box.get_read)"])
+    crash program.is_changed("declared_type_with_arguments_on_a_codegen_value.spite", [])
+}
+
+func test_entry_class_generic() {
+    var program = Compiled("generics", "entry_class_generic")
+    crash program.is_refused(["entry_class_generic.spite:1: error: 'EntryClassGeneric' is the entry class and declares 'generic $item_type', but a generic class has no one object and the entry class is the one that runs: remove its 'generic' lines, and write what needs them in a class the entry class makes (in EntryClassGeneric)"])
+}
+
+func test_flag_given_twice() {
+    var program = Compiled("generics", "flag_given_twice")
+    program.flags = ["--optimized", "--optimized=false"]
+    crash program.is_refused(["error: '--optimized' is given twice: a flag or a setting is given once"])
+}
+
+func test_function_shadow_function_in_generic() {
+    var program = Compiled("generics", "fn_shadow_function_in_generic")
+    crash program.is_refused(["column.spite:10: error: the variable 'size' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in Column.size)"])
+}
+
+func test_generic_class_compared_with_a_type_is_fixed() {
+    var program = Compiled("generics", "generic_class_compared_with_a_type_is_fixed")
+    crash program.is_healed(["box.spite:4: fixed: 'value.class == GenericClassComparedWithATypeIsFixed.AnyCustom' compares a class with a type, which no class equals: wrote 'value.class.satisfies_type(GenericClassComparedWithATypeIsFixed.AnyCustom)' in its place, which asks whether the class fits it (in GenericClassComparedWithATypeIsFixed.Box.key_of)", "box.spite:11: fixed: 'value.class != GenericClassComparedWithATypeIsFixed.AnyCustom' compares a class with a type, which no class equals: wrote 'not value.class.satisfies_type(GenericClassComparedWithATypeIsFixed.AnyCustom)' in its place, which asks whether the class fits it (in GenericClassComparedWithATypeIsFixed.Box.is_other)", "generic_class_compared_with_a_type_is_fixed.spite:24: fixed: 'held.class == AnyCustom' compares a class with a type, which no class equals: wrote 'held.class.satisfies_type(AnyCustom)' in its place, which asks whether the class fits it (in GenericClassComparedWithATypeIsFixed.show)"])
+}
+
+func test_generic_class_compared_without_its_diamond() {
+    var program = Compiled("generics", "generic_class_compared_without_its_diamond")
+    crash program.is_refused(["generic_class_compared_without_its_diamond.spite:6: error: 'Custom' takes 1 codegen value(s), in this order: $uniforms_type. Write them between < and > before the arguments ('Custom<...>'), or, to match any copy of Custom, check a type every copy fulfils ('value.class.satisfies_type(...)')"])
+}
+
+func test_generic_class_in_comparison() {
+    var program = Compiled("generics", "generic_class_in_comparison")
+    crash program.is_refused(["generic_class_in_comparison.spite:4: error: 'List' is a class, not a value: write 'List()' to make one, and give it a name with 'var ... = '; for the class itself, pass it where a 'Spite.Class' is wanted (in GenericClassInComparison.GenericClassInComparison)"])
+}
+
+func test_generic_class_made_without_its_classes() {
+    var program = Compiled("generics", "generic_class_made_without_its_classes")
+    crash program.is_refused(["generic_class_made_without_its_classes.spite:7: error: 'Custom' takes 1 codegen value(s), in this order: $uniforms_type. Write them between < and > before the arguments ('Custom<...>'), or, to match any copy of Custom, check a type every copy fulfils ('value.class.satisfies_type(...)')"])
+}
+
+func test_generic_comma_line() {
+    var program = Compiled("generics", "generic_comma_line")
+    crash program.is_healed(["duo.spite:1: fixed: a 'generic' line declares one codegen value; put '$right_type' on a 'generic' line of its own (in Duo)"])
+    crash program.is_changed("generic_comma_line.spite", [])
+}
+
+func test_generic_constraint_function_value() {
+    var program = Compiled("generics", "generic_constraint_function_value")
+    crash program.is_refused(["generic_constraint_function_value.spite:8: error: 'Spite.Function<Integer, Integer>' does not fit type 'Labelled', which 'Shelf' requires of $item_type: it has no function 'label' (in GenericConstraintFunctionValue.GenericConstraintFunctionValue)"])
+}
+
+func test_generic_constraint_given_a_type() {
+    var program = Compiled("generics", "generic_constraint_given_a_type")
+    crash program.is_refused(["generic_constraint_given_a_type.spite:12: error: 'GenericConstraintGivenAType.Named' does not fit type 'Priced', which 'Shelf' requires of $item_type: it has no function 'price' (in GenericConstraintGivenAType.GenericConstraintGivenAType)"])
+}
+
+func test_generic_constraint_held_function_may_be_null() {
+    var program = Compiled("generics", "generic_constraint_held_function_may_be_null")
+    crash program.is_refused(["generic_constraint_held_function_may_be_null.spite:8: error: 'GenericConstraintHeldFunctionMayBeNull.Task' does not fit type 'Job': attribute 'finish' is a Spite.Function<Nothing>?, which may hold no function, and the type needs one (in GenericConstraintHeldFunctionMayBeNull.GenericConstraintHeldFunctionMayBeNull)"])
+}
+
+func test_generic_constraint_inferred() {
+    var program = Compiled("generics", "generic_constraint_inferred")
+    crash program.is_refused(["generic_constraint_inferred.spite:5: error: 'GenericConstraintInferred.Pet' does not fit type 'Printable', which 'Label' requires of $item_type: a value shows as text through String(from: GenericConstraintInferred.Pet), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program (in GenericConstraintInferred.GenericConstraintInferred)"])
+}
+
+func test_generic_constraint_mistyped() {
+    var program = Compiled("generics", "generic_constraint_mistyped")
+    crash program.is_refused(["generic_constraint_mistyped.spite:8: error: 'GenericConstraintMistyped.Stone' does not fit type 'Weighed': its 'weight' returns a String, but the type needs an Integer (in GenericConstraintMistyped.GenericConstraintMistyped)"])
+}
+
+func test_generic_constraint_names_a_class() {
+    var program = Compiled("generics", "generic_constraint_names_a_class")
+    crash program.is_refused(["table.spite:1: error: '$rows_type' is constrained by 'Dictionary<String, Integer>', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic $rows_type: Printable' (in Table.)", "shelf.spite:1: error: '$list_type' is constrained by 'List<Integer>', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic $list_type: Printable' (in Shelf.)", "quarry.spite:1: error: '$rock_type' is constrained by 'Rock', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic $rock_type: Printable' (in Quarry.)", "palette.spite:1: error: '$color_type' is constrained by 'Color', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic $color_type: Printable' (in Palette.)", "crate.spite:1: error: '$kept_type' is constrained by 'Named?', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic $kept_type: Printable' (in Crate.)"])
+}
+
+func test_generic_constraint_not_a_type() {
+    var program = Compiled("generics", "generic_constraint_not_a_type")
+    crash program.is_refused(["tally.spite:1: error: '$count_type' is constrained by 'Integer', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic $count_type: Printable' (in Tally.)", "tally.spite:3: error: the attribute 'count' has no default, so the constructor gives it its value, but the class has no constructor in this file to give it one: give it a value on every path of the constructor, or write a default (in Tally)"])
+}
+
+func test_generic_constraint_nullable() {
+    var program = Compiled("generics", "generic_constraint_nullable")
+    crash program.is_refused(["generic_constraint_nullable.spite:8: error: 'GenericConstraintNullable.Tag?' does not fit type 'Labelled', which 'Shelf' requires of $item_type: it may be null, and null has no function 'label'..."])
+}
+
+func test_generic_constraint_number_mistyped() {
+    var program = Compiled("generics", "generic_constraint_number_mistyped")
+    crash program.is_refused(["generic_constraint_number_mistyped.spite:8: error: 'Double' does not fit type 'Halving': argument 1 of its 'divide' is a Double, but the type needs an Integer (in GenericConstraintNumberMistyped.GenericConstraintNumberMistyped)"])
+}
+
+func test_generic_constraint_written_over_another_generic_mistyped() {
+    var program = Compiled("generics", "generic_constraint_written_over_another_generic_mistyped")
+    crash program.is_refused(["generic_constraint_written_over_another_generic_mistyped.spite:4: error: 'GenericConstraintWrittenOverAnotherGenericMistyped.Rock' does not fit type 'Keyed': attribute 'key' is an Integer, but the type needs a String (in GenericConstraintWrittenOverAnotherGenericMistyped.GenericConstraintWrittenOverAnotherGenericMistyped)"])
+}
+
+func test_generic_constraints() {
+    var program = Compiled("generics", "generic_constraints")
+    crash program.is_refused(["generic_constraints.spite:4: error: 'GenericConstraints.Pet' does not fit type 'Printable', which 'Shelf' requires of $item_type: a value shows as text through String(from: GenericConstraints.Pet), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program (in GenericConstraints.GenericConstraints)"])
+}
+
+func test_generic_instance_falling_end() {
+    var program = Compiled("generics", "generic_instance_falling_end")
+    crash program.is_refused(["marker.spite:7: error: 'name' answers a String, but in GenericInstanceFallingEnd.Marker<GenericInstanceFallingEnd.Label> it reaches its end without a 'return', so a caller would get a String nobody wrote: end it with 'return <value>', or with 'crash' if it cannot get there (in GenericInstanceFallingEnd.Marker.name)"])
+}
+
+func test_generic_named_dotted_wrong_count() {
+    var program = Compiled("generics", "generic_named_dotted_wrong_count")
+    crash program.is_refused(["generic_named_dotted_wrong_count.spite:4: error: 'Crate' takes 1 codegen value(s), in this order: $held_type, but 2 were given"])
+}
+
+func test_generic_named_in_a_type() {
+    var program = Compiled("generics", "generic_named_in_a_type")
+    crash program.is_refused(["runner.spite:6: error: 'List<Integer>' has no generic 'value_type', so 'argument.class.generics[\"value_type\"]' names nothing: 'generics' holds a class for each 'generic' line of a generic class (in GenericNamedInAType.Runner.every_numbers)"])
+}
+
+func test_generic_named_internal() {
+    var program = Compiled("generics", "generic_named_internal")
+    crash program.is_refused(["generic_named_internal.spite:4: error: Spite.Settings is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"])
+}
+
+func test_generic_named_on_a_namespace() {
+    var program = Compiled("generics", "generic_named_on_a_namespace")
+    crash program.is_refused(["generic_named_on_a_namespace.spite:4: error: 'GenericNamedOnANamespace.Game' is not a generic class, so it takes no type in '<>': write 'GenericNamedOnANamespace.Game' alone"])
+}
+
+func test_generic_named_on_a_number() {
+    var program = Compiled("generics", "generic_named_on_a_number")
+    crash program.is_refused(["generic_named_on_a_number.spite:4: error: 'Integer' is not a generic class, so it takes no type in '<>': write 'Integer' alone"])
+}
+
+func test_generic_named_on_a_plain_class() {
+    var program = Compiled("generics", "generic_named_on_a_plain_class")
+    crash program.is_refused(["generic_named_on_a_plain_class.spite:4: error: 'Console' is not generic, so 'Console.generics[\"element_type\"]' names nothing: 'generics' holds a class for each 'generic' line of a generic class (in GenericNamedOnAPlainClass.GenericNamedOnAPlainClass)"])
+}
+
+func test_generic_named_on_a_plain_name() {
+    var program = Compiled("generics", "generic_named_on_a_plain_name")
+    crash program.is_refused(["generic_named_on_a_plain_name.spite:4: error: 'Console' is not a generic class, so it takes no type in '<>': write 'Console' alone"])
+}
+
+func test_generic_named_on_every_class() {
+    var program = Compiled("generics", "generic_named_on_every_class")
+    crash program.is_refused(["generic_named_on_every_class.spite:4: error: 'Spite.Class' is not a generic class, so it takes no type in '<>': write 'Spite.Class' alone"])
+}
+
+func test_generic_named_unknown() {
+    var program = Compiled("generics", "generic_named_unknown")
+    crash program.is_refused(["generic_named_unknown.spite:6: error: 'List<Integer>' has no generic 'value_type', so 'List<Integer>.generics[\"value_type\"]' names nothing: name one of its generics, 'element_type' (in GenericNamedUnknown.GenericNamedUnknown)"])
+}
+
+func test_generic_named_without_arguments() {
+    var program = Compiled("generics", "generic_named_without_arguments")
+    crash program.is_refused(["generic_named_without_arguments.spite:4: error: 'List' takes 1 codegen value(s), in this order: $element_type. Write them between < and > before the arguments ('List<...>'), or, to match any copy of List, check a type every copy fulfils ('value.class.satisfies_type(...)')"])
+}
+
+func test_generic_named_written_unknown() {
+    var program = Compiled("generics", "generic_named_written_unknown")
+    crash program.is_refused(["generic_named_written_unknown.spite:4: error: 'List<Integer>' has no generic 'value_type', so 'List<Integer>.generics[\"value_type\"]' names nothing: name one of its generics, 'element_type' (in GenericNamedWrittenUnknown.GenericNamedWrittenUnknown)"])
+}
+
+func test_generic_named_wrong_count() {
+    var program = Compiled("generics", "generic_named_wrong_count")
+    crash program.is_refused(["generic_named_wrong_count.spite:4: error: 'Pair' takes 2 codegen value(s), in this order: $left_type, $right_type, but 1 were given"])
+}
+
+func test_generic_not_inferred() {
+    var program = Compiled("generics", "generic_not_inferred")
+    crash program.is_refused(["generic_not_inferred.spite:4: error: 'Box' takes 1 codegen value(s), in this order: $held_type. Write them between < and > before the arguments..."])
+}
+
+func test_generic_undeclared_value() {
+    var program = Compiled("generics", "generic_undeclared_value")
+    crash program.is_refused(["game.spite:4: error: '$verbose' is not a local, an attribute or a function of 'GenericUndeclaredValue.Game' (in GenericUndeclaredValue.Game.Game)"])
+}
+
+func test_generic_wrong_count() {
+    var program = Compiled("generics", "generic_wrong_count")
+    crash program.is_refused(["generic_wrong_count.spite:4: error: 'Box' takes 1 codegen value(s), in this order: $held_type...but 2 were given..."])
+}
+
+func test_optimization_report_given_bare() {
+    var program = Compiled("generics", "optimization_report_given_bare")
+    program.flags = ["--optimization-report"]
+    crash program.is_refused(["error: the setting Environment.optimization_report was given '--optimization-report', which is not a String, a text after '=': write --optimization-report=value on the command line, or OPTIMIZATION_REPORT=value in the environment or a .env file"])
+}
+
+func test_proven_present_in_generic_class() {
+    var program = Compiled("generics", "proven_present_in_generic_class")
+    crash program.is_refused(["holder.spite:11: error: 'tracker' is already narrowed by 'fallback tracker' on line 10: remove this check (in ProvenPresentInGenericClass.Holder.watch)"])
+}
+
+func test_repeated_generic_entry() {
+    var program = Compiled("generics", "repeated_generic_entry")
+    crash program.is_refused(["bunda/first.spite:1: error: 'union Pet' is declared with the same content by 'RepeatedGenericEntry.Bunda.First' and 'RepeatedGenericEntry.Bunda.Second', and it moves to the class of their folder, 'RepeatedGenericEntry.Bunda', which is a generic class and cannot be named without its types: rename one copy, or make that class plain (in RepeatedGenericEntry.Bunda.First)"])
+}
+
+func test_satisfies_type_of_a_class_a_call_answers() {
+    var program = Compiled("generics", "satisfies_type_of_a_class_a_call_answers")
+    crash program.is_refused(["satisfies_type_of_a_class_a_call_answers.spite:10: error: 'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which narrows 'held' to that type inside an 'if' (in SatisfiesTypeOfAClassACallAnswers.SatisfiesTypeOfAClassACallAnswers)"])
+}
+
+func test_satisfies_type_takes_a_type_name() {
+    var program = Compiled("generics", "satisfies_type_takes_a_type_name")
+    crash program.is_refused(["satisfies_type_takes_a_type_name.spite:5: error: 'Integer.satisfies_type(wanted)' is answered while compiling, so it takes the name of a type, a union or a class written in the code, like 'Integer.satisfies_type(Number)', and 'wanted' is not one (in SatisfiesTypeTakesATypeName.SatisfiesTypeTakesATypeName)"])
+}
+
+func test_spelling_bare_codegen_mark() {
+    var program = Compiled("generics", "spelling_bare_codegen_mark")
+    crash program.is_refused(["spelling_bare_codegen_mark.spite:5: error: '$' is written before a name, as in '$name': what is replaced at code generation is a hole, never a value"])
+}
+
+func test_unread_attribute_of_a_generic_copy() {
+    var program = Compiled("generics", "unread_attribute_of_a_generic_copy")
+    crash program.is_refused(["shapes/box.spite:3: error: the attribute 'size' is never read: remove it (in Box<Lid>.)"])
+}
+
+func test_what_a_generic_type_decides_is_not_judged() {
+    var program = Compiled("generics", "what_a_generic_type_decides_is_not_judged")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["tested.spite:19: error: an Integer has no attribute or function 'no_such_thing' (in WhatAGenericTypeDecidesIsNotJudged.Tested.show)"])
+}
+
+func test_what_a_given_class_decides_is_not_judged() {
+    var program = Compiled("generics", "what_a_given_class_decides_is_not_judged")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["tested.spite:10: error: an Integer has no attribute or function 'no_such_thing' (in WhatAGivenClassDecidesIsNotJudged.Tested.told)"])
+}

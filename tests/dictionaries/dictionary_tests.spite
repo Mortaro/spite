@@ -1,0 +1,138 @@
+func test_a_dictionary_literal_where_a_class_is_wanted() {
+    var program = Compiled("dictionaries", "a_dictionary_literal_where_a_class_is_wanted")
+    crash program.is_refused(["a_dictionary_literal_where_a_class_is_wanted.spite:4: error: a Dictionary<String, Integer> cannot be used where an ADictionaryLiteralWhereAClassIsWanted.Point is needed (in ADictionaryLiteralWhereAClassIsWanted.ADictionaryLiteralWhereAClassIsWanted)"])
+}
+
+func test_a_dictionary_literal_where_a_list_is_wanted() {
+    var program = Compiled("dictionaries", "a_dictionary_literal_where_a_list_is_wanted")
+    crash program.is_refused(["a_dictionary_literal_where_a_list_is_wanted.spite:4: error: a Dictionary<String, Integer> cannot be used where a List<Integer> is needed (in ADictionaryLiteralWhereAListIsWanted.ADictionaryLiteralWhereAListIsWanted)"])
+}
+
+func test_a_dictionary_nested_past_the_limit_is_refused() {
+    var program = Compiled("dictionaries", "a_dictionary_nested_past_the_limit_is_refused")
+    crash program.is_refused(["a_dictionary_nested_past_the_limit_is_refused.spite:4: error: this nests more than 256 levels deep, the limit for everything that nests (parentheses, brackets, braces, blocks, tags, types and text holes): give an inner part a name of its own"])
+}
+
+func test_a_list_literal_where_a_dictionary_is_wanted() {
+    var program = Compiled("dictionaries", "a_list_literal_where_a_dictionary_is_wanted")
+    crash program.is_refused(["a_list_literal_where_a_dictionary_is_wanted.spite:4: error: a List<Integer> cannot be used where a Dictionary<String, Integer> is needed (in AListLiteralWhereADictionaryIsWanted.AListLiteralWhereADictionaryIsWanted)"])
+}
+
+func test_binary_object_key() {
+    var program = Compiled("dictionaries", "binary_object_key")
+    crash program.is_refused(["binary_object_key.spite:7: error: Buffer(from:) cannot write 'Dictionary<BinaryObjectKey.Player, Integer>': its dictionary is keyed by 'Player' objects, each key one object's identity, which has no binary form. the bytes hold classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes, so keep what it sees to those, or give it a class of its own that holds only them (in BinaryObjectKey.BinaryObjectKey)"])
+}
+
+func test_count_proves_no_key() {
+    var program = Compiled("dictionaries", "count_proves_no_key")
+    crash program.is_refused(["count_proves_no_key.spite:7: error: 'names[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash names[0] != null', 'fallback names[0] != null' or 'if names[0] != null \{ }' (in CountProvesNoKey.CountProvesNoKey)"])
+}
+
+func test_dictionary_empty_braces_untyped() {
+    var program = Compiled("dictionaries", "dictionary_empty_braces_untyped")
+    crash program.is_refused(["dictionary_empty_braces_untyped.spite:5: error: a \{} has no attribute or function 'count' (in DictionaryEmptyBracesUntyped.DictionaryEmptyBracesUntyped)"])
+}
+
+func test_dictionary_function_key() {
+    var program = Compiled("dictionaries", "dictionary_function_key")
+    crash program.is_refused(["dictionary_function_key.spite:4: error: a Dictionary cannot be keyed by 'Spite.Function<Integer, Integer>': a key is a number, a Boolean, a String, an enum value or an object of a class (in DictionaryFunctionKey.DictionaryFunctionKey)"])
+}
+
+func test_dictionary_key_wrong_type() {
+    var program = Compiled("dictionaries", "dictionary_key_wrong_type")
+    crash program.is_refused(["dictionary_key_wrong_type.spite:5: error: a Boolean cannot be used where an Integer is needed: a value is cast to the class a place wants through that class's cast constructor, and Integer declares no 'Integer(from: Boolean)' (in DictionaryKeyWrongType.DictionaryKeyWrongType)"])
+}
+
+func test_dictionary_literal_duplicate_key() {
+    var program = Compiled("dictionaries", "dictionary_literal_duplicate_key")
+    crash program.is_refused(["dictionary_literal_duplicate_key.spite:4: error: \"tea\" is written twice in this dictionary, with different values: keep the entry whose value you mean (in DictionaryLiteralDuplicateKey.DictionaryLiteralDuplicateKey)"])
+}
+
+func test_dictionary_literal_missing_key() {
+    var program = Compiled("dictionaries", "dictionary_literal_missing_key")
+    crash program.is_refused(["dictionary_literal_missing_key.spite:6: error: 'crash points[\"platinum\"] != null' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks; the dictionary written out as 'points' holds no key 'platinum' (in DictionaryLiteralMissingKey.DictionaryLiteralMissingKey)"])
+}
+
+func test_dictionary_literal_same_entry_twice() {
+    var program = Compiled("dictionaries", "dictionary_literal_same_entry_twice")
+    crash program.is_healed(["dictionary_literal_same_entry_twice.spite:4: fixed: \"tea\" was written twice in this dictionary with the same value; removed the second entry (in DictionaryLiteralSameEntryTwice.DictionaryLiteralSameEntryTwice)"])
+    crash program.is_changed("dictionary_literal_same_entry_twice.spite", ["-     var prices = \{\"tea\": 3, \"cake\": 5, \"tea\": 3}", "+     var prices = \{\"tea\": 3, \"cake\": 5}"])
+}
+
+func test_dictionary_remove_by_class() {
+    var program = Compiled("dictionaries", "dictionary_remove_by_class")
+    crash program.is_refused(["dictionary_remove_by_class.spite:14: error: a Dictionary has no 'remove_where_dogs': its templates work on a copy of its values, so removing from it would change nothing: walk 'keys' and call 'remove_at(key)' for each key to remove (in DictionaryRemoveByClass.DictionaryRemoveByClass)"])
+}
+
+func test_dictionary_remove_where() {
+    var program = Compiled("dictionaries", "dictionary_remove_where")
+    crash program.is_refused(["dictionary_remove_where.spite:4: error: a Dictionary has no 'remove_where': its templates work on a copy of its values, so removing from it would change nothing: walk 'keys' and call 'remove_at(key)' for each key to remove (in DictionaryRemoveWhere.DictionaryRemoveWhere)"])
+}
+
+func test_dictionary_set_at_by_name() {
+    var program = Compiled("dictionaries", "dictionary_set_at_by_name")
+    crash program.is_refused(["dictionary_set_at_by_name.spite:5: fixed: 'set_at' is what '[] =' calls, so 'scores.set_at(\"bo\", 2)' is written 'scores[\"bo\"] = 2'; rewrote it (in DictionarySetAtByName.DictionarySetAtByName)", "dictionary_set_at_by_name.spite:6: error: 'size_of(scores)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in DictionarySetAtByName.DictionarySetAtByName)"])
+}
+
+func test_dictionary_shape_key() {
+    var program = Compiled("dictionaries", "dictionary_shape_key")
+    crash program.is_refused(["dictionary_shape_key.spite:8: error: a Dictionary cannot be keyed by 'Named': a key is a number, a Boolean, a String, an enum value or an object of a class (in DictionaryShapeKey.DictionaryShapeKey)"])
+}
+
+func test_dictionary_three_types() {
+    var program = Compiled("dictionaries", "dictionary_three_types")
+    crash program.is_refused(["dictionary_three_types.spite:4: error: a Dictionary names two types, its keys' and then its values', as in 'Dictionary<String, Integer>', and this one names 3 (in DictionaryThreeTypes.DictionaryThreeTypes)"])
+}
+
+func test_dictionary_type_arguments() {
+    var program = Compiled("dictionaries", "dictionary_type_arguments")
+    crash program.is_refused(["dictionary_type_arguments.spite:4: error: a Dictionary names two types, its keys' and then its values', as in 'Dictionary<String, Integer>', and this one names 1 (in DictionaryTypeArguments.DictionaryTypeArguments)"])
+}
+
+func test_dictionary_types_differ() {
+    var program = Compiled("dictionaries", "dictionary_types_differ")
+    crash program.is_refused(["dictionary_types_differ.spite:6: error: a Dictionary<Integer, Integer> cannot be used where a Dictionary<String, Integer> is needed (in DictionaryTypesDiffer.DictionaryTypesDiffer)"])
+}
+
+func test_dictionary_written_type_one_argument() {
+    var program = Compiled("dictionaries", "dictionary_written_type_one_argument")
+    crash program.is_refused(["dictionary_written_type_one_argument.spite:4: error: a Dictionary names two types, its keys' and then its values', as in 'Dictionary<String, Integer>', and this one names 1 (in DictionaryWrittenTypeOneArgument.DictionaryWrittenTypeOneArgument)"])
+}
+
+func test_equals_keys() {
+    var program = Compiled("dictionaries", "equals_keys")
+    crash program.is_refused(["equals_keys.spite:4: error: a Dictionary keyed by 'EqualsKeys.Badge' finds each key by identity, one object one key, but 'EqualsKeys.Badge' declares 'equals', so an equal 'EqualsKeys.Badge' would not be found: key the dictionary by what 'equals' compares, a number or a String (in EqualsKeys.EqualsKeys)"])
+}
+
+func test_function_direct_dictionary_get_at() {
+    var program = Compiled("dictionaries", "fn_direct_dictionary_get_at")
+    crash program.is_healed(["fn_direct_dictionary_get_at.spite:6: fixed: 'get_at' is what an operator calls, so 'ages.get_at(\"ann\")' is written 'ages[\"ann\"]'; rewrote it (in FnDirectDictionaryGetAt.FnDirectDictionaryGetAt)"])
+    crash program.is_changed("fn_direct_dictionary_get_at.spite", ["-     var found = ages.get_at(\"ann\")", "+     var found = ages[\"ann\"]"])
+}
+
+func test_function_direct_dictionary_set_at() {
+    var program = Compiled("dictionaries", "fn_direct_dictionary_set_at")
+    crash program.is_refused(["fn_direct_dictionary_set_at.spite:5: fixed: 'set_at' is what '[] =' calls, so 'ages.set_at(\"ann\", 3)' is written 'ages[\"ann\"] = 3'; rewrote it (in FnDirectDictionarySetAt.FnDirectDictionarySetAt)", "fn_direct_dictionary_set_at.spite:6: error: 'size_of(ages)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in FnDirectDictionarySetAt.FnDirectDictionarySetAt)"])
+}
+
+func test_memory_replaced_dictionary_item() {
+    var program = Compiled("dictionaries", "memory_replaced_dictionary_item")
+    crash program.is_refused(["memory_replaced_dictionary_item.spite:18: error: 'layout' was read from 'layouts[\"main\"]', so assigning it here changes only 'layout', and nothing reads 'layout' after: 'layouts' still holds the old item. Write 'layouts[\"main\"] = made' to replace the item, or give the new value a 'var' of its own (in MemoryReplacedDictionaryItem.replace_main)"])
+}
+
+func test_missing_key_colon() {
+    var program = Compiled("dictionaries", "missing_key_colon")
+    crash program.is_healed(["missing_key_colon.spite:4: fixed: a written key is written 'key: value'; wrote the ':' after 'tea' (in MissingKeyColon)"])
+    crash program.is_changed("missing_key_colon.spite", ["-     var prices = \{\"tea\" 2, \"cake\": 3}", "+     var prices = \{\"tea\": 2, \"cake\": 3}"])
+}
+
+func test_operator_call_on_a_dictionary() {
+    var program = Compiled("dictionaries", "operator_call_on_a_dictionary")
+    crash program.is_healed(["operator_call_on_a_dictionary.spite:6: fixed: 'get_at' is what an operator calls, so 'ages.get_at(\"ann\")' is written 'ages[\"ann\"]'; rewrote it (in OperatorCallOnADictionary.OperatorCallOnADictionary)"])
+    crash program.is_changed("operator_call_on_a_dictionary.spite", ["-     var found = ages.get_at(\"ann\")", "+     var found = ages[\"ann\"]"])
+}
+
+func test_shrink_undoes_proof_of_a_dictionary() {
+    var program = Compiled("dictionaries", "shrink_undoes_proof_of_a_dictionary")
+    crash program.is_refused(["shrink_undoes_proof_of_a_dictionary.spite:9: error: 'ages[\"a\"]' was proven before line 8, where 'forget(...)' may shrink what it reads, so this read may fall outside it: prove 'ages[\"a\"]' again after that line (in ShrinkUndoesProofOfADictionary.ShrinkUndoesProofOfADictionary)"])
+}

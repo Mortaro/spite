@@ -1,0 +1,119 @@
+func test_a_cycle_beside_a_test_run_is_told() {
+    var program = Compiled("testing", "a_cycle_beside_a_test_run_is_told")
+    crash program.is_refused(["a_cycle_beside_a_test_run_is_told.spite:12: error: 'ping' always calls 'pong', which always calls 'ping', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in ACycleBesideATestRunIsTold.ping)"])
+}
+
+func test_a_getter_with_an_effect_in_the_middle_of_a_class_test() {
+    var program = Compiled("testing", "a_getter_with_an_effect_in_the_middle_of_a_class_test")
+    crash program.is_refused(["a_getter_with_an_effect_in_the_middle_of_a_class_test.spite:13: error: 'hero.best.pet' calls 'AGetterWithAnEffectInTheMiddleOfAClassTest.Hero.get_best' again here, and 'AGetterWithAnEffectInTheMiddleOfAClassTest.Hero.get_best' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = hero.best.pet' and narrow 'held' (in AGetterWithAnEffectInTheMiddleOfAClassTest.AGetterWithAnEffectInTheMiddleOfAClassTest)", "hero.spite:9: error: 'get_best' does something (it changes its own object), so it must be the function 'best()', but a_getter_with_an_effect_in_the_middle_of_a_class_test.spite:13 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterWithAnEffectInTheMiddleOfAClassTest.Hero.get_best)"])
+}
+
+func test_a_number_outside_a_test_crash() {
+    var program = Compiled("testing", "a_number_outside_a_test_crash")
+    crash program.is_refused(["checks/counting.spite:2: error: the number 1001 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 1001', and write the name here (in Counting.test_a_thousand_and_one_is_counted)", "checks/counting.spite:10: error: the number 1001 does not say what it means (as above)"])
+}
+
+func test_a_test_that_calls_what_may_not_crash() {
+    var program = Compiled("testing", "a_test_that_calls_what_may_not_crash")
+    program.flags = ["--test"]
+    crash program.is_refused(["checks/prices.spite:3: error: 'test_the_amounts_are_checked' has no 'crash' that it always reaches, so it could pass without checking anything: write what has to be true, like 'crash total == 3' (in ATestThatCallsWhatMayNotCrash.Checks.Prices.test_the_amounts_are_checked)"])
+}
+
+func test_a_test_that_ends_before_its_crash() {
+    var program = Compiled("testing", "a_test_that_ends_before_its_crash")
+    program.flags = ["--test"]
+    crash program.is_refused(["checks/prices.spite:4: error: 'test_the_first_amount_is_kept' can end here before it reaches a 'crash', so it would pass without checking anything: write a 'crash' above this line, or ask only what the compiler knows, like 'build.target_operating_system' (in ATestThatEndsBeforeItsCrash.Checks.Prices.test_the_first_amount_is_kept)"])
+}
+
+func test_a_test_that_leaves_the_program_before_its_crash() {
+    var program = Compiled("testing", "a_test_that_leaves_the_program_before_its_crash")
+    program.flags = ["--test"]
+    crash program.is_refused(["checks/prices.spite:6: error: 'test_the_program_ends_first' can end here before it reaches a 'crash', so it would pass without checking anything: write a 'crash' above this line, or ask only what the compiler knows, like 'build.target_operating_system' (in ATestThatLeavesTheProgramBeforeItsCrash.Checks.Prices.test_the_program_ends_first)", "checks/prices.spite:12: error: 'test_the_program_ends_in_a_branch' can end here before it reaches a 'crash', so it would pass without checking anything: write a 'crash' above this line, or ask only what the compiler knows, like 'build.target_operating_system' (in ATestThatLeavesTheProgramBeforeItsCrash.Checks.Prices.test_the_program_ends_in_a_branch)", "checks/prices.spite:17: error: 'test_a_helper_ends_the_program_first' has no 'crash' that it always reaches, so it could pass without checking anything: write what has to be true, like 'crash total == 3' (in ATestThatLeavesTheProgramBeforeItsCrash.Checks.Prices.test_a_helper_ends_the_program_first)"])
+}
+
+func test_a_test_whose_crash_stands_in_one_branch() {
+    var program = Compiled("testing", "a_test_whose_crash_stands_in_one_branch")
+    program.flags = ["--test"]
+    crash program.is_refused(["checks/prices.spite:3: error: 'test_a_long_list_starts_with_three' can end without reaching a 'crash', since each one stands in a branch or a loop that may not run: write a 'crash' that every way through the test reaches (in ATestWhoseCrashStandsInOneBranch.Checks.Prices.test_a_long_list_starts_with_three)"])
+}
+
+func test_a_test_whose_loop_may_never_reach_its_crash() {
+    var program = Compiled("testing", "a_test_whose_loop_may_never_reach_its_crash")
+    program.flags = ["--test"]
+    crash program.is_refused(["checks/prices.spite:3: error: 'test_every_amount_is_positive' can end without reaching a 'crash', since each one stands in a branch or a loop that may not run: write a 'crash' that every way through the test reaches (in ATestWhoseLoopMayNeverReachItsCrash.Checks.Prices.test_every_amount_is_positive)"])
+}
+
+func test_a_test_without_a_crash() {
+    var program = Compiled("testing", "a_test_without_a_crash")
+    program.flags = ["--test"]
+    crash program.is_refused(["checks/prices.spite:3: error: 'test_an_amount_is_added' has no 'crash' that it always reaches, so it could pass without checking anything: write what has to be true, like 'crash total == 3' (in ATestWithoutACrash.Checks.Prices.test_an_amount_is_added)"])
+}
+
+func test_an_or_of_class_tests_refuses_what_a_class_lacks() {
+    var program = Compiled("testing", "an_or_of_class_tests_refuses_what_a_class_lacks")
+    crash program.is_refused(["holder.spite:17: error: an AnOrOfClassTestsRefusesWhatAClassLacks.Holder cannot be used where an AnOrOfClassTestsRefusesWhatAClassLacks.Circle is needed: a value is cast to the class a place wants through that class's cast constructor, and AnOrOfClassTestsRefusesWhatAClassLacks.Circle declares no 'Circle(from: AnOrOfClassTestsRefusesWhatAClassLacks.Holder)' (in AnOrOfClassTestsRefusesWhatAClassLacks.Holder.show)", "pen.spite:22: error: an AnOrOfClassTestsRefusesWhatAClassLacks.Triangle cannot be used where an AnOrOfClassTestsRefusesWhatAClassLacks.Pen.Rounded is needed: a value is cast to the class a place wants through that class's cast constructor, and AnOrOfClassTestsRefusesWhatAClassLacks.Pen.Rounded declares no 'Rounded(from: AnOrOfClassTestsRefusesWhatAClassLacks.Triangle)' (in AnOrOfClassTestsRefusesWhatAClassLacks.Pen.draw)"])
+}
+
+func test_class_test_never_true() {
+    var program = Compiled("testing", "class_test_never_true")
+    crash program.is_healed(["class_test_never_true.spite:8: fixed: 'letter' was a Rune? here, so it was never String and this test was decided while compiling; wrote 'false' in place of 'letter.class == String' (in ClassTestNeverTrue.ClassTestNeverTrue)", "class_test_never_true.spite:9: fixed: 'found' was an Integer? here, so it was never String and this test was decided while compiling; wrote 'false' in place of 'found.class == String' (in ClassTestNeverTrue.ClassTestNeverTrue)", "class_test_never_true.spite:10: fixed: 'letter' was a Rune? here, so it was never Integer and this test was decided while compiling; wrote 'true' in place of 'letter.class != Integer' (in ClassTestNeverTrue.ClassTestNeverTrue)", "class_test_never_true.spite:11: fixed: 'box' was a ClassTestNeverTrue.Box here, so it was never String and this test was decided while compiling; wrote 'false' in place of 'box.class == String' (in ClassTestNeverTrue.ClassTestNeverTrue)", "class_test_never_true.spite:12: fixed: 'box' was a ClassTestNeverTrue.Box here, so it was never Integer and this test was decided while compiling; wrote 'true' in place of 'box.class != Integer' (in ClassTestNeverTrue.ClassTestNeverTrue)", "class_test_never_true.spite:13: fixed: 'found' was an Integer? here, so it was never Rune and this test was decided while compiling; removed it (in ClassTestNeverTrue.ClassTestNeverTrue)"])
+}
+
+func test_class_test_on_value() {
+    var program = Compiled("testing", "class_test_on_value")
+    crash program.is_healed(["class_test_on_value.spite:10: fixed: 'creature == Fish' tests what a value is, and a class is compared with a class; wrote 'creature.class == Fish' (in ClassTestOnValue.ClassTestOnValue)", "fish.spite:1: fixed: the attribute 'fins' was never read, and making it does nothing; removed it (in Fish.)", "bird.spite:1: fixed: the attribute 'wings' was never read, and making it does nothing; removed it (in Bird.)"])
+    crash program.is_changed("class_test_on_value.spite", ["-     if creature == Fish \{", "+     if creature.class == Fish \{"])
+}
+
+func test_decided_class_test_through_a_call_in_a_crash() {
+    var program = Compiled("testing", "decided_class_test_through_a_call_in_a_crash")
+    crash program.is_refused(["decided_class_test_through_a_call_in_a_crash.spite:6: error: 'counter.next()' is a DecidedClassTestThroughACallInACrash.Counter here, so this test is decided while compiling: it is always true, so remove this 'crash' (in DecidedClassTestThroughACallInACrash.DecidedClassTestThroughACallInACrash)"])
+}
+
+func test_known_class_test_an_apple() {
+    var program = Compiled("testing", "known_class_test_an_apple")
+    crash program.is_healed(["known_class_test_an_apple.spite:6: fixed: 'apple' was a KnownClassTestAnApple.Apple here, so this test was decided while compiling; wrote 'ready' in place of 'apple.class == Apple and ready' (in KnownClassTestAnApple.KnownClassTestAnApple)"])
+}
+
+func test_known_class_test_as_a_value() {
+    var program = Compiled("testing", "known_class_test_as_a_value")
+    crash program.is_healed(["known_class_test_as_a_value.spite:6: fixed: '_item' was a KnownClassTestAsAValue.Item here, so this test was decided while compiling; wrote 'true' in place of '_item == Item' (in KnownClassTestAsAValue.KnownClassTestAsAValue)", "known_class_test_as_a_value.spite:7: fixed: '_item' was a KnownClassTestAsAValue.Item here, so it was never KnownClassTestAsAValue.Rock and this test was decided while compiling; wrote 'false' in place of '_item.class == Rock' (in KnownClassTestAsAValue.KnownClassTestAsAValue)", "known_class_test_as_a_value.spite:8: fixed: '_item' was a KnownClassTestAsAValue.Item here, so this test was decided while compiling; wrote 'false' in place of '_item.class != Item' (in KnownClassTestAsAValue.KnownClassTestAsAValue)", "known_class_test_as_a_value.spite:9: fixed: '_item' was a KnownClassTestAsAValue.Item here, so this test was decided while compiling; wrote 'false' in place of 'not _item.class == Item' (in KnownClassTestAsAValue.KnownClassTestAsAValue)", "known_class_test_as_a_value.spite:11: fixed: '_item' was a KnownClassTestAsAValue.Item here, so this test was decided while compiling; wrote 'is_big' in place of 'is_big and _item.class == Item' (in KnownClassTestAsAValue.KnownClassTestAsAValue)", "known_class_test_as_a_value.spite:12: fixed: '_item' was a KnownClassTestAsAValue.Item here, so it was never KnownClassTestAsAValue.Rock and this test was decided while compiling; wrote 'is_big' in place of '_item.class == Rock or is_big' (in KnownClassTestAsAValue.KnownClassTestAsAValue)", "known_class_test_as_a_value.spite:13: fixed: '_item' was a KnownClassTestAsAValue.Item here, so it was never KnownClassTestAsAValue.Rock and this test was decided while compiling; wrote 'false' in place of 'is_big and (_item.class == Rock and ask())' (in KnownClassTestAsAValue.KnownClassTestAsAValue)", "known_class_test_as_a_value.spite:14: fixed: '_item' was a KnownClassTestAsAValue.Item here, so it was never KnownClassTestAsAValue.Rock and this test was decided while compiling; wrote 'false' in place of '_item.class == Rock' (as above)"])
+    crash program.is_changed("known_class_test_as_a_value.spite", ["-     var same = _item == Item", "-     show(same, _item.class == Rock)", "-     var is_other = _item.class != Item", "-     show(is_other, not (_item.class == Item))", "+     var same = true", "+     show(same, false)", "+     var is_other = false", "+     show(is_other, false)", "-     var joined = is_big and _item.class == Item", "-     var either = _item.class == Rock or is_big", "-     var never = is_big and (_item.class == Rock and ask())", "-     var asked = ask() and _item.class == Rock", "+     var joined = is_big", "+     var either = is_big", "+     var never = false", "+     var asked = ask() and false"])
+}
+
+func test_known_class_test_in_a_condition() {
+    var program = Compiled("testing", "known_class_test_in_a_condition")
+    crash program.is_healed(["known_class_test_in_a_condition.spite:6: fixed: 'monster' was a KnownClassTestInACondition.Monster here, so this test was decided while compiling; wrote 'ready' in place of 'monster.class == Monster and ready' (in KnownClassTestInACondition.KnownClassTestInACondition)"])
+}
+
+func test_known_class_test_in_a_prop() {
+    var program = Compiled("testing", "known_class_test_in_a_prop")
+    crash program.is_healed(["known_class_test_in_a_prop.spite:12: fixed: '_item' was a KnownClassTestInAProp.Item here, so this test was decided while compiling; wrote 'true' in place of '_item == Item' (in KnownClassTestInAProp.KnownClassTestInAProp)"])
+    crash program.is_changed("known_class_test_in_a_prop.spite", ["-     <Label same=\{_item == Item} size=\{_item.weight} />", "+     <Label same=\{true} size=\{_item.weight} />"])
+}
+
+func test_known_class_test_that_decides_a_check() {
+    var program = Compiled("testing", "known_class_test_that_decides_a_check")
+    crash program.is_refused(["known_class_test_that_decides_a_check.spite:12: error: '_item' is a KnownClassTestThatDecidesACheck.Item here, so this test is decided while compiling: it is always true, so remove this 'crash' (in KnownClassTestThatDecidesACheck.check)", "known_class_test_that_decides_a_check.spite:17: error: '_item' is a KnownClassTestThatDecidesACheck.Item here, so it is never KnownClassTestThatDecidesACheck.Rock and this test is decided while compiling: it is always true, so remove this 'fallback' (in KnownClassTestThatDecidesACheck.leave)", "known_class_test_that_decides_a_check.spite:23: error: '_item' is a KnownClassTestThatDecidesACheck.Item here, so this test is decided while compiling: 'turns < most or _item.class == Item' is always true, so loop 'while' what ends the loop, such as a 'running' local it sets to false (in KnownClassTestThatDecidesACheck.loop)"])
+}
+
+func test_reflected_test_not_decided() {
+    var program = Compiled("testing", "reflected_test_not_decided")
+    crash program.is_refused(["reader.spite:5: error: 'is_wanted(part)' at line 14 of 'read_if_wanted' is not decided while compiling for 'ReflectedTestNotDecided', so the copy of 'ReflectedTestNotDecided.Reader' it guards is made for it too, and there: a ReflectedTestNotDecided has no attribute or function 'size' (in ReflectedTestNotDecided.Reader.read)"])
+}
+
+func test_two_nested_ifs_that_only_return_keep_both_tests() {
+    var program = Compiled("testing", "two_nested_ifs_that_only_return_keep_both_tests")
+    crash program.is_healed(["two_nested_ifs_that_only_return_keep_both_tests.spite:10: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if first == 1 and second == 9' (in TwoNestedIfsThatOnlyReturnKeepBothTests.check)", "two_nested_ifs_that_only_return_keep_both_tests.spite:10: fixed: this 'if' only returned; wrote 'fallback first != 1 or second != 9' in its place (in TwoNestedIfsThatOnlyReturnKeepBothTests.check)"])
+    crash program.is_changed("two_nested_ifs_that_only_return_keep_both_tests.spite", ["-     if first == 1 \{", "-         if second == 9 \{", "-             return", "-         }", "-     }", "+     fallback first != 1 or second != 9"])
+}
+
+func test_unbuilt_class_test_in_an_argument() {
+    var program = Compiled("testing", "unbuilt_class_test_in_an_argument")
+    crash program.is_refused(["unbuilt_class_test_in_an_argument.spite:17: error: 'AnyCustom' is a type, not a class, so 'value.class' is never equal to it: ask whether the class fits it with 'value.class.satisfies_type(AnyCustom)' (in UnbuiltClassTestInAnArgument.show)"])
+}
+
+func test_unbuilt_class_test_is_fixed() {
+    var program = Compiled("testing", "unbuilt_class_test_is_fixed")
+    crash program.is_healed(["unbuilt_class_test_is_fixed.spite:19: fixed: 'value.class == AnyCustom' compares a class with a type, which no class equals: wrote 'value.class.satisfies_type(AnyCustom)' in its place, which asks whether the class fits it (in UnbuiltClassTestIsFixed.is_custom)", "box.spite:8: fixed: 'value.class == UnbuiltClassTestIsFixed.AnyCustom' compares a class with a type, which no class equals: wrote 'value.class.satisfies_type(UnbuiltClassTestIsFixed.AnyCustom)' in its place, which asks whether the class fits it (in UnbuiltClassTestIsFixed.Box.key_of)", "shelf.spite:4: fixed: 'value.class != UnbuiltClassTestIsFixed.AnyCustom' compares a class with a type, which no class equals: wrote 'not value.class.satisfies_type(UnbuiltClassTestIsFixed.AnyCustom)' in its place, which asks whether the class fits it (in UnbuiltClassTestIsFixed.Shelf.holds)"])
+}

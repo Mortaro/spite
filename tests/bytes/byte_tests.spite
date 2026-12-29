@@ -1,0 +1,127 @@
+func test_a_class_with_its_own_constructor_from_bytes_is_judged_by_what_it_reads() {
+    var program = Compiled("bytes", "a_class_with_its_own_constructor_from_bytes_is_judged_by_what_it_reads")
+    crash program.is_healed(["plank.spite:1: fixed: the attribute 'score' was never read, and making it does nothing; removed it (in Plank.)"])
+}
+
+func test_a_value_that_may_be_null_becomes_no_bytes_alone() {
+    var program = Compiled("bytes", "a_value_that_may_be_null_becomes_no_bytes_alone")
+    crash program.is_refused(["a_value_that_may_be_null_becomes_no_bytes_alone.spite:9: error: a Vector3<Float>? cannot be used where a Buffer is needed: only a value that is there becomes a Buffer, so narrow it first, or convert an object that has it as an attribute, which writes the null too (in AValueThatMayBeNullBecomesNoBytesAlone.into_bytes)", "a_value_that_may_be_null_becomes_no_bytes_alone.spite:15: error: a Vector3<Float>? cannot be used where a Json? is needed: only a value that is there becomes a Json, so narrow it first, or convert an object that has it as an attribute, which writes the null too (in AValueThatMayBeNullBecomesNoBytesAlone.into_json)", "a_value_that_may_be_null_becomes_no_bytes_alone.spite:21: error: a Vector3<Float>? cannot be used where an AValueThatMayBeNullBecomesNoBytesAlone.Name is needed: only a value that is there becomes an AValueThatMayBeNullBecomesNoBytesAlone.Name, so narrow it first (in AValueThatMayBeNullBecomesNoBytesAlone.into_a_class)"])
+}
+
+func test_an_empty_list_literal_where_bytes_are_wanted() {
+    var program = Compiled("bytes", "an_empty_list_literal_where_bytes_are_wanted")
+    crash program.is_refused(["an_empty_list_literal_where_bytes_are_wanted.spite:4: error: this empty list has no first item to tell its type, so it cannot become a Buffer: name the list first, 'var items = List<String>()', and give 'items' here (in AnEmptyListLiteralWhereBytesAreWanted.AnEmptyListLiteralWhereBytesAreWanted)"])
+}
+
+func test_buffer_room_by_hand() {
+    var program = Compiled("bytes", "buffer_room_by_hand")
+    crash program.is_refused(["buffer_room_by_hand.spite:4: error: a Buffer is made with 'Buffer()': how much room it keeps is the compiler's. Room for C to write into is a room declared in its library's functions (in BufferRoomByHand.BufferRoomByHand)"])
+}
+
+func test_byte_minimum_does_not_fit() {
+    var program = Compiled("bytes", "byte_minimum_does_not_fit")
+    crash program.is_refused(["byte_minimum_does_not_fit.spite:11: error: this value is an Integer, which may not fit in a Byte: write 'var converted: Byte? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in ByteMinimumDoesNotFit.ByteMinimumDoesNotFit)"])
+}
+
+func test_byte_minimum_literal_does_not_fit() {
+    var program = Compiled("bytes", "byte_minimum_literal_does_not_fit")
+    crash program.is_refused(["byte_minimum_literal_does_not_fit.spite:3: error: 300 does not fit in a Byte, whose numbers run from 0 to 255: store it in a wider type, or use a number that fits (in ByteMinimumLiteralDoesNotFit.ByteMinimumLiteralDoesNotFit)"])
+}
+
+func test_byte_order_mark_inside_a_file() {
+    var program = Compiled("bytes", "byte_order_mark_inside_a_file")
+    crash program.is_refused(["byte_order_mark_inside_a_file.spite:4: error: a byte order mark (U+FEFF) is not something Spite reads here: only one at the very start of a file is removed for you, so remove this one"])
+}
+
+func test_byte_order_mark_is_removed() {
+    var program = Compiled("bytes", "byte_order_mark_is_removed")
+    crash program.is_healed(["byte_order_mark_is_removed.spite: fixed: the file started with a byte order mark (U+FEFF), which a Spite file does not hold; removed it (in ByteOrderMarkIsRemoved)", "byte_order_mark_is_removed.spite:1: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in ByteOrderMarkIsRemoved.)"])
+    crash program.is_changed("byte_order_mark_is_removed.spite", ["- ﻿var console = Console()", "+ uses console = Console()"])
+}
+
+func test_byte_reads() {
+    var program = Compiled("bytes", "byte_reads")
+    crash program.is_refused(["byte_reads.spite:12: error: this value may be null (it is an Integer?), so '*' cannot use it yet: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in ByteReads.unproven)", "byte_reads.spite:21: error: this value may be null (it is an Integer?), so '*' cannot use it yet (as above)"])
+}
+
+func test_from_bytes_function_attribute() {
+    var program = Compiled("bytes", "from_bytes_function_attribute")
+    crash program.is_refused(["holder.spite:1: error: 'Holder.action' is a function value, Function<Nothing>, which has no binary form, and a cast constructor from Buffer at from_bytes_function_attribute/from_bytes_function_attribute.spite:10 reads it: make it private, '_action', so it stays out, or convert a class without it (in FromBytesFunctionAttribute.Holder)"])
+}
+
+func test_from_bytes_type_attribute() {
+    var program = Compiled("bytes", "from_bytes_type_attribute")
+    crash program.is_refused(["holder.spite:5: error: 'Holder.heard' is the 'type' Heard, which asks for the function 'sound', and a function has no binary form, and a cast constructor from Buffer at from_bytes_type_attribute/from_bytes_type_attribute.spite:10 reads it: make it private, '_heard', so it stays out, or convert a class without it (in FromBytesTypeAttribute.Holder)"])
+}
+
+func test_from_bytes_unwritable() {
+    var program = Compiled("bytes", "from_bytes_unwritable")
+    crash program.is_refused(["holder.spite:1: error: 'Holder.pet' is the union Pet, and the bytes do not say which member a value is, and a cast constructor from Buffer at from_bytes_unwritable/from_bytes_unwritable.spite:10 reads it: make it private, '_pet', so it stays out, or convert a class without it (in FromBytesUnwritable.Holder)"])
+}
+
+func test_list_of_bytes_beside_a_class_named_buffer() {
+    var program = Compiled("bytes", "list_of_bytes_beside_a_class_named_buffer")
+    crash program.is_healed(["list_of_bytes_beside_a_class_named_buffer.spite:7: fixed: these items are bytes, and there is no List<Byte>: bytes are a Buffer; made 'bytes' a 'Spite.Buffer()' and appended each byte (in ListOfBytesBesideAClassNamedBuffer.ListOfBytesBesideAClassNamedBuffer)"])
+    crash program.is_changed("list_of_bytes_beside_a_class_named_buffer.spite", ["-     var bytes = [_first_byte, _second_byte]", "+     var bytes = Spite.Buffer()", "+     bytes.append(_first_byte)", "+     bytes.append(_second_byte)"])
+}
+
+func test_list_of_bytes_bound() {
+    var program = Compiled("bytes", "list_of_bytes_bound")
+    crash program.is_refused(["list_of_bytes_bound.spite:6: error: 'ListOfBytesBound.Box<Byte>' binds '$held_type' to Byte, so its List<$held_type> would be a List<Byte>, and there is no List<Byte>: bytes are a Buffer, the one class that holds them and reads the numbers in them: keep the bytes in a 'Buffer()' instead (in ListOfBytesBound.ListOfBytesBound)"])
+}
+
+func test_list_of_bytes_dictionary() {
+    var program = Compiled("bytes", "list_of_bytes_dictionary")
+    crash program.is_refused(["list_of_bytes_dictionary.spite:8: error: 'keys' would answer a List<Byte>, and there is no List<Byte>: bytes are a Buffer, the one class that holds them and reads the numbers in them: append each byte to a 'Buffer()' instead (in ListOfBytesDictionary.ListOfBytesDictionary)"])
+}
+
+func test_list_of_bytes_literal() {
+    var program = Compiled("bytes", "list_of_bytes_literal")
+    crash program.is_healed(["list_of_bytes_literal.spite:7: fixed: these items are bytes, and there is no List<Byte>: bytes are a Buffer; made 'bytes' a 'Buffer()' and appended each byte (in ListOfBytesLiteral.ListOfBytesLiteral)"])
+    crash program.is_changed("list_of_bytes_literal.spite", ["-     var bytes = [_first_byte, _second_byte]", "+     var bytes = Buffer()", "+     bytes.append(_first_byte)", "+     bytes.append(_second_byte)"])
+}
+
+func test_list_of_bytes_mapped() {
+    var program = Compiled("bytes", "list_of_bytes_mapped")
+    crash program.is_refused(["list_of_bytes_mapped.spite:9: error: 'map_reds' would answer a List<Byte>, and there is no List<Byte>: bytes are a Buffer, the one class that holds them and reads the numbers in them: append each byte to a 'Buffer()' instead (in ListOfBytesMapped.ListOfBytesMapped)"])
+}
+
+func test_list_of_bytes_written() {
+    var program = Compiled("bytes", "list_of_bytes_written")
+    crash program.is_refused(["list_of_bytes_written.spite:4: error: there is no List<Byte>: bytes are a Buffer, the one class that holds them and reads the numbers in them: write 'Buffer()' and add each byte with 'append(byte)' (in ListOfBytesWritten.ListOfBytesWritten)"])
+}
+
+func test_list_where_buffer_needed() {
+    var program = Compiled("bytes", "list_where_buffer_needed")
+    crash program.is_refused(["list_where_buffer_needed.spite:8: error: Buffer(from:) cannot write 'Spite.Function<Integer>': it is a function value, Function<Integer>, which has no binary form. the bytes hold classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes, so keep what it sees to those, or give it a class of its own that holds only them (in ListWhereBufferNeeded.show)"])
+}
+
+func test_nullable_buffer_read_added() {
+    var program = Compiled("bytes", "nullable_buffer_read_added")
+    crash program.is_refused(["nullable_buffer_read_added.spite:7: error: this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableBufferReadAdded.NullableBufferReadAdded)"])
+}
+
+func test_nullable_byte_added() {
+    var program = Compiled("bytes", "nullable_byte_added")
+    crash program.is_refused(["nullable_byte_added.spite:11: error: this value may be null (it is a Byte?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in NullableByteAdded.NullableByteAdded)"])
+}
+
+func test_to_bytes_function_attribute() {
+    var program = Compiled("bytes", "to_bytes_function_attribute")
+    crash program.is_refused(["holder.spite:1: error: 'Holder.action' is a function value, Function<Nothing>, which has no binary form, and Buffer(from:) at to_bytes_function_attribute/to_bytes_function_attribute.spite:10 writes it: make it private, '_action', so it stays out, or convert a class without it (in ToBytesFunctionAttribute.Holder)"])
+}
+
+func test_to_bytes_type_attribute() {
+    var program = Compiled("bytes", "to_bytes_type_attribute")
+    crash program.is_refused(["holder.spite:5: error: 'Holder.heard' is the 'type' Heard, which asks for the function 'sound', and a function has no binary form, and Buffer(from:) at to_bytes_type_attribute/to_bytes_type_attribute.spite:10 writes it: make it private, '_heard', so it stays out, or convert a class without it (in ToBytesTypeAttribute.Holder)"])
+}
+
+func test_wider_byte_under_short() {
+    var program = Compiled("bytes", "wider_byte_under_short")
+    crash program.is_refused(["wider_byte_under_short.spite:6: error: 'small + medium' is an addition in Byte, since arithmetic takes the left side's type, and the right side is a Short, which would be cut to fit: write the Short first ('medium + small'), or store the right side in a Byte first if it fits one (in WiderByteUnderShort.WiderByteUnderShort)"])
+}
+
+func test_wider_integer_variable_under_byte() {
+    var program = Compiled("bytes", "wider_integer_variable_under_byte")
+    crash program.is_refused(["wider_integer_variable_under_byte.spite:7: error: 'small + _wider_than_byte' is an addition in Byte, since arithmetic takes the left side's type, and the right side is an Integer, which would be cut to fit: write the Integer first ('_wider_than_byte + small'), or store the right side in a Byte first if it fits one (in WiderIntegerVariableUnderByte.WiderIntegerVariableUnderByte)"])
+}

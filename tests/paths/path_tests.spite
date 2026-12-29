@@ -1,0 +1,197 @@
+func test_a_getter_with_an_effect_in_the_middle_of_a_path() {
+    var program = Compiled("paths", "a_getter_with_an_effect_in_the_middle_of_a_path")
+    crash program.is_refused(["a_getter_with_an_effect_in_the_middle_of_a_path.spite:6: error: 'hero.best.life' calls 'AGetterWithAnEffectInTheMiddleOfAPath.Hero.get_best' again here, and 'AGetterWithAnEffectInTheMiddleOfAPath.Hero.get_best' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = hero.best.life' and narrow 'held' (in AGetterWithAnEffectInTheMiddleOfAPath.AGetterWithAnEffectInTheMiddleOfAPath)", "hero.spite:9: error: 'get_best' does something (it changes its own object), so it must be the function 'best()', but a_getter_with_an_effect_in_the_middle_of_a_path.spite:6 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterWithAnEffectInTheMiddleOfAPath.Hero.get_best)"])
+}
+
+func test_a_path_from_outside_is_asked() {
+    var program = Compiled("paths", "a_path_from_outside_is_asked")
+    crash program.is_refused(["a_path_from_outside_is_asked.spite:7: error: 'Path(text)' calls a cast constructor by name, and the compiler applies a cast constructor only where a value meets the class it makes: give 'text' a place that wants it, as in 'var converted: Path? = text' (in APathFromOutsideIsAsked.APathFromOutsideIsAsked)"])
+}
+
+func test_a_path_held_first_gets_a_full_name() {
+    var program = Compiled("paths", "a_path_held_first_gets_a_full_name")
+    crash program.is_healed(["a_path_held_first_gets_a_full_name.spite:6: fixed: '\"\{folder}/repo\"' joins two paths as text; wrote 'var repository_path = folder.joined(\"repo\")' on a line of its own before (in APathHeldFirstGetsAFullName.APathHeldFirstGetsAFullName)", "a_path_held_first_gets_a_full_name.spite:7: fixed: '\"\{folder}/pos.txt\"' joins two paths as text; wrote 'var path = folder.joined(\"pos.txt\")' on a line of its own before (in APathHeldFirstGetsAFullName.APathHeldFirstGetsAFullName)"])
+}
+
+func test_a_path_joined_in_a_loops_argument() {
+    var program = Compiled("paths", "a_path_joined_in_a_loops_argument")
+    crash program.is_refused(["a_path_joined_in_a_loops_argument.spite:8: error: a path is put together as a text here: write 'var today_path = folder.joined(\"today.txt\")' on a line of its own before, where both are a 'Path', and pass 'today_path' (in APathJoinedInALoopsArgument.show)"])
+}
+
+func test_a_path_joined_in_an_argument_is_held_first() {
+    var program = Compiled("paths", "a_path_joined_in_an_argument_is_held_first")
+    crash program.is_healed(["a_path_joined_in_an_argument_is_held_first.spite:6: fixed: '\"\{root}/one/app\"' joins two paths as text; wrote 'var app_path = root.joined(\"one/app\")' on a line of its own before (in APathJoinedInAnArgumentIsHeldFirst.APathJoinedInAnArgumentIsHeldFirst)", "a_path_joined_in_an_argument_is_held_first.spite:7: fixed: '\"\{root}/two/app\"' joins two paths as text; wrote 'var other_app_path = root.joined(\"two/app\")' on a line of its own before (in APathJoinedInAnArgumentIsHeldFirst.APathJoinedInAnArgumentIsHeldFirst)", "a_path_joined_in_an_argument_is_held_first.spite:8: fixed: '\"\{root}/three.txt\"' joins two paths as text; wrote 'var three_path = root.joined(\"three.txt\")' on a line of its own before (in APathJoinedInAnArgumentIsHeldFirst.APathJoinedInAnArgumentIsHeldFirst)", "a_path_joined_in_an_argument_is_held_first.spite:3: fixed: 'root' is used as a path; wrote 'var root: Path = \".spite/shelf\"' (in APathJoinedInAnArgumentIsHeldFirst)", "a_path_joined_in_an_argument_is_held_first.spite:17: fixed: 'folder' is used as a path; declared it 'folder: Path' (in APathJoinedInAnArgumentIsHeldFirst.make)", "a_path_joined_in_an_argument_is_held_first.spite:23: fixed: 'place' is used as a path; declared it 'place: Path' (in APathJoinedInAnArgumentIsHeldFirst.is_there)", "a_path_joined_in_an_argument_is_held_first.spite:19: fixed: 'path' was already narrowed by the proof that every value it can hold is present; removed this check (in APathJoinedInAnArgumentIsHeldFirst.make)", "a_path_joined_in_an_argument_is_held_first.spite:18: fixed: 'path' only copied 'folder' so it could be narrowed; narrowed 'folder' itself and used it directly (in APathJoinedInAnArgumentIsHeldFirst.make)", "a_path_joined_in_an_argument_is_held_first.spite:25: fixed: 'path' was already narrowed by the proof that every value it can hold is present; removed this check (as above)", "a_path_joined_in_an_argument_is_held_first.spite:24: fixed: 'path' only copied 'place' so it could be narrowed; narrowed 'place' itself and used it directly (in APathJoinedInAnArgumentIsHeldFirst.is_there)"])
+    crash program.is_changed("a_path_joined_in_an_argument_is_held_first.spite", ["- var root = \".spite/shelf\"", "+ var root: Path = \".spite/shelf\"", "-     make(\"\{root}/one/app\")", "-     make(\"\{root}/two/app\")", "-     if is_there(\"\{root}/three.txt\") \{", "+     var app_path = root.joined(\"one/app\")", "+     make(app_path)", "+     var other_app_path = root.joined(\"two/app\")", "+     make(other_app_path)", "+     var three_path = root.joined(\"three.txt\")", "+     if is_there(three_path) \{", "- func make(folder: String) \{", "-     var path: Path? = folder", "-     crash path", "-     console.print(path)", "+ func make(folder: Path) \{", "+     console.print(folder)", "- func is_there(place: String): Boolean \{", "-     var path: Path? = place", "-     fallback path", "-     var file = File(path)", "+ func is_there(place: Path): Boolean \{", "+     var file = File(place)"])
+}
+
+func test_a_path_that_begins_with_a_getter_with_an_effect() {
+    var program = Compiled("paths", "a_path_that_begins_with_a_getter_with_an_effect")
+    crash program.is_refused(["a_path_that_begins_with_a_getter_with_an_effect.spite:10: error: 'best.life' calls 'APathThatBeginsWithAGetterWithAnEffect.get_best' again here, and 'APathThatBeginsWithAGetterWithAnEffect.get_best' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = best.life' and narrow 'held' (in APathThatBeginsWithAGetterWithAnEffect.APathThatBeginsWithAGetterWithAnEffect)", "a_path_that_begins_with_a_getter_with_an_effect.spite:13: error: 'get_best' does something (it changes its own object), so it must be the function 'best()', but a_path_that_begins_with_a_getter_with_an_effect.spite:10 reads it inside an argument, where no call may stand: read it into a 'var' first (in APathThatBeginsWithAGetterWithAnEffect.get_best)"])
+}
+
+func test_a_path_with_its_slashes_replaced_is_fixed() {
+    var program = Compiled("paths", "a_path_with_its_slashes_replaced_is_fixed")
+    crash program.is_healed(["a_path_with_its_slashes_replaced_is_fixed.spite:9: fixed: 'text.replace(\"//\", \"/\")' does what a path does by itself; wrote 'text' (in APathWithItsSlashesReplacedIsFixed.show)"])
+}
+
+func test_a_proof_undone_through_a_function_value_names_the_path() {
+    var program = Compiled("paths", "a_proof_undone_through_a_function_value_names_the_path")
+    crash program.is_refused(["streams.spite:8: error: 'this._stream' was proven before line 7, where 'pause(...)', through 'on_pause' (set to 'AProofUndoneThroughAFunctionValueNamesThePath.close_stream' at a_proof_undone_through_a_function_value_names_the_path/a_proof_undone_through_a_function_value_names_the_path.spite:6) and 'AProofUndoneThroughAFunctionValueNamesThePath.Streams.close', may assign '_stream' again, so this read would use what the call left there, unproven: prove 'this._stream' again after that line (in AProofUndoneThroughAFunctionValueNamesThePath.Streams.pump)"])
+}
+
+func test_call_path_after_crash_does_not_narrow() {
+    var program = Compiled("paths", "call_path_after_crash_does_not_narrow")
+    crash program.is_refused(["call_path_after_crash_does_not_narrow.spite:7: error: this value may be null (it is a CallPathAfterCrashDoesNotNarrow.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in CallPathAfterCrashDoesNotNarrow.CallPathAfterCrashDoesNotNarrow)"])
+}
+
+func test_call_path_after_fallback_does_not_narrow() {
+    var program = Compiled("paths", "call_path_after_fallback_does_not_narrow")
+    crash program.is_refused(["call_path_after_fallback_does_not_narrow.spite:11: error: this value may be null (it is a CallPathAfterFallbackDoesNotNarrow.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in CallPathAfterFallbackDoesNotNarrow.look)"])
+}
+
+func test_call_path_after_if_does_not_narrow() {
+    var program = Compiled("paths", "call_path_after_if_does_not_narrow")
+    crash program.is_refused(["call_path_after_if_does_not_narrow.spite:7: error: this value may be null (it is a CallPathAfterIfDoesNotNarrow.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in CallPathAfterIfDoesNotNarrow.CallPathAfterIfDoesNotNarrow)"])
+}
+
+func test_call_path_after_while_does_not_narrow() {
+    var program = Compiled("paths", "call_path_after_while_does_not_narrow")
+    crash program.is_refused(["call_path_after_while_does_not_narrow.spite:7: error: this value may be null (it is a CallPathAfterWhileDoesNotNarrow.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in CallPathAfterWhileDoesNotNarrow.CallPathAfterWhileDoesNotNarrow)"])
+}
+
+func test_doubled_path_is_fixed() {
+    var program = Compiled("paths", "doubled_path_is_fixed")
+    crash program.is_healed(["other/keeper.spite:1: fixed: 'Fw.Fw.Shade' names 'Fw' twice, and a folder is its own class: wrote 'Fw.Shade' (in Keeper)", "other/keeper.spite:4: fixed: 'Fw.Gpu.Gpu.DataKind' names 'Gpu' twice, and a folder is its own class: wrote 'Fw.Gpu.DataKind' (in Keeper)", "other/keeper.spite:9: fixed: 'Fw.Gpu.Gpu.DataKind' names 'Gpu' twice, and a folder is its own class (as above)", "doubled_path_is_fixed.spite:11: fixed: 'Fw.Fw.Shade' names 'Fw' twice, and a folder is its own class (as above)", ".packages/fw/fw/painter.spite:2: fixed: 'Gpu.Gpu.DataKind' names 'Gpu' twice, and a folder is its own class: wrote 'Gpu.DataKind' (in Painter)"])
+    crash program.is_changed("doubled_path_is_fixed.spite", ["-     var picked: Fw.Fw.Shade = 'light'", "+     var picked: Fw.Shade = 'light'"])
+    crash program.is_changed(".packages/fw/fw/painter.spite", ["- var kind: Gpu.Gpu.DataKind = 'storage'", "+ var kind: Gpu.DataKind = 'storage'"])
+    crash program.is_changed("other/keeper.spite", ["- var shade: Fw.Fw.Shade = 'dark'", "+ var shade: Fw.Shade = 'dark'", "-     var data_kind: Fw.Gpu.Gpu.DataKind = 'uniform'", "+     var data_kind: Fw.Gpu.DataKind = 'uniform'", "-     var many: List<Fw.Gpu.Gpu.DataKind> = ['storage']", "+     var many: List<Fw.Gpu.DataKind> = ['storage']"])
+}
+
+func test_executable_path_outside_the_program() {
+    var program = Compiled("paths", "executable_path_outside_the_program")
+    crash program.is_refused(["executable_path_outside_the_program/../spite/build.spite:1: error: 'executable_path' names a place outside the program's folder: name it on the command line, with --executable-path=..."])
+}
+
+func test_executable_path_with_validate_unreached() {
+    var program = Compiled("paths", "executable_path_with_validate_unreached")
+    program.flags = ["--validate-unreached", "--executable-path=.spite/elsewhere.exe"]
+    crash program.is_refused(["error: '--executable-path' says where the executable goes, and '--validate-unreached' alone builds none: give --build too"])
+}
+
+func test_narrowed_past_a_write_to_the_list_on_the_path() {
+    var program = Compiled("paths", "narrowed_past_a_write_to_the_list_on_the_path")
+    crash program.is_refused(["narrowed_past_a_write_to_the_list_on_the_path.spite:17: error: 'rack.shelves[0]' was proven before line 16, where a write through another object may shrink what it reads, so this read may fall outside it: prove 'rack.shelves[0]' again after that line (in NarrowedPastAWriteToTheListOnThePath.show)"])
+}
+
+func test_narrowed_path_undone_below() {
+    var program = Compiled("paths", "narrowed_path_undone_below")
+    crash program.is_refused(["narrowed_path_undone_below.spite:12: error: this value may be null (it is a NarrowedPathUndoneBelow.Box?), so 'label' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in NarrowedPathUndoneBelow.show)"])
+}
+
+func test_path_empty_literal() {
+    var program = Compiled("paths", "path_empty_literal")
+    crash program.is_refused(["path_empty_literal.spite:2: error: the literal \"\" does not convert: 'Path(from: String)' answers null for it (in PathEmptyLiteral.PathEmptyLiteral)"])
+}
+
+func test_path_narrow_assignment() {
+    var program = Compiled("paths", "path_narrow_assignment")
+    crash program.is_refused(["path_narrow_assignment.spite:12: error: this value may be null (it is a PathNarrowAssignment.Box?), so 'label' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in PathNarrowAssignment.probe)"])
+}
+
+func test_path_narrow_else() {
+    var program = Compiled("paths", "path_narrow_else")
+    crash program.is_refused(["path_narrow_else.spite:11: error: this value may be null (it is a Spite.Class?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in PathNarrowElse.probe)"])
+}
+
+func test_path_narrow_loop() {
+    var program = Compiled("paths", "path_narrow_loop")
+    crash program.is_refused(["path_narrow_loop.spite:14: error: assigning to 'outer.inner' inside this loop undoes a narrowing made before the loop, and the next pass would read it unproven: narrow it inside the loop instead (in PathNarrowLoop.probe)"])
+}
+
+func test_path_used_across_a_call_that_may_assign_it() {
+    var program = Compiled("paths", "path_used_across_a_call_that_may_assign_it")
+    crash program.is_refused(["path_used_across_a_call_that_may_assign_it.spite:17: error: 'node.driver' was proven before line 15, where 'release_kept(...)', through 'PathUsedAcrossACallThatMayAssignIt.mount_component', may assign 'driver' again, so this read would use what the call left there, unproven: prove 'node.driver' again after that line (in PathUsedAcrossACallThatMayAssignIt.unmount)"])
+}
+
+func test_same_path_read_after_the_write() {
+    var program = Compiled("paths", "same_path_read_after_the_write")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathReadAfterTheWrite.Item.get_read_it)", "same_path_read_after_the_write.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathReadAfterTheWrite.)", "same_path_read_after_the_write.spite:54: error: this value may be null (it is a SamePathReadAfterTheWrite.Item?), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathReadAfterTheWrite.show)"])
+}
+
+func test_same_path_write_around_a_loop() {
+    var program = Compiled("paths", "same_path_write_around_a_loop")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteAroundALoop.Item.get_read_it)", "same_path_write_around_a_loop.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteAroundALoop.)", "same_path_write_around_a_loop.spite:56: error: assigning to 'rack.shelf.item' inside this loop undoes a narrowing made before the loop, and the next pass would read it unproven: narrow it inside the loop instead (in SamePathWriteAroundALoop.show)"])
+}
+
+func test_same_path_write_around_a_loop_in_a_leaving_block() {
+    var program = Compiled("paths", "same_path_write_around_a_loop_in_a_leaving_block")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteAroundALoopInALeavingBlock.Item.get_read_it)", "same_path_write_around_a_loop_in_a_leaving_block.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteAroundALoopInALeavingBlock.)", "same_path_write_around_a_loop_in_a_leaving_block.spite:56: error: assigning to 'rack.shelf.item' inside this loop undoes a narrowing made before the loop, and the next pass would read it unproven: narrow it inside the loop instead (in SamePathWriteAroundALoopInALeavingBlock.show)"])
+}
+
+func test_same_path_write_around_a_loop_that_may_stay() {
+    var program = Compiled("paths", "same_path_write_around_a_loop_that_may_stay")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteAroundALoopThatMayStay.Item.get_read_it)", "same_path_write_around_a_loop_that_may_stay.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteAroundALoopThatMayStay.)", "same_path_write_around_a_loop_that_may_stay.spite:56: error: assigning to 'rack.shelf.item' inside this loop undoes a narrowing made before the loop, and the next pass would read it unproven: narrow it inside the loop instead (in SamePathWriteAroundALoopThatMayStay.show)"])
+}
+
+func test_same_path_write_before_a_loop_that_may_stay() {
+    var program = Compiled("paths", "same_path_write_before_a_loop_that_may_stay")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteBeforeALoopThatMayStay.Item.get_read_it)", "same_path_write_before_a_loop_that_may_stay.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteBeforeALoopThatMayStay.)", "same_path_write_before_a_loop_that_may_stay.spite:59: error: this value may be null (it is a SamePathWriteBeforeALoopThatMayStay.Item?, which line 54 leaves unproven), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathWriteBeforeALoopThatMayStay.show)"])
+}
+
+func test_same_path_write_falls_through() {
+    var program = Compiled("paths", "same_path_write_falls_through")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteFallsThrough.Item.get_read_it)", "same_path_write_falls_through.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteFallsThrough.)", "same_path_write_falls_through.spite:55: error: this value may be null (it is a SamePathWriteFallsThrough.Item?, which line 53 leaves unproven), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathWriteFallsThrough.show)"])
+}
+
+func test_same_path_write_in_a_branch_that_may_stay() {
+    var program = Compiled("paths", "same_path_write_in_a_branch_that_may_stay")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteInABranchThatMayStay.Item.get_read_it)", "same_path_write_in_a_branch_that_may_stay.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteInABranchThatMayStay.)", "same_path_write_in_a_branch_that_may_stay.spite:56: error: this value may be null (it is a SamePathWriteInABranchThatMayStay.Item?, which line 53 leaves unproven), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathWriteInABranchThatMayStay.show)"])
+}
+
+func test_same_path_write_in_a_then_that_stays() {
+    var program = Compiled("paths", "same_path_write_in_a_then_that_stays")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteInAThenThatStays.Item.get_read_it)", "same_path_write_in_a_then_that_stays.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteInAThenThatStays.)", "same_path_write_in_a_then_that_stays.spite:57: error: this value may be null (it is a SamePathWriteInAThenThatStays.Item?), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathWriteInAThenThatStays.show)"])
+}
+
+func test_same_path_write_in_an_else() {
+    var program = Compiled("paths", "same_path_write_in_an_else")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteInAnElse.Item.get_read_it)", "same_path_write_in_an_else.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteInAnElse.)", "same_path_write_in_an_else.spite:57: error: this value may be null (it is a SamePathWriteInAnElse.Item?, which line 55 leaves unproven), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathWriteInAnElse.show)"])
+}
+
+func test_same_path_write_in_both_branches() {
+    var program = Compiled("paths", "same_path_write_in_both_branches")
+    crash program.is_refused(["same_path_write_in_both_branches.spite:55: fixed: the body of this 'if' always leaves, so what follows needs no 'else'; wrote it as lines of its own (in SamePathWriteInBothBranches.show)", "item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SamePathWriteInBothBranches.Item.get_read_it)", "same_path_write_in_both_branches.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SamePathWriteInBothBranches.)", "same_path_write_in_both_branches.spite:57: error: this value may be null (it is a SamePathWriteInBothBranches.Item?), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SamePathWriteInBothBranches.show)"])
+}
+
+func test_sibling_path_unnarrowed() {
+    var program = Compiled("paths", "sibling_path_unnarrowed")
+    crash program.is_refused(["sibling_path_unnarrowed.spite:13: error: this value may be null (it is a SiblingPathUnnarrowed.Box?), so 'label' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in SiblingPathUnnarrowed.show)"])
+}
+
+func test_spite_path_is_shortened() {
+    var program = Compiled("paths", "spite_path_is_shortened")
+    crash program.is_healed(["spite_path_is_shortened.spite:4: fixed: 'Spite.Class' is a class of the standard library, and nothing nearer is called 'Class' here, so 'Class' already names it; wrote 'Class' (in SpitePathIsShortened)", "spite_path_is_shortened.spite:5: fixed: 'Spite.String' is a class of the standard library, and nothing nearer is called 'String' here, so 'String' already names it; wrote 'String' (in SpitePathIsShortened)", "spite_path_is_shortened.spite:6: fixed: 'Spite.String' is a class of the standard library, and nothing nearer is called 'String' here, so 'String' already names it; wrote 'String' (as above)"])
+    crash program.is_changed("spite_path_is_shortened.spite", ["-     var kind: Spite.Class = SpitePathIsShortened", "-     var text = Spite.String()", "-     var names = List<Spite.String>()", "+     var kind: Class = SpitePathIsShortened", "+     var text = String()", "+     var names = List<String>()"])
+}
+
+func test_spite_path_stays_where_a_nearer_class_hides_it() {
+    var program = Compiled("paths", "spite_path_stays_where_a_nearer_class_hides_it")
+    crash program.is_healed(["spite_path_stays_where_a_nearer_class_hides_it.spite:6: fixed: 'Spite.Class' is a class of the standard library, and nothing nearer is called 'Class' here, so 'Class' already names it; wrote 'Class' (in SpitePathStaysWhereANearerClassHidesIt)"])
+    crash program.is_changed("spite_path_stays_where_a_nearer_class_hides_it.spite", ["-     var kind: Spite.Class = SpitePathStaysWhereANearerClassHidesIt", "+     var kind: Class = SpitePathStaysWhereANearerClassHidesIt"])
+    crash program.is_changed("parts/inspector.spite", [])
+}
+
+func test_the_name_of_a_path_split_out() {
+    var program = Compiled("paths", "the_name_of_a_path_split_out")
+    crash program.is_refused(["the_name_of_a_path_split_out.spite:10: error: the last part after a '/' is the name of a path: write 'path.name' on the 'Path' (in TheNameOfAPathSplitOut.show)"])
+}
+
+func test_the_name_of_a_path_split_out_is_fixed() {
+    var program = Compiled("paths", "the_name_of_a_path_split_out_is_fixed")
+    crash program.is_healed(["the_name_of_a_path_split_out_is_fixed.spite:5: fixed: '\"\{path}\".split(\"/\").last' is the name of a path; wrote 'path.name' (in TheNameOfAPathSplitOutIsFixed.TheNameOfAPathSplitOutIsFixed)"])
+}
+
+func test_volume_literal_path_names_nothing() {
+    var program = Compiled("paths", "volume_literal_path_names_nothing")
+    crash program.is_refused(["volume_literal_path_names_nothing.spite:6: error: the literal \"nope://picture.txt\" names the volume 'nope', and nothing preloads it: a volume is the last folder of what a 'preload' names (in VolumeLiteralPathNamesNothing.VolumeLiteralPathNamesNothing)"])
+}

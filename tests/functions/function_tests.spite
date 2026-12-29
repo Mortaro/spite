@@ -1,0 +1,573 @@
+func test_a_call_where_a_function_value_is_needed() {
+    var program = Compiled("functions", "a_call_where_a_function_value_is_needed")
+    crash program.is_refused(["a_call_where_a_function_value_is_needed.spite:7: error: 'forget_body(null)' is a call: it runs 'forget_body' here and gives what it answers, nothing, but a Spite.Function<ACallWhereAFunctionValueIsNeeded.Body, Nothing> is needed, and a function value is written without its arguments, 'forget_body' (in ACallWhereAFunctionValueIsNeeded.ACallWhereAFunctionValueIsNeeded)", "a_call_where_a_function_value_is_needed.spite:14: error: 'remember(body)' is a call: it runs 'remember' here and gives what it answers, nothing, but a Spite.Function<ACallWhereAFunctionValueIsNeeded.Body, Nothing> is needed, and a function value is written without its arguments, 'remember' (in ACallWhereAFunctionValueIsNeeded.kept)", "a_call_where_a_function_value_is_needed.spite:18: error: 'count()' is a call: it runs 'count' here and gives what it answers, an Integer, but a Spite.Function<Integer> is needed, and a function value is written without its arguments, 'count' (in ACallWhereAFunctionValueIsNeeded.counted)"])
+}
+
+func test_a_fix_inside_a_call_laid_out_in_rows() {
+    var program = Compiled("functions", "a_fix_inside_a_call_laid_out_in_rows")
+    crash program.is_healed(["a_fix_inside_a_call_laid_out_in_rows.spite:6: fixed: the number 3.1415927 is Float.Pi(), digit for digit; wrote Float.Pi() (in AFixInsideACallLaidOutInRows.AFixInsideACallLaidOutInRows)", "a_fix_inside_a_call_laid_out_in_rows.spite:4: fixed: 'Float.Pi()' was constructed inside an argument of 'Circle', and a constructor call is never an argument; made it first on a line of its own, 'var pi = Float.Pi()', and passed 'pi' (in AFixInsideACallLaidOutInRows.AFixInsideACallLaidOutInRows)"])
+    crash program.is_changed("a_fix_inside_a_call_laid_out_in_rows.spite", ["+     var pi = Float.Pi()", "-         3.1415927,", "+         pi,"])
+}
+
+func test_a_function_always_calls_itself() {
+    var program = Compiled("functions", "a_function_always_calls_itself")
+    crash program.is_refused(["a_function_always_calls_itself.spite:11: error: 'grow' calls itself on every path, so it never returns: return before this call on some path, or repeat with a 'while' (in AFunctionAlwaysCallsItself.grow)"])
+}
+
+func test_a_function_handed_on_hides_no_endless_cycle() {
+    var program = Compiled("functions", "a_function_handed_on_hides_no_endless_cycle")
+    crash program.is_refused(["a_function_handed_on_hides_no_endless_cycle.spite:22: error: 'ping' always calls 'pong', which always calls 'ping', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in AFunctionHandedOnHidesNoEndlessCycle.ping)", "a_function_handed_on_hides_no_endless_cycle.spite:32: error: 'walk_there' always calls 'walk_back', which always calls 'walk_there', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in AFunctionHandedOnHidesNoEndlessCycle.walk_there)"])
+}
+
+func test_a_function_taking_a_class_nothing_calls_is_checked() {
+    var program = Compiled("functions", "a_function_taking_a_class_nothing_calls_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["tested.spite:3: error: an Integer has no attribute or function 'no_such_thing' (in AFunctionTakingAClassNothingCallsIsChecked.Tested.told)"])
+}
+
+func test_a_function_taking_a_type_nothing_calls_is_checked() {
+    var program = Compiled("functions", "a_function_taking_a_type_nothing_calls_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["tested.spite:7: error: an Integer has no attribute or function 'no_such_thing' (in AFunctionTakingATypeNothingCallsIsChecked.Tested.told)"])
+}
+
+func test_a_function_that_takes_fewer_arguments_than_its_type_is_refused() {
+    var program = Compiled("functions", "a_function_that_takes_fewer_arguments_than_its_type_is_refused")
+    crash program.is_refused(["a_function_that_takes_fewer_arguments_than_its_type_is_refused.spite:9: error: 'AFunctionThatTakesFewerArgumentsThanItsTypeIsRefused.Pet' does not fit type 'Teller': its 'told' takes 1 argument(s), but the type needs 2 (in AFunctionThatTakesFewerArgumentsThanItsTypeIsRefused.AFunctionThatTakesFewerArgumentsThanItsTypeIsRefused)"])
+}
+
+func test_a_function_the_compiler_cannot_follow_is_noted() {
+    var program = Compiled("functions", "a_function_the_compiler_cannot_follow_is_noted")
+    crash program.is_healed(["board.spite: note: a brace of 'Board' reads 'counter.asked', and the compiler cannot follow everything its function reads: it may not run again when something only that function reads is written", "board.spite: note: a brace reads 'asked' through a 'Asking', and the compiler cannot follow everything its function in 'AFunctionTheCompilerCannotFollowIsNoted.Counter' reads: it may not run again when something only that function reads is written"])
+}
+
+func test_a_function_value_has_no_wrappers() {
+    var program = Compiled("functions", "a_function_value_has_no_wrappers")
+    crash program.is_refused(["a_function_value_has_no_wrappers.spite:8: error: 'Spite.Function<Nothing>' has no attribute 'wrappers' (in AFunctionValueHasNoWrappers.AFunctionValueHasNoWrappers)"])
+}
+
+func test_a_guarded_return_beside_an_unguarded_one_stays_wide() {
+    var program = Compiled("functions", "a_guarded_return_beside_an_unguarded_one_stays_wide")
+    crash program.is_refused(["a_guarded_return_beside_an_unguarded_one_stays_wide.spite:12: error: an AGuardedReturnBesideAnUnguardedOneStaysWide.Piece? cannot be used where an AGuardedReturnBesideAnUnguardedOneStaysWide.Camera? is needed (in AGuardedReturnBesideAnUnguardedOneStaysWide.AGuardedReturnBesideAnUnguardedOneStaysWide)"])
+}
+
+func test_a_held_function_called_with_too_many_arguments_is_refused() {
+    var program = Compiled("functions", "a_held_function_called_with_too_many_arguments_is_refused")
+    crash program.is_refused(["a_held_function_called_with_too_many_arguments_is_refused.spite:6: error: 'Spite.Function<Integer, Nothing>' takes 1 arguments, and 2 are given (in AHeldFunctionCalledWithTooManyArgumentsIsRefused.AHeldFunctionCalledWithTooManyArgumentsIsRefused)"])
+}
+
+func test_a_literal_nothing_calls_is_checked() {
+    var program = Compiled("functions", "a_literal_nothing_calls_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["a_literal_nothing_calls_is_checked.spite:11: error: the literal \"no number\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.number)", "a_literal_nothing_calls_is_checked.spite:15: error: the literal \"no total\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.assigned)", "a_literal_nothing_calls_is_checked.spite:19: error: the literal \"no argument\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.given)", "a_literal_nothing_calls_is_checked.spite:28: error: the literal \"no local\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.local_one)", "never_made.spite:1: error: the literal \"no default\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.NeverMade._attribute_defaults)"])
+}
+
+func test_a_mistake_in_a_function_nobody_calls_is_refused_by_check() {
+    var program = Compiled("functions", "a_mistake_in_a_function_nobody_calls_is_refused_by_check")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["a_mistake_in_a_function_nobody_calls_is_refused_by_check.spite:8: error: this class has no function 'missing_function' (in AMistakeInAFunctionNobodyCallsIsRefusedByCheck.never_called)"])
+}
+
+func test_a_patch_declaring_a_function_twice() {
+    var program = Compiled("functions", "a_patch_declaring_a_function_twice")
+    crash program.is_refused(["patches/physics_3_d/world.spite:5: error: 'Physics3D.World' declares 'describe' twice: a later file may reopen a class and replace a declaration, but one file declares each name once (in World)"])
+}
+
+func test_a_type_asked_beside_an_unguarded_return_stays_wide() {
+    var program = Compiled("functions", "a_type_asked_beside_an_unguarded_return_stays_wide")
+    crash program.is_refused(["a_type_asked_beside_an_unguarded_return_stays_wide.spite:17: error: an ATypeAskedBesideAnUnguardedReturnStaysWide.Piece has no attribute or function 'zoom' (in ATypeAskedBesideAnUnguardedReturnStaysWide.ATypeAskedBesideAnUnguardedReturnStaysWide)"])
+}
+
+func test_a_type_call_is_no_way_out_of_a_cycle() {
+    var program = Compiled("functions", "a_type_call_is_no_way_out_of_a_cycle")
+    crash program.is_refused(["a_type_call_is_no_way_out_of_a_cycle.spite:9: error: 'ping' always calls 'pong', which always calls 'ping', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in ATypeCallIsNoWayOutOfACycle.ping)"])
+}
+
+func test_a_walker_taking_two_parameters() {
+    var program = Compiled("functions", "a_walker_taking_two_parameters")
+    crash program.is_refused(["a_walker_taking_two_parameters.spite:15: error: 'show_number' takes 2 parameters, and 'value.attributes.each(show_number)' calls it with one attribute at a time: take only the 'Spite.Attribute<...>' it reads (in AWalkerTakingTwoParameters.show_styled)"])
+}
+
+func test_after_return_error() {
+    var program = Compiled("functions", "after_return_error")
+    crash program.is_healed(["after_return_error.spite:10: fixed: this statement came after a 'return', so it never ran; removed it and whatever followed it (in AfterReturnError.double)"])
+}
+
+func test_an_error_in_a_live_piece_names_no_written_function() {
+    var program = Compiled("functions", "an_error_in_a_live_piece_names_no_written_function")
+    program.flags = ["--development"]
+    crash program.is_refused(["shelf/box.spite:6: error: an Integer has no attribute or function 'weight_of_it' (in AnErrorInALivePieceNamesNoWrittenFunction.Shelf.Box.Box)", "shelf/box.spite:8: error: an Integer has no attribute or function 'sorted_by_weight' (in AnErrorInALivePieceNamesNoWrittenFunction.Shelf.Box.Box)", "shelf/box.spite:11: error: a String has no attribute or function 'weight_of_it' (in AnErrorInALivePieceNamesNoWrittenFunction.Shelf.Box.Box)"])
+}
+
+func test_an_object_literal_where_a_class_takes_arguments() {
+    var program = Compiled("functions", "an_object_literal_where_a_class_takes_arguments")
+    crash program.is_refused(["an_object_literal_where_a_class_takes_arguments.spite:4: error: a literal in braces fills a class made without arguments, and AnObjectLiteralWhereAClassTakesArguments.Dog is made with some: write 'AnObjectLiteralWhereAClassTakesArguments.Dog(starting_label)' (in AnObjectLiteralWhereAClassTakesArguments.AnObjectLiteralWhereAClassTakesArguments)"])
+}
+
+func test_an_uncalled_function_is_checked() {
+    var program = Compiled("functions", "an_uncalled_function_is_checked")
+    crash program.is_refused(["an_uncalled_function_is_checked.spite:8: error: this class has no function 'missing_function' (in AnUncalledFunctionIsChecked.never_called)"])
+}
+
+func test_argument_class() {
+    var program = Compiled("functions", "argument_class")
+    crash program.is_refused(["holder.spite:5: error: 'ArgumentClass.Mender.mend' takes 1 arguments, so it has no parameter 1 for 'argument_class' to name: parameters are counted from 0 (in ArgumentClass.Holder.)"])
+}
+
+func test_argument_class_name() {
+    var program = Compiled("functions", "argument_class_name")
+    crash program.is_refused(["namer.spite:5: error: 'argument_class(\"repair\", 0)' names the class of a parameter of 'ArgumentClassName.Mender.repair', and 'ArgumentClassName.Mender' has no function 'repair' (in ArgumentClassName.Namer.)"])
+}
+
+func test_attribute_hidden_by_an_uncalled_call() {
+    var program = Compiled("functions", "attribute_hidden_by_an_uncalled_call")
+    crash program.is_refused(["tally/tally.spite:1: error: the attribute 'count' is never read: remove it (in Tally.)"])
+}
+
+func test_bare_accessor_call() {
+    var program = Compiled("functions", "bare_accessor_call")
+    crash program.is_healed(["bare_accessor_call.spite:6: fixed: 'set_turns(3)' is what writing it calls; wrote 'turns = 3' (in BareAccessorCall.BareAccessorCall)"])
+    crash program.is_changed("bare_accessor_call.spite", ["-     set_turns(3)", "+     turns = 3"])
+}
+
+func test_bare_operator_call() {
+    var program = Compiled("functions", "bare_operator_call")
+    crash program.is_healed(["span.spite:12: fixed: 'get_negated' is what an operator calls, so 'get_negated()' is written '-this'; rewrote it (in BareOperatorCall.Span.reversed)"])
+    crash program.is_changed("bare_operator_call.spite", [])
+}
+
+func test_bit_operator_in_a_call() {
+    var program = Compiled("functions", "bit_operator_in_a_call")
+    crash program.is_refused(["bit_operator_in_a_call.spite:5: error: Spite has no '<<': bits are functions on the whole numbers, write 'value.shifted_left(count)'"])
+}
+
+func test_bodiless_function() {
+    var program = Compiled("functions", "bodiless_function")
+    crash program.is_refused(["bodiless_function.spite:8: error: 'BodilessFunction.answer' has no body, and only a function whose body the compiler supplies is written without one: give it a body (in BodilessFunction)"])
+}
+
+func test_call_as_argument() {
+    var program = Compiled("functions", "call_as_argument")
+    crash program.is_refused(["call_as_argument.spite:29: fixed: 'word_text_kept' only copied 'word.text' so it could be narrowed; narrowed 'word.text' itself and used it directly (in CallAsArgument.allowed)", "call_as_argument.spite:13: error: 'count_words(source)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:14: error: 'count_words(source)' is called inside an argument of 'counts.append': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:15: error: 'source.split(\" \").join(\"+\")' is called inside an argument of 'Text': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:16: error: 'source.split(\" \").join(\"-\")' is called inside an argument of 'Token': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:17: error: 'count_words(source)' is called inside an argument of 'console.print' (as above)"])
+}
+
+func test_call_inside_argument_expression() {
+    var program = Compiled("functions", "call_inside_argument_expression")
+    crash program.is_refused(["call_inside_argument_expression.spite:6: error: 'count_words(text)' is called inside an argument of 'counts.append': compute it first into a named 'var' and pass the name (in CallInsideArgumentExpression.CallInsideArgumentExpression)"])
+}
+
+func test_call_negation_receiver() {
+    var program = Compiled("functions", "call_negation_receiver")
+    crash program.is_refused(["call_negation_receiver.spite:5: error: '(-start).maximum(...)' calls a function on a value computed in place: name it first ('var named = -start') and call 'named.maximum(...)', since only a name calls a function (in CallNegationReceiver.CallNegationReceiver)"])
+}
+
+func test_call_on_negated_name() {
+    var program = Compiled("functions", "call_on_negated_name")
+    crash program.is_refused(["call_on_negated_name.spite:5: error: '(-offset).divided_rounding_up(...)' calls a function on a value computed in place: name it first ('var named = -offset') and call 'named.divided_rounding_up(...)', since only a name calls a function (in CallOnNegatedName.CallOnNegatedName)"])
+}
+
+func test_call_result_method_in_argument() {
+    var program = Compiled("functions", "call_result_method_in_argument")
+    crash program.is_refused(["call_result_method_in_argument.spite:7: error: 'source.split(\" \")' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in CallResultMethodInArgument.CallResultMethodInArgument)"])
+}
+
+func test_check_of_a_returned_local() {
+    var program = Compiled("functions", "check_of_a_returned_local")
+    crash program.is_healed(["check_of_a_returned_local.spite:5: fixed: this value cannot be null here (it is a CheckOfAReturnedLocal.Tracker), so 'crash' on it proved nothing; removed the check (in CheckOfAReturnedLocal.CheckOfAReturnedLocal)"])
+}
+
+func test_class_as_value_type_argument() {
+    var program = Compiled("functions", "class_as_value_type_argument")
+    crash program.is_refused(["class_as_value_type_argument.spite:10: error: 'Health' is a class, not a value: write 'Health()' to make one, and give it a name with 'var ... = '; for the class itself, pass it where a 'Spite.Class' is wanted (in ClassAsValueTypeArgument.ClassAsValueTypeArgument)"])
+}
+
+func test_class_of_a_class_as_an_argument() {
+    var program = Compiled("functions", "class_of_a_class_as_an_argument")
+    crash program.is_refused(["class_of_a_class_as_an_argument.spite:4: error: 'List<Integer>' is the class already: pass 'List<Integer>' without '.class' where a 'Spite.Class' is wanted (in ClassOfAClassAsAnArgument.ClassOfAClassAsAnArgument)"])
+}
+
+func test_classes_function_named_functions() {
+    var program = Compiled("functions", "classes_function_named_functions")
+    crash program.is_refused(["table.spite:1: error: ...'functions' has a name reflection gives every object... (in Table)"])
+}
+
+func test_classes_keyword_return_as_name() {
+    var program = Compiled("functions", "classes_keyword_return_as_name")
+    crash program.is_refused(["classes_keyword_return_as_name.spite:4: error: expected the name of a variable and found 'return'"])
+}
+
+func test_classes_private_function() {
+    var program = Compiled("functions", "classes_private_function")
+    crash program.is_refused(["classes_private_function.spite:5: error: '_compute' is private to 'ClassesPrivateFunction.Secret': a name starting with '_' is used only inside its own class (in ClassesPrivateFunction.ClassesPrivateFunction)"])
+}
+
+func test_classes_private_function_by_its_public_name() {
+    var program = Compiled("functions", "classes_private_function_by_its_public_name")
+    crash program.is_refused(["classes_private_function_by_its_public_name.spite:5: error: 'compute' is private to 'ClassesPrivateFunctionByItsPublicName.Secret', as '_compute': a name starting with '_' is used only inside its own class (in ClassesPrivateFunctionByItsPublicName.ClassesPrivateFunctionByItsPublicName)"])
+}
+
+func test_console_called_directly() {
+    var program = Compiled("functions", "console_called_directly")
+    crash program.is_healed(["console_called_directly.spite:2: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ConsoleCalledDirectly.ConsoleCalledDirectly)"])
+    crash program.is_changed("console_called_directly.spite", ["+ uses console = Console()", "+ ", "-     Console().print(\"hello\")", "+     console.print(\"hello\")"])
+}
+
+func test_duplicate_function() {
+    var program = Compiled("functions", "duplicate_function")
+    crash program.is_refused(["duplicate_function.spite:9: error: 'DuplicateFunction' declares 'twice' twice: a later file may reopen a class and replace a declaration, but one file declares each name once (in DuplicateFunction)"])
+}
+
+func test_falling_end_unreached_function() {
+    var program = Compiled("functions", "falling_end_unreached_function")
+    crash program.is_refused(["falling_end_unreached_function.spite:16: error: 'never_called' answers a String, but when 'value > 0' is false (line 13, an 'if' with no 'else') it reaches its end without a 'return', so a caller would get a String nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in FallingEndUnreachedFunction.never_called)"])
+}
+
+func test_function_ampersand_bit_operator() {
+    var program = Compiled("functions", "fn_ampersand_bit_operator")
+    crash program.is_healed(["fn_ampersand_bit_operator.spite:7: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'flags.bits_and(4)' (in FnAmpersandBitOperator)"])
+    crash program.is_changed("fn_ampersand_bit_operator.spite", ["-     var masked = flags & 4", "+     var masked = flags.bits_and(4)"])
+}
+
+func test_function_direct_equals() {
+    var program = Compiled("functions", "fn_direct_equals")
+    crash program.is_healed(["fn_direct_equals.spite:9: fixed: 'equals' is what an operator calls, so 'first.equals(second)' is written 'first == second'; rewrote it (in FnDirectEquals.FnDirectEquals)"])
+    crash program.is_changed("fn_direct_equals.spite", ["-     var result = first.equals(second)", "+     var result = first == second"])
+}
+
+func test_function_direct_greater_than() {
+    var program = Compiled("functions", "fn_direct_greater_than")
+    crash program.is_healed(["fn_direct_greater_than.spite:9: fixed: 'greater_than' is what an operator calls, so 'first.greater_than(second)' is written 'first > second'; rewrote it (in FnDirectGreaterThan.FnDirectGreaterThan)"])
+    crash program.is_changed("fn_direct_greater_than.spite", ["-     var result = first.greater_than(second)", "+     var result = first > second"])
+}
+
+func test_function_direct_less_than() {
+    var program = Compiled("functions", "fn_direct_less_than")
+    crash program.is_healed(["fn_direct_less_than.spite:9: fixed: 'less_than' is what an operator calls, so 'first.less_than(second)' is written 'first < second'; rewrote it (in FnDirectLessThan.FnDirectLessThan)"])
+    crash program.is_changed("fn_direct_less_than.spite", ["-     var result = first.less_than(second)", "+     var result = first < second"])
+}
+
+func test_function_direct_multiply() {
+    var program = Compiled("functions", "fn_direct_multiply")
+    crash program.is_healed(["fn_direct_multiply.spite:9: fixed: 'multiply' is what an operator calls, so 'first.multiply(second)' is written 'first * second'; rewrote it (in FnDirectMultiply.FnDirectMultiply)"])
+    crash program.is_changed("fn_direct_multiply.spite", ["-     var result = first.multiply(second)", "+     var result = first * second"])
+}
+
+func test_function_direct_negate_bare_in_class() {
+    var program = Compiled("functions", "fn_direct_negate_bare_in_class")
+    crash program.is_healed(["debt.spite:12: fixed: 'get_negated' is what an operator calls, so 'get_negated()' is written '-this'; rewrote it (in FnDirectNegateBareInClass.Debt.flipped)"])
+    crash program.is_changed("fn_direct_negate_bare_in_class.spite", [])
+}
+
+func test_function_direct_negate_own_class() {
+    var program = Compiled("functions", "fn_direct_negate_own_class")
+    crash program.is_healed(["fn_direct_negate_own_class.spite:5: fixed: 'get_negated' is what an operator calls, so 'debt.get_negated()' is written '-debt'; rewrote it (in FnDirectNegateOwnClass.FnDirectNegateOwnClass)"])
+    crash program.is_changed("fn_direct_negate_own_class.spite", ["-     var flipped = debt.get_negated()", "+     var flipped = -debt"])
+}
+
+func test_function_direct_remainder() {
+    var program = Compiled("functions", "fn_direct_remainder")
+    crash program.is_healed(["fn_direct_remainder.spite:9: fixed: 'remainder' is what an operator calls, so 'first.remainder(second)' is written 'first % second'; rewrote it (in FnDirectRemainder.FnDirectRemainder)"])
+    crash program.is_changed("fn_direct_remainder.spite", ["-     var result = first.remainder(second)", "+     var result = first % second"])
+}
+
+func test_function_direct_subtract() {
+    var program = Compiled("functions", "fn_direct_subtract")
+    crash program.is_healed(["fn_direct_subtract.spite:9: fixed: 'subtract' is what an operator calls, so 'first.subtract(second)' is written 'first - second'; rewrote it (in FnDirectSubtract.FnDirectSubtract)"])
+    crash program.is_changed("fn_direct_subtract.spite", ["-     var result = first.subtract(second)", "+     var result = first - second"])
+}
+
+func test_function_equals_other_class_only() {
+    var program = Compiled("functions", "fn_equals_other_class_only")
+    crash program.is_refused(["thing.spite:7: error: 'equals' is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: Thing): Boolean' (in Thing)"])
+}
+
+func test_function_function_value_wrong_argument() {
+    var program = Compiled("functions", "fn_function_value_wrong_argument")
+    crash program.is_refused(["fn_function_value_wrong_argument.spite:6: error: a FnFunctionValueWrongArgument.Badge cannot be used where a String is needed: a value is cast to the class a place wants through that class's cast constructor, and String declares no 'String(from: FnFunctionValueWrongArgument.Badge)' (in FnFunctionValueWrongArgument.FnFunctionValueWrongArgument)"])
+}
+
+func test_function_shadow_function_uncalled() {
+    var program = Compiled("functions", "fn_shadow_function_uncalled")
+    crash program.is_refused(["shop.spite:2: error: the variable 'discount' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in Shop.price)"])
+}
+
+func test_function_variadic_value_is_a_call() {
+    var program = Compiled("functions", "fn_variadic_value_is_a_call")
+    crash program.is_refused(["fn_variadic_value_is_a_call.spite:5: error: 'first.split(\"r\").join(\"\")' is called inside an argument of 'greet': compute it first into a named 'var' and pass the name (in FnVariadicValueIsACall.FnVariadicValueIsACall)"])
+}
+
+func test_function_variadic_value_is_a_construction() {
+    var program = Compiled("functions", "fn_variadic_value_is_a_construction")
+    crash program.is_refused(["fn_variadic_value_is_a_construction.spite:4: fixed: 'Badge(\"Aria\")' was constructed inside an argument of 'greet', and a constructor call is never an argument; made it first on a line of its own, 'var badge = Badge(\"Aria\")', and passed 'badge' (in FnVariadicValueIsAConstruction.FnVariadicValueIsAConstruction)", "badge.spite:1: error: the attribute 'name' is never read: remove it (in Badge.)"])
+}
+
+func test_function_value_handed_to_a_function_that_calls_it() {
+    var program = Compiled("functions", "function_value_handed_to_a_function_that_calls_it")
+    crash program.is_refused(["keeper.spite:13: error: 'this.thing' was proven before line 12, where 'apply(...)', which reaches 'FunctionValueHandedToAFunctionThatCallsIt.Clearer.clear', may assign 'thing' again, so this read would use what the call left there, unproven: prove 'this.thing' again after that line (in FunctionValueHandedToAFunctionThatCallsIt.Keeper.show)"])
+}
+
+func test_function_value_mistakes() {
+    var program = Compiled("functions", "function_value_mistakes")
+    crash program.is_refused(["function_value_mistakes.spite:4: error: a Spite.Function<Nothing> cannot be used where a Spite.Function<String, String> is needed (in FunctionValueMistakes.FunctionValueMistakes)"])
+}
+
+func test_function_value_reach_flows_there() {
+    var program = Compiled("functions", "function_value_reach_flows_there")
+    crash program.is_refused(["holder.spite:8: error: 'this.thing' was proven before line 7, where 'tell(...)', through 'FunctionValueReachFlowsThere.Clearer.clear', may assign 'thing' again, so this read would use what the call left there, unproven: prove 'this.thing' again after that line (in FunctionValueReachFlowsThere.Holder.show)", "card.spite:14: error: 'this.outfit' was proven before line 13, where 'resize(...)', through 'FunctionValueReachFlowsThere.Watcher<Integer>.notify' and 'FunctionValueReachFlowsThere.Clearer.clear_after', may assign 'outfit' again, so this read would use what the call left there, unproven: prove 'this.outfit' again after that line (in FunctionValueReachFlowsThere.Card.show)"])
+}
+
+func test_function_value_too_few_arguments() {
+    var program = Compiled("functions", "function_value_too_few_arguments")
+    crash program.is_refused(["function_value_too_few_arguments.spite:5: error: 'change' takes 1 arguments, and 0 are given (in FunctionValueTooFewArguments.FunctionValueTooFewArguments)"])
+}
+
+func test_function_value_too_many_arguments() {
+    var program = Compiled("functions", "function_value_too_many_arguments")
+    crash program.is_refused(["function_value_too_many_arguments.spite:5: error: 'change' takes 1 arguments, and 2 are given (in FunctionValueTooManyArguments.FunctionValueTooManyArguments)"])
+}
+
+func test_function_waits_paradox() {
+    var program = Compiled("functions", "function_waits_paradox")
+    crash program.is_refused(["asker.spite:6: error: whether 'Looper.update_each' can wait was answered false here, before the functions that ask 'function_waits' were compiled, and it is true once they are: it reaches one of them, or a function value made in one, so its answer would decide itself, so ask from a function that 'Looper.update_each' does not reach (in FunctionWaitsParadox.Asker.ask)"])
+}
+
+func test_functions_class_function_value() {
+    var program = Compiled("functions", "functions_class_function_value")
+    crash program.is_refused(["functions_class_function_value.spite:4: error: 'Monster.is_alive' is not a function: 'Monster' is the class's 'Spite.Class' object, which has no 'is_alive' (the function itself is 'Monster.functions[\"is_alive\"]'). A function value belongs to an instance: pass 'monster.is_alive', or ask each element of a list through its member template, such as 'filter_is_alive()' (in FunctionsClassFunctionValue.FunctionsClassFunctionValue)"])
+}
+
+func test_functions_direct_get_attribute() {
+    var program = Compiled("functions", "functions_direct_get_attribute")
+    crash program.is_healed(["functions_direct_get_attribute.spite:5: fixed: 'person.get_attribute('age')' names the attribute it reads; wrote 'person.age' (in FunctionsDirectGetAttribute.FunctionsDirectGetAttribute)"])
+    crash program.is_changed("functions_direct_get_attribute.spite", ["-     var age = person.get_attribute('age')", "+     var age = person.age"])
+}
+
+func test_functions_direct_set_attribute() {
+    var program = Compiled("functions", "functions_direct_set_attribute")
+    crash program.is_healed(["functions_direct_set_attribute.spite:5: fixed: 'person.set_attribute('age', 2)' names the attribute it writes; wrote 'person.age = 2' (in FunctionsDirectSetAttribute.FunctionsDirectSetAttribute)"])
+    crash program.is_changed("functions_direct_set_attribute.spite", ["-     person.set_attribute('age', 2)", "+     person.age = 2"])
+}
+
+func test_functions_operator_missing_negate() {
+    var program = Compiled("functions", "functions_operator_missing_negate")
+    crash program.is_refused(["functions_operator_missing_negate.spite:5: error: '-' on a 'FunctionsOperatorMissingNegate.Money' needs it to define 'get_negated()' (in FunctionsOperatorMissingNegate.FunctionsOperatorMissingNegate)"])
+}
+
+func test_functions_reflected_to_typed() {
+    var program = Compiled("functions", "functions_reflected_to_typed")
+    crash program.is_refused(["functions_reflected_to_typed.spite:5: error: ...cannot be used where a Spite.Function<String, String> is needed... (in FunctionsReflectedToTyped.FunctionsReflectedToTyped)"])
+}
+
+func test_functions_shadowed_local() {
+    var program = Compiled("functions", "functions_shadowed_local")
+    crash program.is_refused(["functions_shadowed_local.spite:5: error: the variable 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in FunctionsShadowedLocal.FunctionsShadowedLocal)"])
+}
+
+func test_functions_shadowed_parameter() {
+    var program = Compiled("functions", "functions_shadowed_parameter")
+    crash program.is_refused(["functions_shadowed_parameter.spite:12: error: the parameter 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the parameter a name of its own (in FunctionsShadowedParameter.shout)"])
+}
+
+func test_functions_variadic_untyped() {
+    var program = Compiled("functions", "functions_variadic_untyped")
+    crash program.is_refused(["functions_variadic_untyped.spite:7: error: '...words' receives the arguments as a list: write '...words: List<Type>'..."])
+}
+
+func test_left_over_after_return() {
+    var program = Compiled("functions", "left_over_after_return")
+    crash program.is_refused(["left_over_after_return.spite:10: error: 'attribute' is left over after the end of the statement: a statement is one line"])
+}
+
+func test_listed_function_has_no_instance() {
+    var program = Compiled("functions", "listed_function_has_no_instance")
+    crash program.is_refused(["listed_function_has_no_instance.spite:7: error: a Spite.Function listed by '.functions' has no 'instance': the object whose '.functions' you read is it, and a function value named in the code ('troll.roar') answers '.instance' with the object it runs on (in ListedFunctionHasNoInstance.ListedFunctionHasNoInstance)"])
+}
+
+func test_lone_carriage_returns_become_line_feeds() {
+    var program = Compiled("functions", "lone_carriage_returns_become_line_feeds")
+    crash program.is_healed(["lone_carriage_returns_become_line_feeds.spite: fixed: a line ended with '/r', and a Spite file ends every line with '/n' alone; wrote '/n' at the end of every line (in LoneCarriageReturnsBecomeLineFeeds)", "lone_carriage_returns_become_line_feeds.spite:3: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in LoneCarriageReturnsBecomeLineFeeds.)"])
+    crash program.is_changed("lone_carriage_returns_become_line_feeds.spite", ["- # notes.md#notesvar console = Console()func LoneCarriageReturnsBecomeLineFeeds() \{    console.print(\"a file written with carriage returns alone\")    show()}# notes.md#notesfunc show() \{    console.print(\"a text\\tkeeps its escapes\")}", "+ # notes.md#notes", "+ ", "+ uses console = Console()", "+ ", "+ func LoneCarriageReturnsBecomeLineFeeds() \{", "+     console.print(\"a file written with carriage returns alone\")", "+     show()", "+ }", "+ ", "+ # notes.md#notes", "+ func show() \{", "+     console.print(\"a text\\tkeeps its escapes\")", "+ }", "+ "])
+}
+
+func test_maths_constant_called() {
+    var program = Compiled("functions", "maths_constant_called")
+    crash program.is_refused(["maths_constant_called.spite:4: error: the class Float answers only its preset constructors, Pi(), Tau(), EulerNumber(), Infinity(), NotANumber(), Largest() and Smallest(), and 'pi' is not one of them (in MathsConstantCalled.MathsConstantCalled)"])
+}
+
+func test_maths_function_on_class() {
+    var program = Compiled("functions", "maths_function_on_class")
+    crash program.is_refused(["maths_function_on_class.spite:4: error: 'Float.square_root' reads an attribute of a value on the class: the class Float answers only its preset constructors, Pi(), Tau(), EulerNumber(), Infinity(), NotANumber(), Largest() and Smallest(), so read 'square_root' of a Float, like 'value.square_root', or call one of its preset constructors, like 'Float.Pi()' (in MathsFunctionOnClass.MathsFunctionOnClass)"])
+}
+
+func test_maths_value_function_on_class() {
+    var program = Compiled("functions", "maths_value_function_on_class")
+    crash program.is_refused(["maths_value_function_on_class.spite:4: error: 'Float.square_root' reads an attribute of a value on the class: the class Float answers only its preset constructors, Pi(), Tau(), EulerNumber(), Infinity(), NotANumber(), Largest() and Smallest(), so read 'square_root' of a Float, like 'value.square_root', or call one of its preset constructors, like 'Float.Pi()' (in MathsValueFunctionOnClass.MathsValueFunctionOnClass)"])
+}
+
+func test_operator_call_on_a_class() {
+    var program = Compiled("functions", "operator_call_on_a_class")
+    crash program.is_healed(["operator_call_on_a_class.spite:6: fixed: 'sum' is what an operator calls, so 'price.sum(tip)' is written 'price + tip'; rewrote it (in OperatorCallOnAClass.OperatorCallOnAClass)"])
+    crash program.is_changed("operator_call_on_a_class.spite", ["-     var total = price.sum(tip)", "+     var total = price + tip"])
+}
+
+func test_operator_call_on_a_type() {
+    var program = Compiled("functions", "operator_call_on_a_type")
+    crash program.is_healed(["operator_call_on_a_type.spite:10: fixed: 'less_than' is what an operator calls, so 'light.less_than(heavy)' is written 'light < heavy'; rewrote it (in OperatorCallOnAType.OperatorCallOnAType)"])
+    crash program.is_changed("operator_call_on_a_type.spite", ["-     var lighter = light.less_than(heavy)", "+     var lighter = light < heavy"])
+}
+
+func test_operator_function_call() {
+    var program = Compiled("functions", "operator_function_call")
+    crash program.is_healed(["operator_function_call.spite:5: fixed: 'point.set_height(4)' is what writing it calls; wrote 'point.height = 4' (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:6: fixed: 'point.get_height()' is what reading it calls; wrote 'point.height' (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:8: fixed: 'equals' is what an operator calls, so 'point.equals(other)' is written 'point == other'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:9: fixed: 'get_negated' is what an operator calls, so 'point.get_negated()' is written '-point'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:11: fixed: 'set_at' is what '[] =' calls, so 'shelf.set_at(0, 3)' is written 'shelf[0] = 3'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:12: fixed: 'get_at' is what an operator calls, so 'shelf.get_at(0)' is written 'shelf[0]'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:14: fixed: 'get_at' is what an operator calls, so 'ages.get_at(\"ann\")' is written 'ages[\"ann\"]'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:15: fixed: 'set_at' is what '[] =' calls, so 'ages.set_at(\"bea\", 7)' is written 'ages[\"bea\"] = 7'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:19: fixed: 'first' cannot be null here (it is an Integer), so this test proved nothing; removed the check (in OperatorFunctionCall.OperatorFunctionCall)"])
+    crash program.is_changed("operator_function_call.spite", ["-     point.set_height(4)", "-     var height = point.get_height()", "+     point.height = 4", "+     var height = point.height", "-     var same = point.equals(other)", "-     var flipped = point.get_negated()", "+     var same = point == other", "+     var flipped = -point", "-     shelf.set_at(0, 3)", "-     var first = shelf.get_at(0)", "+     shelf[0] = 3", "+     var first = shelf[0]", "-     var found = ages.get_at(\"ann\")", "-     ages.set_at(\"bea\", 7)", "+     var found = ages[\"ann\"]", "+     ages[\"bea\"] = 7", "-     crash first != null"])
+}
+
+func test_operator_function_takes_nothing() {
+    var program = Compiled("functions", "operator_function_takes_nothing")
+    crash program.is_refused(["operator_function_takes_nothing.spite:6: error: this operator on a 'OperatorFunctionTakesNothing.Thing' needs it to define 'sum(other)', and its 'sum' takes 0 arguments (in OperatorFunctionTakesNothing.OperatorFunctionTakesNothing)"])
+}
+
+func test_operator_function_takes_two() {
+    var program = Compiled("functions", "operator_function_takes_two")
+    crash program.is_refused(["operator_function_takes_two.spite:6: error: this operator on a 'OperatorFunctionTakesTwo.Thing' needs it to define 'sum(other)', and its 'sum' takes 2 arguments (in OperatorFunctionTakesTwo.OperatorFunctionTakesTwo)"])
+}
+
+func test_own_accessor_called_is_fixed() {
+    var program = Compiled("functions", "own_accessor_called_is_fixed")
+    crash program.is_refused(["bell.spite:8: fixed: 'act' inside 'get_act' would run 'get_act' again: wrote 'attributes[\"act\"].value.call_function', which reaches the storage (in Bell.get_act)", "bell.spite:7: error: 'get_act' does something (it changes its own object), so it must be the function 'act()', but OwnAccessorCalledIsFixed.Bell has the attribute 'act': rename one of them (in OwnAccessorCalledIsFixed.Bell.get_act)"])
+    crash program.is_changed("own_accessor_called_is_fixed.spite", [])
+    crash program.is_changed("bell.spite", ["-     act()", "+     attributes[\"act\"].value.call_function()"])
+}
+
+func test_own_function_has_no_attribute() {
+    var program = Compiled("functions", "own_function_has_no_attribute")
+    crash program.is_refused(["price.spite:14: error: 'attributes[attribute]' stands for 'doubled', a function of OwnFunctionHasNoAttribute.Price, and a function has no Spite.Attribute: read 'attributes[attribute].value', which calls it (in OwnFunctionHasNoAttribute.Price.show_doubled)"])
+}
+
+func test_parameter_write_question() {
+    var program = Compiled("functions", "parameter_write_question")
+    crash program.is_refused(["asker.spite:6: error: 'ParameterWriteQuestion.Mover.move' takes 2 arguments, so it has no parameter 2 to ask about: 'function_writes_parameter' counts parameters from 0 (in ParameterWriteQuestion.Asker.ask)"])
+}
+
+func test_passed_argument_type() {
+    var program = Compiled("functions", "passed_argument_type")
+    crash program.is_refused(["passed_argument_type.spite:5: error: 'each' calls 'count_to' with each 'String', but 'count_to' takes 'Integer' (in PassedArgumentType.PassedArgumentType)"])
+}
+
+func test_passed_functions() {
+    var program = Compiled("functions", "passed_functions")
+    crash program.is_refused(["passed_functions.spite:5: error: 'map(say_hello)': 'say_hello' returns nothing, but 'map' collects what it answers (in PassedFunctions.PassedFunctions)"])
+}
+
+func test_passed_returns_nothing() {
+    var program = Compiled("functions", "passed_returns_nothing")
+    crash program.is_refused(["passed_returns_nothing.spite:5: error: 'filter(say_hello)': 'say_hello' returns nothing, but 'filter' needs it to return Boolean (in PassedReturnsNothing.PassedReturnsNothing)"])
+}
+
+func test_preset_called_with_an_argument() {
+    var program = Compiled("functions", "preset_called_with_an_argument")
+    crash program.is_refused(["preset_called_with_an_argument.spite:4: error: 'Float.Pi' is a preset constructor of 'Float', not a type: call it with no arguments, 'Float.Pi()' (in PresetCalledWithAnArgument.PresetCalledWithAnArgument)"])
+}
+
+func test_preset_name_that_takes_arguments() {
+    var program = Compiled("functions", "preset_name_that_takes_arguments")
+    crash program.is_refused(["alarm.spite:4: error: the function 'Loud' must be written in snake_case: lowercase words joined by one underscore each, with at most one '_' in front to make it private (in Alarm)"])
+}
+
+func test_private_function_named_outside() {
+    var program = Compiled("functions", "private_function_named_outside")
+    crash program.is_refused(["private_function_named_outside.spite:4: error: 'Tag.functions[\"_glow\"]' names '_glow', which is private to PrivateFunctionNamedOutside.Tag: a name starting with '_' is named in 'functions[\"_glow\"]' only inside PrivateFunctionNamedOutside.Tag's own functions (in PrivateFunctionNamedOutside.PrivateFunctionNamedOutside)"])
+}
+
+func test_refusals_of_calls_leave_the_other_errors_told() {
+    var program = Compiled("functions", "refusals_of_calls_leave_the_other_errors_told")
+    crash program.is_refused(["refusals_of_calls_leave_the_other_errors_told.spite:21: error: 'callback' takes 1 arguments, and 2 are given (in RefusalsOfCallsLeaveTheOtherErrorsTold.call_with_two)", "refusals_of_calls_leave_the_other_errors_told.spite:25: error: 'RefusalsOfCallsLeaveTheOtherErrorsTold.Pet' does not fit type 'Teller': its 'told' takes 1 argument(s), but the type needs 2 (in RefusalsOfCallsLeaveTheOtherErrorsTold.hand_over)", "refusals_of_calls_leave_the_other_errors_told.spite:34: error: 'not_there' is not a local, an attribute or a function of 'RefusalsOfCallsLeaveTheOtherErrorsTold' (in RefusalsOfCallsLeaveTheOtherErrorsTold.print_what_is_missing)", "box.spite:10: error: a RefusalsOfCallsLeaveTheOtherErrorsTold.Animal has no codegen value named '$element_type': List<$element_type>, Dictionary<$key_type, $value_type> and $value_type? name theirs, and a generic class names its own (in RefusalsOfCallsLeaveTheOtherErrorsTold.Box.is_empty)"])
+}
+
+func test_return_type_colon() {
+    var program = Compiled("functions", "return_type_colon")
+    crash program.is_healed(["return_type_colon.spite:8: fixed: a function's answer is written after a ':', as in 'func total(): Integer'; wrote ': Integer' (in ReturnTypeColon)"])
+    crash program.is_changed("return_type_colon.spite", ["- func add_one(value: Integer) Integer \{", "+ func add_one(value: Integer): Integer \{"])
+}
+
+func test_returned_local() {
+    var program = Compiled("functions", "returned_local")
+    crash program.is_refused(["returned_local.spite:12: fixed: 'greeting' was declared only to be returned on the next line; wrote 'return \"hello \{name}\"' (in ReturnedLocal.named)", "returned_local.spite:23: fixed: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback wanted' and moved the code it ran left (in ReturnedLocal.maybe)", "returned_local.spite:16: error: this value is an Integer, which may not fit in a Short: write 'var converted: Short? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in ReturnedLocal.widened)"])
+}
+
+func test_returned_local_untyped() {
+    var program = Compiled("functions", "returned_local_untyped")
+    crash program.is_healed(["returned_local_untyped.spite:9: fixed: 'result' was declared only to be returned on the next line; wrote 'return amount * 2' (in ReturnedLocalUntyped.double)"])
+    crash program.is_changed("returned_local_untyped.spite", ["-     var result = amount * 2", "-     return result", "+     return amount * 2"])
+}
+
+func test_shadowed_function() {
+    var program = Compiled("functions", "shadowed_function")
+    crash program.is_refused(["shadowed_function.spite:3: error: the attribute 'greeting' has the name of a function of this class, and a function is a value passed by its name: give the attribute a name of its own (in ShadowedFunction.)", "shadowed_function.spite:19: error: the parameter 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the parameter a name of its own (in ShadowedFunction.shout)", "shadowed_function.spite:6: error: the variable 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in ShadowedFunction.ShadowedFunction)", "shadowed_function.spite:21: error: the variable 'shout' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in ShadowedFunction.shout)", "shadowed_function.spite:27: error: 'ShadowedFunction' declares 'greeting' twice: a later file may reopen a class and replace a declaration, but one file declares each name once (in ShadowedFunction)"])
+}
+
+func test_shape_function_mismatch() {
+    var program = Compiled("functions", "shape_function_mismatch")
+    crash program.is_refused(["shape_function_mismatch.spite:9: error: 'ShapeFunctionMismatch.Silent' does not fit type 'Renderable': it has no function 'render' (in ShapeFunctionMismatch.ShapeFunctionMismatch)"])
+}
+
+func test_shape_operator_without_function() {
+    var program = Compiled("functions", "shape_operator_without_function")
+    crash program.is_refused(["shape_operator_without_function.spite:15: error: '+' on a value read as 'Sized' needs the class that fits the type, which is not known while compiling: take the value through a codegen value the type constrains, 'generic $value_type: Sized' (in ShapeOperatorWithoutFunction.joined)"])
+}
+
+func test_shape_parameter_narrower_than_the_type() {
+    var program = Compiled("functions", "shape_parameter_narrower_than_the_type")
+    crash program.is_refused(["shape_parameter_narrower_than_the_type.spite:13: error: 'ShapeParameterNarrowerThanTheType.Picky' does not fit type 'Greeter': argument 1 of its 'greet' is a ShapeParameterNarrowerThanTheType.Cat, but the type needs a ShapeParameterNarrowerThanTheType.Named (in ShapeParameterNarrowerThanTheType.ShapeParameterNarrowerThanTheType)"])
+}
+
+func test_shape_parameter_type_mismatch() {
+    var program = Compiled("functions", "shape_parameter_type_mismatch")
+    crash program.is_refused(["shape_parameter_type_mismatch.spite:11: error: 'ShapeParameterTypeMismatch.Worded' does not fit type 'Scaled': argument 1 of its 'scaled' is a String, but the type needs an Integer (in ShapeParameterTypeMismatch.ShapeParameterTypeMismatch)"])
+}
+
+func test_shape_parameter_wider_than_the_type() {
+    var program = Compiled("functions", "shape_parameter_wider_than_the_type")
+    crash program.is_refused(["shape_parameter_wider_than_the_type.spite:9: error: 'ShapeParameterWiderThanTheType.Loose' does not fit type 'Scaled': argument 1 of its 'scaled' is an Integer?, but the type needs an Integer (in ShapeParameterWiderThanTheType.ShapeParameterWiderThanTheType)"])
+}
+
+func test_shape_return_type_mismatch() {
+    var program = Compiled("functions", "shape_return_type_mismatch")
+    crash program.is_refused(["shape_return_type_mismatch.spite:11: error: 'ShapeReturnTypeMismatch.Numbered' does not fit type 'Renderable': its 'render' returns an Integer, but the type needs a String (in ShapeReturnTypeMismatch.ShapeReturnTypeMismatch)"])
+}
+
+func test_snapshot_argument_writes() {
+    var program = Compiled("functions", "snapshot_argument_writes")
+    crash program.is_refused(["refuser.spite:21: error: 'crash not $system_type.function_writes_parameter(\"<phase>_each\", argument.index) or $system_type.has_function(\"keep_each\")' always halts in SnapshotArgumentWrites.Refuser<SnapshotArgumentWrites.Mover>: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks; 'Mover.update_each' writes its parameter 'moving' at mover.spite:7: 'moving.position.left = moving.position.left + moving.entity.id' (in SnapshotArgumentWrites.Refuser.refuse_snapshot_moving_in_update_each)"])
+}
+
+func test_type_constructed_without_arguments() {
+    var program = Compiled("functions", "type_constructed_without_arguments")
+    crash program.is_refused(["type_constructed_without_arguments.spite:8: error: 'Tag' is a type, so it makes no object: it says what a value must have; make an object of a class that fits it (in TypeConstructedWithoutArguments.TypeConstructedWithoutArguments)"])
+}
+
+func test_type_value_function_without_one() {
+    var program = Compiled("functions", "type_value_function_without_one")
+    crash program.is_refused(["type_value_function_without_one.spite:5: error: 'TypeValueFunctionWithoutOne.Crate' does not fit type 'Labelled': it has no function 'described' (in TypeValueFunctionWithoutOne.TypeValueFunctionWithoutOne)"])
+}
+
+func test_unknown_class_in_a_call() {
+    var program = Compiled("functions", "unknown_class_in_a_call")
+    crash program.is_healed(["unknown_class_in_a_call.spite:4: fixed: unknown type 'Server.Component.Eye'; wrote 'UnknownClassInACall.Component.Eye' (in UnknownClassInACall.UnknownClassInACall)", "unknown_class_in_a_call.spite:4: fixed: 'UnknownClassInACall.Component.Eye' is written inside the class 'UnknownClassInACall', where 'Component.Eye' already names it; wrote 'Component.Eye' (in UnknownClassInACall)"])
+    crash program.is_changed("unknown_class_in_a_call.spite", ["-     var eye = Server.Component.Eye()", "+     var eye = Component.Eye()"])
+}
+
+func test_unknown_type_dotted_parameter() {
+    var program = Compiled("functions", "unknown_type_dotted_parameter")
+    crash program.is_refused(["unknown_type_dotted_parameter.spite:8: error: unknown type 'Server.Component.Gem' (in UnknownTypeDottedParameter.look_at)"])
+}
+
+func test_unknown_type_in_function() {
+    var program = Compiled("functions", "unknown_type_in_function")
+    crash program.is_refused(["unknown_type_in_function.spite:4: error: unknown type 'Fraction' (in UnknownTypeInFunction.UnknownTypeInFunction)"])
+}
+
+func test_written_by_a_call() {
+    var program = Compiled("functions", "written_by_a_call")
+    crash program.is_refused(["written_by_a_call.spite:3: error: the attribute 'score' is never read: remove it (in WrittenByACall.)"])
+}

@@ -1,0 +1,238 @@
+func test_a_fix_in_a_prop_that_changes_is_told_once() {
+    var program = Compiled("programs", "a_fix_in_a_prop_that_changes_is_told_once")
+    crash program.is_healed(["a_fix_in_a_prop_that_changes_is_told_once.spite:14: fixed: '_item' was an AFixInAPropThatChangesIsToldOnce.Item here, so this test was decided while compiling; wrote 'true' in place of '_item == Item' (in AFixInAPropThatChangesIsToldOnce.AFixInAPropThatChangesIsToldOnce)", "a_fix_in_a_prop_that_changes_is_told_once.spite:15: fixed: 'sum' is what an operator calls, so '_count.sum(1)' is written '_count + 1'; rewrote it (in AFixInAPropThatChangesIsToldOnce.AFixInAPropThatChangesIsToldOnce)"])
+    crash program.is_changed("a_fix_in_a_prop_that_changes_is_told_once.spite", ["-         <Label same=\{_item == Item} count=\{_item.weight} />", "-         <Label count=\{_count.sum(1)} />", "+         <Label same=\{true} count=\{_item.weight} />", "+         <Label count=\{_count + 1} />"])
+}
+
+func test_a_healed_shop() {
+    var program = Compiled("programs", "a_healed_shop")
+    crash program.is_healed(["a_healed_shop.spite:1: fixed: Spite has no 'const'; wrote 'var' (in AHealedShop)", "a_healed_shop.spite:8: fixed: Spite has no 'let'; wrote 'var' (in AHealedShop)", "a_healed_shop.spite:9: fixed: Spite has no 'let'; wrote 'var' (as above)", "a_healed_shop.spite:10: fixed: Spite has no 'let'; wrote 'var' (as above)", "a_healed_shop.spite:12: fixed: Spite has no '+='; wrote 'total = total + products[idx].price' (in AHealedShop)", "a_healed_shop.spite:13: fixed: Spite has no '++'; wrote 'idx = idx + 1' (in AHealedShop)", "a_healed_shop.spite:1: fixed: there is no 'new' in Spite, and a class is made by calling its own name; wrote 'Console(' (in AHealedShop)", "a_healed_shop.spite:8: fixed: there is no 'new' in Spite, and a class is made by calling its own name; wrote 'Product(' (in AHealedShop)", "a_healed_shop.spite:1: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (in AHealedShop)", "a_healed_shop.spite:4: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:8: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:9: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:10: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:12: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:13: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:15: fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and' (in AHealedShop)", "a_healed_shop.spite:15: fixed: Spite writes 'not' as a word, and has no '!'; wrote 'not' (in AHealedShop)", "a_healed_shop.spite:16: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:10: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in AHealedShop.show_total)", "a_healed_shop.spite:11: fixed: this 'while' walked every element of 'products' only to add up 'price'; wrote 'var total = products.sum_price()' (in AHealedShop.show_total)", "a_healed_shop.spite:15: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'total > 40 and not products.is_empty'; wrote 'fallback total > 40 and not products.is_empty' and moved the code it ran left (in AHealedShop.show_total)", "a_healed_shop.spite:1: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in AHealedShop.)"])
+    crash program.is_changed("a_healed_shop.spite", ["- const console = new Console();", "+ uses console = Console()", "-     show_total();", "+     show_total()", "-     let products = [new Product(3), new Product(12), new Product(30)];", "-     let total = 0;", "-     let idx = 0;", "-     while (idx < products.count) \{", "-         total += products[idx].price;", "-         idx++;", "-     }", "-     if (total > 40 && !products.is_empty) \{", "-         console.print(\"total:\", total);", "-     }", "+     var products = [Product(3), Product(12), Product(30)]", "+     var total = products.sum_price()", "+     fallback total > 40 and not products.is_empty", "+     console.print(\"total:\", total)"])
+}
+
+func test_a_mac_target_is_refused_up_front() {
+    var program = Compiled("programs", "a_mac_target_is_refused_up_front")
+    program.flags = ["--target-operating-system=mac"]
+    crash program.is_refused(["error: '--target-operating-system=mac' names a system the compiler writes no executable for yet: it writes them for windows and linux, and the library's mac folder is not filled in"])
+}
+
+func test_a_passed_child_placed_with_nothing_wanted_above_it() {
+    var program = Compiled("programs", "a_passed_child_placed_with_nothing_wanted_above_it")
+    crash program.is_refused(["a_passed_child_placed_with_nothing_wanted_above_it.spite:11: error: 'Shelf' is placed here with no Camera above it, and Gun.aim reads tree_node.find_first_parent(Camera)"])
+}
+
+func test_a_placement_with_nothing_wanted_above_it() {
+    var program = Compiled("programs", "a_placement_with_nothing_wanted_above_it")
+    crash program.is_refused(["a_placement_with_nothing_wanted_above_it.spite:11: error: 'Gun' is placed here with no Camera above it, and Gun.aim reads tree_node.find_first_parent(Camera)"])
+}
+
+func test_bulk_removal() {
+    var program = Compiled("programs", "bulk_removal")
+    crash program.is_refused(["bulk_removal.spite:5: error: 'remove_where' removes from the collection it is called on, and 'names.filter(is_short)' makes a new one that nothing keeps: call it on the collection itself, with one test that says everything to remove (in BulkRemoval.BulkRemoval)", "bulk_removal.spite:56: error: a Dictionary has no 'remove_where': its templates work on a copy of its values, so removing from it would change nothing: walk 'keys' and call 'remove_at(key)' for each key to remove (in BulkRemoval.remove_from_dictionary)"])
+}
+
+func test_color() {
+    var program = Compiled("programs", "color")
+    crash program.is_refused(["color.spite:4: error: an Integer cannot be used where a Color? is needed: a value is cast to the class a place wants through that class's cast constructor, and Color? declares no 'Color?(from: Integer)' (in Color.Color)"])
+}
+
+func test_common_mistakes() {
+    var program = Compiled("programs", "common_mistakes")
+    crash program.is_refused(["common_mistakes.spite:7: error: a CommonMistakes.Pet has no attribute or function 'missing' (in CommonMistakes.CommonMistakes)"])
+}
+
+func test_computed_receiver() {
+    var program = Compiled("programs", "computed_receiver")
+    crash program.is_refused(["computed_receiver.spite:6: error: '(start + offset).maximum(...)' calls a function on a value computed in place: name it first ('var named = start + offset') and call 'named.maximum(...)', since only a name calls a function (in ComputedReceiver.ComputedReceiver)"])
+}
+
+func test_connect_finds_no_running_program() {
+    var program = Compiled("programs", "connect_finds_no_running_program")
+    program.flags = ["--connect", "--command=1"]
+    crash program.is_refused(["error: no program run in this folder listens for lines (.spite/build/connect_finds_no_running_program.repl_port is not there): start it with 'spite' in this folder, or give the port, spite --connect=4000"])
+}
+
+func test_connect_finds_nothing_listening() {
+    var program = Compiled("programs", "connect_finds_nothing_listening")
+    program.flags = ["--connect=1"]
+    crash program.is_refused(["error: nothing is listening on 127.0.0.1:1"])
+}
+
+func test_console_flush() {
+    var program = Compiled("programs", "console_flush")
+    crash program.is_refused(["console_flush.spite:5: error: a Console has no attribute or function 'flush' (in ConsoleFlush.ConsoleFlush)"])
+}
+
+func test_double_leading_underscore() {
+    var program = Compiled("programs", "double_leading_underscore")
+    crash program.is_healed(["double_leading_underscore.spite:3: fixed: the attribute '__strike' must be written in snake_case; renamed it '_strike' everywhere (in DoubleLeadingUnderscore)"])
+    crash program.is_changed("double_leading_underscore.spite", ["- var __strike = 1", "+ var _strike = 1", "-     console.print(__strike)", "+     console.print(_strike)"])
+}
+
+func test_doubled_underscore() {
+    var program = Compiled("programs", "doubled_underscore")
+    crash program.is_healed(["doubled_underscore.spite:3: fixed: the attribute 'hit__count' must be written in snake_case; renamed it 'hit_count' everywhere (in DoubledUnderscore)", "doubled_underscore.spite:11: fixed: the function 'strike_' must be written in snake_case; renamed it 'strike' everywhere (in DoubledUnderscore)", "doubled_underscore.spite:15: fixed: the function '__strike' must be written in snake_case; renamed it '_strike' everywhere (in DoubledUnderscore)"])
+    crash program.is_changed("doubled_underscore.spite", ["- var hit__count = 0", "+ var hit_count = 0", "-     __strike(1)", "-     strike_(2)", "-     console.print(hit__count)", "+     _strike(1)", "+     strike(2)", "+     console.print(hit_count)", "- func strike_(amount: Integer) \{", "-     hit__count = hit__count + amount", "+ func strike(amount: Integer) \{", "+     hit_count = hit_count + amount", "- func __strike(amount: Integer) \{", "-     hit__count = hit__count + amount", "+ func _strike(amount: Integer) \{", "+     hit_count = hit_count + amount"])
+}
+
+func test_equals_signature() {
+    var program = Compiled("programs", "equals_signature")
+    crash program.is_refused(["thing.spite:3: error: 'equals' is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: Thing): Boolean' (in Thing)"])
+}
+
+func test_falling_end() {
+    var program = Compiled("programs", "falling_end")
+    crash program.is_refused(["falling_end.spite:30: error: 'sign_of' answers a String, but when 'value < 0' is false (line 27, an 'if' with no 'else') it reaches its end without a 'return', so a caller would get a String nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in FallingEnd.sign_of)", "falling_end.spite:37: error: 'word_for' answers a String, but it reaches its end without a 'return', so a caller would get a String nobody wrote: end it with 'return <value>', or with 'crash' if it cannot get there (in FallingEnd.word_for)", "falling_end.spite:45: error: 'wait_for' answers an Integer, but in the case 'amber' of the 'switch' at line 40 it reaches its end without a 'return', so a caller would get an Integer nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in FallingEnd.wait_for)", "falling_end.spite:50: error: 'size_of' answers an Integer, but it reaches its end without a 'return', so a caller would get an Integer nobody wrote: end it with 'return <value>', or with 'crash' if it cannot get there (in FallingEnd.size_of)", "falling_end.spite:64: error: 'label_for' answers a String, but when 'index > 0' is true (line 59) it reaches its end without a 'return', so a caller would get a String nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in FallingEnd.label_for)", "falling_end.spite:70: error: 'find' answers an Integer?, but when the 'while' at line 67 ends it reaches its end without a 'return', so a caller would get a null nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen (in FallingEnd.find)"])
+}
+
+func test_fingerprint_collision() {
+    var program = Compiled("programs", "fingerprint_collision")
+    crash program.is_refused(["fingerprint_collision.spite:13: error: 'FingerprintCollision.rqjgtleiamixkc' has the fingerprint 5729448045342575244, the same as 'FingerprintCollision.gtnpmjluulmrie' (line 9 of fingerprint_collision.spite), and a fingerprint names one declaration for good: rename one of them (in FingerprintCollision.rqjgtleiamixkc)"])
+}
+
+func test_internal_use() {
+    var program = Compiled("programs", "internal_use")
+    crash program.is_refused(["internal_use.spite:4: error: Spite.Internal.Memory is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler", "internal_use.spite:5: error: Spite.Internal.Lock is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"])
+}
+
+func test_later_fixes_past_the_root() {
+    var program = Compiled("programs", "later_fixes_past_the_root")
+    crash program.is_healed(["later_fixes_past_the_root/../shelf/shelf.spite:12: fixed: 'item.price < _beyond_an_integer' called on an Integer, which a Long on the right may not fit; swapped the sides to '_beyond_an_integer > item.price' (in Shelf.show)", "later_fixes_past_the_root/../shelf/shelf.spite:14: fixed: 'item.get_largest()' is what reading it calls; wrote 'item.largest' (in Shelf.show)", "later_fixes_past_the_root/../shelf/shelf.spite:18: fixed: this 'while' walked every element of 'items' only to collect each one's 'name'; wrote 'var names = items.map_names()' (in Shelf.show)", "later_fixes_past_the_root/../shelf/shelf.spite:10: fixed: this value cannot be null here (it is a Shelf.Item), so 'fallback' on it proved nothing; removed the check (in Shelf.show)", "later_fixes_past_the_root/../shelf/shelf.spite:11: fixed: 'crash Item.has_function(\"label\")' was decided while compiling and always held here; removed it (in Shelf.show)"])
+    crash program.is_changed("shelf/shelf.spite", ["-     fallback item", "-     crash Item.has_function(\"label\")", "-     var smaller = item.price < _beyond_an_integer", "+     var smaller = _beyond_an_integer > item.price", "-     var largest_seen = item.get_largest()", "+     var largest_seen = item.largest", "-     var names = List<String>()", "-     var index = 0", "-     while index < items.count \{", "-         var each = items[index]", "-         names.append(each.name)", "-         index = index + 1", "-     }", "+     var names = items.map_names()"])
+}
+
+func test_left_over_after_block() {
+    var program = Compiled("programs", "left_over_after_block")
+    crash program.is_healed(["left_over_after_block.spite:13: fixed: 'console' was left over after the '}' that closes a statement, and a statement ends with its line; moved it to a line of its own (in LeftOverAfterBlock)"])
+    crash program.is_changed("left_over_after_block.spite", ["-     } console.print(total)", "+     }", "+     console.print(total)"])
+}
+
+func test_maths_constant_on_value() {
+    var program = Compiled("programs", "maths_constant_on_value")
+    crash program.is_refused(["maths_constant_on_value.spite:5: fixed: a special value of a class is a preset constructor, called on the class, so 'angle.Pi' is 'Float.Pi()'; wrote it (in MathsConstantOnValue.MathsConstantOnValue)", "maths_constant_on_value.spite:6: error: 'Float.square_root' reads an attribute of a value on the class: the class Float answers only its preset constructors, Pi(), Tau(), EulerNumber(), Infinity(), NotANumber(), Largest() and Smallest(), so read 'square_root' of a Float, like 'value.square_root', or call one of its preset constructors, like 'Float.Pi()' (in MathsConstantOnValue.MathsConstantOnValue)"])
+}
+
+func test_maths_other_spellings() {
+    var program = Compiled("programs", "maths_other_spellings")
+    crash program.is_refused(["maths_other_spellings.spite:5: fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it (in MathsOtherSpellings.MathsOtherSpellings)", "maths_other_spellings.spite:5: fixed: 'side.square_root()' calls what Float answers as an attribute; wrote 'side.square_root' (in MathsOtherSpellings.MathsOtherSpellings)", "maths_other_spellings.spite:6: fixed: Float has no function 'atan2': Spite spells it 'arc_tangent_over', since no name is abbreviated; renamed it (in MathsOtherSpellings.MathsOtherSpellings)", "maths_other_spellings.spite:8: fixed: Integer has no function 'abs': Spite spells it 'absolute', since no name is abbreviated; renamed it (in MathsOtherSpellings.MathsOtherSpellings)", "maths_other_spellings.spite:8: fixed: 'count.absolute()' calls what Integer answers as an attribute; wrote 'count.absolute' (in MathsOtherSpellings.MathsOtherSpellings)", "maths_other_spellings.spite:9: fixed: Integer has no function 'max': Spite spells it 'maximum', since no name is abbreviated; renamed it (in MathsOtherSpellings.MathsOtherSpellings)", "maths_other_spellings.spite:10: error: an Integer has no attribute or function 'sqrt' (in MathsOtherSpellings.MathsOtherSpellings)"])
+}
+
+func test_naming() {
+    var program = Compiled("programs", "naming")
+    crash program.is_refused(["naming.spite:1: fixed: enum 'job_kind' was not named in PascalCase, which every class, enum, union and type is; renamed it 'JobKind' in this file (in Naming)", "naming.spite:14: fixed: 'btn_count' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'button_count' (in Naming.Naming)", "naming.spite:1: fixed: the enum value 'Knight' must be written in snake_case; renamed it 'knight' everywhere (in Naming)", "naming.spite:8: fixed: the attribute 'playerName' must be written in snake_case; renamed it 'player_name' everywhere (in Naming)", "naming.spite:9: fixed: 'msg' abbreviates; renamed it 'message' everywhere (in Naming)", "naming.spite:10: fixed: 'item_cnt' abbreviates; renamed it 'item_count' everywhere (in Naming)", "naming.spite:18: fixed: the function 'calcTotal' must be written in snake_case; renamed it 'calc_total' everywhere (in Naming)", "naming.spite:18: error: 'calc_total' abbreviates 'calc', which could mean 'calculate' or 'calculator': write the word you mean. Spite has no abbreviations outside its own keywords (in Naming)", "naming.spite:13: error: the variable 'n' is a single letter: give it a name that says what it holds (in Naming.Naming)"])
+}
+
+func test_nothing_held() {
+    var program = Compiled("programs", "nothing_held")
+    crash program.is_refused(["nothing_held.spite:4: error: 'held' is declared 'Nothing', the union no value is ever of, so it could never hold anything: remove it, or give it the type of what it holds (in NothingHeld.NothingHeld)"])
+}
+
+func test_optimization_report_outside_the_program() {
+    var program = Compiled("programs", "optimization_report_outside_the_program")
+    crash program.is_refused(["optimization_report_outside_the_program/../spite/build.spite:1: error: 'optimization_report' names a place outside the program's folder: name it on the command line, with --optimization-report=..."])
+}
+
+func test_plane_double_vector() {
+    var program = Compiled("programs", "plane_double_vector")
+    crash program.is_refused(["plane_double_vector.spite:7: error: a Vector3<Double> cannot be used where a Vector3<Float> is needed (in PlaneDoubleVector.PlaneDoubleVector)"])
+}
+
+func test_preset_without_brackets() {
+    var program = Compiled("programs", "preset_without_brackets")
+    crash program.is_healed(["preset_without_brackets.spite:4: fixed: a special value of a class is a preset constructor, called on the class, so 'Double.Pi' is 'Double.Pi()'; wrote it (in PresetWithoutBrackets.PresetWithoutBrackets)", "preset_without_brackets.spite:5: fixed: a special value of a class is a preset constructor, called on the class, so 'Alarm.Quiet' is 'Alarm.Quiet()'; wrote it (in PresetWithoutBrackets.PresetWithoutBrackets)", "preset_without_brackets.spite:7: fixed: a special value of a class is a preset constructor, called on the class, so 'Alarm.Quiet' is 'Alarm.Quiet()'; wrote it (as above)", "preset_without_brackets.spite:8: fixed: a special value of a class is a preset constructor, called on the class, so 'Double.Pi' is 'Double.Pi()'; wrote it (as above)", "preset_without_brackets.spite:11: fixed: a special value of a class is a preset constructor, called on the class, so 'Alarm.Quiet' is 'Alarm.Quiet()'; wrote it (as above)", "preset_without_brackets.spite:12: fixed: a special value of a class is a preset constructor, called on the class, so 'Double.Pi' is 'Double.Pi()'; wrote it (as above)", "preset_without_brackets.spite:11: fixed: 'Alarm.Quiet()' was constructed inside an argument of 'show', and a constructor call is never an argument; made it first on a line of its own, 'var quiet = Alarm.Quiet()', and passed 'quiet' (in PresetWithoutBrackets.PresetWithoutBrackets)"])
+    crash program.is_changed("preset_without_brackets.spite", ["-     var half_turn = Double.Pi", "-     var alarm: Alarm = Alarm.Quiet", "+     var half_turn = Double.Pi()", "+     var alarm: Alarm = Alarm.Quiet()", "-     alarm = Alarm.Quiet", "-     if half_turn == Double.Pi \{", "+     alarm = Alarm.Quiet()", "+     if half_turn == Double.Pi() \{", "-     show(Alarm.Quiet)", "-     var doubled = Double.Pi() + Double.Pi", "+     var quiet = Alarm.Quiet()", "+     show(quiet)", "+     var doubled = Double.Pi() + Double.Pi()"])
+}
+
+func test_remainder_by_folded_zero() {
+    var program = Compiled("programs", "remainder_by_folded_zero")
+    crash program.is_refused(["remainder_by_folded_zero.spite:5: error: 'total % (1 - 1)' divides by zero, which always halts the program..."])
+}
+
+func test_replaced_items() {
+    var program = Compiled("programs", "replaced_items")
+    crash program.is_refused(["replaced_items.spite:12: error: 'layout' was read from 'layouts[0]', so assigning it here changes only 'layout', and nothing reads 'layout' after: 'layouts' still holds the old item. Write 'layouts[0] = made' to replace the item, or give the new value a 'var' of its own (in ReplacedItems.ReplacedItems)", "replaced_items.spite:16: error: 'count' was read from 'counts[\"first\"]', so assigning it here changes only 'count', and nothing reads 'count' after: 'counts' still holds the old item. Write 'counts[\"first\"] = count + 1' to replace the item, or give the new value a 'var' of its own (in ReplacedItems.ReplacedItems)", "replaced_items.spite:21: error: 'found' holds 'values[row]' of 'Column', answered by 'lookup.of(0)', so assigning it here changes only 'found', and nothing reads 'found' after: 'Column' still holds the old item. Replace it through 'Column.write_at', which writes 'values', or give the new value a 'var' of its own (in ReplacedItems.ReplacedItems)", "replaced_items.spite:31: error: 'layout' was read from 'layouts[0]', so assigning it here changes only 'layout', and nothing reads 'layout' after (as above)", "replaced_items.spite:28: error: 'layout' is never read: remove it (in ReplacedItems.replace_when)"])
+}
+
+func test_reserved_signature() {
+    var program = Compiled("programs", "reserved_signature")
+    crash program.is_refused(["thing.spite:3: error: 'drop' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()' (in Thing)", "thing.spite:7: error: 'equals' is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: Thing): Boolean' (in Thing)"])
+}
+
+func test_semicolon_is_refused() {
+    var program = Compiled("programs", "semicolon_is_refused")
+    crash program.is_healed(["semicolon_is_refused.spite:4: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (in SemicolonIsRefused)"])
+    crash program.is_changed("semicolon_is_refused.spite", ["-     var count = 3;", "+     var count = 3"])
+}
+
+func test_several_mistakes() {
+    var program = Compiled("programs", "several_mistakes")
+    crash program.is_refused(["several_mistakes.spite:6: error: this class has no function 'missing_function' (in SeveralMistakes.SeveralMistakes)", "several_mistakes.spite:15: error: unknown type 'Strng' (in SeveralMistakes.other)"])
+}
+
+func test_several_syntax_mistakes_are_listed_together() {
+    var program = Compiled("programs", "several_syntax_mistakes_are_listed_together")
+    crash program.is_refused(["several_syntax_mistakes_are_listed_together.spite:4: error: a variable is given its value where it is declared, so write '=' and the value", "several_syntax_mistakes_are_listed_together.spite:8: error: a parameter is declared 'name: Type', and found ':'", "several_syntax_mistakes_are_listed_together.spite:18: error: '2' is left over after the end of the statement: a statement is one line"])
+}
+
+func test_symbol_without_context() {
+    var program = Compiled("programs", "symbol_without_context")
+    crash program.is_refused(["symbol_without_context.spite:4: error: 'orange' is an enum value literal, and no enum is expected here: declare the enum it belongs to and write it where that enum is expected (in SymbolWithoutContext.SymbolWithoutContext)"])
+}
+
+func test_target_operating_system() {
+    var program = Compiled("programs", "target_operating_system")
+    program.flags = ["--target-operating-system=beos"]
+    crash program.is_refused(["error: '--target-operating-system=beos' names no operating system the library has a folder for: windows, linux or mac"])
+}
+
+func test_ternary_choice() {
+    var program = Compiled("programs", "ternary_choice")
+    crash program.is_healed(["ternary_choice.spite:13: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (in TernaryChoice)", "ternary_choice.spite:7: fixed: Spite chooses between two values with an 'if', and has no 'a ? b  (as above)", "ternary_choice.spite:5: fixed: Spite chooses between two values with an 'if', and has no 'a ? b  (as above)"])
+    crash program.is_changed("ternary_choice.spite", ["-     var cold = wait > 10 ? \"long\" : \"short\"", "+     var cold = \"short\"", "+     if wait > 10 \{", "+         cold = \"long\"", "+     }", "-     size = wait > 20 ? \"large\" : \"medium\"", "+     if wait > 20 \{", "+         size = \"large\"", "+     } else \{", "+         size = \"medium\"", "+     }", "-     return wait > 10 ? \"long\" : \"short\"", "+     if wait > 10 \{", "+         return \"long\"", "+     }", "+     return \"short\""])
+}
+
+func test_the_new_forms_settle() {
+    var program = Compiled("programs", "the_new_forms_settle")
+    crash program.is_healed(["the_new_forms_settle.spite:47: fixed: an enum came after a function here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in TheNewFormsSettle)", "the_new_forms_settle.spite:32: fixed: 'null == mood' asks whether the value is there: wrote 'mood == null' in its place (in TheNewFormsSettle.pick)", "shelf.spite:16: fixed: a uses line came after a function here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Shelf)", "shelf.spite:3: fixed: 'Path(\"shelves\")' is a literal, and its place names the class; wrote 'var folder: Path = \"shelves\"' (in TheNewFormsSettle.Shelf)", "shelf.spite:4: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote 'var tint: Color = \"#ff0000\"' (in TheNewFormsSettle.Shelf)", "shelf.spite:13: fixed: 'path.class == Path' only asked whether the value is there; wrote 'path' (in TheNewFormsSettle.Shelf.show_the_place)", "the_new_forms_settle.spite:22: fixed: 'number.class == Integer' only asked whether the value is there; wrote 'number != null' (in TheNewFormsSettle.count)", "the_new_forms_settle.spite:28: fixed: 'number.class == Null' only asked whether the value is there; wrote 'number == null' (in TheNewFormsSettle.count_both)", "the_new_forms_settle.spite:31: fixed: 'number.class != Null' only asked whether the value is there; wrote 'number != null' (in TheNewFormsSettle.count_both)", "shelf.spite:13: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'path'; wrote 'fallback path' and moved the code it ran left (in TheNewFormsSettle.Shelf.show_the_place)", "the_new_forms_settle.spite:22: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'number != null'; wrote 'fallback number != null' and moved the code it ran left (in TheNewFormsSettle.count)", "the_new_forms_settle.spite:47: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'path'; wrote 'fallback path' and moved the code it ran left (as above)", "the_new_forms_settle.spite:37: fixed: these 2 'if's can never both be true; wrote one chain, 'if mood == null \{ } else if mood == 'calm' \{ }' (in TheNewFormsSettle.pick)", "the_new_forms_settle.spite:46: fixed: '\"\{folder}/today.txt\"' joins two paths as text; wrote 'var path = folder.joined(\"today.txt\")' (in TheNewFormsSettle.today)", "shelf.spite:7: fixed: 'starting_place' is used as a path; declared it 'starting_place: Path' (in TheNewFormsSettle.Shelf.Shelf)", "shelf.spite:5: fixed: 'place' is used as a path; wrote 'var place: Path' (in TheNewFormsSettle.Shelf)", "the_new_forms_settle.spite:6: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in TheNewFormsSettle.)", "shelf.spite:13: fixed: 'path' was already narrowed by the proof that every value it can hold is present; removed this check (in TheNewFormsSettle.Shelf.show_the_place)", "shelf.spite:12: fixed: 'path' only copied 'place' so it could be narrowed; narrowed 'place' itself and used it directly (in TheNewFormsSettle.Shelf.show_the_place)", "the_new_forms_settle.spite:45: fixed: this value cannot be null here (it is a Path), so 'fallback' on it proved nothing; removed the check (in TheNewFormsSettle.today)", "the_new_forms_settle.spite:27: fixed: these 2 'if's can never both be true; wrote one chain, 'if number == null \{ } else \{ }' (in TheNewFormsSettle.count_both)"])
+    crash program.is_changed("the_new_forms_settle.spite", ["- var console = Console()", "+ enum Mood \{", "+     'calm'", "+     'angry'", "+ }", "+ uses console = Console()", "+ ", "-     if number.class == Integer \{", "-         console.print(\"a number\", number + 1)", "-     }", "+     fallback number != null", "+     console.print(\"a number\", number + 1)", "-     if number.class == Null \{", "+     if number == null \{", "+     } else \{", "+         console.print(\"something\", number)", "-     if number.class != Null \{", "-         console.print(\"something\", number)", "-     }", "-     if null == mood \{", "+     if mood == null \{", "+     } else if mood == 'calm' \{", "+         console.print(\"calm\")", "-     if mood == 'calm' \{", "-         console.print(\"calm\")", "-     }", "-     var path: Path? = \"\{folder}/today.txt\"", "-     if path \{", "-         console.print(path.name)", "-     }", "+     var path = folder.joined(\"today.txt\")", "+     console.print(path.name)", "- enum Mood \{", "-     'calm'", "-     'angry'", "- }", "- "])
+    crash program.is_changed("shelf.spite", ["- var folder = Path(\"shelves\")", "- var tint = Color(1.0, 0.0, 0.0, 1.0)", "- var place: String", "+ uses console = Console()", "- func Shelf(starting_place: String) \{", "+ var folder: Path = \"shelves\"", "+ var tint: Color = \"#ff0000\"", "+ var place: Path", "+ ", "+ func Shelf(starting_place: Path) \{", "-     var path: Path? = place", "-     if path.class == Path \{", "-         console.print(path.name)", "-     }", "+     console.print(place.name)", "- uses console = Console()", "- "])
+}
+
+func test_the_new_forms_settle_from_halfway() {
+    var program = Compiled("programs", "the_new_forms_settle_from_halfway")
+    crash program.is_healed(["the_new_forms_settle_from_halfway.spite:43: fixed: an enum came after a function here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in TheNewFormsSettleFromHalfway)", "shelf.spite:15: fixed: a uses line came after a function here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Shelf)", "shelf.spite:4: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote 'var tint: Color = \"#ff0000\"' (in TheNewFormsSettleFromHalfway.Shelf)", "shelf.spite:3: fixed: 'Path(\"shelves\")' is what writing '\"shelves\"' here already does, since its place casts it; wrote '\"shelves\"' (in TheNewFormsSettleFromHalfway.Shelf.Shelf)", "shelf.spite:13: fixed: 'path.class == Path' only asked whether the value is there; wrote 'path' (in TheNewFormsSettleFromHalfway.Shelf.show_the_place)", "the_new_forms_settle_from_halfway.spite:22: fixed: 'number.class == Integer' only asked whether the value is there; wrote 'number != null' (in TheNewFormsSettleFromHalfway.count)", "the_new_forms_settle_from_halfway.spite:36: fixed: 'mood.class == Null' only asked whether the value is there; wrote 'mood == null' (in TheNewFormsSettleFromHalfway.pick)", "the_new_forms_settle_from_halfway.spite:27: fixed: these 2 'if's can never both be true; wrote one chain, 'if number == null \{ } else \{ }' (in TheNewFormsSettleFromHalfway.count_both)", "shelf.spite:7: fixed: 'starting_place' is used as a path; declared it 'starting_place: Path' (in TheNewFormsSettleFromHalfway.Shelf.Shelf)", "shelf.spite:5: fixed: 'place' is used as a path; wrote 'var place: Path' (in TheNewFormsSettleFromHalfway.Shelf)", "shelf.spite:13: fixed: 'path' was already narrowed by the proof that every value it can hold is present; removed this check (in TheNewFormsSettleFromHalfway.Shelf.show_the_place)", "shelf.spite:12: fixed: 'path' only copied 'place' so it could be narrowed; narrowed 'place' itself and used it directly (in TheNewFormsSettleFromHalfway.Shelf.show_the_place)"])
+    crash program.is_changed("the_new_forms_settle_from_halfway.spite", ["+ enum Mood \{", "+     'calm'", "+     'angry'", "+ }", "+ ", "-     fallback number.class == Integer", "+     fallback number != null", "+     } else \{", "+         console.print(\"something\", number)", "-     if number != null \{", "-         console.print(\"something\", number)", "-     }", "-     if mood.class == Null \{", "+     if mood == null \{", "- enum Mood \{", "-     'calm'", "-     'angry'", "- }", "- "])
+    crash program.is_changed("shelf.spite", ["- var folder: Path = Path(\"shelves\")", "- var tint = Color(1.0, 0.0, 0.0, 1.0)", "- var place: String", "+ uses console = Console()", "- func Shelf(starting_place: String) \{", "+ var folder: Path = \"shelves\"", "+ var tint: Color = \"#ff0000\"", "+ var place: Path", "+ ", "+ func Shelf(starting_place: Path) \{", "-     var path: Path? = place", "-     fallback path.class == Path", "-     console.print(path.name)", "+     console.print(place.name)", "- uses console = Console()", "- "])
+}
+
+func test_trailing_semicolon() {
+    var program = Compiled("programs", "trailing_semicolon")
+    crash program.is_healed(["trailing_semicolon.spite:4: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (in TrailingSemicolon)", "trailing_semicolon.spite:5: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)"])
+    crash program.is_changed("trailing_semicolon.spite", ["-     var total = 1;", "-     console.print(total);", "+     var total = 1", "+     console.print(total)"])
+}
+
+func test_trailing_underscore() {
+    var program = Compiled("programs", "trailing_underscore")
+    crash program.is_healed(["trailing_underscore.spite:3: fixed: the attribute 'strike_' must be written in snake_case; renamed it 'strike' everywhere (in TrailingUnderscore)"])
+    crash program.is_changed("trailing_underscore.spite", ["- var strike_ = 1", "+ var strike = 1", "-     console.print(strike_)", "+     console.print(strike)"])
+}
+
+func test_variadic_mistakes() {
+    var program = Compiled("programs", "variadic_mistakes")
+    crash program.is_refused(["variadic_mistakes.spite:5: error: this call passes a whole List<String>, but the last parameter is written with '...', so it takes the values one by one: pass the elements themselves, separated by commas (in VariadicMistakes.VariadicMistakes)"])
+}
+
+func test_vector4_cross() {
+    var program = Compiled("programs", "vector4_cross")
+    crash program.is_refused(["vector4_cross.spite:6: error: a Vector4<Float> has no attribute or function 'cross' (in Vector4Cross.Vector4Cross)"])
+}
+
+func test_wider_right_operand() {
+    var program = Compiled("programs", "wider_right_operand")
+    crash program.is_refused(["wider_right_operand.spite:11: error: 'count * total' is a multiplication in Integer, since arithmetic takes the left side's type, and the right side is a Long, which would be cut to fit: write the Long first ('total * count'), or store the right side in an Integer first if it fits one (in WiderRightOperand.WiderRightOperand)"])
+}
+
+func test_wider_subtraction() {
+    var program = Compiled("programs", "wider_subtraction")
+    crash program.is_refused(["wider_subtraction.spite:8: error: 'count - total' is a subtraction in Integer, since arithmetic takes the left side's type, and the right side is a Long, which would be cut to fit: store the left side in a Long first ('var wide: Long = count'), or store the right side in an Integer first if it fits one (in WiderSubtraction.WiderSubtraction)"])
+}

@@ -1,0 +1,107 @@
+func test_a_fix_names_the_librarys_type_beside_a_namesake() {
+    var program = Compiled("types", "a_fix_names_the_librarys_type_beside_a_namesake")
+    crash program.is_healed(["uniform/boolean.spite:1: fixed: the default of 'value' was made and then replaced by the constructor on every path; removed it, 'var value: Spite.Boolean' (in Boolean)", "uniform/switch.spite:1: fixed: the default of 'is_on' was made and then replaced by the constructor on every path; removed it, 'var is_on: Spite.Boolean' (in Switch)", "uniform/string.spite:4: fixed: '\"\{name}\"' was a text of one value and nothing else; declared the value directly, 'var shown: Spite.String = name' (in String.String)"])
+}
+
+func test_a_type_a_literal_already_says_is_removed() {
+    var program = Compiled("types", "a_type_a_literal_already_says_is_removed")
+    crash program.is_healed(["a_type_a_literal_already_says_is_removed.spite:3: fixed: '0.0' is already a Float, so writing the type says it twice; wrote 'var grow = 0.0' (in ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:4: fixed: '0' is already an Integer, so writing the type says it twice; wrote 'var count = 0' (in ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:5: fixed: '1' where a Float is wanted is the Float '1.0', which says its type itself; wrote 'var scale = 1.0' (in ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:9: fixed: 'Vector3<Float>(...)' makes a 'Vector3<Float>' from its arguments alone, so the '<>' says nothing; wrote 'Vector3(...)' (in ATypeALiteralAlreadySaysIsRemoved.ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:13: fixed: '-2' where a Float is wanted is the Float '-2.0', which says its type itself; wrote 'var local = -2.0' (in ATypeALiteralAlreadySaysIsRemoved.ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:15: fixed: 'Vector3<Float>(...)' makes a 'Vector3<Float>' from its arguments alone, so the '<>' says nothing; wrote 'Vector3(...)' (as above)", "a_type_a_literal_already_says_is_removed.spite:16: fixed: the number 1 stands for a Float here, and a decimal is always written with its point; wrote 1.0 (in ATypeALiteralAlreadySaysIsRemoved.ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:16: fixed: the number 2 stands for a Float here, and a decimal is always written with its point; wrote 2.0 (in ATypeALiteralAlreadySaysIsRemoved.ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:16: fixed: the number 3 stands for a Float here, and a decimal is always written with its point; wrote 3.0 (in ATypeALiteralAlreadySaysIsRemoved.ATypeALiteralAlreadySaysIsRemoved)", "a_type_a_literal_already_says_is_removed.spite:16: fixed: 'Vector3<Float>(...)' makes a 'Vector3<Float>' from its arguments alone, so the '<>' says nothing; wrote 'Vector3(...)' (in ATypeALiteralAlreadySaysIsRemoved.ATypeALiteralAlreadySaysIsRemoved)"])
+}
+
+func test_a_type_nested_past_the_limit_is_refused() {
+    var program = Compiled("types", "a_type_nested_past_the_limit_is_refused")
+    crash program.is_refused(["a_type_nested_past_the_limit_is_refused.spite:4: error: this nests more than 256 levels deep, the limit for everything that nests (parentheses, brackets, braces, blocks, tags, types and text holes): give an inner part a name of its own"])
+}
+
+func test_attribute_written_through_a_type() {
+    var program = Compiled("types", "attribute_written_through_a_type")
+    crash program.is_refused(["attribute_written_through_a_type.spite:8: error: a 'Spite.Attribute<Console.Printable>' is read through 'Console.Printable', which several classes fit, so its value is not written through it: write the attribute through a 'Spite.Attribute' of its own class, as 'Spite.Attribute<Integer>' for an Integer attribute (in AttributeWrittenThroughAType.reset)"])
+}
+
+func test_classes_private_name_written_through_a_type() {
+    var program = Compiled("types", "classes_private_name_written_through_a_type")
+    crash program.is_refused(["classes_private_name_written_through_a_type.spite:9: error: '_hidden' is private to 'Hider': a name starting with '_' is used only inside its own class (in ClassesPrivateNameWrittenThroughAType.ClassesPrivateNameWrittenThroughAType)"])
+}
+
+func test_internal_type() {
+    var program = Compiled("types", "internal_type")
+    crash program.is_refused(["internal_type.spite:4: error: Spite.Internal.Running is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"])
+}
+
+func test_preset_as_a_type() {
+    var program = Compiled("types", "preset_as_a_type")
+    crash program.is_refused(["preset_as_a_type.spite:4: error: 'Float.Pi' is a preset constructor of 'Float', not a type: call it with no arguments, 'Float.Pi()' (in PresetAsAType.PresetAsAType)"])
+}
+
+func test_reference_type_mark() {
+    var program = Compiled("types", "reference_type_mark")
+    crash program.is_healed(["reference_type_mark.spite:9: fixed: Spite has no '&Type': every class, list and text is passed by reference already; wrote 'Monster' (in ReferenceTypeMark)"])
+    crash program.is_changed("reference_type_mark.spite", ["- func rename(monster: &Monster) \{", "+ func rename(monster: Monster) \{"])
+}
+
+func test_run_time_type() {
+    var program = Compiled("types", "run_time_type")
+    crash program.is_refused(["run_time_type.spite:9: error: 'fresh' answers a type read from a reflection object, so it is compiled once for each object the compiler can identify, and this call hands it one known only at run time: pass a class, attribute, function or argument named in the code, or walked from one (in RunTimeType.RunTimeType)"])
+}
+
+func test_shape_attribute_type_mismatch() {
+    var program = Compiled("types", "shape_attribute_type_mismatch")
+    crash program.is_refused(["shape_attribute_type_mismatch.spite:12: error: 'ShapeAttributeTypeMismatch.Label' does not fit type 'Named': attribute 'size' is a String, but the type needs an Integer (in ShapeAttributeTypeMismatch.ShapeAttributeTypeMismatch)"])
+}
+
+func test_shape_mismatch() {
+    var program = Compiled("types", "shape_mismatch")
+    crash program.is_refused(["shape_mismatch.spite:10: error: '\{ name: String }' does not fit type 'Named': it has no attribute 'size' (in ShapeMismatch.ShapeMismatch)"])
+}
+
+func test_type_as_name() {
+    var program = Compiled("types", "type_as_name")
+    crash program.is_refused(["type_as_name.spite:8: error: 'type' is a reserved word and never a name: name it for what it holds, like 'kind'"])
+}
+
+func test_type_constructed() {
+    var program = Compiled("types", "type_constructed")
+    crash program.is_refused(["type_constructed.spite:8: error: 'Tag' is a type, so it makes no object: it says what a value must have; make an object of a class that fits it (in TypeConstructed.TypeConstructed)"])
+}
+
+func test_type_mistakes() {
+    var program = Compiled("types", "type_mistakes")
+    crash program.is_refused(["type_mistakes.spite:8: error: a String cannot be used where a TypeMistakes.Pet is needed: a value is cast to the class a place wants through that class's cast constructor, and TypeMistakes.Pet declares no 'Pet(from: String)' (in TypeMistakes.TypeMistakes)", "type_mistakes.spite:22: error: a String cannot be used where a TypeMistakes.Pet is needed (as above)"])
+}
+
+func test_type_named_outside() {
+    var program = Compiled("types", "type_named_outside")
+    crash program.is_healed(["type_named_outside.spite:11: fixed: 'Speaker' is declared by the class 'TypeNamedOutside.Choir' and belongs to it; wrote 'Choir.Speaker' (in TypeNamedOutside.describe)"])
+    crash program.is_changed("type_named_outside.spite", ["- func describe(speaker: Speaker): String \{", "+ func describe(speaker: Choir.Speaker): String \{"])
+}
+
+func test_type_size_mistakes() {
+    var program = Compiled("types", "type_size_mistakes")
+    crash program.is_refused(["type_size_mistakes.spite:13: error: 'Labelled.size' is the size of the C struct a type is at a foreign call, and only a type whose attributes are numbers, text, buffers, lists of numbers, C classes and such types is one (in TypeSizeMistakes.TypeSizeMistakes)"])
+}
+
+func test_unkeyable_types() {
+    var program = Compiled("types", "unkeyable_types")
+    crash program.is_refused(["unkeyable_types.spite:4: error: a Dictionary cannot be keyed by 'Integer?': a key is a number, a Boolean, a String, an enum value or an object of a class (in UnkeyableTypes.UnkeyableTypes)"])
+}
+
+func test_unknown_type_dotted_local() {
+    var program = Compiled("types", "unknown_type_dotted_local")
+    crash program.is_refused(["unknown_type_dotted_local.spite:4: error: unknown type 'Server.Component.Gem' (in UnknownTypeDottedLocal.UnknownTypeDottedLocal)"])
+}
+
+func test_unknown_type_in_shape() {
+    var program = Compiled("types", "unknown_type_in_shape")
+    crash program.is_healed(["unknown_type_in_shape.spite:3: fixed: unknown type 'Server.Component.Eye'; wrote 'UnknownTypeInShape.Component.Eye' (in UnknownTypeInShape)", "component/eye.spite:1: fixed: the attribute 'sight' was never read, and making it does nothing; removed it (in Eye.)", "unknown_type_in_shape.spite:3: fixed: 'UnknownTypeInShape.Component.Eye' is written inside the class 'UnknownTypeInShape', where 'Component.Eye' already names it; wrote 'Component.Eye' (in UnknownTypeInShape)"])
+    crash program.is_changed("unknown_type_in_shape.spite", ["-     eye: Server.Component.Eye", "+     eye: Component.Eye"])
+}
+
+func test_unknown_type_plain_suggestion() {
+    var program = Compiled("types", "unknown_type_plain_suggestion")
+    crash program.is_refused(["unknown_type_plain_suggestion.spite:8: fixed: unknown type 'Eye'; wrote 'UnknownTypePlainSuggestion.Component.Eye' (in UnknownTypePlainSuggestion.look_at)", "unknown_type_plain_suggestion.spite:8: fixed: 'UnknownTypePlainSuggestion.Component.Eye' is written inside the class 'UnknownTypePlainSuggestion', where 'Component.Eye' already names it; wrote 'Component.Eye' (in UnknownTypePlainSuggestion)", "unknown_type_plain_suggestion.spite:9: error: 'looking.look()' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in UnknownTypePlainSuggestion.look_at)"])
+}
+
+func test_unknown_type_suggestion() {
+    var program = Compiled("types", "unknown_type_suggestion")
+    crash program.is_refused(["unknown_type_suggestion.spite:19: error: 'UnknownTypeSuggestion.Component.Eye' does not fit type 'Printable': a value shows as text through String(from: UnknownTypeSuggestion.Component.Eye), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program (in UnknownTypeSuggestion.UnknownTypeSuggestion)", "unknown_type_suggestion.spite:3: fixed: unknown type 'Server.Component.Eye'; wrote 'UnknownTypeSuggestion.Component.Eye' (in UnknownTypeSuggestion)", "unknown_type_suggestion.spite:9: fixed: unknown type 'Server.Component.Eye'; wrote 'UnknownTypeSuggestion.Component.Eye' (as above)", "unknown_type_suggestion.spite:10: fixed: unknown type 'Server.Component.Eye'; wrote 'UnknownTypeSuggestion.Component.Eye' (as above)", "unknown_type_suggestion.spite:27: fixed: unknown type 'Eye'; wrote 'UnknownTypeSuggestion.Component.Eye' (in UnknownTypeSuggestion.look)", "unknown_type_suggestion.spite:3: fixed: 'UnknownTypeSuggestion.Component.Eye' is written inside the class 'UnknownTypeSuggestion', where 'Component.Eye' already names it; wrote 'Component.Eye' (in UnknownTypeSuggestion)", "unknown_type_suggestion.spite:9: fixed: 'UnknownTypeSuggestion.Component.Eye' is written inside the class 'UnknownTypeSuggestion', where 'Component.Eye' already names it; wrote 'Component.Eye' (as above)", "unknown_type_suggestion.spite:10: fixed: 'UnknownTypeSuggestion.Component.Eye' is written inside the class 'UnknownTypeSuggestion', where 'Component.Eye' already names it; wrote 'Component.Eye' (as above)", "unknown_type_suggestion.spite:27: fixed: 'UnknownTypeSuggestion.Component.Eye' is written inside the class 'UnknownTypeSuggestion', where 'Component.Eye' already names it; wrote 'Component.Eye' (as above)"])
+}

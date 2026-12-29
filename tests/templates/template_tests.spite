@@ -1,0 +1,894 @@
+func test_a_called_getter_template_is_fixed_into_the_read() {
+    var program = Compiled("templates", "a_called_getter_template_is_fixed_into_the_read")
+    crash program.is_healed(["a_called_getter_template_is_fixed_into_the_read.spite:5: fixed: 'numbers.total_strength()' calls what ACalledGetterTemplateIsFixedIntoTheRead.Numbers answers as an attribute; wrote 'numbers.total_strength' (in ACalledGetterTemplateIsFixedIntoTheRead.ACalledGetterTemplateIsFixedIntoTheRead)"])
+    crash program.is_changed("a_called_getter_template_is_fixed_into_the_read.spite", ["-     var called = numbers.total_strength()", "+     var called = numbers.total_strength"])
+}
+
+func test_a_called_getter_template_is_fixed_into_the_read_after_a_read() {
+    var program = Compiled("templates", "a_called_getter_template_is_fixed_into_the_read_after_a_read")
+    crash program.is_healed(["a_called_getter_template_is_fixed_into_the_read_after_a_read.spite:7: fixed: 'numbers.total_strength()' calls what ACalledGetterTemplateIsFixedIntoTheReadAfterARead.Numbers answers as an attribute; wrote 'numbers.total_strength' (in ACalledGetterTemplateIsFixedIntoTheReadAfterARead.ACalledGetterTemplateIsFixedIntoTheReadAfterARead)"])
+    crash program.is_changed("a_called_getter_template_is_fixed_into_the_read_after_a_read.spite", ["-     var called = numbers.total_strength()", "+     var called = numbers.total_strength"])
+}
+
+func test_a_cast_to_boolean_that_hands_on_a_change() {
+    var program = Compiled("templates", "a_cast_to_boolean_that_hands_on_a_change")
+    crash program.is_refused(["a_cast_to_boolean_that_hands_on_a_change/../spite/boolean.spite:1: error: 'Boolean(from: ACastToBooleanThatHandsOnAChange.Basket)' is what a condition on a ACastToBooleanThatHandsOnAChange.Basket runs, and it changes 'from': a cast to Boolean only reads its value (in Boolean.Boolean_from_ACastToBooleanThatHandsOnAChange_Basket)"])
+}
+
+func test_a_copy_of_a_member_behind_a_type() {
+    var program = Compiled("templates", "a_copy_of_a_member_behind_a_type")
+    crash program.is_healed(["a_copy_of_a_member_behind_a_type.spite:22: fixed: 'life' only copied 'fighter.life' so it could be narrowed; narrowed 'fighter.life' itself and used it directly (in ACopyOfAMemberBehindAType.show)"])
+    crash program.is_changed("a_copy_of_a_member_behind_a_type.spite", ["-     var life = fighter.life", "-     fallback life", "-     console.print(\"life\", life.points)", "+     fallback fighter.life", "+     console.print(\"life\", fighter.life.points)"])
+}
+
+func test_a_function_template_on_a_value_of_no_known_class_is_refused() {
+    var program = Compiled("templates", "a_function_template_on_a_value_of_no_known_class_is_refused")
+    crash program.is_refused(["a_function_template_on_a_value_of_no_known_class_is_refused.spite:12: error: 'run_<action>' uses 'action' on 'lamps.first.or_default(3)', whose class is not known from its declaration, so nothing says which class it walks: use it on a parameter, an attribute or a local declared with its type, as in 'var value: Monster = ...' (in AFunctionTemplateOnAValueOfNoKnownClassIsRefused.run_<action>)"])
+}
+
+func test_a_function_that_only_reads_a_member_is_no_getter() {
+    var program = Compiled("templates", "a_function_that_only_reads_a_member_is_no_getter")
+    crash program.is_healed(["box.spite:3: fixed: 'held()' gives a value that is already there, so it is the getter 'get_held': renamed it (in AFunctionThatOnlyReadsAMemberIsNoGetter.Box.held)", "a_function_that_only_reads_a_member_is_no_getter.spite:10: fixed: 'box.held()' calls what AFunctionThatOnlyReadsAMemberIsNoGetter.Box answers as an attribute; wrote 'box.held' (in AFunctionThatOnlyReadsAMemberIsNoGetter.AFunctionThatOnlyReadsAMemberIsNoGetter)", "box.spite:3: fixed: 'get_held' only handed on 'items.count'; removed it and wrote 'items.count' where it was called (in Box.get_held)"])
+    crash program.is_changed("a_function_that_only_reads_a_member_is_no_getter.spite", ["-     var held = box.held()", "+     var held = box.items.count"])
+}
+
+func test_a_getter_that_hands_on_a_function_that_waits() {
+    var program = Compiled("templates", "a_getter_that_hands_on_a_function_that_waits")
+    crash program.is_healed(["bell.spite:5: fixed: 'get_rung' does something (it waits), so it is the function 'rung()': renamed it and wrote 1 of its reads as calls (in AGetterThatHandsOnAFunctionThatWaits.Bell.get_rung)"])
+    crash program.is_changed("a_getter_that_hands_on_a_function_that_waits.spite", ["-     var rung = bell.rung", "+     var rung = bell.rung()"])
+    crash program.is_changed("bell.spite", ["- func get_rung(): Integer \{", "+ func rung(): Integer \{"])
+}
+
+func test_a_getter_wrapper_that_changes_a_list_undoes_its_proof() {
+    var program = Compiled("templates", "a_getter_wrapper_that_changes_a_list_undoes_its_proof")
+    crash program.is_refused(["a_getter_wrapper_that_changes_a_list_undoes_its_proof.spite:9: error: 'guard.seen.last' was proven before line 8, where 'total(...)' may assign '_length', which 'get_last' reads, so this read would call it again unproven: prove 'guard.seen.last' again after that line (in AGetterWrapperThatChangesAListUndoesItsProof.AGetterWrapperThatChangesAListUndoesItsProof)"])
+}
+
+func test_a_list_literal_that_fits_two_members() {
+    var program = Compiled("templates", "a_list_literal_that_fits_two_members")
+    crash program.is_refused(["a_list_literal_that_fits_two_members.spite:9: error: this literal fits more than one member of AListLiteralThatFitsTwoMembers.Content (List<Long>, List<Double>): write the one you mean first, 'var value: List<Long> = ...', and give 'value' here (in AListLiteralThatFitsTwoMembers.AListLiteralThatFitsTwoMembers)"])
+}
+
+func test_a_live_piece_over_a_list_it_hands_out_hears_every_change() {
+    var program = Compiled("templates", "a_live_piece_over_a_list_it_hands_out_hears_every_change")
+    crash program.is_refused(["focus.spite:7: error: 'this.focused' was proven before line 6, where 'append(...)', through the markup at shelf.spite:5, 'ALivePieceOverAListItHandsOutHearsEveryChange.Label.set_key' and 'ALivePieceOverAListItHandsOutHearsEveryChange.Focus.forget', may assign 'focused' again, so this read would use what the call left there, unproven: prove 'this.focused' again after that line (in ALivePieceOverAListItHandsOutHearsEveryChange.Focus.chain_length)"])
+}
+
+func test_a_loop_body_hands_no_proof_on() {
+    var program = Compiled("templates", "a_loop_body_hands_no_proof_on")
+    crash program.is_refused(["a_loop_body_hands_no_proof_on.spite:19: error: this value may be null (it is a String?), but a String is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null' (in ALoopBodyHandsNoProofOn.last_name)"])
+}
+
+func test_a_loop_that_empties_a_member_behind_a_type() {
+    var program = Compiled("templates", "a_loop_that_empties_a_member_behind_a_type")
+    crash program.is_refused(["a_loop_that_empties_a_member_behind_a_type.spite:19: error: assigning to 'fighter.life' inside this loop undoes a narrowing made before the loop, and the next pass would read it unproven: narrow it inside the loop instead (in ALoopThatEmptiesAMemberBehindAType.tire)"])
+}
+
+func test_a_map_nobody_reads_becomes_an_each() {
+    var program = Compiled("templates", "a_map_nobody_reads_becomes_an_each")
+    crash program.is_healed(["a_map_nobody_reads_becomes_an_each.spite:7: fixed: 'map_barks' collected what 'bark' returns, which is nothing, and nobody read the list; wrote 'each_bark' (in AMapNobodyReadsBecomesAnEach.AMapNobodyReadsBecomesAnEach)", "a_map_nobody_reads_becomes_an_each.spite:9: fixed: 'map_sits' collected what 'sit' returns, which is nothing, and nobody read the list; wrote 'each_sit' (in AMapNobodyReadsBecomesAnEach.AMapNobodyReadsBecomesAnEach)"])
+    crash program.is_changed("a_map_nobody_reads_becomes_an_each.spite", ["-     dogs.map_barks()", "+     dogs.each_bark()", "-         dogs.map_sits()", "+         dogs.each_sit()"])
+}
+
+func test_a_member_template_named_the_other_way_round_is_told_the_right_name() {
+    var program = Compiled("templates", "a_member_template_named_the_other_way_round_is_told_the_right_name")
+    crash program.is_refused(["a_member_template_named_the_other_way_round_is_told_the_right_name.spite:6: error: List<AMemberTemplateNamedTheOtherWayRoundIsToldTheRightName.Holder> has no function 'work_each': a member template names the word first, 'each_work()' (in AMemberTemplateNamedTheOtherWayRoundIsToldTheRightName.AMemberTemplateNamedTheOtherWayRoundIsToldTheRightName)"])
+}
+
+func test_a_note_is_told_once_beside_a_wrapper() {
+    var program = Compiled("templates", "a_note_is_told_once_beside_a_wrapper")
+    crash program.is_healed(["board.spite: note: a brace reads through a 'Counted', and the compiler cannot hear a write to a 'List<Integer>' given to it: it does not run again when that object is written"])
+}
+
+func test_a_piece_under_a_wrapper_placed_outside_its_lookup() {
+    var program = Compiled("templates", "a_piece_under_a_wrapper_placed_outside_its_lookup")
+    crash program.is_refused(["a_piece_under_a_wrapper_placed_outside_its_lookup.spite:8: error: 'Scene' is placed here with no World above it, and Body.start reads tree_node.find_first_parent(World)"])
+}
+
+func test_a_slot_of_an_ordinary_type_is_refused() {
+    var program = Compiled("templates", "a_slot_of_an_ordinary_type_is_refused")
+    crash program.is_refused(["a_slot_of_an_ordinary_type_is_refused.spite:5: error: '<size: Integer>' says nothing to stand for: a slot is an 'AttributeDeclaration', a 'FunctionDeclaration' or an 'Argument', and any other value is a parameter in the parentheses (in ASlotOfAnOrdinaryTypeIsRefused.pad_<size>)"])
+}
+
+func test_a_slot_that_is_not_one_word_and_its_type_is_refused() {
+    var program = Compiled("templates", "a_slot_that_is_not_one_word_and_its_type_is_refused")
+    crash program.is_refused(["a_slot_that_is_not_one_word_and_its_type_is_refused.spite:4: error: a function's name has one slot: keep one '<...>' and pass everything else as a parameter", "a_slot_that_is_not_one_word_and_its_type_is_refused.spite:7: error: a slot holds a name and its type, as in 'func pad_<attribute: AttributeDeclaration>(size: Integer)', and found '>'", "a_slot_that_is_not_one_word_and_its_type_is_refused.spite:10: error: a slot says what it stands for: write '<attribute: AttributeDeclaration>', '<attribute: FunctionDeclaration>' or '<attribute: Argument>'"])
+}
+
+func test_a_template_that_indexes_what_a_call_answers_is_refused() {
+    var program = Compiled("templates", "a_template_that_indexes_what_a_call_answers_is_refused")
+    crash program.is_refused(["a_template_that_indexes_what_a_call_answers_is_refused.spite:7: error: 'show_<attribute>' is a template over the attributes of a class, but its body reads 'attribute' on no value, so nothing says which class: read it as 'value.attributes[attribute].value' on a value of the class it walks (in ATemplateThatIndexesWhatACallAnswersIsRefused.show_<attribute>)"])
+}
+
+func test_a_type_write_beside_a_getter_template_is_refused() {
+    var program = Compiled("templates", "a_type_write_beside_a_getter_template_is_refused")
+    crash program.is_refused(["a_type_write_beside_a_getter_template_is_refused.spite:11: error: 'ATypeWriteBesideAGetterTemplateIsRefused.Numbers' does not fit type 'Strong': this program writes 'total_strength' through the type, and 'ATypeWriteBesideAGetterTemplateIsRefused.Numbers' meets 'total_strength' only with its getter 'get_total_strength', with no attribute 'total_strength' and so no setter 'set_total_strength' to take the write: write it through 'ATypeWriteBesideAGetterTemplateIsRefused.Numbers' itself, or give 'ATypeWriteBesideAGetterTemplateIsRefused.Numbers' the attribute, in its copy for (ATypeWriteBesideAGetterTemplateIsRefused.Numbers) that the call at line 7 in ATypeWriteBesideAGetterTemplateIsRefused.ATypeWriteBesideAGetterTemplateIsRefused makes (in ATypeWriteBesideAGetterTemplateIsRefused.raise)"])
+}
+
+func test_a_type_write_beside_a_getter_template_is_refused_after_a_read() {
+    var program = Compiled("templates", "a_type_write_beside_a_getter_template_is_refused_after_a_read")
+    crash program.is_refused(["a_type_write_beside_a_getter_template_is_refused_after_a_read.spite:15: error: 'ATypeWriteBesideAGetterTemplateIsRefusedAfterARead.Numbers' does not fit type 'Strong': this program writes 'total_strength' through the type, and 'ATypeWriteBesideAGetterTemplateIsRefusedAfterARead.Numbers' meets 'total_strength' only with its getter 'get_total_strength', with no attribute 'total_strength' and so no setter 'set_total_strength' to take the write: write it through 'ATypeWriteBesideAGetterTemplateIsRefusedAfterARead.Numbers' itself, or give 'ATypeWriteBesideAGetterTemplateIsRefusedAfterARead.Numbers' the attribute, in its copy for (ATypeWriteBesideAGetterTemplateIsRefusedAfterARead.Numbers) that the call at line 11 in ATypeWriteBesideAGetterTemplateIsRefusedAfterARead.ATypeWriteBesideAGetterTemplateIsRefusedAfterARead makes (in ATypeWriteBesideAGetterTemplateIsRefusedAfterARead.raise)"])
+}
+
+func test_a_walk_does_not_read_a_singleton_line() {
+    var program = Compiled("templates", "a_walk_does_not_read_a_singleton_line")
+    crash program.is_refused(["shelf.spite:1: error: the attribute 'ledger' is never read: remove it, or read something of it if what making it does must stay (in Shelf.)"])
+}
+
+func test_a_walk_nobody_calls_lists_its_attributes() {
+    var program = Compiled("templates", "a_walk_nobody_calls_lists_its_attributes")
+    program.flags = ["--validate-unreached=false", "--build"]
+    crash program.is_refused(["flute.spite:2: fixed: the attribute 'wood' was never read, and making it does nothing; removed it (in Flute.)", "horn.spite:2: fixed: the attribute 'bell' was never read, and making it does nothing; removed it (in Horn.)", "drum.spite:1: error: nothing reads the value of the attribute 'skin', which 'every_drum_part' in a_walk_nobody_calls_lists_its_attributes.spite only lists: read its value, or remove it (in Drum.)", "drum.spite:3: error: nothing reads the value of the attribute '_width', which 'every_drum_part' in a_walk_nobody_calls_lists_its_attributes.spite only lists: read its value, or remove it (in Drum.)"])
+}
+
+func test_a_walk_over_a_value_that_may_be_null() {
+    var program = Compiled("templates", "a_walk_over_a_value_that_may_be_null")
+    crash program.is_refused(["a_walk_over_a_value_that_may_be_null.spite:15: error: 'value.attributes.each(show_number)' walks a 'AWalkOverAValueThatMayBeNull.Styling?', which may be null, and a walk needs the value whose attributes it lists: prove it present first, with 'fallback' or an 'if' (in AWalkOverAValueThatMayBeNull.show_styled)"])
+}
+
+func test_a_walked_call_with_a_value_that_does_not_fit() {
+    var program = Compiled("templates", "a_walked_call_with_a_value_that_does_not_fit")
+    crash program.is_refused(["a_walked_call_with_a_value_that_does_not_fit.spite:15: error: an Integer cannot be used where an AWalkedCallWithAValueThatDoesNotFit.Monster is needed: a value is cast to the class a place wants through that class's cast constructor, and AWalkedCallWithAValueThatDoesNotFit.Monster declares no 'Monster(from: Integer)', in the copy the walk makes for 'AWalkedCallWithAValueThatDoesNotFit.Monster.follow' (in AWalkedCallWithAValueThatDoesNotFit.call_with_three)"])
+}
+
+func test_a_walked_write_of_a_decimal_into_a_whole_number() {
+    var program = Compiled("templates", "a_walked_write_of_a_decimal_into_a_whole_number")
+    crash program.is_refused(["a_walked_write_of_a_decimal_into_a_whole_number.spite:11: error: this value is a Float, which loses its fraction in an Integer: write 'var converted: Integer? = value' on the line above, and narrow that (in AWalkedWriteOfADecimalIntoAWholeNumber.fill_whole)"])
+}
+
+func test_a_walked_write_of_a_maybe_null() {
+    var program = Compiled("templates", "a_walked_write_of_a_maybe_null")
+    crash program.is_refused(["a_walked_write_of_a_maybe_null.spite:13: error: this value may be null (it is an Integer?), but an Integer is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or write 'var zeroed: Integer = value' on the line above, which is 0 when it is null (in AWalkedWriteOfAMaybeNull.fill_whole)"])
+}
+
+func test_a_walked_write_of_a_wider_number() {
+    var program = Compiled("templates", "a_walked_write_of_a_wider_number")
+    crash program.is_refused(["a_walked_write_of_a_wider_number.spite:13: error: this value is a Long, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in AWalkedWriteOfAWiderNumber.fill_whole)"])
+}
+
+func test_a_walked_write_through_a_conversion_that_may_answer_null() {
+    var program = Compiled("templates", "a_walked_write_through_a_conversion_that_may_answer_null")
+    crash program.is_refused(["a_walked_write_through_a_conversion_that_may_answer_null.spite:11: error: this value may be null (it is an AWalkedWriteThroughAConversionThatMayAnswerNull.Feet?), but an AWalkedWriteThroughAConversionThatMayAnswerNull.Feet is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AWalkedWriteThroughAConversionThatMayAnswerNull.fill_reading)"])
+}
+
+func test_a_wrapped_parameter_named_as_ignored() {
+    var program = Compiled("templates", "a_wrapped_parameter_named_as_ignored")
+    crash program.is_refused(["counter.spite:14: error: '_wrapped' is read, so it must not start with an underscore: only a parameter the body ignores is named that way (in Counter.counted)"])
+}
+
+func test_a_wrapper_does_not_wrap_itself() {
+    var program = Compiled("templates", "a_wrapper_does_not_wrap_itself")
+    crash program.is_refused(["tracer.spite:11: error: 'traced' would wrap itself, so every call of it would run it again: leave it out of the functions it wraps (in AWrapperDoesNotWrapItself.Tracer.wrap)"])
+}
+
+func test_a_wrapper_has_the_wrapper_signature() {
+    var program = Compiled("templates", "a_wrapper_has_the_wrapper_signature")
+    crash program.is_refused(["tracer.spite:10: error: 'traced' is not a wrapper: a wrapper is written 'func traced(wrapped: Function, call: Call<Target>): wrapped.returns' (in AWrapperHasTheWrapperSignature.Tracer.wrap)"])
+}
+
+func test_a_wrapper_is_added_at_the_top_of_its_function() {
+    var program = Compiled("templates", "a_wrapper_is_added_at_the_top_of_its_function")
+    crash program.is_refused(["tracer.spite:11: error: 'wrappers.append' is done while compiling, so it is written at the top of its function, never inside an 'if', 'while' or 'switch' the run would decide: pick the functions with 'fallback' before it (in AWrapperIsAddedAtTheTopOfItsFunction.Tracer.wrap)"])
+}
+
+func test_a_wrapper_is_added_in_a_singleton() {
+    var program = Compiled("templates", "a_wrapper_is_added_in_a_singleton")
+    crash program.is_refused(["a_wrapper_is_added_in_a_singleton.spite:10: error: a wrapper runs on the one object of its class, so 'wrappers.append' is written in a singleton class: 'AWrapperIsAddedInASingleton' is not one (in AWrapperIsAddedInASingleton.wrap)", "a_wrapper_is_added_in_a_singleton.spite:14: error: 'AWrapperIsAddedInASingleton.Door' does not fit type 'Printable': a value shows as text through String(from: AWrapperIsAddedInASingleton.Door), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program (in AWrapperIsAddedInASingleton.logged)"])
+}
+
+func test_a_wrapper_is_added_only_after_a_decided_fallback() {
+    var program = Compiled("templates", "a_wrapper_is_added_only_after_a_decided_fallback")
+    crash program.is_refused(["tracer.spite:11: error: 'is_opening(function)' at line 10 of 'wrap', which needs 'function.name.starts_with(opening)' at line 21 of 'is_opening' from the running program, is not decided while compiling, so the 'wrappers.append' after it would wrap every function the walk reaches: pick the functions with a test the compiler decides, as 'function.name == \"open\"' or 'function.owner_class.functions[\"allow_\{function.name}\"]' (in AWrapperIsAddedOnlyAfterADecidedFallback.Tracer.wrap)"])
+}
+
+func test_a_wrapper_target_fits_the_wrapped_class() {
+    var program = Compiled("templates", "a_wrapper_target_fits_the_wrapped_class")
+    crash program.is_refused(["tracer.spite:10: error: 'traced' wraps a function of 'AWrapperTargetFitsTheWrappedClass.Door', which does not fit its call's target 'call: Call<AWrapperTargetFitsTheWrappedClass.Rock>' (in AWrapperTargetFitsTheWrappedClass.Tracer.wrap)"])
+}
+
+func test_a_write_to_a_name_a_getter_template_answers_is_read_only() {
+    var program = Compiled("templates", "a_write_to_a_name_a_getter_template_answers_is_read_only")
+    crash program.is_refused(["a_write_to_a_name_a_getter_template_answers_is_read_only.spite:3: error: 'total_strength' is read-only: 'Numbers' answers it through get_total_strength() and has no set_total_strength(value) (in AWriteToANameAGetterTemplateAnswersIsReadOnly.AWriteToANameAGetterTemplateAnswersIsReadOnly)"])
+}
+
+func test_a_write_to_a_name_a_getter_template_answers_is_read_only_after_a_read() {
+    var program = Compiled("templates", "a_write_to_a_name_a_getter_template_answers_is_read_only_after_a_read")
+    crash program.is_refused(["a_write_to_a_name_a_getter_template_answers_is_read_only_after_a_read.spite:7: error: 'total_strength' is read-only: 'Numbers' answers it through get_total_strength() and has no set_total_strength(value) (in AWriteToANameAGetterTemplateAnswersIsReadOnlyAfterARead.AWriteToANameAGetterTemplateAnswersIsReadOnlyAfterARead)"])
+}
+
+func test_an_attribute_a_walk_leaves_out_is_removed() {
+    var program = Compiled("templates", "an_attribute_a_walk_leaves_out_is_removed")
+    crash program.is_refused(["guarded.spite:2: fixed: the attribute 'title' was never read, and making it does nothing; removed it (in Guarded.)", "guarded.spite:4: fixed: the attribute '_note' was never read, and making it does nothing; removed it (in Guarded.)", "branched.spite:2: fixed: the attribute 'left' was never read, and making it does nothing; removed it (in Branched.)", "bound.spite:2: fixed: the attribute 'title' was never read, and making it does nothing; removed it (as above)", "written.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (in Written.)", "bound.spite:1: error: nothing reads the value of the attribute 'health', which 'show_a_bound_number' in an_attribute_a_walk_leaves_out_is_removed.spite only lists: read its value, or remove it (in Bound.)", "branched.spite:1: error: nothing reads the value of the attribute 'kept', which 'show_in_a_branch' in an_attribute_a_walk_leaves_out_is_removed.spite only lists: read its value, or remove it (in Branched.)", "guarded.spite:1: error: nothing reads the value of the attribute 'health', which 'show_a_number' in an_attribute_a_walk_leaves_out_is_removed.spite only lists: read its value, or remove it (in Guarded.)"])
+}
+
+func test_an_object_literal_that_fits_no_member() {
+    var program = Compiled("templates", "an_object_literal_that_fits_no_member")
+    crash program.is_refused(["an_object_literal_that_fits_no_member.spite:11: error: this literal fits no member of AnObjectLiteralThatFitsNoMember.Content (AnObjectLiteralThatFitsNoMember.Rock, List<Integer>): write the one you mean first, 'var value: AnObjectLiteralThatFitsNoMember.Rock = ...', and give 'value' here (in AnObjectLiteralThatFitsNoMember.AnObjectLiteralThatFitsNoMember)"])
+}
+
+func test_an_object_literal_that_fits_two_members() {
+    var program = Compiled("templates", "an_object_literal_that_fits_two_members")
+    crash program.is_refused(["an_object_literal_that_fits_two_members.spite:13: error: this literal fits more than one member of AnObjectLiteralThatFitsTwoMembers.Content (AnObjectLiteralThatFitsTwoMembers.Rock, AnObjectLiteralThatFitsTwoMembers.Leaf): write the one you mean first, 'var value: AnObjectLiteralThatFitsTwoMembers.Rock = ...', and give 'value' here (in AnObjectLiteralThatFitsTwoMembers.AnObjectLiteralThatFitsTwoMembers)"])
+}
+
+func test_an_unknown_name_beside_a_getter_template_is_still_unknown() {
+    var program = Compiled("templates", "an_unknown_name_beside_a_getter_template_is_still_unknown")
+    crash program.is_refused(["numbers.spite:9: error: 'total_speed' is not a local, an attribute or a function of 'AnUnknownNameBesideAGetterTemplateIsStillUnknown.Numbers' (in AnUnknownNameBesideAGetterTemplateIsStillUnknown.Numbers.quick)"])
+}
+
+func test_argument_count_outside_walk() {
+    var program = Compiled("templates", "argument_count_outside_walk")
+    crash program.is_refused(["runner.spite:18: error: 'argument.argument_count()' is how many arguments the function a walk over functions stands for takes, so it is asked with no name in a template over functions, such as 'run_<phase: Spite.FunctionDeclaration>_each()' (in ArgumentCountOutsideWalk.Runner.count_brush_in_update_each)"])
+}
+
+func test_argument_walk_without_function() {
+    var program = Compiled("templates", "argument_walk_without_function")
+    crash program.is_refused(["runner.spite:6: error: 'show_argument' walks the arguments of a function, but nothing here says which: spread it into a call, as in 'value.update_each(show_argument())', or call it inside a template over 'Spite.FunctionDeclaration', where it walks the arguments of that function (in ArgumentWalkWithoutFunction.Runner.run)"])
+}
+
+func test_attribute_hidden_by_a_program_template() {
+    var program = Compiled("templates", "attribute_hidden_by_a_program_template")
+    crash program.is_healed(["tag.spite:2: fixed: the attribute 'label' was never read, and nothing written to it does anything; removed it and every write (in Tag.)"])
+}
+
+func test_attribute_instance_outside_a_walk() {
+    var program = Compiled("templates", "attribute_instance_outside_a_walk")
+    crash program.is_refused(["attribute_instance_outside_a_walk.spite:6: error: a Spite.Attribute<Integer> has no 'instance' outside a walk: the object whose '.attributes' you read is it (in AttributeInstanceOutsideAWalk.AttributeInstanceOutsideAWalk)"])
+}
+
+func test_attribute_walk_takes_none() {
+    var program = Compiled("templates", "attribute_walk_takes_none")
+    crash program.is_refused(["attribute_walk_takes_none.spite:3: error: 'flip' takes a 'Spite.Attribute<Boolean>', and no attribute of 'AttributeWalkTakesNone.Monster' holds one, so this walk would call it on none: take the 'Spite.Attribute' of a class, a union or a type its attributes hold (in AttributeWalkTakesNone.AttributeWalkTakesNone)"])
+}
+
+func test_class_member_declared_by_two() {
+    var program = Compiled("templates", "class_member_declared_by_two")
+    crash program.is_refused(["game/world.spite:1: error: 'Job' is declared by the classes 'ClassMemberDeclaredByTwo.Game.Player' and 'ClassMemberDeclaredByTwo.Game.Priest' and belongs to each: outside them, name it through the class meant, 'Player.Job' or 'Priest.Job' (in ClassMemberDeclaredByTwo.Game.World.)"])
+}
+
+func test_class_member_outside_its_class() {
+    var program = Compiled("templates", "class_member_outside_its_class")
+    crash program.is_healed(["game/world.spite:1: fixed: 'Job' is declared by the class 'ClassMemberOutsideItsClass.Game.Player' and belongs to it; wrote 'Player.Job' (in ClassMemberOutsideItsClass.Game.World.hire)"])
+    crash program.is_changed("class_member_outside_its_class.spite", [])
+}
+
+func test_class_member_through_a_namespace() {
+    var program = Compiled("templates", "class_member_through_a_namespace")
+    crash program.is_healed(["class_member_through_a_namespace.spite:5: fixed: 'Game.Job' is declared by the class 'ClassMemberThroughANamespace.Game.Player' and belongs to it; wrote 'ClassMemberThroughANamespace.Game.Player.Job' (in ClassMemberThroughANamespace.ClassMemberThroughANamespace)", "class_member_through_a_namespace.spite:5: fixed: 'ClassMemberThroughANamespace.Game.Player.Job' is written inside the class 'ClassMemberThroughANamespace', where 'Game.Player.Job' already names it; wrote 'Game.Player.Job' (in ClassMemberThroughANamespace)"])
+    crash program.is_changed("class_member_through_a_namespace.spite", ["-     var wanted: Game.Job = 'magician'", "+     var wanted: Game.Player.Job = 'magician'"])
+}
+
+func test_class_test_not_member() {
+    var program = Compiled("templates", "class_test_not_member")
+    crash program.is_refused(["class_test_not_member.spite:10: error: 'shape.class' is a 'Shape', which holds only ClassTestNotMember.Circle, ClassTestNotMember.Square, so it is never a 'ClassTestNotMember.Triangle': test for one of those, or add 'ClassTestNotMember.Triangle' to the union (in ClassTestNotMember.ClassTestNotMember)"])
+}
+
+func test_collecting_template_singular() {
+    var program = Compiled("templates", "collecting_template_singular")
+    crash program.is_refused(["collecting_template_singular/../spite/list.spite:1: error: 'collect_<member>' answers every 'member', so it is written in the plural: 'collect_<member>s' (in List.collect_member)"])
+}
+
+func test_declaration_walk() {
+    var program = Compiled("templates", "declaration_walk")
+    crash program.is_refused(["declaration_walk.spite:6: error: 'describe' takes a 'Spite.Attribute', an attribute bound to an instance, and 'health' here is a declaration of 'DeclarationWalk.Monster', which has no value: declare the parameter 'Spite.AttributeDeclaration', or walk an instance's attributes (in DeclarationWalk.DeclarationWalk)"])
+}
+
+func test_defaults_make_each_other() {
+    var program = Compiled("templates", "defaults_make_each_other")
+    crash program.is_refused(["flow.spite:1: error: 'DefaultsMakeEachOther.Flow' makes 'DefaultsMakeEachOther.Grid', which makes 'DefaultsMakeEachOther.Flow': objects that make each other in a circle never finish being made, so one of them has to be handed in through a constructor or made only where it is needed (in DefaultsMakeEachOther.Flow.)"])
+}
+
+func test_defaults_read_each_other() {
+    var program = Compiled("templates", "defaults_read_each_other")
+    crash program.is_refused(["defaults_read_each_other.spite:3: error: the default of '_first' reads '_second', whose default reads '_first': the defaults are given in the order their reads need, and these need each other in a circle, so none of them can come first: give one of them a default that reads or writes none of the others (in DefaultsReadEachOther)"])
+}
+
+func test_dropped_walk_answer() {
+    var program = Compiled("templates", "dropped_walk_answer")
+    crash program.is_refused(["dropped_walk_answer.spite:7: error: 'speeds.each_described()' runs 'described', which answers a 'String', and drops each answer: an answer must be used, so keep the answers with a 'map_' over 'described', or walk a member that answers nothing (in DroppedWalkAnswer.DroppedWalkAnswer)"])
+}
+
+func test_each_of_a_value() {
+    var program = Compiled("templates", "each_of_a_value")
+    crash program.is_refused(["each_of_a_value.spite:8: error: 'each' takes a function to call with each element, such as 'each(say_hello)' or 'each(greeter.say_hello)', and 'engine' is not one (in EachOfAValue.EachOfAValue)"])
+}
+
+func test_empty_walk_crash() {
+    var program = Compiled("templates", "empty_walk_crash")
+    crash program.is_refused(["runner.spite:4: error: ...always halts...: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks..."])
+}
+
+func test_function_singleton_as_member() {
+    var program = Compiled("templates", "fn_singleton_as_member")
+    crash program.is_refused(["fn_singleton_as_member.spite:7: error: 'singleton' is a reserved word and never a name: name it for what it holds, like 'instance'"])
+}
+
+func test_function_template_setter_no_attribute() {
+    var program = Compiled("templates", "fn_template_setter_no_attribute")
+    crash program.is_refused(["fn_template_setter_no_attribute.spite:5: error: a FnTemplateSetterNoAttribute.Account has no attribute or function 'ghost' (in FnTemplateSetterNoAttribute.FnTemplateSetterNoAttribute)"])
+}
+
+func test_functions_always_call_each_other() {
+    var program = Compiled("templates", "functions_always_call_each_other")
+    crash program.is_refused(["functions_always_call_each_other.spite:9: error: 'ping' always calls 'pong', which always calls 'ping', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in FunctionsAlwaysCallEachOther.ping)"])
+}
+
+func test_get_only_member_collected_singular() {
+    var program = Compiled("templates", "get_only_member_collected_singular")
+    crash program.is_healed(["get_only_member_collected_singular.spite:5: fixed: 'map_doubled_count' answers every 'doubled_count', so it is written in the plural; wrote 'map_doubled_counts' (in GetOnlyMemberCollectedSingular.GetOnlyMemberCollectedSingular)"])
+    crash program.is_changed("get_only_member_collected_singular.spite", ["-     var doubled = monsters.map_doubled_count()", "+     var doubled = monsters.map_doubled_counts()"])
+}
+
+func test_internal_type_member() {
+    var program = Compiled("templates", "internal_type_member")
+    crash program.is_refused(["internal_type_member.spite:1: error: Spite.Internal.Memory is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"])
+}
+
+func test_known_list_walk_crash() {
+    var program = Compiled("templates", "known_list_walk_crash")
+    crash program.is_refused(["known_list_walk_crash.spite:15: error: 'crash has_the_alpha' always halts over KnownListWalkCrash.Other: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in KnownListWalkCrash.check_a_stage)"])
+}
+
+func test_map_question_member() {
+    var program = Compiled("templates", "map_question_member")
+    crash program.is_refused(["map_question_member.spite:7: error: ...filter_is_alive()...count_is_alive()...any_is_alive()...all_is_alive()..."])
+}
+
+func test_member_template_any_number() {
+    var program = Compiled("templates", "member_template_any_number")
+    crash program.is_refused(["member_template_any_number.spite:8: error: 'any_stars': the member 'stars' of 'MemberTemplateAnyNumber.Repository' is an Integer, but 'any_' needs it to return Boolean (in MemberTemplateAnyNumber.MemberTemplateAnyNumber)"])
+}
+
+func test_member_template_filter_text() {
+    var program = Compiled("templates", "member_template_filter_text")
+    crash program.is_refused(["member_template_filter_text.spite:8: error: 'filter_label': the member 'label' of 'MemberTemplateFilterText.Repository' is a String, but 'filter_' needs it to return Boolean (in MemberTemplateFilterText.MemberTemplateFilterText)"])
+}
+
+func test_member_template_map_nothing() {
+    var program = Compiled("templates", "member_template_map_nothing")
+    crash program.is_refused(["member_template_map_nothing.spite:8: error: 'map_bump_stars': the member 'bump_stars' of 'MemberTemplateMapNothing.Repository' returns nothing, but 'map_' needs it to return a value (return a value from 'bump_stars', or call it with 'each_bump_stars()' on a line of its own) (in MemberTemplateMapNothing.MemberTemplateMapNothing)"])
+}
+
+func test_member_template_mistakes() {
+    var program = Compiled("templates", "member_template_mistakes")
+    crash program.is_refused(["member_template_mistakes.spite:8: error: 'sum_name': the member 'name' of 'MemberTemplateMistakes.Repository' is a String, but 'sum_' needs it to return a numeric type (in MemberTemplateMistakes.MemberTemplateMistakes)"])
+}
+
+func test_member_template_over_lists() {
+    var program = Compiled("templates", "member_template_over_lists")
+    crash program.is_refused(["member_template_over_lists.spite:5: error: a List<List<MemberTemplateOverLists.Monster>> has no attribute or function 'map_names' (in MemberTemplateOverLists.MemberTemplateOverLists)"])
+}
+
+func test_member_template_over_nullable_items() {
+    var program = Compiled("templates", "member_template_over_nullable_items")
+    crash program.is_refused(["standard_library://common/spite/list.spite:545: error: this value may be null (it is a MemberTemplateOverNullableItems.Monster?): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in List.map_names)"])
+}
+
+func test_member_template_over_numbers() {
+    var program = Compiled("templates", "member_template_over_numbers")
+    crash program.is_refused(["member_template_over_numbers.spite:5: error: a List<Integer> has no attribute or function 'map_names' (in MemberTemplateOverNumbers.MemberTemplateOverNumbers)"])
+}
+
+func test_member_template_sort_boolean() {
+    var program = Compiled("templates", "member_template_sort_boolean")
+    crash program.is_refused(["member_template_sort_boolean.spite:8: error: 'sort_by_active': the member 'active' of 'MemberTemplateSortBoolean.Repository' is a Boolean, but 'sort_by_' needs it to return something ordered: a number or a String (in MemberTemplateSortBoolean.MemberTemplateSortBoolean)"])
+}
+
+func test_namespace_walk_crash() {
+    var program = Compiled("templates", "namespace_walk_crash")
+    crash program.is_refused(["namespace_walk_crash.spite:18: error: 'crash has_a_pass' always halts over NamespaceWalkCrash.Passes.Beta: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in NamespaceWalkCrash.check_a_folder)"])
+}
+
+func test_namespace_walk_helper_crash() {
+    var program = Compiled("templates", "namespace_walk_helper_crash")
+    crash program.is_refused(["namespace_walk_helper_crash.spite:37: error: 'crash has_a_proof' always halts over NamespaceWalkHelperCrash.Proofs.Second: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in NamespaceWalkHelperCrash.check_a_proof_folder)"])
+}
+
+func test_nested_index_read_in_member() {
+    var program = Compiled("templates", "nested_index_read_in_member")
+    crash program.is_refused(["nested_index_read_in_member.spite:11: error: 'rows[index]' is read inside the index of 'names': compute it first into a named 'var' and pass the name (in NestedIndexReadInMember.show)"])
+}
+
+func test_null_into_a_walked_row() {
+    var program = Compiled("templates", "null_into_a_walked_row")
+    crash program.is_refused(["runner.spite:9: error: the variable 'row' is declared '$row_type', not '$row_type?', so '= null' would make a default $row_type rather than nothing: write 'var row: $row_type? = null' for none yet, narrowed before use, or 'var row = $row_type()' for a default (in Runner.run)"])
+}
+
+func test_own_member_template_mistakes() {
+    var program = Compiled("templates", "own_member_template_mistakes")
+    crash program.is_refused(["own_member_template_mistakes.spite:7: error: 'sum_name': the member 'name' of 'OwnMemberTemplateMistakes.Repository' is a String, but 'sum_' needs it to return a numeric type (in OwnMemberTemplateMistakes.OwnMemberTemplateMistakes)"])
+}
+
+func test_own_walk_declaration_value() {
+    var program = Compiled("templates", "own_walk_declaration_value")
+    crash program.is_refused(["monster.spite:9: error: 'attribute.value' reads an attribute of an instance, and 'attribute' describes a declaration: walk the instance's own attributes, 'attributes', or read 'attributes[attribute]' (in OwnWalkDeclarationValue.Monster.show)"])
+}
+
+func test_plural_templates() {
+    var program = Compiled("templates", "plural_templates")
+    crash program.is_refused(["plural_templates/plural_templates.spite:8: fixed: 'collect_name' answers every 'name', so it is written in the plural; wrote 'collect_names' (in PluralTemplates.PluralTemplates)", "plural_templates/person.spite:2: fixed: the attribute 'datum' was never read, and making it does nothing; removed it (in Person.)", "plural_templates/plural_templates.spite:8: error: 'names' is never read: remove it (in PluralTemplates.PluralTemplates)", "plural_templates/plural_templates.spite:9: error: 'data' is never read: remove it (in PluralTemplates.PluralTemplates)"])
+}
+
+func test_setters_always_write_each_other() {
+    var program = Compiled("templates", "setters_always_write_each_other")
+    crash program.is_refused(["setters_always_write_each_other.spite:14: error: 'set_width' always calls 'set_height', which always calls 'set_width', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in SettersAlwaysWriteEachOther.set_width)"])
+}
+
+func test_template_attribute_copy_string_function() {
+    var program = Compiled("templates", "template_attribute_copy_string_function")
+    crash program.is_refused(["tag.spite:5: error: a Spite.AttributeDeclaration has no attribute or function 'upper_case' (in TemplateAttributeCopyStringFunction.Tag.describe_cost)"])
+}
+
+func test_template_attribute_spelling() {
+    var program = Compiled("templates", "template_attribute_spelling")
+    crash program.is_refused(["template_attribute_spelling.spite:5: error: this class has no function 'show_health' (in TemplateAttributeSpelling.TemplateAttributeSpelling)"])
+}
+
+func test_template_body_error_names_its_line() {
+    var program = Compiled("templates", "template_body_error_names_its_line")
+    crash program.is_refused(["row.spite:6: error: this operator on a 'String' needs it to define 'multiply(other)' (in TemplateBodyErrorNamesItsLine.Row.double_label)"])
+}
+
+func test_template_caller_function() {
+    var program = Compiled("templates", "template_caller_function")
+    crash program.is_healed(["template_caller_function.spite:5: fixed: a template reads a member of each element, never a function of this class, so 'names.each_say_hello()' passes this class's 'say_hello'; wrote 'names.each(say_hello)' (in TemplateCallerFunction.TemplateCallerFunction)"])
+    crash program.is_changed("template_caller_function.spite", ["-     names.each_say_hello()", "+     names.each(say_hello)"])
+}
+
+func test_template_count_numeric() {
+    var program = Compiled("templates", "template_count_numeric")
+    crash program.is_refused(["template_count_numeric.spite:5: error: 'count_stars': the member 'stars' of 'TemplateCountNumeric.Repository' is an Integer, but 'count_' needs it to return Boolean (to add up a numeric member use 'sum_stars') (in TemplateCountNumeric.TemplateCountNumeric)"])
+}
+
+func test_template_declaration_spelling() {
+    var program = Compiled("templates", "template_declaration_spelling")
+    crash program.is_refused(["template_declaration_spelling.spite:8: error: 'attribute: Spite.AttributeDeclaration<Monster>' names its class, but a template's class comes from its body: write 'attribute: Spite.AttributeDeclaration' and read it as 'value.attributes[attribute].value' on a value of 'Monster' (in TemplateDeclarationSpelling.show_attribute)"])
+}
+
+func test_template_each_attribute() {
+    var program = Compiled("templates", "template_each_attribute")
+    crash program.is_refused(["template_each_attribute.spite:3: error: 'each_size': the member 'size' of 'TemplateEachAttribute.Thing' is an Integer, but 'each_' needs it to be a function: reading an attribute and discarding it does nothing (in TemplateEachAttribute.TemplateEachAttribute)"])
+}
+
+func test_template_function_clash() {
+    var program = Compiled("templates", "template_function_clash")
+    crash program.is_refused(["row.spite:13: error: the template 'store_<attribute>' makes 'store_row' for the attribute 'row' of 'TemplateFunctionClash.RowView', which is already a function of 'TemplateFunctionClash.Row': rename the function or the template (in TemplateFunctionClash.Row.store_row)"])
+}
+
+func test_template_function_declaration_copy_string_function() {
+    var program = Compiled("templates", "template_function_declaration_copy_string_function")
+    crash program.is_refused(["runner.spite:7: error: a Spite.FunctionDeclaration has no attribute or function 'upper_case' (in TemplateFunctionDeclarationCopyStringFunction.Runner.run_update_each)"])
+}
+
+func test_template_function_member_copy_string_function() {
+    var program = Compiled("templates", "template_function_member_copy_string_function")
+    crash program.is_refused(["runner.spite:7: error: a Spite.FunctionDeclaration has no attribute or function 'upper_case' (in TemplateFunctionMemberCopyStringFunction.Runner.describe_urgent)"])
+}
+
+func test_template_map_test() {
+    var program = Compiled("templates", "template_map_test")
+    crash program.is_refused(["template_map_test.spite:5: error: 'map_is_alive': the member 'is_alive' of 'TemplateMapTest.Monster' is a Boolean, but 'map_' needs it to be a value to collect, not a test: write 'filter_is_alive()' to keep the elements it is true for, 'count_is_alive()' to count them, or 'any_is_alive()' or 'all_is_alive()' to ask whether any or all of them pass (in TemplateMapTest.TemplateMapTest)"])
+}
+
+func test_template_no_common_attribute() {
+    var program = Compiled("templates", "template_no_common_attribute")
+    crash program.is_refused(["template_no_common_attribute.spite:10: error: 'copy_<attribute>' reads 'attribute' on a 'TemplateNoCommonAttribute.Lamp' and on a 'TemplateNoCommonAttribute.Door', which have no attribute in common, so it would walk nothing: read it only on values whose classes share the attributes it walks (in TemplateNoCommonAttribute.copy_<attribute>)"])
+}
+
+func test_template_reads_no_parameter() {
+    var program = Compiled("templates", "template_reads_no_parameter")
+    crash program.is_refused(["template_reads_no_parameter.spite:9: error: 'show_<attribute>' is a template over the attributes of a class, but its body reads 'attribute' on no value, so nothing says which class: read it as 'shown.attributes[attribute].value' on a value of the class it walks (in TemplateReadsNoParameter.show_<attribute>)"])
+}
+
+func test_template_type_member_copy_string_function() {
+    var program = Compiled("templates", "template_type_member_copy_string_function")
+    crash program.is_refused(["runner.spite:14: error: a Spite.AttributeDeclaration has no attribute or function 'upper_case' (in TemplateTypeMemberCopyStringFunction.Runner.show_name)"])
+}
+
+func test_template_unknown_value() {
+    var program = Compiled("templates", "template_unknown_value")
+    crash program.is_refused(["template_unknown_value.spite:9: error: 'show_<attribute>' uses 'attribute' on 'shown', whose class is not known from its declaration, so nothing says which class it walks: use it on a parameter, an attribute or a local declared with its type, as in 'var shown: Monster = ...' (in TemplateUnknownValue.show_<attribute>)"])
+}
+
+func test_template_unused_attribute() {
+    var program = Compiled("templates", "template_unused_attribute")
+    crash program.is_refused(["template_unused_attribute.spite:9: error: 'show_<attribute>' is a template over the attributes of a class, but its body reads 'attribute' on no value, so nothing says which class: read it as 'value.attributes[attribute].value' on a value of the class it walks (in TemplateUnusedAttribute.show_<attribute>)"])
+}
+
+func test_template_unused_function() {
+    var program = Compiled("templates", "template_unused_function")
+    crash program.is_refused(["runner.spite:9: error: 'run_<phase>_each' is a template over functions, but its body calls no function with 'phase' in its name, so nothing says which: call one as 'value.phase_each(...)', where 'phase' stands for the part of the name that varies (in TemplateUnusedFunction.Runner.run_<phase>_each)"])
+}
+
+func test_template_walk() {
+    var program = Compiled("templates", "template_walk")
+    crash program.is_healed(["template_walk.spite:31: fixed: this 'while' walked every element of 'items' only to call 'restock' on each; wrote 'items.each_restock()' (in TemplateWalk.restock_all)", "template_walk.spite:40: fixed: this 'while' walked every element of 'items' only to collect each one's 'name'; wrote 'var names = items.map_names()' (in TemplateWalk.item_names)", "template_walk.spite:51: fixed: this 'while' walked every element of 'items' only to keep the ones whose 'in_stock' holds; wrote 'var stocked = items.filter_in_stock()' (in TemplateWalk.stocked_items)", "template_walk.spite:63: fixed: this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()' (in TemplateWalk.get_total_price)", "template_walk.spite:85: fixed: this 'while' walked every element of 'items' only to count the ones whose 'in_stock' holds; wrote 'var stocked_count = items.count_in_stock()' (in TemplateWalk.get_count_in_stock)", "template_walk.spite:96: fixed: this 'while' walked every element of 'items' only to ask whether any one's 'in_stock' holds; wrote 'return items.any_in_stock()' (in TemplateWalk.get_any_in_stock)", "template_walk.spite:72: fixed: this 'while' walked every element of 'items' only to find the first whose 'name' is 'wanted'; wrote 'return items.find_by_name(wanted)' (in TemplateWalk.named)", "template_walk.spite:34: fixed: 'names' was declared only to be returned on the next line; wrote 'return items.map_names()' (in TemplateWalk.item_names)", "template_walk.spite:39: fixed: 'stocked' was declared only to be returned on the next line; wrote 'return items.filter_in_stock()' (in TemplateWalk.stocked_items)", "template_walk.spite:44: fixed: 'total' was declared only to be returned on the next line; wrote 'return items.sum_price()' (in TemplateWalk.get_total_price)", "template_walk.spite:53: fixed: 'stocked_count' was declared only to be returned on the next line; wrote 'return items.count_in_stock()' (in TemplateWalk.get_count_in_stock)", "template_walk.spite:57: fixed: 'get_any_in_stock' only handed on 'items.any_in_stock'; removed it and wrote 'items.any_in_stock' where it was called (in TemplateWalk.get_any_in_stock)", "template_walk.spite:49: fixed: 'get_count_in_stock' only handed on 'items.count_in_stock'; removed it and wrote 'items.count_in_stock' where it was called (in TemplateWalk.get_count_in_stock)"])
+    crash program.is_changed("template_walk.spite", ["-     var stocked_count = count_in_stock", "-     var any_stocked = any_in_stock", "+     var stocked_count = items.count_in_stock()", "+     var any_stocked = items.any_in_stock()", "-     var index = 0", "-     while index < items.count \{", "-         items[index].restock()", "-         index = index + 1", "-     }", "+     items.each_restock()", "-     var names = List<String>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         names.append(item.name)", "-         index = index + 1", "-     }", "-     return names", "+     return items.map_names()", "-     var stocked = List<Item>()", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             stocked.append(items[index])", "-         }", "-         index = index + 1", "-     }", "-     return stocked", "+     return items.filter_in_stock()", "-     var total = 0", "-     var index = 0", "-     while index < items.count \{", "-         total = total + items[index].price", "-         index = index + 1", "-     }", "-     return total", "+     return items.sum_price()", "+     return items.find_by_name(wanted)", "+ }", "+ ", "+ func positions_of_stocked(): List<Integer> \{", "+     var positions = List<Integer>()", "-         var item = items[index]", "-         if item.name == wanted \{", "-             return item", "+         if items[index].in_stock \{", "+             positions.append(index)", "-     return null", "+     return positions", "- func get_count_in_stock(): Integer \{", "-     var stocked_count = 0", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             stocked_count = stocked_count + 1", "-         }", "-         index = index + 1", "-     }", "-     return stocked_count", "- }", "- ", "- func get_any_in_stock(): Boolean \{", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             return true", "-         }", "-         index = index + 1", "-     }", "-     return false", "- }", "- ", "- func positions_of_stocked(): List<Integer> \{", "-     var positions = List<Integer>()", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             positions.append(index)", "-         }", "-         index = index + 1", "-     }", "-     return positions", "- }", "- "])
+}
+
+func test_template_walk_hot_reload() {
+    var program = Compiled("templates", "template_walk_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.is_healed(["template_walk_hot_reload.spite:31: fixed: this 'while' walked every element of 'items' only to call 'restock' on each; wrote 'items.each_restock()' (in TemplateWalkHotReload.restock_all)", "template_walk_hot_reload.spite:40: fixed: this 'while' walked every element of 'items' only to collect each one's 'name'; wrote 'var names = items.map_names()' (in TemplateWalkHotReload.item_names)", "template_walk_hot_reload.spite:51: fixed: this 'while' walked every element of 'items' only to keep the ones whose 'in_stock' holds; wrote 'var stocked = items.filter_in_stock()' (in TemplateWalkHotReload.stocked_items)", "template_walk_hot_reload.spite:63: fixed: this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()' (in TemplateWalkHotReload.get_total_price)", "template_walk_hot_reload.spite:85: fixed: this 'while' walked every element of 'items' only to count the ones whose 'in_stock' holds; wrote 'var stocked_count = items.count_in_stock()' (in TemplateWalkHotReload.get_count_in_stock)", "template_walk_hot_reload.spite:96: fixed: this 'while' walked every element of 'items' only to ask whether any one's 'in_stock' holds; wrote 'return items.any_in_stock()' (in TemplateWalkHotReload.get_any_in_stock)", "template_walk_hot_reload.spite:72: fixed: this 'while' walked every element of 'items' only to find the first whose 'name' is 'wanted'; wrote 'return items.find_by_name(wanted)' (in TemplateWalkHotReload.named)", "template_walk_hot_reload.spite:34: fixed: 'names' was declared only to be returned on the next line; wrote 'return items.map_names()' (in TemplateWalkHotReload.item_names)", "template_walk_hot_reload.spite:39: fixed: 'stocked' was declared only to be returned on the next line; wrote 'return items.filter_in_stock()' (in TemplateWalkHotReload.stocked_items)", "template_walk_hot_reload.spite:44: fixed: 'total' was declared only to be returned on the next line; wrote 'return items.sum_price()' (in TemplateWalkHotReload.get_total_price)", "template_walk_hot_reload.spite:53: fixed: 'stocked_count' was declared only to be returned on the next line; wrote 'return items.count_in_stock()' (in TemplateWalkHotReload.get_count_in_stock)", "template_walk_hot_reload.spite:57: fixed: 'get_any_in_stock' only handed on 'items.any_in_stock'; removed it and wrote 'items.any_in_stock' where it was called (in TemplateWalkHotReload.get_any_in_stock)", "template_walk_hot_reload.spite:49: fixed: 'get_count_in_stock' only handed on 'items.count_in_stock'; removed it and wrote 'items.count_in_stock' where it was called (in TemplateWalkHotReload.get_count_in_stock)"])
+    crash program.is_changed("template_walk_hot_reload.spite", ["-     var stocked_count = count_in_stock", "-     var any_stocked = any_in_stock", "+     var stocked_count = items.count_in_stock()", "+     var any_stocked = items.any_in_stock()", "-     var index = 0", "-     while index < items.count \{", "-         items[index].restock()", "-         index = index + 1", "-     }", "+     items.each_restock()", "-     var names = List<String>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         names.append(item.name)", "-         index = index + 1", "-     }", "-     return names", "+     return items.map_names()", "-     var stocked = List<Item>()", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             stocked.append(items[index])", "-         }", "-         index = index + 1", "-     }", "-     return stocked", "+     return items.filter_in_stock()", "-     var total = 0", "-     var index = 0", "-     while index < items.count \{", "-         total = total + items[index].price", "-         index = index + 1", "-     }", "-     return total", "+     return items.sum_price()", "+     return items.find_by_name(wanted)", "+ }", "+ ", "+ func positions_of_stocked(): List<Integer> \{", "+     var positions = List<Integer>()", "-         var item = items[index]", "-         if item.name == wanted \{", "-             return item", "+         if items[index].in_stock \{", "+             positions.append(index)", "-     return null", "+     return positions", "- func get_count_in_stock(): Integer \{", "-     var stocked_count = 0", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             stocked_count = stocked_count + 1", "-         }", "-         index = index + 1", "-     }", "-     return stocked_count", "- }", "- ", "- func get_any_in_stock(): Boolean \{", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             return true", "-         }", "-         index = index + 1", "-     }", "-     return false", "- }", "- ", "- func positions_of_stocked(): List<Integer> \{", "-     var positions = List<Integer>()", "-     var index = 0", "-     while index < items.count \{", "-         if items[index].in_stock \{", "-             positions.append(index)", "-         }", "-         index = index + 1", "-     }", "-     return positions", "- }", "- "])
+}
+
+func test_type_as_member() {
+    var program = Compiled("templates", "type_as_member")
+    crash program.is_refused(["type_as_member.spite:5: error: 'type' is a reserved word and never a name: name it for what it holds, like 'kind'"])
+}
+
+func test_type_member_assigned_function() {
+    var program = Compiled("templates", "type_member_assigned_function")
+    crash program.is_refused(["type_member_assigned_function.spite:11: error: 'TypeMemberAssignedFunction.ByFunction' does not fit type 'Turning': this program assigns 'turn' through the type, and only an attribute holding a function can be assigned, so 'TypeMemberAssignedFunction.ByFunction' needs one, in its copy for (TypeMemberAssignedFunction.ByFunction) that the call at line 7 in TypeMemberAssignedFunction.TypeMemberAssignedFunction makes (in TypeMemberAssignedFunction.change)"])
+}
+
+func test_type_member_held_mistyped() {
+    var program = Compiled("templates", "type_member_held_mistyped")
+    crash program.is_refused(["type_member_held_mistyped.spite:7: error: 'TypeMemberHeldMistyped.Holder' does not fit type 'Turning': attribute 'turn' is a Spite.Function<String, Integer>, but the type needs a Spite.Function<Integer, Integer> (in TypeMemberHeldMistyped.TypeMemberHeldMistyped)"])
+}
+
+func test_type_member_held_nullable() {
+    var program = Compiled("templates", "type_member_held_nullable")
+    crash program.is_refused(["type_member_held_nullable.spite:7: error: 'TypeMemberHeldNullable.Holder' does not fit type 'Turning': attribute 'turn' is a Spite.Function<Integer, Integer>?, which may hold no function, and the type needs one (in TypeMemberHeldNullable.TypeMemberHeldNullable)"])
+}
+
+func test_type_member_missing() {
+    var program = Compiled("templates", "type_member_missing")
+    crash program.is_refused(["type_member_missing.spite:7: error: 'TypeMemberMissing.Holder' does not fit type 'Turning': it has no function 'turn' (in TypeMemberMissing.TypeMemberMissing)"])
+}
+
+func test_type_member_written_in_a_constructor_copy() {
+    var program = Compiled("templates", "type_member_written_in_a_constructor_copy")
+    crash program.is_refused(["linker.spite:4: error: a TypeMemberWrittenInAConstructorCopy.Chain cannot be used where a TypeMemberWrittenInAConstructorCopy.Link? is needed: a value is cast to the class a place wants through that class's cast constructor, and TypeMemberWrittenInAConstructorCopy.Link? declares no 'Link?(from: TypeMemberWrittenInAConstructorCopy.Chain)', in its copy for (TypeMemberWrittenInAConstructorCopy.Link, TypeMemberWrittenInAConstructorCopy.Chain) that the call at line 10 in TypeMemberWrittenInAConstructorCopy.TypeMemberWrittenInAConstructorCopy makes (in TypeMemberWrittenInAConstructorCopy.Linker.Linker)"])
+}
+
+func test_type_member_written_in_a_copy() {
+    var program = Compiled("templates", "type_member_written_in_a_copy")
+    crash program.is_refused(["type_member_written_in_a_copy.spite:17: error: a TypeMemberWrittenInACopy.Chain cannot be used where a TypeMemberWrittenInACopy.Link? is needed: a value is cast to the class a place wants through that class's cast constructor, and TypeMemberWrittenInACopy.Link? declares no 'Link?(from: TypeMemberWrittenInACopy.Chain)', in its copy for (TypeMemberWrittenInACopy.Link, TypeMemberWrittenInACopy.Chain) that the call at line 10 in TypeMemberWrittenInACopy.TypeMemberWrittenInACopy makes (in TypeMemberWrittenInACopy.link)"])
+}
+
+func test_type_member_written_wider() {
+    var program = Compiled("templates", "type_member_written_wider")
+    crash program.is_refused(["type_member_written_wider.spite:35: error: 'TypeMemberWrittenWider.CatKeeper' does not fit type 'Keeper': this program assigns 'pet' through the type, which can store a TypeMemberWrittenWider.Named there, but attribute 'pet' is a TypeMemberWrittenWider.Cat (in TypeMemberWrittenWider.hand_over)"])
+}
+
+func test_walk_all_function() {
+    var program = Compiled("templates", "walk_all_function")
+    crash program.is_healed(["walk_all_function.spite:24: fixed: this 'while' walked every element of 'items' only to ask whether 'is_cheap' holds for every one; wrote 'return items.all(is_cheap)' (in WalkAllFunction.get_walk)"])
+    crash program.is_changed("walk_all_function.spite", ["-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         fallback is_cheap(item)", "-         index = index + 1", "-     }", "-     return true", "+     return items.all(is_cheap)"])
+}
+
+func test_walk_all_member() {
+    var program = Compiled("templates", "walk_all_member")
+    crash program.is_healed(["walk_all_member.spite:24: fixed: this 'while' walked every element of 'items' only to ask whether every one's 'in_stock' holds; wrote 'return items.all_in_stock()' (in WalkAllMember.get_walk)"])
+    crash program.is_changed("walk_all_member.spite", ["-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         fallback item.in_stock", "-         index = index + 1", "-     }", "-     return true", "+     return items.all_in_stock()"])
+}
+
+func test_walk_all_member_if_not() {
+    var program = Compiled("templates", "walk_all_member_if_not")
+    crash program.is_healed(["walk_all_member_if_not.spite:26: fixed: this 'if' only returned 'false', which is what 'fallback' returns when its condition fails; wrote 'fallback item.in_stock' in its place (in WalkAllMemberIfNot.get_walk)", "walk_all_member_if_not.spite:24: fixed: this 'while' walked every element of 'items' only to ask whether every one's 'in_stock' holds; wrote 'return items.all_in_stock()' (in WalkAllMemberIfNot.get_walk)"])
+    crash program.is_changed("walk_all_member_if_not.spite", ["-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if not item.in_stock \{", "-             return false", "-         }", "-         index = index + 1", "-     }", "-     return true", "+     return items.all_in_stock()"])
+}
+
+func test_walk_any_function() {
+    var program = Compiled("templates", "walk_any_function")
+    crash program.is_healed(["walk_any_function.spite:24: fixed: this 'while' walked every element of 'items' only to ask whether 'is_cheap' holds for any one; wrote 'return items.any(is_cheap)' (in WalkAnyFunction.get_walk)"])
+    crash program.is_changed("walk_any_function.spite", ["-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if is_cheap(item) \{", "-             return true", "-         }", "-         index = index + 1", "-     }", "-     return false", "+     return items.any(is_cheap)"])
+}
+
+func test_walk_any_member() {
+    var program = Compiled("templates", "walk_any_member")
+    crash program.is_healed(["walk_any_member.spite:24: fixed: this 'while' walked every element of 'items' only to ask whether any one's 'in_stock' holds; wrote 'return items.any_in_stock()' (in WalkAnyMember.get_walk)"])
+    crash program.is_changed("walk_any_member.spite", ["-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if item.in_stock \{", "-             return true", "-         }", "-         index = index + 1", "-     }", "-     return false", "+     return items.any_in_stock()"])
+}
+
+func test_walk_calls_a_held_function() {
+    var program = Compiled("templates", "walk_calls_a_held_function")
+    crash program.is_refused(["walk_calls_a_held_function.spite:7: fixed: this 'while' walked every element of 'names' only to call 'shout' with each; wrote 'names.each(shout)' (in WalkCallsAHeldFunction.WalkCallsAHeldFunction)", "walk_calls_a_held_function.spite:10: error: 'name.split(\"a\").join(\"A\")' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in WalkCallsAHeldFunction.loud)"])
+    crash program.is_changed("walk_calls_a_held_function.spite", ["-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         shout(name)", "-         index = index + 1", "-     }", "+     names.each(shout)"])
+}
+
+func test_walk_calls_a_member_of_a_local() {
+    var program = Compiled("templates", "walk_calls_a_member_of_a_local")
+    crash program.is_healed(["walk_calls_a_member_of_a_local.spite:5: fixed: this 'while' walked every element of 'names' only to call 'greeter.greet' with each; wrote 'names.each(greeter.greet)' (in WalkCallsAMemberOfALocal.WalkCallsAMemberOfALocal)"])
+    crash program.is_changed("walk_calls_a_member_of_a_local.spite", ["-     var index = 0", "-     while index < names.count \{", "-         greeter.greet(names[index])", "-         index = index + 1", "-     }", "+     names.each(greeter.greet)"])
+}
+
+func test_walk_copy() {
+    var program = Compiled("templates", "walk_copy")
+    crash program.is_healed(["walk_copy.spite:25: fixed: this 'while' walked every element of 'items' only to copy it into 'result'; wrote 'var result = items.copy()' (in WalkCopy.get_walk)"])
+    crash program.is_changed("walk_copy.spite", ["-     var result = List<Item>()", "-     var index = 0", "-     while index < items.count \{", "-         result.append(items[index])", "-         index = index + 1", "-     }", "+     var result = items.copy()"])
+}
+
+func test_walk_count_function() {
+    var program = Compiled("templates", "walk_count_function")
+    crash program.is_healed(["walk_count_function.spite:25: fixed: this 'while' walked every element of 'items' only to count the ones 'is_cheap' holds for; wrote 'var total = items.count(is_cheap)' (in WalkCountFunction.get_walk)", "walk_count_function.spite:23: fixed: 'total' was declared only to be returned on the next line; wrote 'return items.count(is_cheap)' (in WalkCountFunction.get_walk)"])
+    crash program.is_changed("walk_count_function.spite", ["-     var total = 0", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if is_cheap(item) \{", "-             total = total + 1", "-         }", "-         index = index + 1", "-     }", "-     return total", "+     return items.count(is_cheap)"])
+}
+
+func test_walk_count_function_hot_reload() {
+    var program = Compiled("templates", "walk_count_function_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.is_healed(["walk_count_function_hot_reload.spite:25: fixed: this 'while' walked every element of 'items' only to count the ones 'is_cheap' holds for; wrote 'var total = items.count(is_cheap)' (in WalkCountFunctionHotReload.get_walk)", "walk_count_function_hot_reload.spite:23: fixed: 'total' was declared only to be returned on the next line; wrote 'return items.count(is_cheap)' (in WalkCountFunctionHotReload.get_walk)"])
+    crash program.is_changed("walk_count_function_hot_reload.spite", ["-     var total = 0", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if is_cheap(item) \{", "-             total = total + 1", "-         }", "-         index = index + 1", "-     }", "-     return total", "+     return items.count(is_cheap)"])
+}
+
+func test_walk_count_member() {
+    var program = Compiled("templates", "walk_count_member")
+    crash program.is_healed(["walk_count_member.spite:25: fixed: this 'while' walked every element of 'items' only to count the ones whose 'in_stock' holds; wrote 'var total = items.count_in_stock()' (in WalkCountMember.get_walk)", "walk_count_member.spite:23: fixed: 'total' was declared only to be returned on the next line; wrote 'return items.count_in_stock()' (in WalkCountMember.get_walk)"])
+    crash program.is_changed("walk_count_member.spite", ["-     var total = 0", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if item.in_stock \{", "-             total = total + 1", "-         }", "-         index = index + 1", "-     }", "-     return total", "+     return items.count_in_stock()"])
+}
+
+func test_walk_each_function_on_integers() {
+    var program = Compiled("templates", "walk_each_function_on_integers")
+    crash program.is_healed(["walk_each_function_on_integers.spite:27: fixed: this 'while' walked every element of 'numbers' only to call 'announce' with each; wrote 'numbers.each(announce)' (in WalkEachFunctionOnIntegers.walk)"])
+    crash program.is_changed("walk_each_function_on_integers.spite", ["-     var index = 0", "-     while index < numbers.count \{", "-         announce(numbers[index])", "-         index = index + 1", "-     }", "+     numbers.each(announce)"])
+}
+
+func test_walk_each_with_index() {
+    var program = Compiled("templates", "walk_each_with_index")
+    crash program.is_healed(["walk_each_with_index.spite:24: fixed: this 'while' walked every element of 'names' only to call 'show' with each and its index; wrote 'names.each_with_index(show)' (in WalkEachWithIndex.walk)"])
+    crash program.is_changed("walk_each_with_index.spite", ["-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         show(name, index)", "-         index = index + 1", "-     }", "+     names.each_with_index(show)"])
+}
+
+func test_walk_filter() {
+    var program = Compiled("templates", "walk_filter")
+    crash program.is_healed(["walk_filter.spite:25: fixed: this 'while' walked every element of 'items' only to keep the ones whose 'in_stock' holds; wrote 'var result = items.filter_in_stock()' (in WalkFilter.get_walk)"])
+    crash program.is_changed("walk_filter.spite", ["-     var result = List<Item>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if item.in_stock \{", "-             result.append(item)", "-         }", "-         index = index + 1", "-     }", "+     var result = items.filter_in_stock()"])
+}
+
+func test_walk_filter_function() {
+    var program = Compiled("templates", "walk_filter_function")
+    crash program.is_healed(["walk_filter_function.spite:25: fixed: this 'while' walked every element of 'items' only to keep the ones 'is_cheap' holds for; wrote 'var result = items.filter(is_cheap)' (in WalkFilterFunction.get_walk)"])
+    crash program.is_changed("walk_filter_function.spite", ["-     var result = List<Item>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if is_cheap(item) \{", "-             result.append(item)", "-         }", "-         index = index + 1", "-     }", "+     var result = items.filter(is_cheap)"])
+}
+
+func test_walk_filter_map() {
+    var program = Compiled("templates", "walk_filter_map")
+    crash program.is_healed(["walk_filter_map.spite:25: fixed: this 'while' walked every element of 'items' only to collect 'name' of the ones whose 'in_stock' holds; wrote 'var result = items.filter_in_stock().map_names()' (in WalkFilterMap.get_walk)"])
+    crash program.is_changed("walk_filter_map.spite", ["-     var result = List<String>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if item.in_stock \{", "-             result.append(item.name)", "-         }", "-         index = index + 1", "-     }", "+     var result = items.filter_in_stock().map_names()"])
+}
+
+func test_walk_find_by() {
+    var program = Compiled("templates", "walk_find_by")
+    crash program.is_healed(["walk_find_by.spite:30: fixed: this 'while' walked every element of 'items' only to find the first whose 'name' is 'wanted'; wrote 'return items.find_by_name(wanted)' (in WalkFindBy.named)"])
+    crash program.is_changed("walk_find_by.spite", ["-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if item.name == wanted \{", "-             return item", "-         }", "-         index = index + 1", "-     }", "-     return null", "+     return items.find_by_name(wanted)"])
+}
+
+func test_walk_find_function() {
+    var program = Compiled("templates", "walk_find_function")
+    crash program.is_healed(["walk_find_function.spite:28: fixed: this 'while' walked every element of 'items' only to find the first one 'is_cheap' holds for; wrote 'return items.find(is_cheap)' (in WalkFindFunction.get_first_cheap)"])
+    crash program.is_changed("walk_find_function.spite", ["-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         if is_cheap(item) \{", "-             return item", "-         }", "-         index = index + 1", "-     }", "-     return null", "+     return items.find(is_cheap)"])
+}
+
+func test_walk_helper_chain_eight_deep() {
+    var program = Compiled("templates", "walk_helper_chain_eight_deep")
+    crash program.is_refused(["walk_helper_chain_eight_deep.spite:42: error: 'crash named' always halts over WalkHelperChainEightDeep.Part.Wheel: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in WalkHelperChainEightDeep.helper_8)"])
+}
+
+func test_walk_helper_chain_nine_deep() {
+    var program = Compiled("templates", "walk_helper_chain_nine_deep")
+    crash program.is_refused(["walk_helper_chain_nine_deep.spite:46: error: 'crash named' always halts over WalkHelperChainNineDeep.Part.Wheel: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in WalkHelperChainNineDeep.helper_9)"])
+}
+
+func test_walk_into_another_list() {
+    var program = Compiled("templates", "walk_into_another_list")
+    crash program.is_healed(["walk_into_another_list.spite:19: fixed: this 'while' walked every element of 'more' only to call 'kept.append' with each; wrote 'more.each(kept.append)' (in WalkIntoAnotherList.add_every)"])
+    crash program.is_changed("walk_into_another_list.spite", ["+     more.each(kept.append)", "+ }", "+ ", "+ func show_every(shown: List<Json>, names: List<Integer>) \{", "-     while index < more.count \{", "-         var number = more[index]", "-         kept.append(number)", "+     while index < names.count \{", "+         var name = names[index]", "+         shown.append(name)", "- func show_every(shown: List<Json>, names: List<Integer>) \{", "-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         shown.append(name)", "-         index = index + 1", "-     }", "- }", "- "])
+}
+
+func test_walk_map() {
+    var program = Compiled("templates", "walk_map")
+    crash program.is_healed(["walk_map.spite:25: fixed: this 'while' walked every element of 'items' only to collect each one's 'name'; wrote 'var result = items.map_names()' (in WalkMap.get_walk)"])
+    crash program.is_changed("walk_map.spite", ["-     var result = List<String>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         result.append(item.name)", "-         index = index + 1", "-     }", "+     var result = items.map_names()"])
+}
+
+func test_walk_map_function_answer() {
+    var program = Compiled("templates", "walk_map_function_answer")
+    crash program.is_healed(["walk_map_function_answer.spite:25: fixed: this 'while' walked every element of 'names' only to collect what 'shout' answers for each; wrote 'var result = names.map(shout)' (in WalkMapFunctionAnswer.get_walk)"])
+    crash program.is_changed("walk_map_function_answer.spite", ["-     var result = List<String>()", "-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         var loud = shout(name)", "-         result.append(loud)", "-         index = index + 1", "-     }", "+     var result = names.map(shout)"])
+}
+
+func test_walk_map_in_a_repository_file_past_the_root() {
+    var program = Compiled("templates", "walk_map_in_a_repository_file_past_the_root")
+    crash program.is_healed(["walk_map_in_a_repository_file_past_the_root/../shelf/shelf.spite:8: fixed: this 'while' walked every element of 'given' only to collect what 'starting_spot' answers for each; wrote 'var spots = given.map(starting_spot)' (in Shelf.placed)", "walk_map_in_a_repository_file_past_the_root/../shelf/panel.spite:7: fixed: this 'while' walked every element of '_pending' only to collect what 'prepared_line' answers for each; wrote 'var written = _pending.map(prepared_line)' (in Shelf.Panel.summary)", "walk_map_in_a_repository_file_past_the_root/../shelf/shelf.spite:7: fixed: 'spots' was declared only to be returned on the next line; wrote 'return given.map(starting_spot)' (in Shelf.placed)"])
+    crash program.is_changed("shelf/shelf.spite", ["+ ", "-     var spots = List<Integer>()", "-     var index = 0", "-     while index < given.count \{", "-         var found = given[index]", "-         var spot = starting_spot(found)", "-         spots.append(spot)", "-         index = index + 1", "-     }", "-     return spots", "+     return given.map(starting_spot)"])
+    crash program.is_changed("shelf/panel.spite", ["-     var written = List<String>()", "-     var index = 0", "-     while index < _pending.count \{", "-         var change = _pending[index]", "-         var line = prepared_line(change)", "-         written.append(line)", "-         index = index + 1", "-     }", "+     var written = _pending.map(prepared_line)"])
+}
+
+func test_walk_map_over_an_attribute() {
+    var program = Compiled("templates", "walk_map_over_an_attribute")
+    crash program.is_healed(["walk_map_over_an_attribute.spite:14: fixed: this 'while' walked every element of '_pending' only to collect what 'prepared_line' answers for each; wrote 'var lines = _pending.map(prepared_line)' (in WalkMapOverAnAttribute.commit)"])
+    crash program.is_changed("walk_map_over_an_attribute.spite", ["+ ", "-     var lines = List<String>()", "-     var index = 0", "-     while index < _pending.count \{", "-         var change = _pending[index]", "-         var line = prepared_line(change)", "-         lines.append(line)", "-         index = index + 1", "-     }", "+     var lines = _pending.map(prepared_line)"])
+}
+
+func test_walk_map_with_index() {
+    var program = Compiled("templates", "walk_map_with_index")
+    crash program.is_healed(["walk_map_with_index.spite:25: fixed: this 'while' walked every element of 'names' only to collect what 'placed' answers for each and its index; wrote 'var result = names.map_with_index(placed)' (in WalkMapWithIndex.get_walk)"])
+    crash program.is_changed("walk_map_with_index.spite", ["-     var result = List<String>()", "-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         var shown = placed(name, index)", "-         result.append(shown)", "-         index = index + 1", "-     }", "+     var result = names.map_with_index(placed)"])
+}
+
+func test_walk_name_crash() {
+    var program = Compiled("templates", "walk_name_crash")
+    crash program.is_refused(["walk_name_crash.spite:12: error: 'crash item.name == \"Alpha\"' always halts over WalkNameCrash.Part.Beta: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in WalkNameCrash.visit)"])
+}
+
+func test_walk_namespace_unknown() {
+    var program = Compiled("templates", "walk_namespace_unknown")
+    crash program.is_refused(["walk_namespace_unknown.spite:4: error: 'Missing' is not a local, an attribute or a function of 'WalkNamespaceUnknown' (in WalkNamespaceUnknown.WalkNamespaceUnknown)"])
+}
+
+func test_walk_over_another_objects_list() {
+    var program = Compiled("templates", "walk_over_another_objects_list")
+    crash program.is_healed(["walk_over_another_objects_list.spite:28: fixed: this 'while' walked every element of 'owner.ages' only to add its items up; wrote 'var total: Integer = owner.ages.sum()' (in WalkOverAnotherObjectsList.team_total)", "walk_over_another_objects_list.spite:38: fixed: this 'while' walked every element of 'owner.heroes' only to collect each one's 'age'; wrote 'var ages = owner.heroes.map_ages()' (in WalkOverAnotherObjectsList.team_ages)", "walk_over_another_objects_list.spite:49: fixed: this 'while' walked every element of 'owner.heroes' only to call 'greet' on each; wrote 'owner.heroes.each_greet()' (in WalkOverAnotherObjectsList.greet_all)", "walk_over_another_objects_list.spite:31: fixed: 'ages' was declared only to be returned on the next line; wrote 'return owner.heroes.map_ages()' (in WalkOverAnotherObjectsList.team_ages)"])
+    crash program.is_changed("walk_over_another_objects_list.spite", ["-     var total = 0", "-     var index = 0", "-     while index < owner.ages.count \{", "-         total = total + owner.ages[index]", "-         index = index + 1", "-     }", "+     var total: Integer = owner.ages.sum()", "-     var ages = List<Integer>()", "+     return owner.heroes.map_ages()", "+ }", "+ ", "+ func greet_all(owner: Team) \{", "+     owner.heroes.each_greet()", "+ }", "+ ", "+ func hero_of_the_wanted_age(owner: Team): Hero? \{", "-         var hero = owner.heroes[index]", "-         var age = hero.age", "-         ages.append(age)", "+         if owner.heroes[index].age == wanted_age() \{", "+             return owner.heroes[index]", "+         }", "-     return ages", "+     return null", "- func greet_all(owner: Team) \{", "+ func wanted_age(): Integer \{", "+     console.print(\"asked\")", "+     return 40", "+ }", "+ ", "+ func spare_total(): Integer \{", "+     var total = 0", "-     while index < owner.heroes.count \{", "-         owner.heroes[index].greet()", "+     while index < team.spares.count \{", "+         total = total + taken(team.spares[index])", "+     return total", "- func hero_of_the_wanted_age(owner: Team): Hero? \{", "+ func taken(spare: Integer): Integer \{", "+     keep_only(spare)", "+     return spare", "+ }", "+ ", "+ func keep_only(spare: Integer) \{", "+     team.spares = [spare]", "+ }", "+ ", "+ func shout_all() \{", "-     while index < owner.heroes.count \{", "-         if owner.heroes[index].age == wanted_age() \{", "-             return owner.heroes[index]", "-         }", "+     while index < names.count \{", "+         shout_and_replace(names[index])", "-     return null", "- func wanted_age(): Integer \{", "-     console.print(\"asked\")", "-     return 40", "+ func shout_and_replace(name: String) \{", "+     console.print(name)", "+     names = [\"linus\"]", "- func spare_total(): Integer \{", "-     var total = 0", "-     var index = 0", "-     while index < team.spares.count \{", "-         total = total + taken(team.spares[index])", "-         index = index + 1", "-     }", "-     return total", "- }", "- ", "- func taken(spare: Integer): Integer \{", "-     keep_only(spare)", "-     return spare", "- }", "- ", "- func keep_only(spare: Integer) \{", "-     team.spares = [spare]", "- }", "- ", "- func shout_all() \{", "-     var index = 0", "-     while index < names.count \{", "-         shout_and_replace(names[index])", "-         index = index + 1", "-     }", "- }", "- ", "- func shout_and_replace(name: String) \{", "-     console.print(name)", "-     names = [\"linus\"]", "- }", "- "])
+}
+
+func test_walk_range_each() {
+    var program = Compiled("templates", "walk_range_each")
+    crash program.is_healed(["walk_range_each.spite:18: fixed: this 'while' walked every number of '0..count - 1' only to call 'show' with each; wrote '(0..count - 1).each(show)' (in WalkRangeEach.walk)"])
+    crash program.is_changed("walk_range_each.spite", ["-     var number = 0", "-     while number < count \{", "-         show(number)", "-         number = number + 1", "-     }", "+     (0..count - 1).each(show)"])
+}
+
+func test_walk_range_map() {
+    var program = Compiled("templates", "walk_range_map")
+    crash program.is_healed(["walk_range_map.spite:19: fixed: this 'while' walked every number of '1..count' only to collect what 'square' answers for each; wrote 'var squares = (1..count).map(square)' (in WalkRangeMap.walk)"])
+    crash program.is_changed("walk_range_map.spite", ["-     var squares = List<Integer>()", "-     var number = 1", "-     while number <= count \{", "-         var squared = square(number)", "-         squares.append(squared)", "-         number = number + 1", "-     }", "+     var squares = (1..count).map(square)"])
+}
+
+func test_walk_range_to_a_named_number() {
+    var program = Compiled("templates", "walk_range_to_a_named_number")
+    crash program.is_healed(["walk_range_to_a_named_number.spite:14: fixed: this 'while' walked every number of '0..1000 - 1' only to call 'show' with each; wrote '(0..1000 - 1).each(show)' (in WalkRangeToANamedNumber.walk)"])
+    crash program.is_changed("walk_range_to_a_named_number.spite", ["-     var number = 0", "-     while number < 1000 \{", "-         show(number)", "-         number = number + 1", "-     }", "+     (0..1000 - 1).each(show)"])
+}
+
+func test_walk_read_not_crashed() {
+    var program = Compiled("templates", "walk_read_not_crashed")
+    crash program.is_refused(["runner.spite:16: error: 'world.attributes[attribute].value[index]' may be missing, since every '[ ]' answers a 'T?' (this one is a WalkReadNotCrashed.Position?), but a WalkReadNotCrashed.Position is needed: narrow it first with 'crash world.attributes[attribute].value[index]', 'fallback world.attributes[attribute].value[index]' or 'if world.attributes[attribute].value[index] \{ }', or read it where a bound proves it, inside 'while index < world.attributes[attribute].value.count' (in WalkReadNotCrashed.Runner.fill_position)"])
+}
+
+func test_walk_sum_function() {
+    var program = Compiled("templates", "walk_sum_function")
+    crash program.is_healed(["walk_sum_function.spite:25: fixed: this 'while' walked every element of 'items' only to add up what 'price_of' answers for each; wrote 'var total = items.sum_by(price_of)' (in WalkSumFunction.get_walk)", "walk_sum_function.spite:23: fixed: 'total' was declared only to be returned on the next line; wrote 'return items.sum_by(price_of)' (in WalkSumFunction.get_walk)"])
+    crash program.is_changed("walk_sum_function.spite", ["-     var total = 0", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         total = total + price_of(item)", "-         index = index + 1", "-     }", "-     return total", "+     return items.sum_by(price_of)"])
+}
+
+func test_walk_sum_items() {
+    var program = Compiled("templates", "walk_sum_items")
+    crash program.is_healed(["walk_sum_items.spite:7: fixed: this 'while' walked every element of 'prices' only to add its items up; wrote 'var total: Integer = prices.sum()' (in WalkSumItems.WalkSumItems)", "walk_sum_items.spite:15: fixed: this 'while' walked every element of 'lengths' only to add its items up; wrote 'var length: Float = lengths.sum()' (in WalkSumItems.WalkSumItems)", "walk_sum_items.spite:30: fixed: this 'while' walked every element of 'weights' only to add its items up; wrote 'var weight: Double = weights.sum()' (in WalkSumItems.weight_of)"])
+    crash program.is_changed("walk_sum_items.spite", ["-     var total = 0", "-     var index = 0", "-     while index < prices.count \{", "-         total = total + prices[index]", "-         index = index + 1", "-     }", "+     var total: Integer = prices.sum()", "-     var length = 0.0", "-     var place = 0", "-     while place < lengths.count \{", "-         var added = lengths[place]", "-         length = length + added", "-         place = place + 1", "-     }", "+     var length: Float = lengths.sum()", "-     var weight: Double = 0.0", "-     var index = 0", "-     while index < weights.count \{", "-         weight = weight + weights[index]", "-         index = index + 1", "-     }", "+     var weight: Double = weights.sum()"])
+}
+
+func test_walk_sum_items_starting_with_the_index() {
+    var program = Compiled("templates", "walk_sum_items_starting_with_the_index")
+    crash program.is_healed(["walk_sum_items_starting_with_the_index.spite:9: fixed: this 'while' walked every element of 'monsters' only to add up 'health'; wrote 'var health = monsters.sum_health()' (in WalkSumItemsStartingWithTheIndex.WalkSumItemsStartingWithTheIndex)"])
+    crash program.is_changed("walk_sum_items_starting_with_the_index.spite", ["-     var index = 0", "-     var health = 0", "-     while index < monsters.count \{", "-         var monster = monsters[index]", "-         health = health + monster.health", "-         index = index + 1", "-     }", "+     var health = monsters.sum_health()"])
+}
+
+func test_walk_sum_items_that_stay() {
+    var program = Compiled("templates", "walk_sum_items_that_stay")
+    crash program.is_healed(["walk_sum_items_that_stay.spite:115: fixed: 'left.remove_last().class == Integer' only asked whether the value is there; wrote 'left.remove_last() != null' (in WalkSumItemsThatStay.emptied_total)", "walk_sum_items_that_stay.spite:135: fixed: 'total.class == Integer' only asked whether the value is there; wrote 'total != null' (in WalkSumItemsThatStay.maybe_total)", "walk_sum_items_that_stay.spite:139: fixed: 'total.class == Integer' only asked whether the value is there; wrote 'total != null' (as above)", "walk_sum_items_that_stay.spite:156: fixed: this 'while' walked every element of 'prices' only to add its items up; wrote 'var total: Integer = prices.sum()' (in WalkSumItemsThatStay.plain_total)"])
+    crash program.is_changed("walk_sum_items_that_stay.spite", ["-         crash left.remove_last().class == Integer", "+         crash left.remove_last() != null", "-         crash total.class == Integer", "+         crash total != null", "-     crash total.class == Integer", "+     crash total != null", "-     var total = 0", "-     var index = 0", "-     while index < prices.count \{", "-         total = total + prices[index]", "-         index = index + 1", "-     }", "+     var total: Integer = prices.sum()"])
+}
+
+func test_walk_sum_member() {
+    var program = Compiled("templates", "walk_sum_member")
+    crash program.is_healed(["walk_sum_member.spite:25: fixed: this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()' (in WalkSumMember.get_walk)", "walk_sum_member.spite:23: fixed: 'total' was declared only to be returned on the next line; wrote 'return items.sum_price()' (in WalkSumMember.get_walk)"])
+    crash program.is_changed("walk_sum_member.spite", ["-     var total = 0", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         total = total + item.price", "-         index = index + 1", "-     }", "-     return total", "+     return items.sum_price()"])
+}
+
+func test_walk_with_function() {
+    var program = Compiled("templates", "walk_with_function")
+    crash program.is_healed(["walk_with_function.spite:6: fixed: this 'while' walked every element of 'names' only to call 'say_hello' with each; wrote 'names.each(say_hello)' (in WalkWithFunction.WalkWithFunction)", "walk_with_function.spite:21: fixed: this 'while' walked every element of 'names' only to collect what 'measure' answers for each; wrote 'var measured = names.map(measure)' (in WalkWithFunction.lengths)", "walk_with_function.spite:33: fixed: this 'while' walked every element of 'names' only to keep the ones 'is_short' holds for; wrote 'var kept = names.filter(is_short)' (in WalkWithFunction.short_names)", "walk_with_function.spite:45: fixed: this 'while' walked every element of 'names' only to add up what 'measure' answers for each; wrote 'var sum = names.sum_by(measure)' (in WalkWithFunction.total)", "walk_with_function.spite:55: fixed: this 'while' walked every element of 'numbers' only to copy it into 'result'; wrote 'var result = numbers.copy()' (in WalkWithFunction.copied)", "walk_with_function.spite:15: fixed: 'measured' was declared only to be returned on the next line; wrote 'return names.map(measure)' (in WalkWithFunction.lengths)", "walk_with_function.spite:20: fixed: 'kept' was declared only to be returned on the next line; wrote 'return names.filter(is_short)' (in WalkWithFunction.short_names)", "walk_with_function.spite:25: fixed: 'sum' was declared only to be returned on the next line; wrote 'return names.sum_by(measure)' (in WalkWithFunction.total)", "walk_with_function.spite:30: fixed: 'result' was declared only to be returned on the next line; wrote 'return numbers.copy()' (in WalkWithFunction.copied)"])
+    crash program.is_changed("walk_with_function.spite", ["-     var index = 0", "-     while index < names.count \{", "-         say_hello(names[index])", "-         index = index + 1", "-     }", "+     names.each(say_hello)", "-     var measured = List<Integer>()", "-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         var length = measure(name)", "-         measured.append(length)", "-         index = index + 1", "-     }", "-     return measured", "+     return names.map(measure)", "-     var kept = List<String>()", "-     var index = 0", "-     while index < names.count \{", "-         if is_short(names[index]) \{", "-             kept.append(names[index])", "-         }", "-         index = index + 1", "-     }", "-     return kept", "+     return names.filter(is_short)", "-     var sum = 0", "-     var index = 0", "-     while index < names.count \{", "-         sum = sum + measure(names[index])", "-         index = index + 1", "-     }", "-     return sum", "+     return names.sum_by(measure)", "-     var result = List<Integer>()", "-     var index = 0", "-     while index < numbers.count \{", "-         result.append(numbers[index])", "-         index = index + 1", "-     }", "-     return result", "+     return numbers.copy()"])
+}
+
+func test_walk_with_named_values() {
+    var program = Compiled("templates", "walk_with_named_values")
+    crash program.is_healed(["walk_with_named_values.spite:27: fixed: this 'while' walked every element of 'heroes' only to collect each one's 'age'; wrote 'var ages = heroes.map_ages()' (in WalkWithNamedValues.ages_of)", "walk_with_named_values.spite:39: fixed: this 'while' walked every element of 'heroes' only to add up 'age'; wrote 'var total = heroes.sum_age()' (in WalkWithNamedValues.total_age)", "walk_with_named_values.spite:50: fixed: this 'while' walked every element of 'heroes' only to keep the ones whose 'alive' holds; wrote 'var kept = heroes.filter_alive()' (in WalkWithNamedValues.alive_ones)", "walk_with_named_values.spite:64: fixed: this 'while' walked every element of 'heroes' only to add up what 'double_of' answers for each; wrote 'var total = heroes.sum_by(double_of)' (in WalkWithNamedValues.doubled_total)", "walk_with_named_values.spite:25: fixed: 'ages' was declared only to be returned on the next line; wrote 'return heroes.map_ages()' (in WalkWithNamedValues.ages_of)", "walk_with_named_values.spite:30: fixed: 'total' was declared only to be returned on the next line; wrote 'return heroes.sum_age()' (in WalkWithNamedValues.total_age)", "walk_with_named_values.spite:35: fixed: 'kept' was declared only to be returned on the next line; wrote 'return heroes.filter_alive()' (in WalkWithNamedValues.alive_ones)", "walk_with_named_values.spite:40: fixed: 'total' was declared only to be returned on the next line; wrote 'return heroes.sum_by(double_of)' (in WalkWithNamedValues.doubled_total)"])
+    crash program.is_changed("walk_with_named_values.spite", ["-     var ages = List<Integer>()", "-     var index = 0", "-     while index < heroes.count \{", "-         var hero = heroes[index]", "-         var age = hero.age", "-         ages.append(age)", "-         index = index + 1", "-     }", "-     return ages", "+     return heroes.map_ages()", "-     var total = 0", "-     var index = 0", "-     while index < heroes.count \{", "-         var age = heroes[index].age", "-         total = total + age", "-         index = index + 1", "-     }", "-     return total", "+     return heroes.sum_age()", "-     var kept = List<Hero>()", "+     return heroes.filter_alive()", "+ }", "+ ", "+ func doubled_total(heroes: List<Hero>): Integer \{", "+     return heroes.sum_by(double_of)", "+ }", "+ ", "+ func twice_the_age(heroes: List<Hero>): Integer \{", "+     var total = 0", "-         var hero = heroes[index]", "-         var is_alive = hero.alive", "-         if is_alive \{", "-             kept.append(hero)", "-         }", "+         var age = heroes[index].age", "+         total = total + age + age", "-     return kept", "+     return total", "- func doubled_total(heroes: List<Hero>): Integer \{", "-     var total = 0", "+ func ages_of_the_living(heroes: List<Hero>): List<Integer> \{", "+     var ages = List<Integer>()", "-         total = total + double", "+         if hero.alive \{", "+             ages.append(double)", "+         }", "-     return total", "+     return ages", "- func twice_the_age(heroes: List<Hero>): Integer \{", "-     var total = 0", "+ func wide_total(heroes: List<Hero>): Long \{", "+     var total: Long = 0", "-         var age = heroes[index].age", "-         total = total + age + age", "+         var age: Long = heroes[index].age", "+         total = total + age", "- func ages_of_the_living(heroes: List<Hero>): List<Integer> \{", "-     var ages = List<Integer>()", "-     var index = 0", "-     while index < heroes.count \{", "-         var hero = heroes[index]", "-         var double = double_of(hero)", "-         if hero.alive \{", "-             ages.append(double)", "-         }", "-         index = index + 1", "-     }", "-     return ages", "+ func double_of(hero: Hero): Integer \{", "+     return hero.age * 2", "- func wide_total(heroes: List<Hero>): Long \{", "-     var total: Long = 0", "-     var index = 0", "-     while index < heroes.count \{", "-         var age: Long = heroes[index].age", "-         total = total + age", "-         index = index + 1", "-     }", "-     return total", "- }", "- ", "- func double_of(hero: Hero): Integer \{", "-     return hero.age * 2", "- }", "- "])
+}
+
+func test_walked_attribute_copy_string_function() {
+    var program = Compiled("templates", "walked_attribute_copy_string_function")
+    crash program.is_refused(["walked_attribute_copy_string_function.spite:9: error: a Spite.AttributeDeclaration has no attribute or function 'upper_case' (in WalkedAttributeCopyStringFunction.show)"])
+}
+
+func test_walked_attribute_declaration_string_function() {
+    var program = Compiled("templates", "walked_attribute_declaration_string_function")
+    crash program.is_refused(["walked_attribute_declaration_string_function.spite:8: error: a Spite.AttributeDeclaration has no attribute or function 'upper_case' (in WalkedAttributeDeclarationStringFunction.show)"])
+}
+
+func test_walked_attribute_declaration_unknown_member() {
+    var program = Compiled("templates", "walked_attribute_declaration_unknown_member")
+    crash program.is_refused(["walked_attribute_declaration_unknown_member.spite:8: error: a Spite.AttributeDeclaration has no attribute or function 'made_up_member' (in WalkedAttributeDeclarationUnknownMember.show)"])
+}
+
+func test_walked_attribute_getter_call() {
+    var program = Compiled("templates", "walked_attribute_getter_call")
+    crash program.is_refused(["walked_attribute_getter_call.spite:8: error: 'get_name' is what reading 'name' calls: write 'attribute.name' (in WalkedAttributeGetterCall.show)"])
+}
+
+func test_walked_attribute_indexed() {
+    var program = Compiled("templates", "walked_attribute_indexed")
+    crash program.is_refused(["walked_attribute_indexed.spite:8: error: indexing a 'Spite.AttributeDeclaration' needs it to define 'get_at(index)' (in WalkedAttributeIndexed.show)"])
+}
+
+func test_walked_attribute_indexes_only_a_dictionary() {
+    var program = Compiled("templates", "walked_attribute_indexes_only_a_dictionary")
+    crash program.is_refused(["walked_attribute_indexes_only_a_dictionary.spite:8: error: 'label_<attribute>' is a template over the attributes of a class, but its body reads 'attribute' on no value, so nothing says which class: read it as 'value.attributes[attribute].value' on a value of the class it walks (in WalkedAttributeIndexesOnlyADictionary.label_<attribute>)"])
+}
+
+func test_walked_attribute_ordered() {
+    var program = Compiled("templates", "walked_attribute_ordered")
+    crash program.is_refused(["walked_attribute_ordered.spite:8: error: this operator on a 'Spite.AttributeDeclaration' needs it to define 'less_than(other)' (in WalkedAttributeOrdered.show)"])
+}
+
+func test_walked_attribute_replaced() {
+    var program = Compiled("templates", "walked_attribute_replaced")
+    crash program.is_refused(["walked_attribute_replaced.spite:13: error: 'copy.attributes' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, 'copy.attributes.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, 'copy.attributes[\"health\"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys()' (in WalkedAttributeReplaced.copied)"])
+}
+
+func test_walked_attribute_string_function() {
+    var program = Compiled("templates", "walked_attribute_string_function")
+    crash program.is_refused(["walked_attribute_string_function.spite:10: error: a Spite.Attribute<Integer> has no attribute or function 'length' (in WalkedAttributeStringFunction.show)"])
+}
+
+func test_walked_attribute_string_function_value() {
+    var program = Compiled("templates", "walked_attribute_string_function_value")
+    crash program.is_refused(["walked_attribute_string_function_value.spite:8: error: a Spite.AttributeDeclaration has no attribute or function 'length' (in WalkedAttributeStringFunctionValue.show)"])
+}
+
+func test_walked_attribute_unknown_member() {
+    var program = Compiled("templates", "walked_attribute_unknown_member")
+    crash program.is_refused(["walked_attribute_unknown_member.spite:10: error: a Spite.Attribute<Integer> has no attribute or function 'made_up' (in WalkedAttributeUnknownMember.show)"])
+}
+
+func test_walked_bound_attribute_copy_indexed() {
+    var program = Compiled("templates", "walked_bound_attribute_copy_indexed")
+    crash program.is_refused(["walked_bound_attribute_copy_indexed.spite:11: error: indexing a 'Spite.Attribute<Integer>' needs it to define 'get_at(index)' (in WalkedBoundAttributeCopyIndexed.show)"])
+}
+
+func test_walked_bound_attribute_joined() {
+    var program = Compiled("templates", "walked_bound_attribute_joined")
+    crash program.is_refused(["walked_bound_attribute_joined.spite:11: error: this operator on a 'Spite.Attribute<Integer>' needs it to define 'sum(other)' (in WalkedBoundAttributeJoined.show)"])
+}
+
+func test_walked_declaration_needs_get_at() {
+    var program = Compiled("templates", "walked_declaration_needs_get_at")
+    crash program.is_healed(["walked_declaration_needs_get_at.spite:10: fixed: '[attribute]' read the attribute 'attribute' stands for, and '[]' is 'get_at' on the value itself; wrote '.attributes[attribute].value' (in WalkedDeclarationNeedsGetAt.show_attribute)"])
+    crash program.is_changed("walked_declaration_needs_get_at.spite", ["-     console.print(attribute.name, held, monster[attribute])", "+     console.print(attribute.name, held, monster.attributes[attribute].value)"])
+}
+
+func test_walked_function_has_no_attribute() {
+    var program = Compiled("templates", "walked_function_has_no_attribute")
+    crash program.is_refused(["walked_function_has_no_attribute.spite:10: error: 'given.attributes[attribute]' stands for 'doubled', a function of WalkedFunctionHasNoAttribute.Price, and a function has no Spite.Attribute: read 'given.attributes[attribute].value', which calls it (in WalkedFunctionHasNoAttribute.show_doubled)"])
+}
+
+func test_walked_index_beside_a_walked_value() {
+    var program = Compiled("templates", "walked_index_beside_a_walked_value")
+    crash program.is_refused(["pairs.spite:11: error: indexing a 'WalkedIndexBesideAWalkedValue.Price' needs it to define 'get_at(index)': the attribute 'attribute' stands for is written 'second.attributes[attribute].value' (in WalkedIndexBesideAWalkedValue.Pairs.show_amount)"])
+}
+
+func test_walked_index_is_rewritten() {
+    var program = Compiled("templates", "walked_index_is_rewritten")
+    crash program.is_healed(["walked_index_is_rewritten.spite:14: fixed: '[attribute]' read the attribute 'attribute' stands for, and '[]' is 'get_at' on the value itself; wrote '.attributes[attribute].value' (in WalkedIndexIsRewritten.same_attribute)", "walked_index_is_rewritten.spite:14: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'first.attributes[attribute].value != second.attributes[attribute].value'; wrote 'fallback first.attributes[attribute].value != second.attributes[attribute].value' and moved the code it ran left (in WalkedIndexIsRewritten.same_amount)"])
+    crash program.is_changed("walked_index_is_rewritten.spite", ["-     if first[attribute] != second[attribute] \{", "-         differs = true", "-     }", "+     fallback first.attributes[attribute].value != second.attributes[attribute].value", "+     differs = true"])
+}
+
+func test_walked_index_keeps_a_dictionary() {
+    var program = Compiled("templates", "walked_index_keeps_a_dictionary")
+    crash program.is_healed(["walked_index_keeps_a_dictionary.spite:12: fixed: '[attribute]' read the attribute 'attribute' stands for, and '[]' is 'get_at' on the value itself; wrote '.attributes[attribute].value' (in WalkedIndexKeepsADictionary.label_attribute)"])
+    crash program.is_changed("walked_index_keeps_a_dictionary.spite", ["-     var held = price[attribute]", "+     var held = price.attributes[attribute].value"])
+}
+
+func test_walked_index_of_a_generic_value() {
+    var program = Compiled("templates", "walked_index_of_a_generic_value")
+    crash program.is_refused(["shower.spite:9: error: 'show_<attribute>' is a template over the attributes of a class, but its body reads 'shown[attribute]', which is 'shown.get_at(attribute)' on the value itself and not the attribute 'attribute' stands for, so nothing says which class: read it as 'shown.attributes[attribute].value' (in WalkedIndexOfAGenericValue.Shower.show_<attribute>)"])
+}
+
+func test_walked_index_written_beside_a_walked_value() {
+    var program = Compiled("templates", "walked_index_written_beside_a_walked_value")
+    crash program.is_refused(["pairs.spite:9: error: assigning through an index on a 'WalkedIndexWrittenBesideAWalkedValue.Price' needs it to define 'set_at(index, value)': the attribute 'attribute' stands for is written 'second.attributes[attribute].value' (in WalkedIndexWrittenBesideAWalkedValue.Pairs.show_amount)"])
+}

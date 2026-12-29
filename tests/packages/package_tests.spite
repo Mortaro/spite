@@ -1,0 +1,742 @@
+func test_a_check_another_build_needs_stays_in_the_file() {
+    var program = Compiled("packages", "a_check_another_build_needs_stays_in_the_file")
+    crash program.is_healed(["a_check_another_build_needs_stays_in_the_file.spite:142: fixed: 'given' was already narrowed by 'fallback given' on line 140; removed this check (in ACheckAnotherBuildNeedsStaysInTheFile.by_nothing_left_out)", "a_check_another_build_needs_stays_in_the_file.spite:143: fixed: '_steady' was already narrowed by the proof that every value it can hold is present; removed this check (in ACheckAnotherBuildNeedsStaysInTheFile.by_nothing_left_out)"])
+    crash program.is_changed("a_check_another_build_needs_stays_in_the_file.spite", ["-     fallback given", "-     fallback _steady"])
+}
+
+func test_a_check_on_a_build_setting_stays_in_the_file() {
+    var program = Compiled("packages", "a_check_on_a_build_setting_stays_in_the_file")
+    crash program.is_healed(["a_check_on_a_build_setting_stays_in_the_file.spite:5: fixed: 'crash ACheckOnABuildSettingStaysInTheFile.has_function(\"sides\")' was decided while compiling and always held here; removed it (in ACheckOnABuildSettingStaysInTheFile.ACheckOnABuildSettingStaysInTheFile)"])
+    crash program.is_changed("a_check_on_a_build_setting_stays_in_the_file.spite", ["-     crash ACheckOnABuildSettingStaysInTheFile.has_function(\"sides\")"])
+}
+
+func test_a_copy_is_judged_in_its_own_file() {
+    var program = Compiled("packages", "a_copy_is_judged_in_its_own_file")
+    crash program.is_healed(["other.spite:12: fixed: 'held' only copied '_held' so it could be narrowed; narrowed '_held' itself and used it directly (in ACopyIsJudgedInItsOwnFile.Other.show)"])
+}
+
+func test_a_denied_is_empty_behind_a_link_proves_no_item() {
+    var program = Compiled("packages", "a_denied_is_empty_behind_a_link_proves_no_item")
+    crash program.is_refused(["a_denied_is_empty_behind_a_link_proves_no_item.spite:13: error: this value may be null (it is an ADeniedIsEmptyBehindALinkProvesNoItem.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in ADeniedIsEmptyBehindALinkProvesNoItem.by_else)", "a_denied_is_empty_behind_a_link_proves_no_item.spite:19: error: this value may be null (it is an ADeniedIsEmptyBehindALinkProvesNoItem.Skeleton?), so 'heights' cannot be read from it yet (as above)"])
+}
+
+func test_a_file_nothing_names_is_checked() {
+    var program = Compiled("packages", "a_file_nothing_names_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["forgotten.spite:3: error: a parameter is declared 'name: Type', and found '\{'"])
+}
+
+func test_a_file_starts_with_an_assignment() {
+    var program = Compiled("packages", "a_file_starts_with_an_assignment")
+    crash program.is_refused(["a_file_starts_with_an_assignment.spite:1: error: a file holds declarations and nothing else, so a statement cannot stand here"])
+}
+
+func test_a_file_that_does_not_parse_stops_only_itself() {
+    var program = Compiled("packages", "a_file_that_does_not_parse_stops_only_itself")
+    crash program.is_refused(["broken.spite:3: error: a parameter is declared 'name: Type', and found ':'", "other.spite:5: error: the variable 'i' is a single letter: give it a name that says what it holds (in Other.grown)"])
+}
+
+func test_a_file_that_is_not_utf_8() {
+    var program = Compiled("packages", "a_file_that_is_not_utf_8")
+    crash program.is_refused(["a_file_that_is_not_utf_8.spite:4: error: this file is not UTF-8 text: the byte 0xE9 at byte offset 73 of the file (column 20 of this line) is not part of a UTF-8 character: save the file as UTF-8"])
+}
+
+func test_a_fix_of_an_attribute_goes_to_the_file_that_declares_it() {
+    var program = Compiled("packages", "a_fix_of_an_attribute_goes_to_the_file_that_declares_it")
+    crash program.is_healed(["a_fix_of_an_attribute_goes_to_the_file_that_declares_it/../spite/build.spite:2: fixed: 'Color(\"#ff8800\")' is a literal, and its place names the class; wrote 'var tint: Color = \"#ff8800\"' (in Build)", "a_fix_of_an_attribute_goes_to_the_file_that_declares_it/../spite/build.spite:3: fixed: '120' is already an Integer, so writing the type says it twice; wrote 'var seconds = 120' (in Build)", "a_fix_of_an_attribute_goes_to_the_file_that_declares_it/assets/spite/build.spite:5: fixed: '2' is already an Integer, so writing the type says it twice; wrote 'var minutes = 2' (in Build)"])
+}
+
+func test_a_folder_also_shown_as_a_text_is_fixed() {
+    var program = Compiled("packages", "a_folder_also_shown_as_a_text_is_fixed")
+    crash program.is_healed(["a_folder_also_shown_as_a_text_is_fixed.spite:14: fixed: '\"\{folder}/notes.txt\"' joins two paths as text; wrote 'var path = folder.joined(\"notes.txt\")' (in AFolderAlsoShownAsATextIsFixed.show)", "a_folder_also_shown_as_a_text_is_fixed.spite:17: fixed: '\"\{folder}/\{name}\"' joins two paths as text; wrote 'var named = folder.joined(name)' (in AFolderAlsoShownAsATextIsFixed.show)", "a_folder_also_shown_as_a_text_is_fixed.spite:22: fixed: '\"\{folder}/later.txt\"' joins two paths as text; wrote 'folder.joined(\"later.txt\")' (in AFolderAlsoShownAsATextIsFixed.show)", "a_folder_also_shown_as_a_text_is_fixed.spite:3: fixed: 'folder' is used as a path; wrote 'var folder: Path = \".spite/shown\"' (in AFolderAlsoShownAsATextIsFixed)", "a_folder_also_shown_as_a_text_is_fixed.spite:13: fixed: 'name' is used as a path; declared it 'name: Path' (in AFolderAlsoShownAsATextIsFixed.show)", "a_folder_also_shown_as_a_text_is_fixed.spite:33: fixed: 'place()' gives a value that is already there, so it is the getter 'get_place': renamed it (in AFolderAlsoShownAsATextIsFixed.place)", "a_folder_also_shown_as_a_text_is_fixed.spite:19: fixed: 'place()' calls what AFolderAlsoShownAsATextIsFixed answers as an attribute; wrote 'place' (in AFolderAlsoShownAsATextIsFixed.show)", "a_folder_also_shown_as_a_text_is_fixed.spite:15: fixed: this value cannot be null here (it is a Path), so 'crash' on it proved nothing; removed the check (in AFolderAlsoShownAsATextIsFixed.show)", "a_folder_also_shown_as_a_text_is_fixed.spite:18: fixed: this value cannot be null here (it is a Path), so 'crash' on it proved nothing; removed the check (as above)"])
+    crash program.is_changed("a_folder_also_shown_as_a_text_is_fixed.spite", ["- var folder = \".spite/shown\"", "+ var folder: Path = \".spite/shown\"", "- func show(name: String) \{", "-     var path: Path? = \"\{folder}/notes.txt\"", "-     crash path", "+ func show(name: Path) \{", "+     var path = folder.joined(\"notes.txt\")", "-     var named: Path? = \"\{folder}/\{name}\"", "-     crash named", "-     console.print(named, place())", "+     var named = folder.joined(name)", "+     console.print(named, place)", "-     var later: Path? = \"\{folder}/later.txt\"", "+     var later: Path? = folder.joined(\"later.txt\")", "- func place(): String \{", "+ func get_place(): String \{"])
+}
+
+func test_a_folder_named_like_a_root_hides_it() {
+    var program = Compiled("packages", "a_folder_named_like_a_root_hides_it")
+    crash program.is_refused(["projectile/ice/ice.spite:1: error: the class 'Framework.Projectile' (framework/projectile) hides the class 'Projectile' (projectile): inside 'Framework' the name 'Projectile' would mean this class, so give one of them a clearer name; until then the folder reopens 'Projectile', a root named like it, and 'Framework.Projectile.Spot' names no class (in Projectile.Ice.)"])
+}
+
+func test_a_folder_other_programs_load_is_checked_without_a_constructor() {
+    var program = Compiled("packages", "a_folder_other_programs_load_is_checked_without_a_constructor")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["a_folder_other_programs_load_is_checked_without_a_constructor.spite:6: error: 'three' is not a local, an attribute or a function of 'AFolderOtherProgramsLoadIsCheckedWithoutAConstructor' (in AFolderOtherProgramsLoadIsCheckedWithoutAConstructor.tripled)"])
+}
+
+func test_a_getter_to_be_in_a_replaced_class_is_named_in_every_file() {
+    var program = Compiled("packages", "a_getter_to_be_in_a_replaced_class_is_named_in_every_file")
+    crash program.is_healed(["mod/engine/world.spite:1: fixed: 'gravity()' gives a value that is already there, so it is the getter 'get_gravity': renamed it (in Engine.World.gravity)", "engine/world.spite:3: fixed: 'gravity' stands in another file of its class too, and is renamed with that one to 'get_gravity' (in Engine.World.gravity)", "a_getter_to_be_in_a_replaced_class_is_named_in_every_file.spite:8: fixed: 'world.gravity()' calls what Engine.World answers as an attribute; wrote 'world.gravity' (in AGetterToBeInAReplacedClassIsNamedInEveryFile.AGetterToBeInAReplacedClassIsNamedInEveryFile)"])
+    crash program.is_changed("a_getter_to_be_in_a_replaced_class_is_named_in_every_file.spite", ["-     var gravity = world.gravity()", "+     var gravity = world.gravity"])
+    crash program.is_changed("engine/world.spite", ["- func gravity(): String \{", "+ func get_gravity(): String \{"])
+    crash program.is_changed("mod/engine/world.spite", ["- func gravity(): String \{", "+ func get_gravity(): String \{"])
+}
+
+func test_a_mac_build_that_checks_a_file_is_refused_up_front() {
+    var program = Compiled("packages", "a_mac_build_that_checks_a_file_is_refused_up_front")
+    program.flags = ["--target-operating-system=mac"]
+    crash program.is_refused(["error: '--target-operating-system=mac' names a system the compiler writes no executable for yet: it writes them for windows and linux, and the library's mac folder is not filled in"])
+}
+
+func test_a_moved_build_file_keeps_its_links() {
+    var program = Compiled("packages", "a_moved_build_file_keeps_its_links")
+    crash program.is_healed(["a_moved_build_file_keeps_its_links/build.spite: fixed: 'build.spite' was the program's own class 'AMovedBuildFileKeepsItsLinks.Build', so its settings were never read, since a file named like a class of the standard library makes a class of its own; moved it to '../spite/build.spite', beside the program's folder, which reopens Build once loaded; 1 link follows it", "a_moved_build_file_keeps_its_links/a_moved_build_file_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded", "a_moved_build_file_keeps_its_links/a_moved_build_file_keeps_its_links.spite:2: fixed: 'build' names a singleton, which the object doesn't hold itself; wrote 'uses build = Build()' (in AMovedBuildFileKeepsItsLinks.)"])
+    crash program.is_changed("spite/build.spite", ["+ # ../a_moved_build_file_keeps_its_links/pages.md#notes", "+ ", "+ var flavour = \"plain\"", "+ "])
+}
+
+func test_a_package_file_is_left_to_its_own_compile() {
+    var program = Compiled("packages", "a_package_file_is_left_to_its_own_compile")
+    crash program.is_healed(["paint/tint.spite:3: fixed: the attribute '_mixed' was never read, and making it does nothing; removed it (in Tint.)"])
+    crash program.is_changed("paint/tint.spite", ["- var _mixed = false", "- "])
+}
+
+func test_a_repeat_in_a_loaded_folder_is_left_to_it() {
+    var program = Compiled("packages", "a_repeat_in_a_loaded_folder_is_left_to_it")
+    crash program.is_healed(["kitchen/kitchen.spite:1: fixed: the union 'Pet' repeats in 2 classes inside this class, so it lives here (in Kitchen)", "kitchen/pan.spite:1: fixed: the union 'Pet' repeats in 2 classes inside 'Kitchen'; moved it there, and this class names it 'Pet' (in Kitchen.Pan)", "kitchen/pot.spite:1: fixed: the union 'Pet' repeats in 2 classes inside 'Kitchen'; moved it there, and this class names it 'Pet' (as above)"])
+    crash program.is_changed("kitchen/kitchen.spite", ["+ union Pet \{", "+     ARepeatInALoadedFolderIsLeftToIt.Cat", "+     ARepeatInALoadedFolderIsLeftToIt.Dog", "+ }", "+ "])
+    crash program.is_changed("kitchen/pan.spite", ["- union Pet \{", "-     ARepeatInALoadedFolderIsLeftToIt.Cat", "-     ARepeatInALoadedFolderIsLeftToIt.Dog", "+ func cooked(_pet: Pet): String \{", "+     return \"the pan's\"", "- func cooked(_pet: Pet): String \{", "-     return \"the pan's\"", "- }", "- "])
+    crash program.is_changed("kitchen/pot.spite", ["- union Pet \{", "-     ARepeatInALoadedFolderIsLeftToIt.Cat", "-     ARepeatInALoadedFolderIsLeftToIt.Dog", "+ func cooked(_pet: Pet): String \{", "+     return \"the pot's\"", "- func cooked(_pet: Pet): String \{", "-     return \"the pot's\"", "- }", "- "])
+}
+
+func test_a_repository_file_past_the_root_is_grouped() {
+    var program = Compiled("packages", "a_repository_file_past_the_root_is_grouped")
+    crash program.is_healed(["a_repository_file_past_the_root_is_grouped/../kit/kit.spite:2: fixed: a variable came after a private variable here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Kit)", "a_repository_file_past_the_root_is_grouped/../kit/kit.spite:3: fixed: a uses line came after a private variable here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Kit)", "a_repository_file_past_the_root_is_grouped/../kit/kit.spite:9: fixed: a function came after a private function here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in Kit)"])
+    crash program.is_changed("kit/kit.spite", ["- var _count = 2", "- var label = \"kit\"", "- func _get_twice(): Integer \{", "-     return _count * 2", "- }", "+ var label = \"kit\"", "+ var _count = 2", "+ ", "+ func _get_twice(): Integer \{", "+     return _count * 2", "+ }", "+ "])
+}
+
+func test_a_root_build_file_is_moved_to_spite() {
+    var program = Compiled("packages", "a_root_build_file_is_moved_to_spite")
+    crash program.is_healed(["a_root_build_file_is_moved_to_spite/a_root_build_file_is_moved_to_spite.spite:2: fixed: a uses line came after a variable here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in ARootBuildFileIsMovedToSpite)", "a_root_build_file_is_moved_to_spite/build.spite: fixed: 'build.spite' was the program's own class 'ARootBuildFileIsMovedToSpite.Build', so its settings were never read, since a file named like a class of the standard library makes a class of its own; moved it to '../spite/build.spite', beside the program's folder, which reopens Build once loaded", "a_root_build_file_is_moved_to_spite/a_root_build_file_is_moved_to_spite.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded", "a_root_build_file_is_moved_to_spite/a_root_build_file_is_moved_to_spite.spite:2: fixed: 'build' names a singleton, which the object doesn't hold itself; wrote 'uses build = Build()' (in ARootBuildFileIsMovedToSpite.)"])
+    crash program.is_changed("spite/build.spite", ["+ var flavour = \"plain\"", "+ "])
+}
+
+func test_a_root_environment_file_beside_spite_environment() {
+    var program = Compiled("packages", "a_root_environment_file_beside_spite_environment")
+    crash program.is_refused(["a_root_environment_file_beside_spite_environment/environment.spite: error: 'environment.spite' is the program's own class 'ARootEnvironmentFileBesideSpiteEnvironment.Environment', so its settings are never read, since a file named like a class of the standard library makes a class of its own: move what it declares into '../spite/environment.spite', which is already there and reopens Environment, and remove it"])
+}
+
+func test_a_shrink_in_a_package_names_its_call_chain() {
+    var program = Compiled("packages", "a_shrink_in_a_package_names_its_call_chain")
+    crash program.is_refused(["flex/layout.spite:14: error: 'item_outer_height(...)', through 'AShrinkInAPackageNamesItsCallChain.counted' and 'AShrinkInAPackageNamesItsCallChain.trim', inside this loop may shrink what it reads, which undoes what was proven about 'widths[column]' before the loop, and the next pass would read it unproven: prove it inside the loop instead (in Flex.Layout.row_content_height)"])
+}
+
+func test_a_spite_folder_inside_beside_other_programs() {
+    var program = Compiled("packages", "a_spite_folder_inside_beside_other_programs")
+    crash program.is_refused(["a_spite_folder_inside_beside_other_programs/spite: error: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"', and other programs are beside 'a_spite_folder_inside_beside_other_programs' ('neighbour'), which a 'spite' folder there reopens the library for too: move it to '../spite' if they should share it, and load it from 'a_spite_folder_inside_beside_other_programs.spite' with 'load \"../spite\"'"])
+}
+
+func test_a_spite_folder_inside_clashing() {
+    var program = Compiled("packages", "a_spite_folder_inside_clashing")
+    crash program.is_refused(["a_spite_folder_inside_clashing/spite: error: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"', and '../spite/string.spite' is already there: move what 'spite/string.spite' holds into it, remove 'spite/', and load '../spite' from 'a_spite_folder_inside_clashing.spite'"])
+}
+
+func test_a_spite_folder_inside_loaded_beside_a_loaded_one() {
+    var program = Compiled("packages", "a_spite_folder_inside_loaded_beside_a_loaded_one")
+    crash program.is_healed(["a_spite_folder_inside_loaded_beside_a_loaded_one/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved what it holds into '../spite', which was already there", "a_spite_folder_inside_loaded_beside_a_loaded_one/a_spite_folder_inside_loaded_beside_a_loaded_one.spite:5: fixed: removed 'load \"spite\"': the folder it loaded moved beside the program's folder, which 'load \"../spite\"' loads already"])
+    crash program.is_changed("a_spite_folder_inside_loaded_beside_a_loaded_one/a_spite_folder_inside_loaded_beside_a_loaded_one.spite", ["-     load \"spite\""])
+}
+
+func test_a_spite_folder_inside_loaded_moves_with_its_load() {
+    var program = Compiled("packages", "a_spite_folder_inside_loaded_moves_with_its_load")
+    crash program.is_healed(["a_spite_folder_inside_loaded_moves_with_its_load/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved it to '../spite'", "a_spite_folder_inside_loaded_moves_with_its_load/a_spite_folder_inside_loaded_moves_with_its_load.spite:4: fixed: rewrote 'load \"spite\"' as 'load \"../spite\"': the folder it loaded moved beside the program's folder, where the standard library is reopened from"])
+    crash program.is_changed("a_spite_folder_inside_loaded_moves_with_its_load/a_spite_folder_inside_loaded_moves_with_its_load.spite", ["-     load \"spite\"", "+     load \"../spite\""])
+}
+
+func test_a_spite_folder_inside_moved() {
+    var program = Compiled("packages", "a_spite_folder_inside_moved")
+    crash program.is_healed(["a_spite_folder_inside_moved/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved it to '../spite'", "a_spite_folder_inside_moved/a_spite_folder_inside_moved.spite:4: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"])
+    crash program.is_changed("a_spite_folder_inside_moved/a_spite_folder_inside_moved.spite", ["+     load \"../spite\""])
+}
+
+func test_a_type_in_a_folder_s_own_class_is_named_once() {
+    var program = Compiled("packages", "a_type_in_a_folder_s_own_class_is_named_once")
+    crash program.is_refused(["../a_type_in_a_folder_s_own_class_is_named_once/.packages/kit/kit/resolver.spite:9: error: 'apply_<attribute>' reads 'attribute' on a 'Kit.Styling' and on a 'Kit.Computed', which have no attribute in common, so it would walk nothing: read it only on values whose classes share the attributes it walks (in Kit.Resolver.apply_<attribute>)"])
+}
+
+func test_after_return_holds_a_load() {
+    var program = Compiled("packages", "after_return_holds_a_load")
+    crash program.is_refused(["after_return_holds_a_load.spite:6: error: this statement comes after a 'return', so it never runs: remove it (in AfterReturnHoldsALoad.AfterReturnHoldsALoad)"])
+}
+
+func test_after_return_holds_a_load_in_a_loop() {
+    var program = Compiled("packages", "after_return_holds_a_load_in_a_loop")
+    crash program.is_refused(["after_return_holds_a_load_in_a_loop.spite:6: error: this statement comes after a 'return', so it never runs: remove it (in AfterReturnHoldsALoadInALoop.AfterReturnHoldsALoadInALoop)", "after_return_holds_a_load_in_a_loop.spite:7: error: a 'load' goes on a line of its own in the function, or under an 'if' the build decides, never inside a 'while' or a 'switch' (in AfterReturnHoldsALoadInALoop)"])
+}
+
+func test_an_unknown_name_with_one_candidate_is_written_with_its_namespace() {
+    var program = Compiled("packages", "an_unknown_name_with_one_candidate_is_written_with_its_namespace")
+    crash program.is_healed(["an_unknown_name_with_one_candidate_is_written_with_its_namespace.spite:3: fixed: unknown type 'Request'; wrote 'Http.Request' (in AnUnknownNameWithOneCandidateIsWrittenWithItsNamespace)", "an_unknown_name_with_one_candidate_is_written_with_its_namespace.spite:6: fixed: unknown type 'Request'; wrote 'Http.Request' (as above)", "an_unknown_name_with_one_candidate_is_written_with_its_namespace.spite:7: fixed: unknown type 'Request'; wrote 'Http.Request' (as above)"])
+    crash program.is_changed("an_unknown_name_with_one_candidate_is_written_with_its_namespace.spite", ["- var request = Request()", "+ var request = Http.Request()", "-     var other: Request = request", "-     var asked = Request()", "+     var other: Http.Request = request", "+     var asked = Http.Request()"])
+}
+
+func test_attribute_without_default_reopened_constructor() {
+    var program = Compiled("packages", "attribute_without_default_reopened_constructor")
+    crash program.is_refused(["widgets/widget.spite:2: error: the attribute 'size' has no default, so the constructor gives it its value, but the class is built by the constructor in another of its files, where the constructor never gives it one: give it a value on every path of the constructor, or write a default (in AttributeWithoutDefaultReopenedConstructor.Widgets.Widget)"])
+}
+
+func test_class_and_namespace() {
+    var program = Compiled("packages", "class_and_namespace")
+    crash program.is_refused(["engine/renderer.spite: error: 'ClassAndNamespace.Engine.Renderer' is this class and also the class of the folder 'engine/renderer': a folder's own class is the file inside it named like it, so move this file into the folder or rename one of them"])
+}
+
+func test_class_and_namespace_across_late_roots() {
+    var program = Compiled("packages", "class_and_namespace_across_late_roots")
+    crash program.is_refused(["one/engine/renderer.spite: error: 'One.Engine.Renderer' is this class and also the class of the folder 'two/one/engine/renderer': a folder's own class is the file inside it named like it, so move this file into the folder or rename one of them"])
+}
+
+func test_class_and_namespace_across_roots() {
+    var program = Compiled("packages", "class_and_namespace_across_roots")
+    crash program.is_refused(["one/engine/renderer.spite: error: 'One.Engine.Renderer' is this class and also the class of the folder 'two/one/engine/renderer': a folder's own class is the file inside it named like it, so move this file into the folder or rename one of them"])
+}
+
+func test_class_of_a_class_in_a_folder() {
+    var program = Compiled("packages", "class_of_a_class_in_a_folder")
+    crash program.is_refused(["class_of_a_class_in_a_folder.spite:8: error: 'Tools.Hammer' is the class already: pass 'Tools.Hammer' without '.class' where a 'Spite.Class' is wanted (in ClassOfAClassInAFolder.ClassOfAClassInAFolder)", "class_of_a_class_in_a_folder.spite:14: error: 'List<Tools.Hammer>' is the class already: pass 'List<Tools.Hammer>' without '.class' where a 'Spite.Class' is wanted (in ClassOfAClassInAFolder.show_a_list)"])
+}
+
+func test_classes_prefix_files_move_beside_prefix_folders() {
+    var program = Compiled("packages", "classes_prefix_files_move_beside_prefix_folders")
+    crash program.is_healed(["parts/network_alpha.spite: fixed: 'NetworkAlpha', 'NetworkBeta' and 'NetworkGamma' in 'parts/' all started with 'Network': a word every name repeats is a folder; moved them into the folder 'parts/network/', named them 'Alpha', 'Beta', 'Gamma' and renamed every use"])
+    crash program.is_changed("classes_prefix_files_move_beside_prefix_folders.spite", ["-     var alpha = Parts.NetworkAlpha()", "-     var beta = Parts.NetworkBeta()", "-     var gamma = Parts.NetworkGamma()", "+     var alpha = Parts.Network.Alpha()", "+     var beta = Parts.Network.Beta()", "+     var gamma = Parts.Network.Gamma()"])
+}
+
+func test_classes_prefix_namespace() {
+    var program = Compiled("packages", "classes_prefix_namespace")
+    crash program.is_healed(["backend/high_block.spite: fixed: 'HighBlock', 'HighFunction' and 'HighValue' in 'backend/' all started with 'High': a word every name repeats is a folder; moved them into the folder 'backend/high/', named them 'Block', 'Function', 'Value' and renamed every use"])
+    crash program.is_changed("classes_prefix_namespace.spite", ["-     var block = Backend.HighBlock()", "-     var function = Backend.HighFunction(2)", "-     var value = Backend.HighValue()", "+     var block = Backend.High.Block()", "+     var function = Backend.High.Function(2)", "+     var value = Backend.High.Value()"])
+}
+
+func test_classes_prefix_namespace_folder_there() {
+    var program = Compiled("packages", "classes_prefix_namespace_folder_there")
+    crash program.is_refused(["backend/high_block.spite: error: 'HighBlock', 'HighFunction' and 'HighValue' in 'backend/' all start with 'High': a word every name repeats is a folder, so move them into the folder 'backend/high/' and name them 'Block', 'Function', 'Value' (the compiler leaves them as they are: the folder 'backend/high/' is there already)"])
+}
+
+func test_classes_prefix_namespace_many() {
+    var program = Compiled("packages", "classes_prefix_namespace_many")
+    crash program.is_healed(["backend/high_block.spite: fixed: 'HighBlock', 'HighEdge' and 'HighFunction' (and 9 more) in 'backend/' all started with 'High': a word every name repeats is a folder; moved them into the folder 'backend/high/', named them 'Block', 'Edge', 'Function' and renamed every use", "backend/high/edge.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (in Edge.)", "backend/high/function.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/item.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/knot.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/link.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/mark.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/part.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/piece.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/step.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/unit.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)", "backend/high/value.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (as above)"])
+    crash program.is_changed("classes_prefix_namespace_many.spite", ["-     var block = Backend.HighBlock()", "+     var block = Backend.High.Block()"])
+}
+
+func test_classes_prefix_namespace_word_alone() {
+    var program = Compiled("packages", "classes_prefix_namespace_word_alone")
+    crash program.is_healed(["backend/high.spite: fixed: 'High', 'HighBlock' and 'HighValue' in 'backend/' all started with 'High': a word every name repeats is a folder; moved them into the folder 'backend/high/', named them 'Block', 'Value' and renamed every use"])
+    crash program.is_changed("classes_prefix_namespace_word_alone.spite", ["-     var block = Backend.HighBlock()", "-     var value = Backend.HighValue()", "+     var block = Backend.High.Block()", "+     var value = Backend.High.Value()"])
+}
+
+func test_classes_reopened_inferred_type_full_text() {
+    var program = Compiled("packages", "classes_reopened_inferred_type_full_text")
+    crash program.is_refused(["second/first/game/hero.spite:1: error: 'level' is an Integer where the class first declares it, and this reopening makes it a String: a reopening replaces an attribute's default, never its type, so give the new attribute a name of its own"])
+}
+
+func test_classes_reopening_type_error_after_a_name_mistake() {
+    var program = Compiled("packages", "classes_reopening_type_error_after_a_name_mistake")
+    crash program.is_refused(["classes_reopening_type_error_after_a_name_mistake.spite:7: error: unknown type 'Mystery' (in ClassesReopeningTypeErrorAfterANameMistake.ClassesReopeningTypeErrorAfterANameMistake)"])
+}
+
+func test_comment_above_an_attribute() {
+    var program = Compiled("packages", "comment_above_an_attribute")
+    crash program.is_healed(["comment_above_an_attribute.spite:3: fixed: a comment above an attribute belongs to its class; moved it to the top of the file (in CommentAboveAnAttribute)"])
+}
+
+func test_comment_above_type() {
+    var program = Compiled("packages", "comment_above_type")
+    crash program.is_healed(["comment_above_type.spite:3: fixed: a comment above a type belongs to its class; moved it to the top of the file (in CommentAboveType)", "comment_above_type.spite:4: fixed: a type came after a uses line here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in CommentAboveType)"])
+    crash program.is_changed("comment_above_type.spite", ["- uses console = Console()", "+ # notes.md#top", "- # notes.md#top", "+ uses console = Console()", "+ "])
+}
+
+func test_comment_block() {
+    var program = Compiled("packages", "comment_block")
+    crash program.is_refused(["comment_block.spite:3: error: Spite has no '/*..."])
+}
+
+func test_comment_broken_link() {
+    var program = Compiled("packages", "comment_broken_link")
+    crash program.is_refused(["comment_broken_link.spite:1: error: this comment links to 'notes.md#a-heading-that-does-not-exist', but that file has no heading with that anchor (in CommentBrokenLink)"])
+}
+
+func test_comment_inside_function() {
+    var program = Compiled("packages", "comment_inside_function")
+    crash program.is_refused(["comment_inside_function.spite:4: error: a comment may not appear inside a function or a declaration body: a line that needs explaining becomes a named function instead. a comment is one line holding only a link to a markdown section, like '# docs/memory.md#cycles', and only outside functions. Ask whether the note is needed: if a reader could work it out from the code, delete it; if it is lasting knowledge, write the section first and link to it; if it warns against a change, a test or a compile error pushes harder than prose (in CommentInsideFunction)"])
+}
+
+func test_comment_link_absolute_elsewhere() {
+    var program = Compiled("packages", "comment_link_absolute_elsewhere")
+    crash program.is_refused(["comment_link_absolute_elsewhere.spite:3: error: this comment links to 'https://example.com/notes.md', and an absolute link names a markdown file of the Spite repository on master, like 'https://github.com/mortaro/spite/blob/master/documentation/style.md#comments-are-links' (in CommentLinkAbsoluteElsewhere)"])
+}
+
+func test_comment_link_absolute_missing_page() {
+    var program = Compiled("packages", "comment_link_absolute_missing_page")
+    crash program.is_refused(["comment_link_absolute_missing_page.spite:3: error: this comment links to 'https://github.com/mortaro/spite/blob/master/documentation/no_such_page.md', which does not exist in the repository this file is in (in CommentLinkAbsoluteMissingPage)"])
+}
+
+func test_comment_link_absolute_without_the_heading() {
+    var program = Compiled("packages", "comment_link_absolute_without_the_heading")
+    crash program.is_refused(["comment_link_absolute_without_the_heading.spite:3: error: this comment links to 'https://github.com/mortaro/spite/blob/master/documentation/style.md#a-heading-that-does-not-exist', but that file has no heading with that anchor (in CommentLinkAbsoluteWithoutTheHeading)"])
+}
+
+func test_comment_link_checked_only_in_the_program() {
+    var program = Compiled("packages", "comment_link_checked_only_in_the_program")
+    crash program.is_refused(["comment_link_checked_only_in_the_program.spite:5: error: this comment links to 'nowhere/missing.md', which does not exist (the path is relative to the folder of the file the comment is in, like load) (in CommentLinkCheckedOnlyInTheProgram)"])
+}
+
+func test_comment_missing_file() {
+    var program = Compiled("packages", "comment_missing_file")
+    crash program.is_refused(["comment_missing_file.spite:1: error: this comment links to 'nowhere/missing.md', which does not exist (the path is relative to the folder of the file the comment is in, like load) (in CommentMissingFile)"])
+}
+
+func test_comment_prose_comment() {
+    var program = Compiled("packages", "comment_prose_comment")
+    crash program.is_refused(["comment_prose_comment.spite:1: error: this comment is not a link: a comment is one line holding only a link to a markdown section, like '# docs/memory.md#cycles', and only outside functions. Ask whether the note is needed: if a reader could work it out from the code, delete it; if it is lasting knowledge, write the section first and link to it; if it warns against a change, a test or a compile error pushes harder than prose (in CommentProseComment)"])
+}
+
+func test_comment_slash_comment() {
+    var program = Compiled("packages", "comment_slash_comment")
+    crash program.is_refused(["comment_slash_comment.spite:1: error: Spite has no '//': a comment is one line starting with '#' and holding a link to a heading"])
+}
+
+func test_common_load_is_removed() {
+    var program = Compiled("packages", "common_load_is_removed")
+    crash program.is_healed(["helpers/tool.spite:4: fixed: 'load \"../../../../../standard_library/common\"' loaded the standard library, which every program has without a load; removed it (in Tool.Tool)"])
+    crash program.is_changed("helpers/tool.spite", ["-     load \"../../../../../standard_library/common\""])
+}
+
+func test_crash_over_a_preloaded_file() {
+    var program = Compiled("packages", "crash_over_a_preloaded_file")
+    crash program.is_refused(["crash_over_a_preloaded_file.spite:9: error: 'crash source.contains(\"uniform float amount\")' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in CrashOverAPreloadedFile.CrashOverAPreloadedFile)"])
+}
+
+func test_directory_has_no_files_helper() {
+    var program = Compiled("packages", "directory_has_no_files_helper")
+    crash program.is_refused(["directory_has_no_files_helper.spite:7: error: a List<Directory.Entry> has no attribute or function 'files' (in DirectoryHasNoFilesHelper.DirectoryHasNoFilesHelper)"])
+}
+
+func test_entry_class_reopened() {
+    var program = Compiled("packages", "entry_class_reopened")
+    crash program.is_refused(["bundle/entry_class_reopened.spite: error: the class 'Bundle.EntryClassReopened' hides the class 'EntryClassReopened' (entry_class_reopened.spite): inside 'Bundle' the name 'EntryClassReopened' would mean this class, so give one of them a clearer name"])
+}
+
+func test_equals_from_a_reopening() {
+    var program = Compiled("packages", "equals_from_a_reopening")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["equals_from_a_reopening.spite:4: fixed: 'load \"package\"' loaded a folder nothing in the program uses; removed it (in EqualsFromAReopening.EqualsFromAReopening)", "package/badge.spite: error: the class 'EqualsFromAReopening.Package.Badge' hides the class 'EqualsFromAReopening.Badge' (badge.spite): inside 'EqualsFromAReopening.Package' the name 'Badge' would mean this class, so give one of them a clearer name"])
+}
+
+func test_file_content_budget() {
+    var program = Compiled("packages", "file_content_budget")
+    crash program.is_refused(["file_content_budget.spite: error: this file holds 1201 statements, over its file content budget of 1200: clean it up until it is back within it, grouping state into an object and giving each concern a file of its own (in FileContentBudget)"])
+}
+
+func test_file_name_capitals_in_a_row() {
+    var program = Compiled("packages", "file_name_capitals_in_a_row")
+    crash program.is_healed(["HTTPHelper.spite: fixed: 'HTTPHelper.spite' was not named in snake_case, every file is lowercase words joined by '_'; renamed it 'http_helper.spite'"])
+    crash program.is_changed("http_helper.spite", ["+ var name = \"helper\"", "+ "])
+}
+
+func test_file_name_one_letter_words_in_a_row() {
+    var program = Compiled("packages", "file_name_one_letter_words_in_a_row")
+    crash program.is_healed(["x_y_plot.spite: fixed: 'x_y_plot.spite' names the class 'XYPlot', which is 'xy_plot' in snake_case, since capitals in a row are one word; renamed it 'xy_plot.spite'"])
+    crash program.is_changed("xy_plot.spite", ["+ var width = 3", "+ "])
+}
+
+func test_folder_by_position() {
+    var program = Compiled("packages", "folder_by_position")
+    program.flags = ["game"]
+    crash program.is_refused(["error: 'game' is given by position: every value on the command line is a named setting, like --name=game, declared in spite/environment.spite as 'var name = \"\"'"])
+}
+
+func test_folder_name_double_underscore() {
+    var program = Compiled("packages", "folder_name_double_underscore")
+    crash program.is_healed(["kit__x: fixed: the folder 'kit__x' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'kit_x'"])
+}
+
+func test_folder_name_leading_digit() {
+    var program = Compiled("packages", "folder_name_leading_digit")
+    crash program.is_refused(["2kit: error: the folder '2kit' is not named in snake_case: every folder is lowercase words joined by '_', so rename it 'kit_2'"])
+}
+
+func test_folder_name_load_runs_through() {
+    var program = Compiled("packages", "folder_name_load_runs_through")
+    crash program.is_refused(["BadFolder: error: the folder 'BadFolder' is not named in snake_case: every folder is lowercase words joined by '_', so rename it 'bad_folder'"])
+}
+
+func test_folder_name_only_digits() {
+    var program = Compiled("packages", "folder_name_only_digits")
+    crash program.is_refused(["22: error: the folder '22' is not named in snake_case: every folder is lowercase words joined by '_', so give it a name that starts with a lowercase letter"])
+}
+
+func test_folder_name_taken() {
+    var program = Compiled("packages", "folder_name_taken")
+    crash program.is_refused(["BadFolder: error: the folder 'BadFolder' is not named in snake_case: every folder is lowercase words joined by '_', so rename it 'bad_folder'"])
+}
+
+func test_folder_name_trailing_underscore() {
+    var program = Compiled("packages", "folder_name_trailing_underscore")
+    crash program.is_healed(["kit_: fixed: the folder 'kit_' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'kit'"])
+}
+
+func test_folder_without_entry() {
+    var program = Compiled("packages", "folder_without_entry")
+    crash program.is_refused(["error: '...' holds no program: a program is a folder holding an entry file named after it, 'folder_without_entry.spite'"])
+}
+
+func test_guard_holding_a_comment() {
+    var program = Compiled("packages", "guard_holding_a_comment")
+    crash program.is_refused(["guard_holding_a_comment.spite:9: error: this 'if' only returns '\"\"', which is what 'fallback' returns when its condition fails: write 'fallback not wanted' and let the rest run unindented (in GuardHoldingAComment.check)", "guard_holding_a_comment.spite:10: error: a comment may not appear inside a function or a declaration body: a line that needs explaining becomes a named function instead. a comment is one line holding only a link to a markdown section, like '# docs/memory.md#cycles', and only outside functions. Ask whether the note is needed: if a reader could work it out from the code, delete it; if it is lasting knowledge, write the section first and link to it; if it warns against a change, a test or a compile error pushes harder than prose (in GuardHoldingAComment)"])
+}
+
+func test_links_behind_a_not_prove_nothing() {
+    var program = Compiled("packages", "links_behind_a_not_prove_nothing")
+    crash program.is_refused(["links_behind_a_not_prove_nothing.spite:20: error: this value may be null (it is a LinksBehindANotProveNothing.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksBehindANotProveNothing.plain)", "links_behind_a_not_prove_nothing.spite:28: error: this value may be null (it is a LinksBehindANotProveNothing.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksBehindANotProveNothing.tested)"])
+}
+
+func test_links_in_a_crash_or_prove_nothing() {
+    var program = Compiled("packages", "links_in_a_crash_or_prove_nothing")
+    crash program.is_refused(["links_in_a_crash_or_prove_nothing.spite:20: error: this value may be null (it is a LinksInACrashOrProveNothing.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInACrashOrProveNothing.plain)", "links_in_a_crash_or_prove_nothing.spite:25: error: this value may be null (it is a LinksInACrashOrProveNothing.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInACrashOrProveNothing.tested)"])
+}
+
+func test_links_in_a_denied_and_prove_nothing() {
+    var program = Compiled("packages", "links_in_a_denied_and_prove_nothing")
+    crash program.is_refused(["links_in_a_denied_and_prove_nothing.spite:22: error: this value may be null (it is a LinksInADeniedAndProveNothing.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInADeniedAndProveNothing.plain)", "links_in_a_denied_and_prove_nothing.spite:30: error: this value may be null (it is a LinksInADeniedAndProveNothing.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInADeniedAndProveNothing.tested)"])
+}
+
+func test_links_in_a_denied_condition_prove_nothing() {
+    var program = Compiled("packages", "links_in_a_denied_condition_prove_nothing")
+    crash program.is_refused(["links_in_a_denied_condition_prove_nothing.spite:22: error: this value may be null (it is a LinksInADeniedConditionProveNothing.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInADeniedConditionProveNothing.plain)", "links_in_a_denied_condition_prove_nothing.spite:30: error: this value may be null (it is a LinksInADeniedConditionProveNothing.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInADeniedConditionProveNothing.tested)"])
+}
+
+func test_links_in_a_fallback_or_prove_nothing() {
+    var program = Compiled("packages", "links_in_a_fallback_or_prove_nothing")
+    crash program.is_refused(["links_in_a_fallback_or_prove_nothing.spite:20: error: this value may be null (it is a LinksInAFallbackOrProveNothing.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInAFallbackOrProveNothing.plain)", "links_in_a_fallback_or_prove_nothing.spite:25: error: this value may be null (it is a LinksInAFallbackOrProveNothing.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInAFallbackOrProveNothing.tested)"])
+}
+
+func test_links_in_an_or_prove_nothing() {
+    var program = Compiled("packages", "links_in_an_or_prove_nothing")
+    crash program.is_refused(["links_in_an_or_prove_nothing.spite:20: error: this value may be null (it is a LinksInAnOrProveNothing.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInAnOrProveNothing.plain)", "links_in_an_or_prove_nothing.spite:28: error: this value may be null (it is a LinksInAnOrProveNothing.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksInAnOrProveNothing.tested)"])
+}
+
+func test_links_of_a_while_end_with_a_write() {
+    var program = Compiled("packages", "links_of_a_while_end_with_a_write")
+    crash program.is_refused(["links_of_a_while_end_with_a_write.spite:21: error: this value may be null (it is a LinksOfAWhileEndWithAWrite.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksOfAWhileEndWithAWrite.plain)", "links_of_a_while_end_with_a_write.spite:28: error: this value may be null (it is a LinksOfAWhileEndWithAWrite.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksOfAWhileEndWithAWrite.tested)"])
+}
+
+func test_links_of_a_while_prove_nothing_after_the_loop() {
+    var program = Compiled("packages", "links_of_a_while_prove_nothing_after_the_loop")
+    crash program.is_refused(["links_of_a_while_prove_nothing_after_the_loop.spite:24: error: this value may be null (it is a LinksOfAWhileProveNothingAfterTheLoop.Node?), so 'name' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksOfAWhileProveNothingAfterTheLoop.plain)", "links_of_a_while_prove_nothing_after_the_loop.spite:33: error: this value may be null (it is a LinksOfAWhileProveNothingAfterTheLoop.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in LinksOfAWhileProveNothingAfterTheLoop.tested)"])
+}
+
+func test_load_a_share() {
+    var program = Compiled("packages", "load_a_share")
+    crash program.is_refused(["load_a_share.spite:2: error: 'load \"//server.invalid/share\"' names a folder on another computer, and compiling would contact it: load a repository by its https:// or ssh:// address, or a folder on this computer"])
+}
+
+func test_load_as_value() {
+    var program = Compiled("packages", "load_as_value")
+    crash program.is_refused(["load_as_value.spite:2: error: 'load' is a statement on a line of its own, like 'load \"folder\"': it is not a function, and it has no value"])
+}
+
+func test_load_computed_folder() {
+    var program = Compiled("packages", "load_computed_folder")
+    crash program.is_refused(["load_computed_folder.spite:4: error: a program's 'load' names its folder with text, like 'load \"engine\"': the compiler reads every loaded folder before it compiles, so the folder cannot be computed..."])
+}
+
+func test_load_empty() {
+    var program = Compiled("packages", "load_empty")
+    crash program.is_refused(["load_empty.spite:2: error: 'load \"\"' names no folder: write the folder's path, like 'load \"engine\"'"])
+}
+
+func test_load_folder_name() {
+    var program = Compiled("packages", "load_folder_name")
+    crash program.is_healed(["load_folder_name.spite:4: fixed: 'load \"Engine-Plugin\"' named the folder 'Engine-Plugin', which is renamed 'engine_plugin'; changed it to 'load \"engine_plugin\"' (in LoadFolderName.LoadFolderName)", "Engine-Plugin: fixed: the folder 'Engine-Plugin' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'engine_plugin'"])
+    crash program.is_changed("load_folder_name.spite", ["-     load \"Engine-Plugin\"", "+     load \"engine_plugin\""])
+}
+
+func test_load_from_another_computer() {
+    var program = Compiled("packages", "load_from_another_computer")
+    crash program.is_refused(["load_from_another_computer.spite:2: error: 'load \"file://server.invalid/share@a3f2c91\"' names a folder on another computer, and compiling would contact it: load a repository by its https:// or ssh:// address, or a folder on this computer"])
+}
+
+func test_load_function() {
+    var program = Compiled("packages", "load_function")
+    crash program.is_refused(["load_function.spite:7: error: 'load' is a keyword and cannot name a function: give it a name that says what it loads, like 'load_texture'"])
+}
+
+func test_load_git_absolute_folder() {
+    var program = Compiled("packages", "load_git_absolute_folder")
+    crash program.is_refused(["load_git_absolute_folder.spite:2: error: 'load \"../../../..@26e6476//core\"' names the folder '/core', which is not inside the repository"])
+}
+
+func test_load_git_branch_pin() {
+    var program = Compiled("packages", "load_git_branch_pin")
+    crash program.is_refused(["load_git_branch_pin.spite:2: error: 'load \"github.com/example/engine@main\"' pins 'main', which is not a commit: a branch or a tag moves, and a pin must not"])
+}
+
+func test_load_git_climbs_out_of_the_repository() {
+    var program = Compiled("packages", "load_git_climbs_out_of_the_repository")
+    crash program.is_refused(["load_git_climbs_out_of_the_repository.spite:2: error: 'load \"github.com/example/engine@a3f2c91/kit/../../tools\"' names the folder 'kit/../../tools', which is not inside the repository"])
+}
+
+func test_load_git_commit_missing() {
+    var program = Compiled("packages", "load_git_commit_missing")
+    crash program.is_refused(["load_git_commit_missing.spite:2: error: 'load \"../../../..@0123456/tests/namespaces_load/package\"' pins '0123456', and ../../../.. has no commit 0123456"])
+}
+
+func test_load_git_inside_repository() {
+    var program = Compiled("packages", "load_git_inside_repository")
+    crash program.is_refused(["load_git_inside_repository.spite:2: error: 'load \"../../../../specification/tests@26e6476/namespaces_load/package\"' names '../../../../specification/tests', which is the folder 'specification/tests' inside a repository: name the repository's own folder, and the folder inside it after the commit"])
+}
+
+func test_load_git_local_missing() {
+    var program = Compiled("packages", "load_git_local_missing")
+    crash program.is_refused(["load_git_local_missing.spite:4: error: 'load \"../no_such_repository@0123456\"' names the repository '../no_such_repository', and there is no folder '../no_such_repository'"])
+}
+
+func test_load_git_no_repository() {
+    var program = Compiled("packages", "load_git_no_repository")
+    crash program.is_refused(["load_git_no_repository.spite:2: error: 'load \"engine@a3f2c91\"' names no repository: 'engine' is neither a URL nor a path starting with ./, ../, / or a drive letter: write 'load \"github.com/example/engine@a3f2c91\"' or 'load \"../engine@a3f2c91\"'"])
+}
+
+func test_load_git_option_commit() {
+    var program = Compiled("packages", "load_git_option_commit")
+    crash program.is_refused(["load_git_option_commit.spite:2: error: 'load \"github.com/example/engine@--upload-pack=touch pwned/core\"' pins '--upload-pack=touch pwned', which is not a commit: a branch or a tag moves, and a pin must not"])
+}
+
+func test_load_git_option_folder() {
+    var program = Compiled("packages", "load_git_option_folder")
+    crash program.is_refused(["load_git_option_folder.spite:2: error: 'load \"github.com/example/engine@26e6476/-core\"' names '-core', which starts with '-', so git would read it as an option: a repository, a commit and a folder never start with '-'"])
+}
+
+func test_load_git_option_repository() {
+    var program = Compiled("packages", "load_git_option_repository")
+    crash program.is_refused(["load_git_option_repository.spite:2: error: 'load \"--upload-pack=touch pwned.example.com/engine@26e6476\"' names '--upload-pack=touch pwned.example.com/engine', which starts with '-', so git would read it as an option: a repository, a commit and a folder never start with '-'"])
+}
+
+func test_load_git_outside_repository() {
+    var program = Compiled("packages", "load_git_outside_repository")
+    crash program.is_refused(["load_git_outside_repository.spite:2: error: 'load \"github.com/example/engine@a3f2c91/../tools\"' names the folder '../tools', which is not inside the repository"])
+}
+
+func test_load_git_without_commit() {
+    var program = Compiled("packages", "load_git_without_commit")
+    crash program.is_refused(["load_git_without_commit.spite:2: error: 'load \"github.com/example/engine\"' names a repository without its commit, and a load from a repository is pinned: write its commit after the repository, like 'load \"github.com/example/engine@a3f2c91\"'"])
+}
+
+func test_load_in_while() {
+    var program = Compiled("packages", "load_in_while")
+    crash program.is_refused(["load_in_while.spite:6: error: a 'load' goes on a line of its own in the function, or under an 'if' the build decides, never inside a 'while' or a 'switch' (in LoadInWhile)"])
+}
+
+func test_load_of_a_missing_folder() {
+    var program = Compiled("packages", "load_of_a_missing_folder")
+    crash program.is_refused(["load_of_a_missing_folder.spite:2: error: the folder 'nowhere_at_all' does not exist"])
+}
+
+func test_load_parameter_name() {
+    var program = Compiled("packages", "load_parameter_name")
+    crash program.is_refused(["load_parameter_name.spite:7: error: 'load' is a keyword and cannot name a parameter: give it a name that says what it loads, like 'load_texture'..."])
+}
+
+func test_load_parentheses() {
+    var program = Compiled("packages", "load_parentheses")
+    crash program.is_healed(["load_parentheses.spite:4: fixed: 'load' is a keyword, not a function; wrote 'load \"level\"' (in LoadParentheses)"])
+    crash program.is_changed("load_parentheses.spite", ["-     load(\"level\")", "+     load \"level\""])
+}
+
+func test_load_path_dots() {
+    var program = Compiled("packages", "load_path_dots")
+    crash program.is_refused(["load_path_dots.spite:4: error: the folder 'Render_Vulkan' is not named in snake_case: every folder is lowercase words joined by '_', so rename it 'render_vulkan'"])
+}
+
+func test_load_path_folder_name() {
+    var program = Compiled("packages", "load_path_folder_name")
+    crash program.is_refused(["load_path_folder_name.spite:4: error: the folder 'OldKit' is not named in snake_case: every folder is lowercase words joined by '_', so rename it 'old_kit'"])
+}
+
+func test_load_unknown_condition() {
+    var program = Compiled("packages", "load_unknown_condition")
+    crash program.is_refused(["load_unknown_condition.spite:5: error: this 'if' holds a 'load', so the compiler decides it, and it cannot decide this condition: around a 'load' a condition reads only Build fields (through 'var build = Build()' beside the attributes), text, whole numbers, true and false, joined by ==, !=, and, or and not"])
+}
+
+func test_load_variable_name() {
+    var program = Compiled("packages", "load_variable_name")
+    crash program.is_refused(["load_variable_name.spite:4: error: 'load' is a keyword and cannot name a variable: give it a name that says what it loads, like 'load_texture'..."])
+}
+
+func test_loaded_folder_namespace() {
+    var program = Compiled("packages", "loaded_folder_namespace")
+    crash program.is_healed(["kitchen/chef.spite:6: fixed: unknown type 'Garnish.Pepper.Topping'; wrote 'Pepper.Topping' (in Kitchen.Chef.get_serve)"])
+    crash program.is_changed("kitchen/chef.spite", ["-     var topping = Garnish.Pepper.Topping()", "+     var topping = Pepper.Topping()"])
+}
+
+func test_lone_type_file() {
+    var program = Compiled("packages", "lone_type_file")
+    crash program.is_refused(["speaker.spite:1: error: 'type Speaker' is a file of its own, and a type belongs to a class: declare it in the class that takes or holds it (when two classes of a folder declare it, it moves to the class of their folder), and elsewhere pass the value that fits it (in Speaker)"])
+}
+
+func test_machinery_class_reopened() {
+    var program = Compiled("packages", "machinery_class_reopened")
+    crash program.is_refused(["machinery_class_reopened/../spite/fault.spite: error: 'Spite' holds the standard library's own classes, so a file in a 'spite' folder may only reopen one of them: 'Spite.Fault' is not one, and a new class of your own belongs in a folder of your own"])
+}
+
+func test_merged_versions_two_types() {
+    var program = Compiled("packages", "merged_versions_two_types")
+    crash program.is_refused([".../f6bb50b/tests/merged_versions/.packages/timing/pendulum.spite:1: error: 'swings' is an Integer where the class first declares it, and this reopening makes it a Float: a reopening replaces an attribute's default, never its type, so give the new attribute a name of its own"])
+}
+
+func test_mistakes_in_two_files_are_listed_together() {
+    var program = Compiled("packages", "mistakes_in_two_files_are_listed_together")
+    crash program.is_refused(["broken_one.spite:4: error: expected the name of a variable and found 'func'", "broken_two.spite:4: error: expected the name of a variable and found 'while'"])
+}
+
+func test_namespace_nullable() {
+    var program = Compiled("packages", "namespace_nullable")
+    crash program.is_healed(["namespace_nullable.spite:8: fixed: 'ns' only copied 'NamespaceNullable.outer_class' so it could be narrowed; narrowed 'NamespaceNullable.outer_class' itself and used it directly (in NamespaceNullable.probe)"])
+}
+
+func test_overlapping_load() {
+    var program = Compiled("packages", "overlapping_load")
+    crash program.is_healed(["overlapping_load.spite:5: fixed: 'load \"kingdom/physics\"' lay inside a folder this file already loads, whose subfolders are already its classes; removed it (in OverlappingLoad.OverlappingLoad)"])
+    crash program.is_changed("overlapping_load.spite", ["-     load \"kingdom/physics\""])
+}
+
+func test_own_namespace_path_is_fixed() {
+    var program = Compiled("packages", "own_namespace_path_is_fixed")
+    crash program.is_healed(["sidebar/editor.spite:2: fixed: 'Sidebar.Picker' is written inside the class 'Sidebar', where 'Picker' already names it; wrote 'Picker' (in Editor)", "sidebar/editor.spite:3: fixed: 'Sidebar.Picker' is written inside the class 'Sidebar', where 'Picker' already names it; wrote 'Picker' (as above)", "sidebar/editor.spite:5: fixed: 'Sidebar.Picker.Mode' is written inside the class 'Sidebar', where 'Picker.Mode' already names it; wrote 'Picker.Mode' (in Editor)", "sidebar/editor.spite:7: fixed: 'Sidebar.Parts.Badge' is written inside the class 'Sidebar', where 'Parts.Badge' already names it; wrote 'Parts.Badge' (in Editor)", "sidebar/editor.spite:12: fixed: 'Sidebar.Picker' is written inside the class 'Sidebar', where 'Picker' already names it; wrote 'Picker' (as above)"])
+    crash program.is_changed("sidebar/editor.spite", ["-     var picker = Sidebar.Picker()", "-     var pickers = List<Sidebar.Picker>()", "+     var picker = Picker()", "+     var pickers = List<Picker>()", "-     var mode: Sidebar.Picker.Mode = 'big'", "+     var mode: Picker.Mode = 'big'", "-     var badge = Sidebar.Parts.Badge()", "+     var badge = Parts.Badge()", "- func first_of(pickers: List<Sidebar.Picker>): Sidebar.Picker \{", "+ func first_of(pickers: List<Picker>): Picker \{"])
+}
+
+func test_own_namespace_path_stays_where_the_plain_name_differs() {
+    var program = Compiled("packages", "own_namespace_path_stays_where_the_plain_name_differs")
+    crash program.is_healed(["game/sidebar/editor.spite:10: fixed: 'Game.Sidebar.Badge' is written inside the class 'Game.Sidebar', where 'Badge' already names it; wrote 'Badge' (in Editor)"])
+    crash program.is_changed("game/sidebar/editor.spite", ["-     var badge = Game.Sidebar.Badge()", "+     var badge = Badge()"])
+}
+
+func test_package_attributes() {
+    var program = Compiled("packages", "package_attributes")
+    crash program.is_refused(["paint/tint.spite:6: fixed: the attribute '_mixed' was never read, and making it does nothing; removed it (in Tint.)", "brush.spite:2: fixed: the attribute 'color' was never read, and making it does nothing; removed it (in Brush.)", "paint/tint.spite:1: error: the attribute 'console' is never read: remove it, or read something of it if what making it does must stay (in Tint.)"])
+    crash program.is_changed("brush.spite", ["- var color = 255"])
+    crash program.is_changed("paint/tint.spite", ["- var _mixed = false", "- "])
+}
+
+func test_package_file_nothing_names_is_checked() {
+    var program = Compiled("packages", "package_file_nothing_names_is_checked")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["../package_file_nothing_names_is_checked/.packages/pkg/pkg/thing.spite:6: error: this class has no function 'missing_function' (in Pkg.Thing.unreached)", "../package_file_nothing_names_is_checked/.packages/pkg/pkg/tests/broken_tests.spite:2: error: this class has no function 'missing_count' (in Pkg.Tests.BrokenTests.test_broken)"])
+}
+
+func test_package_needs_program_build_function() {
+    var program = Compiled("packages", "package_needs_program_build_function")
+    crash program.is_refused(["engine/finder.spite:4: error: a Build has no attribute or function 'base_folder' (in Engine.Finder.where_from)"])
+}
+
+func test_private_attribute_unread_in_a_loaded_folder() {
+    var program = Compiled("packages", "private_attribute_unread_in_a_loaded_folder")
+    crash program.is_healed(["package/shape.spite:1: fixed: the attribute '_secret' was never read, and making it does nothing; removed it (in Shape.)"])
+    crash program.is_changed("package/shape.spite", ["- var _secret = 1"])
+}
+
+func test_programs_no_entry_file() {
+    var program = Compiled("packages", "programs_no_entry_file")
+    crash program.is_refused(["...programs_no_entry_file.spite..."])
+}
+
+func test_reopened_added_constructor_parameters() {
+    var program = Compiled("packages", "reopened_added_constructor_parameters")
+    crash program.is_refused(["second/first/game/hero.spite:3: error: 'Hero' takes nothing where the class first declares it, since its first file writes no constructor and the compiler makes 'Hero()', and this reopening makes it take (starting_level: Integer): a reopening replaces a constructor's body, never what it takes, so build the class from another value with a cast constructor of its own, named 'Hero' with one parameter named 'from'"])
+}
+
+func test_reopened_constructor_parameters() {
+    var program = Compiled("packages", "reopened_constructor_parameters")
+    crash program.is_refused(["second/first/game/hero.spite:3: error: 'Hero' takes (starting_level: Integer) where the class first declares it, and this reopening makes it take (starting_level: Integer, bonus: Integer): a reopening replaces a constructor's body, never what it takes, so build the class from another value with a cast constructor of its own, named 'Hero' with one parameter named 'from'"])
+}
+
+func test_reopened_function_answer() {
+    var program = Compiled("packages", "reopened_function_answer")
+    crash program.is_refused(["second/first/game/hero.spite:1: error: 'get_level' answers an Integer where the class first declares it, and this reopening makes it answer a String: a reopening replaces a function's body, never what it answers, so give the new function a name of its own"])
+}
+
+func test_reopened_function_parameters() {
+    var program = Compiled("packages", "reopened_function_parameters")
+    crash program.is_refused(["second/first/game/hero.spite:1: error: 'hit' takes (damage: Integer) where the class first declares it, and this reopening makes it take (damage: String): a reopening replaces a function's body, never what it takes, so give the new function a name of its own"])
+}
+
+func test_reopened_spite_function_declares_name() {
+    var program = Compiled("packages", "reopened_spite_function_declares_name")
+    crash program.is_refused(["reopened_spite_function_declares_name/../spite/function.spite:1: error: 'name' is a reflection function of Spite.Function, and reflection functions cannot be replaced: a reopening may add functions of its own, so give this one a name the reflection class does not have (in Spite.Function.name)"])
+}
+
+func test_reopened_unread_parameter_is_named_ignored() {
+    var program = Compiled("packages", "reopened_unread_parameter_is_named_ignored")
+    crash program.is_healed(["second/first/game/hero.spite:1: fixed: the parameter 'damage' was never read, and 'hit' replaces the function of the class it reopens, so it keeps its parameters; renamed it '_damage' (in Hero.hit)"])
+    crash program.is_changed("second/first/game/hero.spite", ["- func hit(damage: Integer): Integer \{", "+ func hit(_damage: Integer): Integer \{"])
+}
+
+func test_reopened_variable_type() {
+    var program = Compiled("packages", "reopened_var_type")
+    crash program.is_refused(["second/first/game/hero.spite:1: error: 'level' is an Integer where the class first declares it, and this reopening makes it a String: a reopening replaces an attribute's default, never its type, so give the new attribute a name of its own"])
+}
+
+func test_reopened_variable_type_written() {
+    var program = Compiled("packages", "reopened_var_type_written")
+    crash program.is_refused(["second/first/game/hero.spite:1: error: 'level' is an Integer where the class first declares it, and this reopening makes it a String: a reopening replaces an attribute's default, never its type, so give the new attribute a name of its own"])
+}
+
+func test_reopening_a_repository_one_folder_off() {
+    var program = Compiled("packages", "reopening_a_repository_one_folder_off")
+    crash program.is_healed(["patches/kit/texture.spite: fixed: this file made a second class 'Kit.Texture' beside the one in .packages/kit/kit/texture.spite, since 'Kit' keeps its classes in its folder 'kit'; moved it to patches/kit/kit/texture.spite, which reopens Kit.Texture"])
+}
+
+func test_reopening_a_repository_one_folder_off_by_its_own_name() {
+    var program = Compiled("packages", "reopening_a_repository_one_folder_off_by_its_own_name")
+    crash program.is_healed(["patches/kit/texture.spite: fixed: this file made a second class 'Kit.Texture' beside the one in .packages/kit/kit/texture.spite, since 'Kit' keeps its classes in its folder 'kit'; moved it to patches/kit/kit/texture.spite, which reopens Kit.Texture"])
+}
+
+func test_require_text_becomes_load() {
+    var program = Compiled("packages", "require_text_becomes_load")
+    crash program.is_healed(["require_text_becomes_load.spite:4: fixed: there are no imports: 'load \"folder\"' inside a function brings a folder into the program, and every class is named by its folders; wrote 'load \"tools\"' (in RequireTextBecomesLoad)"])
+    crash program.is_changed("require_text_becomes_load.spite", ["-     require \"tools\"", "+     load \"tools\""])
+}
+
+func test_shadowed_function_in_a_reopening() {
+    var program = Compiled("packages", "shadowed_function_in_a_reopening")
+    crash program.is_refused(["shadowed_function_in_a_reopening/../spite/integer.spite:2: error: the variable 'divided_rounding_up' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in Integer.doubled)"])
+}
+
+func test_spelling_text_at_end_of_file() {
+    var program = Compiled("packages", "spelling_text_at_end_of_file")
+    crash program.is_refused(["spelling_text_at_end_of_file.spite:4: error: this text never closes: a text is written on one line, and a line break inside it is written as a backslash and n"])
+}
+
+func test_spite_link_outside_final() {
+    var program = Compiled("packages", "spite_link_outside_final")
+    crash program.is_refused(["spite_link_outside_final.spite:1: error: this comment links to 'helper.spite', a .spite file, and only a file '--final-classes' wrote may link one, to name the file that supplied a declaration: anywhere else a comment links a markdown section (in SpiteLinkOutsideFinal)"])
+}
+
+func test_two_files_of_one_letter_words_name_one_class() {
+    var program = Compiled("packages", "two_files_of_one_letter_words_name_one_class")
+    crash program.is_refused(["x_y.spite: error: 'x_y.spite' and 'xy.spite' both name the class 'Xy', since capitals in a row are one word: give one of them another name"])
+}
+
+func test_two_folders_of_one_letter_words_name_one_class() {
+    var program = Compiled("packages", "two_folders_of_one_letter_words_name_one_class")
+    crash program.is_refused(["x_y: error: the folders 'x_y' and 'xy' both name the class 'Xy', since capitals in a row are one word: give one of them another name"])
+}
+
+func test_unneeded_load() {
+    var program = Compiled("packages", "unneeded_load")
+    crash program.is_healed(["unneeded_load.spite:4: fixed: 'load \"helpers\"' loaded a folder nothing in the program uses; removed it (in UnneededLoad.UnneededLoad)"])
+}
+
+func test_unresolved_package_name_keeps_its_load() {
+    var program = Compiled("packages", "unresolved_package_name_keeps_its_load")
+    crash program.is_refused(["unresolved_package_name_keeps_its_load.spite:5: error: unknown type 'Pkg.Missing' (in UnresolvedPackageNameKeepsItsLoad.UnresolvedPackageNameKeepsItsLoad)"])
+}
+
+func test_while_and_earlier_link_written() {
+    var program = Compiled("packages", "while_and_earlier_link_written")
+    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in WhileAndEarlierLinkWritten.Item.get_read_it)", "while_and_earlier_link_written.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in WhileAndEarlierLinkWritten.)", "while_and_earlier_link_written.spite:54: error: this value may be null (it is a WhileAndEarlierLinkWritten.Item?), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in WhileAndEarlierLinkWritten.show)"])
+}
+
+func test_windows_namespace_refused_on_linux() {
+    var program = Compiled("packages", "windows_namespace_refused_on_linux")
+    program.flags = ["--target-operating-system=linux"]
+    crash program.is_refused(["windows_namespace_refused_on_linux.spite:4: error: 'Windows' is the standard library's namespace for Windows, and this program is built for linux, whose library has no 'Windows': code that names 'Windows.' builds only for Windows, with '--target-operating-system=windows'; for every system, reach it through a class of the standard library (in WindowsNamespaceRefusedOnLinux.WindowsNamespaceRefusedOnLinux)"])
+}

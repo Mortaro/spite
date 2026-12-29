@@ -1,0 +1,211 @@
+func test_a_getter_answering_another_class_does_not_fit() {
+    var program = Compiled("getters", "a_getter_answering_another_class_does_not_fit")
+    crash program.is_refused(["a_getter_answering_another_class_does_not_fit.spite:10: error: 'AGetterAnsweringAnotherClassDoesNotFit.Geometry' does not fit type 'Any': its getter 'get_part' answers an AGetterAnsweringAnotherClassDoesNotFit.Wheel, but the type needs an AGetterAnsweringAnotherClassDoesNotFit.Part (in AGetterAnsweringAnotherClassDoesNotFit.AGetterAnsweringAnotherClassDoesNotFit)"])
+}
+
+func test_a_getter_called_in_a_copy_is_read_there() {
+    var program = Compiled("getters", "a_getter_called_in_a_copy_is_read_there")
+    crash program.is_healed(["goose.spite:3: fixed: 'sound()' gives a value that is already there, so it is the getter 'get_sound': renamed it (in AGetterCalledInACopyIsReadThere.Goose.sound)", "duck.spite:3: fixed: 'sound()' gives a value that is already there, so it is the getter 'get_sound' (as above)"])
+    crash program.is_changed("a_getter_called_in_a_copy_is_read_there.spite", ["-     var one = bird.sound()", "+     var one = bird.sound"])
+    crash program.is_changed("nest.spite", ["-     var heard = held.sound()", "+     var heard = held.sound"])
+    crash program.is_changed("duck.spite", ["- func sound(): Integer \{", "+ func get_sound(): Integer \{"])
+    crash program.is_changed("goose.spite", ["- func sound(): Integer \{", "+ func get_sound(): Integer \{"])
+    crash program.is_changed("crow.spite", [])
+}
+
+func test_a_getter_called_like_a_function_that_does_something() {
+    var program = Compiled("getters", "a_getter_called_like_a_function_that_does_something")
+    crash program.is_healed(["a_getter_called_like_a_function_that_does_something.spite:6: fixed: 'counter.next()' calls what AGetterCalledLikeAFunctionThatDoesSomething.Counter answers as an attribute; wrote 'counter.next' (in AGetterCalledLikeAFunctionThatDoesSomething.AGetterCalledLikeAFunctionThatDoesSomething)", "counter.spite:3: fixed: 'get_next' does something (it changes its own object), so it is the function 'next()': renamed it and wrote 1 of its reads as calls (in AGetterCalledLikeAFunctionThatDoesSomething.Counter.get_next)"])
+    crash program.is_changed("a_getter_called_like_a_function_that_does_something.spite", [])
+}
+
+func test_a_getter_compared_through_is_held_first() {
+    var program = Compiled("getters", "a_getter_compared_through_is_held_first")
+    crash program.is_healed(["a_getter_compared_through_is_held_first.spite:33: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'shelf.box.size == 3'; wrote 'fallback shelf.box.size == 3' and moved the code it ran left (in AGetterComparedThroughIsHeldFirst.end_with_a_test)", "shelf.spite:4: fixed: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback holds' and moved the code it ran left (in AGetterComparedThroughIsHeldFirst.Shelf.get_box)", "a_getter_compared_through_is_held_first.spite:38: fixed: 'holds_three()' gives a value that is already there, so it is the getter 'get_holds_three': renamed it (in AGetterComparedThroughIsHeldFirst.holds_three)", "a_getter_compared_through_is_held_first.spite:8: fixed: 'holds_three()' calls what AGetterComparedThroughIsHeldFirst answers as an attribute; wrote 'holds_three' (in AGetterComparedThroughIsHeldFirst.AGetterComparedThroughIsHeldFirst)", "a_getter_compared_through_is_held_first.spite:10: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var box = shelf.box()' (in AGetterComparedThroughIsHeldFirst.AGetterComparedThroughIsHeldFirst)", "a_getter_compared_through_is_held_first.spite:17: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var box = shelf.box()' (as above)", "a_getter_compared_through_is_held_first.spite:18: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var found_box = shelf.box()' (in AGetterComparedThroughIsHeldFirst.compare_through)", "a_getter_compared_through_is_held_first.spite:19: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var second_box = shelf.box()' (in AGetterComparedThroughIsHeldFirst.compare_through)", "a_getter_compared_through_is_held_first.spite:21: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var third_box = shelf.box()' (in AGetterComparedThroughIsHeldFirst.compare_through)", "a_getter_compared_through_is_held_first.spite:24: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var fourth_box = shelf.box()' (in AGetterComparedThroughIsHeldFirst.compare_through)", "a_getter_compared_through_is_held_first.spite:25: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var fifth_box = shelf.box()' (in AGetterComparedThroughIsHeldFirst.compare_through)", "a_getter_compared_through_is_held_first.spite:26: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var box_6 = shelf.box()' (in AGetterComparedThroughIsHeldFirst.compare_through)", "a_getter_compared_through_is_held_first.spite:28: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var box_7 = shelf.box()' (in AGetterComparedThroughIsHeldFirst.compare_through)", "a_getter_compared_through_is_held_first.spite:33: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var box = shelf.box()' (as above)", "a_getter_compared_through_is_held_first.spite:38: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var box = shelf.box()' (as above)", "shelf.spite:3: fixed: 'get_box' makes a new object, so it is the function 'box()': renamed it and wrote 11 of its reads as calls (in AGetterComparedThroughIsHeldFirst.Shelf.get_box)"])
+    crash program.is_changed("a_getter_compared_through_is_held_first.spite", ["-     var is_three = holds_three()", "+     var is_three = holds_three", "-     if shelf.box.size == 3 \{", "+     var box = shelf.box()", "+     if box and box.size == 3 \{", "-     var is_three = shelf.box.size == wanted", "-     var is_wanted = wanted == shelf.box.size and shelf.holds", "-     var is_two = not shelf.box.inner.size != 2", "+     var box = shelf.box()", "+     var is_three = box and box.size == wanted", "+     var found_box = shelf.box()", "+     var is_wanted = found_box and wanted == found_box.size and shelf.holds", "+     var second_box = shelf.box()", "+     var is_two = not (second_box == null or second_box.inner == null or second_box.inner.size != 2)", "-     if shelf.box.size == 3 \{", "+     var third_box = shelf.box()", "+     if third_box and third_box.size == 3 \{", "-     var is_other = shelf.box.size != 4", "-     var is_again = shelf.box.size == 3", "-     var is_yet_again = shelf.box.size == 3", "+     var fourth_box = shelf.box()", "+     var is_other = fourth_box == null or fourth_box.size != 4", "+     var fifth_box = shelf.box()", "+     var is_again = fifth_box and fifth_box.size == 3", "+     var box_6 = shelf.box()", "+     var is_yet_again = box_6 and box_6.size == 3", "-     fallback shelf.box.size == 3", "+     var box_7 = shelf.box()", "+     fallback box_7.size == 3", "-     if shelf.box.size == 3 \{", "-         console.print(\"last\")", "-     }", "+     var box = shelf.box()", "+     fallback box.size == 3", "+     console.print(\"last\")", "- func holds_three(): Boolean \{", "-     return shelf.box.size == 3", "+ func get_holds_three(): Boolean \{", "+     var box = shelf.box()", "+     fallback box", "+     return box.size == 3"])
+}
+
+func test_a_getter_compared_through_where_none_goes_first_stays() {
+    var program = Compiled("getters", "a_getter_compared_through_where_none_goes_first_stays")
+    crash program.is_refused(["shelf.spite:1: error: 'get_first' makes a new object, so it must be the function 'first()', but a_getter_compared_through_where_none_goes_first_stays.spite:7 compares through it where a 'var' before the statement would ask at another time: read it into a 'var' where it is asked first (in AGetterComparedThroughWhereNoneGoesFirstStays.Shelf.get_first)", "shelf.spite:5: error: 'get_second' makes a new object, so it must be the function 'second()', but a_getter_compared_through_where_none_goes_first_stays.spite:10 compares through it where a 'var' before the statement would ask at another time: read it into a 'var' where it is asked first (in AGetterComparedThroughWhereNoneGoesFirstStays.Shelf.get_second)", "shelf.spite:9: error: 'get_third' makes a new object, so it must be the function 'third()', but a_getter_compared_through_where_none_goes_first_stays.spite:15 compares through it where a 'var' before the statement would ask at another time: read it into a 'var' where it is asked first (in AGetterComparedThroughWhereNoneGoesFirstStays.Shelf.get_third)", "shelf.spite:13: error: 'get_fourth' makes a new object, so it must be the function 'fourth()', but a_getter_compared_through_where_none_goes_first_stays.spite:18 compares through it where a 'var' before the statement would ask at another time: read it into a 'var' where it is asked first (in AGetterComparedThroughWhereNoneGoesFirstStays.Shelf.get_fourth)", "shelf.spite:17: error: 'get_fifth' makes a new object, so it must be the function 'fifth()', but a_getter_compared_through_where_none_goes_first_stays.spite:19 compares through it where a 'var' before the statement would ask at another time: read it into a 'var' where it is asked first (in AGetterComparedThroughWhereNoneGoesFirstStays.Shelf.get_fifth)"])
+}
+
+func test_a_getter_does_not_take_a_write_through_a_type() {
+    var program = Compiled("getters", "a_getter_does_not_take_a_write_through_a_type")
+    crash program.is_refused(["a_getter_does_not_take_a_write_through_a_type.spite:16: error: 'AGetterDoesNotTakeAWriteThroughAType.Geometry' does not fit type 'Any': this program writes 'part' through the type, and 'AGetterDoesNotTakeAWriteThroughAType.Geometry' meets 'part' only with its getter 'get_part', with no attribute 'part' and so no setter 'set_part' to take the write: write it through 'AGetterDoesNotTakeAWriteThroughAType.Geometry' itself, or give 'AGetterDoesNotTakeAWriteThroughAType.Geometry' the attribute, in its copy for (AGetterDoesNotTakeAWriteThroughAType.Geometry) that the call at line 10 in AGetterDoesNotTakeAWriteThroughAType.AGetterDoesNotTakeAWriteThroughAType makes (in AGetterDoesNotTakeAWriteThroughAType.replace)"])
+}
+
+func test_a_getter_of_its_own_class_after_a_write() {
+    var program = Compiled("getters", "a_getter_of_its_own_class_after_a_write")
+    crash program.is_refused(["a_getter_of_its_own_class_after_a_write.spite:8: error: 'this.plain' was proven before line 7, where this write may assign 'store', which 'get_plain' reads, so this read would call it again unproven: prove 'this.plain' again after that line (in AGetterOfItsOwnClassAfterAWrite.AGetterOfItsOwnClassAfterAWrite)"])
+}
+
+func test_a_getter_of_its_own_class_with_an_effect() {
+    var program = Compiled("getters", "a_getter_of_its_own_class_with_an_effect")
+    crash program.is_refused(["a_getter_of_its_own_class_with_an_effect.spite:8: error: 'this.reading' calls 'get_reading' again here, and 'get_reading' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = this.reading' and narrow 'held' (in AGetterOfItsOwnClassWithAnEffect.AGetterOfItsOwnClassWithAnEffect)", "a_getter_of_its_own_class_with_an_effect.spite:13: error: 'get_reading' does something (it changes its own object), so it must be the function 'reading()', but a_getter_of_its_own_class_with_an_effect.spite:8 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterOfItsOwnClassWithAnEffect.get_reading)"])
+}
+
+func test_a_getter_read_in_a_copy_beside_another_getter() {
+    var program = Compiled("getters", "a_getter_read_in_a_copy_beside_another_getter")
+    crash program.is_refused(["swan.spite:4: error: 'get_sound' does something (it changes its own object), so it must be the function 'sound()', but a_getter_read_in_a_copy_beside_another_getter.spite:18 reads it from AGetterReadInACopyBesideAnotherGetter.Crow too, where it is a getter: name one of them differently (in AGetterReadInACopyBesideAnotherGetter.Swan.get_sound)"])
+}
+
+func test_a_getter_reading_an_item_is_asked_again_after_a_move() {
+    var program = Compiled("getters", "a_getter_reading_an_item_is_asked_again_after_a_move")
+    crash program.is_refused(["a_getter_reading_an_item_is_asked_again_after_a_move.spite:7: error: 'squad.leader.life' was proven before line 6, where 'reverse(...)' may put another item in a list 'AGetterReadingAnItemIsAskedAgainAfterAMove.Squad.get_leader' reads, so this read would call it again unproven: prove 'squad.leader.life' again after that line (in AGetterReadingAnItemIsAskedAgainAfterAMove.AGetterReadingAnItemIsAskedAgainAfterAMove)"])
+}
+
+func test_a_getter_whose_function_name_is_taken() {
+    var program = Compiled("getters", "a_getter_whose_function_name_is_taken")
+    crash program.is_refused(["body.spite:3: error: 'get_mirrored' makes a new object, so it must be the function 'mirrored()', but line 10 already names something 'mirrored': rename that one (in AGetterWhoseFunctionNameIsTaken.Body.get_mirrored)"])
+}
+
+func test_a_getter_with_an_effect_before_one_that_only_reads() {
+    var program = Compiled("getters", "a_getter_with_an_effect_before_one_that_only_reads")
+    crash program.is_refused(["a_getter_with_an_effect_before_one_that_only_reads.spite:6: error: 'hero.best.pal.life' calls 'AGetterWithAnEffectBeforeOneThatOnlyReads.Hero.get_best' again here, and 'AGetterWithAnEffectBeforeOneThatOnlyReads.Hero.get_best' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = hero.best.pal.life' and narrow 'held' (in AGetterWithAnEffectBeforeOneThatOnlyReads.AGetterWithAnEffectBeforeOneThatOnlyReads)", "hero.spite:9: error: 'get_best' does something (it changes its own object), so it must be the function 'best()', but a_getter_with_an_effect_before_one_that_only_reads.spite:6 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterWithAnEffectBeforeOneThatOnlyReads.Hero.get_best)"])
+}
+
+func test_a_getter_with_an_effect_behind_a_type() {
+    var program = Compiled("getters", "a_getter_with_an_effect_behind_a_type")
+    crash program.is_refused(["a_getter_with_an_effect_behind_a_type.spite:17: error: 'fighter.life' calls 'AGetterWithAnEffectBehindAType.Ghost.get_life' again here, and 'AGetterWithAnEffectBehindAType.Ghost.get_life' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = fighter.life' and narrow 'held' (in AGetterWithAnEffectBehindAType.show)", "ghost.spite:3: error: 'get_life' does something (it changes its own object), so it must be the function 'life()', but the type Fighter reads 'life' as an attribute: make it a 'Function' in the type (in AGetterWithAnEffectBehindAType.Ghost.get_life)"])
+}
+
+func test_an_object_before_a_getter_undoes_its_proof() {
+    var program = Compiled("getters", "an_object_before_a_getter_undoes_its_proof")
+    crash program.is_refused(["an_object_before_a_getter_undoes_its_proof.spite:19: error: 'hero.friend.alive' was proven before line 18, where 'replace(...)' may assign 'friend' again, so this read would use what the call left there, unproven: prove 'hero.friend.alive' again after that line (in AnObjectBeforeAGetterUndoesItsProof.replace_in_a_call)", "an_object_before_a_getter_undoes_its_proof.spite:31: error: 'hero.friend.alive' was proven before line 30, where a write through another object may assign 'friend' again, so this read would use what that write left there, unproven: prove 'hero.friend.alive' again after that line (in AnObjectBeforeAGetterUndoesItsProof.replace_through_another_name)", "an_object_before_a_getter_undoes_its_proof.spite:40: error: this write inside this loop may change 'friend', which undoes what was proven about 'hero.friend.alive' before the loop, and the next pass would read it unproven: prove it inside the loop instead (in AnObjectBeforeAGetterUndoesItsProof.replace_in_a_loop)"])
+}
+
+func test_an_own_item_reader_is_asked_like_a_getter() {
+    var program = Compiled("getters", "an_own_item_reader_is_asked_like_a_getter")
+    crash program.is_refused(["an_own_item_reader_is_asked_like_a_getter.spite:19: error: 'grid[0]' was proven before line 18, where 'change(...)' may assign 'held', which 'AnOwnItemReaderIsAskedLikeAGetter.Grid.get_at' reads, so this read would call it again unproven: prove 'grid[0]' again after that line (in AnOwnItemReaderIsAskedLikeAGetter.change_what_it_reads)", "an_own_item_reader_is_asked_like_a_getter.spite:30: error: 'listed[0]' was proven before line 29, where 'change(...)' may assign 'held', which 'AnOwnItemReaderIsAskedLikeAGetter.Grid.get_at' reads, so this read would call it again unproven: prove 'listed[0]' again after that line (in AnOwnItemReaderIsAskedLikeAGetter.change_it_behind_a_type)", "an_own_item_reader_is_asked_like_a_getter.spite:42: error: 'change(...)' inside this loop may assign 'held', which 'AnOwnItemReaderIsAskedLikeAGetter.Grid.get_at' reads, which undoes what was proven about 'grid[0]' before the loop, and the next pass would read it unproven: prove it inside the loop instead (in AnOwnItemReaderIsAskedLikeAGetter.change_it_in_a_loop)"])
+}
+
+func test_compiler_written_getter_called_bare_fixed() {
+    var program = Compiled("getters", "compiler_written_getter_called_bare_fixed")
+    crash program.is_healed(["meter.spite:4: fixed: 'get_turns()' is what reading it calls; wrote 'turns' (in CompilerWrittenGetterCalledBareFixed.Meter.get_doubled)"])
+    crash program.is_changed("meter.spite", ["-     var seen = get_turns()", "+     var seen = turns"])
+}
+
+func test_compiler_written_setter_called_by_name_fixed() {
+    var program = Compiled("getters", "compiler_written_setter_called_by_name_fixed")
+    crash program.is_healed(["compiler_written_setter_called_by_name_fixed.spite:5: fixed: 'length.set_seconds(5)' is what writing it calls; wrote 'length.seconds = 5' (in CompilerWrittenSetterCalledByNameFixed.CompilerWrittenSetterCalledByNameFixed)"])
+    crash program.is_changed("compiler_written_setter_called_by_name_fixed.spite", ["-     length.set_seconds(5)", "+     length.seconds = 5"])
+}
+
+func test_function_bare_getter_by_name_fixed() {
+    var program = Compiled("getters", "fn_bare_getter_by_name_fixed")
+    crash program.is_healed(["meter.spite:10: fixed: '\"\{largest_seen}\"' was a text of one value and nothing else; returned the value directly, 'return largest_seen' (in Meter.show)", "meter.spite:9: fixed: 'get_largest()' is what reading it calls; wrote 'largest' (in FnBareGetterByNameFixed.Meter.show)", "meter.spite:9: fixed: 'largest_seen' was declared only to be returned on the next line; wrote 'return largest' (in FnBareGetterByNameFixed.Meter.show)"])
+    crash program.is_changed("fn_bare_getter_by_name_fixed.spite", [])
+}
+
+func test_function_bare_getter_call_with_attribute_refused() {
+    var program = Compiled("getters", "fn_bare_getter_call_with_attribute_refused")
+    crash program.is_healed(["counter.spite:9: fixed: 'get_count()' is what reading it calls; wrote 'count' (in FnBareGetterCallWithAttributeRefused.Counter.get_both)"])
+    crash program.is_changed("fn_bare_getter_call_with_attribute_refused.spite", [])
+}
+
+func test_function_bare_setter_call_fixed() {
+    var program = Compiled("getters", "fn_bare_setter_call_fixed")
+    crash program.is_healed(["meter.spite:13: fixed: '\"\{_stored}\"' was a text of one value and nothing else; returned the value directly, 'return _stored' (in Meter.show)", "meter.spite:12: fixed: 'set_turns(3)' is what writing it calls; wrote 'turns = 3' (in FnBareSetterCallFixed.Meter.show)"])
+    crash program.is_changed("fn_bare_setter_call_fixed.spite", [])
+}
+
+func test_function_bare_setter_call_with_attribute_fixed() {
+    var program = Compiled("getters", "fn_bare_setter_call_with_attribute_fixed")
+    crash program.is_healed(["meter.spite:9: fixed: '\"\{turns}\"' was a text of one value and nothing else; returned the value directly, 'return turns' (in Meter.show)", "meter.spite:8: fixed: 'set_turns(3)' is what writing it calls; wrote 'turns = 3' (in FnBareSetterCallWithAttributeFixed.Meter.show)"])
+    crash program.is_changed("fn_bare_setter_call_with_attribute_fixed.spite", [])
+}
+
+func test_functions_getter_by_name() {
+    var program = Compiled("getters", "functions_getter_by_name")
+    crash program.is_healed(["functions_getter_by_name.spite:5: fixed: 'person.get_full_name()' is what reading it calls; wrote 'person.full_name' (in FunctionsGetterByName.FunctionsGetterByName)"])
+    crash program.is_changed("functions_getter_by_name.spite", ["-     var full = person.get_full_name()", "+     var full = person.full_name"])
+}
+
+func test_getter_before_a_later_read_in_an_argument() {
+    var program = Compiled("getters", "getter_before_a_later_read_in_an_argument")
+    crash program.is_refused(["getter_before_a_later_read_in_an_argument.spite:15: error: 'rack.item' was proven before line 15, where 'get_writing(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterBeforeALaterReadInAnArgument.show)", "rack.spite:3: error: 'get_writing' does something (it changes its own object), so it must be the function 'writing()', but getter_before_a_later_read_in_an_argument.spite:15 reads it inside an argument, where no call may stand: read it into a 'var' first (in GetterBeforeALaterReadInAnArgument.Rack.get_writing)"])
+}
+
+func test_getter_before_a_later_side() {
+    var program = Compiled("getters", "getter_before_a_later_side")
+    crash program.is_refused(["rack.spite:3: fixed: 'get_writing' does something (it changes its own object), so it is the function 'writing()': renamed it and wrote 1 of its reads as calls (in GetterBeforeALaterSide.Rack.get_writing)", "getter_before_a_later_side.spite:10: error: 'rack.item' was proven before line 10, where a call here, which reaches 'GetterBeforeALaterSide.Rack.writing', may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterBeforeALaterSide.show)"])
+}
+
+func test_getter_in_a_crash_before_a_later_read() {
+    var program = Compiled("getters", "getter_in_a_crash_before_a_later_read")
+    crash program.is_refused(["rack.spite:3: fixed: 'get_writing' does something (it changes its own object), so it is the function 'writing()': renamed it and wrote 1 of its reads as calls (in GetterInACrashBeforeALaterRead.Rack.get_writing)", "getter_in_a_crash_before_a_later_read.spite:11: error: 'rack.item' was proven before line 10, where a call here, which reaches 'GetterInACrashBeforeALaterRead.Rack.writing', may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterInACrashBeforeALaterRead.show)"])
+}
+
+func test_getter_read_after_a_call_that_changes_it() {
+    var program = Compiled("getters", "getter_read_after_a_call_that_changes_it")
+    crash program.is_refused(["getter_read_after_a_call_that_changes_it.spite:8: error: 'thing.plain' was proven before line 7, where 'clear(...)' may assign 'store', which 'get_plain' reads, so this read would call it again unproven: prove 'thing.plain' again after that line (in GetterReadAfterACallThatChangesIt.GetterReadAfterACallThatChangesIt)"])
+}
+
+func test_getter_read_after_a_write_that_changes_it() {
+    var program = Compiled("getters", "getter_read_after_a_write_that_changes_it")
+    crash program.is_refused(["getter_read_after_a_write_that_changes_it.spite:8: error: 'thing.plain' was proven before line 7, where this write may assign 'store', which 'get_plain' reads, so this read would call it again unproven: prove 'thing.plain' again after that line (in GetterReadAfterAWriteThatChangesIt.GetterReadAfterAWriteThatChangesIt)"])
+}
+
+func test_getter_with_an_effect_after_crash() {
+    var program = Compiled("getters", "getter_with_an_effect_after_crash")
+    crash program.is_refused(["thing.spite:4: fixed: 'get_reading' does something (it changes its own object), so it is the function 'reading()': renamed it and wrote 2 of its reads as calls (in GetterWithAnEffectAfterCrash.Thing.get_reading)", "getter_with_an_effect_after_crash.spite:7: error: this value may be null (it is a GetterWithAnEffectAfterCrash.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in GetterWithAnEffectAfterCrash.GetterWithAnEffectAfterCrash)"])
+}
+
+func test_getter_with_an_effect_after_fallback() {
+    var program = Compiled("getters", "getter_with_an_effect_after_fallback")
+    crash program.is_refused(["thing.spite:4: fixed: 'get_reading' does something (it changes its own object), so it is the function 'reading()': renamed it and wrote 2 of its reads as calls (in GetterWithAnEffectAfterFallback.Thing.get_reading)", "getter_with_an_effect_after_fallback.spite:11: error: this value may be null (it is a GetterWithAnEffectAfterFallback.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in GetterWithAnEffectAfterFallback.look)"])
+}
+
+func test_getter_with_an_effect_after_if() {
+    var program = Compiled("getters", "getter_with_an_effect_after_if")
+    crash program.is_refused(["thing.spite:4: fixed: 'get_reading' does something (it changes its own object), so it is the function 'reading()': renamed it and wrote 2 of its reads as calls (in GetterWithAnEffectAfterIf.Thing.get_reading)", "getter_with_an_effect_after_if.spite:7: error: this value may be null (it is a GetterWithAnEffectAfterIf.Round?), so 'side' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in GetterWithAnEffectAfterIf.GetterWithAnEffectAfterIf)"])
+}
+
+func test_lost_write_through_a_setter_that_only_stores() {
+    var program = Compiled("getters", "lost_write_through_a_setter_that_only_stores")
+    crash program.is_refused(["lost_write_through_a_setter_that_only_stores.spite:6: error: 'plain.count' is written here and 'plain' is never read after it: 'plain' is a 'LostWriteThroughASetterThatOnlyStores.Tally' only this function holds, so the write is lost when it is let go. Use what was written, return 'plain', keep it in an attribute or a list, or drop the write (in LostWriteThroughASetterThatOnlyStores.LostWriteThroughASetterThatOnlyStores)"])
+}
+
+func test_only_answers_a_getter() {
+    var program = Compiled("getters", "only_answers_a_getter")
+    crash program.is_healed(["token.spite:3: fixed: 'get_name' only handed on 'owner.name'; removed it and wrote 'owner.name' where it was called (in Token.get_name)"])
+    crash program.is_changed("only_answers_a_getter.spite", ["-     console.print(token.name)", "+     console.print(token.owner.name)"])
+}
+
+func test_only_answers_a_private_with_a_getter() {
+    var program = Compiled("getters", "only_answers_a_private_with_a_getter")
+    crash program.is_healed(["token.spite:7: fixed: 'get_name' only handed on 'owner.name'; removed it and wrote 'owner.name' where it was called (in Token.get_name)"])
+    crash program.is_changed("only_answers_a_private_with_a_getter.spite", ["-     console.print(token.name)", "+     console.print(token.owner.name)"])
+}
+
+func test_private_setter_by_name_refused() {
+    var program = Compiled("getters", "private_setter_by_name_refused")
+    crash program.is_healed(["door.spite:5: fixed: '_set_open(true)' is what writing it calls; wrote '_open = true' (in PrivateSetterByNameRefused.Door.open_it)"])
+    crash program.is_changed("private_setter_by_name_refused.spite", [])
+}
+
+func test_setter_name_beside_no_attribute() {
+    var program = Compiled("getters", "setter_name_beside_no_attribute")
+    crash program.is_refused(["setter_name_beside_no_attribute.spite:6: error: a SetterNameBesideNoAttribute.Lamp has no attribute or function 'mood' (in SetterNameBesideNoAttribute.SetterNameBesideNoAttribute)"])
+}
+
+func test_setter_name_of_two_values_called_with_one() {
+    var program = Compiled("getters", "setter_name_of_two_values_called_with_one")
+    crash program.is_refused(["lamp.spite:4: error: 'SetterNameOfTwoValuesCalledWithOne.Lamp.set_tint' takes 2 arguments, and 1 are given (in SetterNameOfTwoValuesCalledWithOne.Lamp.warm)"])
+}
+
+func test_setter_name_taking_another_type() {
+    var program = Compiled("getters", "setter_name_taking_another_type")
+    crash program.is_refused(["machine.spite:10: error: 'set_tier' is the name of the setter of 'tier', and this function takes 'SetterNameTakingAnotherType.Gear?': give it another name, or make it 'func set_tier(gear: Integer)' (in SetterNameTakingAnotherType.Machine.set_tier)"])
+}
+
+func test_setter_name_that_answers() {
+    var program = Compiled("getters", "setter_name_that_answers")
+    crash program.is_refused(["machine.spite:10: error: '_set_tier' is the name of the setter of '_tier', and this function takes 'SetterNameThatAnswers.Gear?' and answers 'Integer': give it another name, or make it 'func _set_tier(leaving: Integer)' (in SetterNameThatAnswers.Machine._set_tier)"])
+}
+
+func test_two_parameter_setter_unread() {
+    var program = Compiled("getters", "two_parameter_setter_unread")
+    crash program.is_refused(["person.spite:3: error: the parameter 'reason' is never read: remove it, or name it '_reason' if the signature needs it (in Person.set_age)"])
+}

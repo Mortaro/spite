@@ -1,0 +1,207 @@
+func test_a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof() {
+    var program = Compiled("singletons", "a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof")
+    crash program.is_refused(["a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof.spite:9: error: 'numbers.last' was proven before line 8, where 'hire(...)' may assign '_length', which 'get_last' reads, so this read would call it again unproven: prove 'numbers.last' again after that line (in ACallMakingAnObjectWhoseSingletonHoldsTheListUndoesItsProof.ACallMakingAnObjectWhoseSingletonHoldsTheListUndoesItsProof)"])
+}
+
+func test_a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof() {
+    var program = Compiled("singletons", "a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof")
+    crash program.is_refused(["a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof.spite:10: error: 'numbers.last' was proven before line 9, where 'add_one(...)' may assign '_length', which 'get_last' reads, so this read would call it again unproven: prove 'numbers.last' again after that line (in ACallReachingASingletonThatHoldsTheListUndoesItsProof.ACallReachingASingletonThatHoldsTheListUndoesItsProof)"])
+}
+
+func test_a_class_placing_its_children_gets_its_uses_line() {
+    var program = Compiled("singletons", "a_class_placing_its_children_gets_its_uses_line")
+    crash program.is_healed(["shelf.spite:6: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in Shelf.)"])
+}
+
+func test_a_local_singleton_whose_name_is_taken() {
+    var program = Compiled("singletons", "a_local_singleton_whose_name_is_taken")
+    crash program.is_refused(["a_local_singleton_whose_name_is_taken.spite:9: error: 'Console' is a singleton, bound here as a local: write 'uses console = Console()' at the top of the file, under another name, since 'console' is taken there (in ALocalSingletonWhoseNameIsTaken.tell)"])
+}
+
+func test_a_singleton_beside_a_value_becomes_uses() {
+    var program = Compiled("singletons", "a_singleton_beside_a_value_becomes_uses")
+    crash program.is_healed(["a_singleton_beside_a_value_becomes_uses/../spite/integer.spite:1: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in Integer.)", "a_singleton_beside_a_value_becomes_uses/../spite/string.spite:2: fixed: 'Console()' is a singleton, and was bound here as a local; wrote 'uses console = Console()' at the top of the file (in String.shout)"])
+}
+
+func test_a_singleton_from_a_loaded_folder_is_grouped_first() {
+    var program = Compiled("singletons", "a_singleton_from_a_loaded_folder_is_grouped_first")
+    crash program.is_healed(["a_singleton_from_a_loaded_folder_is_grouped_first/a_singleton_from_a_loaded_folder_is_grouped_first.spite:3: fixed: a uses line came after a variable here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in ASingletonFromALoadedFolderIsGroupedFirst)"])
+    crash program.is_changed("a_singleton_from_a_loaded_folder_is_grouped_first/a_singleton_from_a_loaded_folder_is_grouped_first.spite", ["- var label = \"colour\"", "+ var label = \"colour\"", "+ "])
+}
+
+func test_a_singleton_kept_in_a_number() {
+    var program = Compiled("singletons", "a_singleton_kept_in_a_number")
+    crash program.is_healed(["a_singleton_kept_in_a_number/../spite/double.spite:1: fixed: '_tally' names a singleton, which the object doesn't hold itself; wrote 'uses _tally = Tally()' (in Double.)"])
+}
+
+func test_a_singleton_line_named_as_an_attribute() {
+    var program = Compiled("singletons", "a_singleton_line_named_as_an_attribute")
+    crash program.is_refused(["shelf.spite:7: error: 'attributes[\"ledger\"]' names 'ledger', which only binds a singleton and is no attribute of ASingletonLineNamedAsAnAttribute.Shelf: read 'ledger' itself (in ASingletonLineNamedAsAnAttribute.Shelf.fill)", "a_singleton_line_named_as_an_attribute.spite:11: error: 'shelf.attributes[\"ledger\"]' names 'ledger', which only binds a singleton and is no attribute of ASingletonLineNamedAsAnAttribute.Shelf: read 'ledger' itself (in ASingletonLineNamedAsAnAttribute.show_what_is_bound)", "a_singleton_line_named_as_an_attribute.spite:16: error: 'ASingletonLineNamedAsAnAttribute.Shelf' only binds a singleton to 'ledger', which is no attribute, so 'ASingletonLineNamedAsAnAttribute.Shelf.attributes[\"ledger\"]' names nothing: name one of the attributes it declares (in ASingletonLineNamedAsAnAttribute.show_what_is_declared)"])
+}
+
+func test_a_singleton_makes_an_object_that_binds_it() {
+    var program = Compiled("singletons", "a_singleton_makes_an_object_that_binds_it")
+    crash program.is_refused(["solo.spite:6: error: singleton 'ASingletonMakesAnObjectThatBindsIt.Solo' makes 'ASingletonMakesAnObjectThatBindsIt.Entry', which binds 'ASingletonMakesAnObjectThatBindsIt.Solo': singletons initialise each other in a circle, so one of them has to reach the other some other way, such as by binding it in the class that uses both (in ASingletonMakesAnObjectThatBindsIt.Solo.Solo)"])
+}
+
+func test_a_singleton_parameter_is_removed() {
+    var program = Compiled("singletons", "a_singleton_parameter_is_removed")
+    crash program.is_healed(["a_singleton_parameter_is_removed.spite:6: fixed: 'announce' was given 'console', a singleton it reaches itself; wrote 'announce()' (in ASingletonParameterIsRemoved.ASingletonParameterIsRemoved)", "a_singleton_parameter_is_removed.spite:7: fixed: 'twice' was given 'console', a singleton it reaches itself; wrote 'twice(3)' (in ASingletonParameterIsRemoved.ASingletonParameterIsRemoved)", "a_singleton_parameter_is_removed.spite:4: fixed: 'Greeter' was given 'console', a singleton it reaches itself; wrote 'Greeter(\"hello\")' (in ASingletonParameterIsRemoved.ASingletonParameterIsRemoved)", "a_singleton_parameter_is_removed.spite:5: fixed: 'greet' was given 'console', a singleton it reaches itself; wrote 'greeter.greet(\"ana\")' (in ASingletonParameterIsRemoved.ASingletonParameterIsRemoved)", "greeter.spite:9: fixed: 'say' was given 'output', a singleton it reaches itself; wrote 'say(\"\{_word} \{name}\")' (in ASingletonParameterIsRemoved.Greeter.greet)", "a_singleton_parameter_is_removed.spite:11: fixed: 'announce' took the singleton 'Console' as 'output', which every class reaches itself; removed the parameter and read 'console', bound by 'uses' at the top of the file (in ASingletonParameterIsRemoved.announce)", "a_singleton_parameter_is_removed.spite:15: fixed: 'twice' took the singleton 'Console' as '_output', which every class reaches itself; removed the parameter (in ASingletonParameterIsRemoved.twice)", "greeter.spite:3: fixed: 'Greeter' took the singleton 'Console' as 'output', which every class reaches itself; removed the parameter and read 'console', bound by 'uses' at the top of the file (in ASingletonParameterIsRemoved.Greeter.Greeter)", "greeter.spite:8: fixed: 'greet' took the singleton 'Console' as 'output', which every class reaches itself; removed the parameter (in ASingletonParameterIsRemoved.Greeter.greet)", "greeter.spite:12: fixed: 'say' took the singleton 'Console' as 'output', which every class reaches itself; removed the parameter and read 'console', bound by 'uses' at the top of the file (in ASingletonParameterIsRemoved.Greeter.say)"])
+    crash program.is_changed("a_singleton_parameter_is_removed.spite", ["-     var greeter = Greeter(console, \"hello\")", "-     greeter.greet(console, \"ana\")", "-     announce(console)", "-     var doubled = twice(console, 3)", "+     var greeter = Greeter(\"hello\")", "+     greeter.greet(\"ana\")", "+     announce()", "+     var doubled = twice(3)", "- func announce(output: Console) \{", "-     output.print(\"done\")", "+ func announce() \{", "+     console.print(\"done\")", "- func twice(_output: Console, count: Integer): Integer \{", "+ func twice(count: Integer): Integer \{"])
+    crash program.is_changed("greeter.spite", ["+ uses console = Console()", "+ ", "- func Greeter(output: Console, starting_word: String) \{", "+ func Greeter(starting_word: String) \{", "-     output.print(\"greeter made\")", "+     console.print(\"greeter made\")", "- func greet(output: Console, name: String) \{", "-     say(output, \"\{_word} \{name}\")", "+ func greet(name: String) \{", "+     say(\"\{_word} \{name}\")", "- func say(output: Console, text: String) \{", "-     output.print(text)", "+ func say(text: String) \{", "+     console.print(text)"])
+}
+
+func test_a_singleton_parameter_with_no_fix() {
+    var program = Compiled("singletons", "a_singleton_parameter_with_no_fix")
+    crash program.is_refused(["a_singleton_parameter_with_no_fix.spite:10: error: 'post' takes the singleton 'Channel' as 'channel', but every class reaches a singleton itself: remove the parameter and its argument at each call, bind the 'Channel' it needs with 'uses' at the top of 'ASingletonParameterWithNoFix' and read that (in ASingletonParameterWithNoFix.post)", "a_singleton_parameter_with_no_fix.spite:15: error: 'show' takes the singleton 'Console' as 'output', but every class reaches a singleton itself: remove the parameter and its argument at each call, bind the 'Console' it needs with 'uses' at the top of 'ASingletonParameterWithNoFix' and read that (in ASingletonParameterWithNoFix.show)"])
+}
+
+func test_a_variable_holding_a_singleton_becomes_uses() {
+    var program = Compiled("singletons", "a_variable_holding_a_singleton_becomes_uses")
+    crash program.is_healed(["a_variable_holding_a_singleton_becomes_uses.spite:2: fixed: a variable holding a singleton came after a variable here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in AVariableHoldingASingletonBecomesUses)", "a_variable_holding_a_singleton_becomes_uses.spite:5: fixed: 'Program()' is a singleton, and was bound here as a local; wrote 'uses program = Program()' at the top of the file (in AVariableHoldingASingletonBecomesUses.AVariableHoldingASingletonBecomesUses)", "a_variable_holding_a_singleton_becomes_uses.spite:6: fixed: 'Channel(2)' is a singleton, and was bound here as a local; wrote 'uses second = Channel(2)' at the top of the file (in AVariableHoldingASingletonBecomesUses.AVariableHoldingASingletonBecomesUses)", "a_variable_holding_a_singleton_becomes_uses.spite:3: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in AVariableHoldingASingletonBecomesUses.)", "channel.spite:3: fixed: the attribute 'sent' was never read, and making it does nothing; removed it (in Channel.)"])
+}
+
+func test_a_windows_singleton_is_grouped_first_in_a_linux_build() {
+    var program = Compiled("singletons", "a_windows_singleton_is_grouped_first_in_a_linux_build")
+    program.flags = ["--target-operating-system=linux"]
+    crash program.is_refused(["a_windows_singleton_is_grouped_first_in_a_linux_build/a_windows_singleton_is_grouped_first_in_a_linux_build.spite:3: fixed: a uses line came after a variable here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions (in AWindowsSingletonIsGroupedFirstInALinuxBuild)", "a_windows_singleton_is_grouped_first_in_a_linux_build/a_windows_singleton_is_grouped_first_in_a_linux_build.spite:2: error: 'Windows' is the standard library's namespace for Windows, and this program is built for linux, whose library has no 'Windows': code that names 'Windows.' builds only for Windows, with '--target-operating-system=windows'; for every system, reach it through a class of the standard library (in AWindowsSingletonIsGroupedFirstInALinuxBuild.)"])
+    crash program.is_changed("a_windows_singleton_is_grouped_first_in_a_linux_build/a_windows_singleton_is_grouped_first_in_a_linux_build.spite", ["- var count = 1", "+ var count = 1", "+ "])
+}
+
+func test_children_a_class_never_uses() {
+    var program = Compiled("singletons", "children_a_class_never_uses")
+    crash program.is_refused(["page.spite:2: error: '<Box>' holds children, and 'Box' never uses them: write '\{children}' in its constructor, where they stand"])
+}
+
+func test_classes_inline_singleton_argument() {
+    var program = Compiled("singletons", "classes_inline_singleton_argument")
+    crash program.is_healed(["classes_inline_singleton_argument.spite:4: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ClassesInlineSingletonArgument.ClassesInlineSingletonArgument)", "classes_inline_singleton_argument.spite:4: fixed: 'greet' was given 'console', a singleton it reaches itself; wrote 'greet()' (in ClassesInlineSingletonArgument.ClassesInlineSingletonArgument)", "classes_inline_singleton_argument.spite:7: fixed: 'greet' took the singleton 'Console' as 'output', which every class reaches itself; removed the parameter and read 'console', bound by 'uses' at the top of the file (in ClassesInlineSingletonArgument.greet)"])
+    crash program.is_changed("classes_inline_singleton_argument.spite", ["-     greet(Console())", "+     greet()", "- func greet(output: Console) \{", "-     output.print(\"hi\")", "+ func greet() \{", "+     console.print(\"hi\")"])
+}
+
+func test_classes_inline_singleton_assigned() {
+    var program = Compiled("singletons", "classes_inline_singleton_assigned")
+    crash program.is_healed(["classes_inline_singleton_assigned.spite:5: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ClassesInlineSingletonAssigned.ClassesInlineSingletonAssigned)", "classes_inline_singleton_assigned.spite:2: fixed: the attribute 'other' was never read, and nothing written to it does anything; removed it and every write (in ClassesInlineSingletonAssigned.)"])
+    crash program.is_changed("classes_inline_singleton_assigned.spite", ["- var other: Console = console", "-     other = Console()"])
+}
+
+func test_classes_inline_singleton_in_an_uncalled_function() {
+    var program = Compiled("singletons", "classes_inline_singleton_in_an_uncalled_function")
+    crash program.is_healed(["classes_inline_singleton_in_an_uncalled_function.spite:8: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ClassesInlineSingletonInAnUncalledFunction.never_called)"])
+    crash program.is_changed("classes_inline_singleton_in_an_uncalled_function.spite", ["-     Console().print(\"never reached\")", "+     console.print(\"never reached\")"])
+}
+
+func test_classes_inline_singleton_operation() {
+    var program = Compiled("singletons", "classes_inline_singleton_operation")
+    crash program.is_healed(["classes_inline_singleton_operation.spite:4: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ClassesInlineSingletonOperation.ClassesInlineSingletonOperation)"])
+    crash program.is_changed("classes_inline_singleton_operation.spite", ["-     var same = Console() == console", "+     var same = console == console"])
+}
+
+func test_classes_inline_singleton_returned() {
+    var program = Compiled("singletons", "classes_inline_singleton_returned")
+    crash program.is_healed(["classes_inline_singleton_returned.spite:9: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ClassesInlineSingletonReturned.get_make)"])
+    crash program.is_changed("classes_inline_singleton_returned.spite", ["-     return Console()", "+     return console"])
+}
+
+func test_classes_unread_singleton() {
+    var program = Compiled("singletons", "classes_unread_singleton")
+    crash program.is_refused(["classes_unread_singleton.spite:2: error: the attribute 'clock' is never read: remove it, or read something of it if what making it does must stay (in ClassesUnreadSingleton.)"])
+}
+
+func test_fallback_in_singleton_answer() {
+    var program = Compiled("singletons", "fallback_in_singleton_answer")
+    crash program.is_refused(["counter.spite:4: error: 'fallback' returns what the answer type builds with no arguments, and a Registry has none (it is a singleton, never built by a call): make the result 'Registry?' so the fallback returns null, or write 'crash wanted' if this is the moron's mistake (in FallbackInSingletonAnswer.Counter.pick)"])
+}
+
+func test_inline_singleton() {
+    var program = Compiled("singletons", "inline_singleton")
+    crash program.is_healed(["inline_singleton.spite:4: fixed: 'Build()' is a singleton, and was made here; wrote 'uses build = Build()' at the top of the file, and used 'build' (in InlineSingleton.InlineSingleton)", "inline_singleton.spite:5: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in InlineSingleton.InlineSingleton)", "inline_singleton.spite:6: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (as above)", "inline_singleton.spite:16: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (as above)", "inline_singleton.spite:7: fixed: 'greet' was given 'console', a singleton it reaches itself; wrote 'greet()' (in InlineSingleton.InlineSingleton)", "inline_singleton.spite:12: fixed: 'greet' took the singleton 'Console' as 'greeted', which every class reaches itself; removed the parameter and read 'console', bound by 'uses' at the top of the file (in InlineSingleton.greet)"])
+    crash program.is_changed("inline_singleton.spite", ["+ uses build = Build()", "-     console.print(\"built for \{Build().target_operating_system}\")", "-     Console().print(\"printed on the spot\")", "-     greet(Console())", "+     console.print(\"built for \{build.target_operating_system}\")", "+     console.print(\"printed on the spot\")", "+     greet()", "- func greet(greeted: Console) \{", "-     greeted.print(\"hello\")", "+ func greet() \{", "+     console.print(\"hello\")", "-     return Console()", "+     return console"])
+}
+
+func test_inline_singleton_attribute() {
+    var program = Compiled("singletons", "inline_singleton_attribute")
+    crash program.is_healed(["inline_singleton_attribute.spite:2: fixed: 'Build()' is a singleton, and was made here; wrote 'uses build = Build()' at the top of the file, and used 'build' (in InlineSingletonAttribute)"])
+    crash program.is_changed("inline_singleton_attribute.spite", ["+ uses build = Build()", "- var target = Build().target_operating_system", "+ var target = build.target_operating_system", "+ "])
+}
+
+func test_loaded_singleton_unread() {
+    var program = Compiled("singletons", "loaded_singleton_unread")
+    crash program.is_refused(["paint/tint.spite:1: error: the attribute 'console' is never read: remove it, or read something of it if what making it does must stay (in Tint.)"])
+}
+
+func test_local_singleton() {
+    var program = Compiled("singletons", "local_singleton")
+    crash program.is_healed(["local_singleton.spite:4: fixed: 'Build()' is a singleton, and was bound here as a local; wrote 'uses build = Build()' at the top of the file (in LocalSingleton.LocalSingleton)", "local_singleton.spite:10: fixed: 'Program()' is a singleton, and was bound here as a local; wrote 'uses program = Program()' at the top of the file (in LocalSingleton.report)", "local_singleton.spite:3: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in LocalSingleton.)"])
+    crash program.is_changed("local_singleton.spite", ["- var console = Console()", "+ uses program = Program()", "+ uses build = Build()", "+ uses console = Console()", "-     var build = Build()", "-     var program = Program()"])
+}
+
+func test_singleton_arguments() {
+    var program = Compiled("singletons", "singleton_arguments")
+    crash program.is_refused(["singleton_arguments.spite:2: error: 'starting_name' is not a literal: a singleton's arguments are literals the compiler reads, because each distinct argument list is its own instance of 'Registry', made the first time it is asked for (in SingletonArguments.)"])
+}
+
+func test_singleton_as_name() {
+    var program = Compiled("singletons", "singleton_as_name")
+    crash program.is_refused(["singleton_as_name.spite:4: error: 'singleton' is a reserved word and never a name: name it for what it holds, like 'instance'"])
+}
+
+func test_singleton_circle() {
+    var program = Compiled("singletons", "singleton_circle")
+    crash program.is_refused(["columns.spite:3: error: singleton 'SingletonCircle.Columns' binds 'SingletonCircle.World', which binds 'SingletonCircle.Column<SingletonCircle.Entity>', which binds 'SingletonCircle.Columns': singletons initialise each other in a circle, so one of them has to reach the other some other way, such as by binding it in the class that uses both (in SingletonCircle.Columns.)"])
+}
+
+func test_singleton_circle_through_a_constructor() {
+    var program = Compiled("singletons", "singleton_circle_through_a_constructor")
+    crash program.is_refused(["catalog.spite:6: error: singleton 'SingletonCircleThroughAConstructor.Catalog' makes 'SingletonCircleThroughAConstructor.Page', which binds 'SingletonCircleThroughAConstructor.Registry', which makes 'SingletonCircleThroughAConstructor.Entry', which binds 'SingletonCircleThroughAConstructor.Catalog': singletons initialise each other in a circle, so one of them has to reach the other some other way, such as by binding it in the class that uses both (in SingletonCircleThroughAConstructor.Catalog.Catalog)"])
+}
+
+func test_singleton_circle_through_an_object() {
+    var program = Compiled("singletons", "singleton_circle_through_an_object")
+    crash program.is_refused(["metronome.spite:4: error: singleton 'SingletonCircleThroughAnObject.Metronome' makes 'SingletonCircleThroughAnObject.Tick', which binds 'SingletonCircleThroughAnObject.Metronome': singletons initialise each other in a circle, so one of them has to reach the other some other way, such as by binding it in the class that uses both (in SingletonCircleThroughAnObject.Metronome.)"])
+}
+
+func test_spite_class_reopening_declares_is_singleton() {
+    var program = Compiled("singletons", "spite_class_reopening_declares_is_singleton")
+    crash program.is_refused(["spite_class_reopening_declares_is_singleton/../spite/class.spite:1: error: 'is_singleton' is a reflection function of Spite.Class, and reflection functions cannot be replaced: a reopening may add functions of its own, so give this one a name the reflection class does not have (in Spite.Class.is_singleton)"])
+}
+
+func test_used_singletons_are_known_while_compiling() {
+    var program = Compiled("singletons", "used_singletons_are_known_while_compiling")
+    crash program.is_refused(["used_singletons_are_known_while_compiling.spite:9: error: 'stop' takes a 'Program', and no singleton 'Writer' uses is one, so this walk would call it on none: take the class of one of them, or a 'type' or union they fit (in UsedSingletonsAreKnownWhileCompiling.UsedSingletonsAreKnownWhileCompiling)", "used_singletons_are_known_while_compiling.spite:13: error: 'Writer.used_singletons' is known while compiling, each entry with its own class: read one, 'Writer.used_singletons[\"console\"]', walk them with '.each(show)', or ask '.keys()', '.count', '.is_empty' or '.contains(\"console\")' (in UsedSingletonsAreKnownWhileCompiling.show_every)", "used_singletons_are_known_while_compiling.spite:18: error: 'Writer' uses no singleton 'drums', so 'Writer.used_singletons[\"drums\"]' names nothing: it uses 'console', 'news' (in UsedSingletonsAreKnownWhileCompiling.show_a_wrong_name)", "used_singletons_are_known_while_compiling.spite:23: error: 'Writer.used_singletons' is known while compiling, each entry with its own class (as above)", "used_singletons_are_known_while_compiling.spite:28: error: a singleton of 'Writer' is read by a name written in the code, as in 'Writer.used_singletons[\"console\"]', since each has a class of its own (in UsedSingletonsAreKnownWhileCompiling.show_one)"])
+}
+
+func test_uses_a_class_that_is_no_singleton() {
+    var program = Compiled("singletons", "uses_a_class_that_is_no_singleton")
+    crash program.is_refused(["uses_a_class_that_is_no_singleton.spite:2: error: 'uses' names a singleton, and 'Note' is none: write 'var note = Note()' (in UsesAClassThatIsNoSingleton.)", "uses_a_class_that_is_no_singleton.spite:3: error: 'uses' names a singleton, and '3' is none: write 'var count = 3' (in UsesAClassThatIsNoSingleton.)"])
+}
+
+func test_uses_has_no_accessor_and_no_type() {
+    var program = Compiled("singletons", "uses_has_no_accessor_and_no_type")
+    crash program.is_refused(["uses_has_no_accessor_and_no_type.spite:1: error: 'uses' says no type, since the class says it: write 'uses console = Console()' (in UsesHasNoAccessorAndNoType.)", "uses_has_no_accessor_and_no_type.spite:2: error: 'uses' says no type, since the class says it: write 'uses program = Program()' (in UsesHasNoAccessorAndNoType.)", "writer.spite:9: error: 'console' is bound by 'uses', which has no 'get_console': write 'var console = Console()', or give the function another name (in Writer.get_console)", "writer.spite:13: error: 'program' is bound by 'uses', which has no 'set_program': write 'var program = Program()', or give the function another name (in Writer.set_program)"])
+}
+
+func test_uses_is_never_assigned() {
+    var program = Compiled("singletons", "uses_is_never_assigned")
+    crash program.is_refused(["uses_is_never_assigned.spite:7: error: 'news' is bound by 'uses', so it can't be assigned: write 'var news = Channel(1)' (in UsesIsNeverAssigned.UsesIsNeverAssigned)"])
+}
+
+func test_uses_is_never_assigned_from_outside() {
+    var program = Compiled("singletons", "uses_is_never_assigned_from_outside")
+    crash program.is_refused(["uses_is_never_assigned_from_outside.spite:6: error: 'news' is bound by 'uses', so it can't be assigned: write 'var news = Channel(1)' (in UsesIsNeverAssignedFromOutside.UsesIsNeverAssignedFromOutside)"])
+}
+
+func test_uses_names_what_it_binds() {
+    var program = Compiled("singletons", "uses_names_what_it_binds")
+    crash program.is_refused(["uses_names_what_it_binds.spite:1: error: a singleton is bound as in 'uses console = Console()', and 'Console' doesn't fit there"])
+}
+
+func test_uses_opens_no_line_in_a_function() {
+    var program = Compiled("singletons", "uses_opens_no_line_in_a_function")
+    crash program.is_refused(["uses_opens_no_line_in_a_function.spite:2: error: a singleton is bound at the top of the file, and not in a function: write 'uses console = Console()' there"])
+}
+
+func test_uses_what_nothing_reads() {
+    var program = Compiled("singletons", "uses_what_nothing_reads")
+    crash program.is_refused(["uses_what_nothing_reads/../spite/string.spite:1: error: the singleton 'console' is never used: remove the line (in String.)"])
+}
