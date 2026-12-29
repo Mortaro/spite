@@ -659,7 +659,7 @@ cd ../../tests
 - Type the whole path. `spite --test` in `tests/` runs too, but then the installed compiler compiles the tests.
 - Built it in step 7 already? Then skip the first two lines. Changed the compiler since? Then build again, or you test the change before.
 - `--test=UnionTests` runs one group, `--test=test_union_declared_with_equals` one test.
-- Is `SPITE_COMPILER` set in your terminal? Unset it: the tests that call the compiler use that one instead.
+- The tests that call a compiler use the one at this path, so it's always the one you built.
 
 Where each new test goes stands in [the page of the tests](../../../tests/README.md).
 
