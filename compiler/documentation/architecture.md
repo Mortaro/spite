@@ -404,7 +404,7 @@ itself, as `Column<$system_type.argument_class("update_each", 0)>` is.
 
 ### Checking the functions nobody calls
 
-Every function of the program's own classes outside a generic class is built in a build that checks everything
+Every function of the program's own classes, a generic class's too, is built in a build that checks everything
 (`--validate-unreached`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
 refuses only in what the program reaches (D4540, mortaro/spite#872): the plan hands the builder its
 `UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--validate-unreached`, else
@@ -423,8 +423,8 @@ and assigned members of a shape, the functions, attributes, enums, unions and sh
 names each attribute's library looks up). So what the proofs, the high passes,
 the lowering and the outputs read is what the reached functions made, and the executable does not change.
 
-What no build reaches (a branch every copy rules out, a function taking a `type` nobody calls, a generic class
-nothing makes) is still read for one mistake: after `check_the_unreached`, `building/unbuilt_class_tests.spite`
+What no build reaches (a branch every copy rules out, a line that depends on a class or a type nobody has handed
+over) is still read for one mistake: after `check_the_unreached`, `building/unbuilt_class_tests.spite`
 walks every function of the program's own files and hands each `.class` or codegen value compared with `==`/`!=`
 that no copy built (`Context.built_comparisons`, noted by the fix and by `binary_value`) to the class-test
 validator, which the type-test fix rewrites or refuses as in built code.
