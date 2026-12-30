@@ -1,0 +1,29 @@
+func test_a_link_beside_a_counted_one_keeps_its_own() {
+    var told = List<String>()
+    var player = signed()
+    if player.team {
+        told.append("{player.name} plays for {player.team.name}")
+    } else {
+        told.append("{player.name} has lost the team")
+    }
+    crash told == ["ada plays for reds"]
+    var coach = Coach("eve")
+    send_away(coach)
+    crash coach.team
+    crash coach.name == "eve"
+    crash coach.team.name == "greens"
+}
+
+func signed(): Player {
+    var team = Team("reds")
+    var player = Player("ada")
+    team.sign(player)
+    var coach = Coach("bob")
+    team.hire(coach)
+    return player
+}
+
+func send_away(coach: Coach) {
+    var elsewhere = Team("greens")
+    coach.team = elsewhere
+}

@@ -1,0 +1,102 @@
+var _told = List<String>()
+
+func test_git_path_pieces() {
+    literals()
+    a_folder_inside()
+    the_last_at_sign_splits()
+    computed_text()
+    refused_text()
+    crash _told == [
+        "true "
+        "true github.com/example/engine"
+        "true @a3f2c91"
+        "true engine@a3f2c91"
+        "true github.com/example/engine@main"
+        "true github.com/example/engine@a3f2c9"
+        "true github.com/example/engine@A3F2C91"
+        "true github.com/example/engine@a3f2c91/../tools"
+        "true github.com/example/engine@a3f2c91/kit/../../tools"
+        "false github.com/example/engine@a3f2c91/kit/../tools"
+        "true github.com/example/engine@a3f2c91//tools"
+        "true github.com/example/engine@a3f2c91/C:/tools"
+    ]
+    where_the_repository_is()
+}
+
+func literals() {
+    var pinned: GitPath = "github.com/example/engine@a3f2c91"
+    var repository = pinned.repository
+    var commit = pinned.commit
+    var folder = pinned.folder
+    var folder_is_empty = folder.is_empty
+    crash repository == "github.com/example/engine"
+    crash commit == "a3f2c91"
+    crash folder_is_empty
+    crash "{pinned}" == "github.com/example/engine@a3f2c91"
+}
+
+func a_folder_inside() {
+    var pinned: GitPath = "../engine@6c7dca9/core/render"
+    var repository = pinned.repository
+    var commit = pinned.commit
+    var folder = pinned.folder
+    crash repository == "../engine"
+    crash commit == "6c7dca9"
+    crash folder == "core/render"
+    crash "{pinned}" == "../engine@6c7dca9/core/render"
+}
+
+func the_last_at_sign_splits() {
+    var pinned: GitPath = "ssh://git@example.com/engine@a3f2c91"
+    var repository = pinned.repository
+    crash repository == "ssh://git@example.com/engine"
+    crash pinned.is_a_url
+}
+
+func computed_text() {
+    var commit = "a3f2c91"
+    var pinned: GitPath? = "github.com/example/engine@{commit}"
+    crash pinned
+    var repository = pinned.repository
+    crash repository == "github.com/example/engine"
+    crash pinned.commit == "a3f2c91"
+}
+
+func refused_text() {
+    var texts = [
+        ""
+        "github.com/example/engine"
+        "@a3f2c91"
+        "engine@a3f2c91"
+        "github.com/example/engine@main"
+        "github.com/example/engine@a3f2c9"
+        "github.com/example/engine@A3F2C91"
+        "github.com/example/engine@a3f2c91/../tools"
+        "github.com/example/engine@a3f2c91/kit/../../tools"
+        "github.com/example/engine@a3f2c91/kit/../tools"
+        "github.com/example/engine@a3f2c91//tools"
+        "github.com/example/engine@a3f2c91/C:/tools"
+    ]
+    texts.each(show_a_refusal)
+}
+
+func show_a_refusal(text: String) {
+    var read: GitPath? = text
+    var refused = read == null
+    _told.append("{refused} {text}")
+}
+
+func where_the_repository_is() {
+    var local: GitPath = "../engine@a3f2c91"
+    var hosted: GitPath = "github.com/example/engine@a3f2c91"
+    var fetched: GitPath = "https://example.com/engine.git@a3f2c91"
+    crash local.is_local
+    crash not local.is_remote
+    crash not local.is_a_url
+    crash not hosted.is_local
+    crash hosted.is_remote
+    crash not hosted.is_a_url
+    crash not fetched.is_local
+    crash fetched.is_remote
+    crash fetched.is_a_url
+}
