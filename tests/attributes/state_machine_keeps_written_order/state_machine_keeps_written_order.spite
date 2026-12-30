@@ -1,0 +1,18 @@
+uses program = Program()
+uses notes = Notes()
+
+var machine = Machine()
+var frames = 0
+
+func test_state_machine_keeps_written_order() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not machine.finished {
+        frames = frames + 1
+        if frames == 1 {
+            machine.run()
+        }
+        program.sleep(one_millisecond)
+    }
+    crash notes.told == ["a text keeps its written order: before then 10 then after", "the left operand was read before the wait: 11", "a while whose condition waits waits on every pass: 2 passes, 3 waits", "the right side of or is not computed when the left side decides", "the right side of and is computed when the left side lets it: 1 wait", "first block still holds 10", "second block still holds 20", "the nullable left side was kept across the wait: true"]
+    crash frames > 1
+}
