@@ -65,8 +65,10 @@ a reload (`--hot-reload` or a session's reload, which keep the whole program for
 `--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
 `--build` (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
 What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers it
-keeps, which hold it (`Context.let_go_of_its_readers`), and a pass that keeps a walk made with itself (`Rewriting(this)`)
-forgets it when the walk ends. One such pair kept the whole high program until the executable was written.
+keeps and the guards it recorded, which hold it (`Context.let_go_of_its_readers`), also before a program is built once
+more, the program forgets the studies that read it (`waits`, `assignments`, `singleton_writes`), and a pass that keeps a
+walk made with itself (`Rewriting(this)`) forgets it when the walk ends. One such ring keeps the whole high program until
+the executable is written (mortaro/spite#1709).
 
 ## A stage's passes
 
@@ -1131,8 +1133,10 @@ again. Hot reload and the REPL still make every fill again.
   asked and the answer it got, how many written calls of its class it listed, how many classes the program had if it
   listed the copies of a template, and which classes its attributes hold.
 - **What would be made again**: `building/repeated_fills.spite` compares that record with the program of now, and only a
-  fill that would read another answer needs making again. A fill that asked for reads and writes, for calls or for wrappers
-  is made again when any of those changed. A fill whose class gained a function is made again as well.
+  fill that would read another answer needs making again. A fill that asked for calls or for wrappers is made again when
+  any of those changed. One that asked for reads and writes is not: it calls functions whose bodies are written on the
+  finished program ([proofs.md](proofs.md#lists-that-share-their-parts)). A fill whose class gained a function is made
+  again as well.
 - **What may read more**: a question a fill asks about something that can still change goes into its record. A record
   that forgets one keeps an old answer in the program.
 - **How to see it**: `--high-ir` ends with one line per fill and how many times it was made
@@ -2384,7 +2388,8 @@ function or class at a time; a program pass needs the whole program (tree shakin
 placement of objects that leave their function). Each optimisation and each proof is a pass of its own (D1086,
 D1087), and nothing that builds a representation also optimises it.
 
-A high pass is let go of as soon as it has run, with everything it gathered: what a later pass needs is on the program.
+A pass or a proof is let go of as soon as it has run, with everything it gathered: what a later one needs is on the
+program.
 
 ### A copy carries every field
 
