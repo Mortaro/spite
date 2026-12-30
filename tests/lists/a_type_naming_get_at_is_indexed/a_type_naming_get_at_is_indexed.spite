@@ -1,0 +1,58 @@
+union Shelf {
+    Crate
+    Drawer
+}
+
+type Listed {
+    count: Integer
+    get_at: Function<Integer, String?>
+}
+
+type Written {
+    set_at: Function<Integer, String, Nothing>
+}
+
+var _told = List<String>()
+
+func test_a_type_naming_get_at_is_indexed() {
+    var crate = Crate()
+    var drawer = Drawer()
+    write(crate)
+    write(drawer)
+    show(crate)
+    show(drawer)
+    var names = ["ana", "bo"]
+    show(names)
+    show_the_shelf(crate)
+    show_the_shelf(drawer)
+    crash _told == [
+        "0 first"
+        "1 second"
+        "0 first"
+        "0 ana"
+        "1 bo"
+    ]
+}
+
+func write(target: Written) {
+    target[0] = "first"
+    target[1] = "second"
+}
+
+func show(listed: Listed) {
+    var index = 0
+    while index < listed.count {
+        var item = listed[index]
+        if item != null {
+            _told.append("{index} {item}")
+        }
+        index = index + 1
+    }
+    var past = listed[index]
+    crash past == null
+}
+
+func show_the_shelf(shelf: Shelf) {
+    crash shelf[0] != null
+    crash shelf[0].length == 5
+}

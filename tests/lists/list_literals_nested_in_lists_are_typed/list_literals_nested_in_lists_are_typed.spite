@@ -1,0 +1,34 @@
+union Thing {
+    Leaf
+    Branch
+}
+
+var _announced = 0
+
+# ../../../documentation/collections.md#a-literal-is-cast-like-any-value
+func test_list_literals_nested_in_lists_are_typed() {
+    var numbers = [[[1, 2], [3]], [[4]]]
+    var words = [["a"], ["b", "c"]]
+    var deep = [[[[[[[[["deep"]]]]]]]]]
+    crash numbers.count == 2
+    crash words.count == 2
+    crash deep.count == 1
+    crash "{numbers.class}" == "List<List<List<Integer>>>"
+    crash "{words.class}" == "List<List<String>>"
+    var leaf = Leaf()
+    var branch = Branch()
+    var things: List<List<Thing>> = [[leaf], [branch]]
+    crash "{things.class}" == "List<List<Thing>>"
+    crash things.count == 2
+    crash leaf.size == 3
+    crash branch.weight == 4
+    var called = [[announce()], [2]]
+    crash _announced == 1
+    crash "{called.class}" == "List<List<Integer>>"
+    crash called.count == 2
+}
+
+func announce(): Integer {
+    _announced = _announced + 1
+    return 1
+}

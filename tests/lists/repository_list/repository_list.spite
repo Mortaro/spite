@@ -1,0 +1,44 @@
+var _told = List<String>()
+
+func test_repository_list() {
+    var repositories = List<Repository>()
+    var engine = Repository("engine", 10, true)
+    repositories.append(engine)
+    var cookie_clicker = Repository("cookie_clicker", 3, false)
+    repositories.append(cookie_clicker)
+    var compiler = Repository("compiler", 20, true)
+    repositories.append(compiler)
+    crash repositories[0]
+    var first = repositories[0]
+    first.stars = 15
+    var first_stars = first.stars
+    crash first_stars == 15
+    var sum_stars = repositories.filter_active().sum_stars()
+    crash sum_stars == 35
+    var found = repositories.find_by_name("compiler")
+    if found {
+        _told.append("found {found.name} {found.stars}")
+    }
+    var sorted = repositories.sort_by_stars()
+    var index = 0
+    while index < sorted.count {
+        var repository = sorted[index]
+        _told.append("{repository.name} {repository.stars}")
+        index = index + 1
+    }
+    first.attributes.each(show_value)
+    crash _told == [
+        "found compiler 20"
+        "cookie_clicker 3"
+        "engine 15"
+        "compiler 20"
+        "name String engine"
+        "stars Integer 15"
+        "active Boolean true"
+    ]
+}
+
+func show_value(attribute: Attribute<Console.Printable>) {
+    var value_text: String = attribute.value
+    _told.append("{attribute.name} {attribute.class} {value_text}")
+}

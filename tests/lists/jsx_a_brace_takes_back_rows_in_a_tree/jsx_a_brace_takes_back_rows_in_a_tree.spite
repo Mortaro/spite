@@ -1,0 +1,25 @@
+type Piece {
+    tree_node: TreeNode<JsxABraceTakesBackRowsInATree.Piece>
+}
+
+var tree_node: TreeNode<JsxABraceTakesBackRowsInATree.Piece>
+
+func test_jsx_a_brace_takes_back_rows_in_a_tree() {
+    var board = Board()
+    tree_node.append_child(board)
+    crash board.describe == "shelf 0:0 [dim dim] | shelf 1:0 [dim dim]"
+    var shelves = board.tree_node.find_all_children(Shelf)
+    var first = shelves[0]
+    crash first
+    first.clicks = 4
+    board.lit = true
+    crash board.describe == "shelf 0:4 [dim bright] | shelf 1:0 [dim bright]"
+    var again = board.tree_node.find_all_children(Shelf)
+    var kept = again[0]
+    crash kept
+    crash kept === first
+    crash kept.clicks == 4
+    board.count = 1
+    board.lit = false
+    crash board.describe == "shelf 0:4 [dim dim]"
+}

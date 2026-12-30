@@ -1,0 +1,69 @@
+type Piece {
+    tree_node: TreeNode<ALiveBraceAmongPassedChildrenStaysInPlace.Piece>
+}
+
+var count = 1
+var tree_node: TreeNode<ALiveBraceAmongPassedChildrenStaysInPlace.Piece>
+
+var _told = List<String>()
+
+func ALiveBraceAmongPassedChildrenStaysInPlace() {
+    <Orbit>
+        <Lamp />
+        {blooms()}
+        <Lens />
+    </Orbit>
+}
+
+func test_a_live_brace_among_passed_children_stays_in_place() {
+    report()
+    var lamps = tree_node.find_all_children(Lamp)
+    var first = lamps[0]
+    crash first
+    first.lit = 7
+    count = 2
+    report()
+    count = 0
+    report()
+    crash _told == [
+        "left Lamp Bloom Lens"
+        "lit 0"
+        "left Lamp Bloom Bloom Lens"
+        "lit 7"
+        "left Lamp Lens"
+        "lit 7"
+    ]
+}
+
+func blooms(): List<Bloom> {
+    var made = List<Bloom>()
+    var index = 0
+    while index < count {
+        var bloom = Bloom()
+        made.append(bloom)
+        index = index + 1
+    }
+    return made
+}
+
+func report() {
+    var left = tree_node.find_first_child(Left)
+    crash left
+    var left_children = left.tree_node.children()
+    show("left", left_children)
+    var lamp = tree_node.find_first_child(Lamp)
+    crash lamp
+    _told.append("lit {lamp.lit}")
+}
+
+func show(side: String, children: List<Spite.Tree.Placed>) {
+    var names = List<String>()
+    var index = 0
+    while index < children.count {
+        var child = children[index]
+        names.append(child.class.name)
+        index = index + 1
+    }
+    var joined = names.join(" ")
+    _told.append("{side} {joined}")
+}

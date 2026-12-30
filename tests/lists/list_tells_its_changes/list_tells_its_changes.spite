@@ -1,0 +1,46 @@
+func test_list_tells_its_changes() {
+    var names = List<String>()
+    var log = ChangeLog()
+    names.subscribe(log.write)
+    names.append("ada")
+    names.append("grace")
+    names.insert(1, "alan")
+    names.prepend("edsger")
+    names[0] = "barbara"
+    names.remove_at(1)
+    var last = names.remove_last()
+    var first = names.remove_first()
+    crash last == "grace"
+    crash first == "barbara"
+    names.append("ken")
+    names.append("dennis")
+    names.swap(0, 2)
+    names.reverse()
+    names.remove_swapping(0)
+    names.truncate(1)
+    names.remove_where(log.is_short)
+    names.clear()
+    names.unsubscribe(log.write)
+    names.append("unseen")
+    crash log.told == [
+        "appended 0 ada"
+        "appended 1 grace"
+        "inserted 1 alan"
+        "inserted 0 edsger"
+        "set 0 barbara"
+        "removed 1 ada"
+        "removed 2 grace"
+        "removed 0 barbara"
+        "appended 1 ken"
+        "appended 2 dennis"
+        "set 0 dennis"
+        "set 2 alan"
+        "rewritten 0"
+        "set 0 dennis"
+        "removed 2"
+        "rewritten 1"
+        "rewritten 0"
+        "cleared 0"
+    ]
+    crash names == ["unseen"]
+}

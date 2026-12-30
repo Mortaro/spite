@@ -1,0 +1,25 @@
+func test_folded_argument_count() {
+    var moving = Runner<System.Move>()
+    moving.run()
+    crash moving.system.told == ["moved to 2.5"]
+    crash moving.told.is_empty
+    var chasing = Runner<System.Chase>()
+    chasing.run()
+    crash chasing.told == ["update takes 2 rows, so it is not streamed"]
+    crash chasing.system.told.is_empty
+    var moving_combined = moving.combined
+    var chasing_combined = chasing.combined
+    crash moving.shape == 1
+    crash chasing.shape == 2
+    crash not moving_combined
+    crash chasing_combined
+    var chase = System.Chase()
+    var chase_arguments = chase.class.argument_count("update_each")
+    crash chase_arguments == 2
+    var chase_functions = chase.class.functions
+    crash chase_functions["update_each"]
+    var described = chase_functions["update_each"]
+    var described_arguments = described.argument_count()
+    crash described.name == "update_each"
+    crash described_arguments == 2
+}

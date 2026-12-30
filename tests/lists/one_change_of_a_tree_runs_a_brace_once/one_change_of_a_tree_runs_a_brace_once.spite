@@ -1,0 +1,21 @@
+type Piece {
+    tree_node: TreeNode<OneChangeOfATreeRunsABraceOnce.Piece>
+}
+
+# ../../../documentation/markup.md#one-change-runs-a-piece-once
+func test_one_change_of_a_tree_runs_a_brace_once() {
+    var stage = Crate()
+    var board = Board()
+    stage.tree_node.append_child(board.first)
+    stage.tree_node.append_child(board.second)
+    board.forget()
+    var pod = Pod()
+    board.first.tree_node.append_child(pod)
+    crash board.report() == "2:1 1:1 1:1 2:0"
+    board.world.tree_node.append_child(stage)
+    crash board.report() == "2:0 1:0 2:1 4:1"
+    pod.tree_node.remove_from_parent()
+    crash board.report() == "0:1 0:1 0:1 4:0"
+    stage.tree_node.remove_from_parent()
+    crash board.report() == "0:0 0:0 0:1 2:1"
+}

@@ -1,0 +1,29 @@
+func test_a_node_takes_out_children_from_a_place() {
+    var shelf = Shelf("shelf")
+    var names = ["a", "b", "c", "d", "e"]
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var book = Shelf(name)
+        shelf.tree_node.append_child(book)
+        index = index + 1
+    }
+    var second = shelf.tree_node.children()[1]
+    crash second
+    shelf.tree_node.remove_children(1, 2)
+    crash described(shelf) == "shelf: a d e"
+    crash second.tree_node.parent == null
+    shelf.tree_node.remove_children(-3, 1)
+    crash described(shelf) == "shelf: d e"
+    shelf.tree_node.remove_children(1, 10)
+    crash described(shelf) == "shelf: d"
+    shelf.tree_node.remove_children(5, 1)
+    crash described(shelf) == "shelf: d"
+}
+
+func described(shelf: Shelf): String {
+    var children = shelf.tree_node.find_direct_children(Shelf)
+    var shown = children.map_names()
+    var joined = shown.join(" ")
+    return "{shelf.name}: {joined}"
+}
