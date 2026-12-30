@@ -302,7 +302,7 @@ constant as the `String` the lowering writes for it (its length and its bytes, n
 intrinsic that code meets by what the lowering makes of it, written once in
 `low_intermediary_representation/lowering/meanings.spite` and worked out by the machine's own arithmetic
 (`low_intermediary_representation/numbers.spite`): a buffer's typed reads and writes over the bytes it holds,
-`_resize_room` as a real resize, a list's `_item_size`, `_read_value`, `_write_value` and `_forget_value`, `_key_bits`,
+`_resize_room` as a real resize, `_copy_bytes` ([a run of bytes copied at once](#bytes-are-copied-in-one-block)) byte by byte up to 512 of them, a list's `_item_size`, `_read_value`, `_write_value` and `_forget_value`, `_key_bits`,
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
 bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
 
