@@ -1,0 +1,32 @@
+uses build = Build()
+
+# ../../../standard_library/documentation/files.md#move-remove-run
+func test_a_read_only_file_is_removed() {
+    var folder = Directory(".spite/read_only_file")
+    crash folder.exists() or folder.create()
+    var file = File(".spite/read_only_file/kept.txt")
+    crash file.write_string("a")
+    protect(".spite/read_only_file/kept.txt")
+    crash file.remove()
+    crash not file.exists()
+}
+
+func test_a_folder_is_removed_with_its_read_only_files() {
+    var folder = Directory(".spite/read_only_files")
+    crash folder.exists() or folder.create()
+    var inner = Directory(".spite/read_only_files/inner")
+    crash inner.exists() or inner.create()
+    var file = File(".spite/read_only_files/inner/kept.txt")
+    crash file.write_string("a")
+    protect(".spite/read_only_files/inner/kept.txt")
+    crash folder.remove_all()
+    crash not folder.exists()
+}
+
+func protect(place: String) {
+    var protecting = Process("chmod", ["444", place])
+    if build.target_operating_system == "windows" {
+        protecting = Process("attrib", ["+r", place])
+    }
+    crash protecting.run() == 0
+}

@@ -129,7 +129,7 @@ its name.
 | Write | It does |
 |---|---|
 | `file.move_to("old/first.txt")` | gives it another name or another folder. `file` then means the new place. It never replaces anything: `false` if something is there already, or if it can't be moved |
-| `file.remove()` | deletes it. `false` if there was none or the system refused. It doesn't go to a recycle bin |
+| `file.remove()` | deletes it. `false` if there was none or the system refused. It doesn't go to a recycle bin. A read-only file is deleted like any other, on both systems |
 | `file.lock()` | waits for its turn and answers a [`LockedFile`](#lockedfile), or `null` |
 | `file.is_executable` | Linux: whether it may be run as a program. Write `file.is_executable = true` to allow it. Windows goes by the ending of the name: it is always `false` there, and writing it does nothing |
 

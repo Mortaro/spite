@@ -2,6 +2,8 @@ singleton
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 var _library = DynamicLibrary()
+var _may_be_removed = 65536
+var _itself_and_not_what_it_links_to = 35651584
 
 func Kernel32() {
     var opened = _library.load_file("kernel32.dll")
@@ -1500,6 +1502,31 @@ func _free_environment_strings(block: Long): Integer {
     var call = DynamicLibrary.Call(_library.declarations["free_environment_strings"])
     call.arguments["block"] = block
     return call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#move-remove-run
+func _remove_a_read_only_one(path: Buffer): Boolean {
+    var attributes = file_attributes(path)
+    fallback attributes != -1 and attributes.bits_and(1) != 0
+    var share_everything = 7
+    var is_there_already = 3
+    var removal_with_flags = 21
+    var removed_although_read_only = 17
+    var handle = create_file(
+        path,
+        _may_be_removed,
+        share_everything,
+        0,
+        is_there_already,
+        _itself_and_not_what_it_links_to,
+        0,
+    )
+    fallback handle != -1
+    var information = Buffer(4)
+    information.append_integer_little_endian(removed_although_read_only)
+    var removed = _set_file_information(handle, removal_with_flags, information, 4)
+    close_handle(handle)
+    return removed
 }
 
 func _set_file_information(handle: Long, kind: Integer, information: Buffer, size: Integer): Boolean {
