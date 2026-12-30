@@ -6141,9 +6141,14 @@ comparisons and conversions into the register they are copied to.
 
 ## A value nobody reads is not computed
 
-A constant, copy, comparison, unchecked arithmetic, decimal arithmetic or address whose answer no instruction
-reads is removed, repeatedly until none is left. Checked arithmetic, division, loads, stores and calls are never
-removed: each of them can halt the program or change memory.
+A constant, copy, comparison, unchecked arithmetic, decimal arithmetic, address or load that can't fault is made only when somebody
+needs its answer. The pass starts at what has to run whatever is read: checked arithmetic, division, stores, calls,
+branches and returns, since each of them can halt the program, change memory or decide what runs next. What those
+read is needed, and so is what the makers of a needed value read. Everything else goes.
+
+So a value that only feeds itself round a loop goes too. In `position = position + velocity`, where only `position.x` is
+read after the loop, `y` and `z` are each read by their own next sum and by nothing else: the loop keeps one addition of three.
+A register is followed as a whole, with all its writes, so nothing asks in which order they run.
 
 ## A value computed only to be copied is computed in place
 

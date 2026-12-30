@@ -2071,7 +2071,7 @@ A set of small cleanups runs on every function, and each is a plain fact about t
 - a jump to a block that only jumps on goes to where that block jumps, and a branch its predecessor decides goes
   straight to its side;
 - a copy of a value that never changes is the value, and a value nobody reads, or overwritten before it is read, is
-  not computed;
+  not computed, also when a loop only adds it to itself;
 - `t = a + b` followed by `x = t` is `x = a + b`, which is what turns `index = index + 1` into one addition;
 - the same unchecked computation, load or address repeated in a block, or across blocks when its registers are
   written once, is made once, and a value stored is read back from its register until something could have changed
