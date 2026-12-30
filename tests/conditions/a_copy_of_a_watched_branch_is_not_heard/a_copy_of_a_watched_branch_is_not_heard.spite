@@ -1,0 +1,29 @@
+type WatchPiece {
+    tree_node: TreeNode<WatchPiece>
+}
+
+func test_a_copy_of_a_watched_branch_is_not_heard() {
+    var board = Board()
+    var held = Pod()
+    board.watched.tree_node.append_child(held)
+    var first = board.seen()
+    crash first == "1:2"
+    var deep = board.watched.deep_copy()
+    var added = Pod()
+    deep.tree_node.append_child(added)
+    var after_deep = board.seen()
+    var in_deep = board.pods_in(deep)
+    crash after_deep == "1:0"
+    crash in_deep == 2
+    var shallow = board.watched.copy()
+    var another = Pod()
+    shallow.tree_node.append_child(another)
+    var after_shallow = board.seen()
+    var in_shallow = board.pods_in(shallow)
+    crash after_shallow == "1:0"
+    crash in_shallow == 1
+    var last = Pod()
+    board.watched.tree_node.append_child(last)
+    var again = board.seen()
+    crash again == "2:1"
+}

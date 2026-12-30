@@ -1,0 +1,58 @@
+var _cells_across: Long = 30000
+var _cells_down: Long = 40000
+var _large_byte_component: Byte = 200
+
+func test_generic_vectors() {
+    var tile = Vector3(3, 4, 12)
+    var other = Vector3(1, -2, 2)
+    var added = tile + other
+    var crossed = tile.cross(other)
+    var tile_length = tile.length
+    var tile_dot = tile.dot(other)
+    crash added == Vector3(4, 2, 14)
+    crash crossed == Vector3(32, 6, -10)
+    crash tile_length == 13
+    crash tile_dot == 19
+    var halfway = tile.linear_interpolate(other, 1)
+    var shrunk = tile / other
+    var far = tile.distance_to(other)
+    var far_squared = tile.distance_squared_to(other)
+    crash halfway == Vector3(1, -2, 2)
+    crash shrunk == Vector3(3, -2, 6)
+    crash far == 11
+    crash far_squared == 140
+    var snapped = tile.normalized()
+    var zero = Vector3(0, 0, 0)
+    var still_zero = zero.normalized()
+    var positive = other.absolute()
+    var lowest = tile.minimum(other)
+    crash snapped == Vector3(0, 0, 0)
+    crash still_zero == Vector3(0, 0, 0)
+    crash positive == Vector3(1, 2, 2)
+    crash lowest == Vector3(1, -2, 2)
+    var cells = Vector2<Long>(_cells_across, _cells_down)
+    var cells_length = cells.length
+    crash cells == Vector2<Long>(_cells_across, _cells_down)
+    crash cells_length == 50000
+    var precise = Vector4<Double>(1.0, 1.0, 1.0, 1.0)
+    var precise_unit = precise.normalized()
+    var bytes = Vector2<Byte>(_large_byte_component, 50)
+    var bytes_scaled = bytes.scaled(1)
+    crash precise_unit == Vector4<Double>(0.5, 0.5, 0.5, 0.5)
+    crash bytes_scaled == Vector2<Byte>(_large_byte_component, 50)
+    var points = List<Vector2<Integer>>()
+    var first = Vector2(1, 2)
+    points.append(first)
+    var stored = points[0]
+    crash stored
+    var stored_count = points.count
+    crash stored.y == 2
+    crash stored_count == 1
+    var wide = moved(tile)
+    crash wide == Vector3(4, 5, 13)
+}
+
+func moved(start: Vector3<Integer>): Vector3<Integer> {
+    var step = Vector3(1, 1, 1)
+    return start + step
+}

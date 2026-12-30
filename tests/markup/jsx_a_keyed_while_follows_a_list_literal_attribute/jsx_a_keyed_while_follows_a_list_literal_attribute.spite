@@ -1,0 +1,44 @@
+type KeyedNode {
+    key: String
+    tree_node: TreeNode<KeyedNode>
+}
+
+func test_jsx_a_keyed_while_follows_a_list_literal_attribute() {
+    var host = Host()
+    var inner = inner_of(host)
+    var red = inner.children[0]
+    crash red
+    var first_keys = keys_of(inner)
+    crash first_keys == "red green blue"
+    host.order = ["blue", "red", "green"]
+    var again = inner_of(host)
+    var again_keys = keys_of(again)
+    crash again_keys == "blue red green"
+    var red_again = again.children[1]
+    crash red_again
+    crash red_again === red
+}
+
+func inner_of(host: Host): Box {
+    var outer = host.tree_node.children()[0]
+    crash outer
+    crash outer.class == Box
+    var middle = outer.children[0]
+    crash middle
+    crash middle.class == Box
+    var inner = middle.children[0]
+    crash inner
+    crash inner.class == Box
+    return inner
+}
+
+func keys_of(box: Box): String {
+    var keys = List<String>()
+    var index = 0
+    while index < box.children.count {
+        var child = box.children[index]
+        keys.append(child.key)
+        index = index + 1
+    }
+    return keys.join(" ")
+}
