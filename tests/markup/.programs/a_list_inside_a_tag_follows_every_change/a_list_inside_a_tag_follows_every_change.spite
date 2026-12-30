@@ -1,0 +1,100 @@
+type Part {
+    tree_node: TreeNode<AListInsideATagFollowsEveryChange.Part>
+}
+
+type Piece {
+    name: String
+}
+
+type Host {
+    items: List<AListInsideATagFollowsEveryChange.Piece>
+    named: Function<List<AListInsideATagFollowsEveryChange.Piece>>
+}
+
+uses console = Console()
+uses moves = Moves()
+
+var _names = 0
+
+func AListInsideATagFollowsEveryChange() {
+    load "fixes/spite"
+    var alone = Alone()
+    run("alone", alone)
+    var passed = Passed()
+    run("passed", passed)
+    var crowded = Crowded()
+    run("crowded", crowded)
+    crowded.lit = true
+    var other = lamp()
+    crowded.others.append(other)
+    var ending = lamp()
+    crowded.last.append(ending)
+    run("crowded and lit", crowded)
+    console.print(crowded.title)
+    var nested = Nested()
+    run("nested", nested)
+    var sometimes = Sometimes()
+    run("sometimes", sometimes)
+}
+
+func run(shape: String, host: AListInsideATagFollowsEveryChange.Host) {
+    console.print(shape)
+    var index = 0
+    while index < 5 {
+        var made = lamp()
+        host.items.append(made)
+        index = index + 1
+    }
+    tell("append", host)
+    var third = lamp()
+    host.items.insert(3, third)
+    tell("insert", host)
+    host.items.remove(third)
+    tell("remove", host)
+    host.items.remove_at(0)
+    tell("remove_at 0", host)
+    var fresh = pot()
+    host.items[1] = fresh
+    tell("set", host)
+    host.items.reverse()
+    tell("reverse", host)
+    host.items = host.items.sort_by_name()
+    tell("sort", host)
+    host.items.remove_where(is_pot)
+    tell("remove_where", host)
+    host.items.swap(0, 2)
+    tell("swap", host)
+    host.items.clear()
+    tell("clear", host)
+    var last = lamp()
+    host.items.append(last)
+    tell("append", host)
+}
+
+func is_pot(piece: AListInsideATagFollowsEveryChange.Piece): Boolean {
+    return piece.class == Pot
+}
+
+func lamp(): Lamp {
+    _names = _names + 1
+    var made = Lamp()
+    made.name = "l{_names}"
+    return made
+}
+
+func pot(): Pot {
+    var made = Pot()
+    made.name = "p"
+    return made
+}
+
+func tell(moment: String, host: AListInsideATagFollowsEveryChange.Host) {
+    var placed = host.named()
+    var names = placed.map_names()
+    var wanted = host.items.map_names()
+    var shown = names.join(" ")
+    var asked = wanted.join(" ")
+    var is_right = shown.contains(asked)
+    console.print("  {moment}: moves {moves.count} {is_right} | {shown}")
+    moves.count = 0
+}

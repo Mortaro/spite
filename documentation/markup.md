@@ -373,6 +373,9 @@ false
 ```
 
 - It can be any list that a brace can follow: an attribute, one of another object, as in `{store.items}`, what a function returns, or `children`.
+- It costs the same inside another component's tag, `<Board>{books}</Board>`, also for `insert` and `remove_at` near the end. Inside an `if` or a `while`
+  the whole block runs again: the entries that stay are not touched, but each one is looked at. So it is for a class that has no
+  `{children}` or writes its own `set_children` or `get_children`: it gets a new list each time.
 - An entry that is placed somewhere else leaves the place it had. One that is in the list twice stands where it comes first.
 - The entries have to fit where they are placed. A number, a function or another list is no entry for a tree: a child is an object of a class that you
   write. Where `children` takes texts, a list of texts or numbers is shown as text.

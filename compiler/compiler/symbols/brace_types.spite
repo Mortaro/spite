@@ -1,3 +1,4 @@
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var found_type = ""
 var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var symbols: SymbolTable
@@ -48,6 +49,18 @@ func written_setter_of(
     return setter
 }
 
+# ../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func takes_whole_lists(tag: String, namespace: String): Boolean {
+    var tree = tree_of(tag, namespace)
+    fallback tree
+    var getter = function_named(tree, "get_children")
+    if written_setter_of(tree) or getter and getter.source == "written" {
+        return true
+    }
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    return placing.children_braces().is_empty and not placing.declares(tree_names.children_place)
+}
+
 # ../../../documentation/markup.md#the-children-a-tag-is-passed
 func reads_its_children(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     if written_setter_of(tree) {
@@ -67,6 +80,29 @@ func list_type_of(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile):
     var item = item_of_a_list(found_type)
     fallback not item.is_empty and found_in
     return whole.qualified_type_of(found_type, found_in)
+}
+
+# ../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func may_be_a_value(item: String, tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    if whole.library_types.is_a_value(item) {
+        return true
+    }
+    var names = Live.Names(symbols)
+    var name = names.declared(item, tree)
+    fallback name
+    if name.declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
+        return true
+    }
+    fallback name.declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration
+    var index = 0
+    while index < name.declaration.member_names.count {
+        var member = name.declaration.member_names[index]
+        if whole.library_types.is_a_value(member) or names.declared(member, name.owner) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func follow(value: Compiler.Expression?) {
