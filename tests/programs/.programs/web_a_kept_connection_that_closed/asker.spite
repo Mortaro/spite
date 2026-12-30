@@ -1,0 +1,37 @@
+uses program = Program()
+
+var port = 0
+var is_done = false
+var first = ""
+var second = ""
+var third = ""
+var fourth = ""
+
+var _limit = 300
+var _a_moment = 100
+
+func ask() {
+    var client = Http.Client()
+    client.idle_limit = Duration(_limit, 'milliseconds')
+    first = asked(client, "GET", "/first")
+    second = asked(client, "GET", "/second")
+    var until_it_is_closed = Duration(_a_moment, 'milliseconds')
+    program.sleep(until_it_is_closed)
+    third = asked(client, "POST", "/note")
+    fourth = asked(client, "POST", "/order")
+    is_done = true
+}
+
+func asked(client: Http.Client, method: String, path: String): String {
+    var address: IpAddress = "127.0.0.1"
+    var request = Http.Request()
+    request.method = method
+    request.path = path
+    var response = client.send(address, port, request)
+    if response == null {
+        return "no answer"
+    }
+    var body = response.read_body_as_string()
+    crash body != null
+    return body
+}

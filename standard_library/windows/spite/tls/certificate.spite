@@ -9,11 +9,15 @@ var _decoder = DynamicLibrary()
 var _machine_key_name = ""
 
 var _context: Long = 0
+var _store: Long = 0
 var _key_storage_provider = "Microsoft Software Key Storage Provider"
 var _encoding = 65537
 var _x500_text = 3
 var _rsa_with_sha256 = "1.2.840.113549.1.1.11"
 var _key_length = 2048
+var _store_in_memory: Long = 2
+var _added_even_if_there = 4
+var _added_context_at = 232
 var _overwrite_key = 128
 var _pkcs8_blob = "PKCS8_PRIVATEKEY"
 var _key_name_buffer = 45
@@ -106,14 +110,11 @@ func _make_self_signed(host_name: String): Boolean {
 
 func _take_private_key(): Boolean {
     _let_go()
-    var leaf = _leaf()
-    var leaf_count = leaf.filled_bytes
-    _context = _crypt.create_certificate_context(_encoding, leaf, leaf_count)
-    fallback _context != 0
     var scratch = _allocate()
     fallback scratch != 0
     var view = scratch._memory(_scratch_size)
-    var stored = _imported_in(scratch) or _imported_into_the_machine_key_set(scratch, view)
+    var kept_together = _keep_the_chain_in_memory(scratch, view)
+    var stored = kept_together and (_imported_in(scratch) or _imported_into_the_machine_key_set(scratch, view))
     var taken = stored and _crypt.set_certificate_property(
         _context,
         _key_provider_information_property,
@@ -127,6 +128,27 @@ func _take_private_key(): Boolean {
     return taken
 }
 
+func _keep_the_chain_in_memory(scratch: Long, view: Buffer): Boolean {
+    var nothing: Long = 0
+    _store = _crypt.open_store(_store_in_memory, 0, nothing, 0, nothing)
+    fallback _store != 0
+    var leaf = _leaf()
+    fallback _add_to_the_store(leaf, scratch + _added_context_at)
+    _context = _long_in(view, _added_context_at)
+    var index = 1
+    while index < _chain.count {
+        var signer = _chain[index]
+        fallback signer != null and _add_to_the_store(signer, nothing)
+        index = index + 1
+    }
+    return _context != 0
+}
+
+func _add_to_the_store(certificate: Buffer, context: Long): Boolean {
+    var count = certificate.filled_bytes
+    return _crypt.add_encoded_certificate(_store, _encoding, certificate, count, _added_even_if_there, context)
+}
+
 func _holds_a_private_key(): Boolean {
     return _context != 0 and (_key != 0 or _machine_key_name != "")
 }
@@ -135,6 +157,10 @@ func _let_go() {
     if _context != 0 {
         _crypt.free_certificate_context(_context)
         _context = 0
+    }
+    if _store != 0 {
+        _crypt.close_store(_store, 0)
+        _store = 0
     }
     if _key != 0 {
         _keys.delete_key(_key, 0)

@@ -1,0 +1,105 @@
+uses build = Build()
+uses program = Program()
+
+var _last_divisor = 1000
+
+func test_every_divisor_to_a_thousand_read_from_a_list_into_an_integer() {
+    fallback not build.development
+    var divisors = List<Integer>()
+    var next = 2
+    while next <= _last_divisor {
+        divisors.append(next)
+        divisors.append(-next)
+        next = next + 1
+    }
+    var nothing = program.command_line().split("#").count - 1
+    var smallest = Integer.Smallest() + nothing
+    var largest = Integer.Largest() + nothing
+    var ends = [-2, -1, 0, 1, 2]
+    ends.append(smallest)
+    ends.append(smallest + 1)
+    ends.append(largest)
+    ends.append(largest - 1)
+    var index = 0
+    var checked = 0
+    while index < divisors.count {
+        var divisor = divisors[index]
+        var size = divisor
+        if size < 0 {
+            size = -size
+        }
+        var dividends = ends.copy()
+        dividends.append(divisor)
+        dividends.append(-divisor)
+        dividends.append(divisor + 1)
+        dividends.append(divisor - 1)
+        dividends.append(-divisor + 1)
+        dividends.append(-divisor - 1)
+        var at = 0
+        while at < dividends.count {
+            var dividend = dividends[at]
+            var quotient = dividend / divisor
+            var remainder = dividend % divisor
+            crash quotient * divisor + remainder == dividend
+            crash remainder > -size and remainder < size
+            crash remainder == 0 or remainder < 0 == (dividend < 0)
+            checked = checked + 1
+            at = at + 1
+        }
+        index = index + 1
+    }
+    crash checked == 29970
+}
+
+func test_every_divisor_to_a_thousand_read_from_a_list_into_a_long() {
+    fallback not build.development
+    var divisors = List<Long>()
+    var next: Long = 2
+    while next <= _last_divisor {
+        divisors.append(next)
+        divisors.append(-next)
+        next = next + 1
+    }
+    var nothing = program.command_line().split("#").count - 1
+    var smallest = Long.Smallest() + nothing
+    var largest = Long.Largest() + nothing
+    var ends = List<Long>()
+    ends.append(-2)
+    ends.append(-1)
+    ends.append(0)
+    ends.append(1)
+    ends.append(2)
+    ends.append(smallest)
+    ends.append(smallest + 1)
+    ends.append(largest)
+    ends.append(largest - 1)
+    var index = 0
+    var checked = 0
+    while index < divisors.count {
+        var divisor = divisors[index]
+        var size = divisor
+        if size < 0 {
+            size = -size
+        }
+        var dividends = ends.copy()
+        dividends.append(divisor)
+        dividends.append(-divisor)
+        dividends.append(divisor + 1)
+        dividends.append(divisor - 1)
+        dividends.append(-divisor + 1)
+        dividends.append(-divisor - 1)
+        var at = 0
+        while at < dividends.count {
+            var dividend = dividends[at]
+            var quotient = dividend / divisor
+            var remainder = dividend % divisor
+            crash quotient * divisor + remainder == dividend
+            crash remainder > -size and remainder < size
+            crash remainder == 0 or remainder < 0 == (dividend < 0)
+            checked = checked + 1
+            at = at + 1
+        }
+        index = index + 1
+    }
+    crash checked == 29970
+}

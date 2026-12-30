@@ -32,7 +32,8 @@ The client keeps connections open and uses them again. It writes the headers `ho
 yourself stays as it is. It doesn't follow redirects, doesn't keep cookies and doesn't unpack gzip. A first line over 8 KiB, over 32 KiB of headers
 or more than 200 of them make the answer `null`.
 
-If a kept connection turns out to be dead, the request is sent a second time. A server may then see it twice.
+If a kept connection turns out to be dead, the request is sent again on a new one. A `POST` or a `PATCH` is only sent again if the connection was dead before it was sent, because
+a server may already have done what it asks: an order is never placed twice. Without an answer they are `null`. No request is sent again once its time has run out.
 
 | Write | It does |
 |---|---|

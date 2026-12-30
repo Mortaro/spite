@@ -191,13 +191,8 @@ func reset() {
 
 func remove(path: Path?) {
     crash path
-    var written: String = path
-    var clean = Process("rm", ["-rf", written])
-    if build.target_operating_system == "windows" {
-        var backward = written.replace("/", "\\")
-        clean = Process("cmd", ["/c", "if exist {backward} rmdir /s /q {backward}"])
-    }
-    crash clean.run() != null
+    var left = Directory(path)
+    crash not left.exists() or left.remove_all()
 }
 
 func make_directory(path: Path?) {

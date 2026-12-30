@@ -106,9 +106,21 @@ func check_the_program(page_program: DocumentationProgram) {
     if page_program.output != null {
         check_the_answer(page_program, page_program.output)
     }
+    remove_what_is_built(page_program)
     var is_healed = printed.contains(": fixed: ") and not page_program.is_error
     fallback is_healed and not shows_a_fix(page_program)
     page_program.healed_by = printed
+}
+
+# ../README.md#what-a-test-leaves-behind
+func remove_what_is_built(page_program: DocumentationProgram) {
+    var folder = _documentation.project_of(page_program)
+    var place = folder.joined(".spite")
+    var built = Directory(place)
+    fallback built.exists()
+    if not built.remove_all() {
+        console.print("{place} is still in use, so it stays")
+    }
 }
 
 func shows_a_fix(page_program: DocumentationProgram): Boolean {

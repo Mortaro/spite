@@ -176,12 +176,13 @@ func test_a_test_copy_is_fresh_every_run() {
 
 func test_a_fallback_on_the_build_skips_a_test() {
     var program = Started("testing", "a_fallback_on_the_build_skips_a_test")
-    program.flags = ["--test"]
+    program.flags = ["--test", "--development"]
     crash program.answers(["pass AFallbackOnTheBuildSkipsATest.test_only_in_development", "skip AFallbackOnTheBuildSkipsATest.test_only_optimised (a_fallback_on_the_build_skips_a_test.spite:4)", "2 tests, 1 passed, 0 failed, 1 skipped"])
 }
 
 func test_a_fallback_on_the_build_skips_a_test_when_optimised() {
     var program = Started("testing", "a_fallback_on_the_build_skips_a_test")
+    program.copies_in = ".copies/second"
     program.flags = ["--test", "--release"]
     crash program.answers(["skip AFallbackOnTheBuildSkipsATest.test_only_in_development (a_fallback_on_the_build_skips_a_test.spite:10)", "pass AFallbackOnTheBuildSkipsATest.test_only_optimised", "2 tests, 1 passed, 0 failed, 1 skipped"])
 }
@@ -193,6 +194,7 @@ func test_a_test_compares_a_number() {
 
 func test_a_test_of_a_class_nothing_makes_is_dropped() {
     var program = Started("testing", "a_test_of_a_class_nothing_makes_is_dropped")
+    program.flags = ["--release"]
     crash program.answers(["worth 1", "the map is read: true", "what a never made class reaches is dropped: true true"])
 }
 
@@ -203,6 +205,12 @@ func test_class_or_type_copies_keep_both_tests() {
 
 func test_renamed_parameters_in_a_nested_guard_keep_both_tests() {
     var program = Started("testing", "renamed_parameters_in_a_nested_guard_keep_both_tests")
+    program.fixes = [
+        "renamed_parameters_in_a_nested_guard_keep_both_tests.spite:9: fixed: the parameter 'firstCount' was not written in snake_case, lowercase words joined by underscores; renamed it 'first_count' (in RenamedParametersInANestedGuardKeepBothTests.counted)"
+        "renamed_parameters_in_a_nested_guard_keep_both_tests.spite:9: fixed: the parameter 'otherCount' was not written in snake_case, lowercase words joined by underscores; renamed it 'other_count' (in RenamedParametersInANestedGuardKeepBothTests.counted)"
+        "renamed_parameters_in_a_nested_guard_keep_both_tests.spite:10: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if first_count == 1 and other_count == 2' (in RenamedParametersInANestedGuardKeepBothTests.counted)"
+        "renamed_parameters_in_a_nested_guard_keep_both_tests.spite:10: fixed: this 'if' only returned; wrote 'fallback first_count != 1 or other_count != 2' in its place (in RenamedParametersInANestedGuardKeepBothTests.counted)"
+    ]
     crash program.answers(["counted 1 3", "counted 2 2"])
 }
 
@@ -218,6 +226,7 @@ func test_compiler_stages_never_test_the_mode() {
 
 func test_an_attribute_of_a_few_constants_decides_its_tests() {
     var program = Started("testing", "an_attribute_of_a_few_constants_decides_its_tests")
+    program.flags = ["--release"]
     crash program.answers(["state 1", "state 2", "released from 2", "released from 2", "the repair is compiled false"])
 }
 
@@ -228,36 +237,71 @@ func test_test_class_setup() {
 
 func test_three_nested_tests_keep_every_condition() {
     var program = Started("testing", "three_nested_tests_keep_every_condition")
+    program.fixes = [
+        "three_nested_tests_keep_every_condition.spite:17: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if first > 0 and first < 10 and (second == 1 or second == 2)' (in ThreeNestedTestsKeepEveryCondition.scored)"
+        "three_nested_tests_keep_every_condition.spite:17: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if first > 0 and first < 10 and (second == 1 or second == 2) and not quiet' (in ThreeNestedTestsKeepEveryCondition.scored)"
+        "three_nested_tests_keep_every_condition.spite:17: fixed: this 'if' only returned '0', which is what 'fallback' returns when its condition fails; wrote 'fallback not (first > 0 and first < 10 and (second == 1 or second == 2) and not quiet)' in its place (in ThreeNestedTestsKeepEveryCondition.scored)"
+        "three_nested_tests_keep_every_condition.spite:17: fixed: 'not (first > 0 and first < 10 and (second == 1 or second == 2) and not quiet)' only compares whole numbers, which are never NaN, so the 'not' goes in: wrote 'fallback first <= 0 or first >= 10 or second != 1 and second != 2 or quiet' in its place (in ThreeNestedTestsKeepEveryCondition.scored)"
+    ]
     crash program.answers(["0", "6", "8", "22", "0"])
 }
 
 func test_a_guard_on_a_class_test_and_an_order_keeps_its_narrowing() {
     var program = Started("testing", "a_guard_on_a_class_test_and_an_order_keeps_its_narrowing")
+    program.fixes = [
+        "a_guard_on_a_class_test_and_an_order_keeps_its_narrowing.spite:19: fixed: this 'if' only returned; wrote 'fallback not (shape.class == Circle and shape.radius > 2)' in its place (in AGuardOnAClassTestAndAnOrderKeepsItsNarrowing.measure)"
+        "a_guard_on_a_class_test_and_an_order_keeps_its_narrowing.spite:19: fixed: 'not (shape.class == Circle and shape.radius > 2)' only compares whole numbers, which are never NaN, so the 'not' goes in: wrote 'fallback shape.class != Circle or shape.radius <= 2' in its place (in AGuardOnAClassTestAndAnOrderKeepsItsNarrowing.measure)"
+        "square.spite:1: fixed: the attribute 'side' was never read, and making it does nothing; removed it (in Square.)"
+    ]
     crash program.answers(["measured Circle", "measured Square"])
 }
 
 func test_a_guard_on_a_class_test_keeps_its_narrowing() {
     var program = Started("testing", "a_guard_on_a_class_test_keeps_its_narrowing")
+    program.fixes = [
+        "a_guard_on_a_class_test_keeps_its_narrowing.spite:19: fixed: this 'if' only returned; wrote 'fallback shape.class != Circle or shape.radius != 5' in its place (in AGuardOnAClassTestKeepsItsNarrowing.measure)"
+        "square.spite:1: fixed: the attribute 'side' was never read, and making it does nothing; removed it (in Square.)"
+    ]
     crash program.answers(["measured Circle", "measured Square"])
 }
 
 func test_joined_text_in_a_nested_if_keeps_both_tests() {
     var program = Started("testing", "joined_text_in_a_nested_if_keeps_both_tests")
+    program.fixes = [
+        "joined_text_in_a_nested_if_keeps_both_tests.spite:10: fixed: text written down is not joined with '+'; wrote '\"a\" + word' as \"a\{word}\" (in JoinedTextInANestedIfKeepsBothTests.told)"
+        "joined_text_in_a_nested_if_keeps_both_tests.spite:11: fixed: this 'if' only returned; wrote 'fallback not count > 1' in its place (in JoinedTextInANestedIfKeepsBothTests.told)"
+        "joined_text_in_a_nested_if_keeps_both_tests.spite:11: fixed: 'not count > 1' only compares whole numbers, which are never NaN, so the 'not' goes in: wrote 'fallback count <= 1' in its place (in JoinedTextInANestedIfKeepsBothTests.told)"
+    ]
     crash program.answers(["told b 1", "told c 2"])
 }
 
 func test_a_narrowing_nested_test_keeps_its_test() {
     var program = Started("testing", "a_narrowing_nested_test_keeps_its_test")
+    program.fixes = [
+        "a_narrowing_nested_test_keeps_its_test.spite:19: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if shape.class == Circle and shape.radius > 2' (in ANarrowingNestedTestKeepsItsTest.measure)"
+        "a_narrowing_nested_test_keeps_its_test.spite:19: fixed: this 'if' only returned; wrote 'fallback not (shape.class == Circle and shape.radius > 2)' in its place (in ANarrowingNestedTestKeepsItsTest.measure)"
+        "a_narrowing_nested_test_keeps_its_test.spite:19: fixed: 'not (shape.class == Circle and shape.radius > 2)' only compares whole numbers, which are never NaN, so the 'not' goes in: wrote 'fallback shape.class != Circle or shape.radius <= 2' in its place (in ANarrowingNestedTestKeepsItsTest.measure)"
+        "square.spite:1: fixed: the attribute 'side' was never read, and making it does nothing; removed it (in Square.)"
+    ]
     crash program.answers(["measured Circle", "measured Square"])
 }
 
 func test_a_nested_return_keeps_both_tests() {
     var program = Started("testing", "a_nested_return_keeps_both_tests")
+    program.fixes = [
+        "a_nested_return_keeps_both_tests.spite:10: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if first == 1 and second == 9' (in ANestedReturnKeepsBothTests.check)"
+        "a_nested_return_keeps_both_tests.spite:10: fixed: this 'if' only returned; wrote 'fallback first != 1 or second != 9' in its place (in ANestedReturnKeepsBothTests.check)"
+    ]
     crash program.answers(["went on 1 1", "went on 2 9"])
 }
 
 func test_a_null_test_in_a_nested_guard_keeps_both_tests() {
     var program = Started("testing", "a_null_test_in_a_nested_guard_keeps_both_tests")
+    program.fixes = [
+        "a_null_test_in_a_nested_guard_keeps_both_tests.spite:10: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if held != null and held > 2' (in ANullTestInANestedGuardKeepsBothTests.shown)"
+        "a_null_test_in_a_nested_guard_keeps_both_tests.spite:10: fixed: this 'if' only returned; wrote 'fallback not (held != null and held > 2)' in its place (in ANullTestInANestedGuardKeepsBothTests.shown)"
+        "a_null_test_in_a_nested_guard_keeps_both_tests.spite:10: fixed: 'not (held != null and held > 2)' only compares whole numbers, which are never NaN, so the 'not' goes in: wrote 'fallback held == null or held <= 2' in its place (in ANullTestInANestedGuardKeepsBothTests.shown)"
+    ]
     crash program.answers(["shown null", "shown 1"])
 }
 
@@ -294,10 +338,8 @@ func test_a_run_of_one_test_keeps_what_other_code_reads() {
 
 func test_a_test_run_keeps_what_other_code_reads() {
     var program = Started("testing", "a_test_run_keeps_what_other_code_reads")
+    program.copies_in = ".copies/second"
     program.flags = ["--test"]
-    program.fixes = [
-        "unread.spite:1: fixed: the attribute 'left_over' was never read, and making it does nothing; removed it (in Unread.)"
-    ]
     crash program.answers(["pass ATestRunKeepsWhatOtherCodeReads.test_an_order_is_made", "pass ATestRunKeepsWhatOtherCodeReads.test_an_order_is_written", "pass ATestRunKeepsWhatOtherCodeReads.Unread.test_nothing_is_left", "3 tests, 3 passed, 0 failed"])
 }
 
@@ -316,6 +358,7 @@ func test_a_walk_over_every_class_lists_what_a_test_adds() {
 func test_a_test_run_leaves_code_of_another_system_out() {
     fallback build.target_operating_system == "linux"
     var program = Started("testing", "a_test_run_builds_only_what_its_tests_call")
+    program.copies_in = ".copies/second"
     program.flags = ["--test"]
     crash program.answers(["started", "pass ATestRunBuildsOnlyWhatItsTestsCall.test_the_sum", "    started", "skip ATestRunBuildsOnlyWhatItsTestsCall.OnWindows.test_windows_has_wide_letters (on_windows.spite:6)", "2 tests, 1 passed, 0 failed, 1 skipped"])
 }
@@ -323,6 +366,7 @@ func test_a_test_run_leaves_code_of_another_system_out() {
 func test_a_test_run_takes_code_of_its_own_system() {
     fallback build.target_operating_system == "windows"
     var program = Started("testing", "a_test_run_builds_only_what_its_tests_call")
+    program.copies_in = ".copies/third"
     program.flags = ["--test"]
     crash program.answers(["started", "pass ATestRunBuildsOnlyWhatItsTestsCall.test_the_sum", "    started", "pass ATestRunBuildsOnlyWhatItsTestsCall.OnWindows.test_windows_has_wide_letters", "    started", "2 tests, 2 passed, 0 failed"])
 }

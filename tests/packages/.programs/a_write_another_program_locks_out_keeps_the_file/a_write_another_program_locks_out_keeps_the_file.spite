@@ -1,5 +1,6 @@
 uses console = Console()
 uses program = Program()
+uses build = Build()
 
 var file = File(".spite/locked_by_another.txt")
 var second_starts = File(".spite/locked_by_another_starts.txt")
@@ -32,8 +33,11 @@ func AWriteAnotherProgramLocksOutKeepsTheFile() {
     var found = file.read_as_string()
     crash found != null
     var is_kept = not shorter and not emptied and found == "content"
-    var is_replaced = shorter and emptied and found.is_empty
-    console.print("the file holds what the answers say", is_kept or is_replaced)
+    var is_as_promised = is_kept
+    if build.target_operating_system == "linux" {
+        is_as_promised = shorter and emptied and found.is_empty
+    }
+    console.print("a lock keeps the file on windows, and only asks on linux", is_as_promised)
     leave_nothing_behind()
     crash file.remove()
 }

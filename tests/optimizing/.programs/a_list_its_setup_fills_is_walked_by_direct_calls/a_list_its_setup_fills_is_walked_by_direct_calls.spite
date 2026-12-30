@@ -1,0 +1,49 @@
+# ../../../../compiler/documentation/optimizations.md#a-walk-over-a-list-its-setup-filled-calls-each-item-directly
+
+uses console = Console()
+uses program = Program()
+
+var given = [5, 100, -9]
+
+func AListItsSetupFillsIsWalkedByDirectCalls() {
+    var stage = Stage()
+    var index = 0
+    while index < given.count {
+        var start = given[index]
+        var tally = Tally()
+        tally.total = start
+        stage.walk_all(tally)
+        console.print(tally.total)
+        index = index + 1
+    }
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var high_path: Path? = "{stem}.high_ir.txt"
+    crash high_path
+    var text = File(high_path).read_as_string()
+    crash text != null
+    count_the_loops(text)
+}
+
+func count_the_loops(text: String) {
+    var lines = text.split("\n")
+    var inside = false
+    var is_there = false
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.contains("Stage.walk_all(")
+        }
+        if inside {
+            is_there = true
+        }
+        if inside and line.trimmed.starts_with("while ") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    console.print("walk_all: there {is_there}, loops left {found}")
+}

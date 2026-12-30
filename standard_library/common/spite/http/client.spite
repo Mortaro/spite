@@ -4,6 +4,7 @@ var idle_limit: Duration? = null
 
 var _idle = List<Tcp.Connection>()
 var _idle_keys = List<String>()
+var _methods_that_only_repeat = ["GET", "HEAD", "PUT", "DELETE", "OPTIONS", "TRACE"]
 var _no_content_status = 204
 var _not_modified_status = 304
 var _first_success_status = 200
@@ -22,6 +23,7 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
             return _finish(reused, key, request, first_line)
         }
         reused.close()
+        fallback not reused._ran_out_of_time and _may_be_asked_twice(request)
     }
     var client = Tcp.Client()
     client.idle_limit = idle_limit
@@ -53,13 +55,22 @@ func _take_idle(key: String): Tcp.Connection? {
         var held_key = _idle_keys[index]
         if held_key == key {
             var taken = _idle[index]
+            crash taken
             _idle.remove_at(index)
             _idle_keys.remove_at(index)
-            return taken
+            if taken._is_still_quiet() {
+                return taken
+            }
+            taken.close()
+        } else {
+            index = index + 1
         }
-        index = index + 1
     }
     return null
+}
+
+func _may_be_asked_twice(request: Http.Request): Boolean {
+    return _methods_that_only_repeat.contains(request.method)
 }
 
 func _ask(connection: Tcp.Connection, opening: String, request: Http.Request): String? {

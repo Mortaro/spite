@@ -1,0 +1,73 @@
+# ../../../../compiler/documentation/optimizations.md#a-number-never-negative-divided-by-a-power-of-two-is-a-shift
+
+uses console = Console()
+uses program = Program()
+
+var proven = [13, 2147483647, 0, 8, 7]
+var signed = [13, -13, -7, 2147483647, -2147483648, 0, -8]
+
+func ANeverNegativeNumberIsDividedByAShift() {
+    divided_when_proven()
+    divided_when_unknown()
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    count_the_operations(text, "divided_when_proven")
+    count_the_operations(text, "divided_when_unknown")
+}
+
+func divided_when_proven() {
+    var index = 0
+    while index < proven.count {
+        var number = proven[index]
+        crash number >= 0
+        var eighths = number / 8
+        var rest = number % 16
+        console.print(eighths, rest)
+        index = index + 1
+    }
+}
+
+func divided_when_unknown() {
+    var index = 0
+    while index < signed.count {
+        var number = signed[index]
+        var eighths = number / 8
+        var rest = number % 16
+        console.print(eighths, rest)
+        index = index + 1
+    }
+}
+
+func count_the_operations(text: String, name: String) {
+    var lines = text.split("\n")
+    var inside = false
+    var is_there = false
+    var shifts = 0
+    var divisions = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.contains(".{name}:")
+        }
+        if inside {
+            is_there = true
+        }
+        if inside and line.contains(" shift_right r") and line.contains("bits_32") {
+            shifts = shifts + 1
+        }
+        var is_of_an_integer = inside and line.contains("bits_32")
+        if is_of_an_integer and (line.contains(" divide r") or line.contains(" remainder r")) {
+            divisions = divisions + 1
+        }
+        index = index + 1
+    }
+    var has_shift = shifts > 0
+    var has_division = divisions > 0
+    console.print("{name}: there {is_there}, a shift {has_shift}, a division {has_division}")
+}

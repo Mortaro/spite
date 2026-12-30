@@ -62,6 +62,12 @@ func is_a_yes_or_no_value(condition: Compiler.Value): Boolean {
     return state.context.is_boolean(tested.value_type) and not tested.value_type.is_nullable
 }
 
+func was_found_as_an_object(name: String): Boolean {
+    fallback state.context.check_sites.last
+    var last_site = state.context.check_sites.last
+    return last_site.kind == "plain value" and last_site.written == name
+}
+
 func known_presence_of(written: Compiler.Expression, holds: Boolean, is_a_yes_or_no: Boolean): String? {
     var tested = written
     var names_a_present_value = holds
@@ -75,7 +81,7 @@ func known_presence_of(written: Compiler.Expression, holds: Boolean, is_a_yes_or
     fallback statements.is_a_bare_path(tested)
     var printer = Printers.Spite.ExpressionPrinter(tested)
     var name = printer.text()
-    if is_a_yes_or_no {
+    if is_a_yes_or_no and not was_found_as_an_object(name) {
         fallback absent
         var answer = "false"
         if names_a_present_value {

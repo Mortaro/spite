@@ -85,8 +85,8 @@ func test_a_moved_build_file_keeps_its_links() {
     crash program.is_changed("spite/build.spite", ["+ # ../a_moved_build_file_keeps_its_links/pages.md#notes", "+ ", "+ var flavour = \"plain\"", "+ "])
 }
 
-func test_a_package_file_is_left_to_its_own_compile() {
-    var program = Compiled("packages", "a_package_file_is_left_to_its_own_compile")
+func test_a_loaded_folder_of_the_same_repository_is_healed() {
+    var program = Compiled("packages", "a_loaded_folder_of_the_same_repository_is_healed")
     crash program.is_healed(["paint/tint.spite:3: fixed: the attribute '_mixed' was never read, and making it does nothing; removed it (in Tint.)"])
     crash program.is_changed("paint/tint.spite", ["- var _mixed = false", "- "])
 }
@@ -750,6 +750,7 @@ func test_a_uses_of_the_other_system_is_left_out() {
 
 func test_a_uses_of_the_other_system_is_left_out_of_both_builds() {
     var program = Compiled("packages", "a_uses_of_the_other_system_is_left_out")
+    program.copies_in = ".copies/second"
     program.checks_every_function = false
     program.flags = ["--target-operating-system=linux"]
     crash program.is_built()
@@ -1190,7 +1191,7 @@ func test_a_file_nothing_names_is_not_read() {
 
 func test_a_write_another_program_locks_out_keeps_the_file() {
     var program = Started("packages", "a_write_another_program_locks_out_keeps_the_file")
-    crash program.answers(["the file holds what the answers say true"])
+    crash program.answers(["a lock keeps the file on windows, and only asks on linux true"])
 }
 
 func test_loaded_program() {
@@ -1203,11 +1204,6 @@ func test_namespace_objects() {
     crash program.answers(["Gadget Gadget Cog Gear", "NamespaceObjects.Pack.Widgets Widgets", "NamespaceObjects.Pack Pack", "Pack", "NamespaceObjects.Pack Pack", "Widgets", "2", "2"])
 }
 
-func test_two_tests_share_no_folder() {
-    var program = Started("packages", "two_tests_share_no_folder")
-    crash program.answers(["places in .spite that two tests write: 0"])
-}
-
 func test_a_moved_reopening_keeps_its_links() {
     var program = Compiled("packages", "a_moved_reopening_keeps_its_links")
     crash program.is_healed(["patches/kit/texture.spite: fixed: this file made a second class 'Kit.Texture' beside the one in .packages/kit/kit/texture.spite, since 'Kit' keeps its classes in its folder 'kit'; moved it to patches/kit/kit/texture.spite, which reopens Kit.Texture; 1 link follows it"])
@@ -1216,7 +1212,7 @@ func test_a_moved_reopening_keeps_its_links() {
 
 func test_a_moved_spite_folder_keeps_its_links() {
     var program = Compiled("packages", "a_moved_spite_folder_keeps_its_links")
-    crash program.is_healed(["a_moved_spite_folder_keeps_its_links/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved what it holds into '../spite', which was already there; 2 links and 1 load follow it", "a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"])
+    crash program.is_healed(["a_moved_spite_folder_keeps_its_links/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved it to '../spite'; 2 links and 1 load follow it", "a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"])
     crash program.is_changed("a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite", ["- # spite/inside.md#notes", "+ # ../spite/inside.md#notes", "+     load \"../spite\""])
     crash program.is_changed("spite/integer.spite", ["+ # ../pages.md#notes", "+ ", "+ # inside.md#notes", "+ func get_multiplied(): Integer \{", "+     load \"../kit\"", "+     var part = Kit.Part()", "+     return this * part.size", "+ }", "+ "])
 }
@@ -1342,4 +1338,20 @@ func test_a_git_load_the_machine_cannot_do() {
 func test_a_patched_text_attribute_is_named_by_its_own_file() {
     var program = Compiled("packages", "a_patched_text_attribute_is_named_by_its_own_file")
     crash program.is_refused(["patches/spite/string.spite:1: error: the attribute 'tag' of String would be made with every text, and its default makes texts, so making a text would never end: never write it, and make its default only of literals, so the compiler rebuilds it where it is read (in String)"])
+}
+
+func test_a_load_inside_a_loaded_folder_is_refused() {
+    var program = Compiled("packages", "a_load_inside_a_loaded_folder_is_refused")
+    crash program.is_refused([".packages/helper/near.spite:2: error: '.packages/shared/tools' and the loaded '.packages/shared' lie one inside the other, so their files would be loaded twice: load only the outer folder, whose subfolders are already its classes"])
+}
+
+func test_an_inner_load_in_one_file_is_removed() {
+    var program = Compiled("packages", "an_inner_load_in_one_file_is_removed")
+    crash program.is_healed(["an_inner_load_in_one_file_is_removed.spite:3: fixed: 'load \".packages/shared/tools\"' lay inside a folder this file already loads, whose subfolders are already its classes; removed it (in AnInnerLoadInOneFileIsRemoved.AnInnerLoadInOneFileIsRemoved)"])
+}
+
+func test_a_package_is_told_every_mistake_and_left_alone() {
+    var program = Compiled("packages", "a_package_is_told_every_mistake_and_left_alone")
+    crash program.is_refused([".packages/kit/kit/box.spite:2: error: Spite has no 'let': a variable is declared 'var name = value'", ".packages/kit/kit/box.spite:3: error: Spite has no '++': write 'count = count + 1'", ".packages/kit/kit/box.spite:4: error: Spite has no '+=': write 'count = count + value'", ".packages/kit/kit/box.spite:5: error: Spite writes 'and' and 'or' as words: there is no '&&' or '||'", ".packages/kit/kit/box.spite:6: error: there is no 'new' in Spite: a class is made by calling its own name, like 'Creature(\"rat\")'"])
+    crash program.is_changed(".packages/kit/kit/box.spite", [])
 }

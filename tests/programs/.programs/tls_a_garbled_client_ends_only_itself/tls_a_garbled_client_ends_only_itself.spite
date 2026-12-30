@@ -1,0 +1,27 @@
+uses program = Program()
+
+var host = Host()
+var visitor = Visitor()
+var garbled = Tcp.Client()
+var frames = 0
+
+var _port = 47977
+
+func TlsAGarbledClientEndsOnlyItself() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    crash host.listen(certificate)
+    visitor.trusted = certificate
+    crash garbled.connect_locally(_port)
+    crash garbled.write_line("this line is no TLS handshake, so the server ends only this connection")
+    garbled.close()
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+}

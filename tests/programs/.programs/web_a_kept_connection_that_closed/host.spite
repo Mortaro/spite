@@ -1,0 +1,53 @@
+uses program = Program()
+
+var heard = List<String>()
+
+var _server = Tcp.Server()
+var _longer_than_the_limit = 400
+
+func listen(port: Integer): Boolean {
+    return _server.listen_locally(port)
+}
+
+func close() {
+    _server.close()
+}
+
+func serve() {
+    var connection = _server.accept()
+    while connection {
+        answer(connection)
+        connection = _server.accept()
+    }
+}
+
+func answer(connection: Tcp.Connection) {
+    while not connection.closed {
+        var opening = connection.read_line()
+        fallback opening != null
+        var words = opening.split(" ")
+        var path = words[1]
+        fallback path != null
+        var line = connection.read_line()
+        while line != null and not line.trimmed.is_empty {
+            line = connection.read_line()
+        }
+        heard.append(path)
+        if path == "/order" {
+            wait_for_long()
+            connection.close()
+        } else {
+            var length = path.length
+            var bytes: Buffer = "HTTP/1.1 200 OK\r\ncontent-length: {length}\r\nconnection: keep-alive\r\n\r\n{path}"
+            crash connection.write_buffer(bytes)
+            if path == "/first" or path == "/second" {
+                connection.close()
+            }
+        }
+    }
+}
+
+func wait_for_long() {
+    var long = Duration(_longer_than_the_limit, 'milliseconds')
+    program.sleep(long)
+}

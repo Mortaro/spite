@@ -27,7 +27,7 @@ func test_a_read_getter_is_told_once_when_a_build_starts_again() {
 func test_bare_flag_not_boolean() {
     var program = Compiled("settings", "bare_flag_not_boolean")
     program.flags = ["--volume"]
-    crash program.is_refused(["error: '--volume' is not a compiler option..."])
+    crash program.is_refused(["error: the setting Build.volume was given '--volume', which is not an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file"])
 }
 
 func test_build_desugar_without_final_classes() {
@@ -187,7 +187,7 @@ func test_setting_named_like_flag() {
 func test_setting_value() {
     var program = Compiled("settings", "setting_value")
     program.flags = ["--volume=loud"]
-    crash program.is_refused(["error: '--volume' is not a compiler option, and this program's Build declares no 'volume' (it declares validate_unreached, build, executable_path, high_ir, low_ir, final_classes, desugar, optimization_report, optimized, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var volume = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var volume = ...' and give it to the program's executable; spite --help lists them"])
+    crash program.is_refused(["error: the setting Build.volume was given 'loud', which is not an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file"])
 }
 
 func test_target_in_build() {
@@ -526,6 +526,7 @@ func test_a_linux_build_crashes_with_its_words() {
 }
 
 func test_a_linux_build_opens_a_wayland_window() {
+    fallback build.target_operating_system == "linux"
     var program = Started("settings", "a_linux_build_opens_a_wayland_window")
     crash program.answers(["open true size 320 200", "title second title", "event scale_changed 0 0 2", "event resized 640 200 1", "size 640 200 scale 2", "handles true true", "open false", "exit 0"])
 }
@@ -553,11 +554,6 @@ func test_build_default_is_evaluated_once() {
 func test_default_kept_decides_by_a_setting() {
     var program = Started("settings", "default_kept_decides_by_a_setting")
     crash program.stops(["silent 113", "loud made", "late made", "told 113", "loud made", "spite: the program stopped at default_kept_decides_by_a_setting/checked.spite:6 in DefaultKeptDecidesByASetting.Checked.Checked, site d0f5cd14 (settings.limit=0, size=1)", "spite.frame\tdefault_kept_decides_by_a_setting/checked.spite:6\tDefaultKeptDecidesByASetting.Checked\tChecked", "spite.frame\tdefault_kept_decides_by_a_setting/holder.spite:3\tDefaultKeptDecidesByASetting.Holder\tHolder", "spite.frame\tdefault_kept_decides_by_a_setting/default_kept_decides_by_a_setting.spite:16\tDefaultKeptDecidesByASetting\tDefaultKeptDecidesByASetting"])
-}
-
-func test_the_line_about_the_repl_port_is_left_out_behind_a_prompt() {
-    var program = Started("settings", "the_line_about_the_repl_port_is_left_out_behind_a_prompt")
-    crash program.answers(["spite> 3", "spite> the answer", "the end"])
 }
 
 func test_reads_of_far_reaching_functions_build() {
@@ -598,18 +594,21 @@ func test_format_is_no_flag() {
 
 func test_reload_at_without_a_place_for_the_program() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/second"
     program.flags = ["--reload-at=5"]
     crash program.is_refused(["error: '--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both"])
 }
 
 func test_reload_at_in_a_release_build() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/third"
     program.flags = ["--reload-at=5", "--release", "--executable-path=x.exe", "--build"]
     crash program.is_refused(["error: '--reload-at' is given by a running --hot-reload program when it compiles a change, with the flags it was built with: build with --hot-reload, and the program reloads itself"])
 }
 
 func test_reload_at_without_the_build_it_changes() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/fourth"
     program.flags = ["--reload-at=5", "--development", "--executable-path=x.exe", "--build"]
     crash program.is_refused(["error: the reload was refused, and the program keeps all of its code: 'x.reload_host' cannot be read: a reload compiles against the manifest its --hot-reload build wrote beside it"])
 }

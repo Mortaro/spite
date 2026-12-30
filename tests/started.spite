@@ -2,6 +2,7 @@ uses console = Console()
 uses build = Build()
 
 var flags = List<String>()
+var copies_in: Path = ".copies"
 var arguments = List<String>()
 var fixes = List<String>()
 var topic: String
@@ -60,7 +61,9 @@ func runs(): Boolean {
         flags.append("--build")
     }
     _compiled.flags = flags
+    _compiled.copies_in = copies_in
     _compiled.checks_every_function = false
+    _compiled.keeps_what_is_built = true
     if fixes.is_empty {
         fallback _compiled.is_built()
     } else {
@@ -71,7 +74,8 @@ func runs(): Boolean {
 }
 
 func says(wanted: List<String>): Boolean {
-    if _answers.are_in_order(_printed, wanted) {
+    var is_a_test_run = flags.any(_compiled.runs_the_tests)
+    if _answers.are_in_order(_printed, wanted) or is_a_test_run and _answers.are_the_same(_printed, wanted) {
         return true
     }
     console.print("the program said:")
@@ -101,6 +105,7 @@ func start() {
         crash lines.remove_last() == ""
     }
     _printed = lines.filter(counts)
+    _compiled.remove_what_is_built()
 }
 
 # README.md#a-test-that-runs-a-program

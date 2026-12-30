@@ -1,0 +1,89 @@
+# ../../../../compiler/documentation/optimizations.md#a-remainder-by-a-power-of-two-tested-against-zero-is-a-mask
+
+uses console = Console()
+uses program = Program()
+
+var given = [13, -13, -16, -7, 2147483647, -2147483648, 0, 8, -8, 9]
+
+func ARemainderOnlyComparedWithZeroIsAMask() {
+    tested_against_zero()
+    compared_with_one()
+    shown_too()
+    by_three()
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    count_the_remainders(text, "tested_against_zero")
+    count_the_remainders(text, "compared_with_one")
+    count_the_remainders(text, "shown_too")
+    count_the_remainders(text, "by_three")
+}
+
+func tested_against_zero() {
+    var index = 0
+    while index < given.count {
+        var number = given[index]
+        var is_eighth = number % 8 == 0
+        var is_odd = number % 2 != 0
+        console.print(is_eighth, is_odd)
+        index = index + 1
+    }
+}
+
+func compared_with_one() {
+    var index = 0
+    while index < given.count {
+        var number = given[index]
+        var is_one_past = number % 8 == 1
+        console.print(is_one_past, number)
+        index = index + 1
+    }
+}
+
+func shown_too() {
+    var index = 0
+    while index < given.count {
+        var number = given[index]
+        var rest = number % 8
+        var is_eighth = rest == 0
+        console.print(rest, is_eighth)
+        index = index + 1
+    }
+}
+
+func by_three() {
+    var index = 0
+    while index < given.count {
+        var number = given[index]
+        var is_third = number % 3 == 0
+        console.print(is_third, number)
+        index = index + 1
+    }
+}
+
+func count_the_remainders(text: String, name: String) {
+    var lines = text.split("\n")
+    var inside = false
+    var is_there = false
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.contains(".{name}:")
+        }
+        if inside {
+            is_there = true
+        }
+        if inside and line.contains(" remainder r") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    var is_divided = found > 0
+    console.print("{name}: there {is_there}, a remainder {is_divided}")
+}
