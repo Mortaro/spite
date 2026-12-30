@@ -1,0 +1,46 @@
+var shelves = List<Shelf>()
+var shelves_by_title = Dictionary<String, Shelf>()
+
+func test_reading_a_list_lets_go_of_none_of_its_items() {
+    add_a_shelf("one")
+    add_a_shelf("two")
+    var path = "store.two".split(".")
+    var counted = place_by_count(path)
+    var last = is_the_last(path)
+    var by_title = found_by_title(path)
+    crash counted == 1
+    crash last == true
+    crash by_title == "store two"
+}
+
+func add_a_shelf(title: String) {
+    var shelf = Shelf(title)
+    shelves.append(shelf)
+    shelves_by_title[title] = shelf
+}
+
+func place_by_count(path: List<String>): Integer {
+    crash path.last != null
+    var index = 0
+    while index < shelves.count {
+        var shelf = shelves[index]
+        if shelf.title == path.last {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func is_the_last(path: List<String>): Boolean {
+    crash path.last != null
+    crash shelves.last
+    return shelves.last.title == path.last
+}
+
+func found_by_title(path: List<String>): String {
+    crash path.first != null
+    var shelf = shelves_by_title["two"]
+    fallback shelf
+    return "{path.first} {shelf.title}"
+}
