@@ -743,6 +743,20 @@ func test_while_and_earlier_link_written() {
     crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in WhileAndEarlierLinkWritten.Item.get_read_it)", "while_and_earlier_link_written.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in WhileAndEarlierLinkWritten.)", "while_and_earlier_link_written.spite:54: error: this value may be null (it is a WhileAndEarlierLinkWritten.Item?), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in WhileAndEarlierLinkWritten.show)"])
 }
 
+func test_a_uses_of_the_other_system_is_left_out() {
+    var program = Started("packages", "a_uses_of_the_other_system_is_left_out")
+    crash program.answers(["true"])
+}
+
+func test_a_uses_of_the_other_system_is_left_out_of_both_builds() {
+    var program = Compiled("packages", "a_uses_of_the_other_system_is_left_out")
+    program.checks_every_function = false
+    program.flags = ["--target-operating-system=linux"]
+    crash program.is_built()
+    program.flags = ["--target-operating-system=windows"]
+    crash program.is_built()
+}
+
 func test_windows_namespace_refused_on_linux() {
     var program = Compiled("packages", "windows_namespace_refused_on_linux")
     program.flags = ["--target-operating-system=linux"]

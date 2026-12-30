@@ -543,8 +543,9 @@ false
 - Windows: `Windows.Kernel32`, `Ucrt`, `Ws2`, `Bcrypt`, `Icu`, `Secur32`, `Crypt32` and `Ncrypt`.
 - Linux: `Linux.Kernel`, `Linux.Ssl` and `Linux.Crypto`.
 
-They hold what the library needs and not everything that the system has. A program that names `Windows.` can only be built for Windows, and one that names
-`Linux.` only for Linux.
+They hold what the library needs and not everything that the system has. Code that reaches `Windows.` can only be built for Windows, and code that
+reaches `Linux.` only for Linux. A program for both asks first, with `fallback build.target_operating_system == "windows"`. What stands behind that is
+left out of a build for Linux, and so is a `uses` at the top of the file that only this code reads.
 
 `Linux.Kernel` opens no file: its system calls are written into the program. So a print, a crash or a `Console` on Linux never
 reaches a file, a wait or the system's linker, and a proof about a list holds across them as it does on Windows.
