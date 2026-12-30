@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_check_another_build_needs_stays_in_the_file() {
     var program = Compiled("packages", "a_check_another_build_needs_stays_in_the_file")
     crash program.is_healed(["a_check_another_build_needs_stays_in_the_file.spite:142: fixed: 'given' was already narrowed by 'fallback given' on line 140; removed this check (in ACheckAnotherBuildNeedsStaysInTheFile.by_nothing_left_out)", "a_check_another_build_needs_stays_in_the_file.spite:143: fixed: '_steady' was already narrowed by the proof that every value it can hold is present; removed this check (in ACheckAnotherBuildNeedsStaysInTheFile.by_nothing_left_out)"])
@@ -1260,4 +1262,14 @@ func test_windows_namespace() {
     fallback build.target_operating_system == "windows"
     var program = Started("packages", "windows_namespace")
     crash program.answers(["true false"])
+}
+
+func test_file_watching_settled() {
+    var program = Started("packages", "file_watching_settled")
+    crash program.answers([
+        "watching the folder true"
+        "with nothing changed settled_changes answers at once: true paths 0"
+        "settled_changes waited out the quiet time: true saw the note true paths 1"
+        "after wait_for_changes, changes() has the note: true paths 1"
+    ])
 }
