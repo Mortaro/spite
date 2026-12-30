@@ -1,0 +1,51 @@
+uses base64 = Base64()
+
+var signer = Buffer()
+var done = false
+
+var _port = 47991
+var _hello_of_tls_1_2 = "FgMBAHIBAABuAwMAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHwAACMArwCzAL8AwAQAAPQAAAA4ADAAACWxvY2FsaG9zdAAKAAYABAAXABgACwACAQAADQAOAAwEAwUDCAQIBQQBBQEAFwAA/wEAAQA="
+var _end_of_the_server_hello = "DgAAAA=="
+var _longest_wait = Duration(20, 'seconds')
+
+func visit() {
+    var client = Tcp.Client()
+    client.idle_limit = _longest_wait
+    crash client.connect_locally(_port)
+    var hello = base64.decode(_hello_of_tls_1_2)
+    var last = base64.decode(_end_of_the_server_hello)
+    crash hello and last
+    crash client.write_buffer(hello)
+    var answer = Buffer()
+    while not _ends_with(answer, last) {
+        var more = client.read_as_buffer()
+        crash more
+        answer.append_buffer(more, 0, more.filled_bytes)
+    }
+    client.close()
+    crash _holds(answer, signer)
+    done = true
+}
+
+func _ends_with(bytes: Buffer, ending: Buffer): Boolean {
+    var at = bytes.filled_bytes - ending.filled_bytes
+    fallback at >= 0
+    return _stands_at(bytes, ending, at)
+}
+
+func _holds(bytes: Buffer, sought: Buffer): Boolean {
+    var at = 0
+    while at <= bytes.filled_bytes - sought.filled_bytes {
+        if _stands_at(bytes, sought, at) {
+            return true
+        }
+        at = at + 1
+    }
+    return false
+}
+
+func _stands_at(bytes: Buffer, sought: Buffer, at: Integer): Boolean {
+    var piece = Buffer()
+    piece.append_buffer(bytes, at, sought.filled_bytes)
+    return piece == sought
+}
