@@ -1,0 +1,75 @@
+uses program = Program()
+
+var counter = 0
+var name = "before"
+var current = List<String>()
+var earlier = List<String>()
+
+func test_wait_order() {
+    var sum = sum_in_order()
+    var text = text_in_order()
+    var passed = arguments_in_order()
+    var appended = receiver_in_order()
+    crash sum == 3
+    crash text == "before then 2 then after"
+    crash passed == "2 102 102"
+    var kept = earlier.join(", ")
+    var now = current.join(", ")
+    crash kept == "the item"
+    crash now == ""
+    crash appended == 0
+}
+
+func bump_after(milliseconds: Integer): Integer {
+    counter = 100
+    var pause = Duration(milliseconds, 'milliseconds')
+    program.sleep(pause)
+    return milliseconds
+}
+
+func rename_after(milliseconds: Integer): Integer {
+    name = "after"
+    var pause = Duration(milliseconds, 'milliseconds')
+    program.sleep(pause)
+    return milliseconds
+}
+
+func sum_in_order(): Integer {
+    counter = 1
+    return counter + bump_after(2)
+}
+
+func text_in_order(): String {
+    return "{name} then {rename_after(2)} then {name}"
+}
+
+func arguments_in_order(): String {
+    counter = 2
+    var first = counter
+    var bumped = bump_later()
+    return pair(first, bumped, counter)
+}
+
+func bump_later(): Integer {
+    var two_milliseconds = Duration(2, 'milliseconds')
+    program.sleep(two_milliseconds)
+    counter = counter + 100
+    return counter
+}
+
+func pair(first: Integer, second: Integer, third: Integer): String {
+    return "{first} {second} {third}"
+}
+
+func receiver_in_order(): Integer {
+    earlier = current
+    current.append("the {replace_after(2)}")
+    return current.count
+}
+
+func replace_after(milliseconds: Integer): String {
+    current = List<String>()
+    var pause = Duration(milliseconds, 'milliseconds')
+    program.sleep(pause)
+    return "item"
+}

@@ -1,0 +1,29 @@
+uses program = Program()
+
+var slot = 0
+var values = [0, 0, 0]
+
+func test_wait_index_order() {
+    var written = write_late()
+    var moved = move_slot()
+    crash values == [5, 0, 0]
+    crash written == 1
+    crash moved == 2
+}
+
+func write_late(): Integer {
+    crash slot < values.count
+    values[slot] = napped(5)
+    return 1
+}
+
+func move_slot(): Integer {
+    slot = 2
+    return 2
+}
+
+func napped(milliseconds: Integer): Integer {
+    var pause = Duration(milliseconds, 'milliseconds')
+    program.sleep(pause)
+    return milliseconds
+}
