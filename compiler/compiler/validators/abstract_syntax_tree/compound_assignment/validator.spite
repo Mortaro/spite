@@ -85,16 +85,37 @@ func value_end(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): I
     var token = tokens[index]
     crash token
     var end = index
-    while end < tokens.count and is_a_value_token(tokens, end, token.line) {
+    var line = token.line
+    var depth = 0
+    while end < tokens.count and is_a_value_token(tokens, end, line, depth) {
+        var taken = tokens[end]
+        line = taken.line
+        depth = depth + depth_of(taken.kind)
         end = end + 1
     }
     return end
 }
 
-func is_a_value_token(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer, line: Integer): Boolean {
+func depth_of(kind: AbstractSyntaxTree.Tokens.Token.Kind): Integer {
+    if kind == 'open_parenthesis' or kind == 'open_bracket' or kind == 'open_brace' {
+        return 1
+    }
+    if kind == 'close_parenthesis' or kind == 'close_bracket' or kind == 'close_brace' {
+        return -1
+    }
+    return 0
+}
+
+func is_a_value_token(
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    index: Integer,
+    line: Integer,
+    depth: Integer,
+): Boolean {
     var token = tokens[index]
     crash token
-    return token.line == line and token.kind != 'end_of_file'
+    var is_still_the_value = token.line == line or depth > 0
+    return is_still_the_value and token.kind != 'end_of_file'
 }
 
 # ../../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
