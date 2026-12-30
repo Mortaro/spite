@@ -1,0 +1,47 @@
+union Animal {
+    Cat
+    Dog
+}
+
+type Lived {
+    lives: Integer
+}
+
+var _told = List<String>()
+
+func test_a_union_and_a_type_read_through_each_classs_own_getter() {
+    var tom = Cat()
+    var ghost = Cat()
+    ghost.hidden = true
+    var rex = Dog()
+    var animals = List<Animal>()
+    animals.append(tom)
+    animals.append(ghost)
+    animals.append(rex)
+    animals.each(show_an_animal)
+    var lived = List<Lived>()
+    lived.append(tom)
+    lived.append(ghost)
+    lived.append(rex)
+    lived.each(show)
+    var animal_lives = animals.sum_lives()
+    var lives = lived.sum_lives()
+    crash _told == [
+        "animal 9"
+        "animal 0"
+        "animal 3"
+        "lived 9"
+        "lived 0"
+        "lived 3"
+    ]
+    crash animal_lives == 12
+    crash lives == 12
+}
+
+func show_an_animal(animal: Animal) {
+    _told.append("animal {animal.lives}")
+}
+
+func show(one: Lived) {
+    _told.append("lived {one.lives}")
+}

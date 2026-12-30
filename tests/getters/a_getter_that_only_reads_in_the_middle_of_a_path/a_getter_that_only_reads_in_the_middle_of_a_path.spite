@@ -1,0 +1,33 @@
+var hero = Hero()
+
+var _told = List<String>()
+
+func test_a_getter_that_only_reads_in_the_middle_of_a_path() {
+    if hero.best.life {
+        _told.append("if {hero.best.life.points}")
+    }
+    switch hero.best.life {
+        Life: _told.append("switch {hero.best.life.points}")
+        Null: _told.append("none")
+    }
+    crash hero.best.pal.life
+    _told.append("two getters {hero.best.pal.life.points}")
+    hero.begin()
+    leave()
+    crash hero.told == ["own getter 5"]
+    crash _told == [
+        "if 5"
+        "switch 5"
+        "two getters 5"
+        "gone"
+    ]
+}
+
+func leave() {
+    hero.first = Friend()
+    if hero.best.life {
+        _told.append("still {hero.best.life.points}")
+    } else {
+        _told.append("gone")
+    }
+}
