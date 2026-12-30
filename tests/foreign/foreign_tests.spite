@@ -720,3 +720,28 @@ func test_function_library_operators_reflected() {
     var program = Started("foreign", "function_library_operators_reflected")
     crash program.answers(["sum get_at get_at", "1 Rune?"])
 }
+
+func test_foreign_callback_itself_copied() {
+    var program = Compiled("foreign", "foreign_callback_itself_copied")
+    crash program.is_refused(["foreign_callback_itself_copied.spite:6: error: a copy of a ForeignCallback would share its C registration: C calls back the one object that registered it, so keep the one ForeignCallback and make another for another registration (in ForeignCallbackItselfCopied.ForeignCallbackItselfCopied)"])
+}
+
+func test_a_call_of_a_declaration_nothing_wrote() {
+    var program = Compiled("foreign", "a_call_of_a_declaration_nothing_wrote")
+    crash program.is_refused(["a_call_of_a_declaration_nothing_wrote.spite:8: error: 'c_runtime.declarations[\"length_of\"]' is never written with a declaration: write 'c_runtime.declarations[\"length_of\"] = DynamicLibrary.FunctionDeclaration(\"CName\", [DynamicLibrary.Argument(\"name\", DynamicLibrary.CInt)], DynamicLibrary.CInt)' where 'c_runtime' is loaded, naming its C function, its arguments and its answer (in ACallOfADeclarationNothingWrote.ACallOfADeclarationNothingWrote)"])
+}
+
+func test_a_guarded_entry_taken_without_a_guard() {
+    var program = Compiled("foreign", "a_guarded_entry_taken_without_a_guard")
+    crash program.is_refused(["a_guarded_entry_taken_without_a_guard.spite:17: error: the entry 'c_runtime.declarations[\"length_of\"]' may be null here: guard it with 'fallback' or an 'if' before 'DynamicLibrary.Call' takes it (in AGuardedEntryTakenWithoutAGuard.AGuardedEntryTakenWithoutAGuard)"])
+}
+
+func test_a_call_of_a_declaration_from_a_function() {
+    var program = Compiled("foreign", "a_call_of_a_declaration_from_a_function")
+    crash program.is_refused(["a_call_of_a_declaration_from_a_function.spite:9: error: 'DynamicLibrary.Call(declared)' does not name a declaration the compiler can follow: hand it an entry of a library's declarations, 'library.declarations[\"name\"]', or a variable read from one (in ACallOfADeclarationFromAFunction.ACallOfADeclarationFromAFunction)"])
+}
+
+func test_a_c_function_answering_a_buffer() {
+    var program = Compiled("foreign", "a_c_function_answering_a_buffer")
+    crash program.is_refused(["a_c_function_answering_a_buffer.spite:15: error: a CBuffer is never what C answers, since it is memory the program hands over: declare the answer DynamicLibrary.CPointer, make a DynamicLibrary.CMemory of it with its size, and cast that into a Buffer (in AcFunctionAnsweringABuffer.AcFunctionAnsweringABuffer)"])
+}

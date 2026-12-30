@@ -1,0 +1,21 @@
+uses console = Console()
+
+var c_runtime = DynamicLibrary()
+var is_wanted = true
+
+func AGuardedEntryTakenWithoutAGuard() {
+    var opened = c_runtime.load_file("ucrtbase.dll")
+    crash opened
+    if is_wanted {
+        c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+            "strlen",
+            [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+            DynamicLibrary.CSize,
+        )
+    }
+    var declared = c_runtime.declarations["length_of"]
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["text"] = "spite"
+    var length: Long = call.call()
+    console.print(length)
+}
