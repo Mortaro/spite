@@ -1,18 +1,24 @@
 # ../../../../../documentation/testing.md#run-the-tests-of-a-program
 func check(test: Testing.FoundTest): Validators.Answer {
     var answer = Validators.Answer()
-    var declared = test.function.declaration
-    fallback declared
+    fallback test.function.declaration
     var name = test.function.name
     if not test.function.parameters.is_empty {
-        var taking = Diagnostics.Problem(declared.path, declared.line, "'{name}' has a parameter, and nobody gives a test anything: prepare what it needs inside the test, or in the constructor of its class")
+        var taking = Diagnostics.Problem(
+            test.function.declaration.path,
+            test.function.declaration.line,
+            "'{name}' has a parameter, and nobody gives a test anything: prepare what it needs inside the test, or in the constructor of its class",
+        )
         answer.mistakes.append(taking)
         return answer
     }
-    var constructor = test.holder.first_constructor
-    if constructor and not constructor.parameters.is_empty {
+    if test.holder.first_constructor and not test.holder.first_constructor.parameters.is_empty {
         var shown = test.holder.shown
-        var needing = Diagnostics.Problem(declared.path, declared.line, "'{name}' runs on a new {shown}, and the constructor of {shown} has parameters that nobody gives it: move the test to a class that is made without any, and make the {shown} there")
+        var needing = Diagnostics.Problem(
+            test.function.declaration.path,
+            test.function.declaration.line,
+            "'{name}' runs on a new {shown}, and the constructor of {shown} has parameters that nobody gives it: move the test to a class that is made without any, and make the {shown} there",
+        )
         answer.mistakes.append(needing)
     }
     return answer
