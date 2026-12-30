@@ -1,6 +1,6 @@
 uses system_links = SystemLinks()
-var build = Build()
 
+var system_places: Compiler.PlaceQuestions = SystemPlaces()
 var folder: String
 
 var _top: String? = null
@@ -13,8 +13,9 @@ func WrittenPlace(starting_folder: String, written: String) {
     _top = resolved(folder)
     var forward = written.replace("\\", "/")
     follow(forward)
-    if build.target_operating_system != "windows" {
-        follow(written)
+    var own = system_places.with_slashes(written)
+    if own != forward {
+        follow(own)
     }
 }
 
@@ -43,39 +44,18 @@ func follow(written: String) {
 }
 
 func is_at_or_below(top: String, end: String): Boolean {
-    if build.target_operating_system == "windows" {
-        var lowered_end = end.lower_case
-        var lowered_top = top.lower_case
-        return lowered_end == lowered_top or lowered_end.starts_with("{lowered_top}/")
-    }
-    return end == top or end.starts_with("{top}/")
+    var compared_end = system_places.as_compared(end)
+    var compared_top = system_places.as_compared(top)
+    return compared_end == compared_top or compared_end.starts_with("{compared_top}/")
 }
 
 func absolute(written: String): String? {
-    if has_a_drive(written) {
-        fallback build.target_operating_system == "windows" and written.length > 2 and written[2] == "/"
-        return written
-    }
-    if not written.starts_with("/") {
-        return "{folder}/{written}"
-    }
-    if build.target_operating_system != "windows" {
-        return written
-    }
-    var drive = folder.slice(0, 2)
-    fallback drive
-    return "{drive}{written}"
-}
-
-func has_a_drive(written: String): Boolean {
-    return build.target_operating_system == "windows" and written.length > 1 and written[1] == ":"
+    return system_places.absolute(folder, written)
 }
 
 func resolved(place: String): String? {
-    var there = place
-    if build.target_operating_system == "windows" {
-        there = normalized(place)
-    }
+    var plain = normalized(place)
+    var there = system_places.as_opened(place, plain)
     var missing = ""
     while there.contains("/") {
         var found = system_links.followed(there)

@@ -2,8 +2,8 @@ singleton
 
 uses hashing = Cryptography.Sha256()
 uses secure_random = Cryptography.SecureRandom()
+uses system_places = SystemPlaces()
 var program = Program()
-var build = Build()
 
 var hexadecimal = Cache.Hexadecimal()
 var key: Buffer? = null
@@ -93,7 +93,7 @@ func new_key(place: Path, file: File): Buffer? {
     fallback written_path
     var written = File(written_path)
     fallback written.write_string("")
-    fallback made_private(written_path.written)
+    fallback system_places.keep_private(written_path.written)
     fallback written.write_buffer(made)
     if file.exists() {
         fallback file.remove()
@@ -105,15 +105,6 @@ func new_key(place: Path, file: File): Buffer? {
     }
     fallback written.remove()
     return null
-}
-
-func made_private(path: String): Boolean {
-    if build.target_operating_system != "linux" {
-        return true
-    }
-    var changing = Process("/bin/chmod", ["600", path])
-    var code = changing.run()
-    return code != null and code == 0
 }
 
 func made_the_folders(path: Path): Boolean {
