@@ -1,5 +1,10 @@
 singleton
 
+uses console = Console()
+
+var _tests_are_awaited = false
+var _a_test_has_run = false
+
 func live_allocations(): Long {
     return _live_allocations()
 }
@@ -8,7 +13,16 @@ func live_bytes(): Long {
     return _live_bytes()
 }
 
-func exit(code: Integer)
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
+func exit(code: Integer) {
+    if code == 0 and _tests_are_awaited and not _a_test_has_run {
+        console.print("no test ran: the program ended before its tests")
+        _end_process(1)
+    }
+    _end_process(code)
+}
+
+func _end_process(code: Integer)
 
 func sleep(duration: Duration)
 
