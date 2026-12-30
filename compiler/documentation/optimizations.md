@@ -10028,7 +10028,10 @@ changes: which registers hold the shared room of an empty list (`RoomHolders.fin
 one object are still read later (`Flow.find_the_lives`). What a block answers depends only on the blocks it is reached from,
 or for the second search on the blocks it leads to. So each block is asked once, and again only when one of those has a new
 answer (`waits`). The last answer is the same as from asking every block in every round: both searches only ever move one way,
-and end where nothing changes. Whether an object is made while another of the same group is still in use is then only asked of
+and end where nothing changes. The first search follows few registers: only one that a copy reads, and that is set to the shared
+room in one place and to something else in another. A register that only ever gets the shared room always holds it, so nothing is
+kept for it. Before that, every block kept a table of every list made above it, and a function that makes thousands of lists took
+gigabytes (all tests of this repository as one program: 14 GB, on as many threads as the PC has). Whether an object is made while another of the same group is still in use is then only asked of
 the blocks that make one.
 
 ## One block above each block answers every question of dominance
