@@ -1,6 +1,7 @@
 uses console = Console()
 
 var http = Http.Server()
+
 var _port = 47997
 var _ok_status = 200
 
@@ -8,13 +9,29 @@ func WebHttpTenKeepsTheConnection() {
     crash http.listen_locally(_port)
     var client = Tcp.Client()
     crash client.connect_locally(_port)
-    var ten_lines = exchange(client, "GET /seventh HTTP/1.0\r\nhost: 127.0.0.1\r\nconnection: keep-alive\r\n\r\n", _ok_status, "seven")
+    var ten_lines = exchange(
+        client,
+        "GET /seventh HTTP/1.0\r\nhost: 127.0.0.1\r\nconnection: keep-alive\r\n\r\n",
+        _ok_status,
+        "seven",
+    )
     var announced = has_line(ten_lines, "connection: keep-alive")
     var shown_seven = read_text(client, 5)
     console.print("HTTP/1.0 kept:", ten_lines[0], announced, shown_seven)
-    var ten_again = exchange(client, "GET /eighth HTTP/1.0\r\nhost: 127.0.0.1\r\nconnection: keep-alive\r\n\r\n", _ok_status, "eight")
+    var ten_again = exchange(
+        client,
+        "GET /eighth HTTP/1.0\r\nhost: 127.0.0.1\r\nconnection: keep-alive\r\n\r\n",
+        _ok_status,
+        "eight",
+    )
     var shown_eight = read_text(client, 5)
     console.print("HTTP/1.0 again:", ten_again[0], shown_eight)
+    var ten_last = exchange(client, "GET /ninth HTTP/1.0\r\nhost: 127.0.0.1\r\n\r\n", _ok_status, "")
+    var told = has_line(ten_last, "connection: close")
+    console.print("HTTP/1.0 not asked to keep:", ten_last[0], told)
+    var after = client.read_line()
+    var ended = after == null and client.closed
+    console.print("the connection ended:", ended)
     http.close()
 }
 
