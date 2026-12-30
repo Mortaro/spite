@@ -437,6 +437,12 @@ func test_a_linux_build_reads_thread_storage_of_a_library_opened_later() {
     crash program.answers(["the C library counted 4", "the library opened later counted 1101 2102 3103"])
 }
 
+func test_a_fault_on_a_thread_c_made_names_no_function() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("foreign", "a_fault_on_a_thread_c_made_names_no_function")
+    crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x10\tcode=0xc0000005\tat=ucrtbase.dll+0x..."])
+}
+
 func test_a_linux_build_reports_a_fault_on_a_thread_c_made() {
     fallback build.target_operating_system == "linux"
     var program = Started("foreign", "a_linux_build_reports_a_fault_on_a_thread_c_made")
