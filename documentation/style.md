@@ -427,6 +427,8 @@ func ConstructorArgumentError() {
 'Label("new")' is constructed inside an argument of 'labels.append': a constructor call is never an argument, so make it first on a line of its own, 'var label_2 = Label("new")', and pass 'label_2'
 ```
 
+The compiler makes such an object first itself, except after `and` or `or`, where it is made only when the line gets that far.
+
 **An `if` and its `else` don't start with the same call.** Make it once, before the `if`:
 
 ```gdscript title=repeated_branch_error/repeated_branch_error.spite entry error

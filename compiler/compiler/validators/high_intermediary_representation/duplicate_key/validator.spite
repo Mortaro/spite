@@ -2,9 +2,25 @@ func check(
     context: HighIntermediaryRepresentation.Building.Context,
     key: String,
     written_keys: List<String>,
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
 ): Validators.Answer {
     fallback not key.is_empty and written_keys.contains(key)
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var index = written_keys.count
+    var first_index = written_keys.index_of(key)
+    crash first_index != null
+    var first = literal.pairs[first_index]
+    var second = literal.pairs[index]
+    crash first and first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+    crash second and second.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+    if not does_nothing(first.value) or not does_nothing(second.value) {
+        var first_line = line_of(first.key)
+        var second_line = line_of(second.key)
+        return rules.mistake(
+            context,
+            "{key} is written twice in this dictionary, on line {first_line} and on line {second_line}, and a value here does something: keep the entry you mean",
+        )
+    }
     return rules.mistake(
         context,
         "{key} is written twice in this dictionary, with different values: keep the entry whose value you mean",
@@ -43,9 +59,33 @@ func repeated_entry_index(dictionary: AbstractSyntaxTree.Shapes.Expressions.Dict
 
 func written_entry(pair: Compiler.Expression?): String {
     fallback pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
-    fallback is_a_literal_key(pair.key)
+    fallback is_a_literal_key(pair.key) and does_nothing(pair.value)
     var printer = Printers.Spite.ExpressionPrinter(pair)
     return printer.text()
+}
+
+# ../../../../../standard_library/documentation/dictionary.md
+func does_nothing(value: Compiler.Expression?): Boolean {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return does_nothing(value.operand)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return does_nothing(value.target)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return value.entries.all(does_nothing)
+    }
+    var is_a_local = value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return is_a_local or is_a_literal_key(value)
+}
+
+func line_of(key: Compiler.Expression?): Integer {
+    if key.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return key.line
+    }
+    fallback key.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    return key.line
 }
 
 func is_a_literal_key(key: Compiler.Expression?): Boolean {
