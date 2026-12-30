@@ -1,0 +1,30 @@
+uses build = Build()
+
+var runtime = DynamicLibrary()
+
+func test_a_foreign_call_filled_in_every_branch_gets_its_argument() {
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    var opened = runtime.load_file(library_name)
+    crash opened
+    runtime.declarations["absolute"] = DynamicLibrary.FunctionDeclaration(
+        "abs",
+        [DynamicLibrary.Argument("number", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    crash ask(5) == 5
+    crash ask(-5) == 6
+}
+
+func ask(number: Integer): Integer {
+    var call = DynamicLibrary.Call(runtime.declarations["absolute"])
+    if number > 0 {
+        call.arguments["number"] = number
+    } else {
+        call.arguments["number"] = number - 1
+    }
+    var answer: Integer = call.call()
+    return answer
+}

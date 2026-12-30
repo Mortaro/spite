@@ -1,0 +1,39 @@
+# ../../../compiler/documentation/optimizations.md#a-line-of-a-later-frame-may-end-a-call
+
+uses program = Program()
+
+var door = Door()
+var guest = Guest()
+var frames = 0
+var entered_while_it_is_open = false
+
+func test_a_call_ended_in_a_later_frame_is_not_waited_for() {
+    while frames < 40 {
+        frames = frames + 1
+        step()
+        rest()
+    }
+    crash entered_while_it_is_open
+    crash door.passes > 0
+    crash not door.is_open
+}
+
+func step() {
+    if frames == 30 {
+        close_the_door()
+    } else if frames == 1 {
+        door.stay_open()
+        guest.enter(door)
+    } else if frames == 20 {
+        entered_while_it_is_open = guest.has_entered and door.is_open
+    }
+}
+
+func close_the_door() {
+    door.close()
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

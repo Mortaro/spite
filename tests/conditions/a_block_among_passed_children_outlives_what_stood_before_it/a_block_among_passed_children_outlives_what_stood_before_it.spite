@@ -1,0 +1,46 @@
+type Piece {
+    tree_node: TreeNode<ABlockAmongPassedChildrenOutlivesWhatStoodBeforeIt.Piece>
+}
+
+var shown = false
+var tree_node: TreeNode<ABlockAmongPassedChildrenOutlivesWhatStoodBeforeIt.Piece>
+
+var _told = List<String>()
+
+func ABlockAmongPassedChildrenOutlivesWhatStoodBeforeIt() {
+    <Shelf>
+        if shown {
+            <Bloom />
+        }
+    </Shelf>
+}
+
+func test_a_block_among_passed_children_outlives_what_stood_before_it() {
+    report()
+    var shelf = tree_node.find_first_child(Shelf)
+    crash shelf
+    shelf.wide = false
+    report()
+    shown = true
+    report()
+    crash _told == [
+        "left [Bar]"
+        "left []"
+        "left [Bloom]"
+    ]
+}
+
+func report() {
+    var left = tree_node.find_first_child(Left)
+    crash left
+    var names = List<String>()
+    var index = 0
+    var children = left.tree_node.children()
+    while index < children.count {
+        var child = children[index]
+        names.append(child.class.name)
+        index = index + 1
+    }
+    var joined = names.join(" ")
+    _told.append("left [{joined}]")
+}

@@ -1,0 +1,68 @@
+var _color_type = 6
+var _past_a_byte = 262
+var _beyond_an_integer: Long = 4294967296
+var _told = List<String>()
+
+func test_comparison_is_a_call_on_its_left_side() {
+    var encoded = Buffer()
+    encoded.append(6)
+    compare_a_read_byte(encoded, _color_type)
+    compare_a_read_byte(encoded, _past_a_byte)
+    compare_widths(_color_type)
+    compare_decimals(_color_type)
+    compare_missing(encoded)
+    compare_fruit()
+    crash _told == [
+        "read byte true false"
+        "missing byte false true"
+        "read byte false true"
+        "missing byte false true"
+        "integer and byte true false true"
+        "long and integer true false true"
+        "float and integer true true"
+        "double and float false false"
+        "two missing true false true"
+        "fruit true false"
+    ]
+}
+
+func compare_a_read_byte(encoded: Buffer, color_type: Integer) {
+    var written = encoded[0]
+    _told.append("read byte {color_type == written} {color_type != written}")
+    var missing = encoded[5]
+    _told.append("missing byte {color_type == missing} {color_type != missing}")
+}
+
+func compare_widths(count: Integer) {
+    var small: Byte = 6
+    _told.append("integer and byte {count == small} {count > small} {count <= small}")
+    var total = _beyond_an_integer
+    _told.append("long and integer {total > count} {total == count} {total != count}")
+}
+
+func compare_decimals(count: Integer) {
+    var progress = count - _color_type
+    _told.append("float and integer {-0.5 < progress} {0.5 > progress}")
+    var real = 0.1
+    var exact: Double = 0.1
+    _told.append("double and float {exact == real} {exact > real}")
+}
+
+func compare_missing(encoded: Buffer) {
+    var first = encoded[3]
+    var second = encoded[4]
+    var present = encoded[0]
+    _told.append("two missing {first == second} {first == present} {present != first}")
+}
+
+func compare_fruit() {
+    var basket = Basket()
+    var apple = Apple(3)
+    var pear = Pear(3)
+    basket.held = apple
+    var held = basket.held
+    crash held
+    _told.append("fruit {held == apple} {held == pear}")
+    crash apple.weight == 3
+    crash pear.weight == 3
+}
