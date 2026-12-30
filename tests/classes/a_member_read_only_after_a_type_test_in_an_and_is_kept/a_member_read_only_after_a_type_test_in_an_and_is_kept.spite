@@ -1,0 +1,44 @@
+type Named {
+    name: String
+}
+
+type Keyed {
+    name: String
+    key: String
+}
+
+var items = List<Named>()
+var told = List<String>()
+
+func test_a_member_read_only_after_a_type_test_in_an_and_is_kept() {
+    var lamp = Lamp()
+    var stand = Stand()
+    items.append(lamp)
+    items.append(stand)
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class.satisfies_type(Keyed) and item.key == "stand" {
+            told.append("found {item.name}")
+        }
+        index = index + 1
+    }
+    var keyed = find_key("stand")
+    crash keyed
+    told.append("found again {keyed.name}")
+    crash told.count == 2
+    crash told[0] == "found stand"
+    crash told[1] == "found again stand"
+}
+
+func find_key(key: String): Named? {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class.satisfies_type(Keyed) and item.key == key {
+            return item
+        }
+        index = index + 1
+    }
+    return null
+}

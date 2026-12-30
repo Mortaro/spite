@@ -1,0 +1,20 @@
+func test_jsx_stands_after_return_and_variable() {
+    var plain = <View title="var" />
+    var typed: View = <View title="typed">
+        <Label content="child" />
+    </View>
+    var first = plain.describe
+    crash first == "View 'var' padding 0 wrap false start []"
+    var second = typed.describe
+    crash second == "View 'typed' padding 0 wrap false start [Label 'child']"
+    var branch = built(true)
+    var third = branch.describe
+    crash third == "View 'in a branch' padding 2 wrap false start []"
+}
+
+func built(inside: Boolean): View {
+    if inside {
+        return <View title="in a branch" padding={1} />
+    }
+    return <View title="after" />
+}

@@ -1,0 +1,49 @@
+type Task {
+    run: Function<Nothing>
+}
+
+uses shelf = Shelf()
+uses rack = Rack()
+
+var drum = Drum()
+var bass = Bass()
+var echo = Echo()
+var shelf_work = ShelfWork()
+var rack_work = RackWork()
+
+func test_owned_objects() {
+    echo.listen(drum.meter)
+    var apart = List<Task>()
+    apart.append(drum)
+    apart.append(bass)
+    var shared = List<Task>()
+    shared.append(drum)
+    shared.append(echo)
+    var round = 0
+    while round < 3 {
+        apart.each_run()
+        shared.each_run()
+        round = round + 1
+    }
+    var drum_marks = drum.meter.marks.count
+    var bass_marks = bass.meter.marks.count
+    crash drum.meter.total == 6214715010
+    crash drum_marks == 1935
+    crash bass.meter.total == 1790554467
+    crash bass_marks == 699
+    var first = Tally()
+    var second = Tally()
+    var both = Tally()
+    shelf.tallies.append(first)
+    rack.tallies.append(second)
+    var works = List<Task>()
+    works.append(shelf_work)
+    works.append(rack_work)
+    works.each_run()
+    shelf.tallies.append(both)
+    rack.tallies.append(both)
+    works.each_run()
+    crash first.count == 200000
+    crash second.count == 200000
+    crash both.count == 200000
+}

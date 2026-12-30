@@ -1,0 +1,94 @@
+type Remembering {
+    chosen: Integer
+}
+
+var told = List<String>()
+var chosen = -1
+
+var _item_count = 20000
+
+func test_a_loop_in_bands_keeps_what_some_passes_write() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var finder = Finder()
+    var found = finder.found_in(items)
+    told.append("read in the same function: {found}")
+    var second = finder.found_by_a_second_loop(items)
+    told.append("read by a second loop: {second}")
+    read_later(finder, items)
+    read_by_the_first_class(items)
+    read_through_a_type(items)
+    read_by_another_object(items)
+    written_down_some_paths(items)
+    read_by_the_next_pass(items)
+    var every_pass = EveryPass()
+    every_pass.look_at(items)
+    told.append("written by every pass: {every_pass.latest}")
+    var sum = items.sum_sum()
+    told.append("sum: {sum}")
+    crash told == ["read in the same function: 5", "read by a second loop: 5", "read by a function called later: 5", "read by the first class: 5", "read through a type, an attribute and a getter: 10", "read by another object: 5", "read from a copy: 5", "read by a walk over the attributes: 5", "written after a fallback: 8", "written in a switch: 7", "written in a nested loop: 18", "read by the next pass: true 15000", "written by every pass: 19999", "sum: 9961848"]
+}
+
+func read_later(finder: Finder, items: List<Item>) {
+    var bell = Bell()
+    finder.listen_to(bell)
+    finder.look_at(items)
+    var rung = bell.ring()
+    told.append("read by a function called later: {rung}")
+}
+
+func read_by_the_first_class(items: List<Item>) {
+    items.each(choose)
+    told.append("read by the first class: {chosen}")
+}
+
+func choose(item: Item) {
+    if item.number == 5 {
+        chosen = item.number
+    }
+    item.work()
+}
+
+func read_through_a_type(items: List<Item>) {
+    var remembering = List<Remembering>()
+    var chooser = Chooser()
+    chooser.look_at(items)
+    remembering.append(chooser)
+    var getter = Getter()
+    getter.look_at(items)
+    remembering.append(getter)
+    var sum = remembering.sum_chosen()
+    told.append("read through a type, an attribute and a getter: {sum}")
+}
+
+func read_by_another_object(items: List<Item>) {
+    var walked = Walked()
+    walked.look_at(items)
+    told.append("read by another object: {walked.picked}")
+    var copied = walked.copy()
+    told.append("read from a copy: {copied.picked}")
+    walked.attributes.each(show)
+}
+
+func show(attribute: Attribute<Integer>) {
+    told.append("read by a walk over the attributes: {attribute.value}")
+}
+
+func read_by_the_next_pass(items: List<Item>) {
+    var caster = Caster()
+    var is_met = caster.cast_at(items)
+    told.append("read by the next pass: {is_met} {caster.nearest}")
+}
+
+func written_down_some_paths(items: List<Item>) {
+    var paths = Paths()
+    paths.look_at(items)
+    told.append("written after a fallback: {paths.after_a_fallback}")
+    told.append("written in a switch: {paths.in_a_switch}")
+    told.append("written in a nested loop: {paths.in_a_loop}")
+}
