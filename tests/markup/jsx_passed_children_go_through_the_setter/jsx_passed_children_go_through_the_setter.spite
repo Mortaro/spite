@@ -1,0 +1,22 @@
+type Piece {
+    tree_node: TreeNode<JsxPassedChildrenGoThroughTheSetter.Piece>
+}
+
+func test_jsx_passed_children_go_through_the_setter() {
+    var direct = Wrapper()
+    var note = Note()
+    note.content = "direct"
+    var passed = List<Piece>()
+    passed.append(note)
+    direct.children = passed
+    var by_hand = direct.describe
+    crash by_hand == "setter ran 1, 1 at the top, the frame holds own direct"
+    var owner = Owner()
+    crash owner.describe == "setter ran 1, 1 at the top, the frame holds own first a last"
+    owner.shown = true
+    crash owner.describe == "setter ran 2, 1 at the top, the frame holds own first a shown last"
+    owner.label = "b"
+    crash owner.describe == "setter ran 3, 1 at the top, the frame holds own first b shown last"
+    owner.shown = false
+    crash owner.describe == "setter ran 4, 1 at the top, the frame holds own first b last"
+}

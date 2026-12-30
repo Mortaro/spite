@@ -1,0 +1,46 @@
+var _told = List<String>()
+
+func test_jsx_live_blocks_match_their_tags() {
+    var shelf = Shelf()
+    show(shelf)
+    shelf.shown = true
+    show(shelf)
+    shelf.names.append("a")
+    shelf.names.append("b")
+    show(shelf)
+    var first = shelf.row(0)
+    crash first
+    shelf.names.insert(0, "z")
+    show(shelf)
+    var moved = shelf.row(1)
+    crash moved
+    crash moved === first
+    shelf.kind = 'ball'
+    shelf.shown = false
+    show(shelf)
+    shelf.names.remove_at(1)
+    var gone = false
+    if first.tree_node.parent == null {
+        gone = true
+    }
+    var crate = Crate()
+    shelf.crates.append(crate)
+    show(shelf)
+    crate.label = "lid"
+    var last = shelf.describe
+    crash last == "top | rows [row z [in z], row b [in b], end] | lid | a ball"
+    crash gone
+    crash _told == [
+        "top | rows [end] | a box"
+        "top | chosen | rows [end] | a box"
+        "top | chosen | rows [row a [in a], row b [in b], end] | a box"
+        "top | chosen | rows [row z [in z], row a [in a], row b [in b], end] | a box"
+        "top | rows [row z [in z], row a [in a], row b [in b], end] | a ball"
+        "top | rows [row z [in z], row b [in b], end] | crate | a ball"
+    ]
+}
+
+func show(shelf: Shelf) {
+    var shown = shelf.describe
+    _told.append(shown)
+}

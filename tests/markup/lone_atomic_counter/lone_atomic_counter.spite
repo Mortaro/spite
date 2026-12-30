@@ -1,0 +1,47 @@
+uses ledger = Ledger()
+
+func test_lone_atomic_counter() {
+    var told = List<String>()
+    var round = 0
+    while round < 3 {
+        ledger.stage = ledger.stage + 1
+        var runs = List<Integer>()
+        var index = 0
+        while index < 4 {
+            var run = read_stage()
+            runs.append(run)
+            index = index + 1
+        }
+        var total = 0
+        index = 0
+        while index < runs.count {
+            var seen: Integer = runs[index]
+            total = total + seen
+            index = index + 1
+        }
+        ledger.note("round {round}")
+        told.append("round {round} read {total}")
+        round = round + 1
+    }
+    var last = ledger.noted("round 2")
+    crash last != null
+    crash last == 3
+    crash ledger.marks == 24
+    crash told == [
+        "round 0 read 4000"
+        "round 1 read 8000"
+        "round 2 read 12000"
+    ]
+}
+
+func read_stage(): Integer {
+    var total = 0
+    var step = 0
+    while step < 1000 {
+        total = total + ledger.stage
+        step = step + 1
+    }
+    ledger.note("task")
+    ledger.mark_twice()
+    return total
+}

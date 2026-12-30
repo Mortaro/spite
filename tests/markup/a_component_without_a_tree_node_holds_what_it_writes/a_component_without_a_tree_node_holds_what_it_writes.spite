@@ -1,0 +1,43 @@
+type Piece {
+    tree_node: TreeNode<AComponentWithoutATreeNodeHoldsWhatItWrites.Piece>
+}
+
+uses notes = Notes()
+
+func test_a_component_without_a_tree_node_holds_what_it_writes() {
+    var box = Shelf.Box()
+    show(box, "")
+    box.is_open = false
+    show(box, "")
+    var labels = box.tree_node.find_all_children(Shelf.Label)
+    crash labels.last
+    crash labels.last.tree_node.root === box
+    var button = box.tree_node.find_first_child(Shelf.Button)
+    crash button
+    button.report()
+    crash notes.told == [
+        "made under Label"
+        "Box"
+        "  Label"
+        "    Label"
+        "    Button"
+        "  Label"
+        "Box"
+        "  Label"
+        "    Button"
+        "  Label"
+        "button in outer false"
+    ]
+}
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func show(piece: Piece, indent: String) {
+    notes.told.append("{indent}{piece.class.name}")
+    var pieces = piece.tree_node.children()
+    var index = 0
+    while index < pieces.count {
+        var below = pieces[index]
+        show(below, "{indent}  ")
+        index = index + 1
+    }
+}

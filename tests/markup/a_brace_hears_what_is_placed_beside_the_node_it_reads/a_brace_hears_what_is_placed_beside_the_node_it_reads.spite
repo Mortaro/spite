@@ -1,0 +1,53 @@
+type Piece {
+    tree_node: TreeNode<ABraceHearsWhatIsPlacedBesideTheNodeItReads.Piece>
+}
+
+# ../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func test_a_brace_hears_what_is_placed_beside_the_node_it_reads() {
+    var row = Row()
+    row.report("made")
+    var top = Crate()
+    var whole = Crate()
+    whole.tree_node.append_child(row)
+    row.report("placed")
+    var first = Crate()
+    whole.tree_node.insert_child(first, 0)
+    row.report("one before it")
+    var last = Crate()
+    whole.tree_node.append_child(last)
+    row.report("one after it")
+    var inside_first = Crate()
+    first.tree_node.append_child(inside_first)
+    row.report("one inside the one before it")
+    var inside_last = Crate()
+    last.tree_node.append_child(inside_last)
+    row.report("one inside the one after it")
+    var box = Crate()
+    row.tree_node.append_child(box)
+    row.report("one inside it")
+    var deep = Crate()
+    box.tree_node.append_child(deep)
+    row.report("one further inside")
+    top.tree_node.append_child(whole)
+    row.report("the whole moved")
+    whole.tree_node.append_child(first)
+    row.report("the first moved to the end")
+    row.tree_node.remove_from_parent()
+    row.report("taken out")
+    whole.tree_node.append_child(deep)
+    row.report("one from inside it, placed where it stood")
+    crash row.told == [
+        "made: place -1 ran 1, beside 0 ran 1, after 0 ran 1, above 0 ran 1, children 0 ran 1, below 0 ran 1"
+        "placed: place 0 ran 1, beside 0 ran 1, after 0 ran 1, above 1 ran 1"
+        "one before it: place 1 ran 1, beside 1 ran 1, after 0 ran 1"
+        "one after it: place 1 ran 1, beside 2 ran 1, after 0 ran 1"
+        "one inside the one before it: nothing ran"
+        "one inside the one after it: after 1 ran 1"
+        "one inside it: children 1 ran 1, below 1 ran 1"
+        "one further inside: below 2 ran 1"
+        "the whole moved: place 1 ran 1, beside 2 ran 1, after 1 ran 1, above 2 ran 1"
+        "the first moved to the end: place 0 ran 2, beside 2 ran 2, after 1 ran 2"
+        "taken out: place -1 ran 1, beside 0 ran 1, after 0 ran 1, above 0 ran 1"
+        "one from inside it, placed where it stood: below 1 ran 1"
+    ]
+}
