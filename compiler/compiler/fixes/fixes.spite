@@ -994,11 +994,14 @@ func remove_when_empty(path: String) {
 }
 
 func remove_the_statements() {
+    var waiting = changes_left_to_the_next_round()
     var index = later_changes.count - 1
     while index >= 0 {
         var change = later_changes[index]
         crash change
-        change.run()
+        if not waiting.contains(index) {
+            change.run()
+        }
         if change.was_made {
             follow_what_moved(change, index)
             var rewriting = Diagnostics.Rewriting(change.path, change.removed_text, change.placed_text)
@@ -1006,10 +1009,42 @@ func remove_the_statements() {
         }
         if change.problem and not change.was_made {
             unmade_problems[change.problem] = true
+            change.problem.rewritings.each(later_rewritings.remove)
         }
         index = index - 1
     }
     rename_every_use()
+}
+
+# ../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
+func changes_left_to_the_next_round(): List<Integer> {
+    var left = List<Integer>()
+    var is_left = false
+    var index = 0
+    while index < later_changes.count {
+        var change = later_changes[index]
+        if change.problem {
+            is_left = takes_an_earlier_change_along(change, index)
+        }
+        if is_left {
+            left.append(index)
+        }
+        index = index + 1
+    }
+    return left
+}
+
+func takes_an_earlier_change_along(change: LaterChange, place: Integer): Boolean {
+    var index = 0
+    while index < place {
+        var earlier = later_changes[index]
+        crash earlier
+        if change.takes_along(earlier) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../documentation/fixes.md#a-fix-follows-the-lines-another-fix-moves

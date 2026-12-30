@@ -133,7 +133,9 @@ When there is more than one right answer, you get an error and you decide:
 ### A fix changes only the words it says
 
 Before a corrected file is saved, the compiler counts its words, before and after. A fix says which words it takes away and which it writes, and if anything else is
-different, the compiler made a mistake. Then your file stays as it was, and you get an error at that line:
+different, the compiler made a mistake. Then your file stays as it was, and you get an error at that line.
+
+A repair that would remove the code another repair changed isn't such a mistake: it waits, and the compile makes it in its next round. A real mistake reads so:
 
 ```text
 shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Integer' and add 'StringInteger', so it was not written; change the line yourself: Spite has no '+='; wrote 'count = count + 1'
