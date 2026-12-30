@@ -530,7 +530,7 @@ func widen_the_totals(
         var widened = total_range(loop, name, passes.lowest, entries)
         var inner = total_range(loop, name, passes_before, entries)
         if widened and inner {
-            ranges[name] = widened
+            ranges[name] = kept_in_both(ranges[name], widened)
             inner_totals[name] = inner
         }
         index = index + 1
@@ -544,9 +544,21 @@ func narrow_the_totals(inner_totals: Dictionary<String, NumberRange>) {
         var name = names[index]
         var inner = inner_totals[name]
         crash inner
-        ranges[name] = inner
+        ranges[name] = kept_in_both(ranges[name], inner)
         index = index + 1
     }
+}
+
+func kept_in_both(known: NumberRange?, total: NumberRange): NumberRange {
+    if known == null {
+        return total
+    }
+    var low = range_arithmetic.larger(known.lowest, total.lowest)
+    var high = range_arithmetic.smaller(known.highest, total.highest)
+    if low > high {
+        return total
+    }
+    return NumberRange(low, high)
 }
 
 func total_range(
@@ -555,8 +567,6 @@ func total_range(
     passes: Long,
     entries: Dictionary<String, NumberRange>,
 ): NumberRange? {
-    var counted = ranges[name]
-    fallback counted == null
     var named_type = declared[name]
     fallback named_type
     fallback is_whole(named_type)

@@ -1703,7 +1703,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   by its range, and any unsigned receiver by the bits it keeps (from 0 to 2^(width - count) - 1, so
   `hashed._shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`, #594); loops widen counters and
   count passes; a total holds at most `passes` terms, also when it adds in a branch of an `if`, as long as no way
-  through one pass adds to it twice
+  through one pass adds to it twice. A local that adds a constant, as in `found = found + 1`, is a counter and a total: it keeps what both ways leave,
+  so counting the items of a list needs no check (#116)
   ([proofs.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
   on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
