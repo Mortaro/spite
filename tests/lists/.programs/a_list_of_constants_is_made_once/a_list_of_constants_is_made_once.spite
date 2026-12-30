@@ -1,12 +1,11 @@
 uses program = Program()
-uses build = Build()
 
 var readers = List<Reader>()
 
 var _reader_count = 1000
+var _weight_of_all = 29000
 
-func test_a_list_of_constants_is_made_once() {
-    fallback not build.development
+func AListOfConstantsIsMadeOnce() {
     var before = program.live_allocations()
     var index = 0
     while index < _reader_count {
@@ -31,8 +30,8 @@ func test_a_list_of_constants_is_made_once() {
         weight = weight + reader.weight
         index = index + 1
     }
-    crash known == 1000
-    crash weight == 29000
+    crash known == _reader_count
+    crash weight == _weight_of_all
     var after = program.live_allocations() - before
     crash after < _reader_count * 2
 }
