@@ -1854,7 +1854,7 @@ one only the program's thread counts) show it.
 
 A value declared as a union is counted plainly when no other thread counts any member, and one declared as a `type`
 when no other thread counts any class that fills it. A function value is counted plainly when no code on another
-thread names one. A union with a number or an enum member keeps its lock: the number may lie in an object of its own,
+thread names one. A union with a number keeps its lock: the number may lie in an object of its own,
 and no proof says which thread counts that object.
 
 ```gdscript piece
