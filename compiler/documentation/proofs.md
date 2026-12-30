@@ -3799,6 +3799,15 @@ object's fill gives.
 - **Checked by**: tests/foreign/foreign_callback_owner_copied, tests/foreign/foreign_callback_owner_deep_copied,
   tests/foreign/foreign_callback_reached_by_a_deep_copy.
 
+### A copied link counts
+
+- **Rule**: in a program that deep-copies a class, no attribute of that class is a back reference without a count, nor one of a class the copy reaches.
+- **Why**: `child.deep_copy()` copies the parent too ([memory.md](../../documentation/memory.md#do-call-copydeep_copy-for-an-independent-object)), and the copied child may be all that holds it. Without a count the copied parent would be freed at
+  once. Until then the copy kept the original parent, and only where the proof held: an unrelated change decided what the program did.
+- **How**: `Copying.let_its_links_count` notes the attributes in `ProgramModel.links_that_count` before the copies are written, and they are written again when writing them asked for the copy of one more class. The place of a `TreeNode` (`'place_above'`) isn't noted: a branch copied alone has no parent.
+- **Costs**: such objects are found by the search for cycles.
+- **Test**: tests/classes/deep_copy_back_reference_alone, a_parent_copied_with_its_child_lives.
+
 ### A deep copy copies a graph with its shape
 
 - **Status**: built (D488, D724, D1252, D1397, D1754, D2545).

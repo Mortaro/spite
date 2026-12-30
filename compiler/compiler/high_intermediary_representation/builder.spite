@@ -220,8 +220,24 @@ func get_copies_are_behind(): Boolean {
 func write_the_copies() {
     fallback copies_are_behind
     context.program.renew_the_study()
-    context.late_copies_written = 0
-    write_the_new_copies()
+    var counted = -1
+    while counted != context.program.links_that_count.count {
+        note_the_copied_links()
+        counted = context.program.links_that_count.count
+        context.late_copies_written = 0
+        write_the_new_copies()
+        note_the_copied_links()
+    }
+}
+
+# ../../documentation/proofs.md#a-copied-link-counts
+func note_the_copied_links() {
+    var values = Building.Values(context)
+    var copying = Building.Copying(context, values)
+    var known = context.program.links_that_count.count
+    context.late_copies.each(copying.let_its_links_count)
+    fallback context.program.links_that_count.count > known
+    context.program.kept_parents = Model.ParentPairs()
 }
 
 func write_the_new_copies() {
