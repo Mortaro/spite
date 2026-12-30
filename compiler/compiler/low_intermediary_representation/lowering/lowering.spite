@@ -33,6 +33,7 @@ var _foreign_slots_size = 24
 var _trail_bytes = 1088
 var _trail_key = "_trail_note"
 var _flights_table_size = 80
+var _longest_fill_as_code = 16
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -518,7 +519,7 @@ func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIn
     lowering.state.makes_work = high.makes_work
     lowering.state.taken = taken
     lowering.state.fresh_by_constructor = fresh_by_constructor
-    if program.tables_its_fills {
+    if program.tables_its_fills or function.body.statements.count > _longest_fill_as_code {
         var tables = FillTables(lowering_state, owner.file.path)
         if tables.is_written_as_a_table(function) {
             return unit

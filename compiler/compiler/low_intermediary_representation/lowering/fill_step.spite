@@ -29,8 +29,22 @@ func read(statement: Compiler.Statement, fill: Model.FunctionModel) {
     var printer = Printers.HighIntermediaryRepresentation.Printer(alike)
     var digest = Model.Digest()
     var shown = printer.text()
+    var marks = leaves.map(mark_of).join("")
     digest.add_text(shown)
+    digest.add_text(marks)
     made = function_of(fill, "_made_alike_{digest.digest_text}", body)
+}
+
+func mark_of(leaf: Compiler.Value): String {
+    if is_a_static_text(leaf) {
+        return "s"
+    }
+    return "-"
+}
+
+func is_a_static_text(leaf: Compiler.Value): Boolean {
+    fallback leaf.class == HighIntermediaryRepresentation.Values.TextConstant
+    return leaf.lives_in_data and state.layout.holds_texts_whole
 }
 
 func function_of(
@@ -139,7 +153,7 @@ func conversion_with_parameters(conversion: HighIntermediaryRepresentation.Value
 func text_as_a_parameter(text: HighIntermediaryRepresentation.Values.TextConstant): Compiler.Value {
     var is_plain = text.value_type.kind == 'object' and text.value_type.name == "String"
     is_plain = is_plain and not text.value_type.is_nullable
-    if not is_plain or text.lives_in_data or text.is_a_setting {
+    if not is_plain or text.is_a_setting {
         fits = false
     }
     return as_a_parameter(text)
