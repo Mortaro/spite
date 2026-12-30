@@ -1,0 +1,36 @@
+var _told = ""
+
+# ../../../compiler/documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func test_a_linux_build_keeps_a_proof_beside_a_loaded_library() {
+    open_nothing()
+    crash _told == ""
+    var listener = Listener("ada", show)
+    var listeners = List<Listener>()
+    listeners.append(listener)
+    var names = ["bob", "ada"]
+    var last = last_of(names, listeners)
+    crash last == "ada"
+    listener.heard("again")
+    crash _told == "ada hears again"
+}
+
+func open_nothing() {
+    var library = DynamicLibrary()
+    fallback library.load_file("no_such_library.so")
+    _told = "a library nobody has was opened"
+}
+
+func show(text: String) {
+    _told = "ada hears {text}"
+}
+
+func last_of(names: List<String>, listeners: List<Listener>): String {
+    fallback names.last != null and has_one(listeners)
+    return names.last
+}
+
+func has_one(listeners: List<Listener>): Boolean {
+    var first = listeners[0]
+    crash first
+    return first.name != "bob"
+}

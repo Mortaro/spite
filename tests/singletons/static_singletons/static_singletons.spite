@@ -1,0 +1,37 @@
+union Helper {
+    Doubler
+    Greeter
+}
+
+uses notes = Notes()
+uses doubler = Doubler()
+uses greeter = Greeter()
+
+func test_static_singletons() {
+    crash notes.told == ["greeter made"]
+    var total = 0
+    var index = 0
+    while index < 4 {
+        total = total + doubler.doubled(index)
+        index = index + 1
+    }
+    var answer = doubler.doubled(21)
+    crash total == 12
+    crash answer == 42
+    var helpers = List<Helper>()
+    helpers.append(doubler)
+    helpers.append(greeter)
+    var tested = 0
+    while tested < helpers.count {
+        var helper = helpers[tested]
+        if helper.class == Doubler {
+            var doubled = helper.doubled(5)
+            notes.told.append("a doubler {doubled}")
+        } else if helper.class == Greeter {
+            helper.greet("there")
+        }
+        tested = tested + 1
+    }
+    crash doubler.class.name == "Doubler"
+    crash notes.told == ["greeter made", "a doubler 10", "hello there"]
+}
