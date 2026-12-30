@@ -620,7 +620,7 @@ func check_an_append(
         return
     }
     var member = member_read(context, appended_text)
-    fallback not member.is_empty
+    fallback not member.is_empty and not is_a_test_of_each(context, member)
     var plural = member.plural
     fallback not is_a_member(context, plural)
     note_a_read_of_each(context, member)
@@ -990,6 +990,17 @@ func is_a_member(context: HighIntermediaryRepresentation.Building.Context, name:
     var element_class = element_class_of(context)
     fallback element_class
     return element_class.attribute_named(name) or element_class.function_named(name) or element_class.function_named("get_{name}")
+}
+
+# ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
+func is_a_test_of_each(context: HighIntermediaryRepresentation.Building.Context, member: String): Boolean {
+    var member_type = member_type_of(context, member)
+    if member_type {
+        return context.is_boolean(member_type)
+    }
+    var getter_type = member_type_of(context, "get_{member}")
+    fallback getter_type
+    return context.is_boolean(getter_type)
 }
 
 func member_type_of(context: HighIntermediaryRepresentation.Building.Context, member: String): Model.Type? {
