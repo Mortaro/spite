@@ -1,0 +1,127 @@
+var _sample_moment_seconds: Long = 1710054000
+var _sample_moment_milliseconds: Long = 1710054000000
+var _precise_moment_milliseconds: Long = 1700000000123
+var _extra_milliseconds: Long = 2500
+var _negative_span_milliseconds: Long = 1500
+var _seconds_from_year_one_to_1970: Long = 62135596800
+var _seconds_from_1970_to_year_ten_thousand: Long = 253402300800
+var _negative_part_milliseconds: Long = -500
+
+func test_instant_arithmetic() {
+    test_instants()
+    test_durations()
+    test_far_instants()
+}
+
+func test_instants() {
+    var start_since_1970 = Duration(0, 'seconds')
+    var start = Instant(start_since_1970)
+    var moment_since_1970 = Duration(_sample_moment_seconds, 'seconds')
+    var moment = Instant(moment_since_1970)
+    var start_text: String = start
+    crash start_text == "1970-01-01T00:00:00Z"
+    var moment_text: String = moment
+    crash moment_text == "2024-03-10T07:00:00Z"
+    var hour = Duration(1, 'hours')
+    var later = moment + hour
+    var earlier = moment + -hour
+    var forward = later - moment
+    var backward = earlier - moment
+    var later_text: String = later
+    crash later_text == "2024-03-10T08:00:00Z"
+    var earlier_text: String = earlier
+    crash earlier_text == "2024-03-10T06:00:00Z"
+    var forward_text: String = forward
+    crash forward_text == "PT1H"
+    var backward_text: String = backward
+    crash backward_text == "-PT1H"
+    var same_since_1970 = Duration(_sample_moment_milliseconds, 'milliseconds')
+    var same = Instant(same_since_1970)
+    var equal = moment == same
+    var ordered = earlier < moment and moment < later
+    var reversed = later > earlier
+    crash equal == true
+    crash ordered == true
+    crash reversed == true
+    var precise_since_1970 = Duration(_precise_moment_milliseconds, 'milliseconds')
+    var precise = Instant(precise_since_1970)
+    var since_1970 = precise.since_1970
+    var milliseconds = since_1970.total('milliseconds')
+    var seconds = since_1970.total('seconds')
+    var precise_text: String = precise
+    crash precise_text == "2023-11-14T22:13:20.123Z"
+    crash milliseconds == 1700000000123
+    crash seconds == 1700000000
+    var just_before_1970 = Duration(-1, 'nanoseconds')
+    var just_before = Instant(just_before_1970)
+    var gap = start - just_before
+    var just_before_text: String = just_before
+    crash just_before_text == "1969-12-31T23:59:59.999999999Z"
+    var gap_text: String = gap
+    crash gap_text == "PT0.000000001S"
+}
+
+func test_durations() {
+    var ninety = Duration(90, 'minutes')
+    var hours = ninety.total('hours')
+    var minutes = ninety.total('minutes')
+    var minute_part = ninety.part('minutes')
+    var ninety_text: String = ninety
+    crash ninety_text == "PT1H30M"
+    crash hours == 1
+    crash minutes == 90
+    crash minute_part == 30
+    var longer = ninety + Duration(_extra_milliseconds, 'milliseconds')
+    var shorter = ninety - Duration(91, 'minutes')
+    var longer_text: String = longer
+    crash longer_text == "PT1H30M2.5S"
+    var shorter_text: String = shorter
+    crash shorter_text == "-PT1M"
+    var negative = Duration(-_negative_span_milliseconds, 'milliseconds')
+    var negative_seconds = negative.total('seconds')
+    var negative_milliseconds = negative.part('milliseconds')
+    var tripled = negative * 3
+    var flipped = -negative
+    var negative_text: String = negative
+    crash negative_text == "-PT1.5S"
+    crash negative_seconds == -1
+    crash negative_milliseconds == _negative_part_milliseconds
+    var tripled_text: String = tripled
+    crash tripled_text == "-PT4.5S"
+    var flipped_text: String = flipped
+    crash flipped_text == "PT1.5S"
+    var micro = Duration(1, 'microseconds')
+    var zero = micro - micro
+    var day = Duration(25, 'hours')
+    var micro_text: String = micro
+    crash micro_text == "PT0.000001S"
+    var zero_text: String = zero
+    crash zero_text == "PT0S"
+    var day_text: String = day
+    crash day_text == "PT25H"
+    crash zero.is_zero == true
+    crash negative.is_negative == true
+    var sixty = Duration(60, 'minutes')
+    var one = Duration(1, 'hours')
+    var fifty_nine = Duration(59, 'minutes')
+    var same = sixty == one
+    var less = fifty_nine < one
+    var greater = negative > zero
+    crash same == true
+    crash less == true
+    crash greater == false
+}
+
+func test_far_instants() {
+    var first_year_since_1970 = Duration(-_seconds_from_year_one_to_1970, 'seconds')
+    var first_year = Instant(first_year_since_1970)
+    var year_ten_thousand_since_1970 = Duration(_seconds_from_1970_to_year_ten_thousand, 'seconds')
+    var year_ten_thousand = Instant(year_ten_thousand_since_1970)
+    var before_year_one = first_year + Duration(-1, 'seconds')
+    var first_year_text: String = first_year
+    crash first_year_text == "0001-01-01T00:00:00Z"
+    var year_ten_thousand_text: String = year_ten_thousand
+    crash year_ten_thousand_text == "+010000-01-01T00:00:00Z"
+    var before_year_one_text: String = before_year_one
+    crash before_year_one_text == "0000-12-31T23:59:59Z"
+}

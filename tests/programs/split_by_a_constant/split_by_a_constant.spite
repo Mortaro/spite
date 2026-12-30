@@ -1,0 +1,42 @@
+func test_split_by_a_constant() {
+    var values = List<Integer>()
+    var index = 0
+    while index < 1000 {
+        values.append(index % 10)
+        index = index + 1
+    }
+    var plain = Meter(false)
+    var squared = Meter(true)
+    var round = 0
+    while round < 3 {
+        measure(values, plain, squared)
+        measure_again(values, plain, squared)
+        round = round + 1
+    }
+    crash plain.total == 27000
+    crash squared.total == 171000
+    var changed = Meter(false)
+    measure(values, changed, squared)
+    changed.is_squared = true
+    measure(values, changed, plain)
+    crash changed.total == 33000
+    crash squared.total == 199500
+    crash plain.total == 31500
+}
+
+func measure(values: List<Integer>, plain: Meter, squared: Meter) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        plain.add(value)
+        squared.add(value)
+        index = index + 1
+    }
+}
+
+func measure_again(values: List<Integer>, plain: Meter, squared: Meter) {
+    var round = 0
+    fallback round < 1
+    measure(values, plain, squared)
+    round = round + 1
+}

@@ -1,0 +1,22 @@
+func test_pinned_components() {
+    var systems = Draw.functions.filter_name_ends_with("_each")
+    crash systems.count == 1
+    systems.each(place)
+}
+
+func place(function: FunctionDeclaration) {
+    var mutated = function.arguments.filter_is_mutated()
+    var mutated_count = mutated.count
+    crash function.name == "update_each"
+    crash mutated_count == 1
+    function.arguments.each(check)
+}
+
+func check(target: Argument) {
+    var pinned = target.class.functions["get_pinned_to_creating_thread"]
+    if pinned {
+        crash target.name == "sprite"
+    } else {
+        crash target.name == "position"
+    }
+}

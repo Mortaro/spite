@@ -1,0 +1,87 @@
+type LivePiece {
+    tree_node: TreeNode<ALiveBlockAmongPassedChildrenIsMatched.LivePiece>
+}
+
+var shown = true
+var color = 1
+var size = 0
+var tree_node: TreeNode<ALiveBlockAmongPassedChildrenIsMatched.LivePiece>
+
+func ALiveBlockAmongPassedChildrenIsMatched() {
+    var index = 0
+    <Holder>
+        if shown {
+            <Crate color={color} />
+        }
+        while index < size {
+            <Crate key="crowd {index}" />
+            index = index + 1
+        }
+    </Holder>
+    <Twin>
+        if shown {
+            <Lamp lit={color} />
+        }
+    </Twin>
+}
+
+func test_a_live_block_among_passed_children_is_matched() {
+    check()
+    check_the_lamp()
+}
+
+func check() {
+    var before = tree_node.find_first_child(Crate)
+    color = 2
+    var after = tree_node.find_first_child(Crate)
+    crash after
+    var same_crate = before === after
+    crash same_crate == true
+    crash after.color == 2
+    size = 3
+    var crowd = tree_node.find_all_children(Crate)
+    var many = crowd.count
+    var shown_key = second_key(crowd)
+    crash many == 4
+    crash shown_key == "crowd 0 0"
+    var second = crowd[1]
+    size = 1
+    var fewer = tree_node.find_all_children(Crate)
+    var few = fewer.count
+    crash few == 2
+    var still = fewer[1]
+    var crowd_kept = still === second
+    crash crowd_kept == true
+    var first = fewer[0]
+    var crate_kept = first === after
+    crash crate_kept == true
+}
+
+func second_key(crowd: List<Crate>): String {
+    var one = crowd[1]
+    crash one
+    return "{one.key} {one.color}"
+}
+
+func check_the_lamp() {
+    var lamp = tree_node.find_first_child(Lamp)
+    crash lamp
+    lamp.glow = 5
+    color = 3
+    var kept = tree_node.find_first_child(Lamp)
+    crash kept
+    var lamp_kept = kept === lamp
+    crash lamp_kept == true
+    crash kept.lit == 3
+    crash kept.glow == 5
+    shown = false
+    var gone = tree_node.find_all_children(Lamp)
+    var left_count = gone.count
+    crash left_count == 0
+    shown = true
+    var back = tree_node.find_first_child(Lamp)
+    crash back
+    var lamp_back = back === lamp
+    crash lamp_back == false
+    crash back.glow == 0
+}

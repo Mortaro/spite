@@ -1,0 +1,60 @@
+uses notes = Notes()
+
+func test_private_walk() {
+    var gadget = Gadget()
+    gadget.adopt()
+    Gadget.attributes.each(describe)
+    gadget.attributes.each(double)
+    var charge = gadget.charge
+    crash charge == 10
+    reset_attribute(gadget)
+    show_attribute(gadget)
+    var shown_description = Console.Description()
+    var shown = shown_description.of(gadget)
+    crash shown == "Gadget \{ power: 1 }"
+    var written_json: Json = gadget
+    var written = written_json.text
+    crash written == "\{\"power\":1}"
+    var read: Gadget? = null
+    var read_json: Json? = "\{\"power\":4,\"_charge\":9}"
+    if read_json != null {
+        read = read_json
+    }
+    crash read
+    var read_charge = read.charge
+    crash read.power == 4
+    crash read_charge == 5
+    var bytes: Buffer = gadget
+    var back: Gadget? = bytes
+    crash back
+    var back_charge = back.charge
+    var back_pet = back.has_pet
+    crash back.power == 1
+    crash back_charge == 5
+    crash back_pet == false
+    var cat = Cat()
+    var dog = Dog()
+    crash cat.lives == 9
+    crash dog.tricks == 2
+    crash notes.told == ["0 power Integer", "1 _charge Integer", "2 _pet Pet?", "walked power 1", "walked _charge 1"]
+}
+
+func describe(attribute: AttributeDeclaration) {
+    notes.told.append("{attribute.index} {attribute.name} {attribute.class.name}")
+}
+
+func double(attribute: Attribute<Integer>) {
+    attribute.value = attribute.value * 2
+}
+
+func reset_<attribute: AttributeDeclaration>(gadget: Gadget) {
+    if attribute.class == Integer {
+        gadget.attributes[attribute].value = 1
+    }
+}
+
+func show_<attribute: AttributeDeclaration>(gadget: Gadget) {
+    if attribute.class == Integer {
+        notes.told.append("walked {attribute.name} {gadget.attributes[attribute].value}")
+    }
+}

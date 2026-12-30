@@ -1,0 +1,45 @@
+uses build = Build()
+uses program = Program()
+
+# ../../../compiler/documentation/optimizations.md#calls-on-constants-are-run-while-compiling
+func test_a_join_is_worked_out_after_a_text_with_a_number() {
+    crash build.development or after_a_number()
+    crash build.development or after_a_loop(3)
+    crash build.development or of_what_is_handed_in("mno")
+}
+
+func after_a_number(): Boolean {
+    var digit = 7
+    var piece = "abc"
+    var numbered = "id{digit}"
+    var before = program.live_allocations()
+    var ending = "xyz"
+    var joined = piece + ending
+    var is_right = joined == "abcxyz"
+    var after = program.live_allocations()
+    return is_right and numbered.length == 3 and after - before == 0
+}
+
+func after_a_loop(rounds: Integer): Boolean {
+    var piece = "abc"
+    var counted = 0
+    var round = 0
+    while round < rounds {
+        counted = counted + round * rounds
+        round = round + 1
+    }
+    var before = program.live_allocations()
+    var ending = "uvw"
+    var joined = piece + ending
+    var is_right = joined == "abcuvw"
+    var after = program.live_allocations()
+    return is_right and counted == 9 and after - before == 0
+}
+
+func of_what_is_handed_in(handed: String): Boolean {
+    var digit = handed.length
+    var piece = "abc"
+    var numbered = "id{digit}"
+    var joined = piece + handed
+    return joined == "abcmno" and numbered == "id3"
+}

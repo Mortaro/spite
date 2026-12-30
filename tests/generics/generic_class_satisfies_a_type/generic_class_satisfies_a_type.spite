@@ -1,0 +1,32 @@
+type Component {
+    render: Function<Component?>
+}
+
+type AnyCustom {
+    key: String
+}
+
+func test_generic_class_satisfies_a_type() {
+    var custom = Custom()
+    var plain = Plain()
+    var box = Box<Cat>()
+    var key = box.key_of(custom)
+    var other = box.is_other(custom)
+    var plain_key = box.key_of(plain)
+    var plain_other = box.is_other(plain)
+    crash key == "custom"
+    crash other == false
+    crash plain_key == "none"
+    crash plain_other == true
+    var cat = Cat()
+    crash cat.name == "tom"
+    cat.attributes.each(show)
+}
+
+func show(attribute: AttributeDeclaration) {
+    var custom = Custom()
+    var held: Component = custom
+    fallback held.class.satisfies_type(AnyCustom)
+    crash attribute.name == "name"
+    crash held.key == "custom"
+}
