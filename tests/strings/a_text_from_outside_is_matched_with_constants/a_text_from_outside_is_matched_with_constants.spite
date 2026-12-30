@@ -1,0 +1,49 @@
+enum Weapon {
+    'sword'
+    'dark_bow'
+}
+
+var kinds = ["sword", "shield", "dark_bow"]
+
+func test_a_text_from_outside_is_matched_with_constants() {
+    var json: Json? = "[\"sword\", \"dark_bow\", \"spear\"]"
+    crash json != null
+    var held = json.value
+    crash held.class == List<Json>
+    var told = List<String>()
+    var index = 0
+    while index < held.count {
+        var word = held[index].value
+        crash word.class == String
+        var shown = use_of(word)
+        var place = kinds.index_of(word)
+        var weapon: Weapon? = word
+        told.append("{word} {shown}")
+        if place != null {
+            told.append("place {place}")
+        }
+        if weapon != null {
+            told.append("weapon {weapon}")
+        }
+        index = index + 1
+    }
+    crash told == [
+        "sword cuts"
+        "place 0"
+        "weapon sword"
+        "dark_bow shoots"
+        "place 2"
+        "weapon dark_bow"
+        "spear unknown"
+    ]
+}
+
+func use_of(word: String): String {
+    if word == "sword" {
+        return "cuts"
+    }
+    if word == "dark_bow" {
+        return "shoots"
+    }
+    return "unknown"
+}

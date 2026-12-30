@@ -1,0 +1,82 @@
+var _told = List<String>()
+
+func test_a_number_in_a_union_answers_as_before_everywhere() {
+    var thing = Thing()
+    thing.spare = 2.5
+    thing.amounts.append(1)
+    thing.amounts.append(true)
+    copied(thing)
+    read_by_reflection(thing)
+    written_as_json(thing)
+    switched(thing)
+    compared(thing)
+    crash _told == [
+        "reflection: name thing"
+        "reflection: amount 7"
+        "switch: the Integer 1"
+        "switch: the Boolean true"
+    ]
+}
+
+func copied(thing: Thing) {
+    var copy = thing.deep_copy()
+    copy.amount = 8
+    copy.amounts.append(5)
+    crash thing.amount == 7
+    crash copy.amount == 8
+    var spare = copy.spare
+    crash spare.class == Float
+    crash spare == 2.5
+    crash thing.amounts.count == 2
+    crash copy.amounts.count == 3
+    var first = copy.amounts[0]
+    var second = copy.amounts[1]
+    crash first.class == Integer
+    crash first == 1
+    crash second.class == Boolean
+    crash second
+}
+
+func read_by_reflection(thing: Thing) {
+    thing.attributes.each(show)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    _told.append("reflection: {attribute.name} {attribute.value}")
+}
+
+func written_as_json(thing: Thing) {
+    var written: Json? = thing
+    crash written != null
+    var text = written.text
+    crash text == "\{\"name\":\"thing\",\"amount\":7,\"spare\":2.5,\"amounts\":[1,true]}"
+}
+
+func switched(thing: Thing) {
+    var index = 0
+    while index < thing.amounts.count {
+        var amount = thing.amounts[index]
+        var words = words_of(amount)
+        _told.append("switch: {words}")
+        index = index + 1
+    }
+}
+
+func words_of(amount: Thing.Amount): String {
+    switch amount {
+        Integer: return "the Integer {amount}"
+        Float: return "the Float {amount}"
+        Boolean: return "the Boolean {amount}"
+    }
+}
+
+func compared(thing: Thing) {
+    var same = thing.amount == 7
+    var other = thing.amount == 8
+    var first = thing.amounts[0]
+    crash first
+    var against = first == thing.amount
+    crash same
+    crash not other
+    crash not against
+}

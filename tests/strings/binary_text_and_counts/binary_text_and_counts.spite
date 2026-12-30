@@ -1,0 +1,131 @@
+var _long_text_length = 130
+var _all_bits = 255
+var _told = List<String>()
+
+func test_binary_text_and_counts() {
+    short_and_long_texts()
+    list_counts()
+    counts_too_large()
+    presence_bytes()
+    crash _told == [
+        "three letters: 3 97 98 99"
+        "one accented letter is two UTF-8 bytes: 2 195 169"
+        "130 letters: 130 1 120 120 120 of 132 bytes"
+        "read back 130"
+        "130 cells: 130 1 0 0 0 0 1 of 522 bytes"
+        "read back 130"
+        "a count of 2147483647 with no bytes behind it is refused"
+        "presence 2 is refused"
+        "written empty: 0 written 7: 1 7 0 0 0"
+    ]
+}
+
+func short_and_long_texts() {
+    var note = Note()
+    note.text = "abc"
+    var short_bytes: Buffer = note
+    var short_head = head(short_bytes, 5)
+    _told.append("three letters: {short_head}")
+    note.text = "é"
+    var accented_bytes: Buffer = note
+    var accented_head = head(accented_bytes, 5)
+    _told.append("one accented letter is two UTF-8 bytes: {accented_head}")
+    var letters = ""
+    var length = 0
+    while length < _long_text_length {
+        letters = "{letters}x"
+        length = length + 1
+    }
+    note.text = letters
+    var long_bytes: Buffer = note
+    var long_head = head(long_bytes, 5)
+    var long_count = long_bytes.filled_bytes
+    _told.append("130 letters: {long_head} of {long_count} bytes")
+    var back: Note? = long_bytes
+    crash back
+    var back_length = back.text.length
+    _told.append("read back {back_length}")
+}
+
+func list_counts() {
+    var row = Row()
+    var index = 0
+    while index < _long_text_length {
+        row.cells.append(index)
+        index = index + 1
+    }
+    var bytes: Buffer = row
+    var first = head(bytes, 7)
+    var total = bytes.filled_bytes
+    _told.append("130 cells: {first} of {total} bytes")
+    var back: Row? = bytes
+    crash back
+    var cells = back.cells.count
+    _told.append("read back {cells}")
+}
+
+func counts_too_large() {
+    var largest = Buffer()
+    largest.append(_all_bits)
+    largest.append(_all_bits)
+    largest.append(_all_bits)
+    largest.append(_all_bits)
+    largest.append(7)
+    var too_short: Row? = largest
+    if too_short {
+        _told.append("a count of 2147483647 with no bytes behind it was read")
+    } else {
+        _told.append("a count of 2147483647 with no bytes behind it is refused")
+    }
+}
+
+func presence_bytes() {
+    var absent = Buffer()
+    absent.append(0)
+    var present = Buffer()
+    present.append(1)
+    present.append(7)
+    present.append(0)
+    present.append(0)
+    present.append(0)
+    var odd = Buffer()
+    odd.append(2)
+    odd.append(7)
+    odd.append(0)
+    odd.append(0)
+    odd.append(0)
+    var read_absent: Maybe? = absent
+    var read_present: Maybe? = present
+    var read_odd: Maybe? = odd
+    crash read_absent
+    crash read_present
+    var absent_value = read_absent.value
+    var present_value = read_present.value
+    crash absent_value == null
+    crash present_value == 7
+    if read_odd {
+        _told.append("presence 2 was read")
+    } else {
+        _told.append("presence 2 is refused")
+    }
+    var maybe = Maybe()
+    var empty_bytes: Buffer = maybe
+    maybe.value = 7
+    var full_bytes: Buffer = maybe
+    var empty_head = head(empty_bytes, 8)
+    var full_head = head(full_bytes, 8)
+    _told.append("written empty: {empty_head} written 7: {full_head}")
+}
+
+func head(bytes: Buffer, wanted: Integer): String {
+    var parts = List<String>()
+    var index = 0
+    while index < wanted and index < bytes.filled_bytes {
+        var held = bytes[index]
+        crash held.class == Byte
+        var shown: String = held
+        parts.append(shown)
+        index = index + 1
+    }
+    return parts.join(" ")
+}
