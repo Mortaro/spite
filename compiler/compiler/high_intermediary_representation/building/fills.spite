@@ -610,7 +610,8 @@ func every_writer_can_be_built(model: Model.ClassModel): Boolean {
     while index < model.declared_functions.count {
         var declared = model.declared_functions[index]
         var is_written = is_a_writer(declared)
-        fallback not is_written or declarations.can_be_built(declared)
+        var key = declared.key
+        fallback not is_written or declarations.can_be_built(declared) or state.context.asked.does_not_fit(key)
         index = index + 1
     }
     return true
@@ -636,7 +637,7 @@ func writes_its_object(model: Model.ClassModel): HighIntermediaryRepresentation.
         var is_asked = is_written and declarations.can_be_built(declared)
         if is_asked {
             functions.append(declared)
-            state.context.need(declared)
+            state.context.need_to_describe(declared)
         }
         index = index + 1
     }

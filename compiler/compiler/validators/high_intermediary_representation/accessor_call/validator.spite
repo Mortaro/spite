@@ -18,6 +18,7 @@ func check(
     }
     fallback attribute_name != "type" and attribute_name != "singleton"
     fallback function.parameters.count == call.arguments.count
+    fallback not names_another_function(context, function, attribute_name)
     var library = Mapping.LibraryFile()
     var path = context.path
     fallback not library.holds(path)
@@ -45,6 +46,17 @@ func is_written_or_made_by_the_compiler(
 ): Boolean {
     fallback function.declaration
     return true
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func names_another_function(
+    context: HighIntermediaryRepresentation.Building.Context,
+    accessor: Model.FunctionModel,
+    name: String,
+): Boolean {
+    var owner = context.program.class_named(accessor.owner)
+    fallback owner
+    return owner.function_named(name) != null
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
@@ -117,7 +129,7 @@ func check_a_bare_call(
     if is_a_setter {
         attribute_name = written_name
     }
-    fallback attribute_name != "this"
+    fallback attribute_name != "this" and not names_another_function(context, function, attribute_name)
     var accessors = HighIntermediaryRepresentation.Building.Accessors()
     var is_its_own = accessors.is_its_own_accessor(context.current_function, attribute_name)
     var attribute = context.current_class.attribute_named(attribute_name)

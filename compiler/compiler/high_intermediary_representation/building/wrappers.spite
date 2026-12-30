@@ -514,7 +514,9 @@ func declaration_object(
     var declaration_model = state.context.class_of(declaration_type)
     writing.need_the_making(declaration_type)
     var argument_type = writing.reflection_type("Spite.Argument")
-    var has_facts = declarations.belongs_to_the_program(model) and declarations.can_be_built(declared)
+    var is_left_out = does_not_fit(declared)
+    var is_known = declarations.can_be_built(declared) or is_left_out
+    var has_facts = declarations.belongs_to_the_program(model) and is_known
     var made_given = Dictionary<String, Compiler.Value>()
     made_given["name"] = writing.text(declared.name)
     var fingerprint = fingerprints.of_a_function(model.key, declared.name)
@@ -533,15 +535,19 @@ func declaration_object(
         made_given["returned_literal"] = writing.text(literal)
     }
     made_given["has_facts"] = writing.flag(has_facts)
-    if has_facts and feature_flags.has_feature("w") {
+    if has_facts and not is_left_out and feature_flags.has_feature("w") {
         made_given["is_resumable"] = writing.fact("waits", declared, "")
     }
     if has_facts and with_accesses and feature_flags.has_feature("a") {
-        add_the_reach(made_given, declaration_model, declared)
+        if not is_left_out {
+            add_the_reach(made_given, declaration_model, declared)
+        }
         made_given["has_reach"] = writing.flag(true)
     }
     if has_facts and with_accesses and feature_flags.has_feature("k") {
-        add_the_calls(made_given, declaration_model, declared)
+        if not is_left_out {
+            add_the_calls(made_given, declaration_model, declared)
+        }
         made_given["has_calls"] = writing.flag(true)
     }
     if feature_flags.has_feature("r") and state.lists_wrappers {
@@ -648,7 +654,11 @@ func calling_on_wrapper(
     model.declared_functions.append(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var shown = "{model.shown}.{declared.name}"
-    if declared.parameters.is_empty {
+    if does_not_fit(declared) {
+        var unfit_message = unfit_message_of(model, declared)
+        var stopped = HighIntermediaryRepresentation.Statements.Stop(unfit_message, 0)
+        body.statements.append(stopped)
+    } else if declared.parameters.is_empty {
         called_on_its_instance(body, model, declared, instance_type)
     } else {
         var message = "spite: call() cannot run '{shown}' when the call is known only at run time, since it takes arguments and such a call passes none: build the call from a function named in the code, 'Spite.Call({model.shown}.functions[\"{declared.name}\"], instance)'"
@@ -666,7 +676,7 @@ func called_on_its_instance(
     declared: Model.FunctionModel,
     instance_type: Model.Type,
 ) {
-    state.context.need(declared)
+    state.context.need_to_describe(declared)
     var own_type = model.type_of_an_instance()
     var instance = HighIntermediaryRepresentation.Values.LocalRead(instance_type, "instance")
     var tested = HighIntermediaryRepresentation.Values.Class.Membership(instance, own_type)
@@ -697,17 +707,31 @@ func call_value_of(
     crash called_attribute
     var wanted = called_attribute.attribute_type.present()
     var wrapper = declared
-    if not declared.parameters.is_empty {
-        wrapper = stopping_wrapper(model, declared)
+    if does_not_fit(declared) {
+        var unfit_message = unfit_message_of(model, declared)
+        wrapper = stopping_wrapper(model, declared, unfit_message)
+    } else if not declared.parameters.is_empty {
+        var message = "spite: call_function() cannot call '{declared.name}': it takes arguments, and call_function() passes none"
+        wrapper = stopping_wrapper(model, declared, message)
     } else if declared.answer {
         wrapper = discarding_wrapper(model, declared)
     } else {
-        state.context.need(declared)
+        state.context.need_to_describe(declared)
     }
     return HighIntermediaryRepresentation.Values.Function.Value(wanted, wrapper, receiver)
 }
 
-func stopping_wrapper(model: Model.ClassModel, declared: Model.FunctionModel): Model.FunctionModel {
+# ../../../documentation/architecture.md#a-function-the-program-only-asks-about
+func does_not_fit(declared: Model.FunctionModel): Boolean {
+    var key = declared.key
+    return state.context.asked.does_not_fit(key)
+}
+
+func unfit_message_of(model: Model.ClassModel, declared: Model.FunctionModel): String {
+    return "spite: '{model.shown}.{declared.name}' cannot be called: its body does not fit the types it is made for here"
+}
+
+func stopping_wrapper(model: Model.ClassModel, declared: Model.FunctionModel, message: String): Model.FunctionModel {
     var name = "_cannot_call_{declared.name}"
     var known = model.function_named(name)
     if known {
@@ -717,7 +741,6 @@ func stopping_wrapper(model: Model.ClassModel, declared: Model.FunctionModel): M
     var made = Model.FunctionModel(name, model.key, null, null, null, null, null, is_synthetic, false, false, false)
     model.declared_functions.append(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
-    var message = "spite: call_function() cannot call '{declared.name}': it takes arguments, and call_function() passes none"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, 0)
     body.statements.append(stopped)
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
@@ -734,7 +757,7 @@ func discarding_wrapper(model: Model.ClassModel, declared: Model.FunctionModel):
     var is_synthetic = true
     var made = Model.FunctionModel(name, model.key, null, null, null, null, null, is_synthetic, false, false, false)
     model.declared_functions.append(made)
-    state.context.need(declared)
+    state.context.need_to_describe(declared)
     var instance_type = model.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(instance_type)
     var no_arguments = List<Compiler.Value>()
@@ -763,7 +786,7 @@ func add_the_reach(
     if not state.context.reach_candidates.contains("u|{key}") {
         state.context.reach_asked.append(declared)
         state.context.reach_candidates["u|{key}"] = List<String>()
-        state.context.need(declared)
+        state.context.need_to_describe(declared)
     }
     var read_slots = listed_slots_of("r|{key}")
     var written_slots = listed_slots_of("w|{key}")
@@ -785,7 +808,7 @@ func add_the_calls(
     if not state.context.calls_candidates.contains("u|{key}") {
         state.context.calls_asked.append(declared)
         state.context.calls_candidates["u|{key}"] = List<String>()
-        state.context.need(declared)
+        state.context.need_to_describe(declared)
     }
     var callees = settled_calls_of("c|{key}")
     var callers = settled_calls_of("b|{key}")
@@ -1208,7 +1231,7 @@ func arguments_of_a_declaration(
         var parameter = declared.parameters[index]
         var made_given = declarations.given_of_an_argument(parameter, index)
         made_given["has_facts"] = writing.flag(has_facts)
-        if has_facts and feature_flags.has_feature("m") {
+        if has_facts and not does_not_fit(declared) and feature_flags.has_feature("m") {
             made_given["is_mutated"] = writing.fact("writes", declared, "p:{parameter.name}")
         }
         writing.need_the_making(argument_type)

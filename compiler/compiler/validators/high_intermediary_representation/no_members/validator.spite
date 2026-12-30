@@ -2,18 +2,20 @@ func check(context: HighIntermediaryRepresentation.Building.Context, value: Comp
     var value_type = value.value_type
     fallback not context.has_a_class(value_type)
     var shown = context.shown(value_type)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var article = rules.article_of(shown)
     if shown.ends_with("?") {
         var present_value = Validators.HighIntermediaryRepresentation.PresentValue.Validator()
         present_value.asks_plainly = present_value.is_asked_plainly(context, value_type)
         var narrowing = present_value.narrowing_advice
-        return mistake(context, "this value may be null (it is a {shown}): {narrowing}")
+        return mistake(context, "this value may be null (it is {article} {shown}): {narrowing}")
     }
     var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
     var uncalled_answer = uncalled.check_a_read(context, value)
     if uncalled_answer.is_a_mistake {
         return uncalled_answer
     }
-    return mistake(context, "a {shown} has no attributes or functions to reach with '.'")
+    return mistake(context, "{article} {shown} has no attributes or functions to reach with '.'")
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {

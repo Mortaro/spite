@@ -53,6 +53,18 @@ func preset_of(
     return HighIntermediaryRepresentation.Values.Call(preset, receiver, no_arguments, "", "")
 }
 
+# ../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
+func judge_a_preset_of_a_value(
+    owner: Model.ClassModel,
+    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+) {
+    var preset = owner.preset_named(callee.name)
+    fallback preset
+    var constant_on_value = Validators.HighIntermediaryRepresentation.ConstantOnValue.Validator()
+    var refused = constant_on_value.check(context, preset, owner.shown, callee.name)
+    Rewriting(context).rewrite_a_preset_read(callee, owner.shown, callee.name, refused)
+}
+
 func bound_class_made(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
@@ -1062,6 +1074,7 @@ func member_call(
     if filtered_by_class {
         return filtered_by_class
     }
+    judge_a_preset_of_a_value(owner, callee)
     var function = owner.callable_named(callee.name)
     if function == null and callee.name == "is_same_instance" {
         return same_instance(receiver, callee, call)

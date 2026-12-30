@@ -331,3 +331,21 @@ func test_a_class_in_a_local_asked_what_it_satisfies() {
     var program = Compiled("reflection", "a_class_in_a_local_asked_what_it_satisfies")
     crash program.is_refused(["a_class_in_a_local_asked_what_it_satisfies.spite:10: error: 'kind.satisfies_type(...)' is answered while compiling, and 'kind' is a class known only at run time: ask it of a class named in the code or walked from one (in AClassInALocalAskedWhatItSatisfies.AClassInALocalAskedWhatItSatisfies)"])
 }
+
+func test_a_function_that_fits_other_types_is_only_asked_about() {
+    var program = Started("reflection", "a_function_that_fits_other_types_is_only_asked_about")
+    crash program.answers([
+        "width: 4"
+        "Field<Integer> true"
+        "write false 0"
+        "write_list false 0"
+        "forget_the_list false 0"
+        "shout false 1"
+        "width!"
+    ])
+}
+
+func test_a_function_called_for_a_wrong_type_is_refused() {
+    var program = Compiled("reflection", "a_function_called_for_a_wrong_type_is_refused")
+    crash program.is_refused(["field.spite:13: error: an Integer has no attribute or function 'count' (in AFunctionCalledForAWrongTypeIsRefused.Field.write_list)"])
+}
