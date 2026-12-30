@@ -388,6 +388,16 @@ long chain still reads each left side once, as below. The building itself reads 
   own build.
 - **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
 
+### A call in both branches stays when the condition changes what it reads
+
+- **Status**: built.
+- **Rule**: a call written in every branch of an `if` chain is told to be computed before the `if`, unless a condition of the chain calls
+  something that may assign an attribute, or write an item of a list, that the call reads, or both the condition and the call reach a C
+  function (a line read from the console twice is two lines). It is asked of the built program (`proofs/repeated_branch_calls`), where
+  every call is resolved and [what each may assign and read](#a-call-keeps-a-proof-it-cannot-change) is known, and only for the chains the
+  [written rule](../../documentation/style.md#the-compiler-fixes-what-has-one-fix) found.
+- **Falls back**: a chain in a function nothing built is told only when its conditions call nothing.
+
 ### A call keeps a proof it cannot change
 
 - **Status**: built, for every narrowing a read relies on without a test and for the `[]` and count proofs, which keep a test.
