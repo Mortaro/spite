@@ -200,6 +200,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    Then, in a release build, `renewed_lists`: a `clear()` of a list of lists right before a counted loop that only
    appends new empty lists empties the lists it holds in place instead
    ([optimizations.md](optimizations.md#a-list-of-lists-cleared-and-filled-with-new-lists-keeps-their-room)).
+   Its second part, `renewed_lists/slots.spite`, runs after `banded_loops`, which splits a loop by the slots its passes write: a new empty list
+   written into a slot empties the list that was there
+   ([optimizations.md](optimizations.md#a-new-list-put-in-a-slot-keeps-the-room-of-the-old-one)).
    Then `folded_runs`: in a loop whose body is setter calls and locals, a setter that stores and then calls functions
    that only store what nothing in the loop reads stores in the loop, and those calls run once after it, when it
    wrote ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)).

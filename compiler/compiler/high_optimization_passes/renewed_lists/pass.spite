@@ -9,6 +9,7 @@ var context = HighIntermediaryRepresentation.Building.Context(no_program, no_res
 var values = HighIntermediaryRepresentation.Building.Values(context)
 var building = HighOptimizationPasses.FunctionBuilding(program)
 var places = HighOptimizationPasses.BandedLoops.Places()
+var quiet = QuietCollections(program, context)
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
@@ -17,6 +18,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     values = HighIntermediaryRepresentation.Building.Values(context)
     building = HighOptimizationPasses.FunctionBuilding(high)
+    quiet = QuietCollections(high, context)
     var built = high.built_functions.copy()
     var index = 0
     while index < built.count {
@@ -100,39 +102,8 @@ func called_alone(
     fallback statement.value.function.name == name and statement.value.arguments.count == argument_count
     fallback is_named(statement.value.receiver)
     var listing = program.model.class_named(statement.value.function.owner)
-    fallback listing and holds_quiet_lists(listing)
+    fallback quiet.item_class_of(listing)
     return statement.value
-}
-
-func holds_quiet_lists(listing: Model.ClassModel): Boolean {
-    fallback is_a_quiet_list(listing)
-    var item_type = listing.bound_types["$element_type"]
-    fallback item_type
-    fallback item_type.kind == 'object' and not item_type.is_nullable
-    var item_class = program.model.class_named(item_type.name)
-    fallback item_class
-    return is_a_quiet_list(item_class)
-}
-
-# ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
-func is_a_quiet_list(model: Model.ClassModel): Boolean {
-    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(context)
-    fallback forms.is_a_list(model)
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        fallback not may_tell_a_subscriber(attribute.attribute_type)
-        index = index + 1
-    }
-    return true
-}
-
-func may_tell_a_subscriber(of_type: Model.Type): Boolean {
-    var library_members = Symbols.LibraryMembers()
-    fallback of_type.kind == 'object'
-    var held = program.model.class_named(of_type.name)
-    fallback held and held.function_named(library_members.observer_notify)
-    return not program.unsubscribed_observers.contains(held.key)
 }
 
 func nothing_moves_the_places(
@@ -144,17 +115,9 @@ func nothing_moves_the_places(
         return true
     }
     var listing = program.model.class_named(cleared.function.owner)
-    crash listing
-    var item_type = listing.bound_types["$element_type"]
-    crash item_type
-    var item_class = program.model.class_named(item_type.name)
+    var item_class = quiet.item_class_of(listing)
     crash item_class
-    var held_type = item_class.bound_types["$element_type"]
-    fallback held_type
-    var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
-    var writes = HighOptimizationPasses.BandedLoops.Owned.Writes(program, bodies)
-    var seen = List<String>()
-    return not writes.drops_at_exit(held_type, seen)
+    return not quiet.holds_what_may_drop(item_class)
 }
 
 func is_an_attribute(place: Compiler.Value?): Boolean {

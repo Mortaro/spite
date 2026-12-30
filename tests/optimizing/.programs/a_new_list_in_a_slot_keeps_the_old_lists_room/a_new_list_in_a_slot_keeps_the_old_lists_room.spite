@@ -1,0 +1,101 @@
+uses console = Console()
+uses program = Program()
+
+var buckets = List<List<Integer>>()
+var tables = List<Dictionary<String, Integer>>()
+
+# ../../../../compiler/documentation/optimizations.md#a-new-list-put-in-a-slot-keeps-the-room-of-the-old-one
+func ANewListInASlotKeepsTheOldListsRoom() {
+    var made = 0
+    while made < 3 {
+        var bucket = List<Integer>()
+        buckets.append(bucket)
+        var table = Dictionary<String, Integer>()
+        tables.append(table)
+        made = made + 1
+    }
+    _fill_the_buckets(10)
+    var held = buckets[1]
+    crash held != null
+    _fill_the_buckets(20)
+    console.print("buckets:", buckets, "held since the first round:", held)
+    _start_a_bucket(5, 7)
+    _start_a_bucket(4, 8)
+    held.append(12)
+    console.print("started again:", buckets, "held:", held)
+    _count_the_words("one two one")
+    _count_the_words("two three")
+    tables.each(_show_a_table)
+    var functions = _high_ir().split("\nfunction ")
+    var is_renewed = functions.any(_renews_a_list)
+    console.print("a new list in a slot:", is_renewed)
+    var is_answered = functions.any(_renews_a_list_and_answers_it)
+    console.print("a new list that is read after it:", is_answered)
+    var is_a_dictionary_renewed = functions.any(_renews_a_dictionary)
+    console.print("a new dictionary in a slot:", is_a_dictionary_renewed)
+}
+
+func _fill_the_buckets(from: Integer) {
+    var index = 0
+    while index < buckets.count {
+        buckets[index] = List<Integer>()
+        var bucket = buckets[index]
+        bucket.append(from + index)
+        bucket.append(from)
+        index = index + 1
+    }
+}
+
+func _start_a_bucket(number: Integer, first: Integer) {
+    var bucket = List<Integer>()
+    buckets[number % 3] = bucket
+    bucket.append(first)
+}
+
+func _count_the_words(line: String) {
+    var words = line.split(" ")
+    var index = 0
+    while index < tables.count {
+        tables[index] = Dictionary<String, Integer>()
+        var table = tables[index]
+        var word_index = index
+        while word_index < words.count {
+            var word = words[word_index]
+            table[word] = word_index
+            word_index = word_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func _show_a_table(table: Dictionary<String, Integer>) {
+    var words = table.keys()
+    var places = table.values()
+    console.print("words", words, places)
+}
+
+func _renews_a_list(written: String): Boolean {
+    return written.starts_with("List_of_List_of_Integer._renew_item$made(")
+}
+
+func _renews_a_list_and_answers_it(written: String): Boolean {
+    return written.starts_with("List_of_List_of_Integer._renewed_item$made(")
+}
+
+func _renews_a_dictionary(written: String): Boolean {
+    return written.starts_with("List_of_Dictionary_of_String_and_Integer._renew_item$made(")
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

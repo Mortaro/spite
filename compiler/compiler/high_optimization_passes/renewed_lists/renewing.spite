@@ -112,3 +112,108 @@ func step(block: HighIntermediaryRepresentation.Statements.Block, index: Compile
     var assigned = HighIntermediaryRepresentation.Statements.Assign("index", stepped, 0)
     block.statements.append(assigned)
 }
+
+# ../../../documentation/optimizations.md#a-new-list-put-in-a-slot-keeps-the-room-of-the-old-one
+func renew_item_of(listing: Model.ClassModel, answers_the_item: Boolean): Model.FunctionModel {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(context)
+    var collections = HighIntermediaryRepresentation.Building.Collections(context, values)
+    var name = "_renew_item$made"
+    if answers_the_item {
+        name = "_renewed_item$made"
+    }
+    var known = listing.function_named(name)
+    if known {
+        return known
+    }
+    var element_type = listing.bound_types["$element_type"]
+    crash element_type
+    var answer: Model.Type? = null
+    if answers_the_item {
+        answer = element_type
+    }
+    var item_model = context.class_of(element_type)
+    var integer = context.scalar_type("Integer")
+    var boolean = context.boolean()
+    var is_synthetic = true
+    var made = Model.FunctionModel(name, listing.key, answer, null, null, null, null, is_synthetic, false, false, false)
+    var index_parameter = Model.ParameterModel("index", integer, false)
+    made.parameters.append(index_parameter)
+    listing.declared_functions.append(made)
+    var asking = forms.intrinsic(listing, "_item_held_once$made", boolean)
+    var reader = forms.needed(listing, library_members.list_read_value)
+    var setter = forms.needed(listing, language_names.set_at_name)
+    var clearing = forms.needed(item_model, language_names.clear_name)
+    var length = listing.attribute_named(library_members.length)
+    crash length
+    var own_type = listing.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var index = HighIntermediaryRepresentation.Values.LocalRead(integer, "index")
+    var zero = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    var held_count = HighIntermediaryRepresentation.Values.AttributeRead(own, length)
+    var from_the_first = HighIntermediaryRepresentation.Values.MachineOperation(
+        boolean,
+        'greater_or_equal',
+        index,
+        zero,
+        null,
+    )
+    var before_the_end = HighIntermediaryRepresentation.Values.MachineOperation(
+        boolean,
+        'less',
+        index,
+        held_count,
+        null,
+    )
+    var inside = HighIntermediaryRepresentation.Values.MachineOperation(
+        boolean,
+        'and',
+        from_the_first,
+        before_the_end,
+        null,
+    )
+    var asked_at = List<Compiler.Value>()
+    asked_at.append(index)
+    var held = HighIntermediaryRepresentation.Values.Call(asking, own, asked_at, "", "")
+    var kept_block = HighIntermediaryRepresentation.Statements.Block(0)
+    var positions = List<Compiler.Value>()
+    positions.append(index)
+    var item = HighIntermediaryRepresentation.Values.Call(reader, own, positions, "", "")
+    var kept_declared = HighIntermediaryRepresentation.Statements.Declare("kept", element_type, item, 0, "")
+    kept_block.statements.append(kept_declared)
+    var kept = HighIntermediaryRepresentation.Values.LocalRead(element_type, "kept")
+    var no_values = List<Compiler.Value>()
+    var cleared = HighIntermediaryRepresentation.Values.Call(clearing, kept, no_values, "", "")
+    var clearing_kept = HighIntermediaryRepresentation.Statements.Evaluate(cleared, 0)
+    kept_block.statements.append(clearing_kept)
+    var kept_answer: Compiler.Value? = null
+    if answers_the_item {
+        kept_answer = kept
+    }
+    var answering_kept = HighIntermediaryRepresentation.Statements.Return(kept_answer, 0)
+    kept_block.statements.append(answering_kept)
+    var held_block = HighIntermediaryRepresentation.Statements.Block(0)
+    var reusing = HighIntermediaryRepresentation.Statements.If(held, kept_block, null, 0, "")
+    held_block.statements.append(reusing)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var asking_inside = HighIntermediaryRepresentation.Statements.If(inside, held_block, null, 0, "")
+    body.statements.append(asking_inside)
+    var fresh = collections.made_list(element_type)
+    var fresh_declared = HighIntermediaryRepresentation.Statements.Declare("fresh", element_type, fresh, 0, "")
+    body.statements.append(fresh_declared)
+    var fresh_read = HighIntermediaryRepresentation.Values.LocalRead(element_type, "fresh")
+    var written = List<Compiler.Value>()
+    written.append(index)
+    written.append(fresh_read)
+    var writing = HighIntermediaryRepresentation.Values.Call(setter, own, written, "", "")
+    var writing_fresh = HighIntermediaryRepresentation.Statements.Evaluate(writing, 0)
+    body.statements.append(writing_fresh)
+    if answers_the_item {
+        var answering_fresh = HighIntermediaryRepresentation.Statements.Return(fresh_read, 0)
+        body.statements.append(answering_fresh)
+    }
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}
