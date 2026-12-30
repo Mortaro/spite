@@ -238,7 +238,7 @@ then on. So the server keeps the file as it keeps every other file once the line
 A compile of the whole program lists only the files it read (`ReloadFacts.add_the_files`): it leaves out a class that only an earlier line or an earlier save used, and a
 server that starts after it knows nothing of the class. A later line that names the class again gives it the number and the places it had
 (`Layout.lay_out_a_new_class`). If its attributes or the values of its enums changed meanwhile, the line is compiled whole, which checks what the running objects allow
-(`stands_as_it_ran`).
+(`RunningProgram.class_unlike`).
 
 ### A reload moves objects to new attributes
 

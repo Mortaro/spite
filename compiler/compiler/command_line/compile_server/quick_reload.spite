@@ -71,6 +71,7 @@ var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
 var default_types = RetypedDefaults()
 var unread_files = UnreadFiles()
+
 var _classes_kept = 0
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
@@ -617,26 +618,9 @@ func runs_the_files_on_disk(): Boolean {
 }
 
 func runs_what_was_kept(host: Model.ReloadHost): Boolean {
-    var running_index = 0
-    while running_index < host.file_paths.count {
-        var running_path = host.file_paths[running_index]
-        var is_typed = library.is_typed_code(running_path)
-        var is_missing = host.file_digests[running_path] == "missing"
-        mismatch = "{running_path} (not kept)"
-        fallback is_typed or is_missing or file_digests.contains(running_path)
-        running_index = running_index + 1
-    }
-    var keys = file_digests.keys()
-    var index = 0
-    while index < keys.count {
-        var path = keys[index]
-        var kept = file_digests[path]
-        var running = host.file_digests[path]
-        mismatch = "{path} (kept {kept}, running {running})"
-        fallback kept != null and running != null and kept == running
-        index = index + 1
-    }
-    return true
+    var running = RunningProgram(host)
+    var unlike = running.file_unlike(file_digests)
+    return not is_a_mismatch(unlike)
 }
 
 # ../../../documentation/hot_reload.md#a-save-that-brings-a-new-file-is-compiled-whole
@@ -878,35 +862,11 @@ func lays_out_the_new_attributes(): Boolean {
 func lays_out_the_new_classes(): Boolean {
     crash high.layout
     high.model.order.each(high.layout.lay_out_a_new_class)
-    var index = _classes_kept
-    while index < high.model.order.count {
-        var model = high.model.order[index]
-        mismatch = "{model.key} was used before and has other attributes or enum values now"
-        fallback stands_as_it_ran(model)
-        index = index + 1
-    }
-    return true
-}
-
-# ../../../documentation/hot_reload.md#a-line-may-use-a-class-nothing-used-before
-func stands_as_it_ran(model: Model.ClassModel): Boolean {
-    crash high.layout
     var host = high.model.reload_host
     crash host
-    var running = host.layouts[model.key]
-    if running == null or host.is_made_by_the_compiler(model.key) {
-        return true
-    }
-    var now = high.layout.described(model)
-    fallback running == now
-    var index = 0
-    while index < model.enums.count {
-        var enumeration = model.enums[index]
-        var ran_with = host.enums["{model.key}.{enumeration.name}"]
-        fallback ran_with == null or ran_with == enumeration.described
-        index = index + 1
-    }
-    return true
+    var running = RunningProgram(host)
+    var unlike = running.class_unlike(high, _classes_kept)
+    return not is_a_mismatch(unlike)
 }
 
 func keep_a_default(attribute: Model.AttributeModel) {
