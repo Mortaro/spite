@@ -1,0 +1,38 @@
+uses build = Build()
+uses console = Console()
+
+var c_runtime = DynamicLibrary()
+
+var _room = 100
+var _rounds = 3
+
+func CAppendsToANewRoom() {
+    var library_file = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "libc.so.6"
+    }
+    crash c_runtime.load_file(library_file)
+    c_runtime.declarations["append"] = DynamicLibrary.FunctionDeclaration(
+        "strcat",
+        [
+            DynamicLibrary.Argument("place", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("more", DynamicLibrary.CString)
+        ],
+        Nothing,
+    )
+    var round = 0
+    while round < _rounds {
+        append_once(round)
+        round = round + 1
+    }
+}
+
+func append_once(round: Integer) {
+    var place = DynamicLibrary.CBuffer(_room)
+    var adding = DynamicLibrary.Call(c_runtime.declarations["append"])
+    adding.arguments["place"] = place
+    adding.arguments["more"] = "a text that is long enough to leave the first words {round}"
+    adding.call()
+    var shown: String? = place
+    console.print("read:", shown)
+}

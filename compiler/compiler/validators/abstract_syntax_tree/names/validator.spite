@@ -139,16 +139,71 @@ func check_a_rename(table: Symbols.SymbolTable, index: Integer): Validators.Answ
     var spelled = waiting.new_names[index]
     var misnamed = waiting.old_names[index]
     crash spelled != null and misnamed != null
+    var clash = Validators.Answer()
     var index_of_the_walk = 0
     while index_of_the_walk < table.walks.count {
         var walk = table.walks[index_of_the_walk]
         fallback not declares_an_attribute(walk, spelled)
         fallback not reads_it_from_a_class(walk, misnamed)
+        var holder = holder_of(walk, misnamed, spelled)
+        if not holder.is_empty {
+            var problem = waiting.problem_at(index)
+            var refused = "'{misnamed}' is not in snake_case, and renaming it '{spelled}' would take the name of {holder}: rename one of them"
+            var clashing = Diagnostics.Problem(problem.file_path, problem.line, refused)
+            clashing.class_name = problem.class_name
+            clashing.function_name = problem.function_name
+            clash.mistakes.append(clashing)
+            return clash
+        }
         index_of_the_walk = index_of_the_walk + 1
     }
     var fixable = Validators.Answer()
     fixable.fix = "rename it '{spelled}' everywhere"
     return fixable
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func holder_of(walk: AbstractSyntaxTree.Walk, misnamed: String, spelled: String): String {
+    var enumeration = enum_with_both(walk, misnamed, spelled)
+    if not enumeration.is_empty {
+        return "the value '{spelled}' of the enum '{enumeration}'"
+    }
+    var declared = Validators.AbstractSyntaxTree.CallArgument.Validator()
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if names_the_member(found.expression, misnamed) {
+            if declared.is_a_parameter(walk, spelled, found.function_name) {
+                return "the parameter '{spelled}' of '{found.function_name}'"
+            }
+            if declared.declares_in(walk, found.function_name, spelled) {
+                return "the local '{spelled}' of '{found.function_name}'"
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func names_the_member(expression: Compiler.Expression?, misnamed: String): Boolean {
+    fallback expression and expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == misnamed or expression.name.starts_with("{misnamed}.")
+}
+
+func enum_with_both(walk: AbstractSyntaxTree.Walk, misnamed: String, spelled: String): String {
+    var declarations = walk.file.declarations
+    var index = 0
+    while index < declarations.count {
+        var declaration = declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
+            var names = declaration.values.map_names()
+            if names.contains(misnamed) and names.contains(spelled) {
+                return declaration.name
+            }
+        }
+        index = index + 1
+    }
+    return ""
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

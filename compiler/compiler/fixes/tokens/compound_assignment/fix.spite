@@ -77,6 +77,7 @@ func value_text(
     var text = ""
     var reach = 0
     var depth = 0
+    var line = 0
     var is_split = false
     var follows_an_operand = false
     var index = start
@@ -84,11 +85,14 @@ func value_text(
         var token = tokens[index]
         crash token
         var word = token.as_written
-        if index > start and token.column > reach {
+        var is_on_a_new_line = token.line != line and token.kind != 'close_parenthesis' and token.kind != 'close_bracket'
+        var is_spaced = token.column > reach or is_on_a_new_line and not text.ends_with("(") and not text.ends_with("[")
+        if index > start and is_spaced {
             text = "{text} "
         }
         text = "{text}{word}"
         reach = token.column + word.length
+        line = token.line
         if depth == 0 and follows_an_operand and rule.binds_no_tighter(token.kind, operator) {
             is_split = true
         }
