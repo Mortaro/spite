@@ -11,6 +11,8 @@ var test_names = Testing.TestNames()
 var library_members = Symbols.LibraryMembers()
 var built = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var reaching = Dictionary<String, Boolean>()
+var assumed = List<String>()
+var open_functions = 0
 var skipped = List<String>()
 
 # ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
@@ -19,6 +21,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     built = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
     reaching = Dictionary<String, Boolean>()
+    assumed = List<String>()
     skipped = List<String>()
     high.built_functions.each(note)
     high.built_functions.each(judge)
@@ -79,34 +82,37 @@ func always_reaches_a_crash(function: Model.FunctionModel): Boolean {
     if known != null {
         return known
     }
-    reaching[function.key] = true
     var called = built[function.key]
     var owner = context.program.class_named(function.owner)
     if called == null or owner == null or not calls.is_the_programs(function, owner) {
         reaching[function.key] = false
         return false
     }
+    assume(function.key)
+    open_functions = open_functions + 1
     var ways = Ways(this)
     ways.follow(called)
+    open_functions = open_functions - 1
     var reaches = not ways.has_a_way_out and ways.skipped_at == 0
-    if not reaches {
-        forget_what_was_assumed()
+    if reaches {
+        assume(function.key)
+    } else {
+        assumed.each(forget)
+        assumed.clear()
+        reaching[function.key] = false
     }
-    reaching[function.key] = reaches
+    if open_functions == 0 {
+        assumed.clear()
+    }
     return reaches
 }
 
 # ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
-func forget_what_was_assumed() {
-    var known = reaching
-    var keys = known.keys()
-    reaching = Dictionary<String, Boolean>()
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        if known[key] == false {
-            reaching[key] = false
-        }
-        index = index + 1
-    }
+func assume(key: String) {
+    reaching[key] = true
+    assumed.append(key)
+}
+
+func forget(key: String) {
+    reaching.remove_at(key)
 }

@@ -679,7 +679,7 @@ per text that leaves its function, none for a short one that does not, and the t
 
 ### A number in a union is two words, not an object
 
-A union with a number, `Boolean`, `Rune` or enum among its members (`union Amount { Integer Float }`, `Json.Value`)
+A union with a number, `Boolean` or `Rune` among its members (`union Amount { Integer Float }`, `Json.Value`)
 holds such a value as two words: the value itself and which class it is. Putting `7` into an `Amount`, handing it to
 a function, answering it, testing its class and reading it back allocate nothing; an object in the same union is its
 pointer, with no class word beside it. `amount == 7` tests the class and then compares with `Integer`'s own `equals`.

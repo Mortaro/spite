@@ -1,0 +1,11 @@
+# ../../../../../documentation/values_and_types.md#unions
+func check(member: Model.Type, written: String, union_name: String, place: NameResolution.Place): Validators.Answer {
+    fallback member.kind == 'enumeration'
+    var text = "'{written}' cannot be a member of union '{union_name}': '{written}' is an enum, and a union holds no enum: add the value to '{written}', write '{written}?' where the other case is no value, or list a class that holds it"
+    var problem = Diagnostics.Problem(place.path, place.line, text)
+    problem.class_name = place.class_name
+    problem.is_among_the_attributes = true
+    var answer = Validators.Answer()
+    answer.mistakes.append(problem)
+    return answer
+}
