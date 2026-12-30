@@ -1,0 +1,103 @@
+# ../../../documentation/proofs.md#lists-that-share-their-parts
+
+var read_sets = Dictionary<String, Integer>()
+var written_sets = Dictionary<String, Integer>()
+var sets: SlotSets
+var facts: Facts
+
+var _alone = Dictionary<String, Integer>()
+
+func AttributeReaches(starting_sets: SlotSets, starting_facts: Facts) {
+    sets = starting_sets
+    facts = starting_facts
+    var studied = facts.studied_callees.keys()
+    var callers = facts.callers_among(studied)
+    var cycles = Model.CallCycles(callers)
+    var ordered = cycles.callees_first(studied)
+    var without_a_call = ordered.remove_first()
+    crash without_a_call != null
+    without_a_call.each(answer_one)
+    ordered.each(answer_a_cycle)
+}
+
+func answer_one(key: String) {
+    var keys = List<String>()
+    keys.append(key)
+    answer_a_cycle(keys)
+}
+
+# ../../../documentation/proofs.md#lists-that-share-their-parts
+func answer_a_cycle(keys: List<String>) {
+    var reads = reached_by(keys, facts.attribute_reads, read_sets)
+    var writes = reached_by(keys, facts.attribute_writes, written_sets)
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        read_sets[key] = reads
+        written_sets[key] = writes
+        index = index + 1
+    }
+}
+
+func reached_by(
+    keys: List<String>,
+    noted: Dictionary<String, List<String>>,
+    answered: Dictionary<String, Integer>,
+): Integer {
+    var reached = 0
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var own = set_of(noted[key])
+        reached = sets.joined(reached, own)
+        var called = facts.studied_callees[key]
+        if called != null {
+            reached = joined_with_the_called(reached, called, answered)
+        }
+        index = index + 1
+    }
+    return reached
+}
+
+func joined_with_the_called(
+    reached: Integer,
+    called: List<String>,
+    answered: Dictionary<String, Integer>,
+): Integer {
+    var together = reached
+    var index = 0
+    while index < called.count {
+        var callee = called[index]
+        var known = answered[callee]
+        if known != null {
+            together = sets.joined(together, known)
+        }
+        index = index + 1
+    }
+    return together
+}
+
+func set_of(noted: List<String>?): Integer {
+    fallback noted != null
+    var together = 0
+    var index = 0
+    while index < noted.count {
+        var slot = noted[index]
+        if sets.holds(slot) {
+            var alone = set_of_one(slot)
+            together = sets.joined(together, alone)
+        }
+        index = index + 1
+    }
+    return together
+}
+
+func set_of_one(slot: String): Integer {
+    var known = _alone[slot]
+    if known != null {
+        return known
+    }
+    var made = sets.only(slot)
+    _alone[slot] = made
+    return made
+}

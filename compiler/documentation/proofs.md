@@ -2265,13 +2265,12 @@ every build.
 - **How**: the study (`building/facts.spite`, with `follows_attributes`) notes each attribute read or written as a
   slot `o:<class>.<attribute>` per function, and an answer is the union over every function the study saw it call,
   however deep. At each quiet point of the build the builder studies every function whose declaration carries
-  `.reads` (`Wrappers.settle_the_reaches`, one study for all of them) and builds its lists only from the attributes
-  found there, each guarded by a fact; when a list grows, the reflection is built again. A comparer of function
-  values whose body was made again counts as something new to study, as a new function does. Each list is filled by
-  functions of its own on the list (`_reach_reads_<function>_<first>`, `_reach_written_<function>_<first>`), each
-  for at most 32 of its attributes and rebuilt only when they change, so neither a class's fill nor any function the
-  compiler writes for it grows with how far the functions reach. The proof answers every fact on the finished program
-  and halts the compiler if an attribute it finds was not among those built.
+  `.reads` (`Wrappers.settle_the_reaches`, one study for all of them) and writes one function for each attribute
+  found there, which puts the attribute's declaration on a list (`_reach_of_<slot>`). A comparer of function values whose
+  body was made again counts as something new to study, as a new function does. A class's fill calls one function for
+  each of the two lists of a function (`_reach_reads_<function>`, `_reach_written_<function>`). The proof
+  writes their bodies on the finished program, and halts the compiler if it finds an attribute the builder had no
+  function for. What many functions reach is written once ([below](#lists-that-share-their-parts)).
   A stored function value is followed by the one flow over what is built so far (`building/stored_functions.spite`
   keeps it, made at the first stored value a study meets, so a program without one pays nothing); the functions that
   took such a value on an attribute's object are studied too, since only there is it known which attribute that was.
@@ -2280,11 +2279,32 @@ every build.
   caller that hands it over does.
 - **Falls back**: where the flow can't follow a value, every function taken as a value with its signature counts
   (D5303): the lists may then hold too much, never too little. The facts answer on the finished program; a function the study cannot build reaches nothing.
-- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`), `building/followed_functions.spite`
+- **Lives in**: `building/facts.spite` (`program_slots`), `building/followed_functions.spite`
   (`follow_a_stored_function`), `building/stored_functions.spite`, `building/wrappers.spite`
-  (`add_the_reach`, `settle_the_reaches`), the proof `proofs/compile_time_facts` (`check_the_candidates`).
+  (`add_the_reach`, `settle_the_reaches`), `building/reach_lists.spite`, the proof `proofs/compile_time_facts`
+  (`write_the_reaches`).
 - **Checked by**: tests/functions/function_accesses, tests/types/run_time_accesses, tests/unions/reads_through_other_classes,
-  tests/functions/a_functions_reads_and_writes_follow_stored_functions.
+  tests/functions/a_functions_reads_and_writes_follow_stored_functions, tests/functions/what_functions_read_keeps_its_order.
+
+### Lists that share their parts
+
+- **Status**: built (mortaro/spite#1741).
+- **Rule**: what a function reaches is a set of attributes, and a set is written once, however many functions reach it.
+  Functions that call each other in a circle reach the same set. A function that calls another reaches the other's set
+  and its own attributes, so most of its list is the other's.
+- **Buys**: a chain of 400 functions that each call the next one has lists of 80,000 entries together. They were written
+  out one by one, and every later pass walked them.
+- **How**: the attributes stand in the order the lists have, classes by name and then as declared. Eight neighbours make a
+  part, eight neighbouring parts make a bigger one, and so on to the whole (`building/slot_sets.spite`). A part with
+  the same content has the same number, so two sets are joined by looking only at the parts in which they differ.
+  The sets are worked out along the calls, callees first, one for each circle
+  (`building/attribute_reaches.spite`). A part that a list needs becomes one function (`_reach_part_<number>`) that calls
+  the functions of its parts. A list starts with its own class's attributes, so it is two parts: those, and the others.
+- **Costs**: for each function the parts on the way from its own attributes to the whole, one for every factor of eight. Sets
+  that have nothing to do with each other share nothing.
+- **Lives in**: `building/slot_sets.spite`, `building/attribute_reaches.spite`, `building/reach_lists.spite`.
+- **Checked by**: tests/functions/what_functions_read_keeps_its_order,
+  tests/functions/what_many_functions_read_takes_little_room.
 
 ### Who calls whom
 

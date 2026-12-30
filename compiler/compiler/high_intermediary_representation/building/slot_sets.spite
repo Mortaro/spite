@@ -1,0 +1,147 @@
+# ../../../documentation/proofs.md#lists-that-share-their-parts
+
+var slots: List<String>
+
+var _parts = List<List<Integer>>()
+var _places = Dictionary<String, Integer>()
+var _known = Dictionary<String, Integer>()
+var _joined = Dictionary<Long, Integer>()
+var _levels = 0
+var _width = 8
+var _most_sets: Long = 4294967296
+
+func SlotSets(starting_slots: List<String>) {
+    slots = starting_slots
+    slots.each_with_index(note_a_place)
+    var held = 1
+    while held < slots.count {
+        held = held * _width
+        _levels = _levels + 1
+    }
+}
+
+func note_a_place(slot: String, index: Integer) {
+    _places[slot] = index + 1
+}
+
+func holds(slot: String): Boolean {
+    return _places.contains(slot)
+}
+
+func is_one_slot(set: Integer): Boolean {
+    return set <= slots.count
+}
+
+func slot_of(set: Integer): String {
+    var slot = slots[set - 1]
+    crash slot != null
+    return slot
+}
+
+func parts_of(set: Integer): List<Integer> {
+    var held = _parts[set - slots.count - 1]
+    crash held != null
+    return held
+}
+
+func only(slot: String): Integer {
+    var place = _places[slot]
+    crash place != null
+    var set = place
+    var rest = place - 1
+    var level = 0
+    while level < _levels {
+        var held = List<Integer>()
+        var index = 0
+        while index < _width {
+            if index == rest % _width {
+                held.append(set)
+            } else {
+                held.append(0)
+            }
+            index = index + 1
+        }
+        set = kept(held)
+        rest = rest / _width
+        level = level + 1
+    }
+    return set
+}
+
+func joined(first: Integer, second: Integer): Integer {
+    if first == second or second == 0 {
+        return first
+    }
+    if first == 0 {
+        return second
+    }
+    var pair: Long = first
+    pair = pair * _most_sets + second
+    var known = _joined[pair]
+    if known != null {
+        return known
+    }
+    var held = parts_of(first)
+    var added = parts_of(second)
+    var together = List<Integer>()
+    var index = 0
+    while index < held.count and index < added.count {
+        var one = joined(held[index], added[index])
+        together.append(one)
+        index = index + 1
+    }
+    var set = kept(together)
+    _joined[pair] = set
+    return set
+}
+
+func common(first: Integer, second: Integer): Integer {
+    if first == second {
+        return first
+    }
+    fallback first != 0 and second != 0
+    var held = parts_of(first)
+    var other = parts_of(second)
+    var both = List<Integer>()
+    var index = 0
+    while index < held.count and index < other.count {
+        var one = common(held[index], other[index])
+        both.append(one)
+        index = index + 1
+    }
+    return kept(both)
+}
+
+func without(set: Integer, left_out: Integer): Integer {
+    if left_out == 0 {
+        return set
+    }
+    fallback set != left_out and set != 0
+    var held = parts_of(set)
+    var other = parts_of(left_out)
+    var left = List<Integer>()
+    var index = 0
+    while index < held.count and index < other.count {
+        var one = without(held[index], other[index])
+        left.append(one)
+        index = index + 1
+    }
+    return kept(left)
+}
+
+func kept(held: List<Integer>): Integer {
+    fallback held.any(is_something)
+    var name = held.join(" ")
+    var known = _known[name]
+    if known != null {
+        return known
+    }
+    _parts.append(held)
+    var set = slots.count + _parts.count
+    _known[name] = set
+    return set
+}
+
+func is_something(set: Integer): Boolean {
+    return set > 0
+}
