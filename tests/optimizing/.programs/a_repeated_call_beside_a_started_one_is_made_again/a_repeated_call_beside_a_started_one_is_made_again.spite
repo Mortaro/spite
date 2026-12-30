@@ -1,0 +1,49 @@
+uses console = Console()
+uses program = Program()
+
+var feed = Feed()
+var frames = 0
+
+# ../../../../compiler/documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func ARepeatedCallBesideAStartedOneIsMadeAgain() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    var seen = 0
+    while seen == 0 {
+        frames = frames + 1
+        if frames == 1 {
+            feed.fill()
+        }
+        var first = doubled(feed.numbers)
+        var second = doubled(feed.numbers)
+        seen = first + second - 6
+        program.sleep(one_millisecond)
+    }
+    console.print("it saw what the other call wrote:", feed.numbers.count, seen)
+    show_how_often_it_is_asked()
+}
+
+func show_how_often_it_is_asked() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var own = text.split("\nfunction ").first
+    crash own != null
+    var parts = own.split(": Integer = ARepeatedCallBesideAStartedOneIsMadeAgain.doubled(")
+    console.print("calls in a pass:", parts.count - 1)
+}
+
+func doubled(from: List<Integer>): Integer {
+    var sum = 0
+    var index = 0
+    while index < from.count {
+        if from[index] > 0 {
+            sum = sum + 1
+        }
+        index = index + 1
+    }
+    return sum
+}
