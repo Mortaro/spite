@@ -8,9 +8,11 @@ var _folders = List<String>()
 var _roots = List<String>()
 var _file_names = List<String>()
 var _nonblocking_and_closed_on_exec = 526336
-var _watched_changes = 4042
+var _watched_changes = 1994
+var _moved_from = 64
 var _made = 256
 var _moved_in = 128
+var _removed_itself = 1024
 var _overflowed = 16384
 var _forgotten = 32768
 var _is_a_folder = 1073741824
@@ -18,6 +20,7 @@ var _notice_size = 16
 var _room_size = 65536
 var _readable = 1
 var _interrupted = -4
+var _is_no_watch = -22
 
 func drop() {
     if _notices >= 0 {
@@ -122,8 +125,16 @@ func _note_notice(number: Integer, mask: Integer, name: String) {
         _note_every_root()
         return
     }
-    var watching = _watch_numbers.index_of(number)
-    fallback watching != null
+    var index = 0
+    while index < _watch_numbers.count {
+        if _watch_numbers[index] == number {
+            _note_for(index, mask, name)
+        }
+        index = index + 1
+    }
+}
+
+func _note_for(watching: Integer, mask: Integer, name: String) {
     var folder = _folders[watching]
     var root = _roots[watching]
     var file_name = _file_names[watching]
@@ -133,7 +144,8 @@ func _note_notice(number: Integer, mask: Integer, name: String) {
         return
     }
     if not file_name.is_empty {
-        if name == file_name {
+        var folder_removed = name.is_empty and mask.bits_and(_removed_itself) != 0
+        if name == file_name or folder_removed {
             _note(root)
         }
         return
@@ -145,10 +157,32 @@ func _note_notice(number: Integer, mask: Integer, name: String) {
         return
     }
     var path = _joined(folder, name)
-    var made_a_folder = mask.bits_and(_is_a_folder) != 0 and mask.bits_and(_made + _moved_in) != 0
+    var is_a_folder = mask.bits_and(_is_a_folder) != 0
+    if is_a_folder and mask.bits_and(_moved_from) != 0 {
+        _forget_below(path, root)
+    }
     _note(path)
-    if made_a_folder {
+    if is_a_folder and mask.bits_and(_made + _moved_in) != 0 {
         fallback _watch_tree(path, root)
+    }
+}
+
+func _forget_below(path: String, root: String) {
+    var below = _joined(path, "")
+    var index = 0
+    while index < _watch_numbers.count {
+        var folder = _folders[index]
+        var folder_root = _roots[index]
+        var number = _watch_numbers[index]
+        crash folder != null and folder_root != null and number != null
+        if folder_root == root and (folder == path or folder.starts_with(below)) and number >= 0 {
+            _watch_numbers[index] = -1
+            if not _watch_numbers.contains(number) {
+                var removed = _system.watch_remove(_notices, number)
+                crash removed == 0 or removed == _is_no_watch
+            }
+        }
+        index = index + 1
     }
 }
 

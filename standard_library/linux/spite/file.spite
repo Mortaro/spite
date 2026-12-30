@@ -19,10 +19,13 @@ var _mode_offset = 28
 var _modified_seconds_offset = 112
 var _modified_nanoseconds_offset = 120
 var _type_mask = 61440
+var _regular_type = 32768
 var _folder_type = 16384
 var _interrupted = -4
 var _nanoseconds_per_second: Long = 1000000000
 var _reserve_room: Long = 1076910120
+var _from_the_start: Long = 0
+var _from_the_end: Long = 131072
 var _is_past_the_largest_file = -27
 var _is_a_full_disk = -28
 var _is_past_the_quota = -122
@@ -79,22 +82,50 @@ func _open_handle(mode: String): Long {
 }
 
 func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean {
-    if old_count == 0 or new_count <= old_count {
+    var too_long = _is_past_the_size_limit(new_count)
+    fallback not too_long
+    if new_count <= old_count {
         return true
     }
+    return _has_room_for(handle, _from_the_start, new_count)
+}
+
+func _is_ready_to_append(handle: Long, count: Long): Boolean {
+    if count == 0 {
+        return true
+    }
+    if _system._file_size_limit >= 0 {
+        var old_count = _byte_count_behind(handle)
+        var too_long = _is_past_the_size_limit(old_count + count)
+        fallback not too_long
+    }
+    return _has_room_for(handle, _from_the_end, count)
+}
+
+func _has_room_for(handle: Long, counted_from: Long, count: Long): Boolean {
     var file: Integer? = handle - 1
     crash file != null
     var no_bytes: Long = 0
     var room = Buffer(48)
+    room.append_long_little_endian(counted_from)
     room.append_long_little_endian(no_bytes)
-    room.append_long_little_endian(no_bytes)
-    room.append_long_little_endian(new_count)
+    room.append_long_little_endian(count)
     room.append_long_little_endian(no_bytes)
     room.append_long_little_endian(no_bytes)
     room.append_long_little_endian(no_bytes)
     var reserved = _system.control(file, _reserve_room, room)
     var is_past_a_limit = reserved == _is_past_the_largest_file or reserved == _is_past_the_quota
     return reserved != _is_a_full_disk and not is_past_a_limit
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func _is_past_the_size_limit(new_count: Long): Boolean {
+    var most = _system._file_size_limit
+    fallback most >= 0 and new_count > most
+    var status = _status_of(path)
+    fallback status != null
+    var mode = _mode_in(status)
+    return mode.bits_and(_type_mask) == _regular_type
 }
 
 func _is_cut_to(handle: Long, new_count: Long): Boolean {

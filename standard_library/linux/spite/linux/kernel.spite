@@ -7,6 +7,9 @@ var _part_length = 65536
 var _interrupted = -4
 var _nanoseconds_per_second: Long = 1000000000
 var _nanoseconds_per_millisecond: Long = 1000000
+var _file_size_limit: Long = -1
+var _limits_size = 4096
+var _limit_name = "Max file size"
 
 func Kernel() {
     _library._open_the_kernel()
@@ -538,6 +541,34 @@ func Kernel() {
         ],
         DynamicLibrary.CLong,
     )
+    var limit = _read_file_size_limit()
+    if limit != null {
+        _file_size_limit = limit
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func _read_file_size_limit(): Long? {
+    var file = open("/proc/self/limits", _open_to_read, 0)
+    fallback file >= 0
+    var room = Buffer(_limits_size)
+    var wanted: Long = _limits_size
+    var number: Long = file
+    var got = read(number, room, wanted)
+    close(number)
+    var counted: Integer? = got
+    fallback counted != null and counted > 0
+    room._take_written(counted)
+    var text = room.read_as_string()
+    fallback text != null
+    var after = text.index_of(_limit_name)
+    fallback after != null
+    var start = after + _limit_name.length
+    var values = text.slice(start, text.length)
+    fallback values != null
+    var words = values.trimmed.split(" ")
+    fallback words.first != null
+    return words.first
 }
 
 func accept(socket_file: Integer, address: Buffer, size: Buffer, flags: Integer): Integer {

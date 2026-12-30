@@ -69,11 +69,11 @@ func append_string(text: String): Boolean {
         var place = _place_on_a_volume()
         fallback not place
     }
-    var handle = _open_handle("ab")
+    var length: Long = text.length
+    var handle = _opened_to_append(length)
     fallback handle != 0
     var written = _write_text(text, handle)
     var closed = _close_handle(handle)
-    var length: Long = text.length
     return written == length and closed == 0
 }
 
@@ -170,13 +170,13 @@ func append_buffer(bytes: Buffer): Long? {
         var place = _place_on_a_volume()
         fallback not place
     }
-    var handle = _open_handle("ab")
+    var counted: Long = bytes.filled_bytes
+    var handle = _opened_to_append(counted)
     fallback handle != 0
     var sought = _seek(handle, 0, 2)
     var start = _tell(handle)
     var written = _write_buffer(bytes, handle)
     var closed = _close_handle(handle)
-    var counted: Long = bytes.filled_bytes
     fallback sought == 0 and start >= 0 and written == counted and closed == 0
     return start
 }
@@ -254,6 +254,18 @@ func _opened_to_replace(new_count: Long): Long {
     return handle
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func _opened_to_append(count: Long): Long {
+    var handle = _open_handle("ab")
+    fallback handle != 0
+    var ready = _is_ready_to_append(handle, count)
+    if not ready {
+        fallback _close_handle(handle) == 0
+        return 0
+    }
+    return handle
+}
+
 func _byte_count_behind(handle: Long): Long {
     var sought = _seek(handle, 0, 2)
     fallback sought == 0
@@ -308,6 +320,8 @@ func _locks_at_once(handle: Long): Boolean
 func _read_into(handle: Long, room: Buffer, size: Integer): Integer?
 
 func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean
+
+func _is_ready_to_append(handle: Long, count: Long): Boolean
 
 func _is_cut_to(handle: Long, new_count: Long): Boolean
 
