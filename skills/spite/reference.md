@@ -744,7 +744,8 @@ its read is the error everywhere.
   (a member's `T?` into the union's `T?`) with no narrowing, a plain `Place` only once narrowed. Unions with the same
   members are one type inside a generic (`List<A.Pet>` is `List<B.Pet>`).
 - A `type` or a `union` makes no object: `Tag("favourite")` is an error (`'Tag' is a type, so it makes no object: ...`). Make an object of a class that fits it.
-- `union Enemy { Player Monster }`, written one member per line: `switch enemy { Player: ... Monster: { ... } }`
+- `union Enemy { Player Monster }`, written one member per line, of classes only (an enum, a `type` or another union
+  is an error; `Mood?` is no union and stays): `switch enemy { Player: ... Monster: { ... } }`
   must cover every member and narrows `enemy` inside each case; a function or attribute every member has can be
   used on the union directly: a class's own getter runs, and enums of the classes' own are read by name (`animal.mood == 'calm'`
   whichever number each gives it; one enum must list all the values, and the types must fit one of them, else it is
