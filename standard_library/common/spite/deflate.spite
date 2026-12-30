@@ -229,30 +229,37 @@ func decompress(bytes: Buffer): Buffer? {
     return _decompress_within(bytes, _largest_unpacked)
 }
 
-func _decompress_part(bytes: Buffer, largest: Integer): Buffer? {
+func _decompress_within(bytes: Buffer, largest: Integer): Buffer? {
+    var expected = largest
+    var packed_count = bytes.filled_bytes
+    if packed_count < largest / 2 {
+        expected = largest.minimum(packed_count * 2 + 64)
+    }
+    return _decompress_from(bytes, 0, largest, expected)
+}
+
+func _decompress_part(bytes: Buffer, start: Integer, largest: Integer, expected: Integer): Buffer? {
     _ends_at_input = false
-    var part = _decompress_within(bytes, largest)
+    var part = _decompress_from(bytes, start, largest, expected)
     _ends_at_input = true
     return part
 }
 
-func _decompress_within(bytes: Buffer, largest: Integer): Buffer? {
+func _decompress_from(bytes: Buffer, start: Integer, largest: Integer, expected: Integer): Buffer? {
     _largest_result = largest
     _input = bytes
     _input_length = bytes.filled_bytes
-    _position = 0
+    _position = start
     _bit_buffer = 0
     _bit_count = 0
     _failed = false
-    var expected = largest
-    if _input_length < largest / 2 {
-        expected = largest.minimum(_input_length * 2 + 64)
-    }
     _result = Buffer(expected)
-    _literal_table = _integers(32768)
-    _distance_table = _integers(32768)
-    _length_table = _integers(256)
-    _table_lengths = _integers(_table_lengths_room)
+    if _literal_table.is_empty {
+        _literal_table = _integers(32768)
+        _distance_table = _integers(32768)
+        _length_table = _integers(256)
+        _table_lengths = _integers(_table_lengths_room)
+    }
     _inflate_blocks()
     _input = Buffer(0)
     var result = _result

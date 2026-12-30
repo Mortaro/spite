@@ -7,7 +7,7 @@ var _low_short_mask: UnsignedInteger = 65535
 var _crc_polynomial: UnsignedInteger = 3988292384
 var _crc_all_ones: UnsignedInteger = 4294967295
 var _low_byte_mask: UnsignedInteger = 255
-var _next_position = 0
+var _first_room_of_a_part = 4096
 
 func compress(bytes: Buffer): Buffer {
     var deflate = Deflate()
@@ -25,7 +25,8 @@ func compress(bytes: Buffer): Buffer {
     output.append(_unknown_operating_system)
     output.append_buffer(body, 0, body_count)
     var total = bytes.filled_bytes
-    var checksum = _crc32(bytes, 0, total)
+    var table = _crc_table()
+    var checksum = _crc32(table, bytes, 0, total)
     output.append_unsigned_integer_little_endian(checksum)
     var size: UnsignedInteger? = total
     crash size != null
@@ -36,26 +37,50 @@ func compress(bytes: Buffer): Buffer {
 func decompress(bytes: Buffer): Buffer? {
     var total = bytes.filled_bytes
     fallback total >= 18
+    var deflate = Deflate()
+    var table = _crc_table()
     var output = Buffer()
     var position = 0
-    var left = _largest_unpacked_total()
+    var left = deflate._largest_unpacked
+    var room = _room_for_the_first(bytes, total, left)
     while position < total {
-        var part = _decompress_part(bytes, position, total, left)
+        var part = _decompress_part(deflate, table, bytes, position, left, room)
         fallback part != null
+        position = deflate._stream_end
+        if position == total and output.is_empty {
+            return part
+        }
         var part_count = part.filled_bytes
         output.append_buffer(part, 0, part_count)
         left = left - part_count
-        position = _next_position
+        room = left.minimum(_first_room_of_a_part)
     }
     return output
 }
 
-func _largest_unpacked_total(): Integer {
-    var deflate = Deflate()
-    return deflate._largest_unpacked
+func _room_for_the_first(bytes: Buffer, total: Integer, largest: Integer): Integer {
+    var guessed = largest
+    if total < largest / 2 {
+        guessed = largest.minimum(total * 2)
+    }
+    var stated = bytes.read_unsigned_integer_little_endian_at(total - 4)
+    crash stated != null
+    var fitted: Integer? = stated
+    if fitted == null {
+        return guessed
+    }
+    return guessed.minimum(fitted)
 }
 
-func _decompress_part(bytes: Buffer, start: Integer, total: Integer, left: Integer): Buffer? {
+func _decompress_part(
+    deflate: Deflate,
+    table: Buffer,
+    bytes: Buffer,
+    start: Integer,
+    left: Integer,
+    room: Integer,
+): Buffer? {
+    var total = bytes.filled_bytes
     fallback start + 18 <= total
     var first = _byte_at(bytes, start)
     var second = _byte_at(bytes, start + 1)
@@ -78,7 +103,7 @@ func _decompress_part(bytes: Buffer, start: Integer, total: Integer, left: Integ
     }
     if flags.bits_and(2) != 0 {
         fallback position + 2 <= total
-        var header_crc = _crc32(bytes, start, position)
+        var header_crc = _crc32(table, bytes, start, position)
         var header_check = header_crc.bits_and(_low_short_mask)
         var stored_value = bytes.read_unsigned_short_little_endian_at(position)
         fallback stored_value.class == UnsignedShort
@@ -87,13 +112,9 @@ func _decompress_part(bytes: Buffer, start: Integer, total: Integer, left: Integ
         position = position + 2
     }
     fallback position <= total
-    var body = bytes.read_buffer_at(position, total - position)
-    fallback body != null
-    var deflate = Deflate()
-    var output = deflate._decompress_part(body, left)
+    var output = deflate._decompress_part(bytes, position, left, room)
     fallback output != null
-    var packed_end = deflate._stream_end
-    var trailer = position + packed_end
+    var trailer = deflate._stream_end
     fallback trailer + 8 <= total
     var expected = bytes.read_unsigned_integer_little_endian_at(trailer)
     fallback expected != null
@@ -102,9 +123,9 @@ func _decompress_part(bytes: Buffer, start: Integer, total: Integer, left: Integ
     var stated: Integer? = size
     var output_count = output.filled_bytes
     fallback stated != null and stated == output_count
-    var computed = _crc32(output, 0, output_count)
+    var computed = _crc32(table, output, 0, output_count)
     fallback expected == computed
-    _next_position = trailer + 8
+    deflate._stream_end = trailer + 8
     return output
 }
 
@@ -122,7 +143,7 @@ func _skip_text(bytes: Buffer, from: Integer, total: Integer): Integer {
     return position + 1
 }
 
-func _crc32(bytes: Buffer, from: Integer, total: Integer): UnsignedInteger {
+func _crc_table(): Buffer {
     var table = Buffer(1024)
     var polynomial = _crc_polynomial
     var entry = 0
@@ -140,6 +161,10 @@ func _crc32(bytes: Buffer, from: Integer, total: Integer): UnsignedInteger {
         table.append_unsigned_integer_little_endian(value)
         entry = entry + 1
     }
+    return table
+}
+
+func _crc32(table: Buffer, bytes: Buffer, from: Integer, total: Integer): UnsignedInteger {
     var crc = _crc_all_ones
     var index = from
     while index < total {
