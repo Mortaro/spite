@@ -20,8 +20,7 @@ func HotReloadRefusedLinesAreAnsweredByOneServer() {
         count_for_a_while()
         return
     }
-    var outside: Path? = "{build.program}/one_server"
-    crash outside
+    var outside = build.program.joined("one_server")
     var child = outside.joined("asker")
     remove_the_folder(outside)
     make_a_folder(outside)
@@ -123,7 +122,7 @@ func stop_files(folder: Path): Integer {
     var index = 0
     while index < entries.count {
         var entry = entries[index]
-        if entry.class == File and entry.path.contains(_stop_mark) {
+        if entry.class == File and entry.path.written.contains(_stop_mark) {
             found = found + 1
         }
         index = index + 1
@@ -131,9 +130,8 @@ func stop_files(folder: Path): Integer {
     return found
 }
 
-func copy_a_text(name: String, to: Path) {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text != null

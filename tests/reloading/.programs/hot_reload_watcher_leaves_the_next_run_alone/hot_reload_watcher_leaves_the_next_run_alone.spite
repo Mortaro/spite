@@ -6,13 +6,11 @@ var _pause_milliseconds = 500
 var _most_pauses = 120
 
 func HotReloadWatcherLeavesTheNextRunAlone() {
-    var outside: Path? = "{build.program}/watched"
-    crash outside
+    var outside = build.program.joined("watched")
     var child = outside.joined("greeter")
     make_a_folder(outside)
     make_a_folder(child)
-    var greeter_text: Path? = "{build.program}/greeter.txt"
-    crash greeter_text
+    var greeter_text = build.program.joined("greeter.txt")
     var text = read_a_text(greeter_text)
     var greeter_file = child.joined("greeter.spite")
     write_a_text(greeter_file, text)
@@ -65,7 +63,10 @@ func run_once(child: Path): Boolean {
         typed = "..\\typed.txt"
     }
     var no_arguments = List<String>()
-    var running = Process("{compiler} --repl --standard-library-path={here}/../../../../standard_library <{typed}", no_arguments)
+    var running = Process(
+        "{compiler} --repl --standard-library-path={here}/../../../../standard_library <{typed}",
+        no_arguments,
+    )
     running.working_directory = child
     running.with_errors = true
     var code = running.run()

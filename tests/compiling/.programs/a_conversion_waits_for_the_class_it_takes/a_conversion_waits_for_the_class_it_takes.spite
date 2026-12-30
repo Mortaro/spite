@@ -15,7 +15,9 @@ func build_and_show(name: String) {
     make_the_folders(folder)
     var spite_path: Path? = "{folder}/{name}.spite"
     crash spite_path
-    copy_a_text("{name}.txt", spite_path)
+    var text_path: Path? = "{name}.txt"
+    crash text_path
+    copy_a_text(text_path, spite_path)
     var badge_path = folder.joined("badge.spite")
     copy_a_text("badge.txt", badge_path)
     var lamp_path = folder.joined("lamp.spite")
@@ -56,18 +58,14 @@ func build_and_show(name: String) {
 }
 
 func make_the_folders(folder: Path) {
-    var held_conversions_path: Path? = "{build.program}/held_conversions"
-    crash held_conversions_path
+    var held_conversions_path = build.program.joined("held_conversions")
     make_a_folder(held_conversions_path)
-    var shelf_path: Path? = "{build.program}/held_conversions/shelf"
-    crash shelf_path
+    var shelf_path = build.program.joined("held_conversions/shelf")
     make_a_folder(shelf_path)
     make_a_folder(folder)
-    var board_path: Path? = "{build.program}/held_conversions/shelf/board.spite"
-    crash board_path
+    var board_path = build.program.joined("held_conversions/shelf/board.spite")
     copy_a_text("board.txt", board_path)
-    var nail_path: Path? = "{build.program}/held_conversions/shelf/nail.spite"
-    crash nail_path
+    var nail_path = build.program.joined("held_conversions/shelf/nail.spite")
     copy_a_text("nail.txt", nail_path)
 }
 
@@ -84,9 +82,8 @@ func text_of(path: Path): String {
     return text
 }
 
-func copy_a_text(name: String, to: Path) {
-    var path: Path? = "{build.program}/{name}"
-    crash path
+func copy_a_text(name: Path, to: Path) {
+    var path = build.program.joined(name)
     var text = text_of(path)
     var to_file = File(to)
     crash to_file.write_string(text)

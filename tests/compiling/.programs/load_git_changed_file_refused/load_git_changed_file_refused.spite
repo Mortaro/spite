@@ -19,7 +19,9 @@ func LoadGitChangedFileRefused() {
     var first = compile(app_path)
     var fetched = first.contains("fetched")
     console.print("first compile fetched:", fetched)
-    find_the_copy(commit)
+    var commit_folder: Path? = commit
+    crash commit_folder
+    find_the_copy(commit_folder)
     var widget_path = copy_path.joined("kit/widget.spite")
     var widget = File(widget_path)
     var original = widget.read_as_string()
@@ -152,7 +154,7 @@ func make_widget_repository(text: String): String {
     return head(other_repository_path)
 }
 
-func find_the_copy(commit: String) {
+func find_the_copy(commit: Path) {
     var git_path = root.joined("app/.spite/git")
     var git_folder = Directory(git_path)
     var entries = git_folder.entries()
@@ -168,13 +170,11 @@ func find_the_copy(commit: String) {
     }
 }
 
-func note_copy(folder: Directory, commit: String) {
+func note_copy(folder: Directory, commit: Path) {
     fallback folder.folder_name.starts_with("repo_")
     copy_folder = folder.path
     copy_label = folder.folder_name
-    var commit_path: Path? = "{folder.path}/{commit}"
-    crash commit_path
-    copy_path = commit_path
+    copy_path = folder.path.joined(commit)
 }
 
 func forget_the_copy() {

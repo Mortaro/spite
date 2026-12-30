@@ -3,10 +3,10 @@ union Entry {
     File
 }
 
-var path: String
+var path: Path
 
 func Directory(starting_path: Path) {
-    path = starting_path.written
+    path = starting_path
 }
 
 func move_to(new_path: Path): Boolean {
@@ -21,7 +21,7 @@ func move_to(new_path: Path): Boolean {
     fallback not file_exists and not folder_exists
     var renamed = _rename_to(new_path.written)
     if renamed {
-        path = new_path.written
+        path = new_path
     }
     return renamed
 }
@@ -36,15 +36,15 @@ func get_folder_name(): String {
             }
         }
     }
-    var end = path.length
-    while end > 1 and path.byte_at(end - 1) == 47 {
+    var end = path.written.length
+    while end > 1 and path.written.byte_at(end - 1) == 47 {
         end = end - 1
     }
     var start = end
-    while start > 0 and path.byte_at(start - 1) != 47 and path.byte_at(start - 1) != 92 {
+    while start > 0 and path.written.byte_at(start - 1) != 47 and path.written.byte_at(start - 1) != 92 {
         start = start - 1
     }
-    var sliced = path.slice(start, end)
+    var sliced = path.written.slice(start, end)
     crash sliced != null
     return sliced
 }
@@ -62,7 +62,7 @@ func _as_text(): String {
 func remove_all(): Boolean {
     fallback not _is_on_a_volume()
     if _ends_with_a_separator() {
-        var text = path.slice(0, path.length - 1)
+        var text = path.written.slice(0, path.written.length - 1)
         crash text != null
         var shorter: Path? = text
         crash shorter
@@ -140,10 +140,10 @@ func _remove_entry(entry: Entry): Boolean {
 }
 
 func _inside(name: String): String {
-    if path.ends_with("/") {
-        return "{path}{name}"
+    if path.written.ends_with("/") {
+        return "{path.written}{name}"
     }
-    return "{path}/{name}"
+    return "{path.written}/{name}"
 }
 
 func _sorted_names(want_folders: Boolean): List<String>? {
@@ -201,10 +201,8 @@ func _entry_names(want_folders: Boolean): List<String>? {
 func _entry_names_on_the_disk(want_folders: Boolean): List<String>?
 
 func _place_on_a_volume(): Path? {
-    var place: Path? = path
-    fallback place
-    fallback place.is_on_a_volume
-    return place
+    fallback path.is_on_a_volume
+    return path
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
