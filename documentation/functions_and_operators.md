@@ -568,6 +568,36 @@ func compare(big: UnsignedLong, small: Integer) {
 this value is an Integer, which may not fit in an UnsignedLong: write 'var converted: UnsignedLong? = value' on its own line
 ```
 
+### Comparisons beside each other
+
+`left < 0 == right < 0` asks whether both comparisons say the same. The order comes first and the `==` after it, also with `!=`, and the compiler
+writes the brackets into your file:
+
+```gdscript title=same_sign/same_sign.spite entry
+uses console = Console()
+
+func SameSign() {
+    compare(-1, -1, 5)
+    compare(-1, 1, 5)
+}
+
+func compare(left: Integer, right: Integer, most: Integer) {
+    var is_same_sign = (left < 0) == (right < 0)
+    var is_rising = left < right and right < most
+    console.print(is_same_sign, is_rising)
+}
+```
+```output
+true false
+false true
+```
+
+`low < value < high` becomes `low < value and value < high`. If the one in the middle calls a function, it would be called twice, so it is an error: keep it
+in a `var` first.
+
+Nothing else is possible, since the answer of a comparison is a `Boolean`, and a `Boolean` has an `equals` but no `less_than`. `ready < true` is an error
+like the call `ready.less_than(true)`, and so is `<`, `<=`, `>` or `>=` on any class that doesn't write that function.
+
 ### Every class has equals
 
 A class without an `equals` gets one that compares all attributes with their own `==`, private ones included. Two `Point(1, 2)` are equal, and so are

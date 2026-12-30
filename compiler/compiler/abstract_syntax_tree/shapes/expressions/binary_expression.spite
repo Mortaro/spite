@@ -2,6 +2,7 @@ var line = 0
 var column = 0
 var is_a_maybe_comparison = false
 var compares_with_null = false
+var is_in_brackets = false
 var written: Compiler.Expression? = null
 var left: Compiler.Expression?
 var operator: AbstractSyntaxTree.Tokens.Token.Kind
@@ -26,6 +27,20 @@ func written_again(
     var made = BinaryExpression(new_left, new_operator, new_right)
     made.compares_with_null = compares_with_null
     return made
+}
+
+# ../../../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func get_is_an_order(): Boolean {
+    var less_or_greater = operator == 'less' or operator == 'greater'
+    var or_equal = operator == 'less_or_equal' or operator == 'greater_or_equal'
+    return less_or_greater or or_equal
+}
+
+# ../../../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func get_is_a_comparison(): Boolean {
+    var is_an_equality = operator == 'equal_equal' or operator == 'not_equal'
+    var is_an_identity = operator == 'equal_equal_equal' or operator == 'not_equal_equal'
+    return is_an_order or is_an_equality or is_an_identity
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-null

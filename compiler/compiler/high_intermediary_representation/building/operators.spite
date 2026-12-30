@@ -343,6 +343,8 @@ func operated_value(
         knows_the_left_fold = false
     }
     if is_machine_comparable(left.value_type) {
+        var asked = operator_function_name(operator)
+        judge_an_operator_function(left, asked, "this operator", "{asked}(other)", 1)
         var fitted_right = fitting.fitted(right, left.value_type)
         if not is_a_comparison(binary.operator) {
             judge_a_cut(binary, fitted_right, left.value_type, right.value_type)
@@ -1290,8 +1292,7 @@ func judge_an_operator_function(
 ) {
     var templates = Templates(context, values)
     var operand_type = operand.value_type
-    var is_a_class = operand_type.kind == 'object' and not operand_type.is_nullable
-    fallback is_a_class and context.has_a_class(operand_type)
+    fallback not operand_type.is_nullable and context.has_a_class(operand_type)
     var owner = context.class_of(operand_type)
     var function = owner.function_named(name)
     var template: Model.FunctionModel? = null
