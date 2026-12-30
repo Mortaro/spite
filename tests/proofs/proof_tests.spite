@@ -228,3 +228,22 @@ func test_a_fallback_that_never_holds_in_a_loop_of_a_function_answering_an_objec
     var program = Compiled("proofs", "a_fallback_that_never_holds_in_a_loop_of_a_function_answering_an_object")
     crash program.is_refused(["a_fallback_that_never_holds_in_a_loop_of_a_function_answering_an_object.spite:11: error: 'fallback 1 > 2' is decided while compiling and is always false here, so the function always answers nothing from here: remove it with the code after it (in AFallbackThatNeverHoldsInALoopOfAFunctionAnsweringAnObject.look)"])
 }
+
+func test_removed_code_waits_for_the_fix_inside_it() {
+    var program = Compiled("proofs", "removed_code_waits_for_the_fix_inside_it")
+    crash program.is_healed([
+        "removed_code_waits_for_the_fix_inside_it.spite:11: fixed: 'step' was declared only to be returned on the next line; wrote 'return by + 1' (in RemovedCodeWaitsForTheFixInsideIt.after_an_if)"
+        "removed_code_waits_for_the_fix_inside_it.spite:20: fixed: 'step' was declared only to be returned on the next line; wrote 'return by + 1' (as above)"
+        "removed_code_waits_for_the_fix_inside_it.spite:10: fixed: 'if 1 > 2' was decided while compiling and was always false here, so the code it guarded never ran; removed it (in RemovedCodeWaitsForTheFixInsideIt.after_an_if)"
+        "removed_code_waits_for_the_fix_inside_it.spite:18: fixed: 'while 1 > 2' was decided while compiling and was always false here, so the loop never ran; removed it (in RemovedCodeWaitsForTheFixInsideIt.after_a_while)"
+    ])
+}
+
+func test_a_check_that_always_holds_is_removed() {
+    var program = Compiled("proofs", "a_check_that_always_holds_is_removed")
+    crash program.is_healed([
+        "a_check_that_always_holds_is_removed.spite:13: fixed: 'crash 1 < 2' was decided while compiling and always held here; removed it (in ACheckThatAlwaysHoldsIsRemoved.after_checks)"
+        "a_check_that_always_holds_is_removed.spite:14: fixed: 'fallback 2 > 1' was decided while compiling and always held here; removed it (in ACheckThatAlwaysHoldsIsRemoved.after_checks)"
+        "a_check_that_always_holds_is_removed.spite:20: fixed: 'by' was an Integer here, so this test was decided while compiling; wrote 'by > 1' in place of 'by.class == Integer and by > 1' (in ACheckThatAlwaysHoldsIsRemoved.a_test_beside_another)"
+    ])
+}

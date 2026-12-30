@@ -58,15 +58,51 @@ func replace_at(index: Integer) {
 
 # ../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
 func note_the_texts(index: Integer) {
-    var removed = List<Compiler.WrittenStatement>()
-    var place = index
-    while place < block.count and (place == index or cuts_the_rest) {
-        var statement = block[place]
-        removed.append(statement)
-        place = place + 1
-    }
+    var removed = statements_from(index)
     var placed = written.copy()
     moved.each(placed.append)
     removed_text = code.of_statements(removed)
     placed_text = code.of_statements(placed)
+}
+
+func statements_from(index: Integer): List<Compiler.WrittenStatement> {
+    var taken = List<Compiler.WrittenStatement>()
+    var place = index
+    while place < block.count and (place == index or cuts_the_rest) {
+        var statement = block[place]
+        taken.append(statement)
+        place = place + 1
+    }
+    return taken
+}
+
+# ../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
+func takes_along(earlier: LaterChange): Boolean {
+    var index = 0
+    while index < block.count {
+        var statement = block[index]
+        if statement.line == line {
+            var taken = statements_from(index)
+            var is_taken = holds_the_block(taken, earlier.block)
+            var is_kept = earlier.block === moved or holds_the_block(moved, earlier.block)
+            return is_taken and not is_kept
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_the_block(statements: List<Compiler.WrittenStatement>, held: List<Compiler.WrittenStatement>): Boolean {
+    var none = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(none)
+    statements.each(walk.read_statement)
+    var index = 0
+    while index < walk.blocks.count {
+        var found = walk.blocks[index]
+        if found.block and found.block.statements === held {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }

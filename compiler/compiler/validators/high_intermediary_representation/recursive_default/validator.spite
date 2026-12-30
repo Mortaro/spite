@@ -8,8 +8,12 @@ func check(
     fallback shrinking.keeps(attribute) and model.key == "String" and not is_protected
     fallback span.any(makes_a_text)
     crash attribute.declaration
+    var path = attribute.declaration.path
+    if path.is_empty {
+        path = model.file.path
+    }
     var problem = Diagnostics.Problem(
-        model.file.path,
+        path,
         attribute.declaration.line,
         "the attribute '{attribute.name}' of String would be made with every text, and its default makes texts, so making a text would never end: never write it, and make its default only of literals, so the compiler rebuilds it where it is read",
     )

@@ -61,10 +61,11 @@ func check_a_walk(
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     var walk = "{listed}.each({walker_text})"
     var walked_shown = context.shown(walked)
+    var walked_article = rules.article_of(walked_shown)
     if walked.is_nullable {
         return rules.mistake(
             context,
-            "'{walk}' walks a '{walked_shown}', which may be null, and a walk needs the value whose attributes it lists: prove it present first, with 'fallback' or an 'if'",
+            "'{walk}' walks {walked_article} '{walked_shown}', which may be null, and a walk needs the value whose attributes it lists: prove it present first, with 'fallback' or an 'if'",
         )
     }
     if walker == null {
@@ -84,21 +85,22 @@ func check_a_walk(
     crash parameter
     var taken = parameter.parameter_type
     var taken_shown = context.shown(taken)
+    var taken_article = rules.article_of(taken_shown)
     var takes_an_attribute = taken.is_a_bound_attribute or taken.name == "Spite.AttributeDeclaration"
     if not takes_an_attribute {
         return rules.mistake(
             context,
-            "'{walker.name}' takes a '{taken_shown}', and '{walk}' hands it each attribute as a 'Spite.Attribute<...>': take the attribute it reads, as 'Spite.Attribute<Integer>'",
+            "'{walker.name}' takes {taken_article} '{taken_shown}', and '{walk}' hands it each attribute as a 'Spite.Attribute<...>': take the attribute it reads, as 'Spite.Attribute<Integer>'",
         )
     }
     if taken.is_nullable {
         return rules.mistake(
             context,
-            "'{walker.name}' takes a '{taken_shown}', and '{walk}' hands it an attribute that is always there: take it without the '?'",
+            "'{walker.name}' takes {taken_article} '{taken_shown}', and '{walk}' hands it an attribute that is always there: take it without the '?'",
         )
     }
     return rules.mistake(
         context,
-        "'{walk}' walks a '{walked_shown}', which has no attributes a walk lists: walk an instance of a class, a union value or a value held as a type",
+        "'{walk}' walks {walked_article} '{walked_shown}', which has no attributes a walk lists: walk an instance of a class, a union value or a value held as a type",
     )
 }
