@@ -140,6 +140,26 @@ Everything general runs on both systems, as one test with one answer. A test of 
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own.
 
+### A line written as an object goes
+
+A `drop()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:
+
+```gdscript piece
+uses witness = Witness()
+
+func Shelf() {
+    load "../../../.shared/witness"
+}
+
+func drop() {
+    witness.tell("a shelf goes")
+}
+```
+
+It stands in `tests/.shared/witness/`, and what each system does in its own way in `tests/.shared/linux/witness/` and
+`tests/.shared/windows/witness/`. The path is the same from `.programs/` and from the copy that a test compiles. What more than one program
+needs goes into `.shared/` too, never into a copy beside each.
+
 ### A test that listens
 
 Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, so a
