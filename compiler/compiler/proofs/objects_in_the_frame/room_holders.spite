@@ -5,11 +5,14 @@ var operands = LowOptimizationPasses.Operands()
 var flow = LowOptimizationPasses.Flow()
 var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
 var may_hold = List<Boolean>()
+var set_otherwise = List<Boolean>()
+var followed = List<Boolean>()
 var steps = List<List<Compiler.Instruction>>()
 var entering = List<Dictionary<Integer, Boolean>>()
 var leaving = List<Dictionary<Integer, Boolean>>()
 var waits = List<Boolean>()
 var held_now = Dictionary<Integer, Boolean>()
+var has_a_room = false
 var follows = false
 var function: LowIntermediaryRepresentation.LowFunction
 var register_total: Integer
@@ -27,6 +30,8 @@ func RoomHolders(
 func find() {
     fallback empty_room >= 0
     find_who_may_hold()
+    fallback has_a_room
+    find_who_changes()
     fallback follows
     gather_the_steps()
     find_where_it_is_held()
@@ -45,7 +50,15 @@ func pass(instruction: Compiler.Instruction) {
 }
 
 func holds_now(register: Integer): Boolean {
-    return held_now[register] == true
+    return holds_in(register, held_now)
+}
+
+func holds_in(register: Integer, held: Dictionary<Integer, Boolean>): Boolean {
+    fallback may_hold[register] == true
+    if set_otherwise[register] == true {
+        return held[register] == true
+    }
+    return true
 }
 
 func find_who_may_hold() {
@@ -60,7 +73,7 @@ func find_who_may_hold() {
         block.instructions.each(note_who_may_hold)
         block_index = block_index + 1
     }
-    var changed = follows
+    var changed = has_a_room
     while changed {
         changed = false
         var at = 0
@@ -80,9 +93,57 @@ func note_who_may_hold(instruction: Compiler.Instruction) {
         copies.append(instruction)
     }
     fallback is_the_shared_room(instruction)
-    follows = true
+    has_a_room = true
     operands.read(instruction)
     operands.defines.each(note_a_possible_holder)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
+func find_who_changes() {
+    var register = 0
+    while register < register_total {
+        var is_a_parameter = register < function.parameter_count
+        set_otherwise.append(is_a_parameter)
+        followed.append(false)
+        register = register + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_what_else_sets_it)
+        block_index = block_index + 1
+    }
+    var changed = true
+    while changed {
+        changed = false
+        var at = 0
+        while at < copies.count {
+            var copy = copies[at]
+            if set_otherwise[copy.source] == true and set_otherwise[copy.target] != true {
+                set_otherwise[copy.target] = true
+                changed = true
+            }
+            at = at + 1
+        }
+    }
+    copies.each(note_a_followed_source)
+}
+
+func note_what_else_sets_it(instruction: Compiler.Instruction) {
+    fallback not is_the_shared_room(instruction)
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Copy or (instruction.source < 0 or instruction.target < 0)
+    operands.read(instruction)
+    operands.defines.each(note_set_otherwise)
+}
+
+func note_set_otherwise(register: Integer) {
+    set_otherwise[register] = true
+}
+
+func note_a_followed_source(copy: LowIntermediaryRepresentation.Instructions.Copy) {
+    fallback may_hold[copy.source] == true and set_otherwise[copy.source] == true
+    followed[copy.source] = true
+    follows = true
 }
 
 func is_the_shared_room(instruction: Compiler.Instruction): Boolean {
@@ -96,11 +157,11 @@ func note_a_possible_holder(register: Integer) {
 
 func may_change_a_holder(instruction: Compiler.Instruction): Boolean {
     operands.read(instruction)
-    return operands.defines.any(is_a_possible_holder)
+    return operands.defines.any(is_followed)
 }
 
-func is_a_possible_holder(register: Integer): Boolean {
-    return may_hold[register] == true
+func is_followed(register: Integer): Boolean {
+    return followed[register] == true
 }
 
 func gather_the_steps() {
@@ -119,7 +180,7 @@ func follow(instruction: Compiler.Instruction, held: Dictionary<Integer, Boolean
     var index = 0
     while index < operands.defines.count {
         var defined = operands.defines[index]
-        if holds {
+        if holds and is_followed(defined) {
             held[defined] = true
         } else {
             held.remove_at(defined)
@@ -131,7 +192,7 @@ func follow(instruction: Compiler.Instruction, held: Dictionary<Integer, Boolean
 func copies_a_holder(instruction: Compiler.Instruction, held: Dictionary<Integer, Boolean>): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
     fallback instruction.source >= 0
-    return held[instruction.source] == true
+    return holds_in(instruction.source, held)
 }
 
 # ../../../documentation/optimizations.md#a-block-is-asked-again-only-when-one-before-it-changed
