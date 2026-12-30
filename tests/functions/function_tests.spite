@@ -64,12 +64,6 @@ func test_a_literal_nothing_calls_is_checked() {
     crash program.is_refused(["a_literal_nothing_calls_is_checked.spite:11: error: the literal \"no number\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.number)", "a_literal_nothing_calls_is_checked.spite:15: error: the literal \"no total\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.assigned)", "a_literal_nothing_calls_is_checked.spite:19: error: the literal \"no argument\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.given)", "a_literal_nothing_calls_is_checked.spite:28: error: the literal \"no local\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.local_one)", "never_made.spite:1: error: the literal \"no default\" does not convert: 'Integer(from: String)' answers null for it (in ALiteralNothingCallsIsChecked.NeverMade._attribute_defaults)"])
 }
 
-func test_a_mistake_in_a_function_nobody_calls_is_refused_by_check() {
-    var program = Compiled("functions", "a_mistake_in_a_function_nobody_calls_is_refused_by_check")
-    program.flags = ["--validate-unreached"]
-    crash program.is_refused(["a_mistake_in_a_function_nobody_calls_is_refused_by_check.spite:8: error: this class has no function 'missing_function' (in AMistakeInAFunctionNobodyCallsIsRefusedByCheck.never_called)"])
-}
-
 func test_a_patch_declaring_a_function_twice() {
     var program = Compiled("functions", "a_patch_declaring_a_function_twice")
     crash program.is_refused(["patches/physics_3_d/world.spite:5: error: 'Physics3D.World' declares 'describe' twice: a later file may reopen a class and replace a declaration, but one file declares each name once (in World)"])
@@ -108,7 +102,12 @@ func test_an_object_literal_where_a_class_takes_arguments() {
 
 func test_an_uncalled_function_is_checked() {
     var program = Compiled("functions", "an_uncalled_function_is_checked")
-    crash program.is_refused(["an_uncalled_function_is_checked.spite:8: error: this class has no function 'missing_function' (in AnUncalledFunctionIsChecked.never_called)"])
+    var refusal = [
+        "an_uncalled_function_is_checked.spite:8: error: this class has no function 'missing_function' (in AnUncalledFunctionIsChecked.never_called)"
+    ]
+    crash program.is_refused(refusal)
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(refusal)
 }
 
 func test_argument_class() {
@@ -399,11 +398,6 @@ func test_maths_constant_called() {
 func test_maths_function_on_class() {
     var program = Compiled("functions", "maths_function_on_class")
     crash program.is_refused(["maths_function_on_class.spite:4: error: 'Float.square_root' reads an attribute of a value on the class: the class Float answers only its preset constructors, Pi(), Tau(), EulerNumber(), Infinity(), NotANumber(), Largest() and Smallest(), so read 'square_root' of a Float, like 'value.square_root', or call one of its preset constructors, like 'Float.Pi()' (in MathsFunctionOnClass.MathsFunctionOnClass)"])
-}
-
-func test_maths_value_function_on_class() {
-    var program = Compiled("functions", "maths_value_function_on_class")
-    crash program.is_refused(["maths_value_function_on_class.spite:4: error: 'Float.square_root' reads an attribute of a value on the class: the class Float answers only its preset constructors, Pi(), Tau(), EulerNumber(), Infinity(), NotANumber(), Largest() and Smallest(), so read 'square_root' of a Float, like 'value.square_root', or call one of its preset constructors, like 'Float.Pi()' (in MathsValueFunctionOnClass.MathsValueFunctionOnClass)"])
 }
 
 func test_operator_call_on_a_class() {

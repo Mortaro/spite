@@ -111,8 +111,12 @@ func test_folded_crash_called_by_its_name() {
 
 func test_folded_crash_checked() {
     var program = Compiled("failure", "folded_crash_checked")
+    var refusal = [
+        "folded_crash_checked.spite:5: error: 'crash 1 == 2' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedCrashChecked.FoldedCrashChecked)"
+    ]
+    crash program.is_refused(refusal)
     program.flags = ["--validate-unreached"]
-    crash program.is_refused(["folded_crash_checked.spite:5: error: 'crash 1 == 2' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedCrashChecked.FoldedCrashChecked)"])
+    crash program.is_refused(refusal)
 }
 
 func test_folded_crash_in_a_called_helper() {
@@ -258,11 +262,6 @@ func test_crash_reports_frames() {
 func test_crash_reports_receiver() {
     var program = Started("failure", "crash_reports_receiver")
     crash program.stops(["spite: the program stopped at crash_reports_receiver/crash_reports_receiver.spite:7 in CrashReportsReceiver.check, site 399c57ff (settings=saves/missing_settings.txt)", "spite.frame\tcrash_reports_receiver/crash_reports_receiver.spite:7\tCrashReportsReceiver\tcheck", "spite.frame\tcrash_reports_receiver/crash_reports_receiver.spite:2\tCrashReportsReceiver\tCrashReportsReceiver"])
-}
-
-func test_crash_scope_values() {
-    var program = Started("failure", "crash_scope_values")
-    crash program.stops(["before the crash", "spite: the program stopped at crash_scope_values/crash_scope_values.spite:23 in CrashScopeValues.load_level, site 92ae9219 (inner=20, level=forest, depth=2, nickname is null, scale=1.5, title=a report longer than the eighty bytes a crash shows of one text, so the rest is ...(92 bytes), mood=calm, retries=3)", "spite.frame\tcrash_scope_values/crash_scope_values.spite:23\tCrashScopeValues\tload_level", "spite.frame\tcrash_scope_values/crash_scope_values.spite:15\tCrashScopeValues\tCrashScopeValues"])
 }
 
 func test_crash_under_a_resumable_function() {

@@ -2441,7 +2441,7 @@ every build.
 - **Lives in**: the proof `proofs/folded_crashes`, run once the facts are answered; `crashes.spite` (`build_crash`)
   stops compiling the block after a `crash` it folded.
 - **Checked by**: tests/failure/folded_crash, tests/settings/folded_build_crash, tests/failure/folded_crash_and_side,
-  tests/templates/empty_walk_crash, tests/functions/snapshot_argument_writes, tests/numbers/folded_crash_numbers,
+  tests/templates/empty_walk_crash, tests/functions/snapshot_argument_writes, tests/failure/folded_crash_checked,
   tests/failure/folded_crash_after_a_decided_if; tests/failure/folded_crash_uncalled, tests/failure/folded_checks, tests/failure/folded_crash_not_decided.
 
 ### A crash over a preloaded file is worked out
