@@ -200,8 +200,20 @@ abbreviated name, a result nobody reads, a call written inside another call. The
 
 ## Install the compiler
 
-There is no public release yet. If you have a compiler for Windows or Linux on x64, you can build the current one from its source. You need
-no other tool, only the `spite.functions` that was built with that compiler: with it, a crash of the compiler names the function.
+The compiler runs on Windows and on Linux, on x64 processors. One line downloads it, about 40 MB, and puts it in a folder that is on your `PATH` already.
+On Linux:
+
+```bash
+curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
+```
+
+The build for Windows follows. Now `spite` works in every terminal. This is an early build with a date, not a first version: the language still
+changes. To update, run the line of a [newer build](https://github.com/Mortaro/spite/releases). To remove it, delete that one file.
+
+### Build it from its source
+
+The compiler builds itself, and needs no other tool. `spite.functions` belongs to the compiler you start with: with it, a crash of the compiler names
+the function. You find both files of each build on [its release page](https://github.com/Mortaro/spite/releases).
 
 ```bash
 gh repo clone mortaro/spite
@@ -215,7 +227,7 @@ The workbench is a Spite program. It builds the compiler with the one you have, 
 same bytes. Then it installs the new one in `spite/compiler/.spite/`. Put that folder on your `PATH`. An old compiler may be too old for today's
 source, so start from a recent one. [The compiler's own pages](../compiler/documentation/README.md#build-it) say more.
 
-The compiler runs on Windows and on Linux, and builds programs for the system it runs on. On Windows it builds for Linux too, with
+It builds programs for the system it runs on. On Windows it builds for Linux too, with
 `--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
 
 ---
