@@ -1,0 +1,74 @@
+var answers = Answers()
+
+# ../README.md#a-test-that-compiles-a-program
+func test_a_line_without_dots_is_compared_whole() {
+    var said = "shop.spite:3: error: unknown name 'price' (in Shop.total)"
+    crash answers.line_matches(said, said)
+    crash not answers.line_matches(said, "shop.spite:3: error: unknown name 'price'")
+}
+
+# ../README.md#a-test-that-compiles-a-program
+func test_dots_stand_for_anything() {
+    var said = "shop.spite:3: error: unknown name 'price' (in Shop.total)"
+    crash answers.line_matches(said, "shop.spite:3: error: ...")
+    crash answers.line_matches(said, "...(in Shop.total)")
+    crash answers.line_matches(said, "shop.spite:3: ...'price'...")
+    crash not answers.line_matches(said, "shop.spite:4: error: ...")
+    crash not answers.line_matches(said, "shop.spite:3: ...'cost'...")
+    crash not answers.line_matches(said, "shop.spite:3: ...(in Shop.paid)")
+}
+
+# ../README.md#a-test-that-compiles-a-program
+func test_the_same_lines_count_in_any_order() {
+    var wanted = ["one", "two"]
+    var turned = ["two", "one"]
+    crash answers.are_the_same(turned, wanted)
+    crash not answers.are_in_order(turned, wanted)
+}
+
+# ../README.md#a-test-that-compiles-a-program
+func test_a_missing_or_a_further_line_is_noticed() {
+    var wanted = ["one", "two"]
+    var fewer = ["one"]
+    var more = ["one", "two", "three"]
+    var twice = ["one", "one"]
+    crash not answers.are_the_same(fewer, wanted)
+    crash not answers.are_the_same(more, wanted)
+    crash not answers.are_the_same(twice, wanted)
+}
+
+# ../README.md#what-the-compiler-says
+func test_what_does_not_count_is_left_out() {
+    var said = [
+        "formatted shop.spite"
+        "fetched github.com/example/engine"
+        "shop.spite:3: error: a later fix took this back"
+        "void: shop.spite:3"
+        "shop.spite:33: error: this one stays"
+        "2 errors"
+        ""
+    ]
+    var told = answers.without_what_does_not_count(said)
+    crash told.count == 1
+    crash told[0] == "shop.spite:33: error: this one stays"
+}
+
+# ../README.md#a-program-the-compiler-rewrites
+func test_a_changed_line_goes_and_comes() {
+    var before = ["one", "two", "three"]
+    var after = ["one", "new", "three"]
+    var difference = Difference(before, after)
+    var found = difference.lines()
+    crash found.count == 2
+    crash found[0] == "- two"
+    crash found[1] == "+ new"
+}
+
+# ../README.md#a-program-the-compiler-rewrites
+func test_the_same_lines_have_no_difference() {
+    var before = ["one", "two"]
+    var after = ["one", "two"]
+    var difference = Difference(before, after)
+    var found = difference.lines()
+    crash found.is_empty
+}
