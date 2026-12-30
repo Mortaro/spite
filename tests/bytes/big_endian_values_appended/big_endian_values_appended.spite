@@ -1,0 +1,25 @@
+var _short_value: Short = 258
+var _unsigned_long_value: UnsignedLong = 72623859790382856
+var _long_value: Long = -2
+var _double_one: Double = 1.0
+
+func test_big_endian_values_appended() {
+    var bytes = Buffer()
+    bytes.append_short_big_endian(_short_value)
+    crash bytes.filled_bytes == 2
+    crash bytes[0] == 1
+    crash bytes[1] == 2
+    bytes.append_unsigned_long_big_endian(_unsigned_long_value)
+    crash bytes.filled_bytes == 10
+    crash bytes[2] == 1
+    crash bytes[9] == 8
+    bytes.append_long_big_endian(_long_value)
+    crash bytes.filled_bytes == 18
+    crash bytes[10] == 255
+    crash bytes[17] == 254
+    bytes.append_double_big_endian(_double_one)
+    crash bytes.filled_bytes == 26
+    crash bytes[18] == 63
+    crash bytes[19] == 240
+    crash bytes[25] == 0
+}
