@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_class_with_its_own_constructor_from_bytes_is_judged_by_what_it_reads() {
     var program = Compiled("bytes", "a_class_with_its_own_constructor_from_bytes_is_judged_by_what_it_reads")
     crash program.is_healed(["plank.spite:1: fixed: the attribute 'score' was never read, and making it does nothing; removed it (in Plank.)"])
@@ -325,4 +327,24 @@ func test_a_packed_buffer_unpacks_no_further_than_it_says() {
 func test_a_jump_ahead_takes_two_bytes_when_it_lands_near() {
     var program = Started("bytes", "a_jump_ahead_takes_two_bytes_when_it_lands_near")
     crash program.answers(["2 0 1 3 0 20000", "the short jumps are taken: true"])
+}
+
+func test_byte_holders() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("bytes", "byte_holders")
+    if build.target_operating_system == "linux" {
+        crash program.answers([
+            "binary body: text true bytes 2 last 255 served 1"
+            "a character sent in two writes reads as é"
+            "a datagram read as text: hello"
+            "process output: ok 3"
+        ])
+        return
+    }
+    crash program.answers([
+        "binary body: text true bytes 2 last 255 served 1"
+        "a character sent in two writes reads as é"
+        "a datagram read as text: hello"
+        "process output: ok 4"
+    ])
 }

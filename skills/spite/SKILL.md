@@ -183,13 +183,13 @@ attributes).
 
 A test is a function named `test_` and something. It does one thing, and says with `crash` what has to be true:
 
-```gdscript
+```gdscript piece
 # tests/tests.spite
 func Tests() {
     load "../shop"
 }
 ```
-```gdscript
+```gdscript piece
 # tests/cart_tests.spite
 var cart = Cart()
 

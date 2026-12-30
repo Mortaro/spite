@@ -1,0 +1,102 @@
+uses console = Console()
+uses build = Build()
+
+var _memory = ProcessMemory()
+var _pieces = 360000
+var _in_the_chain = 200000
+var _stride = 104729
+var _tenths = 10
+var _tenths_of_the_pages_at_most = 15
+var _pages_at_most_on_linux = 2350
+var _one_stays_of = 8
+var _numbers_in_a_large_block = 40000
+var _seen = 0
+
+# ../../../../compiler/documentation/optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay
+func AChainMadeFromScatteredFreeBlocksLiesTogether() {
+    var fresh = chain_of(_in_the_chain)
+    var fresh_pages = pages_walked(fresh)
+    var scattered = chain_from_scattered_blocks()
+    var scattered_pages = pages_walked(scattered)
+    var together = lies_together(scattered_pages, fresh_pages)
+    console.print("a chain made from scattered free blocks lies together:", together)
+    var swept = chain_after_a_sweep()
+    var swept_pages = pages_walked(swept)
+    var still_together = lies_together(swept_pages, fresh_pages)
+    console.print("a chain made after a large block was asked for lies together:", still_together)
+}
+
+func lies_together(pages: Long, fresh_pages: Long): Boolean {
+    if build.target_operating_system == "linux" {
+        return pages < _pages_at_most_on_linux
+    }
+    return pages * _tenths < fresh_pages * _tenths_of_the_pages_at_most
+}
+
+func chain_after_a_sweep(): Piece {
+    var pieces = List<Piece?>()
+    var made = 0
+    while made < _pieces {
+        var piece = Piece(made)
+        pieces.append(piece)
+        made = made + 1
+    }
+    var place = 0
+    var looked_at = 0
+    while looked_at < _pieces {
+        place = (place + _stride) % _pieces
+        if place % _one_stays_of != 0 {
+            pieces[place] = null
+        }
+        looked_at = looked_at + 1
+    }
+    var large = List<Long>()
+    while large.count < _numbers_in_a_large_block {
+        large.append(place)
+    }
+    _seen = _seen + large.count % 2
+    var chain = chain_of(_in_the_chain)
+    _seen = _seen + pieces.count % 2
+    return chain
+}
+
+func chain_from_scattered_blocks(): Piece {
+    var pieces = List<Piece?>()
+    var made = 0
+    while made < _pieces {
+        var piece = Piece(made)
+        pieces.append(piece)
+        made = made + 1
+    }
+    var place = 0
+    var freed = 0
+    while freed < _pieces {
+        place = (place + _stride) % _pieces
+        pieces[place] = null
+        freed = freed + 1
+    }
+    return chain_of(_in_the_chain)
+}
+
+func chain_of(length: Integer): Piece {
+    var first = Piece(0)
+    var made = 1
+    while made < length {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+
+func pages_walked(chain: Piece): Long {
+    _memory.put_every_page_aside()
+    var before = _memory.pages_touched()
+    var piece: Piece? = chain
+    while piece {
+        _seen = _seen + piece.number % 2
+        piece = piece.next
+    }
+    return _memory.pages_touched() - before
+}

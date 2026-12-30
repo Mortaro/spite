@@ -2980,3 +2980,10 @@ func test_walks_run_in_order_reported() {
         "- [walks_run_in_order_reported.spite:54](../../walks_run_in_order_reported.spite#L54): a loop over the positions of a `List<String>` runs in order: it makes a foreign call (in `Kernel32.standard_handle`)"
     ])
 }
+
+func test_library_calls_that_wait_let_the_frame_go_on() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("optimizing", "library_calls_that_wait_let_the_frame_go_on")
+    program.flags = ["--optimization-report=.spite/reports/library_calls_that_wait_let_the_frame_go_on.md"]
+    crash program.answers(["bytes counted without any of them running: 0", "## Waits that hold the frame (0)"])
+}

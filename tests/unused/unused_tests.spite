@@ -524,3 +524,58 @@ func test_unread_fills_are_left_out() {
         "Wheel filled: false"
     ])
 }
+
+func test_a_console_program_is_read_in_its_code_page() {
+    var program = Started("unused", "a_console_program_is_read_in_its_code_page")
+    crash program.answers([
+        "code page: [Olá näo é ça]"
+        "code page lines: [Olá][é]"
+        "cut letter: [été]"
+        "neither: null"
+        "errors: näo é output: 0"
+    ])
+}
+
+func test_a_linux_program_carries_no_loader_it_never_opens() {
+    var program = Started("unused", "a_linux_program_carries_no_loader_it_never_opens")
+    crash program.answers(["hello", "the loader is compiled false"])
+}
+
+func test_a_written_name_is_never_a_hidden_address() {
+    var program = Started("unused", "a_written_name_is_never_a_hidden_address")
+    crash program.answers(["5 7", "10 mine"])
+}
+
+func test_an_argument_never_becomes_a_command() {
+    var program = Started("unused", "an_argument_never_becomes_a_command")
+    crash program.answers([
+        "%HELD% -> 0 %HELD%"
+        "%HELD:a=% -> 0 %HELD:a=%"
+        "%HELD:a=b% -> 0 %HELD:a=b%"
+        "%HELD:~0,3% -> 0 %HELD:~0,3%"
+        "%%HELD:a=%% -> 0 %%HELD:a=%%"
+        "%CMDCMDLINE:zz=% -> 0 %CMDCMDLINE:zz=%"
+        "%=x% -> 0 %=x%"
+        "100% of it -> 0 \"100% of it\""
+        "!HELD! -> 0 !HELD!"
+        "^&^%HELD:a=^% -> 0 \"^&^%HELD:a=^%\""
+        "a (b) & c | d > e < f -> 0 \"a (b) & c | d > e < f\""
+        "ends with \\ -> 0 \"ends with \\\\\""
+        "x\"&echo SECOND&\" -> 0 \"x\\\"&echo SECOND&\\\"\""
+        "beside '^HELD' -> not started"
+        "beside ' HELD' -> not started"
+        "beside 'HELD&echo SECOND' -> 0 %HELD:a=%"
+        "a batch in '100% ours' -> 0 the batch ran"
+        "a batch in '%HELD%' -> not started"
+    ])
+}
+
+func test_fault_in_a_drop_after_the_console_is_destroyed() {
+    var program = Started("unused", "fault_in_a_drop_after_the_console_is_destroyed")
+    crash program.stops([
+        "the pair is joined true"
+        "spite.fault\tstack-overflow\tfault_in_a_drop_after_the_console_is_destroyed/node.spite:17\tFaultInADropAfterTheConsoleIsDestroyed.Node\tdescend\tcode=0xc00000fd\tat=fault_in_a_drop_after_the_console_is_destroyed...+0x..."
+        "spite.function\tFaultInADropAfterTheConsoleIsDestroyed.Node.descend..."
+        "spite.caller\tFaultInADropAfterTheConsoleIsDestroyed.Node.descend...\trepeated=..."
+    ])
+}

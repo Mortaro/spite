@@ -1271,3 +1271,98 @@ func test_the_workbench_ends_only_what_it_started() {
         "the stranger still runs: true"
     ])
 }
+
+func test_a_fault_on_a_damaged_heap_is_reported() {
+    var program = Started("programs", "a_fault_on_a_damaged_heap_is_reported")
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tstack-overflow\ta_fault_on_a_damaged_heap_is_reported/a_fault_on_a_damaged_heap_is_reported.spite:67\tAFaultOnADamagedHeapIsReported\tdescend\tcode=0xc00000fd\tat=a_fault_on_a_damaged_heap_is_reported...+0x..."
+        "spite.function\tAFaultOnADamagedHeapIsReported.descend"
+        "spite.caller\tAFaultOnADamagedHeapIsReported.descend\trepeated=..."
+    ])
+}
+
+func test_a_udp_receive_after_a_send_to_a_closed_port_gets_the_next_datagram() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("programs", "a_udp_receive_after_a_send_to_a_closed_port_gets_the_next_datagram")
+    crash program.answers(["sent true true", "first receive: hi"])
+}
+
+func test_compiler_rules_are_validators() {
+    var program = Started("programs", "compiler_rules_are_validators")
+    crash program.answers([
+        "every check of the compiler is a rule of validators/"
+        "a validator handed the kind of its mistake is refused, and so is its caller"
+        "a rule handed a Boolean or words, doing IO or rewriting is refused, and so is a fixer that decides"
+        "a rule that stops in place is refused: it answers, and the step or entry that called it tells"
+    ])
+}
+
+func test_datagrams() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("programs", "datagrams")
+    crash program.answers([
+        "server open: true, client open: true"
+        "server port: 47811, the client was given a port: true"
+        "sent: true"
+        "server got 112,105,110,103 from 127.0.0.1"
+        "the datagram came from the client's port: true"
+        "replied: true, client got 5 bytes"
+        "an empty datagram arrives as 0 bytes"
+        "a second server on the same port: false"
+        "a closed server receives nothing"
+    ])
+}
+
+func test_ipv6_addresses() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("programs", "ipv6_addresses")
+    crash program.answers([
+        "connected to 127.0.0.1: true, the server read 'over 127.0.0.1'"
+        "connected to ::1: true, the server read 'over ::1'"
+        "connected to localhost: true, the server read 'over localhost'"
+        "nobody on ::1 port 47323: false"
+        "6 bytes from ::1"
+        "12 bytes from 127.0.0.1"
+        "an IPv4 socket sends to ::1: false"
+    ])
+}
+
+func test_small_blocks_freed_on_another_thread() {
+    var program = Started("programs", "small_blocks_freed_on_another_thread")
+    crash program.answers(["400140000", "200130000"])
+}
+
+func test_tcp_remote_address() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("programs", "tcp_remote_address")
+    crash program.answers([
+        "the server sees 127.0.0.1, from a port of its own: true"
+        "the client sees 127.0.0.1 port 47336"
+        "after the client left, the server still sees 127.0.0.1"
+    ])
+}
+
+func test_udp_ping() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("programs", "udp_ping")
+    crash program.answers(["ping from 127.0.0.1", "pong"])
+}
+
+func test_udp_waits() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("programs", "udp_waits")
+    crash program.answers(["the server received 3 bytes"])
+}
+
+func test_what_a_program_rebuilds_every_round_stays_on_linux() {
+    var program = Started("programs", "what_a_program_rebuilds_every_round_stays_on_linux")
+    program.flags = ["--release"]
+    crash program.answers([
+        "lists: 8424000000"
+        "the first rounds gave their memory back: true"
+        "only a few rounds did: true"
+        "trees: 1177716960"
+        "only a few rounds gave the tree's memory back: true"
+    ])
+}

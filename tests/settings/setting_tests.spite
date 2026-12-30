@@ -623,3 +623,77 @@ func test_a_windows_build_is_not_reloaded() {
     ]
     crash program.is_refused(["error: '--target-operating-system=windows' builds a program for another system than this compiler's (linux), and '--hot-reload' reloads a program this compiler runs: leave out one of them"])
 }
+
+func test_a_default_reading_settings_is_never_made() {
+    var program = Started("settings", "a_default_reading_settings_is_never_made")
+    crash program.answers([
+        "a thousand helpers 0 a thousand plain ones 0 2000"
+        "plain 3 true"
+        "quick 1 true"
+        "served 1 false"
+    ])
+}
+
+func test_a_linux_build_crashes_with_its_words() {
+    var program = Started("settings", "a_linux_build_crashes_with_its_words")
+    crash program.stops([
+        "before"
+        "spite: the program stopped at a_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:11 in ALinuxBuildCrashesWithItsWords.describe, site 31af79e7 (setting is null)"
+        "spite.frame\ta_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:11\tALinuxBuildCrashesWithItsWords\tdescribe"
+        "spite.frame\ta_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:7\tALinuxBuildCrashesWithItsWords\tALinuxBuildCrashesWithItsWords"
+    ])
+}
+
+func test_a_linux_build_opens_a_wayland_window() {
+    var program = Started("settings", "a_linux_build_opens_a_wayland_window")
+    crash program.answers([
+        "open true size 320 200"
+        "title second title"
+        "event scale_changed 0 0 2"
+        "event resized 640 200 1"
+        "size 640 200 scale 2"
+        "handles true true"
+        "open false"
+        "exit 0"
+    ])
+}
+
+func test_a_linux_build_prints_its_line_and_exits_with_its_code() {
+    var program = Started("settings", "a_linux_build_prints_its_line_and_exits_with_its_code")
+    crash program.stops(["Hello, world!"])
+}
+
+func test_a_linux_build_runs_the_plain_language() {
+    var program = Started("settings", "a_linux_build_runs_the_plain_language")
+    crash program.answers([
+        "12 16 tea, rice, salt"
+        "6 36"
+        "language 8 5"
+        "3.5 1099511627776 2 -3"
+    ])
+}
+
+func test_build_constant_defaults() {
+    var program = Started("settings", "build_constant_defaults")
+    crash program.answers(["ratio 0.5", "offset -3", "more than a minute 120"])
+}
+
+func test_build_default_is_evaluated_once() {
+    var program = Started("settings", "build_default_is_evaluated_once")
+    crash program.answers(["tickets 1 2", "read again 1 2"])
+}
+
+func test_default_kept_decides_by_a_setting() {
+    var program = Started("settings", "default_kept_decides_by_a_setting")
+    crash program.stops([
+        "silent 113"
+        "loud made"
+        "late made"
+        "told 113"
+        "loud made"
+        "spite: the program stopped at default_kept_decides_by_a_setting/checked.spite:6 in DefaultKeptDecidesByASetting.Checked.Checked, site d0f5cd14 (settings.limit=0, size=1)"
+        "spite.frame\tdefault_kept_decides_by_a_setting/checked.spite:6\tDefaultKeptDecidesByASetting.Checked\tChecked"
+        "spite.frame\tdefault_kept_decides_by_a_setting/holder.spite:3\tDefaultKeptDecidesByASetting.Holder\tHolder"
+        "spite.frame\tdefault_kept_decides_by_a_setting/default_kept_decides_by_a_setting.spite:16\tDefaultKeptDecidesByASetting\tDefaultKeptDecidesByASetting"
+    ])
+}

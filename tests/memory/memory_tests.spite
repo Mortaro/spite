@@ -2390,3 +2390,73 @@ func test_native_fault_foreign_debug_memory() {
         "spite.caller\t_start"
     ])
 }
+
+func test_a_default_handed_a_left_out_default_is_never_made() {
+    var program = Started("memory", "a_default_handed_a_left_out_default_is_never_made")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["known 8000", "allocations: 18 frees: 18"])
+}
+
+func test_a_default_that_names_library_functions_is_not_built() {
+    var program = Started("memory", "a_default_that_names_library_functions_is_not_built")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["100", "allocations: 8 frees: 8"])
+}
+
+func test_a_held_child_keeps_its_parent() {
+    var program = Started("memory", "a_held_child_keeps_its_parent")
+    program.flags = ["--debug-memory"]
+    crash program.answers([
+        "ada plays for reds"
+        "lisbon still has ada and bob"
+        "reds is dropped"
+        "the first team is gone"
+        "eve plays for blues"
+        "blues is dropped"
+        "the second team is gone"
+        "fay plays for greens"
+        "greens is dropped"
+        "the third team is gone"
+        "allocations: A frees: A"
+    ])
+}
+
+func test_a_link_keeps_the_object_of_its_default() {
+    var program = Started("memory", "a_link_keeps_the_object_of_its_default")
+    program.flags = ["--debug-memory"]
+    crash program.answers([
+        "ada plays for blues"
+        "  blues are freed"
+        "ada plays for reds"
+        "reds have 1"
+        "bob plays for blues"
+        "  blues are freed"
+        "bob plays for nobody"
+        "  reds are freed"
+        "allocations: A frees: A"
+    ])
+}
+
+func test_a_making_without_a_default_hands_its_argument_over() {
+    var program = Started("memory", "a_making_without_a_default_hands_its_argument_over")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["first! a row one nothing yet second two!  nothing yet", "allocations: 14 frees: 14"])
+}
+
+func test_a_text_copied_for_a_foreign_call_lives_in_the_frame() {
+    var program = Started("memory", "a_text_copied_for_a_foreign_call_lives_in_the_frame")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["measured 2190", "allocations: 133 frees: 133"])
+}
+
+func test_default_unread_is_not_made() {
+    var program = Started("memory", "default_unread_is_not_made")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["1 1 0 true", "allocations: 17 frees: 17"])
+}
+
+func test_identical_classes_both_leave_out_replaced_defaults() {
+    var program = Started("memory", "identical_classes_both_leave_out_replaced_defaults")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["2 2", "allocations: 15 frees: 15"])
+}

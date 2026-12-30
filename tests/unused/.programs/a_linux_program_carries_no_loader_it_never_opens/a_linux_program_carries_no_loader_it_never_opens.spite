@@ -1,0 +1,27 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func ALinuxProgramCarriesNoLoaderItNeverOpens() {
+    ask_linux()
+}
+
+func ask_linux() {
+    fallback build.target_operating_system == "linux"
+    console.print("hello")
+    var map = map_text()
+    var compiles_the_loader = map.contains("DynamicLibrary._located") or map.contains("SystemLinker.open")
+    console.print("the loader is compiled", compiles_the_loader)
+}
+
+func map_text(): String {
+    var path = program.executable_path()
+    crash path != null
+    var map_path: Path? = "{path}.functions"
+    crash map_path
+    var map = File(map_path)
+    var text = map.read_as_string()
+    crash text != null
+    return text
+}

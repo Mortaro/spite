@@ -663,3 +663,286 @@ func test_literal_conversion_parses_nothing() {
     var program = Started("constructors", "literal_conversion_parses_nothing")
     crash program.answers(["42 2.5 0.125 tail", "false false false false"])
 }
+
+func test_a_chain_made_from_scattered_free_blocks_lies_together() {
+    var program = Started("constructors", "a_chain_made_from_scattered_free_blocks_lies_together")
+    program.flags = ["--release"]
+    crash program.answers([
+        "a chain made from scattered free blocks lies together: true"
+        "a chain made after a large block was asked for lies together: true"
+    ])
+}
+
+func test_a_default_that_does_not_fit_stops_where_it_is_made() {
+    var program = Started("constructors", "a_default_that_does_not_fit_stops_where_it_is_made")
+    crash program.stops([
+        "before"
+        "spite: 'largest * 2' does not fit in an Integer (2147483647 * 2), at a_default_that_does_not_fit_stops_where_it_is_made/room.spite:2 in ADefaultThatDoesNotFitStopsWhereItIsMade.Room._attribute_defaults"
+    ])
+}
+
+func test_a_prop_that_differs_from_the_default_stays() {
+    var program = Started("constructors", "a_prop_that_differs_from_the_default_stays")
+    crash program.answers(["3 0 10"])
+}
+
+func test_a_public_default_reads_a_private_attribute_below_it() {
+    var program = Started("constructors", "a_public_default_reads_a_private_attribute_below_it")
+    crash program.answers(["total 42"])
+}
+
+func test_a_receiver_with_a_drop_keeps_its_defaults() {
+    var program = Started("constructors", "a_receiver_with_a_drop_keeps_its_defaults")
+    crash program.answers(["goodbye 2", "8"])
+}
+
+func test_conversions_and_presets_get_the_defaults() {
+    var program = Started("constructors", "conversions_and_presets_get_the_defaults")
+    crash program.answers(["converted crate 12", "preset crate 12"])
+}
+
+func test_default_answer_page() {
+    var program = Started("constructors", "default_answer_doc")
+    crash program.answers(["0"])
+}
+
+func test_default_answer_fixed() {
+    var program = Started("constructors", "default_answer_fixed")
+    crash program.answers(["30 -1 20"])
+}
+
+func test_default_kept_a_layer_writes_through_an_argument() {
+    var program = Started("constructors", "default_kept_a_layer_writes_through_an_argument")
+    crash program.answers(["true true"])
+}
+
+func test_default_kept_a_second_class_made_with_the_alias() {
+    var program = Started("constructors", "default_kept_a_second_class_made_with_the_alias")
+    crash program.answers(["true", "true true"])
+}
+
+func test_default_kept_can_crash() {
+    var program = Started("constructors", "default_kept_can_crash")
+    crash program.stops([
+        "made the first"
+        "spite: the program stopped at default_kept_can_crash/risky.spite:4 in DefaultKeptCanCrash.Risky.Risky, site 88c20252 (starting=0, value=0)"
+        "spite.frame\tdefault_kept_can_crash/risky.spite:4\tDefaultKeptCanCrash.Risky\tRisky"
+        "spite.frame\tdefault_kept_can_crash/holder.spite:1\tDefaultKeptCanCrash.Holder\tHolder"
+        "spite.frame\tdefault_kept_can_crash/default_kept_can_crash.spite:6\tDefaultKeptCanCrash\tDefaultKeptCanCrash"
+    ])
+}
+
+func test_default_kept_chain_appends_to_what_it_kept() {
+    var program = Started("constructors", "default_kept_chain_appends_to_what_it_kept")
+    crash program.answers(["1", "1", "0"])
+}
+
+func test_default_kept_chain_calls_what_it_kept() {
+    var program = Started("constructors", "default_kept_chain_calls_what_it_kept")
+    crash program.answers(["true", "true true"])
+}
+
+func test_default_kept_chain_of_three_tiers() {
+    var program = Started("constructors", "default_kept_chain_of_three_tiers")
+    crash program.answers(["true", "true true"])
+}
+
+func test_default_kept_chain_writes_what_it_kept() {
+    var program = Started("constructors", "default_kept_chain_writes_what_it_kept")
+    crash program.answers(["true", "true true"])
+}
+
+func test_default_kept_constructor_crashes_first() {
+    var program = Started("constructors", "default_kept_constructor_crashes_first")
+    crash program.stops([
+        "made the default"
+        "constructor"
+        "spite: the program stopped at default_kept_constructor_crashes_first/holder.spite:8 in DefaultKeptConstructorCrashesFirst.Holder.Holder, site 2582a560 (given.value=1)"
+        "spite.frame\tdefault_kept_constructor_crashes_first/holder.spite:8\tDefaultKeptConstructorCrashesFirst.Holder\tHolder"
+        "spite.frame\tdefault_kept_constructor_crashes_first/default_kept_constructor_crashes_first.spite:5\tDefaultKeptConstructorCrashesFirst\tDefaultKeptConstructorCrashesFirst"
+    ])
+}
+
+func test_default_kept_drop_order_behind_a_call() {
+    var program = Started("constructors", "default_kept_drop_order_behind_a_call")
+    crash program.answers([
+        "start"
+        "between true"
+        "dropped default"
+        "end given true"
+        "dropped given"
+    ])
+}
+
+func test_default_kept_drop_order_beside_a_keeper() {
+    var program = Started("constructors", "default_kept_drop_order_beside_a_keeper")
+    crash program.answers([
+        "start"
+        "between"
+        "dropped default"
+        "end given true"
+        "dropped given"
+    ])
+}
+
+func test_default_kept_drop_order_of_what_a_keeper_holds() {
+    var program = Started("constructors", "default_kept_drop_order_of_what_a_keeper_holds")
+    crash program.answers([
+        "start"
+        "between"
+        "dropped default"
+        "end given true"
+        "dropped given"
+    ])
+}
+
+func test_default_kept_has_a_drop() {
+    var program = Started("constructors", "default_kept_has_a_drop")
+    crash program.answers([
+        "start"
+        "dropped default"
+        "end given"
+        "dropped given"
+    ])
+}
+
+func test_default_kept_keeper_keeps_in_its_new_object() {
+    var program = Started("constructors", "default_kept_keeper_keeps_in_its_new_object")
+    crash program.answers(["true", "true true", "false false"])
+}
+
+func test_default_kept_nested_can_crash() {
+    var program = Started("constructors", "default_kept_nested_can_crash")
+    crash program.stops([
+        "made the given"
+        "spite: the program stopped at default_kept_nested_can_crash/risky.spite:4 in DefaultKeptNestedCanCrash.Risky.Risky, site 6a1cf71b (starting=0, value=0)"
+        "spite.frame\tdefault_kept_nested_can_crash/risky.spite:4\tDefaultKeptNestedCanCrash.Risky\tRisky"
+        "spite.frame\tdefault_kept_nested_can_crash/wrapped.spite:4\tDefaultKeptNestedCanCrash.Wrapped\tWrapped"
+        "spite.frame\tdefault_kept_nested_can_crash/holder.spite:1\tDefaultKeptNestedCanCrash.Holder\tHolder"
+        "spite.frame\tdefault_kept_nested_can_crash/default_kept_nested_can_crash.spite:6\tDefaultKeptNestedCanCrash\tDefaultKeptNestedCanCrash"
+    ])
+}
+
+func test_default_kept_nested_making_writes_what_it_kept() {
+    var program = Started("constructors", "default_kept_nested_making_writes_what_it_kept")
+    crash program.answers(["true", "true true true"])
+}
+
+func test_default_kept_read_by_a_later_default() {
+    var program = Started("constructors", "default_kept_read_by_a_later_default")
+    crash program.answers(["7 1"])
+}
+
+func test_default_kept_reads_a_later_default() {
+    var program = Started("constructors", "default_kept_reads_a_later_default")
+    crash program.answers(["1 1"])
+}
+
+func test_default_kept_runs_into_a_crash() {
+    var program = Started("constructors", "default_kept_runs_into_a_crash")
+    crash program.stops([
+        "counted 1"
+        "spite: the program stopped at default_kept_runs_into_a_crash/tally.spite:11 in DefaultKeptRunsIntoACrash.Tally.Tally, site ba7d798f (counted=0, index=0)"
+        "spite.frame\tdefault_kept_runs_into_a_crash/tally.spite:11\tDefaultKeptRunsIntoACrash.Tally\tTally"
+        "spite.frame\tdefault_kept_runs_into_a_crash/counter.spite:2\tDefaultKeptRunsIntoACrash.Counter\tCounter"
+        "spite.frame\tdefault_kept_runs_into_a_crash/default_kept_runs_into_a_crash.spite:8\tDefaultKeptRunsIntoACrash\tDefaultKeptRunsIntoACrash"
+    ])
+}
+
+func test_default_kept_writes_output() {
+    var program = Started("constructors", "default_kept_writes_output")
+    crash program.answers([
+        "start"
+        "made given"
+        "made default"
+        "constructor"
+        "end given"
+    ])
+}
+
+func test_default_kept_writes_shared_state() {
+    var program = Started("constructors", "default_kept_writes_shared_state")
+    crash program.answers(["true true"])
+}
+
+func test_default_kept_writes_through_an_argument() {
+    var program = Started("constructors", "default_kept_writes_through_an_argument")
+    crash program.answers(["true true"])
+}
+
+func test_default_kept_writes_through_what_it_kept() {
+    var program = Started("constructors", "default_kept_writes_through_what_it_kept")
+    crash program.answers(["true true"])
+}
+
+func test_default_unread_can_crash() {
+    var program = Started("constructors", "default_unread_can_crash")
+    crash program.stops([
+        "made the first"
+        "spite: the program stopped at default_unread_can_crash/risky.spite:4 in DefaultUnreadCanCrash.Risky.Risky, site 4f6ccaa7 (starting=0, value=0)"
+        "spite.frame\tdefault_unread_can_crash/risky.spite:4\tDefaultUnreadCanCrash.Risky\tRisky"
+        "spite.frame\tdefault_unread_can_crash/holder.spite:1\tDefaultUnreadCanCrash.Holder\tHolder"
+        "spite.frame\tdefault_unread_can_crash/default_unread_can_crash.spite:6\tDefaultUnreadCanCrash\tDefaultUnreadCanCrash"
+    ])
+}
+
+func test_default_unread_has_a_drop() {
+    var program = Started("constructors", "default_unread_has_a_drop")
+    crash program.answers([
+        "start"
+        "end given given"
+        "dropped first"
+        "dropped second"
+        "dropped given"
+    ])
+}
+
+func test_default_unread_kept_by_another_object() {
+    var program = Started("constructors", "default_unread_kept_by_another_object")
+    crash program.answers(["7 1", "true 1 8"])
+}
+
+func test_default_unread_read_by_a_copy() {
+    var program = Started("constructors", "default_unread_read_by_a_copy")
+    crash program.answers(["1 1", "2 1"])
+}
+
+func test_default_unread_read_by_a_hidden_call() {
+    var program = Started("constructors", "default_unread_read_by_a_hidden_call")
+    crash program.answers(["before 7", "after 1"])
+}
+
+func test_default_unread_read_only_where_nothing_reaches() {
+    var program = Started("constructors", "default_unread_read_only_where_nothing_reaches")
+    crash program.answers(["1000"])
+}
+
+func test_default_unread_read_through_a_shape() {
+    var program = Started("constructors", "default_unread_read_through_a_shape")
+    crash program.answers(["1", "4"])
+}
+
+func test_default_unread_writes_through_a_parameter() {
+    var program = Started("constructors", "default_unread_writes_through_a_parameter")
+    crash program.answers(["9 9 false"])
+}
+
+func test_default_writes_a_later_default() {
+    var program = Started("constructors", "default_writes_a_later_default")
+    crash program.answers(["true true"])
+}
+
+func test_fallback_default() {
+    var program = Started("constructors", "fallback_default")
+    crash program.answers(["5", "positive 5"])
+}
+
+func test_lent_default_keeps_a_call_on_what_it_is_handed() {
+    var program = Started("constructors", "lent_default_keeps_a_call_on_what_it_is_handed")
+    crash program.answers(["7 true", "4 true"])
+}
+
+func test_literal_conversion_compares_two_objects() {
+    var program = Started("constructors", "literal_conversion_compares_two_objects")
+    crash program.answers(["ada ada"])
+}

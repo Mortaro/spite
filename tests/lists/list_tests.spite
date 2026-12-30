@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_call_handed_an_alias_of_a_list_undoes_its_proof() {
     var program = Compiled("lists", "a_call_handed_an_alias_of_a_list_undoes_its_proof")
     crash program.is_refused(["a_call_handed_an_alias_of_a_list_undoes_its_proof.spite:9: error: 'shelf.items.last' was proven before line 8, where 'grow(...)' may assign '_length', which 'get_last' reads, so this read would call it again unproven: prove 'shelf.items.last' again after that line (in ACallHandedAnAliasOfAListUndoesItsProof.ACallHandedAnAliasOfAListUndoesItsProof)"])
@@ -1020,5 +1022,53 @@ func test_debug_nullable_list() {
         "[null, \"a\"]"
         "null, 4"
         "null|a"
+    ])
+}
+
+func test_a_count_past_the_room_reads_as_nothing() {
+    var program = Started("lists", "a_count_past_the_room_reads_as_nothing")
+    crash program.answers([
+        "C asks for 5 bytes in a room of 2: false null"
+        "a count below nothing: false null"
+        "a count of nothing: true"
+    ])
+}
+
+func test_a_list_proof_holds_across_a_print_and_a_crash() {
+    var program = Started("lists", "a_list_proof_holds_across_a_print_and_a_crash")
+    crash program.answers(["printed", "19"])
+}
+
+func test_a_one_class_in_a_list() {
+    var program = Started("lists", "a_one_class_in_a_list")
+    crash program.answers([
+        "1"
+        "1"
+        "1"
+        "1"
+        "1"
+    ])
+}
+
+func test_a_port_outside_the_port_range_answers_false() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("lists", "a_port_outside_the_port_range_answers_false")
+    crash program.answers([
+        "tcp connect false"
+        "tcp listen false"
+        "tls connect false"
+        "udp open false"
+        "udp send false"
+        "udp send when closed false"
+    ])
+}
+
+func test_lists_let_go_give_their_memory_back() {
+    var program = Started("lists", "lists_let_go_give_their_memory_back")
+    program.flags = ["--release"]
+    crash program.answers([
+        "made 20000 lists of 4 KB, a quarter more than their items at most: true"
+        "most of it went back: true"
+        "the kept ones hold 99896320"
     ])
 }

@@ -1391,3 +1391,36 @@ func test_moved_files_keep_their_links() {
         "+ [The longest one](shop/walls/brick/one.spite) has a [size](shop/walls/size.md#size), as here:"
     ])
 }
+
+func test_a_linux_server_listens_on_both_ip_versions() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("packages", "a_linux_server_listens_on_both_ip_versions")
+    crash program.answers([
+        "the server sees ::1, from a port of its own: true"
+        "the client sees ::1 port 47337"
+        "the server sees 127.0.0.1, from a port of its own: true"
+        "the client sees 127.0.0.1 port 47337"
+    ])
+}
+
+func test_a_program_in_a_long_folder_starts() {
+    var program = Started("packages", "a_program_in_a_long_folder_starts")
+    crash program.answers([
+        "a program 250 characters long answers 7"
+        "a program 259 characters long answers 7"
+        "a program 260 characters long answers 7"
+        "a program 400 characters long answers 7"
+        "a working directory 250 characters long answers 7"
+        "a working directory 300 characters long answers null"
+    ])
+}
+
+func test_default_reads_a_reopened_attribute() {
+    var program = Started("packages", "default_reads_a_reopened_attribute")
+    crash program.answers(["3 2"])
+}
+
+func test_default_writes_a_reopened_attribute() {
+    var program = Started("packages", "default_writes_a_reopened_attribute")
+    crash program.answers(["1 5"])
+}

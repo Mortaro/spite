@@ -926,3 +926,64 @@ func test_library_file_is_not_rewritten() {
     ])
     crash program.is_changed("standard_library/linux/shelf.spite", [])
 }
+
+func test_a_c_function_the_system_lacks_stops_with_its_name() {
+    var program = Started("foreign", "a_c_function_the_system_lacks_stops_with_its_name")
+    crash program.stops([
+        "the process has a number: true"
+        "the process has a number: true"
+        "the process has a number: true"
+        "spite: ...GetNothingAtAll...AcFunctionTheSystemLacksStopsWithItsName..."
+    ])
+}
+
+func test_a_fault_in_a_foreign_call_on_a_damaged_heap_is_reported() {
+    var program = Started("foreign", "a_fault_in_a_foreign_call_on_a_damaged_heap_is_reported")
+    crash program.stops([
+        "before the fault"
+        "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=...+0x...\tforeign=memset\tlibrary=...\tfrom=a_fault_in_a_foreign_call_on_a_damaged_heap_is_reported/a_fault_in_a_foreign_call_on_a_damaged_heap_is_reported.spite:55"
+        "spite.caller\tAFaultInAForeignCallOnADamagedHeapIsReported.AFaultInAForeignCallOnADamagedHeapIsReported"
+        "spite.caller\t_start"
+    ])
+}
+
+func test_a_linux_build_names_the_c_library_function_that_faults() {
+    var program = Started("foreign", "a_linux_build_names_the_c_library_function_that_faults")
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=...\tforeign=strlen\tlibrary=...\tfrom=a_linux_build_names_the_c_library_function_that_faults/a_linux_build_names_the_c_library_function_that_faults.spite:29"
+        "spite.caller\tALinuxBuildNamesTheCLibraryFunctionThatFaults.length_of"
+        "spite.caller\tALinuxBuildNamesTheCLibraryFunctionThatFaults.ALinuxBuildNamesTheCLibraryFunctionThatFaults"
+        "spite.caller\t_start"
+    ])
+}
+
+func test_a_literal_default_in_a_class_named_like_a_library_class() {
+    var program = Started("foreign", "a_literal_default_in_a_class_named_like_a_library_class")
+    crash program.answers(["0.5"])
+}
+
+func test_foreign_c_classes() {
+    var program = Started("foreign", "foreign_c_classes")
+    crash program.answers(["6 true false 7 true"])
+}
+
+func test_foreign_library_members_are_not_symbols() {
+    var program = Started("foreign", "foreign_library_members_are_not_symbols")
+    crash program.answers([
+        "found by file name: true"
+        "first by file name: true"
+        "a handle is the attribute, not a symbol: true"
+        "attributes and functions are reflection: true"
+    ])
+}
+
+func test_foreign_rooms() {
+    var program = Started("foreign", "foreign_rooms")
+    crash program.answers([
+        "asked with an empty room first: 5 5 spite"
+        "the working directory is read: true true"
+        "the executable's path is absolute: true true"
+        "what arrived: spite spite"
+    ])
+}

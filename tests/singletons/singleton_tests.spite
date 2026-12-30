@@ -443,3 +443,18 @@ func test_classes_repeated_union_in_files_nothing_uses() {
     var program = Started("singletons", "classes_repeated_union_in_files_nothing_uses")
     crash program.answers(["nothing reads the pair"])
 }
+
+func test_crossed_singletons_stop_with_a_report() {
+    var program = Started("singletons", "crossed_singletons_stop_with_a_report")
+    crash program.stops([
+        "spite: the program stopped: this thread waits forever for the lock of `CrossedSingletonsStopWithAReport...`: the thread holding it waits, itself or through other threads, for this one"
+        "spite.frame\tcrossed_singletons_stop_with_a_report/...\tCrossedSingletonsStopWithAReport...\tpoke"
+        "spite.frame\tcrossed_singletons_stop_with_a_report/...\tCrossedSingletonsStopWithAReport...\tenter"
+        "..."
+    ])
+}
+
+func test_default_kept_writes_a_singleton() {
+    var program = Started("singletons", "default_kept_writes_a_singleton")
+    crash program.answers(["before false", "after true false"])
+}
