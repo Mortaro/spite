@@ -589,3 +589,27 @@ func test_a_build_setting_that_is_written() {
     var program = Compiled("settings", "a_build_setting_that_is_written")
     crash program.is_refused(["a_build_setting_that_is_written.spite:5: error: 'build.optimized' is a setting decided while compiling, which the program reads as a constant, so it cannot be written: set it on the command line, '--optimized=...', or in '../spite/build.spite', beside the program's folder (in ABuildSettingThatIsWritten.ABuildSettingThatIsWritten)"])
 }
+
+func test_format_is_no_flag() {
+    var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.flags = ["--format"]
+    crash program.is_refused(["error: '--format' is not a compiler option: every compile formats the program's own files first, and nothing turns that off: '--validate-unreached' formats and checks a program without building it"])
+}
+
+func test_reload_at_without_a_place_for_the_program() {
+    var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.flags = ["--reload-at=5"]
+    crash program.is_refused(["error: '--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both"])
+}
+
+func test_reload_at_in_a_release_build() {
+    var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.flags = ["--reload-at=5", "--release", "--executable-path=x.exe", "--build"]
+    crash program.is_refused(["error: '--reload-at' is given by a running --hot-reload program when it compiles a change, with the flags it was built with: build with --hot-reload, and the program reloads itself"])
+}
+
+func test_reload_at_without_the_build_it_changes() {
+    var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.flags = ["--reload-at=5", "--development", "--executable-path=x.exe", "--build"]
+    crash program.is_refused(["error: the reload was refused, and the program keeps all of its code: 'x.reload_host' cannot be read: a reload compiles against the manifest its --hot-reload build wrote beside it"])
+}
