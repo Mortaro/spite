@@ -1,0 +1,102 @@
+uses console = Console()
+
+var _rounds = 300
+var _spread = 1009
+var _most = 100000
+var _listing: Path = ".spite/build/a_mapped_range_asks_for_its_count_once.low_ir.txt"
+var _asking = "owner=Range_of_Integer.get_count"
+
+func AMappedRangeAsksForItsCountOnce() {
+    var answers = (1.._most).map(weighed)
+    var total = answers.sum()
+    console.print("{answers.count} answers, {total} in all")
+    var file = File(_listing)
+    var listing = file.read_as_string()
+    crash listing != null
+    var lines = listing.split("\n")
+    judge(lines)
+}
+
+func weighed(number: Integer): Integer {
+    var mixed = number
+    var round = 0
+    while round < _rounds {
+        mixed = (mixed * 31 + round) % _spread
+        round = round + 1
+    }
+    return mixed
+}
+
+func judge(lines: List<String>) {
+    var jumps = Dictionary<String, List<String>>()
+    var asking = List<String>()
+    var function = ""
+    var block = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            function = line
+        } else if line.starts_with("  block ") {
+            var heading = line.replace("  block ", "").replace(", rarely runs", "").trimmed
+            block = "{function}|{heading}"
+            jumps[block] = List<String>()
+        } else if line.contains("jump to block ") {
+            var parts = line.split(" | ")
+            crash parts.first != null
+            var pieces = parts.first.split("to block ")
+            var piece = 1
+            while piece < pieces.count {
+                var written = pieces[piece]
+                var numbers = written.split(",")
+                crash numbers.first != null
+                var target = numbers.first.trimmed
+                var known = jumps[block]
+                crash known != null
+                known.append("{function}|{target}")
+                piece = piece + 1
+            }
+        }
+        if function.starts_with("function AMappedRange") and line.contains(_asking) {
+            asking.append(block)
+        }
+        index = index + 1
+    }
+    var in_a_loop = 0
+    var place = 0
+    while place < asking.count {
+        var asked = asking[place]
+        if comes_back(jumps, asked) {
+            in_a_loop = in_a_loop + 1
+        }
+        place = place + 1
+    }
+    var asks = not asking.is_empty
+    console.print("the count is asked: {asks}, inside a loop: {in_a_loop}")
+}
+
+func comes_back(jumps: Dictionary<String, List<String>>, start: String): Boolean {
+    var waiting = List<String>()
+    var seen = List<String>()
+    waiting.append(start)
+    while not waiting.is_empty {
+        var block = waiting.remove_last()
+        crash block != null
+        var targets = jumps[block]
+        if targets != null {
+            var index = 0
+            while index < targets.count {
+                var target = targets[index]
+                if target == start {
+                    return true
+                }
+                if not seen.contains(target) {
+                    seen.append(target)
+                    waiting.append(target)
+                }
+                index = index + 1
+            }
+        }
+    }
+    return false
+}

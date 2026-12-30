@@ -194,8 +194,11 @@ func filled_with_the_first(
     var no_values = List<Compiler.Value>()
     var any_list = rebuilt(list)
     var counted = HighIntermediaryRepresentation.Values.Call(counting, any_list, no_values, "", "")
+    var total_name = "walk$total{walked_count}"
+    declare(before, total_name, counted, line)
     var first_position = number(0)
-    var any = operation('less', first_position, counted, boolean)
+    var total = read(total_name, integer)
+    var any = operation('less', first_position, total, boolean)
     var filling = HighIntermediaryRepresentation.Statements.Block(line)
     var first_item_name = "walk$first_item{walked_count}"
     var item_position = number(0)
@@ -232,8 +235,7 @@ func filled_with_the_first(
     var stepping = HighIntermediaryRepresentation.Statements.Assign(fill_name, next_fill, line)
     fill_body.statements.append(stepping)
     var fill_reached = read(fill_name, integer)
-    var fill_list = rebuilt(list)
-    var fill_end = HighIntermediaryRepresentation.Values.Call(counting, fill_list, no_values, "", "")
+    var fill_end = read(total_name, integer)
     var more = operation('less', fill_reached, fill_end, boolean)
     var fill_loop = HighIntermediaryRepresentation.Statements.While(more, fill_body, line)
     filling.statements.append(fill_loop)
