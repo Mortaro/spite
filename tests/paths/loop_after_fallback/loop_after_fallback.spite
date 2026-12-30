@@ -1,0 +1,25 @@
+var names = List<String>()
+var emitted = 0
+
+var _told = List<String>()
+
+func test_loop_after_fallback() {
+    names.append("a")
+    names.append("b")
+    names.append("c")
+    emit()
+    names.append("d")
+    emit()
+    crash emitted == 4
+    crash _told == ["a", "b", "c", "d"]
+}
+
+func emit() {
+    fallback emitted < names.count
+    while emitted < names.count {
+        var position = emitted
+        emitted = emitted + 1
+        crash names[position] != null
+        _told.append(names[position])
+    }
+}

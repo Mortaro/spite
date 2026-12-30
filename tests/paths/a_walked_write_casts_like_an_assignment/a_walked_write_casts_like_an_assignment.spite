@@ -1,0 +1,54 @@
+var _past_a_byte = 300
+var _told = List<String>()
+
+func test_a_walked_write_casts_like_an_assignment() {
+    var filled = fill(3)
+    crash filled.whole == 3
+    crash filled.wide == 3
+    crash filled.real == 3.0
+    crash filled.small == 3
+    crash filled.shown == "3"
+    crash filled.reading
+    crash filled.reading.length == 3
+    var below = fill(-1)
+    crash below.whole == -1
+    crash below.wide == -1
+    crash below.real == -1.0
+    crash below.small == null
+    crash below.shown == "-1"
+    crash below.reading == null
+    var past = fill(_past_a_byte)
+    crash past.whole == 300
+    crash past.wide == 300
+    crash past.real == 300.0
+    crash past.small == null
+    crash past.shown == "300"
+    crash past.reading
+    crash past.reading.length == 300
+    var bell = Bell()
+    var kept = Bell()
+    bell.on_ring = ring
+    copy_attribute(bell, kept)
+    crash kept.on_ring
+    kept.on_ring(4)
+    crash _told == ["rang 4"]
+    crash kept.label == "brass"
+}
+
+func fill(given: Integer): Meter {
+    var meter = Meter()
+    fill_attribute(meter, given)
+    return meter
+}
+
+func fill_<attribute: AttributeDeclaration>(meter: Meter, given: Integer) {
+    meter.attributes[attribute].value = given
+}
+
+func copy_<attribute: AttributeDeclaration>(from_bell: Bell, to_bell: Bell) {
+    to_bell.attributes[attribute].value = from_bell.attributes[attribute].value
+}
+
+func ring(times: Integer) {
+    _told.append("rang {times}")
+}
