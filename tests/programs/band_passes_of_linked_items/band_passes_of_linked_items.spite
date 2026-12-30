@@ -1,0 +1,59 @@
+var _many = 100000
+
+func test_band_passes_of_linked_items() {
+    var nodes = List<LinkedNode>()
+    var index = 0
+    while index < _many {
+        var node = LinkedNode(index)
+        nodes.append(node)
+        index = index + 1
+    }
+    link(nodes)
+    advance_often(nodes)
+    crash described("a link nothing reads", nodes) == "a link nothing reads: 6199685"
+    nodes.each_follow()
+    crash described("each read the one before it", nodes) == "each read the one before it: 11136500"
+    point_often(nodes)
+    crash described("each pointed at itself", nodes) == "each pointed at itself: 11436500"
+    var heavy = List<HeavyJob>()
+    var first = HeavyJob(3)
+    var second = HeavyJob(5)
+    heavy.append(first)
+    heavy.append(second)
+    heavy.each_run()
+    var steps = heavy.sum_answer()
+    var steps_text: String = steps
+    crash steps_text == "12095255448"
+}
+
+func link(nodes: List<LinkedNode>) {
+    var index = 1
+    while index < nodes.count {
+        var node = nodes[index]
+        if index % 100 != 0 {
+            node.before = nodes[index - 1]
+        }
+        index = index + 1
+    }
+}
+
+func advance_often(nodes: List<LinkedNode>) {
+    var round = 0
+    while round < 7 {
+        nodes.each_advance()
+        round = round + 1
+    }
+}
+
+func point_often(nodes: List<LinkedNode>) {
+    var round = 0
+    while round < 3 {
+        nodes.each_point_at_itself()
+        round = round + 1
+    }
+}
+
+func described(title: String, nodes: List<LinkedNode>): String {
+    var values = nodes.sum_value()
+    return "{title}: {values}"
+}
