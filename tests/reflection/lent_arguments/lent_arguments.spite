@@ -1,0 +1,48 @@
+uses positions = Column<Position>()
+uses velocities = Column<Velocity>()
+uses trails = Column<Trail>()
+
+var drifting = Runner<System.Drift>()
+var moving = Runner<System.Move>()
+var marking = Runner<System.Mark>()
+
+func test_lent_arguments() {
+    var entity = 0
+    while entity < 4 {
+        spawn(entity)
+        entity = entity + 1
+    }
+    velocities.remove(1)
+    var tick = 0
+    while tick < 2 {
+        drifting.run(4)
+        moving.run(4)
+        marking.run(4)
+        tick = tick + 1
+    }
+    crash drifting.system.slowed == 6
+    crash moving.system.moved == 6
+    crash report(0) == "left 3 owner 0 trail [2 3]"
+    crash report(1) == "left 10 owner 1 trail [10 10]"
+    crash report(2) == "left 24.5 owner 2 trail [23 24.5]"
+    crash report(3) == "left 35.25 owner 3 trail [33.5 35.25]"
+}
+
+func spawn(entity: Integer) {
+    var position = Position(10.0 * entity)
+    positions.insert(entity, position)
+    var velocity = Velocity(4.0 + entity)
+    velocities.insert(entity, velocity)
+    var trail = Trail()
+    trails.insert(entity, trail)
+}
+
+func report(entity: Integer): String {
+    var dense = positions.dense_index(entity)
+    var trail_dense = trails.dense_index(entity)
+    crash trails.values[trail_dense]
+    crash positions.values[dense]
+    var trail = trails.values[trail_dense]
+    var lefts = trail.lefts.join(" ")
+    return "left {positions.values[dense].left} owner {trail.owner} trail [{lefts}]"
+}
