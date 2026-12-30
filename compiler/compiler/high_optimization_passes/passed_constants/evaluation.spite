@@ -30,14 +30,12 @@ func values_of(value: Compiler.Value?): ValueSet {
     var index = 0
     while index < input_sets.count {
         var set = input_sets[index]
-        if set.is_any {
-            answer.make_any()
+        if set.is_unknown {
             return answer
         }
-        if set.items.is_empty {
-            return answer
+        if not set.is_any {
+            combinations = combinations * set.items.count
         }
-        combinations = combinations * set.items.count
         if combinations > _most_combinations {
             answer.make_any()
             return answer
@@ -76,9 +74,13 @@ func choose(positions: List<Integer>) {
         var set = input_sets[index]
         var position = positions[index]
         crash set
-        var item = set.items[position]
-        crash item != null
-        chosen.append(item)
+        if set.is_any {
+            chosen.append("")
+        } else {
+            var item = set.items[position]
+            crash item != null
+            chosen.append(item)
+        }
         index = index + 1
     }
 }
@@ -115,6 +117,9 @@ func is_pure(value: Compiler.Value?): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
         return is_pure(value.tested)
     }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.kind == 'widen' and is_pure(value.converted)
+    }
     if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
         return is_a_comparison(value) and is_pure(value.left) and is_pure(value.right)
     }
@@ -134,7 +139,12 @@ func is_a_constant(value: Compiler.Value): Boolean {
 func is_a_comparison(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
     var operator = operation.operator
     var is_an_equality = operator == 'equal' or operator == 'not_equal'
-    return is_an_equality or operator == 'and' or operator == 'or'
+    return is_an_equality or operator == 'and' or operator == 'or' or is_an_order(operator)
+}
+
+func is_an_order(operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator): Boolean {
+    var is_strict = operator == 'less' or operator == 'greater'
+    return is_strict or operator == 'less_or_equal' or operator == 'greater_or_equal'
 }
 
 func is_a_text_comparison(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -151,6 +161,8 @@ func collect(value: Compiler.Value?) {
         collect(value.negated)
     } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
         collect(value.tested)
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'widen' {
+        collect(value.converted)
     } else if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
         collect_an_operation(value)
     } else if value.class == HighIntermediaryRepresentation.Values.Call and is_a_text_comparison(value) {
@@ -239,9 +251,16 @@ func evaluated(value: Compiler.Value?): String {
         var tested = evaluated(value.tested)
         return presence_of(tested)
     }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return evaluated(value.converted)
+    }
     if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
         var left = evaluated(value.left)
         var right = evaluated(value.right)
+        if is_an_order(value.operator) {
+            fallback value.left.value_type.name != "UnsignedLong"
+            return ordered(value.operator, left, right)
+        }
         return compared(value.operator, left, right)
     }
     if value.class == HighIntermediaryRepresentation.Values.Call and is_a_text_comparison(value) {
@@ -290,7 +309,6 @@ func compared(
     left: String,
     right: String,
 ): String {
-    fallback not left.is_empty and not right.is_empty
     if operator == 'and' or operator == 'or' {
         return joined_truths(operator == 'and', left, right)
     }
@@ -305,17 +323,47 @@ func compared(
     return "n:0"
 }
 
-func joined_truths(is_and: Boolean, left: String, right: String): String {
-    var left_true = left == "n:1"
-    var right_true = right == "n:1"
-    var both_truths = (left_true or left == "n:0") and (right_true or right == "n:0")
-    fallback both_truths
-    var answer = left_true or right_true
-    if is_and {
-        answer = left_true and right_true
+# ../../../documentation/proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func ordered(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: String,
+    right: String,
+): String {
+    var first = number_of(left)
+    var second = number_of(right)
+    fallback first != null and second != null
+    var holds = first < second
+    if operator == 'greater' {
+        holds = first > second
+    } else if operator == 'less_or_equal' {
+        holds = first <= second
+    } else if operator == 'greater_or_equal' {
+        holds = first >= second
     }
-    if answer {
+    if holds {
         return "n:1"
     }
     return "n:0"
+}
+
+func number_of(item: String): Long? {
+    fallback item.starts_with("n:")
+    var written = item.slice(2, item.length)
+    fallback written != null
+    return written
+}
+
+# ../../../documentation/proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func joined_truths(is_and: Boolean, left: String, right: String): String {
+    var deciding = "n:1"
+    var other = "n:0"
+    if is_and {
+        deciding = "n:0"
+        other = "n:1"
+    }
+    if left == deciding or right == deciding {
+        return deciding
+    }
+    fallback left == other and right == other
+    return other
 }
