@@ -1,30 +1,15 @@
 uses console = Console()
+uses build = Build()
 
-var kernel = DynamicLibrary()
 var c_runtime = DynamicLibrary()
 
 func ForeignWideRooms() {
-    var kernel_opened = kernel.load_file("kernel32.dll")
-    crash kernel_opened
-    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    var file_name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        file_name = "ucrtbase.dll"
+    }
+    var c_runtime_opened = c_runtime.load_file(file_name)
     crash c_runtime_opened
-    kernel.declarations["current_directory"] = DynamicLibrary.FunctionDeclaration(
-        "GetCurrentDirectoryW",
-        [
-            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
-            DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)
-        ],
-        DynamicLibrary.CInt,
-    )
-    kernel.declarations["module_file_name"] = DynamicLibrary.FunctionDeclaration(
-        "GetModuleFileNameW",
-        [
-            DynamicLibrary.Argument("module", DynamicLibrary.CPointer)
-            DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)
-            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
-        ],
-        DynamicLibrary.CInt,
-    )
     c_runtime.declarations["transformed"] = DynamicLibrary.FunctionDeclaration(
         "strxfrm",
         [
@@ -34,37 +19,24 @@ func ForeignWideRooms() {
         ],
         DynamicLibrary.CSize,
     )
-    sized_by_the_answer()
-    doubled()
+    c_runtime.declarations["wide_transformed"] = DynamicLibrary.FunctionDeclaration(
+        "wcsxfrm",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CWideString)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CSize,
+    )
     what_arrived()
+    sized_by_the_answer()
+    show_on_windows()
 }
 
-func sized_by_the_answer() {
-    var size = 1
-    var room = DynamicLibrary.CWideBuffer(size)
-    var answered = current_directory(size, room)
-    while answered >= size {
-        size = answered
-        room = DynamicLibrary.CWideBuffer(size)
-        answered = current_directory(size, room)
-    }
-    var path: String = room
-    var is_read = path.length > 0
-    console.print("the working directory is read:", is_read)
-}
-
-func doubled() {
-    var size = 4
-    var room = DynamicLibrary.CWideBuffer(size)
-    var written = module_file_name(0, room, size)
-    while written >= size {
-        size = size * 2
-        room = DynamicLibrary.CWideBuffer(size)
-        written = module_file_name(0, room, size)
-    }
-    var path: String = room
-    var is_an_executable = path.ends_with(".exe")
-    console.print("the executable ends in .exe:", is_an_executable, size > 4)
+func show_on_windows() {
+    fallback build.target_operating_system == "windows"
+    var windows = OnWindows()
+    windows.show()
 }
 
 func what_arrived() {
@@ -79,23 +51,31 @@ func what_arrived() {
     console.print("what arrived:", read, text)
 }
 
-func current_directory(size: Integer, room: DynamicLibrary.CWideBuffer): Integer {
-    var call = DynamicLibrary.Call(kernel.declarations["current_directory"])
-    call.arguments["size"] = size
-    call.arguments["room"] = room
-    return call.call()
-}
-
-func module_file_name(module: Long, room: DynamicLibrary.CWideBuffer, size: Integer): Integer {
-    var call = DynamicLibrary.Call(kernel.declarations["module_file_name"])
-    call.arguments["module"] = module
-    call.arguments["room"] = room
-    call.arguments["size"] = size
-    return call.call()
+func sized_by_the_answer() {
+    var size = 2
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = wide_transformed(room, "spite is wide", size)
+    while answered >= size {
+        var needed: Integer? = answered + 1
+        crash needed != null
+        size = needed
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = wide_transformed(room, "spite is wide", size)
+    }
+    var text: String = room
+    console.print("what arrived in the larger room:", text, room.size)
 }
 
 func transformed(room: DynamicLibrary.CBuffer, text: String, size: Long): Long {
     var call = DynamicLibrary.Call(c_runtime.declarations["transformed"])
+    call.arguments["room"] = room
+    call.arguments["text"] = text
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func wide_transformed(room: DynamicLibrary.CWideBuffer, text: String, size: Long): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["wide_transformed"])
     call.arguments["room"] = room
     call.arguments["text"] = text
     call.arguments["size"] = size

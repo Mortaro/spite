@@ -1,30 +1,23 @@
-# https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
-var _high_surrogates_start = 55296
-var _low_surrogates_start = 56320
-var _low_surrogates_end = 57344
+var _largest_unicode = 1114111
+var _lowest_surrogate = 55296
+var _highest_surrogate = 57343
 
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#rooms
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#wide-text
+func _wide_character_bytes(): Integer {
+    return 4
+}
+
 func _read_wide_string_at(at: Integer, characters: Integer): String? {
     var text = ""
     var index = 0
     while index < characters {
-        var unit = read_unsigned_short_little_endian_at(at + index * 2)
-        fallback unit != null
-        var code: Integer = unit
-        index = index + 1
-        if code >= _high_surrogates_start and code < _low_surrogates_start {
-            fallback index < characters
-            var low = read_unsigned_short_little_endian_at(at + index * 2)
-            fallback low != null
-            var low_code: Integer = low
-            fallback low_code >= _low_surrogates_start and low_code < _low_surrogates_end
-            code = 65536 + (code - _high_surrogates_start) * 1024 + (low_code - _low_surrogates_start)
-            index = index + 1
-        } else {
-            fallback code < _low_surrogates_start or code >= _low_surrogates_end
-        }
-        var character = Rune(code)
+        var unicode = read_integer_little_endian_at(at + index * 4)
+        fallback unicode != null
+        fallback unicode >= 0 and unicode <= _largest_unicode
+        fallback unicode < _lowest_surrogate or unicode > _highest_surrogate
+        var character = Rune(unicode)
         text = "{text}{character}"
+        index = index + 1
     }
     return text
 }

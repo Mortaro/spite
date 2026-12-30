@@ -93,12 +93,12 @@ These name C's types in a declaration. You give and get ordinary values, and the
 | `DynamicLibrary.CBool` | `BOOL`, 4 bytes | `Boolean` |
 | `DynamicLibrary.CPointer` | any pointer or handle | `Long` |
 | `DynamicLibrary.CString` | `const char*` | `String` |
-| `DynamicLibrary.CWideString` | `const wchar_t*`, only on Windows | `String` |
+| `DynamicLibrary.CWideString` | `const wchar_t*`, with 2 bytes a character on Windows and 4 on Linux | `String` |
 | `DynamicLibrary.CValue<Point>` | a struct, passed as a value | your `type` `Point` |
 
 # `DynamicLibrary.CBuffer`, `DynamicLibrary.CWideBuffer`
 
-Room for C to write into. `CWideBuffer` is for texts of Windows and only exists there.
+Room for C to write into. `CWideBuffer` is for a text in wide characters ([what they are](../../documentation/foreign_libraries.md#wide-text)).
 
 | Write | You get |
 |---|---|
@@ -106,7 +106,7 @@ Room for C to write into. `CWideBuffer` is for texts of Windows and only exists 
 | `DynamicLibrary.CWideBuffer(256)` | room for that many characters |
 | `room.size` | how large it is |
 | `room.count = written` | only on `CBuffer`: says how many bytes C has written |
-| `var bytes: Buffer? = room`, `var text: String? = room` | what C wrote. From a `CBuffer`, `null` if `room.count` can't be right |
+| `var bytes: Buffer? = room`, `var text: String? = room` | what C wrote. From a `CBuffer`, `null` if `room.count` can't be right. From a `CWideBuffer`, `null` if it isn't a text |
 
 ```gdscript title=room_for_a_text/room_for_a_text.spite entry
 uses console = Console()

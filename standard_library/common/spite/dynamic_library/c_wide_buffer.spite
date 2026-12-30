@@ -1,0 +1,23 @@
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#wide-text
+var _units = Buffer()
+
+var _size: Integer
+
+func CWideBuffer(size: Integer) {
+    crash size >= 0
+    _size = size
+    var bytes = size * _units._wide_character_bytes()
+    _units = Buffer(bytes)
+    _units._take_zeroed(bytes)
+}
+
+func get_size(): Integer {
+    return _size
+}
+
+func _text(): String? {
+    var bytes = _size * _units._wide_character_bytes()
+    _units._take_written(bytes)
+    var characters = _units._wide_characters_before_zero(0, _size)
+    return _units._read_wide_string_at(0, characters)
+}

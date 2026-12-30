@@ -234,7 +234,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   C name (or a `DynamicLibrary.Export`), then C's arguments in C's order and its answer (`Nothing` for `void` or an
   unread answer). One name written with two different declarations is a compile error.
 - Name C's types with the C classes, each made from a Spite value by a cast and cast back: `CString` (`String`),
-  `CWideString` (Windows UTF-16 `String`), `CBool` (`Boolean`, 4 bytes), `CInt` (`Integer`), `CLong` (32 bits on
+  `CWideString` (`String` as C's `wchar_t` text: 2 bytes on Windows, 4 on Linux), `CBool` (`Boolean`, 4 bytes), `CInt` (`Integer`), `CLong` (32 bits on
   Windows, 64 on Linux), `CSize` and `CPointer` (`Long`). A plain number, `String`, `Buffer`, list of numbers or
   number-only `type` (by address; `DynamicLibrary.CValue<Point>` passes it by value, and an answer declared
   `CValue<Point>` is a new `Point`) still crosses as it does. A C enum is a Spite enum with every value numbered
@@ -249,8 +249,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   asks whether a function is there. A declaration can name an `Export`, found there or made from an address C hands
   out (`DynamicLibrary.Export("add", address)`), and the call goes through that address.
 - Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; set `room.count` to what C wrote, then cast
-  into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (Windows UTF-16,
-  cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
+  into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (`size` wide
+  characters, 2 bytes each on Windows and 4 on Linux, cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
   and call again. Never size a `Buffer` by hand for it.
 - Memory C hands out (a mapped Vulkan buffer) is a `DynamicLibrary.CMemory(size)` passed where C writes the address,
   or a `CPointer` answer cast into a `CMemory` with its `size` set; `var bytes: Buffer? = memory` is a `Buffer` over

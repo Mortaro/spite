@@ -623,15 +623,51 @@ func test_foreign_unreached_symbol_is_not_imported() {
 }
 
 func test_foreign_wide_c_classes() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_wide_c_classes")
-    crash program.answers(["5 6 true false 7"])
+    if build.target_operating_system == "windows" {
+        crash program.answers(["5 6", "on Windows: 5 true false 7"])
+    } else {
+        crash program.answers(["5 6"])
+    }
 }
 
 func test_foreign_wide_rooms() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_wide_rooms")
-    crash program.answers(["the working directory is read: true", "the executable ends in .exe: true true", "what arrived: spite spite"])
+    var on_every_system = ["what arrived: spite spite", "what arrived in the larger room: spite is wide 14"]
+    if build.target_operating_system == "windows" {
+        on_every_system.append("the working directory is read: true")
+        on_every_system.append("the executable ends in .exe: true true")
+    }
+    crash program.answers(on_every_system)
+}
+
+func test_wide_text_on_every_system() {
+    var program = Started("foreign", "wide_text_on_every_system")
+    var length_with_an_emoji = 7
+    if build.target_operating_system == "windows" {
+        length_with_an_emoji = 8
+    }
+    crash program.answers([
+        "lengths: 5 {length_with_an_emoji} 0"
+        "arrived: héllo 🎉"
+        "arrived: héllo 🎉, 日本 𝄞"
+        "room: 40"
+        "read in a struct: 11 16"
+        "a new room is empty: true"
+        "what is no text is null: true"
+    ])
+}
+
+func test_c_appends_to_a_new_wide_room() {
+    var program = Started("foreign", "c_appends_to_a_new_wide_room")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["read: a wide text for a new room", "allocations: A frees: A"])
+}
+
+func test_a_windows_function_with_wide_text_builds_for_linux() {
+    var program = Compiled("foreign", "a_windows_function_with_wide_text_builds_for_linux")
+    program.flags = ["--target-operating-system=linux"]
+    crash program.is_built()
 }
 
 func test_library_reflection() {

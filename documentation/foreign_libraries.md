@@ -230,6 +230,50 @@ func wide_length(text: String): Integer {
 5
 ```
 
+### Wide text
+
+C also has texts of wide characters, `wchar_t`. One takes 2 bytes on Windows, where most functions of the system want them, and 4 on Linux.
+`DynamicLibrary.CWideString` hands C such a text, and `DynamicLibrary.CWideBuffer` is a [room](#rooms) for one. You write the same on every system:
+
+```gdscript title=wide_text/wide_text.spite entry
+uses console = Console()
+uses build = Build()
+
+var c_runtime = DynamicLibrary()
+
+func WideText() {
+    var file_name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        file_name = "ucrtbase.dll"
+    }
+    crash c_runtime.load_file(file_name)
+    c_runtime.declarations["copy"] = DynamicLibrary.FunctionDeclaration(
+        "wcscpy",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CWideString)
+        ],
+        Nothing,
+    )
+    var room = DynamicLibrary.CWideBuffer(20)
+    copy(room, "héllo 🎉")
+    var arrived: String = room
+    console.print(arrived)
+}
+
+func copy(room: DynamicLibrary.CWideBuffer, text: String) {
+    var call = DynamicLibrary.Call(c_runtime.declarations["copy"])
+    call.arguments["room"] = room
+    call.arguments["text"] = text
+    call.call()
+}
+```
+```output
+héllo 🎉
+```
+
+A character outside the most common 65,536, such as an emoji, takes two wide characters on Windows and one on Linux. So the lengths that C tells can differ.
+
 ### A struct by value or by address
 
 A `type` that holds only numbers is a struct with the same fields in the same order. The names don't matter. The order and the widths do.
@@ -301,7 +345,7 @@ struct is always passed by address.
 ## Rooms
 
 Many C functions write their result into memory that you give them. That memory is a room: a `DynamicLibrary.CBuffer(size)` for bytes, or a
-`DynamicLibrary.CWideBuffer(size)` for a text of Windows. A new room holds only zeroes. After the call, use it as a `Buffer?` or a `String`
+`DynamicLibrary.CWideBuffer(size)` for a text in [wide characters](#wide-text). A new room holds only zeroes. After the call, use it as a `Buffer?` or a `String`
 ([how](../standard_library/documentation/foreign_libraries.md#dynamiclibrarycbuffer-dynamiclibrarycwidebuffer)). For a `CBuffer`, set `count` first to how many bytes C wrote.
 
 If the room was too small, C says so in its own way, and you call again with a larger one:

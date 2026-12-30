@@ -5886,7 +5886,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   it doesn't wait, doesn't reach the system, writes no singleton, and changes its receiver and arguments only where the
   drop made them: a local declared from a new object and never assigned again.
 - **What belongs to the one call**: the object C's answer is put in (`DynamicLibrary.CPointer`), and a value turned into a
-  C class to hand it over. On Windows a `DynamicLibrary.CWideString` asks the system to convert its text, and that is
+  C class to hand it over. A `DynamicLibrary.CWideString` converts its text, on Windows by asking the system, and that is
   no second call of the drop's.
 - **Why a buffer the object holds may not be written**: two objects can hold the same one, so a write would be a counter
   others read. C may write into it.
