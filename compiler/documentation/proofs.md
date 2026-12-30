@@ -981,12 +981,14 @@ long chain still reads each left side once, as below. The building itself reads 
   instead of the one of the class (`ListsApart.watch_only_its_own`).
 - **Buys**: a bounds proof on a parameter stays past a write that markup or a setter far away hears, however many lists of that type the program has.
 - **Falls back**: a list of a lost group (an item of another list, one given through a `type`, a union or a function value) counts as every list of its
-  class, as before. A proof on a parameter or a local also counts every other name of the same function that may hold a shared list of its type, whether they
+  class, as before. So does a public list attribute of any class once the library may describe an object whose class was read from bytes
+  (`var read: Class? = bytes`, `Console.Description().of(read())`), since every class of the program may be that one. A proof on a parameter or a local
+  also counts every other name of the same function that may hold a shared list of its type, whether they
   meet or not.
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.group_in_sight`), `high_intermediary_representation/lists_apart.spite`,
   `high_intermediary_representation/changed_list.spite`, asked by `Path.Changes.call_shrinks` and `let_go_may_shrink`.
-- **Checked by**: tests/lists/a_list_handed_in_is_not_the_one_that_shrinks, tests/lists/a_list_handed_in_may_be_the_one_that_shrinks,
-  tests/lists/a_list_out_of_sight_may_be_the_one_that_shrinks, tests/attributes/a_write_one_piece_hears_keeps_the_proofs_of_others.
+- **Checked by**: tests/lists/a_list_handed_in_is_not_the_one_that_shrinks, tests/lists/a_list_an_attribute_keeps_is_not_the_one_a_call_shrinks,
+  tests/lists/a_list_handed_in_may_be_the_one_that_shrinks, tests/lists/a_list_out_of_sight_may_be_the_one_that_shrinks, tests/attributes/a_write_one_piece_hears_keeps_the_proofs_of_others.
 
 ### A brace that finds its list through a local
 
