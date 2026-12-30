@@ -135,12 +135,6 @@ func test_test_with_an_argument() {
     crash program.stops(["fail TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument", "    spite: call() cannot run 'TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument' when the call is known only at run time, since it takes arguments and such a call passes none: build the call from a function named in the code, 'Spite.Call(TestWithAnArgument.Checks.ArgumentChecks.functions[\"test_takes_an_argument\"], instance)'", "1 tests, 0 passed, 1 failed"])
 }
 
-func test_a_class_test_reads_its_attribute_in_development() {
-    var program = Started("testing", "a_class_test_reads_its_attribute_in_development")
-    program.flags = ["--development", "--hot-reload=false"]
-    crash program.answers(["next false true", "asked first false true", "stem true true", "weighed true true"])
-}
-
 func test_a_decided_fallback_skips_a_test() {
     var program = Started("testing", "a_decided_fallback_skips_a_test")
     program.flags = ["--test"]
@@ -301,7 +295,9 @@ func test_a_run_of_one_test_keeps_what_other_code_reads() {
 func test_a_test_run_keeps_what_other_code_reads() {
     var program = Started("testing", "a_test_run_keeps_what_other_code_reads")
     program.flags = ["--test"]
-    program.fixes = ["unread.spite:1: fixed: the attribute 'left_over' was never read, and making it does nothing; removed it (in Unread.)"]
+    program.fixes = [
+        "unread.spite:1: fixed: the attribute 'left_over' was never read, and making it does nothing; removed it (in Unread.)"
+    ]
     crash program.answers(["pass ATestRunKeepsWhatOtherCodeReads.test_an_order_is_made", "pass ATestRunKeepsWhatOtherCodeReads.test_an_order_is_written", "pass ATestRunKeepsWhatOtherCodeReads.Unread.test_nothing_is_left", "3 tests, 3 passed, 0 failed"])
 }
 
@@ -323,6 +319,36 @@ func test_a_test_run_takes_code_of_its_own_system() {
     var program = Started("testing", "a_test_run_builds_only_what_its_tests_call")
     program.flags = ["--test"]
     crash program.answers(["started", "pass ATestRunBuildsOnlyWhatItsTestsCall.test_the_sum", "    started", "pass ATestRunBuildsOnlyWhatItsTestsCall.OnWindows.test_windows_has_wide_letters", "    started", "2 tests, 2 passed, 0 failed"])
+}
+
+func test_a_class_test_alone_reads_its_attribute() {
+    var program = Compiled("testing", "a_class_test_alone_reads_its_attribute")
+    crash program.is_refused(["a_class_test_alone_reads_its_attribute.spite:3: fixed: 'leaf.size' was an Integer here, so this test was decided while compiling; wrote 'true' in place of 'leaf.size.class == Integer' (in AClassTestAloneReadsItsAttribute.AClassTestAloneReadsItsAttribute)", "leaf.spite:1: fixed: the attribute 'size' was never read, and making it does nothing; removed it (in Leaf.)", "a_class_test_alone_reads_its_attribute.spite:2: error: 'leaf' is never read: remove it (in AClassTestAloneReadsItsAttribute.AClassTestAloneReadsItsAttribute)"])
+}
+
+func test_a_class_test_behind_a_getter() {
+    var program = Compiled("testing", "a_class_test_behind_a_getter")
+    crash program.is_refused(["a_class_test_behind_a_getter.spite:3: error: 'shelf.lightest.size' is an Integer here, so this test is decided while compiling: write 'true' in place of 'shelf.lightest.size.class == Integer', and read 'shelf.lightest.size' on a line before it if that read changes something (in AClassTestBehindAGetter.AClassTestBehindAGetter)"])
+}
+
+func test_a_class_test_on_a_number_attribute() {
+    var program = Compiled("testing", "a_class_test_on_a_number_attribute")
+    crash program.is_healed(["a_class_test_on_a_number_attribute.spite:8: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'true' in place of 'count.class == Integer' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)", "a_class_test_on_a_number_attribute.spite:10: fixed: 'ratio' was a Float here, so this test was decided while compiling; wrote 'true' in place of 'ratio.class == Float' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)", "a_class_test_on_a_number_attribute.spite:12: fixed: 'flag' was a Boolean here, so this test was decided while compiling; wrote 'true' in place of 'flag.class == Boolean' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)", "a_class_test_on_a_number_attribute.spite:14: fixed: 'small' was a Byte here, so this test was decided while compiling; wrote 'true' in place of 'small.class == Byte' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)", "a_class_test_on_a_number_attribute.spite:16: fixed: 'large' was a Long here, so this test was decided while compiling; wrote 'true' in place of 'large.class == Long' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)", "a_class_test_on_a_number_attribute.spite:8: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'false' in place of 'count.class != Integer' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)", "a_class_test_on_a_number_attribute.spite:12: fixed: 'flag' was a Boolean here, so this test was decided while compiling; wrote 'false' in place of 'flag.class != Boolean' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)", "a_class_test_on_a_number_attribute.spite:14: fixed: 'small' was a Byte here, so this test was decided while compiling; wrote 'false' in place of 'small.class != Byte' (in AClassTestOnANumberAttribute.AClassTestOnANumberAttribute)"])
+}
+
+func test_a_class_test_on_a_number_local() {
+    var program = Compiled("testing", "a_class_test_on_a_number_local")
+    crash program.is_healed(["a_class_test_on_a_number_local.spite:15: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'true' in place of 'count.class == Integer' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:16: fixed: 'ratio' was a Float here, so this test was decided while compiling; wrote 'true' in place of 'ratio.class == Float' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:17: fixed: 'precise' was a Double here, so this test was decided while compiling; wrote 'true' in place of 'precise.class == Double' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:18: fixed: 'flag' was a Boolean here, so this test was decided while compiling; wrote 'true' in place of 'flag.class == Boolean' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:19: fixed: 'small' was a Byte here, so this test was decided while compiling; wrote 'true' in place of 'small.class == Byte' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:20: fixed: 'large' was a Long here, so this test was decided while compiling; wrote 'true' in place of 'large.class == Long' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:15: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'false' in place of 'count.class != Integer' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:16: fixed: 'ratio' was a Float here, so this test was decided while compiling; wrote 'false' in place of 'ratio.class != Float' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)", "a_class_test_on_a_number_local.spite:18: fixed: 'flag' was a Boolean here, so this test was decided while compiling; wrote 'false' in place of 'flag.class != Boolean' (in AClassTestOnANumberLocal.AClassTestOnANumberLocal)"])
+}
+
+func test_a_class_test_on_a_number_parameter() {
+    var program = Compiled("testing", "a_class_test_on_a_number_parameter")
+    crash program.is_healed(["a_class_test_on_a_number_parameter.spite:13: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'false' in place of 'count.class != Integer' (in AClassTestOnANumberParameter.tell_an_integer)", "a_class_test_on_a_number_parameter.spite:17: fixed: 'ratio' was a Float here, so this test was decided while compiling; wrote 'true' in place of 'ratio.class == Float' (in AClassTestOnANumberParameter.tell_a_float)", "a_class_test_on_a_number_parameter.spite:21: fixed: 'flag' was a Boolean here, so this test was decided while compiling; wrote 'true' in place of 'flag.class == Boolean' (in AClassTestOnANumberParameter.tell_a_boolean)", "a_class_test_on_a_number_parameter.spite:25: fixed: 'large' was a Long here, so this test was decided while compiling; wrote 'true' in place of 'large.class == Long' (in AClassTestOnANumberParameter.tell_a_long)"])
+}
+
+func test_a_class_test_reads_its_attribute() {
+    var program = Compiled("testing", "a_class_test_reads_its_attribute")
+    crash program.is_refused(["a_class_test_reads_its_attribute.spite:18: fixed: 'stem.height' was an Integer here, so this test was decided while compiling; wrote 'true' in place of 'stem.height.class == Integer' (in AClassTestReadsItsAttribute.AClassTestReadsItsAttribute)", "leaf.spite:7: fixed: 'next.size' was an Integer here, so this test was decided while compiling; wrote 'next' in place of 'next.size.class == Integer' (in AClassTestReadsItsAttribute.Leaf.get_has_a_sized_next)", "leaf.spite:13: fixed: 'next.count' was an Integer here, so this test was decided while compiling; wrote 'true' in place of 'next.count.class == Integer' (in AClassTestReadsItsAttribute.Leaf.get_has_a_counted_next)", "stem.spite:6: fixed: 'rings' was an Integer here, so this test was decided while compiling; wrote 'true' in place of 'rings.class == Integer' (in AClassTestReadsItsAttribute.Stem.get_is_ringed)", "leaf.spite:2: fixed: the attribute 'size' was never read, and making it does nothing; removed it (in Leaf.)", "leaf.spite:3: fixed: the attribute 'count' was never read, and making it does nothing; removed it (in Leaf.)", "stem.spite:1: fixed: the attribute 'height' was never read, and making it does nothing; removed it (in Stem.)", "stem.spite:2: fixed: the attribute 'rings' was never read, and making it does nothing; removed it (in Stem.)", "a_class_test_reads_its_attribute.spite:29: error: 'plant.weight' is an Integer here, so this test is decided while compiling: write 'true' in place of 'plant.weight.class == Integer', and read 'plant.weight' on a line before it if that read changes something (in AClassTestReadsItsAttribute.is_weighed)"])
 }
 
 func test_a_program_that_ends_before_its_tests() {

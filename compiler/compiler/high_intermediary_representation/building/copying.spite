@@ -5,6 +5,10 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
 var statements = List<Compiler.Statement>()
+var settled_classes = Dictionary<String, Boolean>()
+var settles_an_open_type = false
+var studied_order = -1
+var studied_links = -1
 
 func Copying(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -624,7 +628,7 @@ func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
 }
 
 # ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
-func refused_copy_of_a_registration(): HighIntermediaryRepresentation.Statements.Block {
+func stopped_copy_of_a_registration(): HighIntermediaryRepresentation.Statements.Block {
     var stopped = HighIntermediaryRepresentation.Statements.Stop(
         "spite: a ForeignCallback cannot be copied: C calls back the one object that registered it, so make another ForeignCallback for another registration",
         0,
@@ -641,7 +645,7 @@ func write_a_late_copy(late: LateCopy) {
         return
     }
     if late.model.key == "ForeignCallback" {
-        late.function.body = refused_copy_of_a_registration()
+        late.function.body = stopped_copy_of_a_registration()
         return
     }
     if late.copies == 'the_object' or late.copies == 'what_it_holds' {
@@ -949,27 +953,40 @@ func table_holds_a_copy(table: Compiler.Value): Compiler.Value {
 
 # ../../../documentation/proofs.md#an-object-with-one-holder-is-copied-without-the-table
 func is_looked_up_at_the_end(model: Model.ClassModel): Boolean {
+    var order_count = context.program.order.count
+    var links_learned = context.program.back_references.links_learned
+    if studied_order != order_count or studied_links != links_learned {
+        studied_order = order_count
+        studied_links = links_learned
+        study_what_is_settled()
+    }
+    return settles_an_open_type or settled_classes.contains(model.key)
+}
+
+func study_what_is_settled() {
+    settles_an_open_type = false
+    settled_classes = Dictionary<String, Boolean>()
     var index = 0
-    while index < context.program.order.count {
+    while index < context.program.order.count and not settles_an_open_type {
         var holder = context.program.order[index]
-        var place = 0
-        while place < holder.declared_attributes.count {
-            var attribute = holder.declared_attributes[place]
-            if may_hold(attribute.attribute_type, model) and is_settled_at_the_end(holder, attribute) {
-                return true
-            }
-            place = place + 1
+        note_what_a_class_settles(holder)
+        index = index + 1
+    }
+}
+
+func note_what_a_class_settles(holder: Model.ClassModel) {
+    var index = 0
+    while index < holder.declared_attributes.count and not settles_an_open_type {
+        var attribute = holder.declared_attributes[index]
+        var held = attribute.attribute_type
+        var is_open = held.kind == 'shape' or held.kind == 'union'
+        var is_new = held.kind == 'object' and not settled_classes.contains(held.name)
+        if (is_open or is_new) and is_settled_at_the_end(holder, attribute) {
+            settles_an_open_type = is_open
+            settled_classes[held.name] = true
         }
         index = index + 1
     }
-    return false
-}
-
-func may_hold(held: Model.Type, model: Model.ClassModel): Boolean {
-    if held.kind == 'shape' or held.kind == 'union' {
-        return true
-    }
-    return held.kind == 'object' and held.name == model.key
 }
 
 # ../../../documentation/proofs.md#a-deep-copy-copies-a-graph-with-its-shape

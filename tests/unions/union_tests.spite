@@ -39,6 +39,15 @@ func test_a_union_holding_a_class_is_not_sent_as_bytes() {
     crash program.is_refused(["holder.spite:7: error: 'Holder.held' is the union Held, and the bytes do not say which member a value is, and Buffer(from:) at a_union_holding_a_class_is_not_sent_as_bytes/a_union_holding_a_class_is_not_sent_as_bytes.spite:5 writes it: make it private, '_held', so it stays out, or convert a class without it (in AUnionHoldingAClassIsNotSentAsBytes.Holder)"])
 }
 
+func test_a_union_holds_no_enum() {
+    var member = Compiled("unions", "a_union_holds_no_enum")
+    crash member.is_refused(["a_union_holds_no_enum.spite:7: error: 'Mood' cannot be a member of union 'Feeling': 'Mood' is an enum, and a union holds no enum: add the value to 'Mood', write 'Mood?' where the other case is no value, or list a class that holds it (in AUnionHoldsNoEnum.)"])
+    var of_another_class = Compiled("unions", "a_union_holds_no_enum_of_another_class")
+    crash of_another_class.is_refused(["a_union_holds_no_enum_of_another_class.spite:2: error: 'Player.Job' cannot be a member of union 'Errand': 'Player.Job' is an enum, and a union holds no enum: add the value to 'Player.Job', write 'Player.Job?' where the other case is no value, or list a class that holds it (in AUnionHoldsNoEnumOfAnotherClass.)"])
+    var through_a_union = Compiled("unions", "a_union_holds_no_enum_through_a_union")
+    crash through_a_union.is_refused(["a_union_holds_no_enum_through_a_union.spite:7: error: 'Mood' cannot be a member of union 'Inner': 'Mood' is an enum, and a union holds no enum: add the value to 'Mood', write 'Mood?' where the other case is no value, or list a class that holds it (in AUnionHoldsNoEnumThroughAUnion.)"])
+}
+
 func test_a_union_named_where_its_package_moved_it_from() {
     var program = Compiled("unions", "a_union_named_where_its_package_moved_it_from")
     crash program.is_refused(["a_union_named_where_its_package_moved_it_from/a_union_named_where_its_package_moved_it_from.spite:6: error: unknown type 'Kit.Pipe.Fitting': did you mean 'Kit.Fitting'? (in AUnionNamedWhereItsPackageMovedItFrom.AUnionNamedWhereItsPackageMovedItFrom)"])

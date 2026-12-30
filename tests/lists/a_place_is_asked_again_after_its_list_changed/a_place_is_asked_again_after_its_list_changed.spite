@@ -1,0 +1,111 @@
+var said = List<String>()
+
+func test_a_place_is_asked_again_after_its_list_changed() {
+    var emptied = [Crate()]
+    ask_after_clearing(emptied, emptied)
+    var holed: List<Crate?> = [Crate()]
+    ask_after_a_hole(holed, holed)
+    var single = [Crate()]
+    var walker = Walker()
+    ask_after_a_step(single, walker)
+    ask_after_another_place(single)
+    var pair = [Crate(), Crate()]
+    ask_in_a_loop(pair)
+    var kept = [Crate()]
+    ask_when_nothing_changed(kept)
+    var firsts = [Crate()]
+    ask_the_first_after_clearing(firsts, firsts)
+    var shelf = Shelf()
+    ask_a_getter_after_a_change(shelf, shelf)
+    crash said.count == 10
+    crash said[0] == "cleared"
+    crash said[1] == "a hole"
+    crash said[2] == "past the end"
+    crash said[3] == "another place"
+    crash said[4] == "round 0 there"
+    crash said[5] == "round 1 there"
+    crash said[6] == "round 2 gone"
+    crash said[7] == "kept 3"
+    crash said[8] == "no first"
+    crash said[9] == "closed"
+}
+
+func ask_after_clearing(crates: List<Crate>, others: List<Crate>) {
+    crash crates[0]
+    others.clear()
+    if crates[0] {
+        said.append("still there")
+    } else {
+        said.append("cleared")
+    }
+}
+
+func ask_after_a_hole(crates: List<Crate?>, others: List<Crate?>) {
+    crash crates[0]
+    others[0] = null
+    if crates[0] {
+        said.append("still there")
+    } else {
+        said.append("a hole")
+    }
+}
+
+func ask_after_a_step(crates: List<Crate>, walker: Walker) {
+    crash crates[walker.place]
+    walker.go_on()
+    if crates[walker.place] {
+        said.append("still there")
+    } else {
+        said.append("past the end")
+    }
+}
+
+func ask_after_another_place(crates: List<Crate>) {
+    var place = 0
+    crash crates[place]
+    place = place + 1
+    if crates[place] {
+        said.append("still there")
+    } else {
+        said.append("another place")
+    }
+}
+
+func ask_in_a_loop(crates: List<Crate>) {
+    crash crates[0]
+    var round = 0
+    while round < 3 {
+        if crates[0] {
+            said.append("round {round} there")
+            crates.remove_at(0)
+        } else {
+            said.append("round {round} gone")
+        }
+        round = round + 1
+    }
+}
+
+func ask_when_nothing_changed(crates: List<Crate>) {
+    crash crates[0]
+    said.append("kept {crates[0].weight}")
+}
+
+func ask_the_first_after_clearing(crates: List<Crate>, others: List<Crate>) {
+    crash crates.first
+    others.clear()
+    if crates.first {
+        said.append("still there")
+    } else {
+        said.append("no first")
+    }
+}
+
+func ask_a_getter_after_a_change(shelf: Shelf, other: Shelf) {
+    crash shelf.best
+    other.is_open = false
+    if shelf.best {
+        said.append("still there")
+    } else {
+        said.append("closed")
+    }
+}

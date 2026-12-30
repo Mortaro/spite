@@ -603,7 +603,8 @@ long chain still reads each left side once, as below. The building itself reads 
   and `switch` agree, since all narrow the same path. Every getter on the path is asked, wherever it stands
   (`hero.best.life`, where `get_best()` may answer another friend the second time), once: a step the path narrowed by
   itself (`hero.best` answering a `T?`) is judged at its own read. A copy of such a path asks the same getters, so the
-  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360). A name a getter
+  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360). The read that asks the getter again
+  is no change to its own proof, wherever it stands in a line (`words.is_the_call`): in a development build the report of a `crash` reads its values once more. A name a getter
   template answers counts as a call wherever its copy is not made yet, since the template's body may write.
   A getter with an effect that the program writes is a function before this is asked (mortaro/spite#944): its reads
   become calls, and a call's answer is never narrowed. What is left for this rule is a getter written for a name taken
@@ -1021,7 +1022,8 @@ long chain still reads each left side once, as below. The building itself reads 
   A class test the type answers that stands anywhere else is replaced by its answer (`Building.AnsweredTest`): the answer goes up through
   every `not`, `and` and `or` it decides, and a join it does not decide leaves its other side. A left side is dropped only
   when `QuietConditions` proves that it runs nothing (`Operators.note_a_quiet_join`), so a call before the test still
-  runs, and a test whose own read may run something (a getter) stays an error that says so. `value == Class` whose answer is known is written so at once, with no `.class` in between.
+  runs, and a test whose own read may run something (a getter) stays an error that says so. A read an earlier check narrowed
+  (`next.part` after `fallback next`) runs nothing either. `value == Class` whose answer is known is written so at once, with no `.class` in between.
   A check after a write or a call that undoes the proof is a new proof, not a repeat: the builder reads the attribute itself for it
   (`Values.note_a_rechecked_read`) and narrows again, and only the whole build answers which it is, by what `a call keeps a proof` answers (`KeptCopies.may_change_under`).
   A class test the type answers, after such a write, is left to that rule's refusal, and proving the value first (`fallback holder.figure`) forgets the class.
@@ -1294,8 +1296,8 @@ goes on, and whether it has reached a `crash`.
   run zero times.
 - A call has when the called function reaches one on every way itself. Functions of the library don't count: a read past the end that halts is not
   what the test wrote down. A function that calls itself is taken as reaching one
-  until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found so far is
-  worked out again, since it may rest on that one.
+  until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found
+  since the first function still being followed is worked out again, since it may rest on that one. Once that first one is answered, its yeses are final.
 - A `return` before that is the way out, and its line is the one in the error. Without one the error is at the test itself.
 - `Program.exit` is a way out like a `return`, in the test and in a function that should reach the `crash` for it. A call to a function that ends the
   program somewhere inside isn't followed: much of what a program tests may do that when something is wrong.
@@ -3085,6 +3087,8 @@ every build.
   too (an empty table says this is it); a class that an attribute without a count may name, since
   that attribute is settled at the end by asking the table where its object went; a dictionary; a
   class with its own `deep_copy()`.
+- **Costs the compiler**: one look over every attribute of the program for all copies together, made again only when a class or a link was added
+  (`study_what_is_settled`).
 - **Falls back**: a count above one, whoever holds it, asks the table as before. The answer never changes the copy, only
   whether the table is asked.
 - **What a program can observe**: the time and the memory of a deep copy.

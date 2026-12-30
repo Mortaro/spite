@@ -1,0 +1,26 @@
+func test_a_port_outside_the_port_range_answers_false() {
+    var written = "70000"
+    var big: Integer? = written
+    crash big != null
+    var negative = -1
+    var here: IpAddress = "127.0.0.1"
+    var tcp_client = Tcp.Client()
+    var tcp_connected = tcp_client.connect(here, big)
+    crash tcp_connected == false
+    var tcp_server = Tcp.Server()
+    var tcp_listening = tcp_server.listen_locally(negative)
+    crash tcp_listening == false
+    var tls_client = Tls.Client()
+    var tls_connected = tls_client.connect_locally(big)
+    crash tls_connected == false
+    var udp_server = Udp.Server()
+    var udp_opened = udp_server.open_locally(big)
+    crash udp_opened == false
+    crash udp_server.open_locally(0)
+    var bytes: Buffer = "hi"
+    var udp_sent = udp_server.send_to(here, big, bytes)
+    crash udp_sent == false
+    udp_server.close()
+    var sent_when_closed = udp_server.send_to(here, 9, bytes)
+    crash sent_when_closed == false
+}

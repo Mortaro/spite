@@ -70,7 +70,7 @@ behind the first. Every pass treats the pair as two plain registers, so none has
 
 ## A number in a union is two words
 
-A union with a number, `Boolean`, `Rune` or enum member carries its class: word 0 is the number's bits or the object's
+A union with a number, `Boolean` or `Rune` member carries its class: word 0 is the number's bits or the object's
 pointer, word 1 the number's class id, or 0 when word 0 is a pointer. Both 0 is null. A `String` in such a union is
 always its pointer, so a short text kept inside its value is made a heap text there. A union with a walked name
 among its members, and a `type`, stay one word.

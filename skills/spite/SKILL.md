@@ -681,10 +681,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   may use its generics (`List<$left>`): each filled class has its own union.
 - A union or `type` that two classes of a folder declare alike is moved by the compiler to the folder's class
   (`farm/farm.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Farm.Pet`.
-- A union lists classes directly: a `type` or another union as a member is an error at its line; a class written
+- A union lists classes directly: an enum, a `type` or another union as a member is an error at its line; a class written
   with its codegen values (`Crate<Rope>`, `List<Integer>`) is a class of its own and a member like any other, and a
   `switch` names each copy with its values (`Crate<Rope>:` and `Crate<Lamp>:` are two cases). Write the
-  inner union's classes into the outer one; for a `type`, list the classes that fit, or take the `type` itself where
+  inner union's classes into the outer one; for an enum (also `Player.Job`), add the other case to its values, write
+  `Mood?` when the other case is no value, or list a class that holds it; for a `type`, list the classes that fit, or take the `type` itself where
   any class that fits will do (a function taking one is copied per class). Every member
   error points at the member's own line, and a union in a generic class nothing makes is checked all the same.
   A union has at least two different members (one written twice counts once); for one class, write the class itself

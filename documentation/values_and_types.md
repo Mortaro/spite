@@ -1146,7 +1146,9 @@ a flag false
 NORTH
 ```
 
-It lists classes, and any class can be one: every number, an enum, a `List` or a `Path` as well. A `type` or another union can't be a member. A generic class filled with its types is a class like any other:
+It lists classes, and any class can be one: every number, a `List` or a `Path` as well. An enum, a `type` or another union can't be a member. Where
+one case is an enum, add the other case to its values, write `Mood?` when the other case is no value at all, or list a class that holds the enum.
+A generic class filled with its types is a class like any other:
 
 ```gdscript title=union_copies/crate.spite
 generic $filling

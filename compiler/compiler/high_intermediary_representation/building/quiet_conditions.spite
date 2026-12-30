@@ -19,7 +19,7 @@ func is_a_quiet_condition(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.MakeObject: return false
         HighIntermediaryRepresentation.Values.ForeignCall: return false
         HighIntermediaryRepresentation.Values.Class.Membership: return false
-        HighIntermediaryRepresentation.Values.Conversion: return false
+        HighIntermediaryRepresentation.Values.Conversion: return only_narrows(value) and is_a_quiet_condition(value.converted)
         HighIntermediaryRepresentation.Values.Function.Value: return false
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
@@ -28,6 +28,11 @@ func is_a_quiet_condition(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
     }
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func only_narrows(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    return conversion.kind == 'present' or conversion.kind == 'proven'
 }
 
 # ../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
