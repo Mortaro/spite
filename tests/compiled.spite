@@ -5,6 +5,7 @@ uses console = Console()
 var flags = List<String>()
 var checks_every_function = true
 var is_a_repository = false
+var keeps_what_is_built = false
 var copies_in: Path = ".copies"
 var topic: String
 var name: String
@@ -32,7 +33,9 @@ func is_refused(wanted: List<String>): Boolean {
         console.print("it compiled, and it must be refused")
         return false
     }
-    return says(wanted) and is_taken_as_fixed()
+    var is_right = says(wanted) and is_taken_as_fixed()
+    forget_what_is_built()
+    return is_right
 }
 
 func is_healed(wanted: List<String>): Boolean {
@@ -44,7 +47,25 @@ func is_healed(wanted: List<String>): Boolean {
         _printed.each(show)
         return false
     }
-    return says(wanted) and is_taken_as_fixed()
+    var is_right = says(wanted) and is_taken_as_fixed()
+    forget_what_is_built()
+    return is_right
+}
+
+# README.md#what-a-test-leaves-behind
+func forget_what_is_built() {
+    fallback not keeps_what_is_built
+    remove_what_is_built()
+}
+
+# README.md#what-a-test-leaves-behind
+func remove_what_is_built() {
+    var place = copy_folder().joined(".spite")
+    var built = Directory(place)
+    fallback built.exists()
+    if not built.remove_all() {
+        console.print("{place} is still in use, so it stays")
+    }
 }
 
 func formats(files: List<String>): Boolean {
@@ -79,6 +100,7 @@ func is_built(): Boolean {
     _formatted = _printed.filter(is_a_format)
     var told = _answers.without_what_does_not_count(_printed)
     if _exit_code == 0 and told.is_empty {
+        forget_what_is_built()
         return true
     }
     console.print("it must compile without a word, and the compiler said:")

@@ -78,6 +78,16 @@ A program without flags is built like the tests themselves: optimised with `--te
 them says so with `--release` or `--development`.
 What it reads from the console stands in its `input.txt`. It runs in its own folder, so a path in it starts there.
 
+Two tests may start the same program. Tests run at the same time, so the second one takes a copy of its own with `program.copies_in = ".copies/second"`.
+
+## What a test leaves behind
+
+Each program is compiled in a copy under `.copies/`, never where it stands. As soon as a test has its answer it deletes what was built there, which is several MB for each program. The copy's
+source stays, so you can see what the compiler corrected. The next run replaces it.
+
+A folder that a program loads is healed when it belongs to the same repository and refused when it is a package of someone else's. With `program.is_a_repository = true` the copy is a repository of
+its own, so whatever it loads from outside is a package.
+
 ## A test of the language or the library
 
 Most tests need no program of their own. A test is a function whose name begins with `test_`, and it crashes when an answer is wrong:
