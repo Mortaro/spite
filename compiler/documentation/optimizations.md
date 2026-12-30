@@ -6247,6 +6247,14 @@ bit operations.
 Two decimals put beside each other in one register are the same only when both of them are, and a sum of two
 at once is never the same as a sum of one.
 
+### What is computed from a shared value is shared too
+
+`values[index]` is three computations: the place of the item from its index, its address, and the load. When the first one is shared, the second one
+reads a register that only copies the shared answer, so it still looks like a computation of its own. So when an answer that was shared feeds another
+computation, the copies are read through (`CopyPropagation`) and the same function is looked at again, until nothing more is shared. A function where nothing
+is shared, or where no other computation reads what was, is looked at once. `if values[index] > most { most = values[index] }` reads the list once and
+[picks without a jump](#an-if-that-only-adds-or-picks-a-value-has-no-branch). Tested by `an_if_that_adds_has_no_branch`.
+
 ### Common subexpressions across blocks
 
 Across blocks, the same holds for a computation whose answer's register is written once in the function: when it
@@ -6501,12 +6509,16 @@ own test before the pick keeps that form too.
 
 **When it applies:** to a body of at most twelve instructions reached only from its test, that only computes
 (numbers, copies, loads through an object or address the code before the test already read), whose every checked
-addition or subtraction adds to the variable it updates, and whose test is a comparison. A body that calls, stores,
+addition or subtraction adds to the variable it updates, or to the value the block before the test copied into it, and whose test is a comparison. A body that calls, stores,
 divides, makes or lets go of anything, or that the test guards from a fault (a load through what the test checks),
-keeps its jump, and so does a function that computes with decimals.
+keeps its jump, and so does one that sets a variable to a decimal it computes (`total = value * 2.0`).
+
+A decimal that is added is cut to `-0.0` where the test fails, and one that is taken off to `0.0`: these two leave every running number as it is, a `-0.0` and
+a number that is none included. The cut stands outside the chain of additions, so a pass still waits for one addition only.
 
 **What a program can observe:** only time. The body's sums still halt on overflow exactly when they would have:
-an addition the test skips adds 0.
+an addition the test skips adds 0. Tested by `an_if_that_adds_has_no_branch`, `a_pick_between_decimals_has_no_branch` and
+`a_product_or_difference_that_fits_is_picked`.
 
 ```gdscript piece
 var biggest = 0

@@ -15,10 +15,14 @@ var chain_ops = List<Integer>()
 var runs_on_the_left = Dictionary<Integer, Boolean>()
 var found_sides = Dictionary<Integer, Boolean>()
 var chain_copies = List<Integer>()
+var values_on_entry = Dictionary<Integer, Integer>()
 var refused = false
 var picking_condition = -1
 var picks_when_true = true
 var condition_holds = true
+
+var _minus_zero_of_a_double: Long = -9223372036854775807 - 1
+var _minus_zero_of_a_float: Long = 2147483648
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
@@ -151,6 +155,7 @@ func converts(
     var last = side.instructions.last
     fallback jumps_to(last, after_index)
     var bases = loaded_bases(before)
+    values_on_entry = values_copied_in(before)
     fallback reads_the_side(side, bases, condition)
     rewrite(side, condition, runs_when_true)
     return true
@@ -172,6 +177,39 @@ func loaded_bases(block: LowIntermediaryRepresentation.LowBlock): List<Integer> 
         index = index + 1
     }
     return bases
+}
+
+# ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func values_copied_in(block: LowIntermediaryRepresentation.LowBlock): Dictionary<Integer, Integer> {
+    var copied = Dictionary<Integer, Integer>()
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        operands.read(instruction)
+        var defined_index = 0
+        while defined_index < operands.defines.count {
+            var defined = operands.defines[defined_index]
+            forget_a_copy(copied, defined)
+            defined_index = defined_index + 1
+        }
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.target != instruction.source {
+            copied[instruction.target] = instruction.source
+        }
+        index = index + 1
+    }
+    return copied
+}
+
+func forget_a_copy(copied: Dictionary<Integer, Integer>, register: Integer) {
+    var held = copied.keys()
+    var index = 0
+    while index < held.count {
+        var target = held[index]
+        if target == register or copied[target] == register {
+            copied.remove_at(target)
+        }
+        index = index + 1
+    }
 }
 
 func reads_the_side(side: LowIntermediaryRepresentation.LowBlock, bases: List<Integer>, condition: Integer): Boolean {
@@ -249,7 +287,7 @@ func check_an_instruction(instruction: Compiler.Instruction, bases: List<Integer
         LowIntermediaryRepresentation.Instructions.Stop: rule_out()
         LowIntermediaryRepresentation.Instructions.Exit: rule_out()
         LowIntermediaryRepresentation.Instructions.VectorLoop: rule_out()
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: rule_out()
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: check_a_decimal(instruction)
         LowIntermediaryRepresentation.Instructions.Select: rule_out()
     }
 }
@@ -269,6 +307,13 @@ func check_an_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.
     var operator = arithmetic.operator
     var faults = operator == 'divide' or operator == 'remainder' or operator == 'square_root'
     fallback faults
+    rule_out()
+}
+
+func check_a_decimal(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic) {
+    var operator = arithmetic.operator
+    var is_quick = operator == 'add' or operator == 'subtract' or operator == 'multiply'
+    fallback arithmetic.is_packed or not is_quick
     rule_out()
 }
 
@@ -305,6 +350,10 @@ func check_a_definition(side: LowIntermediaryRepresentation.LowBlock, register: 
         return
     }
     fallback not accumulates_in(side, instruction, register, defining)
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+        rule_out()
+        return
+    }
     check_a_temporary(side, defining)
 }
 
@@ -316,6 +365,9 @@ func accumulates_in(
 ): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         return accumulates(side, instruction, held, defining)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+        return accumulates_decimals(instruction, held)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
         return accumulates_through(side, instruction, held, defining)
@@ -392,6 +444,32 @@ func accumulates(
     return reaches
 }
 
+func accumulates_decimals(
+    arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+    held: Integer,
+): Boolean {
+    var operator = arithmetic.operator
+    fallback operator == 'add' or operator == 'subtract'
+    var target = arithmetic.target
+    if is_the_value_on_entry(arithmetic.left, held) {
+        fallback not is_the_value_on_entry(arithmetic.right, held)
+        chain_ops.append(target)
+        runs_on_the_left[target] = true
+        return true
+    }
+    fallback operator == 'add' and is_the_value_on_entry(arithmetic.right, held)
+    chain_ops.append(target)
+    runs_on_the_left[target] = false
+    return true
+}
+
+func is_the_value_on_entry(register: Integer, held: Integer): Boolean {
+    if register == held {
+        return true
+    }
+    return not inside_definitions.contains(register) and values_on_entry[held] == register
+}
+
 func keep_a_chain_op(target: Integer) {
     chain_ops.append(target)
     var on_the_left = found_sides[target]
@@ -424,7 +502,7 @@ func is_the_run(
     before: Integer,
     found: List<Integer>,
 ): Boolean {
-    if register == held {
+    if is_the_value_on_entry(register, held) {
         return true
     }
     fallback inside_definitions.contains(register) and is_a_temporary(register)
@@ -513,6 +591,10 @@ func rewrite_an_instruction(made: List<Compiler.Instruction>, instruction: Compi
         mask_the_addend(made, instruction, mask)
         return
     }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and chain_ops.contains(defined) {
+        mask_the_decimal(made, instruction, mask)
+        return
+    }
     if is_a_temporary(defined) or chain_copies.contains(defined) {
         made.append(instruction)
         return
@@ -548,6 +630,61 @@ func mask_the_addend(
         arithmetic.left = masked
     }
     made.append(arithmetic)
+}
+
+# ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func mask_the_decimal(
+    made: List<Compiler.Instruction>,
+    arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+    mask: Integer,
+) {
+    var run_side = runs_on_the_left[arithmetic.target]
+    crash run_side != null
+    var addend = arithmetic.left
+    if run_side {
+        addend = arithmetic.right
+    }
+    var masked = combined(made, 'bits_and', addend, mask)
+    if arithmetic.operator == 'add' {
+        var nothing = new_register()
+        var minus_zero = _minus_zero_of_a_float
+        if arithmetic.is_double {
+            minus_zero = _minus_zero_of_a_double
+        }
+        var minus_zero_made = LowIntermediaryRepresentation.Instructions.Constant(nothing, minus_zero)
+        made.append(minus_zero_made)
+        var when_added = combined(made, 'bits_and', nothing, mask)
+        var when_skipped = combined(made, 'bits_xor', nothing, when_added)
+        masked = combined(made, 'bits_or', masked, when_skipped)
+    }
+    if run_side {
+        arithmetic.right = masked
+    } else {
+        arithmetic.left = masked
+    }
+    made.append(arithmetic)
+}
+
+func combined(
+    made: List<Compiler.Instruction>,
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    left: Integer,
+    right: Integer,
+): Integer {
+    var target = new_register()
+    var is_signed = true
+    var wraps = false
+    var combining = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        target,
+        operator,
+        left,
+        right,
+        'bits_64',
+        is_signed,
+        wraps,
+    )
+    made.append(combining)
+    return target
 }
 
 func pick(made: List<Compiler.Instruction>, instruction: Compiler.Instruction, held: Integer, mask: Integer) {
