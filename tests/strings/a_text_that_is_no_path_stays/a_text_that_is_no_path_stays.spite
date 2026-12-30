@@ -1,0 +1,40 @@
+var _told = List<String>()
+
+func test_a_text_that_is_no_path_stays() {
+    var route = Route("/monsters/imp.png")
+    var last = route.last_part
+    var is_a_picture = last.ends_with(".png")
+    crash last == "imp.png"
+    crash is_a_picture
+    var address = "https://example.com/pictures/imp.png"
+    var parts = address.split("/")
+    var shows_a_picture = address.ends_with(".png")
+    crash parts.count == 5
+    crash shows_a_picture
+    var tidy = "a\\b".replace("\\", "/")
+    crash tidy == "a/b"
+    var path: Path = "../notes"
+    _told.append("the notes stand in {path}")
+    var file = File("data.txt")
+    var is_there = file.exists()
+    crash not is_there
+    var today = path.joined("today.txt")
+    crash today.name == "today.txt"
+    var shelf = Shelf()
+    crash shelf.folder.name == "shelves"
+    crash shelf.folders.count == 2
+    from_outside("outside/one.txt")
+    crash _told == [
+        "the notes stand in ../notes"
+        "1 outside/one.txt"
+        "one.txt"
+    ]
+}
+
+func from_outside(line: String) {
+    var words = line.split(" ")
+    _told.append("{words.count} {line}")
+    var path: Path? = line
+    fallback path
+    _told.append(path.name)
+}
