@@ -1,0 +1,51 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 1200
+
+func Lines() {
+    console.debug(greeter)
+    console.print("ready", greeter.greeting)
+}
+
+func wait_for_the_server(): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file_beside("compile_server").exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return "the compile server listens"
+}
+
+func save(name: String): String {
+    var from_path: Path? = "{build.program}/{name}"
+    var to_path: Path? = "{build.program}/greeter.spite"
+    crash from_path and to_path
+    var text = File(from_path).read_as_string()
+    crash text != null
+    var saved = File(to_path)
+    crash saved.write_string(text)
+    return "saved"
+}
+
+func lowered_by_the_save(): String {
+    var log = file_beside("compile_server.log").read_as_string()
+    crash log != null
+    var lines = log.split("\n")
+    var found = lines.filter(is_a_lowered_greeter)
+    return found.join("; ")
+}
+
+func is_a_lowered_greeter(line: String): Boolean {
+    return line.starts_with("lowered ") and line.contains("Greeter")
+}
+
+func file_beside(extension: String): File {
+    var file_path: Path? = "{build.program}/.spite/build/lines.{extension}"
+    crash file_path
+    return File(file_path)
+}

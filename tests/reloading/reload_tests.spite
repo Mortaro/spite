@@ -1382,6 +1382,16 @@ func test_hot_reload_writes_only_what_a_load_changed() {
     crash program.answers(["Greeter \{ warmth: 3 }", "ready hello 3 1 10", "the compile server listens", "saved", "rebuilt the compiler's own functions", "written: Lines.Greeter.counted, Lines.Greeter.spared, Lines.Greeter.get_greeting", "a text that stood nowhere before", "unchanged", "written: Lines.Greeter.get_farewell", "saved", "rebuilt Lines.Greeter", "written: Lines.Greeter.counted", "20", "unchanged", "written: nothing but what the line itself needs"])
 }
 
+func test_hot_reload_a_load_leaves_the_fault_report_alone() {
+    var program = Started("reloading", "hot_reload_a_load_leaves_the_fault_report_alone")
+    crash program.answers(["Greeter \{ warmth: 3 }", "ready hello 3", "the compile server listens", "saved", "rebuilt Lines.Greeter", "written: Lines.Greeter.get_greeting", "hello 3"])
+}
+
+func test_hot_reload_the_first_save_writes_only_its_own() {
+    var program = Started("reloading", "hot_reload_the_first_save_writes_only_its_own")
+    crash program.answers(["Greeter \{ warmth: 3 }", "ready hello 3", "the compile server listens", "saved", "hello 3", "lowered Lines.Greeter.get_greeting"])
+}
+
 func test_native_fault_foreign_hot_reload() {
     var program = Started("reloading", "native_fault_foreign_hot_reload")
     program.flags = ["--hot-reload"]

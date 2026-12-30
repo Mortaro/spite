@@ -226,7 +226,8 @@ together with the line (`QuickReload.describe_what_is_new`).
 It uses the step with which every build describes its classes (`Builder.fill_the_reflection`), until nothing is missing. That step also brings up to date what the
 new code changes about objects described before: a fill that has more to tell now, a function that finds a declaration by its value, `Class.make`. Each of them whose
 code came out different is written too, and `_reload_settle` fills the objects made already again. The step runs only when the new code asks for a description or
-hands a class to a `type`, or when a class of a changed file is described.
+hands a class to a `type`, or when a class of a changed file is described. The passes and the lowering of the start rewrite the kept fills where they stand, so a fill
+counts as made again only if its text changed since the question came (`BuiltTexts.says_something_new`), and is then compared with the text it was first built with.
 
 ### A reload moves objects to new attributes
 
@@ -567,9 +568,9 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 
 The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name alone (two
 states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
-into itself (a text) by its bytes (`UnchangedFunctions.data_said`). No other data takes part in a reload, which is why it may keep its number in the digest:
-data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build which swaps code leaves out
-(`HighPassList.whole`), and new code that reaches data the compiler didn't name is refused (`check_named_data`). The number of a place in the frame is
+into itself (a text) by its bytes (`UnchangedFunctions.data_said`). Ready-made data (a text object of the fault report) goes in with its bytes, the places of its
+pointers and, piece by piece, the data they lead to, each piece counted from the function's own reference (`add_the_data`). Only data that is none of these keeps its number:
+bytes that may change and have no name, where the number alone tells two of them apart. New code that reaches such data is refused (`check_named_data`). The number of a place in the frame is
 left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
 is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
 circle, a typed line sees less of than a full compile does. A function the compiler writes without a place counts no lines either, and the classes a `type` may hold are

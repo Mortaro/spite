@@ -1,0 +1,102 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
+func HotReloadTheFirstSaveWritesOnlyItsOwn() {
+    var outside: Path? = "{build.program}/served_lines"
+    crash outside
+    var child = outside.joined("lines")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var lines_file = child.joined("lines.spite")
+    copy_a_text("lines.txt", lines_file)
+    var greeter_file = child.joined("greeter.spite")
+    copy_a_text("greeter.txt", greeter_file)
+    var with_a_crash_text = child.joined("with_a_crash.txt")
+    copy_a_text("with_a_crash.txt", with_a_crash_text)
+    var server_log = child.joined(".spite/build/lines.compile_server.log")
+    remove_a_file(server_log)
+    var typed_text = outside.joined("typed.txt")
+    copy_a_text("typed.txt", typed_text)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = "{here}/../../../../standard_library"
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var running = Process(
+        "{compiler} --repl --hot-reload --standard-library-path={library} <{typed}",
+        no_arguments,
+    )
+    var child_path: Path? = child
+    crash child_path
+    running.working_directory = child_path
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var build_folder = child.joined(".spite/build")
+    stop_the_compile_server(build_folder)
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var prompts_apart = printed.replace("spite> ", "\n")
+    var lines = prompts_apart.split("\n")
+    lines.each(print_a_line)
+}
+
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("lines.compile_server")
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    var lines_file: Path? = "{folder}/lines.compile_server_stop_{id}"
+    crash lines_file
+    write_a_text(lines_file, id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.starts_with("spite: ")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

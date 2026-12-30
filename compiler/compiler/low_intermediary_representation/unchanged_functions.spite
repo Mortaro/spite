@@ -2,18 +2,29 @@
 
 var low = LoweredProgram()
 var writes_the_waiting = false
-var holds_pointers = Dictionary<Integer, Boolean>()
+var _pointers_of = Dictionary<Integer, List<Integer>>()
+var _points_elsewhere = Dictionary<Integer, Boolean>()
 
 func UnchangedFunctions(starting_low: LoweredProgram) {
     low = starting_low
     var index = 0
     while index < low.pointer_labels.count {
         var label = low.pointer_labels[index]
-        if low.pointer_target_labels[index] != label {
-            holds_pointers[label] = true
-        }
+        note_a_pointer(label, index)
         index = index + 1
     }
+}
+
+func note_a_pointer(label: Integer, index: Integer) {
+    if low.pointer_target_labels[index] != label {
+        _points_elsewhere[label] = true
+    }
+    var noted = _pointers_of[label]
+    if noted != null {
+        noted.append(index)
+        return
+    }
+    _pointers_of[label] = [index]
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -106,12 +117,41 @@ func note_the_labels(instruction: Compiler.Instruction, labels: List<Integer>) {
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func add_the_data(digest: Model.Digest, label: Integer) {
     fallback label >= 0 and label < low.data.count
+    var reached = [label]
+    var index = 0
+    while index < reached.count {
+        add_a_piece(digest, reached[index], reached)
+        index = index + 1
+    }
+}
+
+func add_a_piece(digest: Model.Digest, label: Integer, reached: List<Integer>) {
     var said = data_said(label)
     digest.add_text(said)
     fallback not is_a_named_state(label)
     var bytes = low.data[label]
     var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
+    fallback not is_a_plain_constant(label)
+    var pointers = _pointers_of[label]
+    fallback pointers != null
+    var index = 0
+    while index < pointers.count {
+        add_a_pointer(digest, pointers[index], reached)
+        index = index + 1
+    }
+}
+
+func add_a_pointer(digest: Model.Digest, pointer: Integer, reached: List<Integer>) {
+    var target_label = low.pointer_target_labels[pointer]
+    var place = low.pointer_places[pointer]
+    var target = low.pointer_targets[pointer]
+    var piece = reached.index_of(target_label)
+    if piece == null {
+        piece = reached.count
+        reached.append(target_label)
+    }
+    digest.add_text("{place} to {target} in {piece}")
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -119,10 +159,17 @@ func data_said(label: Integer): String {
     if is_a_named_state(label) {
         return "state {low.state_names[label]}"
     }
-    if low.constant_labels.contains(label) and not holds_pointers.contains(label) {
+    if is_a_plain_constant(label) {
         return "constant"
     }
+    if _pointers_of.contains(label) {
+        return "made"
+    }
     return "data {label}"
+}
+
+func is_a_plain_constant(label: Integer): Boolean {
+    return low.constant_labels.contains(label) and not _points_elsewhere.contains(label)
 }
 
 func is_a_named_state(label: Integer): Boolean {
