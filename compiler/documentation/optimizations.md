@@ -4287,9 +4287,9 @@ function carries the place of the list function it stands for, so it is
 **What a program can observe:** only time and memory. The list tells no change to an observer: nothing subscribes
 to a queue, since `subscribe` is a call the proof does not know.
 
-**Not yet:** the compiler's own `context.waiting` (the builder's waiting functions) is not found a queue in the
-compiler's build, most likely because the builder is reached from code run at once; the builder still walks it by an
-index ([the waiting functions are built in the order they were asked for](architecture.md#the-waiting-functions-are-built-in-the-order-they-were-asked-for)), until the proof keeps it (mortaro/spite#828).
+**Not yet:** the compiler's own waiting functions are not found a queue in the compiler's build, most likely because the
+builder is reached from code run at once, and because it cuts the list back; a small class of the builder counts what
+was taken instead ([the waiting functions are built in the order they were asked for](architecture.md#the-waiting-functions-are-built-in-the-order-they-were-asked-for)), until the proof keeps it (mortaro/spite#828).
 
 **Not built:** a list some other call reaches (`each`, `contains`, `list[index] = `, `insert`, `remove_last`, a
 copy, a `join`, a walk) keeps moving its items on each `remove_first`.
