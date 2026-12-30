@@ -1,0 +1,53 @@
+var _told = List<String>()
+
+func test_path_refuses() {
+    literals_need_no_narrowing()
+    refused_text()
+    narrowed_text()
+    joined_paths_need_no_narrowing()
+    crash _told == [
+        "a literal is a path levels/forest.txt false"
+        "empty text is refused true"
+        "a zero byte is refused true"
+        "a computed path, narrowed levels/forest.txt"
+        "joined folder/file.txt folder/file.txt"
+    ]
+}
+
+func literals_need_no_narrowing() {
+    var file = File("no_such_file.txt")
+    var there = file.exists()
+    var named: Path = "levels/forest.txt"
+    _told.append("a literal is a path {named} {there}")
+}
+
+func refused_text() {
+    var nothing = ""
+    var empty: Path? = nothing
+    var empty_is_refused = empty == null
+    _told.append("empty text is refused {empty_is_refused}")
+    var bytes = Buffer()
+    bytes.append(97)
+    bytes.append(0)
+    bytes.append(98)
+    var cut = bytes.read_as_string()
+    crash cut != null
+    var with_a_zero: Path? = cut
+    var zero_is_refused = with_a_zero == null
+    _told.append("a zero byte is refused {zero_is_refused}")
+}
+
+func narrowed_text() {
+    var folder: Path = "levels"
+    var path = folder.joined("forest.txt")
+    var file = File(path)
+    _told.append("a computed path, narrowed {file.path}")
+}
+
+func joined_paths_need_no_narrowing() {
+    var base: Path = "folder"
+    var inside: Path = "file.txt"
+    var together = base.joined(inside)
+    var file = File(together)
+    _told.append("joined {together} {file.path}")
+}
