@@ -3,6 +3,7 @@ uses awaited = Diagnostics.Awaited()
 
 var state = EmitterState()
 var encoder = Encoder()
+var hexadecimal = Cache.Hexadecimal()
 var size_rule = Validators.CommandLine.ExecutableSize.Validator()
 var data_size: Long = 0
 var system: SystemEmitting = No.System()
@@ -493,8 +494,8 @@ func get_function_map(): String {
         if following != null {
             end = following
         }
-        var start_text = hexadecimal_of(start)
-        var end_text = hexadecimal_of(end)
+        var start_text = hexadecimal.digits_of(start, 8)
+        var end_text = hexadecimal.digits_of(end, 8)
         var reported = ""
         var place = state.span_places[key]
         if key.starts_with(_called_from_c) {
@@ -540,8 +541,8 @@ func folded_line(function: LowIntermediaryRepresentation.LowFunction): String {
     if following != null {
         end = following
     }
-    var start_text = hexadecimal_of(start)
-    var end_text = hexadecimal_of(end)
+    var start_text = hexadecimal.digits_of(start, 8)
+    var end_text = hexadecimal.digits_of(end, 8)
     var reported = reported_field(function.key, function.place)
     return "{start_text}\t{end_text}\t{function.key}\tfolded into {kept}{reported}"
 }
@@ -557,22 +558,6 @@ func reported_field(key: String, place: String): String {
     var shown_key = root_keys.shown(key)
     fallback name != shown_key or not made.is_empty
     return "\t{name}{made}"
-}
-
-func hexadecimal_of(value: Integer): String {
-    var digits = "0123456789abcdef"
-    var shown = ""
-    var rest = value
-    var place = 0
-    while place < 8 {
-        var digit = rest % 16
-        var character = digits.slice(digit, digit + 1)
-        crash character != null
-        shown = "{character}{shown}"
-        rest = rest / 16
-        place = place + 1
-    }
-    return shown
 }
 
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
