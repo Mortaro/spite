@@ -203,3 +203,28 @@ func test_a_phase_that_lets_go_after_scattered_blocks_gives_its_memory_back() {
     var program = Started("proofs", "a_phase_that_lets_go_after_scattered_blocks_gives_its_memory_back")
     crash program.answers(["the phase gives its memory back: true", "what was kept is still there: 62500 7999872"])
 }
+
+func test_a_check_made_twice_in_a_generic_class() {
+    var program = Compiled("proofs", "a_check_made_twice_in_a_generic_class")
+    crash program.is_refused(["shelf.spite:7: error: 'by > 1' was already checked on line 6, and nothing between could change it: remove this check (in ACheckMadeTwiceInAGenericClass.Shelf.look)"])
+}
+
+func test_a_crash_on_an_object_in_a_generic_class() {
+    var program = Compiled("proofs", "a_crash_on_an_object_in_a_generic_class")
+    crash program.is_refused(["shelf.spite:7: error: this value cannot be null here (it is an ACrashOnAnObjectInAGenericClass.Box), so 'crash' on it proves nothing: remove the check (in ACrashOnAnObjectInAGenericClass.Shelf.look)"])
+}
+
+func test_a_crash_on_a_class_the_value_never_is() {
+    var program = Compiled("proofs", "a_crash_on_a_class_the_value_never_is")
+    crash program.is_refused(["a_crash_on_a_class_the_value_never_is.spite:9: error: 'by' is an Integer here, so it is never String and this test is decided while compiling: it is always false, so the program always stops here: remove this 'crash', or test what can hold (in ACrashOnAClassTheValueNeverIs.look)"])
+}
+
+func test_a_condition_that_never_holds_beside_an_else_that_names_a_local_again() {
+    var program = Compiled("proofs", "a_condition_that_never_holds_beside_an_else_that_names_a_local_again")
+    crash program.is_refused(["a_condition_that_never_holds_beside_an_else_that_names_a_local_again.spite:10: error: 'if 1 > 2' is decided while compiling and is always false here, so the code it guards never runs: remove it, keeping its 'else' if it has one (in AConditionThatNeverHoldsBesideAnElseThatNamesALocalAgain.look)"])
+}
+
+func test_a_fallback_that_never_holds_in_a_loop_of_a_function_answering_an_object() {
+    var program = Compiled("proofs", "a_fallback_that_never_holds_in_a_loop_of_a_function_answering_an_object")
+    crash program.is_refused(["a_fallback_that_never_holds_in_a_loop_of_a_function_answering_an_object.spite:11: error: 'fallback 1 > 2' is decided while compiling and is always false here, so the function always answers nothing from here: remove it with the code after it (in AFallbackThatNeverHoldsInALoopOfAFunctionAnsweringAnObject.look)"])
+}
