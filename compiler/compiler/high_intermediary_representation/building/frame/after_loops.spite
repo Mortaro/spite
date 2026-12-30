@@ -6,6 +6,8 @@ var target_key = ""
 var walked_key = ""
 var seen = Dictionary<String, Boolean>()
 var pending = List<String>()
+var pending_past_a_start = List<String>()
+var frames_noted = List<HighIntermediaryRepresentation.Statements.Block>()
 var lines = List<LaterLine>()
 var placed = List<LaterLine>()
 var program: Model.ProgramModel
@@ -36,9 +38,11 @@ func place_the_waits() {
         target_key = ""
         seen = Dictionary<String, Boolean>()
         lines = List<LaterLine>()
+        frames_noted = List<HighIntermediaryRepresentation.Statements.Block>()
         if is_met_in(holder) {
             target_loop = null
             follow_the_callers(holder)
+            follow_the_callers_past_a_start()
         }
         note_what_ends_later()
         choose_the_waits()
@@ -174,9 +178,55 @@ func follow_what_calls(key: String) {
         var caller = calling[index]
         if is_met_in(caller) {
             pending.append(caller)
+        } else if not has_a_frame_around(caller) {
+            pending_past_a_start.append(caller)
         }
         index = index + 1
     }
+}
+
+# ../../../../documentation/optimizations.md#a-line-of-a-later-frame-may-end-a-call
+func follow_the_callers_past_a_start() {
+    while not pending_past_a_start.is_empty {
+        var key = pending_past_a_start.remove_last()
+        crash key != null
+        if not seen.contains(key) {
+            seen[key] = true
+            target_key = key
+            var calling = turns.handings.callers_of(key)
+            var above = calling.filter(has_no_frame_around)
+            above.each(pending_past_a_start.append)
+        }
+    }
+}
+
+func has_no_frame_around(caller: String): Boolean {
+    return not has_a_frame_around(caller)
+}
+
+# ../../../../documentation/optimizations.md#a-line-of-a-later-frame-may-end-a-call
+func has_a_frame_around(caller: String): Boolean {
+    var is_around = false
+    var index = 0
+    while index < turns.reach.loop_bodies.count {
+        var body = turns.reach.loop_bodies[index]
+        crash body
+        if turns.reach.loop_holders[index] == caller and calls_the_target(body, caller) {
+            is_around = true
+            walked_key = caller
+            look_at_the_next_frame(body)
+        }
+        index = index + 1
+    }
+    return is_around
+}
+
+func calls_the_target(statement: Compiler.Statement, caller: String): Boolean {
+    var found = Accesses(program)
+    found.function_key = caller
+    found.follows_its_parameters = true
+    found.gather_statement(statement)
+    return found.called.contains(target_key)
 }
 
 # ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
@@ -232,12 +282,7 @@ func holds_the_target(statement: Compiler.Statement): Boolean {
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         return is_found_in_branches(statement)
     }
-    fallback not target_key.is_empty
-    var found = Accesses(program)
-    found.function_key = walked_key
-    found.follows_its_parameters = true
-    found.gather_statement(statement)
-    fallback found.called.contains(target_key)
+    fallback not target_key.is_empty and calls_the_target(statement, walked_key)
     return not turns.is_started_or_queued(statement)
 }
 
@@ -297,6 +342,8 @@ func look_after(block: HighIntermediaryRepresentation.Statements.Block, first: I
 
 # ../../../../documentation/optimizations.md#a-line-of-a-later-frame-may-end-a-call
 func look_at_the_next_frame(block: HighIntermediaryRepresentation.Statements.Block) {
+    fallback not has_noted(block)
+    frames_noted.append(block)
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
@@ -306,6 +353,17 @@ func look_at_the_next_frame(block: HighIntermediaryRepresentation.Statements.Blo
         lines.append(later)
         index = index + 1
     }
+}
+
+func has_noted(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var index = 0
+    while index < frames_noted.count {
+        if frames_noted[index] === block {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func note_a_line(
