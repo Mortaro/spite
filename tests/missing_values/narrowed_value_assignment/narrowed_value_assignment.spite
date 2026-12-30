@@ -1,0 +1,80 @@
+var readings = List<Long>()
+var weights = List<Float>()
+var counts = List<Integer>()
+
+func test_narrowed_value_assignment() {
+    readings.append(3)
+    readings.append(7)
+    readings.append(11)
+    weights.append(0.5)
+    weights.append(2.5)
+    counts.append(4)
+    counts.append(9)
+    crash latest_reading
+    crash heaviest
+    crash last_count
+    crash cleared
+}
+
+func get_latest_reading(): Boolean {
+    var got = reading_at(0)
+    fallback got != null
+    var index = 1
+    while index < 3 {
+        var next = reading_at(index)
+        if next != null {
+            got = next
+        }
+        index = index + 1
+    }
+    got = got + 1
+    return got == 12
+}
+
+func get_heaviest(): Boolean {
+    var best = weight_at(0)
+    fallback best != null
+    var index = 1
+    if index < 2 {
+        var next = weight_at(index)
+        if next != null and next > best {
+            best = next
+        }
+        index = index + 1
+    }
+    return best == 2.5
+}
+
+func get_last_count(): Boolean {
+    var seen = count_at(0)
+    fallback seen != null
+    var next = count_at(1)
+    fallback next != null
+    seen = next
+    seen = seen * 2
+    return seen == 18
+}
+
+func get_cleared(): Boolean {
+    var got = reading_at(2)
+    fallback got != null
+    var missing = reading_at(5)
+    got = missing
+    var present = false
+    if got != null {
+        present = true
+    }
+    return present == false
+}
+
+func reading_at(index: Integer): Long? {
+    return readings[index]
+}
+
+func weight_at(index: Integer): Float? {
+    return weights[index]
+}
+
+func count_at(index: Integer): Integer? {
+    return counts[index]
+}
