@@ -1,0 +1,60 @@
+uses board = Board()
+uses shelf = Shelf()
+
+var _rounds = 400
+var _worked_modulus = 1009
+var _told = List<String>()
+
+func test_a_held_back_call_and_the_walked_list() {
+    board.fill()
+    board.grow_each()
+    show("grows")
+    board.fill()
+    board.shrink_each()
+    show("shrinks")
+    board.fill()
+    board.change_each()
+    show("changes")
+    board.fill()
+    board.grow_by_positions()
+    show("grows by positions")
+    board.fill()
+    board.write_down_each()
+    show("writes another list")
+    shelf.fill()
+    renew()
+    var renewed = shelf.told()
+    crash renewed == "0 numbers, 200 passes, worked 73"
+    crash _told == [
+        "grows: 400 numbers, 400 passes, 0 written down, worked 1005"
+        "shrinks: 294 numbers, 294 passes, 0 written down, worked 596"
+        "changes: 300 numbers, 300 passes, 0 written down, worked 241"
+        "grows by positions: 400 numbers, 400 passes, 0 written down, worked 1005"
+        "writes another list: 300 numbers, 300 passes, 300 written down, worked 651"
+    ]
+}
+
+func renew() {
+    var index = 0
+    while index < shelf.numbers.count {
+        var number = shelf.numbers[index]
+        var done = worked(number)
+        shelf.renew_at(number, done)
+        index = index + 1
+    }
+}
+
+func worked(number: Integer): Integer {
+    var value = number
+    var round = 0
+    while round < _rounds {
+        value = (value * 31 + round) % _worked_modulus
+        round = round + 1
+    }
+    return value
+}
+
+func show(title: String) {
+    var told = board.told()
+    _told.append("{title}: {told}")
+}

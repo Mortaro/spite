@@ -1,0 +1,24 @@
+var recipe = Recipe()
+
+var _told = List<String>()
+
+func test_template_indexed_by_another_declaration() {
+    var shower = Shower()
+    var shown = shower.show_title(recipe)
+    crash shown == "title=soup servings=4 4"
+    var holder = Holder()
+    var box = Box()
+    holder.box = box
+    var held = shower.held_title(recipe, holder)
+    var empty = Holder()
+    var alone = shower.held_title(recipe, empty)
+    crash held == "title held soup"
+    crash alone == "title alone soup"
+    Recipe.attributes.each(compare)
+    crash _told == ["title soup 4", "servings 4 4"]
+}
+
+func compare(attribute: AttributeDeclaration) {
+    var other = Recipe.attributes["servings"]
+    _told.append("{attribute.name} {recipe.attributes[attribute].value} {recipe.attributes[other].value}")
+}

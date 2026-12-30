@@ -1,0 +1,61 @@
+type Piece {
+    weight: Integer
+}
+
+uses notes = Notes()
+
+var hall = Hall()
+var room = Room()
+
+var _held: Piece? = null
+
+# ../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func test_an_object_held_as_a_type_reaches_what_it_fits() {
+    var said = Said("hello")
+    tell(said)
+    var left = Left(4)
+    tell(left)
+    hall.count_to(3)
+    room.name_it("room")
+    room.face('north')
+    var is_near_the_hall = hall.is_near(2)
+    var is_near_the_room = room.is_near(2)
+    crash is_near_the_hall
+    crash not is_near_the_room
+    crash notes.told == [
+        "the hall heard hello"
+        "the room heard hello"
+        "the room weighed 1"
+        "the hall saw 4"
+        "the room weighed 2"
+        "counted to 3"
+        "named room"
+        "faces north: true"
+    ]
+}
+
+func tell(piece: Piece) {
+    _held = piece
+    Hall.functions.each(hand_to_the_hall)
+    Room.functions.each(hand_to_the_room)
+}
+
+func hand_to_the_hall(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    var argument = function.arguments[0]
+    fallback argument and _held
+    fallback _held.class == argument.class
+    var call = Call(function, hall)
+    call.arguments[argument.name] = _held
+    call.call()
+}
+
+func hand_to_the_room(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    var argument = function.arguments[0]
+    fallback argument and _held
+    fallback _held.class.satisfies_type(argument.class)
+    var call = Call(function, room)
+    call.arguments[argument.name] = _held
+    call.call()
+}

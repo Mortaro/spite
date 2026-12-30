@@ -1,0 +1,62 @@
+type Given {
+    class: Class
+}
+
+var walked_given: Given? = null
+var found = List<String>()
+
+var _told = List<String>()
+
+func test_walked_class_fold() {
+    var targeting = Targeting()
+    targeting.target.id = 7
+    var translator = Translator<Targeting>()
+    translator.translate(targeting)
+    crash targeting.target.id == 107
+    crash targeting.range == 4
+    crash targeting.label == "aim"
+    crash translator.plain_count == 2
+    var other = Targeting()
+    var same = same_kind(other, targeting)
+    var entity = Entity()
+    var different = same_kind(entity, targeting)
+    crash same
+    crash not different
+    var hero = Bundle.Hero()
+    var fallen = Bundle.Fallen(3)
+    var potion = Bundle.Potion()
+    describe(hero)
+    describe(fallen)
+    describe(potion)
+    describe(entity)
+    var mark = hero.alive.mark
+    crash hero.health == 10
+    crash mark == "alive"
+    crash fallen.health == 3
+    crash potion.owner.id == 0
+    crash _told == [
+        "[Fallen:false:false Hero:true:true Potion:false:false]"
+        "[Fallen:true:true Hero:false:false Potion:false:false]"
+        "[Fallen:false:false Hero:false:false Potion:true:true]"
+        "[Fallen:false:false Hero:false:false Potion:false:false]"
+    ]
+}
+
+func same_kind(given: Given, known: Targeting): Boolean {
+    return given == known.class
+}
+
+func describe(given: Given) {
+    walked_given = given
+    found.clear()
+    Bundle.nested_classes.each(queue_bundle)
+    var joined = found.join(" ")
+    _told.append("[{joined}]")
+}
+
+func queue_bundle(bundle: Class) {
+    crash walked_given
+    var by_class = walked_given.class == bundle
+    var by_kind = BundleKind<bundle>().is_kind(walked_given)
+    found.append("{bundle.name}:{by_class}:{by_kind}")
+}

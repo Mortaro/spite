@@ -1,0 +1,67 @@
+var repositories = List<Repository>()
+
+var _missing_star_count = 999
+
+func test_member_templates() {
+    var engine = Repository("engine", 10, true)
+    repositories.append(engine)
+    var cookie_clicker = Repository("cookie_clicker", 3, false)
+    repositories.append(cookie_clicker)
+    var compiler = Repository("compiler", 20, true)
+    repositories.append(compiler)
+    var active_stars = repositories.filter_active().sum_stars()
+    var active_count = repositories.count_active()
+    var all_stars = repositories.sum_stars()
+    crash active_stars == 30
+    crash active_count == 2
+    crash all_stars == 33
+    var any_active = repositories.any_active()
+    var all_active = repositories.all_active()
+    var active_all_active = repositories.filter_active().all_active()
+    crash any_active
+    crash not all_active
+    crash active_all_active
+    var names = repositories.map_names().join(",")
+    var labels = repositories.map_labels().join(",")
+    crash names == "engine,cookie_clicker,compiler"
+    crash labels == "engine!,cookie_clicker!,compiler!"
+    var names_by_stars = repositories.sort_by_stars().map_names().join(",")
+    var names_by_name = repositories.sort_by_name().map_names().join(",")
+    crash names_by_stars == "cookie_clicker,engine,compiler"
+    crash names_by_name == "compiler,cookie_clicker,engine"
+    var first_labelled = repositories.sort_by_label().first
+    crash first_labelled
+    var first_by_label = first_labelled.name
+    var popular_names = repositories.filter_is_popular().map_names().join(",")
+    crash first_by_label == "compiler"
+    crash popular_names == "engine,compiler"
+    repositories.each_bump_stars()
+    all_stars = repositories.sum_stars()
+    var stars_count = repositories.map_stars().count
+    crash all_stars == 36
+    crash stars_count == 3
+    var found = repositories.find_by_name("compiler")
+    crash found
+    crash found.name == "compiler"
+    crash found.stars == 21
+    var by_label = repositories.find_by_label("engine!")
+    crash by_label
+    crash by_label.stars == 11
+    var by_name = Dictionary<String, Repository>()
+    var named_engine = Repository("engine", 10, true)
+    by_name["engine"] = named_engine
+    var idle = Repository("idle", 4, false)
+    by_name["idle"] = idle
+    var stars_by_name = by_name.sum_stars()
+    var active_names = by_name.filter_active().map_names().join(",")
+    var any_active_by_name = by_name.any_active()
+    var least_starred = by_name.sort_by_stars().first
+    crash least_starred
+    var first_by_stars = least_starred.name
+    crash stars_by_name == 14
+    crash active_names == "engine"
+    crash any_active_by_name
+    crash first_by_stars == "idle"
+    var missing = repositories.find_by_stars(_missing_star_count)
+    crash missing == null
+}

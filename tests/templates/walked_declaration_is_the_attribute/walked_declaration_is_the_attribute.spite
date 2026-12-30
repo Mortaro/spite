@@ -1,0 +1,46 @@
+var price = Price()
+var copy = Price()
+
+var _told = List<String>()
+
+func test_walked_declaration_is_the_attribute() {
+    price.cost = 7
+    price.label = "jam"
+    Price.attributes.each(show)
+    Price.attributes.each(copied)
+    crash copy.cost == 7
+    crash copy.label == "jam"
+    raise_cost(price)
+    show_doubled(price)
+    price.attributes.each(declared)
+    crash _told == [
+        "cost 7 0"
+        "label jam 1"
+        "cost 8"
+        "get_doubled 16"
+        "declared cost Integer"
+        "declared label String"
+    ]
+}
+
+func show(attribute: AttributeDeclaration) {
+    var bound = price.attributes[attribute]
+    _told.append("{bound.name} {bound.value} {bound.declaration.index}")
+}
+
+func copied(attribute: AttributeDeclaration) {
+    copy.attributes[attribute].value = price.attributes[attribute].value
+}
+
+func raise_<attribute: AttributeDeclaration>(given: Price) {
+    given.attributes[attribute].value = given.attributes[attribute].value + 1
+    _told.append("{attribute.name} {given.attributes[attribute].value}")
+}
+
+func show_<attribute: AttributeDeclaration>(given: Price) {
+    _told.append("{attribute.name} {given.attributes[attribute].value}")
+}
+
+func declared(attribute: AttributeDeclaration) {
+    _told.append("declared {attribute.name} {attribute.class}")
+}

@@ -1,0 +1,63 @@
+var store = Store()
+
+var _told = List<String>()
+
+func test_a_loop_over_a_list_behind_attributes() {
+    var apple = Item("apple")
+    store.shelf.items.append(apple)
+    var pear = Item("pear")
+    store.shelf.items.append(pear)
+    store.shelf.counts.append(3)
+    restock_all()
+    show_all()
+    show_names()
+    show_counts()
+    crash _told == ["apple 1", "pear 1", "apple pear", "count 3"]
+}
+
+func restock_all() {
+    var index = 0
+    while index < store.shelf.items.count() {
+        var item = store.shelf.items[index]
+        item.restock()
+        index = index + 1
+    }
+}
+
+func show_all() {
+    var index = 0
+    while index < store.shelf.items.count() {
+        var item = store.shelf.items[index]
+        show(item)
+        index = index + 1
+    }
+}
+
+func show(item: Item) {
+    _told.append("{item.name} {item.stock}")
+}
+
+func show_names() {
+    var names = List<String>()
+    var index = 0
+    while index < store.shelf.items.count() {
+        var item = store.shelf.items[index]
+        names.append(item.name)
+        index = index + 1
+    }
+    var joined = names.join(" ")
+    _told.append(joined)
+}
+
+func show_counts() {
+    var index = 0
+    while index < store.shelf.counts.count() {
+        var count = store.shelf.counts[index]
+        show_text(count)
+        index = index + 1
+    }
+}
+
+func show_text(text: String) {
+    _told.append("count {text}")
+}
