@@ -1,0 +1,77 @@
+uses program = Program()
+uses weigher = Weigher()
+
+var c_side = DynamicLibrary()
+
+func test_a_call_back_with_more_arguments_than_registers() {
+    var nothing = program.command_line().split("#").count - 1
+    var weighing = ForeignCallback(weigher.weigh, 'context_last')
+    var handed = DynamicLibrary.Export("weigh", weighing.address)
+    c_side.declarations["weigh"] = DynamicLibrary.FunctionDeclaration(
+        handed,
+        [
+            DynamicLibrary.Argument("first_decimal", Double)
+            DynamicLibrary.Argument("second_decimal", Double)
+            DynamicLibrary.Argument("third_decimal", Double)
+            DynamicLibrary.Argument("fourth_decimal", Double)
+            DynamicLibrary.Argument("fifth_decimal", Double)
+            DynamicLibrary.Argument("sixth_decimal", Double)
+            DynamicLibrary.Argument("seventh_decimal", Double)
+            DynamicLibrary.Argument("eighth_decimal", Double)
+            DynamicLibrary.Argument("ninth_decimal", Double)
+            DynamicLibrary.Argument("tenth_decimal", Double)
+            DynamicLibrary.Argument("first_number", Long)
+            DynamicLibrary.Argument("second_number", Long)
+            DynamicLibrary.Argument("third_number", Long)
+            DynamicLibrary.Argument("fourth_number", Long)
+            DynamicLibrary.Argument("fifth_number", Long)
+            DynamicLibrary.Argument("sixth_number", Long)
+            DynamicLibrary.Argument("seventh_number", Long)
+            DynamicLibrary.Argument("eighth_number", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Long,
+    )
+    var declared = c_side.declarations["weigh"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    var first_decimal_given: Double = 1.25 + nothing
+    call.arguments["first_decimal"] = first_decimal_given
+    var second_decimal_given: Double = 2.25 + nothing
+    call.arguments["second_decimal"] = second_decimal_given
+    var third_decimal_given: Double = 3.25 + nothing
+    call.arguments["third_decimal"] = third_decimal_given
+    var fourth_decimal_given: Double = 4.25 + nothing
+    call.arguments["fourth_decimal"] = fourth_decimal_given
+    var fifth_decimal_given: Double = 5.25 + nothing
+    call.arguments["fifth_decimal"] = fifth_decimal_given
+    var sixth_decimal_given: Double = 6.25 + nothing
+    call.arguments["sixth_decimal"] = sixth_decimal_given
+    var seventh_decimal_given: Double = 7.25 + nothing
+    call.arguments["seventh_decimal"] = seventh_decimal_given
+    var eighth_decimal_given: Double = 8.25 + nothing
+    call.arguments["eighth_decimal"] = eighth_decimal_given
+    var ninth_decimal_given: Double = 9.25 + nothing
+    call.arguments["ninth_decimal"] = ninth_decimal_given
+    var tenth_decimal_given: Double = 10.25 + nothing
+    call.arguments["tenth_decimal"] = tenth_decimal_given
+    var first_number_given: Long = nothing + 11
+    call.arguments["first_number"] = first_number_given
+    var second_number_given: Long = nothing + 22
+    call.arguments["second_number"] = second_number_given
+    var third_number_given: Long = nothing + 33
+    call.arguments["third_number"] = third_number_given
+    var fourth_number_given: Long = nothing + 44
+    call.arguments["fourth_number"] = fourth_number_given
+    var fifth_number_given: Long = nothing + 55
+    call.arguments["fifth_number"] = fifth_number_given
+    var sixth_number_given: Long = nothing + 66
+    call.arguments["sixth_number"] = sixth_number_given
+    var seventh_number_given: Long = nothing + 77
+    call.arguments["seventh_number"] = seventh_number_given
+    var eighth_number_given: Long = nothing + 88
+    call.arguments["eighth_number"] = eighth_number_given
+    call.arguments["context"] = weighing.context
+    var weighed = call.call()
+    crash weighed == 1595002244
+}

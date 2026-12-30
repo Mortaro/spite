@@ -1,0 +1,25 @@
+uses base64 = Base64()
+uses zlib = Zlib()
+uses gzip = Gzip()
+
+func test_packed_by_other_programs_is_unpacked() {
+    var hello = Buffer()
+    hello.append_string("hello")
+    var stored = base64.decode("eAEBBQD6/2hlbGxvBiwCFQ==")
+    crash stored != null
+    var opened_stored = zlib.decompress(stored)
+    crash opened_stored != null
+    crash opened_stored == hello
+    var headed = base64.decode("H4sIHgAAAAAC/wIAYWJuAGMAN2vLSM3JyQcAhqYQNgUAAAA=")
+    crash headed != null
+    var opened_headed = gzip.decompress(headed)
+    crash opened_headed != null
+    crash opened_headed == hello
+    var coded = base64.decode("eNodisERADAMgmYFm/1XaKIvDpQHASSlcvQMFzt7Wg9TMVs+utMW6A==")
+    crash coded != null
+    var opened_coded = zlib.decompress(coded)
+    crash opened_coded != null
+    var letters = Buffer()
+    letters.append_string("badaacaaabacdaacacaaabcbbaabaaadaaaaaaabaacaabcbaaeaaaaaedaa")
+    crash opened_coded == letters
+}
