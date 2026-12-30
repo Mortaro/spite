@@ -1,0 +1,300 @@
+uses gzip = Gzip()
+uses zlib = Zlib()
+uses base64 = Base64()
+
+var garbler = Garbler()
+var stated = 0
+
+var _rounds = 200
+
+func test_damaged_color() {
+    var seeds = [
+        "#ff00aa80",
+        "rgb(12, 34, 56)",
+        "hsl(120, 50%, 50%)",
+        "rgba(1 2 3 / 50%)",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Color? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_date() {
+    var seeds = [
+        "2026-12-30",
+        "9999-12-31",
+        "-0044-03-15",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Date? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_date_time() {
+    var seeds = [
+        "2026-12-30T10:20:30",
+        "2026-12-30 10:20:30.123456789",
+        "9999-12-31T23:59:59",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: DateTime? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_duration() {
+    var seeds = [
+        "P1DT2H3M4.5S",
+        "-PT36H",
+        "1h30m",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Duration? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_instant() {
+    var seeds = [
+        "2026-12-30T10:20:30Z",
+        "9999-12-31T23:59:59-23:59",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Instant? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_period() {
+    var seeds = [
+        "P1Y2M3D",
+        "-P5D",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Period? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_time() {
+    var seeds = [
+        "10:20:30",
+        "23:59:59.999999999",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Time? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_json() {
+    var seeds = [
+        "\{\"a\":[1,2.5e10,-3],\"b\":\{\"c\":null}}",
+        "[1e400,-0,123456789012345678901]",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Json? = text
+        if read {
+            look_at(read.text)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_path() {
+    var seeds = [
+        "a/b/c.txt",
+        "C:/x/../y",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Path? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_integer() {
+    var seeds = [
+        "-2147483648",
+        "+17",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Integer? = text
+        if read != null {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_long() {
+    var seeds = [
+        "9223372036854775807",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Long? = text
+        if read != null {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_unsigned_long() {
+    var seeds = [
+        "18446744073709551615",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: UnsignedLong? = text
+        if read != null {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_byte() {
+    var seeds = [
+        "255",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Byte? = text
+        if read != null {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_float() {
+    var seeds = [
+        "3.4028235e38",
+        "1e-45",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Float? = text
+        if read != null {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_double() {
+    var seeds = [
+        "1.7976931348623157e308",
+        "123456789012345678901234567890.5",
+    ]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Double? = text
+        if read != null {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_packed_bytes() {
+    var plain: Buffer = "the quick brown fox the quick brown fox the quick brown fox"
+    var gzipped = gzip.compress(plain)
+    var zlibbed = zlib.compress(plain)
+    var encoded = base64.encode(plain)
+    var round = 0
+    while round < _rounds {
+        var damaged_gzip = garbler.damaged(gzipped)
+        if gzip.decompress(damaged_gzip) != null {
+            stated = stated + 1
+        }
+        var damaged_zlib = garbler.damaged(zlibbed)
+        if zlib.decompress(damaged_zlib) != null {
+            stated = stated + 1
+        }
+        var damaged_text = garbler.garbled(encoded)
+        if base64.decode(damaged_text) != null {
+            stated = stated + 1
+        }
+        round = round + 1
+    }
+    crash stated > 0 and stated < _rounds * 3
+}
+
+func damaged_one_of(seeds: List<String>, round: Integer): String {
+    var seed = seeds[round % seeds.count]
+    crash seed != null
+    return garbler.garbled(seed)
+}
+
+func look_at(shown: String) {
+    fallback not shown.is_empty
+    stated = stated + 1
+}

@@ -1,0 +1,63 @@
+var _state: Long = 20261230
+var _multiplier: Long = 48271
+var _modulus: Long = 2147483647
+var _letters = "0123456789+-.,:;/%# eEinfNaTZPxX\\u\"[]()*_~"
+
+func next(below: Integer): Integer {
+    _state = _state * _multiplier % _modulus
+    var bounded: Integer? = _state % below
+    crash bounded != null
+    return bounded
+}
+
+func garbled(seed: String): String {
+    var text = seed
+    var changes = next(4)
+    while changes > 0 {
+        text = changed(text)
+        changes = changes - 1
+    }
+    return text
+}
+
+func damaged(seed: Buffer): Buffer {
+    var bytes = seed.copy()
+    var count = bytes.filled_bytes
+    var changes = next(4)
+    while changes > 0 {
+        var at = next(count)
+        var value: Byte? = next(256)
+        crash value != null
+        bytes[at] = value
+        changes = changes - 1
+    }
+    return bytes
+}
+
+func changed(text: String): String {
+    var length = text.length
+    var at = next(length + 1)
+    var before = text.slice(0, at)
+    var after = text.slice(at, length)
+    crash before != null and after != null
+    var kind = next(4)
+    if kind == 0 {
+        return "{before}{letter()}{after}"
+    }
+    if kind == 1 and length > at {
+        var rest = text.slice(at + 1, length)
+        crash rest != null
+        return "{before}{rest}"
+    }
+    if kind == 2 {
+        return "{before}99999999999{after}"
+    }
+    return "{before}{after}{after}"
+}
+
+func letter(): String {
+    var place = next(42)
+    var taken = _letters.slice(place, place + 1)
+    crash taken != null
+    return taken
+}

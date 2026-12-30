@@ -83,7 +83,18 @@ func _names_a_host(text: String): Boolean {
     }
     var last = labels.last
     crash last != null
-    return _decimal_value(last, 63) < 0
+    return not _is_a_number(last)
+}
+
+func _is_a_number(label: String): Boolean {
+    var length = label.length
+    var index = 0
+    while index < length {
+        var code = label.byte_at(index)
+        fallback code >= 48 and code <= 57
+        index = index + 1
+    }
+    return true
 }
 
 func _is_host_label(label: String): Boolean {
@@ -238,7 +249,7 @@ func _decimal_value(text: String, longest: Integer): Integer {
     if text_length == 0 or text_length > longest {
         return -1
     }
-    var value = 0
+    var value: Long = 0
     var index = 0
     while index < text_length {
         var code = text.byte_at(index)
@@ -248,7 +259,11 @@ func _decimal_value(text: String, longest: Integer): Integer {
         value = value * 10 + code - 48
         index = index + 1
     }
-    return value
+    var fitted: Integer? = value
+    if fitted == null {
+        return -1
+    }
+    return fitted
 }
 
 func _hex_value(text: String): Integer {
