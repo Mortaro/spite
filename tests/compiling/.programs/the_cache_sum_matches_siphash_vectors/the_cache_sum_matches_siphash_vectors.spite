@@ -1,0 +1,119 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var source: Path = "../../../../compiler/compiler/cache/sip_sum.spite"
+var folder: Path = ".spite/vectors"
+var lengths = [0, 1, 7, 8, 15, 16, 63]
+
+# ../../../../compiler/documentation/cache.md#sealed-by-this-machine
+func TheCacheSumMatchesSiphashVectors() {
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    var source_file = File(source)
+    var text = source_file.read_as_string()
+    crash text != null
+    var kept = List<String>()
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.starts_with("# ") {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    var joined = kept.join("\n")
+    var sip_sum_path = folder.joined("sip_sum.spite")
+    write_a_file(sip_sum_path, "{joined}\n")
+    var vectors = vectors_program
+    var vectors_path = folder.joined("vectors.spite")
+    write_a_file(vectors_path, vectors)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var building = Process(compiler, ["--build", "--release"])
+    building.working_directory = folder
+    building.keeps_errors_apart = true
+    var code = building.run()
+    crash code != null
+    console.print("the copy builds:", code == 0)
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var here = program.working_directory()
+    crash here != null
+    var running = Process("{here}/{folder}/.spite/build/vectors{ending}", [])
+    var ran = running.run()
+    crash ran != null
+    var output = running.read_output_as_string()
+    crash output != null
+    console.print(output.trimmed)
+}
+
+func get_vectors_program(): String {
+    var lines = [
+        "uses console = Console()"
+        ""
+        "func Vectors() \{"
+        "    var key = Buffer()"
+        "    while key.filled_bytes < 16 \{"
+        "        var next: Byte? = key.filled_bytes"
+        "        crash next.class == Byte"
+        "        key.append(next)"
+        "    }"
+        "    var sum = SipSum(key)"
+        "    var lengths = [{lengths.join(", ")}]"
+        "    var index = 0"
+        "    while index < lengths.count \{"
+        "        var message = Buffer()"
+        "        while message.filled_bytes < lengths[index] \{"
+        "            var next: Byte? = message.filled_bytes"
+        "            crash next.class == Byte"
+        "            message.append(next)"
+        "        }"
+        "        var summed = sum.of(message)"
+        "        var written = hexadecimal_of(summed)"
+        "        console.print(lengths[index], written)"
+        "        index = index + 1"
+        "    }"
+        "}"
+        ""
+        "func hexadecimal_of(bytes: Buffer): String \{"
+        "    var digits = \"0123456789abcdef\""
+        "    var written = List<String>()"
+        "    var at = 0"
+        "    while at < bytes.filled_bytes \{"
+        "        var held = bytes[at]"
+        "        crash held.class == Byte"
+        "        var value: Integer = held"
+        "        var high = digits[value / 16]"
+        "        var low = digits[value % 16]"
+        "        crash high.class == Rune and low.class == Rune"
+        "        written.append(\"\{high}\{low}\")"
+        "        at = at + 1"
+        "    }"
+        "    return written.join(\"\")"
+        "}"
+        ""
+    ]
+    return lines.join("\n")
+}
+
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
+}
+
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

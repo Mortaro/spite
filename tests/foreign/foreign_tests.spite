@@ -898,3 +898,18 @@ func test_a_folder_named_like_a_library_class() {
         "Spite.Color"
     ])
 }
+
+func test_library_pages_are_true() {
+    var program = Started("foreign", "library_pages_are_true")
+    crash program.answers(["the library's pages describe everything it has, and nothing else"])
+}
+
+func test_an_overflow_in_a_foreign_call_is_reported() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("foreign", "an_overflow_in_a_foreign_call_is_reported")
+    crash program.stops([
+        "before the overflow"
+        "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=...\tforeign=GetFileAttributesA\tlibrary=...\tfrom=an_overflow_in_a_foreign_call_is_reported/an_overflow_in_a_foreign_call_is_reported.spite:29"
+        "spite.caller\tAnOverflowInAForeignCallIsReported.again\trepeated=64"
+    ])
+}

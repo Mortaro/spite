@@ -1654,3 +1654,81 @@ func test_many_tests_of_counters_compile_in_the_time_they_ask() {
     var program = Started("compiling", "many_tests_of_counters_compile_in_the_time_they_ask")
     crash program.answers(["many tests of counters take no more than they ask: true"])
 }
+
+func test_a_compiler_flag_is_one_line() {
+    var program = Started("compiling", "a_compiler_flag_is_one_line")
+    crash program.answers([
+        "without the line: --spare-flag"
+        "  spare_flag is not given, words that are no flag of the compiler: [spare_flag]"
+        "with it: --spare-flag"
+        "  spare_flag is true, words that are no flag of the compiler: []"
+        "with it: --spare-flag=false"
+        "  spare_flag is false, words that are no flag of the compiler: []"
+        "with it: --spare-flag=maybe"
+        "  error: the setting Environment.spare_flag was given 'maybe', which is not a Boolean, 'true' or 'false': write --spare-flag=true on the command line, or SPARE_FLAG=true in the environment or a .env file"
+        "with it: --other-flag"
+        "  spare_flag is not given, words that are no flag of the compiler: [other_flag]"
+    ])
+}
+
+func test_compiler_folder_layout_broken() {
+    var program = Started("compiling", "compiler_folder_layout_broken")
+    crash program.answers([
+        "--validate-unreached refuses true at the line of the crash true"
+        "--build refuses true at the line of the crash true"
+        "--validate-unreached refuses true at the line of the crash true"
+        "--validate-unreached refuses true at the line of the crash true"
+    ])
+}
+
+func test_library_alone_without_its_docs() {
+    var program = Started("compiling", "library_alone_without_its_docs")
+    crash program.answers([
+        "--validate-unreached compiles the library without its docs true"
+        "--build compiles the library without its docs true"
+    ])
+}
+
+func test_the_cache_sum_matches_siphash_vectors() {
+    var program = Started("compiling", "the_cache_sum_matches_siphash_vectors")
+    crash program.answers([
+        "the copy builds: true"
+        "0 a3817f04ba25a8e66df67214c7550293"
+        "1 da87c1d86b99af44347659119b22fc45"
+        "7 a1f1ebbed8dbc153c0b84aa61ff08239"
+        "8 3b62a9ba6258f5610f83e264f31497b4"
+        "15 5493e99933b0a8117e08ec0f97cfc3d9"
+        "16 6ee2a4ca67b054bbfd3315bf85230577"
+        "63 5150d1772f50834a503e069a973fbd7c"
+    ])
+}
+
+func test_the_standard_library_is_checked_whole() {
+    var program = Started("compiling", "the_standard_library_is_checked_whole")
+    crash program.answers([
+        "--validate-unreached passes true"
+        "--build passes false"
+        "error: '.spite/the_standard_library_is_checked_whole/standard_library' is a standard library, which holds no program: 'spite --validate-unreached' in it checks every function of the library as if it were called"
+        "1 error"
+    ])
+}
+
+func test_unread_reflection_field_keeps_its_effects() {
+    var program = Started("compiling", "unread_reflection_field_keeps_its_effects")
+    crash program.answers([
+        "the program builds true"
+        "3"
+        "written"
+        "made"
+        "1"
+        "shouted"
+        "done"
+        "every object made is freed true"
+        "exit 0"
+    ])
+}
+
+func test_same_bytes_in_another_folder() {
+    var program = Started("compiling", "same_bytes_in_another_folder")
+    crash program.answers(["the same bytes in both folders: true"])
+}

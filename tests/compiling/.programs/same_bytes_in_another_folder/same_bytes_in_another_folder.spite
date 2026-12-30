@@ -1,0 +1,51 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+# ../../../../compiler/documentation/architecture.md#how-the-compiler-is-built
+func SameBytesInAnotherFolder() {
+    var near = built_in(".spite/near")
+    var far = built_in(".spite/a_longer/way/down")
+    crash near != null and far != null
+    console.print("the same bytes in both folders:", near == far)
+}
+
+func built_in(root: Path): Buffer? {
+    var folder = root.joined("words")
+    var shelf = root.joined("words/shelf")
+    make_the_folder(shelf)
+    var entry = folder.joined("words.spite")
+    var rack = shelf.joined("rack.spite")
+    write_a_copy("inner_words.txt", entry)
+    write_a_copy("inner_rack.txt", rack)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var building = Process(compiler, ["--release", "--build"])
+    building.working_directory = folder
+    var code = building.run()
+    crash code == 0
+    var place: Path? = "{folder}/.spite/build/words{ending}"
+    crash place
+    return File(place).read_as_buffer()
+}
+
+func make_the_folder(folder: Path) {
+    var made = Directory(folder)
+    fallback not made.exists()
+    var above = folder.parent()
+    make_the_folder(above)
+    crash made.create()
+}
+
+func write_a_copy(name: Path, place: Path) {
+    var text = File(name).read_as_string()
+    crash text != null
+    crash File(place).write_string(text)
+}
+
+func get_ending(): String {
+    if build.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}

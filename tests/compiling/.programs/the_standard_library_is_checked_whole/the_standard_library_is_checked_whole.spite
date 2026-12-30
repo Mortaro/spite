@@ -1,0 +1,96 @@
+uses console = Console()
+uses program = Program()
+
+var copy: Path = ".spite/the_standard_library_is_checked_whole"
+var library_copy: Path = ".spite/the_standard_library_is_checked_whole/standard_library"
+
+# ../../../../documentation/compiler.md#checking-the-standard-library
+func TheStandardLibraryIsCheckedWhole() {
+    remove_a_folder(copy)
+    make_a_folder(".spite")
+    make_a_folder(copy)
+    copy_a_folder("../../../../standard_library", library_copy)
+    check("--validate-unreached")
+    check("--build")
+    remove_a_folder(copy)
+}
+
+func check(flag: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = [flag]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = library_copy
+    checking.with_errors = true
+    var code = checking.run()
+    crash code != null
+    var printed = checking.read_output_as_string()
+    crash printed != null
+    var is_clean = code == 0
+    console.print(flag, "passes", is_clean)
+    var lines = printed.lines()
+    lines.each(show)
+}
+
+func show(line: String) {
+    fallback not line.is_empty
+    var here = program.working_directory()
+    crash here != null
+    var forward_here = here.replace("\\", "/")
+    var forward = line.replace("\\", "/")
+    var shown = forward.replace("{forward_here}/", "")
+    console.print(shown)
+}
+
+func remove_a_folder(folder: Path) {
+    var old = Directory(folder)
+    fallback old.exists()
+    crash old.remove_all()
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func copy_a_folder(from: Path, to: Path) {
+    make_a_folder(to)
+    var folder = Directory(from)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: copy_a_subfolder(entry, to)
+            File: copy_a_file(entry, to)
+        }
+        index = index + 1
+    }
+}
+
+func copy_a_subfolder(folder: Directory, to: Path) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    var name_path: Path? = name
+    var from: Path? = folder.path
+    crash name_path and from
+    var inside = to.joined(name_path)
+    copy_a_folder(from, inside)
+}
+
+func copy_a_file(file: File, to: Path) {
+    var name: Path? = file.file_name
+    crash name
+    fallback name.extension == "spite"
+    var text = file.read_as_string()
+    crash text != null
+    var path = to.joined(name)
+    write_a_file(path, text)
+}
+
+func write_a_file(path: Path, text: String) {
+    var written = File(path)
+    crash written.write_string(text)
+}
