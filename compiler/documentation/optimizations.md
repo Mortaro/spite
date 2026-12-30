@@ -5571,6 +5571,10 @@ as above, for calls of every frame. It waits in place, since no frame is running
 - A line that tells such a call to stop runs at once, as above.
 - Nor does a line before that one wait for the call: it can't end until the later line runs (`AfterLoops.note_what_ends_later`).
 - A second frame loop doesn't wait: its body looks again each frame.
+- The callers are followed only up to a call that is started (mortaro/spite#1528). A frame that starts `keeper.keep()` in an
+  `if` goes on at once, so the lines after that `if` in the loop see the value of their frame and wait for nothing. Only a call
+  made in place (not started) carries the search further, as above. `AfterLoops.holds_the_target` answers false for a started
+  call, so nothing after it in its caller is looked at.
 
 In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.
 
