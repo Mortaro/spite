@@ -1,0 +1,33 @@
+var items = ["a", "b"]
+var shelf = Shelf()
+
+var _told = List<String>()
+
+func test_shrink_through_a_new_local_keeps_the_proof() {
+    work()
+    var left = shelf.items.count
+    crash left == 2
+    var kept = items.count
+    crash kept == 2
+    crash _told == ["a", "a", "b"]
+}
+
+func work() {
+    crash items[0] != null
+    var mine = List<String>()
+    mine.append("x")
+    mine.clear()
+    var made = ["y"]
+    made.clear()
+    var copied = items.copy()
+    copied.clear()
+    var first = items[0]
+    _told.append(first)
+    var counted = items.count
+    var index = 0
+    while index < counted {
+        var item = items[index]
+        _told.append(item)
+        index = index + 1
+    }
+}

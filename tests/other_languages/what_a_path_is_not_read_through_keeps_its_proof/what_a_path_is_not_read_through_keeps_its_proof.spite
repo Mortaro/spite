@@ -1,0 +1,203 @@
+union Pet {
+    Dog
+    Cat
+}
+
+var _told = List<String>()
+
+func test_what_a_path_is_not_read_through_keeps_its_proof() {
+    walk_a_list()
+    read_a_row_in_an_inner_loop()
+    count_the_steps()
+    move_on_and_prove_it_again()
+    move_on_in_a_loop_that_proves_it()
+    walk_the_next_ones()
+    look_at_a_grid()
+    store_into_a_grid()
+    rename_a_hero()
+    replace_a_friend_and_prove_it_again()
+    replace_a_pet_and_prove_it_again()
+    crash _told == [
+        "walked 5"
+        "walked 7"
+        "found 2"
+        "row 5"
+        "row 5"
+        "row 7"
+        "row 7"
+        "steps 5 1"
+        "before 5"
+        "after 7"
+        "turn 5"
+        "turn 7"
+        "next 1"
+        "next 2"
+        "grid 3 1"
+        "stored 4"
+        "bea 5"
+        "first 5"
+        "second 8"
+        "bones 5"
+        "lives 9"
+        "bones 5"
+    ]
+}
+
+func living(points: Integer): Friend {
+    var life = Life()
+    life.points = points
+    var friend = Friend()
+    friend.life = life
+    return friend
+}
+
+func two_friends(): List<Friend> {
+    var first = living(5)
+    var second = living(7)
+    return [first, second]
+}
+
+func walk_a_list() {
+    var friends = two_friends()
+    var found = List<Friend>()
+    var index = 0
+    while index < friends.count {
+        if friends[index].life {
+            found.append(friends[index])
+            _told.append("walked {friends[index].life.points}")
+        }
+        index = index + 1
+    }
+    _told.append("found {found.count}")
+}
+
+func read_a_row_in_an_inner_loop() {
+    var friends = two_friends()
+    var index = 0
+    while index < friends.count {
+        crash friends[index].life
+        var turns = 0
+        while turns < 2 {
+            _told.append("row {friends[index].life.points}")
+            turns = turns + 1
+        }
+        index = index + 1
+    }
+}
+
+func count_the_steps() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    step(cursor)
+    _told.append("steps {friends[cursor.index].life.points} {cursor.steps}")
+}
+
+func step(cursor: Cursor) {
+    cursor.steps = cursor.steps + 1
+}
+
+func move_on_and_prove_it_again() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    _told.append("before {friends[cursor.index].life.points}")
+    advance(cursor)
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    _told.append("after {friends[cursor.index].life.points}")
+}
+
+func advance(cursor: Cursor) {
+    cursor.index = cursor.index + 1
+}
+
+func move_on_in_a_loop_that_proves_it() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    var turns = 0
+    while turns < 2 {
+        crash friends[cursor.index]
+        crash friends[cursor.index].life
+        _told.append("turn {friends[cursor.index].life.points}")
+        cursor.index = cursor.index + 1
+        turns = turns + 1
+    }
+}
+
+func walk_the_next_ones() {
+    var first = living(1)
+    first.next = living(2)
+    var friend: Friend? = first
+    while friend {
+        if friend.life {
+            _told.append("next {friend.life.points}")
+        }
+        friend = friend.next
+    }
+}
+
+func look_at_a_grid() {
+    var grid = Grid()
+    grid.first = living(3)
+    crash grid[0]
+    crash grid[0].life
+    look(grid)
+    _told.append("grid {grid[0].life.points} {grid.looks}")
+}
+
+func look(grid: Grid) {
+    grid.looks = grid.looks + 1
+}
+
+func store_into_a_grid() {
+    var grid = Grid()
+    grid.first = living(3)
+    crash grid[0]
+    var second = living(4)
+    grid[0] = second
+    var friend = grid[0]
+    crash friend.life
+    _told.append("stored {friend.life.points}")
+}
+
+func rename_a_hero() {
+    var hero = Hero()
+    crash hero.friend.alive
+    rename(hero)
+    _told.append("{hero.name} {hero.friend.alive.points}")
+}
+
+func rename(hero: Hero) {
+    hero.name = "bea"
+}
+
+func replace_a_friend_and_prove_it_again() {
+    var hero = Hero()
+    crash hero.friend.alive
+    _told.append("first {hero.friend.alive.points}")
+    replace(hero)
+    crash hero.friend.alive
+    _told.append("second {hero.friend.alive.points}")
+}
+
+func replace(hero: Hero) {
+    hero.friend = living(8)
+}
+
+func replace_a_pet_and_prove_it_again() {
+    var pet: Pet = Dog()
+    var turns = 0
+    while turns < 3 {
+        if pet.class == Dog {
+            _told.append("bones {pet.bones}")
+            pet = Cat()
+        } else if pet.class == Cat {
+            _told.append("lives {pet.lives}")
+            pet = Dog()
+        }
+        turns = turns + 1
+    }
+}

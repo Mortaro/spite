@@ -1,0 +1,174 @@
+uses clock = Clock()
+uses counter = Counter()
+
+var long_count = 100000
+var short_count = 10000
+var short_rounds = 10
+var slowest_times = 4
+var allowed_milliseconds = 100
+var rounds_that_grow = 200
+var pieces_held = 40
+var pieces_taken = 30
+var pieces_added = 60
+
+var _told = List<String>()
+
+func test_a_list_keeps_its_front_in_every_build() {
+    var started = clock.elapsed()
+    var long_total = drained(long_count)
+    var between = clock.elapsed()
+    var short_total = 0
+    var round = 0
+    while round < short_rounds {
+        short_total = short_total + drained(short_count)
+        round = round + 1
+    }
+    var ended = clock.elapsed()
+    var long_taken = between - started
+    var short_taken = ended - between
+    var long_milliseconds = long_taken.total('milliseconds')
+    var short_milliseconds = short_taken.total('milliseconds')
+    var allowed = short_milliseconds * slowest_times + allowed_milliseconds
+    var takes_linear_time = long_milliseconds <= allowed
+    crash long_total == 299995
+    crash short_total == 299940
+    crash takes_linear_time
+    texts_after_the_front()
+    numbers_that_grow()
+    objects_let_go()
+    flags_and_missing()
+    copies_and_walks()
+    crash _told == [
+        "grown 400 599 200"
+        "walked b"
+        "walked c"
+        "walked d"
+        "walked f"
+    ]
+}
+
+func drained(wanted: Integer): Integer {
+    var queue = List<Integer>()
+    var index = 0
+    while index < wanted {
+        queue.append(index)
+        index = index + 1
+    }
+    var total = 0
+    while not queue.is_empty {
+        var next = queue.remove_first()
+        crash next != null
+        total = total + next % 7
+    }
+    return total
+}
+
+func texts_after_the_front() {
+    var names = ["one", "two", "three", "four", "five"]
+    var first = names.remove_first()
+    var second = names.remove_first()
+    crash first != null and second != null
+    names.prepend("zero")
+    names.insert(1, "half")
+    names.append("six")
+    names.remove_at(2)
+    var last = names.remove_last()
+    crash last != null
+    var joined = names.join(",")
+    crash first == "one"
+    crash second == "two"
+    crash last == "six"
+    crash joined == "zero,half,four,five"
+    crash names.count == 4
+    names.clear()
+    names.append("again")
+    var again = names.join(",")
+    crash again == "again"
+}
+
+func numbers_that_grow() {
+    var sizes = List<Long>()
+    var next = 0
+    var taken = 0
+    var round = 0
+    while round < rounds_that_grow {
+        sizes.append(next)
+        sizes.append(next + 1)
+        sizes.append(next + 2)
+        next = next + 3
+        var front = sizes.remove_first()
+        crash front != null
+        var is_in_order = front == taken
+        crash is_in_order
+        taken = taken + 1
+        round = round + 1
+    }
+    sizes.reverse()
+    var first = sizes.first
+    var last = sizes.last
+    crash first != null and last != null
+    _told.append("grown {sizes.count} {first} {last}")
+}
+
+func objects_let_go() {
+    var held = List<Piece>()
+    var index = 0
+    while index < pieces_held {
+        var piece = Piece(index)
+        held.append(piece)
+        index = index + 1
+    }
+    var taken = 0
+    while taken < pieces_taken {
+        crash held.remove_first()
+        taken = taken + 1
+    }
+    var after_taking = counter.counted()
+    index = 0
+    while index < pieces_added {
+        var piece = Piece(index)
+        held.append(piece)
+        index = index + 1
+    }
+    var front = held.first
+    crash front
+    var first_count = counter.counted()
+    crash after_taking == 30
+    crash held.count == 70
+    crash front.number == 30
+    crash first_count == 30
+    held.clear()
+    var second_count = counter.counted()
+    crash second_count == 99
+}
+
+func flags_and_missing() {
+    var flags = [true, false, false, true]
+    crash flags.remove_first() != null
+    var shown = flags.join(",")
+    var maybe: List<Integer?> = [1, null, 3]
+    maybe.remove_at(0)
+    maybe.append(4)
+    var front = maybe[0]
+    var is_missing = front == null
+    crash shown == "false,false,true"
+    crash maybe.count == 3
+    crash is_missing
+}
+
+func copies_and_walks() {
+    var words = ["a", "b", "c", "d"]
+    words.remove_at(0)
+    var other = words.copy()
+    other.append("e")
+    words.append("f")
+    words.each(show)
+    var copied = other.join(",")
+    var is_same = words == other
+    crash copied == "b,c,d,e"
+    crash not is_same
+}
+
+func show(word: String) {
+    _told.append("walked {word}")
+}

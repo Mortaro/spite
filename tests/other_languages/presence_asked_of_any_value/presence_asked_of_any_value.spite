@@ -1,0 +1,56 @@
+var _told = List<String>()
+
+func test_presence_asked_of_any_value() {
+    var counts = [0, 2]
+    var names = ["", "bo"]
+    var ages = {"ana": 0}
+    var next_of = {"a": "b", "b": "c"}
+    ask_counts(counts)
+    ask_names(names)
+    ask_keys(ages, next_of)
+    crash _told == [
+        "the first count is there: 0"
+        "the first count is 0, so false"
+        "the first name is there, empty"
+        "1 left, and the match is bo"
+        "ana's age is there"
+        "the walk ends at c"
+    ]
+}
+
+func ask_counts(counts: List<Integer>) {
+    var first = counts[0]
+    if first != null {
+        _told.append("the first count is there: {first}")
+    }
+    if first {
+        _told.append("the first count is true")
+    } else {
+        _told.append("the first count is 0, so false")
+    }
+    crash counts[0] != null
+}
+
+func ask_names(names: List<String>) {
+    if names.first != null {
+        _told.append("the first name is there, empty")
+    }
+    var remaining = names.copy()
+    crash remaining.remove_last() != null
+    var match = names[1]
+    crash match != null
+    _told.append("{remaining.count} left, and the match is {match}")
+}
+
+func ask_keys(ages: Dictionary<String, Integer>, next_of: Dictionary<String, String>) {
+    if ages["ana"] != null {
+        _told.append("ana's age is there")
+    }
+    var at = "a"
+    var next = next_of[at]
+    while next != null {
+        at = next
+        next = next_of[at]
+    }
+    _told.append("the walk ends at {at}")
+}
