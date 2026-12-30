@@ -1,5 +1,12 @@
 # How cloud sessions work on Spite
 
+**Read this first, 2026-12-30.** It goes before whatever is older below.
+
+- Start your branch from `next`, and open your pull request against `next`. The tests are in `tests/` now: every test crashes when it's wrong, and there is no `specification/` to add to.
+- The compiler that fits is installed by `spite-update`. Without that command: `curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin`.
+- Read `compiler/skills/compiler/SKILL.md` in the branch. It says how to take an issue, how to build and how to test.
+- All tests at once need more than 14 GB on Linux. Run them topic by topic, as `tests/README.md` shows under "On a small computer".
+
 **Save unfinished work, 2026-12-25 02:30.** A session can end at any moment, when the account's limit is reached, and everything that isn't pushed is lost then. So:
 
 - Push at least every 30 minutes, and always before a build or a test run that takes longer than 10 minutes, also when the work isn't done. Unfinished commits begin with "🚧 " and say in one line what is missing. Nothing with a 🚧 is taken into a landing until a later commit finishes it.
