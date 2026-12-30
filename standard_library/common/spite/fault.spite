@@ -625,7 +625,13 @@ func opened_the_map(): Boolean {
     var size_at = room + _scratch_at
     _write_long(size_at, 0)
     var map = _mapped_file(path, size_at)
-    fallback map != 0
+    if map == 0 {
+        append("spite.map\tthe .functions file can't be read, so no function is named: ")
+        append_memory(path, length + count)
+        append("\n")
+        write_the_line()
+        return false
+    }
     var size = _read_long(size_at)
     _write_long(room + _map_at, map)
     _write_long(room + _map_end_at, map + size)
