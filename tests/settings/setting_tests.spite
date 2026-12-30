@@ -509,3 +509,45 @@ func test_test_flag_runs_a_program_of_only_tests() {
     program.flags = ["--test", "--executable-path=.spite/build/test_flag_runs_a_program_of_only_tests"]
     crash program.answers(["pass TestFlagRunsAProgramOfOnlyTests.test_adds", "1 tests, 1 passed, 0 failed"])
 }
+
+func test_build_desugar_writes_the_final_classes_desugared() {
+    var program = Started("settings", "build_desugar_writes_the_final_classes_desugared")
+    crash program.answers(["10", "printed: var first = readings.get_at(0)", "printed: return first.sum(3)"])
+}
+
+func test_build_settings_read() {
+    var program = Started("settings", "build_settings_read")
+    crash program.answers(["report written true", "allocations: ... frees: ..."])
+}
+
+func test_environment_source_order() {
+    var program = Started("settings", "environment_source_order")
+    crash program.answers([
+        "flag over variable: exit 0: region flag workers 1"
+        "variable over file: exit 0: region variable workers 1"
+        "flag over file: exit 0: region flag workers 3"
+        "file over default, spaces trimmed: exit 0: region from the file workers 2"
+        "a variable naming no setting: exit 0: region default workers 1"
+        "a malformed variable: exit 1: error: the setting Environment.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"
+    ])
+}
+
+func test_environment_variable_setting() {
+    var program = Started("settings", "environment_variable_setting")
+    crash program.answers(["0 hello from the environment nobody set it"])
+}
+
+func test_live_settings() {
+    var program = Started("settings", "live_settings")
+    crash program.answers(["hello", "14"])
+}
+
+func test_programs_build_default_kept() {
+    var program = Started("settings", "programs_build_default_kept")
+    crash program.answers(["3 alpha"])
+}
+
+func test_programs_setting_default() {
+    var program = Started("settings", "programs_setting_default")
+    crash program.answers(["false -2 local"])
+}
