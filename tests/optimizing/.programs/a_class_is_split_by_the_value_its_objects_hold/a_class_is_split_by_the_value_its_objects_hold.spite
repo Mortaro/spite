@@ -1,0 +1,29 @@
+# ../../../../compiler/documentation/optimizations.md#a-class-is-split-where-a-constant-attribute-decides-its-branches
+
+uses console = Console()
+uses program = Program()
+
+var given = [1, 4, 9, 25, 100]
+
+func AClassIsSplitByTheValueItsObjectsHold() {
+    var plain = Meter(false)
+    var squared = Meter(true)
+    var index = 0
+    while index < given.count {
+        var value = given[index]
+        plain.add(value)
+        squared.add(value)
+        index = index + 1
+    }
+    console.print(plain.total, plain.seen, plain.highest)
+    console.print(squared.total, squared.seen, squared.highest)
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    var is_split = text.contains("Meter.add$split")
+    console.print("add is copied for a value: {is_split}")
+}

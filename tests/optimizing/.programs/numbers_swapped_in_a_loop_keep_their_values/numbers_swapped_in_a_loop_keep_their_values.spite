@@ -1,0 +1,123 @@
+# ../../../../compiler/documentation/optimizations.md#a-copys-two-sides-share-a-register-while-they-hold-one-value
+
+uses console = Console()
+uses program = Program()
+
+var rounds = [0, 1, 2, 7, 10]
+
+func NumbersSwappedInALoopKeepTheirValues() {
+    swapped()
+    rotated()
+    followed()
+    summed()
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    count_the_copies(text, "summed")
+    count_the_copies(text, "swapped")
+}
+
+func swapped() {
+    var index = 0
+    while index < rounds.count {
+        var limit = rounds[index]
+        var first = 5
+        var second = 3
+        var step = 0
+        while step < limit {
+            var kept = first
+            first = second
+            second = kept
+            step = step + 1
+        }
+        console.print(first, second)
+        index = index + 1
+    }
+}
+
+func rotated() {
+    var index = 0
+    while index < rounds.count {
+        var limit = rounds[index]
+        var first = 1
+        var second = 2
+        var third = 3
+        var step = 0
+        while step < limit {
+            var kept = first
+            first = second
+            second = third
+            third = kept
+            step = step + 1
+        }
+        console.print(first, second, third)
+        index = index + 1
+    }
+}
+
+func followed() {
+    var index = 0
+    while index < rounds.count {
+        var limit = rounds[index]
+        var before = 0
+        var last = 1
+        var step = 0
+        while step < limit {
+            var next = before + last
+            before = last
+            last = next
+            step = step + 1
+        }
+        console.print(before, last)
+        index = index + 1
+    }
+}
+
+func summed() {
+    var index = 0
+    while index < rounds.count {
+        var limit = rounds[index]
+        var total = 0
+        var step = 0
+        while step < limit {
+            total = total + step * step
+            step = step + 1
+        }
+        console.print(total)
+        index = index + 1
+    }
+}
+
+func count_the_copies(text: String, name: String) {
+    var lines = text.split("\n")
+    var inside = false
+    var is_there = false
+    var in_place = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.contains(".{name}:")
+        }
+        if inside {
+            is_there = true
+        }
+        if inside and line.contains(" add ") {
+            var words = line.trimmed.split(" ")
+            var target = words[0]
+            var left = words[2]
+            crash target != null
+            crash left != null
+            if target == left {
+                in_place = in_place + 1
+            }
+        }
+        index = index + 1
+    }
+    var steps_in_place = in_place > 0
+    console.print("{name}: there {is_there}, adds in place {steps_in_place}")
+}

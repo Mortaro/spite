@@ -1,0 +1,54 @@
+# ../../../../compiler/documentation/optimizations.md#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded
+
+uses console = Console()
+uses program = Program()
+
+var golds = [1, 4, 0]
+
+func ADictionaryOfWrittenKeysIsNotMade() {
+    folded()
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    look_for_a_dictionary(text, "folded")
+}
+
+func folded() {
+    var index = 0
+    while index < golds.count {
+        var held = golds[index]
+        var points = {"gold": 50, "silver": 20}
+        crash points["gold"]
+        crash points["silver"]
+        var total = held * points["gold"] + points["silver"]
+        console.print(total)
+        index = index + 1
+    }
+}
+
+func look_for_a_dictionary(text: String, name: String) {
+    var lines = text.split("\n")
+    var inside = false
+    var is_there = false
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.contains(".{name}:")
+        }
+        if inside {
+            is_there = true
+        }
+        if inside and line.contains("Dictionary_of_") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    var is_made = found > 0
+    console.print("{name}: there {is_there}, makes a dictionary {is_made}")
+}
