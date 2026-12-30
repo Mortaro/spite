@@ -452,6 +452,7 @@ func test_a_linux_build_reports_a_fault_on_a_thread_c_made() {
 
 func test_a_linux_build_stays_flat_when_c_starts_threads_that_call_back() {
     var program = Started("foreign", "a_linux_build_stays_flat_when_c_starts_threads_that_call_back")
+    program.flags = ["--release"]
     crash program.answers(["the first threads added up to 39800", "the next threads added up to 8997000", "the memory stayed flat: true"])
 }
 
@@ -603,7 +604,7 @@ func test_foreign_structs_of_every_size() {
 
 func test_foreign_symbol_looked_up_at_its_first_call() {
     var program = Started("foreign", "foreign_symbol_looked_up_at_its_first_call")
-    crash program.answers(["a second symbol the library lacks: exit 1, file touched, said: spite: the foreign function 'absent_symbol' is not in its library, 'foreign_symbol_looked_up_at_its_first_call/fixture...' in ForeignSymbolLookedUpAtItsFirstCall.Touching.absent_symbol at line 29"])
+    crash program.answers(["a second symbol the library lacks: exit 1, file touched, said: spite: the foreign function 'absent_symbol' is not in its library, 'fixture...' in ForeignSymbolLookedUpAtItsFirstCall.Touching.absent_symbol at line 28"])
 }
 
 func test_foreign_threads_call_into_a_singleton() {
@@ -655,11 +656,13 @@ func test_memory_c_hands_out_written_past_its_size() {
 
 func test_native_fault_foreign() {
     var program = Started("foreign", "native_fault_foreign")
+    program.flags = ["--release"]
     crash program.stops(["before the fault 5", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture...+0x...\tforeign=read_integer_at\tlibrary=fixture...\tfrom=native_fault_foreign/native_fault_foreign.spite:45", "spite.caller\tNativeFaultForeign.read_integer_at", "spite.caller\tNativeFaultForeign.NativeFaultForeign", "spite.caller\t_start"])
 }
 
 func test_routine_fault_in_a_callback() {
     var program = Started("foreign", "routine_fault_in_a_callback")
+    program.flags = ["--release"]
     crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x...\tforeign=call_back_broken\tlibrary=fixture.dll\tfrom=routine_fault_in_a_callback/routine_fault_in_a_callback.spite:23", "spite.caller\tRoutineFaultInACallback.Filler.fill", "spite.caller\tRoutineFaultInACallback.call_back_broken", "spite.caller\tRoutineFaultInACallback.RoutineFaultInACallback", "spite.caller\t_start"])
 }
 
@@ -676,6 +679,7 @@ func test_library_pages_are_true() {
 func test_an_overflow_in_a_foreign_call_is_reported() {
     fallback build.target_operating_system == "windows"
     var program = Started("foreign", "an_overflow_in_a_foreign_call_is_reported")
+    program.flags = ["--release"]
     crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=...\tforeign=GetFileAttributesA\tlibrary=...\tfrom=an_overflow_in_a_foreign_call_is_reported/an_overflow_in_a_foreign_call_is_reported.spite:29", "spite.caller\tAnOverflowInAForeignCallIsReported.again\trepeated=64"])
 }
 

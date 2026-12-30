@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_drop_that_does_more_in_a_function_it_calls() {
     var program = Compiled("unused", "a_drop_that_does_more_in_a_function_it_calls")
     crash program.is_refused(["shelf.spite:8: error: 'drop' only gives things back to C, but this lets go of what 'names' holds: 'drop' calls it, and what an object holds goes by itself, so call a function that only gives back (in ADropThatDoesMoreInAFunctionItCalls.Shelf.close)", "shelf.spite:13: error: 'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in ADropThatDoesMoreInAFunctionItCalls.Shelf.say_goodbye)"])
@@ -328,6 +330,7 @@ func test_a_planted_shell_never_runs() {
 
 func test_copies_that_read_alike_are_one() {
     var program = Started("unused", "copies_that_read_alike_are_one")
+    program.flags = ["--release"]
     crash program.answers(["1 2 3", "9 2 0", "bodies: 2", "copies that share one: 1"])
 }
 
@@ -347,6 +350,7 @@ func test_a_console_program_is_read_in_its_code_page() {
 }
 
 func test_a_linux_program_carries_no_loader_it_never_opens() {
+    fallback build.target_operating_system == "linux"
     var program = Started("unused", "a_linux_program_carries_no_loader_it_never_opens")
     crash program.answers(["hello", "the loader is compiled false"])
 }

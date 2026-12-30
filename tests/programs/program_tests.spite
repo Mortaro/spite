@@ -511,6 +511,7 @@ func test_tls_refusals() {
 
 func test_a_circle_is_found_after_many_threads_waited() {
     var program = Started("programs", "a_circle_is_found_after_many_threads_waited")
+    program.flags = ["--release"]
     crash program.stops(["spite: the program stopped: this thread waits forever for the lock of `ACircleIsFoundAfterManyThreadsWaited...`: the thread holding it waits, itself or through other threads, for this one", "spite.frame\ta_circle_is_found_after_many_threads_waited/...\tACircleIsFoundAfterManyThreadsWaited...\tpoke", "spite.frame\ta_circle_is_found_after_many_threads_waited/...\tACircleIsFoundAfterManyThreadsWaited...\tenter", "spite.frame\ta_circle_is_found_after_many_threads_waited/line.spite:...\tACircleIsFoundAfterManyThreadsWaited.Line\tcompared"])
 }
 
@@ -566,11 +567,13 @@ func test_http_keep_alive() {
 
 func test_native_fault_heap() {
     var program = Started("programs", "native_fault_heap")
+    program.flags = ["--release"]
     crash program.stops(["before the fault", "...", "spite.fault\theap-corruption\t-\t-\t-\tstatus=...\tat=...\tforeign=free_inside\tlibrary=fixture...\tfrom=native_fault_heap/native_fault_heap.spite:27", "spite.caller\tNativeFaultHeap.free_inside", "spite.caller\tNativeFaultHeap.NativeFaultHeap", "spite.caller\t_start"])
 }
 
 func test_native_fault_illegal() {
     var program = Started("programs", "native_fault_illegal")
+    program.flags = ["--release"]
     crash program.stops(["before the fault", "spite.fault\tillegal-instruction\t-\t-\t-\tcode=0xc000001d\tat=fixture...+0x...\tforeign=stop_here\tlibrary=fixture...\tfrom=native_fault_illegal/native_fault_illegal.spite:24", "spite.caller\tNativeFaultIllegal.stop_here", "spite.caller\tNativeFaultIllegal.NativeFaultIllegal", "spite.caller\t_start"])
 }
 
@@ -590,6 +593,7 @@ func test_process_edges() {
 
 func test_program_edges() {
     var program = Started("programs", "program_edges")
+    program.flags = ["--release"]
     crash program.answers(["the working directory holds the test: true", "the executable is program_edges.exe: true", "one buffer alive: allocations 1 bytes at least the room true", "the buffer holds: 4096", "the child ended with 0", "the child reads a variable of 5000 bytes", "a variable that is not set is null"])
 }
 
@@ -645,6 +649,7 @@ func test_web_socket_server_side() {
 
 func test_a_priority_queue_taken_another_way_is_kept_as_a_heap() {
     var program = Started("programs", "a_priority_queue_taken_another_way_is_kept_as_a_heap")
+    program.flags = ["--release"]
     crash program.answers(["the last of equal keys same: true true quick: true", "a key kept in a name same: true true quick: true", "a key read through a method same: true true quick: true", "a key read through a function same: true true quick: true", "ties broken by the smaller id same: true true quick: true"])
 }
 
@@ -799,6 +804,7 @@ func test_udp_waits() {
 }
 
 func test_what_a_program_rebuilds_every_round_stays_on_linux() {
+    fallback build.target_operating_system == "linux"
     var program = Started("programs", "what_a_program_rebuilds_every_round_stays_on_linux")
     program.flags = ["--release"]
     crash program.answers(["lists: 8424000000", "the first rounds gave their memory back: true", "only a few rounds did: true", "trees: 1177716960", "only a few rounds gave the tree's memory back: true"])

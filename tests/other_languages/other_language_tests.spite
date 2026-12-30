@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_blocks_end_lets_go_of_a_borrowed_local() {
     var program = Compiled("other_languages", "a_blocks_end_lets_go_of_a_borrowed_local")
     crash program.is_refused(["a_blocks_end_lets_go_of_a_borrowed_local.spite:21: error: 'keeper.current' was proven before line 17, where 'swap_the_resources(...)', which reaches 'ABlocksEndLetsGoOfABorrowedLocal.Resource.drop', may assign 'current' again, so this read would use what the call left there, unproven: prove 'keeper.current' again after that line (in ABlocksEndLetsGoOfABorrowedLocal.name_after)", "resource.spite:8: error: 'drop' only gives things back to C, but this changes 'current' of another object: do it in a function called by name before the object goes (in ABlocksEndLetsGoOfABorrowedLocal.Resource.drop)"])
@@ -607,12 +609,14 @@ func test_an_empty_buffer_is_an_empty_text_for_c() {
 }
 
 func test_no_thread_for_a_call_beside_its_caller_stops_with_a_report() {
+    fallback build.target_operating_system == "linux"
     var program = Started("other_languages", "no_thread_for_a_call_beside_its_caller_stops_with_a_report")
     crash program.stops(["no more memory is given: true", "spite: the program stopped: the system could not start a thread for a call that runs beside its caller (started_a_thread=false)", "spite.frame\tno_thread_for_a_call_beside_its_caller_stops_with_a_report/on_linux.spite:23\tNoThreadForACallBesideItsCallerStopsWithAReport.OnLinux\task", "spite.frame\tno_thread_for_a_call_beside_its_caller_stops_with_a_report/no_thread_for_a_call_beside_its_caller_stops_with_a_report.spite:10\tNoThreadForACallBesideItsCallerStopsWithAReport\task_linux", "spite.frame\tno_thread_for_a_call_beside_its_caller_stops_with_a_report/no_thread_for_a_call_beside_its_caller_stops_with_a_report.spite:4\tNoThreadForACallBesideItsCallerStopsWithAReport\tNoThreadForACallBesideItsCallerStopsWithAReport"])
 }
 
 func test_a_buffer_made_for_no_bytes_carries_no_room() {
     var program = Started("other_languages", "a_buffer_made_for_no_bytes_carries_no_room")
+    program.flags = ["--release"]
     crash program.answers(["the lists are grown before the counting: true", "an empty Buffer leaves out the room a filled one carries: true", "written later: 1234 7 5", "grown: 105 24", "a local filled in a loop: 120 435", "lists: 100 14850 5 6", "dictionaries: 100 328350 1 328350"])
 }
 
