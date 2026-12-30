@@ -177,6 +177,8 @@ proof stays. If something can, the next read is refused, and the message names t
 
 Check it again after the call, or take the value into a `var` before it. If the change happens far away, the message names the calls on the way there.
 
+A list can have two names. After `shown = names`, a call that does `shown.remove_at(0)` shrinks `names` too, so `names[index]` needs a new check.
+
 A call can only change what it can reach: what you hand it, the object it is called on, and the singletons it uses.
 A call that writes some other list, such as one it makes for itself or a list of another type, leaves your proof alone.
 

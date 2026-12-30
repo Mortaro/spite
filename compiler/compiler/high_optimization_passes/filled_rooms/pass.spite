@@ -392,7 +392,10 @@ func may_shrink(place: Compiler.Value, list_key: String, body: LoopBody): Boolea
     while index < body.values.count {
         var value = body.values[index]
         if assignments.value_may_shrink(value, watched) {
-            return true
+            tell_the_lists_apart(watched, read)
+            if assignments.value_may_shrink(value, watched) {
+                return true
+            }
         }
         index = index + 1
     }
@@ -400,11 +403,20 @@ func may_shrink(place: Compiler.Value, list_key: String, body: LoopBody): Boolea
     while index < body.let_go.count {
         var overwritten = body.let_go[index]
         if assignments.let_go_may_shrink(overwritten, watched) {
-            return true
+            tell_the_lists_apart(watched, read)
+            if assignments.let_go_may_shrink(overwritten, watched) {
+                return true
+            }
         }
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func tell_the_lists_apart(watched: List<String>, read: HighIntermediaryRepresentation.Values.Call) {
+    crash walking
+    assignments.lists_apart.watch_only_its_own(watched, read, walking.key, assignments)
 }
 
 func is_first_of_its_target(at: Integer): Boolean {
