@@ -1475,7 +1475,9 @@ func copy_check(made: LowIntermediaryRepresentation.LowBlock, check: LowIntermed
     if copied.owner.is_empty {
         copied.owner = callee_key
     }
-    copied.frames = call_frames.joined(check.frames, inlined_frames)
+    if check.path.starts_with("standard_library://") {
+        copied.frames = call_frames.joined(check.frames, inlined_frames)
+    }
     made.instructions.append(copied)
 }
 
