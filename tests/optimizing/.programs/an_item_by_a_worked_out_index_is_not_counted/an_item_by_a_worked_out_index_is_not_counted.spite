@@ -1,0 +1,126 @@
+uses console = Console()
+uses program = Program()
+
+var others = List<Track>()
+
+# ../../../../compiler/documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func AnItemByAWorkedOutIndexIsNotCounted() {
+    var depth = program.command_line().length % 2 + 2
+    var tracks = List<Track>()
+    while tracks.count < 20 {
+        var made = Track(tracks.count * 10)
+        tracks.append(made)
+    }
+    var doubled = by_a_product(tracks, 7, depth)
+    var shifted = by_a_longer_sum(tracks, 7, depth)
+    var choice = choice_of(depth)
+    var measured = through_a_value(tracks, 15, depth, choice)
+    var writer = writer_of(depth)
+    var replaced = through_a_writer(tracks, 15, depth, writer)
+    console.print("found:", doubled, shifted, measured, replaced)
+    var functions = low_ir().split("\nfunction ")
+    var counts_a_product = counts(functions, "by_a_product")
+    var counts_a_sum = counts(functions, "by_a_longer_sum")
+    var counts_a_value = counts(functions, "through_a_value")
+    var counts_a_writer = counts(functions, "through_a_writer")
+    console.print("counted:", counts_a_product, counts_a_sum, counts_a_value)
+    console.print("a function that writes the list still counts:", counts_a_writer)
+}
+
+func by_a_product(tracks: List<Track>, at: Integer, depth: Integer): Integer {
+    if depth > 0 {
+        return by_a_product(tracks, at, depth - 1)
+    }
+    crash tracks[at * 2]
+    return length_of(tracks[at * 2], at)
+}
+
+func by_a_longer_sum(tracks: List<Track>, at: Integer, depth: Integer): Integer {
+    if depth > 0 {
+        return by_a_longer_sum(tracks, at, depth - 1)
+    }
+    crash tracks[at * 2 + 4 - 1]
+    return length_of(tracks[at * 2 + 4 - 1], at)
+}
+
+func length_of(track: Track, depth: Integer): Integer {
+    if depth > 0 {
+        return length_of(track, depth - 1)
+    }
+    return track.length
+}
+
+func through_a_value(
+    tracks: List<Track>,
+    at: Integer,
+    depth: Integer,
+    measure: Function<Track, Integer, Integer>,
+): Integer {
+    if depth > 0 {
+        return through_a_value(tracks, at, depth - 1, measure)
+    }
+    crash tracks[at]
+    return measure(tracks[at], at)
+}
+
+func through_a_writer(
+    tracks: List<Track>,
+    at: Integer,
+    depth: Integer,
+    measure: Function<Track, Integer, Integer>,
+): Integer {
+    if depth > 0 {
+        return through_a_writer(tracks, at, depth - 1, measure)
+    }
+    crash tracks[at]
+    return measure(tracks[at], at)
+}
+
+func choice_of(depth: Integer): Function<Track, Integer, Integer> {
+    if depth > 100 {
+        return doubled_length_of
+    }
+    return length_of
+}
+
+func doubled_length_of(track: Track, depth: Integer): Integer {
+    return length_of(track, depth) * 2
+}
+
+func writer_of(depth: Integer): Function<Track, Integer, Integer> {
+    if depth > 100 {
+        return length_of
+    }
+    return length_after_a_write
+}
+
+func length_after_a_write(track: Track, depth: Integer): Integer {
+    others = [Track(depth)]
+    crash others[0]
+    others[0] = Track(depth + 1)
+    return track.length
+}
+
+func counts(functions: List<String>, name: String): Boolean {
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("AnItemByAWorkedOutIndexIsNotCounted.{name}: ") {
+            return function.contains(" retain ")
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return false
+}
+
+func low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

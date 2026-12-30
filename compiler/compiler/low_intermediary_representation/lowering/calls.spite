@@ -72,6 +72,15 @@ func hashed_by_address(call: HighIntermediaryRepresentation.Values.Call): Lowere
     return lowering.single(target)
 }
 
+# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func callees_of_a_value(called: Compiler.Value): List<String> {
+    var known = functions_that_reach(called)
+    if known.is_empty {
+        return unknown_callees()
+    }
+    return known
+}
+
 func unknown_callees(): List<String> {
     var unknown = List<String>()
     unknown.append("$unknown")
@@ -385,6 +394,20 @@ func leaves_the_items(calling: List<String>, list_key: String): Boolean {
     return not state.assignments.may_write_items(calling, list_key)
 }
 
+# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func add_arguments_nobody_takes(arguments: List<Integer>, values: List<Compiler.Value>, called_keys: List<String>) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        var passed = lower_what_is_passed(value, called_keys, values, index + 1)
+        arguments.append(passed.value)
+        if passed.presence >= 0 {
+            arguments.append(passed.presence)
+        }
+        index = index + 1
+    }
+}
+
 func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: List<Integer>): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
@@ -532,8 +555,8 @@ func lower_function_value_call(call: HighIntermediaryRepresentation.Values.Funct
     state.pending_releases = List<Integer>()
     var called = lowering.lower_value(call.called)
     crash call.called
-    var unknown = unknown_callees()
-    passed_on(called, call.called, unknown, call.arguments, 0)
+    var callees = callees_of_a_value(call.called)
+    passed_on(called, call.called, callees, call.arguments, 0)
     var address = lowering.new_register()
     var loaded_address = LowIntermediaryRepresentation.Instructions.Load(
         address,
@@ -558,7 +581,7 @@ func lower_function_value_call(call: HighIntermediaryRepresentation.Values.Funct
     lowering.emit(loaded_receiver)
     var arguments = List<Integer>()
     arguments.append(receiver)
-    add_arguments(arguments, call.arguments, unknown)
+    add_arguments_nobody_takes(arguments, call.arguments, callees)
     var target = -1
     if not call.value_type.is_nothing {
         target = lowering.new_register()

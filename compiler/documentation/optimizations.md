@@ -129,7 +129,7 @@ func contains(value: $element_type): Boolean {
 `append` as it is in its slot, with no count taken and none let go, when nothing the call can run writes an item of a
 list of that class (`_write_value` or `_forget_value` on it, followed through every call, and every `drop()`), the
 list itself is a steady path (a name, `this`, a singleton or attributes no call assigns), and the index and the
-call's arguments are plain reads: the slot holds the item for the whole call.
+call's arguments are plain reads or sums, products and the like of them, such as `at * 2`: the slot holds the item for the whole call.
 
 The same holds for an item passed as an argument: `length_of(tracks[at])`, after `crash tracks[at]`, passes the
 track as it is in its slot when the call cannot write an item of a list of that class, the list is a steady path,
@@ -144,7 +144,8 @@ A list's own `deep_copy()` passes each item to its copy in this way, so an item 
 
 **When it does not apply:** to an item read without its `crash` (the read may be missing), to a call that may write
 a list of that class or reach a `drop()` that does, to an argument after it that may, to a call through a function
-value, and in a function that waits. The item is then counted for the call as before.
+value unless the flow of the whole program says [which functions reach it](#a-call-through-one-of-two-functions-tests-which-it-is) and
+none of them may, and in a function that waits. The item is then counted for the call as before.
 
 **What a program can observe:** nothing but time.
 

@@ -133,11 +133,24 @@ func is_a_plain_path(given: Compiler.Value?): Boolean {
     if read {
         return is_a_plain_path(read.receiver) and are_plain_paths(read.arguments, 0)
     }
+    if given.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return works_on_plain_paths(given)
+    }
     var is_this = given.class == HighIntermediaryRepresentation.Values.ThisRead
     var is_named = is_this or given.class == HighIntermediaryRepresentation.Values.LocalRead
     var is_whole = given.class == HighIntermediaryRepresentation.Values.WholeNumber
     var is_a_number = is_whole or given.class == HighIntermediaryRepresentation.Values.DecimalNumber
     return is_named or is_a_number or given.class == HighIntermediaryRepresentation.Values.TextConstant
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func works_on_plain_paths(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var link: Compiler.Value? = operation
+    while link.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        fallback is_a_plain_path(link.right)
+        link = link.left
+    }
+    return is_a_plain_path(link)
 }
 
 # ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
