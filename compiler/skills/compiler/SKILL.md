@@ -685,7 +685,8 @@ More to know:
 2. Run the tests your change touches ([test the compiler](#test-the-compiler)).
 3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
    `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
-4. Run all tests once in each build. Run again only what failed.
+4. Run all tests once in each build. Run again only what failed. The workbench's task
+   [`prove_a_landing`](../../documentation/workbench.md#prove-a-landing) builds, checks the library and does this with one command.
 
 A change to how a development build starts is also held to a big program:
 the workbench's task [`compare_starts`](../../documentation/workbench.md#hold-a-start-to-an-older-compiler).
