@@ -1,0 +1,38 @@
+var _told = List<String>()
+
+# ../../../compiler/documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func test_a_constant_list_is_copied_and_read_like_any_list() {
+    var first = ReadOnly("first")
+    var second = first.copy()
+    var third = ReadOnly("third")
+    var first_last = first.last_base()
+    var second_last = second.last_base()
+    crash first_last == 5
+    crash second_last == 5
+    crash first == second
+    var is_equal_to_third = first == third
+    crash not is_equal_to_third
+    first.attributes.each(show)
+    crash _told == ["bases [3, 4, 5]", "name first"]
+    var written: Json = first
+    crash written.text == "\{\"bases\":[3,4,5],\"name\":\"first\"}"
+    var grown = Copied()
+    var sharing = grown.copy()
+    var apart = grown.deep_copy()
+    grown.grow()
+    var grown_sum = grown.sum()
+    var sharing_sum = sharing.sum()
+    var apart_sum = apart.sum()
+    crash grown_sum == 18
+    crash sharing_sum == 18
+    crash apart_sum == 12
+    var heard = Heard()
+    var quiet = Heard()
+    heard.grow()
+    crash heard.changes == 1
+    crash quiet.changes == 0
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    _told.append("{attribute.name} {attribute.value}")
+}
