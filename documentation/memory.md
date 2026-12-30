@@ -401,6 +401,11 @@ var name: String
 func Person(new_name: String) {
     name = new_name
 }
+
+func get_partner_name(): String {
+    fallback partner != null
+    return partner.name
+}
 ```
 ```gdscript title=partner_pair_doc/partner_pair_doc.spite entry
 uses console = Console()
@@ -415,7 +420,7 @@ func pair_up() {
     var second = Person("bob")
     first.partner = second
     second.partner = first
-    console.print(first.name, "and", second.name, "are partners")
+    console.print(first.name, "and", first.partner_name, "are partners")
 }
 ```
 ```output
@@ -624,6 +629,11 @@ func Person(new_name: String) {
 func join(other: Person) {
     partner = other
 }
+
+func get_partner_name(): String {
+    fallback partner != null
+    return partner.name
+}
 ```
 ```gdscript title=joined_pair_doc/joined_pair_doc.spite entry
 uses console = Console()
@@ -638,7 +648,7 @@ func pair_up() {
     var second = Person("bob")
     first.join(second)
     second.join(first)
-    console.print(first.name, "and", second.name, "are partners")
+    console.print(first.name, "and", first.partner_name, "are partners")
 }
 ```
 ```output
@@ -878,8 +888,7 @@ func find_<attribute: AttributeDeclaration>(row: $row_type, entity: Integer) {
         row.attributes[attribute].value = Entity(entity)
         found.append(entity)
     } else {
-        uses column = Column<attribute.class>()
-        var dense = column.dense_index(entity)
+        var dense = Column<attribute.class>().dense_index(entity)
         found.append(dense)
     }
 }

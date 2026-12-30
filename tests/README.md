@@ -113,3 +113,34 @@ What the compiler wrote has to compile as it stands: a second round may fix noth
 ### A program beside its `spite` folder
 
 A program that changes the library stands one folder deeper, `.programs/shop/shop/shop.spite`, with `.programs/shop/spite` beside it.
+
+## The programs of the pages
+
+Many code blocks of the documentation, the library's pages and the skills are programs. The tests in `pages/` build and run them, so that no
+page shows code that doesn't work. A block takes part when it has a title:
+
+- `title=<program>/<file>` makes the block a file of that program. The one marked `entry` is where the program starts, and the blocks after it
+  with the same program name are its other files. Two programs may not have the same name.
+- A block titled `spite/<file>` belongs to the `spite` folder beside the next program on the page.
+- An `output` block right after the program's last file is what it prints. A `diagnostic` block there is what the compiler says.
+- On the `entry` block, `error` means that the program must be refused, `build=key:value` gives the compiler `--key=value`, and
+  `vars=key:value` sets a variable for the program. `network` means that it listens on every address: it is built everywhere and runs only on
+  Linux, since Windows asks the person at the screen about each such program.
+
+When the language changes, the pages follow. With the variable `HEAL` set to `true`, the page tests write the form the compiler heals a program
+to back into its block:
+
+```bash
+HEAL=true ../compiler/compiler/.spite/build/compiler --test=PageTests --standard-library-path=../standard_library
+```
+
+They write only the same program spelled differently: a renamed getter and its calls, call parentheses, `var` that became `uses`, `== null`,
+`!= null`, spacing and blank lines. A repair that removes, adds, replaces or moves a statement, a condition, a loop or a branch is listed for a
+person instead, with the line and both forms, since a page often has that form on purpose. Read `git diff` afterwards.
+
+### Every block is a program or says what it is
+
+A Spite block without a title says after its language what it is: `piece` (not a whole program) or `error` (it shows something wrong). Neither
+shows on GitHub. A `piece` is compiled, not run: its statements are put in a constructor, and any error fails it, except the few that say only
+that the rest of the program is missing. The blocks that still say nothing are counted, and the test `every_block_says_what_it_is` holds their
+number, which only goes down.

@@ -1866,7 +1866,8 @@ union Pet {
 func raised(seed: Integer): Integer {
     var pets = List<Pet>()
     var oldest: Pet = Cat(seed)
-    ...
+    pets.append(oldest)
+    return pets.count
 }
 ```
 
@@ -3478,7 +3479,7 @@ is called only when the test passes: the loop makes the test itself.
 ```gdscript piece
 func push(mover: Mover, place_in_line: Integer) {
     fallback mover.speed > 0.0
-    ...
+    mover.step(place_in_line)
 }
 ```
 

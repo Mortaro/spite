@@ -1,0 +1,218 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var part: Integer
+var parts: Integer
+
+var _answers = Answers()
+var _pieces = Pieces()
+var _healing = Healing()
+var _failures = 0
+var _heals = false
+var _documentation: Documentation
+var _compiled: Compiled
+var _folder: Path
+
+# ../README.md#the-programs-of-the-pages
+func PageCheck(one: Integer, all: Integer) {
+    part = one
+    parts = all
+    var folder: Path? = ".copies/pages_{one}"
+    crash folder
+    _folder = folder
+    _documentation = Documentation(folder)
+    _compiled = Compiled("pages", "part_{one}")
+    _heals = program.environment("HEAL") == "true"
+}
+
+func passes(): Boolean {
+    var last = Directory(_folder)
+    crash not last.exists() or last.remove_all()
+    _documentation.read_pages()
+    crash _documentation.unreadable.is_empty and not _documentation.programs.is_empty
+    var index = part - 1
+    while index < _documentation.programs.count {
+        var page_program = _documentation.programs[index]
+        check(page_program)
+        index = index + parts
+    }
+    if _heals {
+        _healing.write_back(_documentation)
+    }
+    return _failures == 0
+}
+
+func check(page_program: DocumentationProgram) {
+    if not page_program.clash.is_empty {
+        fail(
+            page_program,
+            "the program at {page_program.clash} has the same name, and each program needs a folder of its own",
+        )
+        return
+    }
+    _documentation.write_program(page_program)
+    if page_program.is_piece {
+        check_the_piece(page_program)
+        return
+    }
+    if page_program.entry.is_empty {
+        fail(page_program, "none of its files is marked entry")
+        return
+    }
+    check_the_program(page_program)
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func check_the_piece(page_program: DocumentationProgram) {
+    var given = ["--development", "--hot-reload=false", "--validate-unreached"]
+    var compiling = compiling_with(page_program, given)
+    var code = compiling.run()
+    var said = compiling.read_output_as_string()
+    crash code != null and said != null
+    var printed = cleaned(said)
+    var unexpected = _pieces.unexpected(printed, code)
+    fallback not unexpected.is_empty
+    fail(page_program, "a piece may lack only the rest of its program, and the compiler said: {unexpected}")
+}
+
+func check_the_program(page_program: DocumentationProgram) {
+    var given = page_program.flags.copy()
+    given.append("--build")
+    var written = given.join(" ")
+    if not written.contains("--validate-unreached") {
+        given.append("--validate-unreached")
+    }
+    if not written.contains("--development") and not written.contains("--hot-reload") and not written.contains("--release") {
+        given.append("--release")
+    }
+    var compiling = compiling_with(page_program, given)
+    var code = compiling.run()
+    var said = compiling.read_output_as_string()
+    crash code != null and said != null
+    var printed = cleaned(said)
+    if page_program.is_error and code == 0 {
+        fail(page_program, "it compiled, and the page says it is refused")
+        return
+    }
+    if not page_program.is_error and code != 0 {
+        fail(page_program, "it did not compile: {printed}")
+        return
+    }
+    if page_program.diagnostic != null and not shows(printed, page_program.diagnostic) {
+        fail(page_program, "the compiler did not print what the page shows, it said: {printed}")
+        return
+    }
+    if page_program.output != null {
+        check_the_answer(page_program, page_program.output)
+    }
+    var is_healed = printed.contains(": fixed: ") and not page_program.is_error
+    fallback is_healed and not shows_a_fix(page_program)
+    page_program.healed_by = printed
+}
+
+func shows_a_fix(page_program: DocumentationProgram): Boolean {
+    return page_program.diagnostic != null and page_program.diagnostic.contains("fixed: ")
+}
+
+func check_the_answer(page_program: DocumentationProgram, wanted: String) {
+    fallback build.target_operating_system == "linux" or not page_program.listens_on_the_network
+    var folder = _documentation.project_of(page_program)
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var no_arguments = List<String>()
+    var running = Process(
+        "{_compiled.working_folder()}/{folder}/.spite/build/{page_program.name}{ending}",
+        no_arguments,
+    )
+    running.working_directory = folder
+    running.with_errors = true
+    running.environment_variables["SPITE_TEST"] = ""
+    var names = page_program.variables.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = page_program.variables[name]
+        crash value != null
+        running.environment_variables[name] = value
+        index = index + 1
+    }
+    var code = running.run()
+    var said = running.read_output_as_string()
+    crash code != null and said != null
+    var printed = cleaned(said)
+    var got = without_trailing_spaces(printed)
+    var expected = without_trailing_spaces(wanted)
+    fallback got != expected
+    fail(page_program, "the output differs from the page\n  expected: {expected}\n  got:      {got}")
+}
+
+func compiling_with(page_program: DocumentationProgram, given: List<String>): Process {
+    var here = _compiled.working_folder()
+    given.append("--cache-path={here}/.spite/cache_of_the_programs")
+    given.append("--standard-library-path={here}/../standard_library")
+    var compiler = _compiled.compiler()
+    var compiling = Process(compiler, given)
+    compiling.working_directory = _documentation.project_of(page_program)
+    compiling.with_errors = true
+    return compiling
+}
+
+func shows(printed: String, wanted: String): Boolean {
+    var flat_printed = flattened(printed)
+    var lines = wanted.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = flattened(lines[index])
+        fallback line.is_empty or flat_printed.contains(line)
+        index = index + 1
+    }
+    return true
+}
+
+func fail(page_program: DocumentationProgram, why: String) {
+    _failures = _failures + 1
+    console.print("{page_program.name} ({page_program.where}): {why}")
+}
+
+func cleaned(text: String): String {
+    var lines = text.replace("\r", "").split("\n")
+    var kept = lines.filter(is_the_programs_own)
+    return kept.join("\n").trimmed
+}
+
+func is_the_programs_own(line: String): Boolean {
+    return not line.starts_with("spite: repl listening on ") and not line.starts_with("spite: the compile server is still")
+}
+
+func flattened(text: String): String {
+    var tabs = text.replace("\t", " ")
+    var returns = tabs.replace("\r", " ")
+    var flat = returns.replace("\n", " ")
+    while flat.contains("  ") {
+        flat = flat.replace("  ", " ")
+    }
+    return flat.trimmed
+}
+
+func without_trailing_spaces(text: String): String {
+    var lines = text.lines()
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var trimmed = line
+        while trimmed.ends_with(" ") or trimmed.ends_with("\t") {
+            var trimmed_length = trimmed.length
+            var shorter = trimmed.slice(0, trimmed_length - 1)
+            crash shorter != null
+            trimmed = shorter
+        }
+        kept.append(trimmed)
+        index = index + 1
+    }
+    var joined = kept.join("\n")
+    return joined.trimmed
+}
