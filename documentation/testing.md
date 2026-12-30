@@ -175,6 +175,9 @@ skip Tests.SystemTests.test_only_on_linux (system_tests.spite:4)
 5 tests, 4 passed, 0 failed, 1 skipped
 ```
 
+In the same way, `fallback not build.development` keeps a test of speed or memory for `spite --test --release`: a development build is made
+to change while it runs, not to be fast.
+
 Skip only what one system alone has, such as one of its libraries. A test of something every system has runs on every
 system, with one expected result.
 

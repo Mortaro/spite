@@ -213,7 +213,8 @@ func test_every_test_starts_anew() {
 - **See it fail once.** Write the test before the repair, or make the expected number wrong for one run. A test that can't fail checks nothing.
 - **Test the edges:** empty, one, the last one, a missing value, wrong input. Write down the value you expect, don't work it out with the code you test.
 - **Every way through a test reaches a `crash`,** or the compiler refuses it. So write `crash price`, not `fallback price`, for something that has to be there.
-- **Only for one system:** start with `fallback build.target_operating_system == "linux"`. Elsewhere the test counts as skipped.
+- **Only for one system:** start with `fallback build.target_operating_system == "linux"`. Elsewhere the test counts as skipped. In the same way,
+  `fallback not build.development` leaves a test about speed or memory to `spite --test --release`.
 - **Each test has its own process and a new object.** The constructor of its class prepares what all its tests need, and nothing is left over from another test.
 - **A repaired fault keeps its test.** Never change an expected value only to make a test pass.
 

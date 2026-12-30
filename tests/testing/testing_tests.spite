@@ -247,3 +247,23 @@ func test_a_test_copy_is_fresh_every_run() {
     var program = Started("testing", "a_test_copy_is_fresh_every_run")
     crash program.answers(["original"])
 }
+
+func test_a_fallback_on_the_build_skips_a_test() {
+    var program = Started("testing", "a_fallback_on_the_build_skips_a_test")
+    program.flags = ["--test"]
+    crash program.answers([
+        "pass AFallbackOnTheBuildSkipsATest.test_only_in_development"
+        "skip AFallbackOnTheBuildSkipsATest.test_only_optimised (a_fallback_on_the_build_skips_a_test.spite:4)"
+        "2 tests, 1 passed, 0 failed, 1 skipped"
+    ])
+}
+
+func test_a_fallback_on_the_build_skips_a_test_when_optimised() {
+    var program = Started("testing", "a_fallback_on_the_build_skips_a_test")
+    program.flags = ["--test", "--release"]
+    crash program.answers([
+        "skip AFallbackOnTheBuildSkipsATest.test_only_in_development (a_fallback_on_the_build_skips_a_test.spite:10)"
+        "pass AFallbackOnTheBuildSkipsATest.test_only_optimised"
+        "2 tests, 1 passed, 0 failed, 1 skipped"
+    ])
+}
