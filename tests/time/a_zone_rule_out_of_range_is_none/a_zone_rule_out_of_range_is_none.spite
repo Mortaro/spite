@@ -1,0 +1,57 @@
+uses time_zones = TimeZones()
+
+var _five_hours_behind = -300
+var _a_minute_less_than_six_hours_behind = -359
+
+func test_a_zone_rule_out_of_range_is_none() {
+    var plain = offset_of("EST5")
+    crash plain == _five_hours_behind
+    var late_change = offset_of("EST5EDT,M3.2.0,M11.1.0/167")
+    crash late_change == _five_hours_behind
+    var minutes = offset_of("EST5:59")
+    crash minutes == _a_minute_less_than_six_hours_behind
+    var many_minutes = offset_of("EST5:60")
+    crash many_minutes == null
+    var many_seconds = offset_of("EST5:00:60")
+    crash many_seconds == null
+    var many_hours = offset_of("EST168")
+    crash many_hours == null
+    var far_too_many = offset_of("EST999999")
+    crash far_too_many == null
+    var late_time = offset_of("EST5EDT,M3.2.0/999999,M11.1.0")
+    crash late_time == null
+}
+
+func offset_of(rule: String): Long? {
+    var data = Buffer()
+    append_block(data)
+    append_block(data)
+    data.append_string("\n{rule}\n")
+    var zone = time_zones.read_tzif("Far", data)
+    fallback zone
+    var since = Duration(1, 'seconds')
+    var start = Instant(since)
+    var offset = zone.offset_at(start)
+    return offset.total('minutes')
+}
+
+func append_block(data: Buffer) {
+    data.append_string("TZif2")
+    append_zeroes(data, 31)
+    append_count(data, 1)
+    append_count(data, 1)
+    append_zeroes(data, 7)
+}
+
+func append_count(data: Buffer, count: Byte) {
+    append_zeroes(data, 3)
+    data.append(count)
+}
+
+func append_zeroes(data: Buffer, count: Integer) {
+    var index = 0
+    while index < count {
+        data.append(0)
+        index = index + 1
+    }
+}

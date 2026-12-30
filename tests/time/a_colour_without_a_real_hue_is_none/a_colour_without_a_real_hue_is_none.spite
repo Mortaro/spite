@@ -1,0 +1,20 @@
+func test_a_colour_without_a_real_hue_is_none() {
+    var endless = written("hsl(1e39, 50%, 50%)")
+    crash endless == null
+    var endless_below = written("hsl(-1e39, 50%, 50%)")
+    crash endless_below == null
+    var far = written("hsl(-1e30, 50%, 50%)")
+    crash far == "rgb(191, 64, 64)"
+    var full = written("rgb(1e39, 0, 0)")
+    crash full == "rgb(255, 0, 0)"
+    var no_number = written("rgb(nan, 0, 0)")
+    crash no_number == null
+    var no_hue = written("hsl(nan, 50%, 50%)")
+    crash no_hue == null
+}
+
+func written(text: String): String? {
+    var color: Color? = text
+    fallback color
+    return color.to_rgb_string()
+}
