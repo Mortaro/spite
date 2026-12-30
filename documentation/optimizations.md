@@ -1578,10 +1578,13 @@ These steps run after each other, each on its own list:
 - a step that asks more of its list than each item in turn, such as `sort_by` or a `sum()` that starts from the first
   item. The steps before it are still one loop
 - a step given something an earlier step may change, such as `lamps.filter_and_count().find_by_size(counted)` where
-  `and_count` writes `counted`
+  `and_count` writes `counted`. This holds whether or not that step also changes the list the chain walks
 - a walk that answers nothing, `each(f)` and `each_`
-- your own function of `List` that calls something or reads an attribute in the same pass after it appended an item
-- a chain in which a step may change the list it walks.
+- your own function of `List` that calls something or reads an attribute in the same pass after it appended an item.
+
+A step may change the list the chain walks: append to it, remove from it or write one of its items. The chain is still
+one loop, over a copy of the list made before the first element, so every item the list held then is visited once, in
+the order above, and what was added is not.
 
 ### Short loops on known counts are unrolled
 

@@ -9073,10 +9073,17 @@ list for the filtered lamps.
 The steps the fused call replaced are not compiled when nothing else calls them
 ([below](#a-function-only-a-replaced-call-reached-is-not-compiled)).
 
-The fused loop reads the first list in place, so a chain is fused only when nothing its steps run can change
-that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). One that may
-append to it, remove from it or write its items keeps the chain step by step, each step on its own copy as written,
-and the optimisation report lists it under "Chains run step by step" (`tests/reflection/fused_chain_changes_its_list`).
+The fused loop reads the first list in place when nothing its steps run or are given can change
+that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). Where one may
+append to it, remove from it or write its items, the receiver of the fused call is the library's `copy` of the first
+list, which nothing else holds, so the order stays the language's
+(`tests/lists/a_chain_over_a_list_its_member_appends_to`, `..._removes_from`, `..._writes_an_item_of`). The call is
+marked (`Call.copies_for_a_chain`) so a reload can take it off again. A map that ends such a chain is not run in bands.
+
+A chain stays step by step when a step may write what a later step is given, which a copy can't help, and the
+optimisation report lists it under "Chains run step by step". So does a chain that would need a copy when the program
+replaced `List.copy`. The copy is made before the arguments, which change nothing, since the compiler refuses a call or a
+getter that does something there; the proof reads by class, so it may still ask for a copy no argument needs.
 
 Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
 speed-up (`tests/style/fused_order`, `tests/reloading/fused_order_hot_reload`, `tests/failure/fused_order_crash`). The loop holds no member's

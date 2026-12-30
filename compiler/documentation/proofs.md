@@ -4947,14 +4947,19 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   nothing (mortaro/spite#240).
 - **Buys**: the chain runs as one loop over the first list read in place
   ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
-- **Falls back**: each step on its own copy, as written, and the optimisation report lists the chain under "Chains run
-  step by step" naming the member or the function. Nothing is an error, and the output is the step-by-step output.
+- **Falls back**: the one loop walks a copy of the first list, made by the library's `List.copy` before the call, so
+  the order and the answer are those of a chain over a list nothing changes. The chain runs step by step, and the
+  optimisation report lists it under "Chains run step by step", only when a copy can't help: see
+  [the next rules](#what-a-later-step-is-given-is-worked-out-first),
+  [optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop).
 - **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each step of a chain it would
   fuse, with the step's loop as `AskedCopy` writes it out for this call;
   it reads the program's assignments itself, the first time a step calls something, since `call_assignments`
   runs later. A compile server asks it again from the assignments it keeps
   ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 - **Checked by**: tests/reflection/fused_chain_changes_its_list, tests/lists/a_chain_of_passed_functions_changes_its_list,
+  tests/lists/a_chain_over_a_list_its_member_appends_to,
+  tests/lists/a_chain_given_what_fills_a_list_of_its_own_is_one_loop,
   tests/reloading/hot_reload_changes_a_fused_member.
 
 ### What a step starts with has no effect
