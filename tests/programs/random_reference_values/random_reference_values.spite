@@ -1,0 +1,58 @@
+var _reference_seed: Long = 1234567
+var _float_steps = 16777216.0
+var _first_word: UnsignedLong = 6457827717110365317
+var _second_word: UnsignedLong = 3203168211198807973
+var _third_word: UnsignedLong = 9817491932198370423
+var _fourth_word: UnsignedLong = 4593380528125082431
+
+func test_random_reference_values() {
+    splitmix_fills_the_state()
+    xoshiro_answers_the_published_outputs()
+}
+
+func splitmix_fills_the_state() {
+    var dice = Random(_reference_seed)
+    var saved = dice.state()
+    var first = saved.read_unsigned_long_little_endian_at(0)
+    var second = saved.read_unsigned_long_little_endian_at(8)
+    var third = saved.read_unsigned_long_little_endian_at(16)
+    var fourth = saved.read_unsigned_long_little_endian_at(24)
+    crash first == _first_word
+    crash second == _second_word
+    crash third == _third_word
+    crash fourth == _fourth_word
+}
+
+func xoshiro_answers_the_published_outputs() {
+    var dice = Random.Unpredictable()
+    var start = Buffer()
+    start.append_unsigned_long_little_endian(1)
+    start.append_unsigned_long_little_endian(2)
+    start.append_unsigned_long_little_endian(3)
+    start.append_unsigned_long_little_endian(4)
+    dice.state = start
+    var low_bits = List<Long>()
+    var smallest: Long = Integer.Smallest()
+    var lowest = Integer.Smallest()
+    var largest = Integer.Largest()
+    while low_bits.count < 10 {
+        var drawn: Long = dice.integer_between(lowest, largest)
+        var lifted = drawn - smallest
+        low_bits.append(lifted)
+    }
+    var low_text_description = Console.Description()
+    var low_text = low_text_description.of(low_bits)
+    crash low_text == "[11520, 0, 1509978240, 40320, 3774913920, 3779308800, 3779326089, 4154590080, 1180443641, 3778952328]"
+    dice.state = start
+    var high_bits = List<Long>()
+    while high_bits.count < 10 {
+        var fraction = dice.float()
+        var scaled = fraction * _float_steps
+        var whole: Long? = scaled
+        crash whole != null
+        high_bits.append(whole)
+    }
+    var high_text_description = Console.Description()
+    var high_text = high_text_description.of(high_bits)
+    crash high_text == "[0, 0, 0, 1105920, 1106102, 552962, 14709187, 7709033, 9636200, 2641724]"
+}
