@@ -1,0 +1,37 @@
+singleton
+
+uses console = Console()
+uses build = Build()
+
+var _fixture = DynamicLibrary()
+
+func Runner() {
+    var library_file = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "fixture.so"
+    }
+    crash _fixture.load_file(library_file)
+    _fixture.declarations["run_on_a_new_thread"] = DynamicLibrary.FunctionDeclaration(
+        "run_on_a_new_thread",
+        [DynamicLibrary.Argument("callback", Long)],
+        Nothing,
+    )
+    _fixture.declarations["call_itself"] = DynamicLibrary.FunctionDeclaration(
+        "call_itself",
+        [DynamicLibrary.Argument("depth", Integer)],
+        Integer,
+    )
+}
+
+func start(callback: Long) {
+    var call = DynamicLibrary.Call(_fixture.declarations["run_on_a_new_thread"])
+    call.arguments["callback"] = callback
+    call.call()
+}
+
+func run() {
+    var call = DynamicLibrary.Call(_fixture.declarations["call_itself"])
+    call.arguments["depth"] = 1
+    var answered = call.call()
+    console.print(answered)
+}

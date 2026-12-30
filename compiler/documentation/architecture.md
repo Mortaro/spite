@@ -1481,7 +1481,8 @@ A Windows executable names the number in its header (`SizeOfStackReserve`), whic
 started with no size of its own get, a foreign library's too. A Linux build maps it for each thread it starts
 ([below](#the-linux-target)). The first thread's stack is the kernel's, which keeps only 128 MiB free under it, so a
 build that reserves more maps the first thread a region like the others' and moves to it before the entry runs; where
-the system refuses the region the thread stays on the kernel's stack.
+the system refuses the region the thread stays on the kernel's stack. A thread the C library makes gets the same size through the
+[stack limit](#the-linux-target).
 
 ### The allocator keeps its blocks plainly or walkably
 
@@ -1575,7 +1576,9 @@ leaves with what the entry answers.
 Before that it raises its own stack limit (`RLIMIT_STACK`, read with `getrlimit` and written with `setrlimit`) to the
 64 MiB a release build [reserves for every thread](#a-thread-reserves-the-stack-its-frames-need), never above the
 hard limit and never lowering a higher one: the first thread's stack grows to the limit as it is used, so a deep
-expression needs the same room on both systems, not the 8 MiB a shell usually gives (#918).
+expression needs the same room on both systems, not the 8 MiB a shell usually gives (#918). A development build raises it to its
+1 GiB. The C library reads the limit when it is opened and gives every thread it makes that much stack, so a function called back on
+such a thread gets as deep as on one of Spite's own (mortaro/spite#1656). Programs that this one starts inherit the limit.
 A static build carries, on the library loaded as `"kernel"` (handle 1), `write`, `isatty`, `strlen`, `exit` and
 `_exit`, `c_thread_makers` (below), and every C library function the standard library's `linux` folder names that is one system call
 (`system_call_numbers`: `read`, `open`, `statx`, `getdents64`, `socket`, `poll`, `fork`, `execve`, `inotify_add_watch`,
@@ -1603,7 +1606,8 @@ test of a zero cell. A thread `thread_started` started hands its state to the re
 callback's trampoline (`_called_from_c_...`) starts, once the maker is there, with `adopt_for_spite`: a thread inherits
 `gs` from the thread that made it, so a thread C made starts with its maker's block. When the block's C state is this
 thread's `fs` the thread is the block's own; otherwise `gettid` against the identity at `0x48` says, and a thread
-that is not the owner gets a block of its own (its identity, its `fs` at `0x1F10`) before any Spite code runs on it. Each
+that is not the owner gets a block of its own (its identity, its `fs` at `0x1F10`) before any Spite code runs on it, mapped together
+with a 256 KiB signal stack right below it, so an overflow on it is reported too (mortaro/spite#1656). Each
 such block is kept on a list (`c_thread.adopted`, linked through `0x1F18`): a thread that needs one first walks the list
 for a block whose thread has ended (`tgkill` with signal 0 answers that no such thread is left) and takes it with a
 compare-exchange of the identity at `0x48`, with what that thread left in it, and maps a new one only when none has
@@ -1676,11 +1680,26 @@ and listens for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` with `SA_SIGINFO|SA_O
 makes the Windows shapes the lowering reads on its signal stack: an exception record (the code the signal stands for,
 `0xc00000fd` when a `SIGSEGV`'s address is within 64 KiB below to 1 MiB above the stack pointer; the faulting
 instruction; read, write or execute from the page fault's error code; the address) and a context with the
-ucontext's `rsp`, `rbp` and `rip`, then calls `_fault_handler`. When that answers, the handler hands the same shapes
+ucontext's `rsp` ([unless the stack has ended there](#a-fault-where-the-stack-has-ended)), `rbp` and `rip`, then calls `_fault_handler`. When that answers, the handler hands the same shapes
 to the filter `last_fault_handler` kept (`_unhandled_fault`), as Windows does when no handler of the library
 took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
+
+#### A fault where the stack has ended
+
+A C function takes its whole frame at once, so when the stack runs out in it, `rsp` can lie far below the last page there is.
+The walk of the callers takes a function without an unwind entry for a leaf and reads the return address at `rsp`. That read
+faulted inside the signal handler, and the kernel ended the program with nothing written (mortaro/spite#1656).
+
+So for a fault outside of the program's own code, the handler first asks the kernel whether `rsp` can be read: `rt_sigprocmask`
+with a `how` that doesn't exist answers `EFAULT` for an address it can't read and `EINVAL` for any other, and changes nothing. When it
+can't be read, the context gets `rbp` instead, which code swapped in by a reload walks from, or a zero of the exception record if
+`rbp` can't be read either, which ends the walk. The callers of a C function come from [the frame its call noted](../../documentation/failure.md#who-called-the-c-function)
+in any case. An `rsp` that can't be read also says how far the frame goes: an address up to 1 GiB above it is a stack
+overflow then, not only up to 1 MiB.
+
+Nothing of this runs before there is a fault.
 
 #### The pages of a Linux build
 

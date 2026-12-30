@@ -1019,7 +1019,8 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 ### Every thread keeps room for the report
 
 A function that never stops calling itself fills its thread's stack. Each thread keeps 64 KB free for the report, so you get one on every thread, also
-on one that a C library made.
+on one that a C library made and that called your program. It doesn't matter whether Spite or a C function used up the rest.
+A thread that has only run C so far has no such room, and an overflow there may end the program without a report.
 
 A thread has 64 MiB of stack, and 1 GiB in a development build, where each call needs more. Only the part that was used takes memory.
 
