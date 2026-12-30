@@ -651,6 +651,9 @@ You write them as a text, in a place that wants one:
 We call these two **pseudo literals**. The text works wherever the class is wanted: in a `var`, as the default of an attribute, as an argument,
 after `return` and as an item of a list.
 
+A list or a dictionary has to say what it holds, or it would hold texts: `var palette: List<Color> = ["#336699"]`. Written as
+`var palette = [Color(0.0, 0.0, 1.0, 1.0)]`, the compiler rewrites it to `var palette: List<Color> = ["#0000ff"]`.
+
 ```gdscript title=pseudo_literals/pseudo_literals.spite entry
 uses console = Console()
 
