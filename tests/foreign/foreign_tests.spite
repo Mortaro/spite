@@ -149,6 +149,11 @@ func test_foreign_callback_thread_reach_through_a_call() {
     crash program.is_refused(["foreign_callback_thread_reach_through_a_call.spite:12: error: 'ForeignCallback(recorder.marked, 'context_first')' may be called by C on a thread of its own, so 'marked' may reach only the attributes of its own 'Recorder' that hold values, its locals and singletons: 'marks', which it reaches through 'remembered', holds a List<Integer>, which another thread may share. Keep it in a singleton the callback calls, which is made safe for threads, or give the callback numbers and text of its own (in ForeignCallbackThreadReachThroughACall.ForeignCallbackThreadReachThroughACall)"])
 }
 
+func test_a_c_function_declared_for_each_system() {
+    var program = Started("foreign", "a_c_function_declared_for_each_system")
+    crash program.answers(["length 4"])
+}
+
 func test_foreign_declared_twice() {
     var program = Compiled("foreign", "foreign_declared_twice")
     crash program.is_refused(["foreign_declared_twice.spite:23: error: 'c_runtime.declarations[\"length_of\"]' is written with two different declarations, 'DynamicLibrary.FunctionDeclaration(\"strlen\", [DynamicLibrary.Argument(\"text\", DynamicLibrary.CString)], DynamicLibrary.CSize)' and 'DynamicLibrary.FunctionDeclaration(\"wcslen\", [DynamicLibrary.Argument(\"text\", DynamicLibrary.CString)], DynamicLibrary.CSize)', so a call through it cannot know which one it makes: keep one declaration under 'length_of' and write the other under a name of its own (in ForeignDeclaredTwice.length_of)"])
@@ -430,6 +435,12 @@ func test_a_linux_build_calls_the_c_library_from_threads_at_once() {
 func test_a_linux_build_reads_thread_storage_of_a_library_opened_later() {
     var program = Started("foreign", "a_linux_build_reads_thread_storage_of_a_library_opened_later")
     crash program.answers(["the C library counted 4", "the library opened later counted 1101 2102 3103"])
+}
+
+func test_a_fault_on_a_thread_c_made_names_no_function() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("foreign", "a_fault_on_a_thread_c_made_names_no_function")
+    crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x10\tcode=0xc0000005\tat=ucrtbase.dll+0x..."])
 }
 
 func test_a_linux_build_reports_a_fault_on_a_thread_c_made() {

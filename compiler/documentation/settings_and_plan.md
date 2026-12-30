@@ -146,6 +146,7 @@ func TestRun() {
 func _tests_0(tester: Test) {
     if tester._is_called("Shop.Orders.OrderTests.test_is_empty") {
         var tested = Shop.Orders.OrderTests()
+        tester._begin_a_test()
         tested.test_is_empty()
     }
 }
@@ -157,6 +158,9 @@ tests, so it writes the calls (`testing/starts.spite`). With `--test=name` it wr
 
 What a run has to remember, such as which tests the program already ran by itself, lies in a second written class, the singleton
 `Spite.TestNotes`. `Test._notes` has no body: the compiler answers it with those notes, and with `null` in a build without the flag.
+
+`_begin_a_test` stands behind the constructor of the test's class. A constructor that ends the program with `exit(0)` would otherwise look like a test
+that passed (mortaro/spite#1720).
 
 Which tests `--test=name` means is settled while compiling, by `testing/named_tests.spite`, since the compiler knows every name. The
 notes then begin with the tests that are not wanted.

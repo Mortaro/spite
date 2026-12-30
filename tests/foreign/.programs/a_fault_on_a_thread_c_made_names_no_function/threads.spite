@@ -1,0 +1,64 @@
+singleton
+
+var _kernel = DynamicLibrary()
+var _forever: Long = 4294967295
+
+func Threads() {
+    crash _kernel.load_file("kernel32.dll")
+    _kernel.declarations["open_module"] = DynamicLibrary.FunctionDeclaration(
+        "LoadLibraryA",
+        [DynamicLibrary.Argument("name", DynamicLibrary.CString)],
+        DynamicLibrary.CPointer,
+    )
+    _kernel.declarations["find"] = DynamicLibrary.FunctionDeclaration(
+        "GetProcAddress",
+        [
+            DynamicLibrary.Argument("module", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("name", DynamicLibrary.CString)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _kernel.declarations["start"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("security", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("stack", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("runs", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("given", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("number", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _kernel.declarations["wait"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [
+            DynamicLibrary.Argument("thread", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("milliseconds", DynamicLibrary.CPointer)
+        ],
+        Nothing,
+    )
+}
+
+func runs_the_text_length_of(place: Long): Boolean {
+    var opening = DynamicLibrary.Call(_kernel.declarations["open_module"])
+    opening.arguments["name"] = "ucrtbase.dll"
+    var module: Long = opening.call()
+    var finding = DynamicLibrary.Call(_kernel.declarations["find"])
+    finding.arguments["module"] = module
+    finding.arguments["name"] = "strlen"
+    var text_length: Long = finding.call()
+    var starting = DynamicLibrary.Call(_kernel.declarations["start"])
+    starting.arguments["security"] = 0
+    starting.arguments["stack"] = 0
+    starting.arguments["runs"] = text_length
+    starting.arguments["given"] = place
+    starting.arguments["flags"] = 0
+    starting.arguments["number"] = 0
+    var thread: Long = starting.call()
+    var waiting = DynamicLibrary.Call(_kernel.declarations["wait"])
+    waiting.arguments["thread"] = thread
+    waiting.arguments["milliseconds"] = _forever
+    waiting.call()
+    return thread != 0
+}

@@ -35,7 +35,7 @@ func read_what_it_takes(target: Model.ClassModel, json: Model.ClassModel) {
     crash source
     var reader = reader_of(json, source.parameter_type)
     lines.append("var spite_source = from.{reader.name}(from)")
-    lines.append("fallback spite_source.class != Null")
+    lines.append("fallback spite_source != null")
     lines.append("return spite_source")
 }
 
@@ -44,7 +44,7 @@ func read_each_attribute(target: Model.ClassModel, json: Model.ClassModel) {
     var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
     var made_name = written.name_within_itself(target)
     lines.append("var spite_members = from._members_or_null()")
-    lines.append("fallback spite_members.class != Null")
+    lines.append("fallback spite_members != null")
     lines.append("var spite_names = spite_members.keys()")
     lines.append("var spite_values = spite_members.values()")
     lines.append("var spite_made = {made_name}()")
@@ -64,7 +64,7 @@ func read_an_attribute(attribute: Model.AttributeModel, json: Model.ClassModel) 
     var name = attribute.name
     var held = attribute.attribute_type
     lines.append("var {name}_spite_json = from._member_named(spite_names, spite_values, \"{name}\")")
-    lines.append("if {name}_spite_json.class != Null \{")
+    lines.append("if {name}_spite_json != null \{")
     if held.kind == 'object' and held.name == "Json" {
         lines.append("spite_made.{name} = {name}_spite_json")
         lines.append("}")
@@ -74,9 +74,9 @@ func read_an_attribute(attribute: Model.AttributeModel, json: Model.ClassModel) 
     var reader = reader_of(json, present)
     lines.append("var {name}_spite_read = {name}_spite_json.{reader.name}({name}_spite_json)")
     if held.is_nullable {
-        lines.append("fallback {name}_spite_read.class != Null or {name}_spite_json._is_null()")
+        lines.append("fallback {name}_spite_read != null or {name}_spite_json._is_null()")
     } else {
-        lines.append("fallback {name}_spite_read.class != Null")
+        lines.append("fallback {name}_spite_read != null")
     }
     lines.append("spite_made.{name} = {name}_spite_read")
     lines.append("}")

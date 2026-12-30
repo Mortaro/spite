@@ -23,6 +23,13 @@ func refuse(context: HighIntermediaryRepresentation.Building.Context, name: Stri
         var text = types.another_systems_text(name, building)
         return mistake(context, text)
     }
+    var used = types.use_named(context.current_class.file, name)
+    if used {
+        var used_system = types.system_a_use_is_of(used, building)
+        if not used_system.is_empty {
+            return refuse_at_its_uses_line(context, used.line, used_system, building)
+        }
+    }
     var class_file = context.resolver.state.symbols.find(name, namespace)
     if class_file {
         return mistake(
@@ -31,6 +38,24 @@ func refuse(context: HighIntermediaryRepresentation.Building.Context, name: Stri
         )
     }
     return mistake(context, "'{name}' is not a local, an attribute or a function of '{context.current_class.shown}'")
+}
+
+# ../../../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
+func refuse_at_its_uses_line(
+    context: HighIntermediaryRepresentation.Building.Context,
+    line: Integer,
+    system: String,
+    building: String,
+): Validators.Answer {
+    var types = Validators.NameResolution.UnknownType.Validator()
+    var text = types.another_systems_text(system, building)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var answer = rules.mistake_at(context, line, text)
+    var problem = answer.mistakes[0]
+    crash problem
+    problem.function_name = ""
+    problem.is_among_the_attributes = true
+    return answer
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {

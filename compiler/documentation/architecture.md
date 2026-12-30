@@ -2535,7 +2535,8 @@ calls counts for nothing, since the program stops there. Without the three every
 every list may tell a function, closing a library changes a dictionary, and a dictionary may crash. At its turn a slot is marked as going (state 4), and
 `_let_go_before_<slot>` (`exit_turns.spite`) first walks the list from its newest slot and lets go of each made slot
 that uses it, the same way and before its own users, so their order is the order they were made in and never the order
-the compiler met them in; a walk starts again at the newest slot when a `drop()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
+the compiler met them in. After that walk it frees the objects in circles that the users held (`_cycle_collect_at_exit`), since
+their `drop()`s may still need the singleton that goes next (mortaro/spite#1614); a walk starts again at the newest slot when a `drop()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
 is going is not let go again, so singletons that use each other stop there: the newest goes last, and the other's
 fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
 attributes, so the use is mostly a call, not a fetch: each function of a singleton in such a circle, other than its

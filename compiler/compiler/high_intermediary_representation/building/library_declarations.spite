@@ -226,6 +226,7 @@ func gather_in(
     key: String,
     counts_its_paths: Boolean,
 ) {
+    var system = SystemQuestion(context, values, names)
     var on_every_path = counts_its_paths
     var index = 0
     while index < body.statements.count {
@@ -233,7 +234,8 @@ func gather_in(
         if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
             on_every_path = false
         } else if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
-            on_every_path = false
+            fallback not system.rules_out(statement.condition)
+            on_every_path = on_every_path and system.is_always_so(statement.condition)
         }
         var made = declaration_written_by(names, statement, holder_name, key)
         if made {
@@ -246,7 +248,7 @@ func gather_in(
         }
         note_a_load(statement, holder_name)
         note_a_changing_declaration(names, statement, holder_name, key)
-        gather_inside(names, statement, holder_name, key)
+        gather_inside(names, statement, holder_name, key, on_every_path)
         index = index + 1
     }
 }
@@ -276,12 +278,24 @@ func symbol_known_in(names: WrittenNames, made: AbstractSyntaxTree.Shapes.Expres
     return symbol
 }
 
-func gather_inside(names: WrittenNames, statement: Compiler.WrittenStatement, holder_name: String, key: String) {
+# ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
+func gather_inside(
+    names: WrittenNames,
+    statement: Compiler.WrittenStatement,
+    holder_name: String,
+    key: String,
+    on_every_path: Boolean,
+) {
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         crash statement.then_branch
-        gather_in(names, statement.then_branch, holder_name, key, false)
-        if statement.else_branch {
-            gather_in(names, statement.else_branch, holder_name, key, false)
+        var system = SystemQuestion(context, values, names)
+        var is_out = system.rules_out(statement.condition)
+        var is_always = system.is_always_so(statement.condition)
+        if not is_out {
+            gather_in(names, statement.then_branch, holder_name, key, on_every_path and is_always)
+        }
+        if statement.else_branch and not is_always {
+            gather_in(names, statement.else_branch, holder_name, key, on_every_path and is_out)
         }
     } else if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
         crash statement.body

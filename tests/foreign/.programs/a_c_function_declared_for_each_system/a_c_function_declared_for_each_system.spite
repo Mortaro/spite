@@ -1,0 +1,26 @@
+uses build = Build()
+uses console = Console()
+
+var _library = DynamicLibrary()
+
+func ACFunctionDeclaredForEachSystem() {
+    if build.target_operating_system == "windows" {
+        crash _library.load_file("kernel32.dll")
+        _library.declarations["length"] = DynamicLibrary.FunctionDeclaration(
+            "lstrlenA",
+            [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+            DynamicLibrary.CInt,
+        )
+    } else {
+        crash _library.load_file("libc.so.6")
+        _library.declarations["length"] = DynamicLibrary.FunctionDeclaration(
+            "strlen",
+            [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+            DynamicLibrary.CInt,
+        )
+    }
+    var call = DynamicLibrary.Call(_library.declarations["length"])
+    call.arguments["text"] = "four"
+    var length: Integer = call.call()
+    console.print("length {length}")
+}

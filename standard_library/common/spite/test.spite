@@ -21,6 +21,9 @@ var _chosen: String?
 func Test(starting_tested: Spite.Class) {
     _tested = starting_tested
     _chosen = program.environment("SPITE_TEST")
+    if not _runs_them_all() {
+        program._tests_are_awaited = true
+    }
 }
 
 func run() {
@@ -36,6 +39,9 @@ func run() {
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
 func _leave_out_what_ran() {
+    if _runs_them_all() {
+        program._tests_are_awaited = false
+    }
     _leaves_out_what_ran = true
 }
 
@@ -88,7 +94,13 @@ func _run_class(tested: Spite.Class) {
 
 func _call(declaration: Spite.FunctionDeclaration, instance: Console.Shown) {
     var call = Spite.Call(declaration, instance)
+    _begin_a_test()
     call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
+func _begin_a_test() {
+    program._a_test_has_run = true
 }
 
 func _is_called_here(tested: Spite.Class, declaration: Spite.FunctionDeclaration): Boolean {
@@ -137,6 +149,7 @@ func _tell_a_skip(named: String, note: String) {
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-some-of-the-tests
 func _take_the_notes(written: String) {
+    program._tests_are_awaited = true
     var lines = written.split("\n")
     lines.each(_take_a_note)
 }
@@ -169,6 +182,9 @@ func _run_the_waiting() {
     var processors = program._processor_count()
     var most = processors - processors / 4
     var a_moment = Duration(2, 'milliseconds')
+    if not _waiting.is_empty {
+        program._a_test_has_run = true
+    }
     while _told < _waiting.count {
         while _next < _waiting.count and _has_room(most) {
             _start(_next)

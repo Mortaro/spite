@@ -4,6 +4,7 @@ var _text = ""
 var _expected = ""
 var _depth = 0
 var _deepest = 1000
+var _backslash_code = 92
 var _lowercase_e_code = 101
 var _lowercase_f_code = 102
 var _lowercase_n_code = 110
@@ -254,7 +255,7 @@ func _read_text(): String {
             made = _read_so_far(made, last_run)
             position = position + 1
             closed = true
-        } else if code == 92 {
+        } else if code == _backslash_code {
             var run = _text.slice(start, position)
             crash run != null
             var escaped = _read_escape()
@@ -315,7 +316,7 @@ func _unicode_escape_of(code: Integer): String {
         return ""
     }
     var code_point = _read_hexadecimal()
-    if code_point >= _first_high_surrogate and code_point < _first_low_surrogate and _consume("\\u") {
+    if code_point >= _first_high_surrogate and code_point < _first_low_surrogate and _skip_character(_backslash_code) and _skip_character(_lowercase_u_code) {
         var low = _read_hexadecimal()
         var is_a_low_surrogate = low >= _first_low_surrogate and low <= _highest_surrogate
         code_point = 65536 + (code_point - _first_high_surrogate) * 1024 + low - _first_low_surrogate
