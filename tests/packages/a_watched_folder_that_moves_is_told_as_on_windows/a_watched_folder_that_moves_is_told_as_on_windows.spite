@@ -1,0 +1,78 @@
+uses program = Program()
+
+var _most_tries = 250
+
+# ../../../standard_library/documentation/files.md#filesystemwatcher
+func test_a_watched_folder_that_is_renamed_is_told_under_its_old_name() {
+    var folder = fresh(".spite/a_renamed_watched_folder")
+    var other = gone(".spite/a_renamed_watched_folder_2")
+    crash not other.exists()
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(folder)
+    crash folder.move_to(".spite/a_renamed_watched_folder_2")
+    var note = File(".spite/a_renamed_watched_folder_2/note.txt")
+    crash note.write_string("moved")
+    var told = told_about(watcher, ".spite/a_renamed_watched_folder/note.txt")
+    crash told == [".spite/a_renamed_watched_folder/note.txt"]
+}
+
+func test_a_renamed_folder_in_a_watched_tree_is_told_under_its_new_name() {
+    var tree = fresh(".spite/a_tree_with_a_renamed_folder")
+    var inner = fresh(".spite/a_tree_with_a_renamed_folder/old")
+    var deeper = fresh(".spite/a_tree_with_a_renamed_folder/old/deeper")
+    crash deeper.exists()
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(tree)
+    crash inner.move_to(".spite/a_tree_with_a_renamed_folder/new")
+    var told = told_about(watcher, ".spite/a_tree_with_a_renamed_folder/new")
+    var note = File(".spite/a_tree_with_a_renamed_folder/new/note.txt")
+    crash note.write_string("near")
+    var deep = File(".spite/a_tree_with_a_renamed_folder/new/deeper/deep.txt")
+    crash deep.write_string("far")
+    told = told_about(watcher, deep.path)
+    crash told.contains(note.path) and told.contains(deep.path)
+    crash not told.contains(".spite/a_tree_with_a_renamed_folder/old/note.txt")
+}
+
+func test_a_folder_moved_out_of_a_watched_tree_is_told_no_more() {
+    var tree = fresh(".spite/a_tree_that_loses_a_folder")
+    var inner = fresh(".spite/a_tree_that_loses_a_folder/inner")
+    var away = gone(".spite/a_folder_that_left_its_tree")
+    crash not away.exists()
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(tree)
+    crash inner.move_to(".spite/a_folder_that_left_its_tree")
+    var left = told_about(watcher, ".spite/a_tree_that_loses_a_folder/inner")
+    crash left.contains(".spite/a_tree_that_loses_a_folder/inner")
+    var outside = File(".spite/a_folder_that_left_its_tree/outside.txt")
+    crash outside.write_string("gone")
+    var marker = File(".spite/a_tree_that_loses_a_folder/marker.txt")
+    crash marker.write_string("here")
+    var told = told_about(watcher, marker.path)
+    crash told == [marker.path]
+}
+
+func gone(path: Path): Directory {
+    var folder = Directory(path)
+    crash folder.remove_all() or not folder.exists()
+    return folder
+}
+
+func fresh(path: Path): Directory {
+    var folder = gone(path)
+    crash folder.create()
+    return folder
+}
+
+func told_about(watcher: FileSystemWatcher, wanted: String): List<String> {
+    var told = watcher.changes()
+    var tries = 0
+    var moment = Duration(20, 'milliseconds')
+    while not told.contains(wanted) and tries < _most_tries {
+        program.sleep(moment)
+        var more = watcher.changes()
+        more.each(told.append)
+        tries = tries + 1
+    }
+    return told
+}

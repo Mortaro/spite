@@ -1,0 +1,145 @@
+uses console = Console()
+uses program = Program()
+
+var clerk = Clerk()
+var desk = Desk()
+var game = Game()
+var office = Office()
+var report = Report()
+var store = Store()
+var frames = 0
+var seen = -1
+var rounds = 0
+var total = 0
+
+var _one_millisecond = Duration(1, 'milliseconds')
+
+func WhatComesAfterACallSeesWhatItDid() {
+    read_by_its_caller()
+    read_three_calls_up()
+    read_through_a_type()
+    read_through_a_function_value()
+    handed_to_it_in_the_frame()
+    answered_by_it_in_the_frame()
+    drawn_by_the_same_step()
+    polled_by_the_frame()
+    counted_once_a_pass()
+}
+
+func show(what: String) {
+    console.print("{what}: {seen}, and the frames went on:", frames > 1)
+    frames = 0
+    seen = -1
+}
+
+func read_by_its_caller() {
+    var shelf = Shelf()
+    while seen < 0 {
+        frames = frames + 1
+        if frames == 1 {
+            var loans = desk.give(shelf)
+            seen = loans
+        }
+        program.sleep(_one_millisecond)
+    }
+    show("read by its caller")
+}
+
+func read_three_calls_up() {
+    var shelf = Shelf()
+    while seen < 0 {
+        frames = frames + 1
+        if frames == 1 {
+            var loans = office.ask(shelf)
+            seen = loans
+        }
+        program.sleep(_one_millisecond)
+    }
+    show("read three calls up")
+}
+
+func read_through_a_type() {
+    var shelf = Shelf()
+    while seen < 0 {
+        frames = frames + 1
+        if frames == 1 {
+            var loans = clerk.serve(shelf)
+            seen = loans
+        }
+        program.sleep(_one_millisecond)
+    }
+    show("read through a type")
+}
+
+func read_through_a_function_value() {
+    var shelf = Shelf()
+    while seen < 0 {
+        frames = frames + 1
+        if frames == 1 {
+            var loans = clerk.call(shelf)
+            seen = loans
+        }
+        program.sleep(_one_millisecond)
+    }
+    show("read through a function value")
+}
+
+func handed_to_it_in_the_frame() {
+    var shelf = Shelf()
+    while seen < 0 {
+        frames = frames + 1
+        if frames == 1 {
+            store.begin(shelf)
+            seen = shelf.loans
+        }
+        program.sleep(_one_millisecond)
+    }
+    show("handed to it in the frame")
+}
+
+func answered_by_it_in_the_frame() {
+    var shelf = Shelf()
+    while seen < 0 {
+        frames = frames + 1
+        if frames == 1 {
+            var lent = store.lend(shelf)
+            seen = lent.loans
+        }
+        program.sleep(_one_millisecond)
+    }
+    show("answered by it in the frame")
+}
+
+func drawn_by_the_same_step() {
+    while game.drawn.is_empty {
+        game.step()
+        program.sleep(_one_millisecond)
+    }
+    console.print("the step that fetched drew '{game.drawn}', and the next ones drew loading:", game.loading > 0)
+}
+
+func polled_by_the_frame() {
+    var was_empty = false
+    while report.text.is_empty {
+        frames = frames + 1
+        if frames == 1 {
+            report.fetch()
+            was_empty = report.text.is_empty
+        }
+        program.sleep(_one_millisecond)
+    }
+    console.print("the frame's own function polls:", was_empty, report.text)
+}
+
+func counted_once_a_pass() {
+    var shelf = Shelf()
+    var asked_before = desk.asked
+    while rounds < 3 {
+        var loans = desk.give(shelf)
+        total = loans
+        rounds = rounds + 1
+        program.sleep(_one_millisecond)
+    }
+    var last = desk.give(shelf)
+    console.print("asked once in each pass:", desk.asked - asked_before - 1, last > 0, total <= last)
+}

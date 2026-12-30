@@ -1,0 +1,40 @@
+uses console = Console()
+uses program = Program()
+
+var _many = 500
+
+func AWalkGivenAFunctionRunsInBands() {
+    load "../spite"
+    var seedlings = List<Seedling>()
+    var index = 0
+    while index < _many {
+        var seedling = Seedling(index)
+        seedlings.append(seedling)
+        index = index + 1
+    }
+    visit_given(seedlings)
+    var height = seedlings.sum_height()
+    console.print("height:", height)
+    var written = low_form()
+    var is_banded = written.contains("visit_given$band") or written.contains("visit$known0$band")
+    console.print("runs in bands:", is_banded)
+}
+
+func visit_given(seedlings: List<Seedling>) {
+    seedlings.visit(tend)
+}
+
+func tend(seedling: Seedling) {
+    seedling.grow()
+}
+
+func low_form(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
