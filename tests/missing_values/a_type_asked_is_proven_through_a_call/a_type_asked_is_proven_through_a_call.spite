@@ -1,0 +1,36 @@
+type Piece {
+    parent: Piece?
+}
+
+type Zoomed {
+    zoom: Integer
+}
+
+type Lit {
+    brightness: Integer
+}
+
+func test_a_type_asked_is_proven_through_a_call() {
+    var lamp = Lamp()
+    var camera = Camera()
+    var gun = Gun()
+    camera.parent = lamp
+    gun.parent = camera
+    var zoomed = closest(gun, Zoomed)
+    crash zoomed
+    crash zoomed.zoom == 2
+    var lit = closest(gun, Lit)
+    crash lit
+    crash lit.brightness == 7
+}
+
+func closest(piece: Piece, wanted: Type): Piece? {
+    var above = piece.parent
+    while above {
+        if above.class.satisfies_type(wanted) {
+            return above
+        }
+        above = above.parent
+    }
+    return null
+}

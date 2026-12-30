@@ -1,0 +1,27 @@
+type Loadout {
+    weapon: String
+    power: Integer
+}
+
+type Filled {
+    filled_bytes: Integer
+}
+
+func test_one_value_crosses_through_its_type() {
+    var hero = Player()
+    var loadout: Loadout = hero
+    var bytes: Buffer = loadout
+    var size = bytes.filled_bytes
+    crash size == 10
+    var read: Loadout? = bytes
+    crash read
+    crash read.weapon == "sword"
+    crash read.power == 8
+    var filled: Filled = bytes
+    crash filled.filled_bytes == 10
+    var cut = bytes.read_buffer_at(0, 3)
+    crash cut != null
+    var broken: Loadout? = cut
+    var is_missing = broken == null
+    crash is_missing == true
+}

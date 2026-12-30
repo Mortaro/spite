@@ -1,0 +1,43 @@
+type Loaded {
+    loaded: Boolean
+}
+
+type Zoomed {
+    zoom: Integer
+}
+
+func test_a_lookup_takes_a_class_or_a_type() {
+    var camera = Camera()
+    var lens = Lens()
+    var gun = Gun()
+    var other = Gun()
+    camera.tree_node.append_child(lens)
+    lens.tree_node.append_child(gun)
+    lens.tree_node.append_child(other)
+    var by_class = gun.tree_node.find_first_parent(Camera)
+    crash by_class
+    var by_type = gun.tree_node.find_first_parent(Zoomed)
+    crash by_type
+    crash by_class.zoom == 2
+    crash by_type.zoom == 5
+    var zoomed_above = gun.tree_node.find_all_parents(Zoomed)
+    var cameras_above = gun.tree_node.find_all_parents(Camera)
+    var zoomed_count = zoomed_above.count
+    var camera_count = cameras_above.count
+    crash zoomed_count == 2
+    crash camera_count == 1
+    var zoomed_below = camera.tree_node.find_all_children(Zoomed)
+    var first_zoomed = camera.tree_node.find_first_child(Zoomed)
+    crash first_zoomed
+    var below_count = zoomed_below.count
+    crash below_count == 1
+    crash first_zoomed.zoom == 5
+    var guns = lens.tree_node.find_direct_children(Gun)
+    var loaded = lens.tree_node.find_direct_children(Loaded)
+    var gun_count = guns.count
+    var loaded_count = loaded.count
+    crash gun_count == 2
+    crash loaded_count == 2
+    var top = gun.tree_node.root
+    crash top === camera
+}

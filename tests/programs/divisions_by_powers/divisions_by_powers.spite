@@ -1,0 +1,56 @@
+var _part_count = 2000
+var _index_multiplier = 997
+var _large_guarded_value: Long = 70000
+var _small_guarded_value: Long = 1234
+var _large_expected: Long = 4375
+
+func test_divisions_by_powers() {
+    var total: Long = 0
+    var index = 0
+    while index < _part_count {
+        total = total + parts(index * _index_multiplier)
+        index = index + 1
+    }
+    crash total == 539003
+    var below = rounded(-7)
+    var above = rounded(7)
+    var whole = rounded(-8)
+    crash below == -4
+    crash above == 4
+    crash whole == -2
+    var large = guarded(_large_guarded_value)
+    var negative = guarded(-_large_guarded_value)
+    var inside = guarded(_small_guarded_value)
+    crash large == _large_expected
+    crash negative == -_large_expected
+    crash inside == 79
+    var one = 1.5
+    var pattern: Long = one.bits
+    var sign = pattern / 2147483648
+    var exponent = pattern / 8388608 % 256
+    var mantissa = pattern % 8388608
+    crash sign == 0
+    crash exponent == 127
+    crash mantissa == 4194304
+    var wide: Long = 1099511627776 * 3 + 5
+    var high = wide / 1099511627776
+    var low = wide % 1099511627776
+    crash high == 3
+    crash low == 5
+}
+
+func parts(value: Integer): Long {
+    var wide: Long = value % 65536
+    return wide / 256 + wide % 256 + wide / 2147483648 + wide % 1024 / 32
+}
+
+func rounded(value: Integer): Integer {
+    return value / 4 + value % 4
+}
+
+func guarded(value: Long): Long {
+    if value >= 0 and value < 65536 {
+        return value / 16 + value % 16
+    }
+    return value / 16 + value % 16
+}

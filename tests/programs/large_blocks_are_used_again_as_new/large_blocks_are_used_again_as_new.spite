@@ -1,0 +1,79 @@
+var _rounds = 400
+var _first_list_length = 200
+var _list_growth_per_round = 3
+var _text_count = 300
+var _text_growth = 7
+var _writes = 2000
+var _distinct_keys = 1500
+var _fresh_length = 5000
+
+func test_large_blocks_are_used_again_as_new() {
+    var sum = 0
+    var round = 0
+    while round < _rounds {
+        var numbers = numbers_of(round)
+        crash numbers.last
+        sum = sum + numbers.last + numbers.count
+        round = round + 1
+    }
+    crash sum == 718200
+    var texts = List<String>()
+    var index = 0
+    while index < _text_count {
+        var line = text_of(index * _text_growth)
+        texts.append(line)
+        index = index + 1
+    }
+    var length = 0
+    index = 0
+    while index < texts.count {
+        var text = texts[index]
+        length = length + text.length
+        index = index + 1
+    }
+    crash length == 313950
+    var counts = Dictionary<String, Integer>()
+    index = 0
+    while index < _writes {
+        counts["key {index % _distinct_keys}"] = index
+        index = index + 1
+    }
+    var keys = counts.count
+    crash keys == 1500
+    var fresh = List<Integer>()
+    while fresh.count < _fresh_length {
+        fresh.append(0)
+    }
+    var zeros = 0
+    index = 0
+    while index < fresh.count {
+        var number = fresh[index]
+        zeros = zeros + zero_count(number)
+        index = index + 1
+    }
+    crash zeros == 5000
+}
+
+func numbers_of(round: Integer): List<Integer> {
+    var numbers = List<Integer>()
+    var length = _first_list_length + round * _list_growth_per_round
+    var index = 0
+    while index < length {
+        numbers.append(index + round)
+        index = index + 1
+    }
+    return numbers
+}
+
+func text_of(length: Integer): String {
+    var text = ""
+    while text.length < length {
+        text = "{text}x"
+    }
+    return text
+}
+
+func zero_count(number: Integer): Integer {
+    fallback number == 0
+    return 1
+}

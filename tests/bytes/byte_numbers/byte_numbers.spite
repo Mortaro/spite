@@ -1,0 +1,28 @@
+var _first_record = 1200
+
+func test_byte_numbers() {
+    var message = Buffer()
+    message.append_unsigned_short_big_endian(2)
+    message.append_integer_big_endian(_first_record)
+    message.append_integer_big_endian(-35)
+    var records = read_records(message)
+    crash records == 2
+    var missing = message.read_long_big_endian_at(6)
+    crash missing == null
+}
+
+func read_records(message: Buffer): Integer {
+    var at = 0
+    var count = message.read_unsigned_short_big_endian_at(at)
+    crash count != null
+    at = at + 2
+    var first = message.read_integer_big_endian_at(at)
+    crash first != null
+    at = at + 4
+    var second = message.read_integer_big_endian_at(at)
+    crash second != null
+    crash count == 2
+    crash first == _first_record
+    crash second == -35
+    return count
+}

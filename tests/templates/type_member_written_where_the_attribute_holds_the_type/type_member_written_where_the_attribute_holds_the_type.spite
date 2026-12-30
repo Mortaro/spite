@@ -1,0 +1,27 @@
+type Named {
+    name: String
+}
+
+type Keeper {
+    pet: Named
+}
+
+func test_type_member_written_where_the_attribute_holds_the_type() {
+    var cat = Cat("tom")
+    var dog = Dog("rex", 7)
+    var cat_keeper = CatKeeper(cat)
+    var dog_keeper = DogKeeper(dog)
+    hand_over(cat_keeper, dog)
+    hand_over(dog_keeper, cat)
+    crash cat_keeper.pet.name == "rex"
+    crash dog_keeper.pet.name == "tom"
+    var held = cat_keeper.pet
+    if held.class == Dog {
+        crash held.bones == 7
+    }
+    crash held.class == Dog
+}
+
+func hand_over(keeper: Keeper, other: Named) {
+    keeper.pet = other
+}

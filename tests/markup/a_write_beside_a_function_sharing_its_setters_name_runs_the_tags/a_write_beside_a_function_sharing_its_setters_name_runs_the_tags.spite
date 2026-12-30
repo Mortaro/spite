@@ -1,0 +1,23 @@
+type WritePiece {
+    tree_node: TreeNode<WritePiece>
+}
+
+func test_a_write_beside_a_function_sharing_its_setters_name_runs_the_tags() {
+    var slot = Slot()
+    var sign = Sign()
+    sign.slot = slot
+    slot.tint = "red"
+    crash slot.shown_text == "red x0"
+    crash sign.shown_text == "sign red"
+    slot.set_tint("green", "again")
+    crash slot.shown_text == "green again x0"
+    crash sign.shown_text == "sign green again"
+    slot.set_count()
+    var with_two_more = slot.get_count(2)
+    crash slot.shown_text == "green again x1"
+    crash with_two_more == 3
+    slot.count = 5
+    var five_with_two_more = slot.get_count(2)
+    crash slot.shown_text == "green again x5"
+    crash five_with_two_more == 7
+}
