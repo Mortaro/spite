@@ -1,0 +1,37 @@
+var _element_count = 20000
+
+func test_band_passes() {
+    var counters = List<Counter>()
+    var index = 0
+    while index < _element_count {
+        var counter = Counter(index)
+        counters.append(counter)
+        index = index + 1
+    }
+    counters.each_bump()
+    var first_total = counters.sum_total()
+    crash first_total == 12000000
+    crash counters.first
+    counters.append(counters.first)
+    counters.each_bump()
+    var second_total = counters.sum_total()
+    crash second_total == 24000800
+    var links = List<Link>()
+    index = 0
+    while index < _element_count {
+        var link = Link(index)
+        links.append(link)
+        index = index + 1
+    }
+    index = 1
+    while index < links.count {
+        var previous = links[index - 1]
+        var current = links[index]
+        crash previous
+        current.follow(previous)
+        index = index + 2
+    }
+    links.each_pull()
+    var pulled = links.sum_value()
+    crash pulled == 201989800
+}
