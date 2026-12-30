@@ -17,6 +17,7 @@ The code is in `compiler/compiler/abstract_syntax_tree/markup/`:
 | `site_regions.spite`, `kept_block.spite` | an `if`, `while` or `switch` with tags in it |
 | `taken_sites.spite` | taking back the objects of the last run |
 | `tree_placing.spite` | the place in the tree that a tag gives its object, and the children passed to a component |
+| `written/following.spite` | the function that hands on one change of a passed list |
 | `reload_members.spite`, `written/dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
 | `source_lines.spite` | which line of your file each generated statement belongs to |
 
