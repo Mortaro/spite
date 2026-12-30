@@ -281,6 +281,7 @@ func is_alive(): Boolean {
   Bundle.CounterButton(screen.id)', and pass 'counter_button'`. That goes for `Label(Font())` and
   `buffers.set(List<String>())` too. A constructor read at once is fine (`Order().total`). Passed
   directly as an argument of a statement, the compiler makes it first itself, named for its class (`fixed:`), unless
+  it stands after `and` or `or`, or
   that name is taken in the function or the class; the error then names the first free name, `label_2`. Each one
   the compiler makes is named apart from the others in its function: a second `OrderLine(12)` in the same function
   becomes `order_line_2` (`fixed:`), a third `order_line_3`.
