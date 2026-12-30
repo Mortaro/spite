@@ -7570,7 +7570,7 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 ```
 
 `points_for` makes no dictionary and hashes nothing. A read of a key the literal does not have is known to be
-`null` (the proof `literal_dictionaries`), so a `crash` on it is a compile error, and the dictionary of such a read is
+`null` (the proof `literal_dictionaries`), so a `crash` asking it is not `null` is a compile error, and the dictionary of such a read is
 kept. When it does not apply: a key or a value that is not a literal (`-5` included), any other mention of the local
 (a key in a variable, a write, `count()`, passing it), a dictionary held in an attribute, and the interactive builds (`--repl`,
 `--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a moron can
