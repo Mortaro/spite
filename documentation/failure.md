@@ -302,7 +302,7 @@ In a development build it works for locals only, since a running program may hol
 
 ### A condition known while compiling asks nothing
 
-`if 2 > 1` tells a reader nothing, so a condition is about something that can be otherwise. Two may be known while compiling: one on a field of
+`if 2 > 1` tells a reader nothing, so a condition is about something that can be otherwise. A `crash` or a `fallback` that always holds is removed for you. Two may be known while compiling: one on a field of
 [`Build`](programs.md#compile-time-settings-build), and one on what a generic class is filled with. `while true` is an error, since a loop says when it
 ends.
 
