@@ -1207,7 +1207,9 @@ func keeps_the_left_out_defaults(
     var asking_started = clock.now()
     var asked = HighOptimizationPasses.ReplacedDefaults.Pass(command_line.plan.translates_alone)
     asked.rebuilt = rebuilt
-    asked.optimized(high)
+    if asked.should_run(high) {
+        asked.optimized(high)
+    }
     var asking_finished = clock.now()
     var asking = asking_finished - asking_started
     var asking_milliseconds = asking.total('milliseconds')
@@ -1373,7 +1375,9 @@ func lowered_alone(
     high.lowered_now = rebuilt
     high.lowers_only_some = true
     var facts = HighOptimizationPasses.AnsweredFacts.Pass()
-    facts.optimized(high)
+    if facts.should_run(high) {
+        facts.optimized(high)
+    }
     var lowering = LowIntermediaryRepresentation(high)
     lowering.counts_like_the_running = whole_counts_memory
     lowering.counts_in_states_like_the_running = whole_counts_in_states

@@ -70,16 +70,16 @@ forgets it when the walk ends. One such pair kept the whole high program until t
 
 ## A stage's passes
 
-A stage with passes (proofs, high_optimization_passes, low_optimization_passes) has a `type` for them, with the one
-function every pass has, in its entry class or, where other stages take it too, in the entry class holding them all, so a class that does not fit is a compile error where it is
+A stage with passes (proofs, high_optimization_passes, low_optimization_passes) has a `type` for them, with the
+functions every pass has, in its entry class or, where other stages take it too, in the entry class holding them all, so a class that does not fit is a compile error where it is
 registered:
 
-| Stage | Type | The function |
+| Stage | Type | The functions |
 |---|---|---|
-| proofs | `Proof` | `check(HighIntermediaryRepresentation.HighProgram)` |
-| proofs (on the low representation) | `LowProof` | `proved(LowIntermediaryRepresentation.LoweredProgram)` |
-| high_optimization_passes | `HighOptimizationPass` | `optimized(HighIntermediaryRepresentation.HighProgram)` |
-| low_optimization_passes | `LowOptimizationPass` | `optimized(LowIntermediaryRepresentation.LoweredProgram)` |
+| proofs | `HighProof` | `prove(HighIntermediaryRepresentation.HighProgram)` |
+| proofs (on the low representation) | `LowProof` | `prove(LowIntermediaryRepresentation.LoweredProgram)` |
+| high_optimization_passes | `HighOptimizationPass` | `should_run(HighIntermediaryRepresentation.HighProgram): Boolean`, then `optimized(HighIntermediaryRepresentation.HighProgram)` |
+| low_optimization_passes | `LowOptimizationPass` | `should_run(LowIntermediaryRepresentation.LoweredProgram): Boolean`, then `optimized(LowIntermediaryRepresentation.LoweredProgram)` |
 
 The build's plan chooses the passes (`build_plan/`, [settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)):
 `build_plan/proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` each register, in their own setup, in
@@ -95,11 +95,28 @@ A pass that needs more than the representation reads it from the representation:
 the builder's context through `HighProgram.context` (the model, the symbol table, the flags, the facts asked).
 
 A proof whose facts exist only on the low representation (after inlining, say) is a `LowProof`, declared in
-`proofs/proofs.spite` and kept in its own folder of `proofs/` like every proof, but registered among the low passes,
-right before the pass that reads its facts, through `LowOptimizationPasses.Proving(proof)`, whose `optimized` runs
-the proof's `proved`. It records its facts on the representation (`LowFunction.placed_objects`,
-`LowFunction.proven_tests`, `LoweredProgram.made_at_start`), and the pass after it only acts on what was recorded,
+`compiler/compiler.spite` and kept in its own folder of `proofs/` like every proof. The pass that reads its facts asks it
+([below](#a-pass-says-whether-it-runs)). It records its facts on the representation (`LowFunction.placed_objects`,
+`LowFunction.proven_tests`, `LoweredProgram.made_at_start`), and the pass only acts on what was recorded,
 clearing a function's facts once it has, so no fact outlives the round that proved it.
+
+### A pass says whether it runs
+
+The stage's `run` asks each pass `should_run` and calls `optimized` only after a yes (D5646). `should_run` changes no statement and no instruction. It answers from what the
+representation says (`high.is_optimized`, a list that is empty), and a pass that acts on the facts of a proof makes that proof there, lets it `prove`, and then answers:
+
+| Pass | The proofs it asks |
+|---|---|
+| `fixpoint_worklists` | `fixpoint_loops`, whose marks later stages read too, so it is asked even when no loop is found |
+| `overlapped_work` | `independent_work` |
+| `class_object_reads` | `steady_class_objects`, only in a build that sees the whole program |
+| `made_singletons` | `singletons_made_at_start` |
+| `object_placement` | `objects_in_the_frame` |
+| `proven_bounds` | `bounds_proven_by_signed_tests`, then `dominating_tests`; its `SettledBounds` asks only the first |
+| `checked_ranges`, and its `SettledRanges` | `register_ranges` |
+
+A proof whose marks several passes or a later stage read is still a step of its own in the list, through `HighOptimizationPasses.Proving` or `LowOptimizationPasses.Proving`, whose
+`optimized` runs the proof. Checked by tests/failure/compiler_passes_are_asked_before_they_run.
 
 ### The proofs, in order
 
@@ -181,10 +198,10 @@ after it sees the life the name has.
 
 Then, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
 file is a constant ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). It runs while the library's loops over
-bytes still stand as written. Then the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
+bytes still stand as written. Then `fixpoint_worklists` asks the proof `fixpoint_loops`, which studies each
 fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped
 ([proofs.md](proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)); it changes nothing.
-Then `fixpoint_worklists` replaces each loop the proof accepted in a production build with a worklist
+The pass replaces each loop the proof accepted in a production build with a worklist
 ([optimizations.md](optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)).
 
 First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not built is never told, so its
@@ -228,14 +245,14 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
    pass by `member_walks.spite`; a counted loop of one such call runs its count inside each band), and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.
-   Right after it, the proof `independent_work`, registered through `HighOptimizationPasses.Proving`, marks each
-   declaration whose call is quiet work and each that stands apart from the run before it, and the pass
-   `overlapped_work` starts every heavy marked call of a run but the last on the pool and joins each where its name
+   Right after it, the pass `overlapped_work` asks the proof `independent_work`, which marks each
+   declaration whose call is quiet work and each that stands apart from the run before it. The pass
+   starts every heavy marked call of a run but the last on the pool and joins each where its name
    is first read.
 4. `folded_dictionaries`: a local dictionary written out and only read by keys written out is its entries.
-   Right after it, the proof `steady_class_objects`, registered through `HighOptimizationPasses.Proving`, records
+   Right after it, the pass `class_object_reads` asks the proof `steady_class_objects`, which records
    what each class object's fill hands the reflection attributes only their constructor writes
-   (`HighProgram.steady_class_object_values`), and the pass `class_object_reads` turns a call that only answers one
+   (`HighProgram.steady_class_object_values`), and turns a call that only answers one
    of them, on a known class object, into that constant, leaving out a local holding a class object nothing reads
    any more ([optimizations.md](optimizations.md#a-read-of-what-a-class-object-holds-is-its-answer)).
    Right before the next, `unread_fields`: a field of a reflection class nothing reads has no slot, no write and no

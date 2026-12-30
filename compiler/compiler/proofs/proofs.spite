@@ -2,18 +2,18 @@
 
 uses awaited = Diagnostics.Awaited()
 
-var proofs = List<Compiler.Proof>()
-var line_proofs = List<Compiler.Proof>()
+var proofs = List<Compiler.HighProof>()
+var line_proofs = List<Compiler.HighProof>()
 var running = false
 var recorded_sites = RecordedSites.Proof()
 
-func register(proof: Compiler.Proof) {
+func register(proof: Compiler.HighProof) {
     crash not running
     proofs.append(proof)
 }
 
 # ../../documentation/hot_reload.md#a-typed-line-is-checked-on-what-it-built
-func register_for_a_typed_line_too(proof: Compiler.Proof) {
+func register_for_a_typed_line_too(proof: Compiler.HighProof) {
     register(proof)
     line_proofs.append(proof)
 }
@@ -35,12 +35,12 @@ func run_for_a_typed_line(high: HighIntermediaryRepresentation.HighProgram) {
     check_each_of(line_proofs, high)
 }
 
-func check_each_of(checked: List<Compiler.Proof>, high: HighIntermediaryRepresentation.HighProgram) {
+func check_each_of(checked: List<Compiler.HighProof>, high: HighIntermediaryRepresentation.HighProgram) {
     running = true
     var index = 0
     while index < checked.count {
         var proof = checked[index]
-        proof.check(high)
+        proof.prove(high)
         awaited.look()
         index = index + 1
     }
