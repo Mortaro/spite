@@ -1152,12 +1152,13 @@ be made again names them. The spec `a_fill_is_made_again_only_when_it_would_diff
 
 ### The waiting functions are built in the order they were asked for
 
-`Context.need` appends a function to `context.waiting` once; `Builder.build_the_waiting_functions` walks that list
-from the front with an index, building each in the order it was asked for (what it asks for goes on the end and is
-reached in the same walk), and clears the list once the walk reaches its end. Taking each one off the front instead
-moved every function still waiting, once per function built: on a program of 7,200 files that was 69% of a
-20-minute check (mortaro/spite#812). The index walk is a hand-written form kept only until the compiler makes a
-`remove_first` loop cheap itself (mortaro/spite#828); then the plain loop comes back.
+`Context.need` appends a function to `context.waiting` once; `Builder.build_the_waiting_functions` takes them from
+its front, building each in the order it was asked for (what it asks for goes on the end and is reached in the same
+walk). `Building.WaitingFunctions` holds them: it counts how many were taken and moves none, and lets the list go once
+the last one is taken. A plain `List` would move every function still waiting, once per function built: on a program of
+7,200 files that was 69% of a 20-minute check (mortaro/spite#812). [A list used as a
+queue](optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts) isn't found here, because the builder is reached
+from code run at once and also cuts the list back (`truncate`).
 
 ### An else-if chain is built in a loop
 

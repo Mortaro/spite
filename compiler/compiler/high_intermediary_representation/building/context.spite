@@ -21,7 +21,7 @@ var unproven_read: Compiler.Value? = null
 var unproven_way: UnprovenWay? = null
 var pending = List<Compiler.Statement>()
 var dropped_reads = List<Compiler.Value>()
-var waiting = List<Model.FunctionModel>()
+var waiting = WaitingFunctions()
 var queued = List<String>()
 var queued_keys = Dictionary<String, Boolean>()
 var line = 0
@@ -759,12 +759,11 @@ func is_queued(key: String): Boolean {
 }
 
 func truncate_queued(count: Integer) {
-    var index = count
-    while index < queued.count {
-        queued_keys.remove_at(queued[index])
-        index = index + 1
+    while queued.count > count {
+        var last = queued.remove_last()
+        crash last
+        queued_keys.remove_at(last)
     }
-    queued.truncate(count)
 }
 
 # ../../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
