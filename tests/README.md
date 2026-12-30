@@ -17,6 +17,12 @@ $ ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../s
 The `spite` in the second line is the installed one, and it only builds the new compiler. The new compiler then compiles and runs every test, with
 the library of this repository. A plain `spite --test` in this folder would test the installed compiler instead.
 
+That is a development build. The optimised build is another program, so before a pull request the tests run once more as a release:
+
+```bash
+$ ../compiler/compiler/.spite/build/compiler --test --release --standard-library-path=../standard_library
+```
+
 `--test=UnionTests` runs one group, and `--test=test_union_declared_with_equals` one test
 ([testing](../documentation/testing.md#run-some-of-the-tests)).
 
@@ -29,6 +35,10 @@ tests/
     unions/
         union_tests.spite       the tests about unions
         .programs/              the small programs they compile
+    constructors/
+        classes_implicit_constructor/
+            classes_implicit_constructor.spite    one test
+            member.spite                          the class it needs
 ```
 
 The dot in `.programs` keeps the compiler from reading them as a part of the tests: many of them are wrong on purpose.
@@ -47,19 +57,22 @@ that compiles once the compiler has fixed it. `...` in a line stands for anythin
 
 A test works on a copy, so the program itself is never changed.
 
-## A test that runs a program
+## A test of the language or the library
+
+Most tests need no program of their own. A test is a function whose name begins with `test_`, and it crashes when an answer is wrong:
 
 ```gdscript piece
-func test_a_tag_the_compiler_writes_is_not_judged_as_written() {
-    var program = Compiled("markup", "a_tag_the_compiler_writes_is_not_judged_as_written")
-    crash program.prints(["a label says first"])
+func test_classes_implicit_constructor() {
+    var member = Member()
+    crash member.name == "guest"
+    crash member.level == 1
+    crash member.active
 }
 ```
 
-`prints` compiles the program, runs it, and is true if it ends well and prints exactly these lines in this order. `stops_with(1, […])` is for a
-program that has to end with another number, such as one that crashes.
+It stands in `tests/TOPIC/NAME/NAME.spite`, with the classes it needs beside it. No test prints what it found, and none compares a text file.
 
-A new test rarely needs this: what a function answers is asked right in the test, with `crash box.size == 3`.
+Make the expected value wrong once and run the test. If it still passes, it tests nothing.
 
 ### What the compiler says
 

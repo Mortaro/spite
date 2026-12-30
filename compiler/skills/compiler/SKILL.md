@@ -654,8 +654,10 @@ cd compiler/compiler
 spite --release --build --standard-library-path=../../standard_library < /dev/null
 cd ../../tests
 ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library < /dev/null
+../compiler/compiler/.spite/build/compiler --test --release --standard-library-path=../standard_library < /dev/null
 ```
 
+- Both runs count. The first tests a development build, the second the optimised one, and a fault often shows in only one of them.
 - Type the whole path. `spite --test` in `tests/` runs too, but then the installed compiler compiles the tests.
 - Built it in step 7 already? Then skip the first two lines. Changed the compiler since? Then build again, or you test the change before.
 - `--test=UnionTests` runs one group, `--test=test_union_declared_with_equals` one test.
