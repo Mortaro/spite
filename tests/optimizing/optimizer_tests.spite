@@ -1611,3 +1611,54 @@ func test_a_loop_makes_its_objects_in_one_place() {
     program.flags = ["--release", "--debug-memory"]
     crash program.answers(["walked 50600", "allocations: 6 frees: 6"])
 }
+
+func test_a_list_by_two_names_is_read_as_one() {
+    var program = Started("optimizing", "a_list_by_two_names_is_read_as_one")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["integers shifted into another list: 5 103", "integers shifted into themselves: 5 5 500", "integers scaled into another list: 19 313", "integers scaled into themselves: 19 313 16450", "longs shifted into another list: 5 103", "longs shifted into themselves: 5 5 500", "longs scaled into another list: 13 209", "longs scaled into themselves: 13 209 11000", "floats shifted into another list: 5 103", "floats shifted into themselves: 5 5 500", "floats scaled into another list: 19 313", "floats scaled into themselves: 19 313 16450", "one tally: 8 two tallies: 4 1", "integers tripled runs in lanes: true", "longs doubled runs in lanes: true", "floats tripled runs in lanes: true"])
+}
+
+func test_a_total_that_overflows_inside_a_group_stops() {
+    var program = Started("optimizing", "a_total_that_overflows_inside_a_group_stops")
+    program.flags = ["--release", "--low-ir"]
+    program.arguments = ["--form=summed", "--at=0"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + item' does not fit in an Integer (2147483647 + 1), at ... in List_of_Integer.sum"])
+    program.arguments = ["--form=summed", "--at=7"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + item' does not fit in an Integer (2147483647 + 1), at ... in List_of_Integer.sum"])
+    program.arguments = ["--form=summed", "--at=8"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + item' does not fit in an Integer (2147483647 + 1), at ... in List_of_Integer.sum"])
+    program.arguments = ["--form=summed", "--at=19"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + item' does not fit in an Integer (2147483647 + 1), at ... in List_of_Integer.sum"])
+    program.arguments = ["--form=summed", "--at=37"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + item' does not fit in an Integer (2147483647 + 1), at ... in List_of_Integer.sum"])
+    program.arguments = ["--form=summed", "--at=19", "--first=-2147483648", "--second=-1", "--third=5"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + item' does not fit in an Integer (-2147483648 + -1), at ... in List_of_Integer.sum"])
+    program.arguments = ["--form=summed", "--at=19", "--first=5"]
+    crash program.answers(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "total 1"])
+    program.arguments = ["--form=looped", "--at=0"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + value.minimum(bound)' does not fit in an Integer (2147483647 + 1), at a_total_that_overflows_inside_a_group_stops/a_total_that_overflows_inside_a_group_stops.spite:... in ATotalThatOverflowsInsideAGroupStops.looped"])
+    program.arguments = ["--form=looped", "--at=7"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + value.minimum(bound)' does not fit in an Integer (2147483647 + 1), at a_total_that_overflows_inside_a_group_stops/a_total_that_overflows_inside_a_group_stops.spite:... in ATotalThatOverflowsInsideAGroupStops.looped"])
+    program.arguments = ["--form=looped", "--at=8"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + value.minimum(bound)' does not fit in an Integer (2147483647 + 1), at a_total_that_overflows_inside_a_group_stops/a_total_that_overflows_inside_a_group_stops.spite:... in ATotalThatOverflowsInsideAGroupStops.looped"])
+    program.arguments = ["--form=looped", "--at=19"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + value.minimum(bound)' does not fit in an Integer (2147483647 + 1), at a_total_that_overflows_inside_a_group_stops/a_total_that_overflows_inside_a_group_stops.spite:... in ATotalThatOverflowsInsideAGroupStops.looped"])
+    program.arguments = ["--form=looped", "--at=37"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + value.minimum(bound)' does not fit in an Integer (2147483647 + 1), at a_total_that_overflows_inside_a_group_stops/a_total_that_overflows_inside_a_group_stops.spite:... in ATotalThatOverflowsInsideAGroupStops.looped"])
+    program.arguments = ["--form=looped", "--at=19", "--first=-2147483648", "--second=-1", "--third=5"]
+    crash program.stops(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "spite: 'total + value.minimum(bound)' does not fit in an Integer (-2147483648 + -1), at a_total_that_overflows_inside_a_group_stops/a_total_that_overflows_inside_a_group_stops.spite:... in ATotalThatOverflowsInsideAGroupStops.looped"])
+    program.arguments = ["--form=looped", "--at=19", "--first=5"]
+    crash program.answers(["the loop written here runs in lanes: true", "the sum of the list runs in lanes: true", "total 1"])
+}
+
+func test_counts_about_a_group_reach_every_item_and_no_further() {
+    var program = Started("optimizing", "counts_about_a_group_reach_every_item_and_no_further")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["integers 0 0 -21", "longs 0 -21", "floats 0 -21", "integers 1 1 -17", "longs 1 -18", "floats 1 -18", "integers 3 6 0", "longs 3 -6", "floats 3 -6", "integers 4 10 13", "longs 4 3", "floats 4 3", "integers 5 15 29", "longs 5 14", "floats 5 14", "integers 7 28 70", "longs 7 42", "floats 7 42", "integers 8 36 95", "longs 8 59", "floats 8 59", "integers 9 45 123", "longs 9 78", "floats 9 78", "integers 15 120 354", "longs 15 234", "floats 15 234", "integers 16 136 403", "longs 16 267", "floats 16 267", "integers 17 153 455", "longs 17 302", "floats 17 302", "integers 31 496 1498", "longs 31 1002", "floats 31 1002", "integers 32 528 1595", "longs 32 1067", "floats 32 1067", "integers 33 561 1695", "longs 33 1134", "floats 33 1134", "integers 63 2016 6090", "longs 63 4074", "floats 63 4074", "integers 64 2080 6283", "longs 64 4203", "floats 64 4203", "integers 65 2145 6479", "longs 65 4334", "floats 65 4334", "integers runs in lanes: true", "longs runs in lanes: true", "floats runs in lanes: true"])
+}
+
+func test_decimals_in_groups_round_as_one_at_a_time() {
+    var program = Started("optimizing", "decimals_in_groups_round_as_one_at_a_time")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["floats less a tenth: 1681077120 1697854336 1714631552 1731408768 1748185984 1764963200 1781740416 1798517632 1815294848 1832072064 1848849280 1865626496 1882403712 1899180928 1915958144 1932735360 1949512576 1966289792 1983067008", "floats divided by seven: 240393552 242790288 245187040 247583776 249980528 252377264 254774016 257170768 259567504 261964256 264360992 266757744 269154496 271551232 273947968 276344736 278741472 281138208 283534944", "floats square roots: 168023632 168859168 169690576 170517936 171341296 172160720 172976272 173787984 174595936 175400160 176200704 176997648 177791008 178580832 179367200 180150112 180929664 181705856 182478736", "doubles less a tenth: 451260682709499904 455764282336870400 460267881964240896 464771481591611392 469275081218981888 473778680846352384 478282280473722880 482785880101093376 487289479728463872 491793079355834368 496296678983204864 500800278610575360 505303878237945856 509807477865316352 514311077492686848 518814677120057344 523318276747427840 527821876374798336 532325476002168832", "doubles divided by seven: 64530148954135408 65173520329474048 65816891704812688 66460263080151336 67103634455489976 67747005830828616 68390377206167256 69033748581505904 69677119956844544 70320491332183184 70963862707521832 71607234082860472 72250605458199120 72893976833537760 73537348208876400 74180719584215040 74824090959553680 75467462334892320 76110833710230960", "doubles square roots: 45103499681156096 45327785000942848 45550965990803656 45773058804268288 45994079204856952 46214042579137200 46432963949224240 46650857984753176 46867739014350384 47083621036629208 47298517730734064 47512442466455208 47725408313935544 47937428052989240 48148514182051048 48358678926774072 48567934248292608 48776291851166032 48983763191018488", "above eight: 0000000001011011011", "at most eight: 1011011010000000000", "not eight: 1111111101111111111", "above not a number: 0000000000000000000", "long sums: 16777216 9007199254740992", "float subtract runs in lanes: true", "float divide runs in lanes: true", "float root runs in lanes: true", "double subtract runs in lanes: true", "double divide runs in lanes: true", "double root runs in lanes: true"])
+}
