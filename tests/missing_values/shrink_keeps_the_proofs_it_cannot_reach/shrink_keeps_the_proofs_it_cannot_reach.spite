@@ -1,0 +1,65 @@
+var items = ["a", "b"]
+var spare = [1]
+var greetings = 0
+
+func test_shrink_keeps_the_proofs_it_cannot_reach() {
+    crash items[0] != null
+    greet()
+    crash items[0] == "a"
+    grow()
+    crash items[0] == "a"
+    empty_spare()
+    crash items[0] == "a"
+    empty_a_local()
+    crash items[0] == "a"
+    crash spare.is_empty
+    crash items[0] == "a"
+    var again = shrink_and_prove_again()
+    crash again == "b"
+    leave_after_shrinking()
+    crash greetings == 1
+}
+
+func greet() {
+    greetings = greetings + 1
+}
+
+func grow() {
+    items.append("c")
+}
+
+func empty_spare() {
+    spare.clear()
+}
+
+func empty_a_local() {
+    var words = ["x", "y"]
+    words.append("z")
+    words.clear()
+    var left = words.count
+    crash left == 0
+}
+
+func shrink_and_prove_again(): String {
+    crash items[0] != null
+    fallback items.remove_first() != "z"
+    crash items[0] != null
+    trim_nothing()
+    if items[0] != null {
+        return items[0]
+    }
+    return "none"
+}
+
+func trim_nothing() {
+    spare.append(1)
+}
+
+func leave_after_shrinking() {
+    crash items[0] != null
+    if items.count > 100 {
+        items.clear()
+        return
+    }
+    crash items[0] == "b"
+}
