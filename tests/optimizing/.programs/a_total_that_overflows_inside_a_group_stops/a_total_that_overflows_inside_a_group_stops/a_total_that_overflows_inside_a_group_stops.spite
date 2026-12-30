@@ -1,0 +1,74 @@
+uses console = Console()
+uses program = Program()
+uses environment = Environment()
+
+var in_lanes = List<String>()
+
+var _item_count = 40
+
+func ATotalThatOverflowsInsideAGroupStops() {
+    load "../spite"
+    show_what_runs_in_lanes()
+    var nothing = program.command_line().split("#").count - 1
+    var values = List<Integer>()
+    var index = 0
+    while index < _item_count {
+        values.append(nothing)
+        index = index + 1
+    }
+    var at = environment.at
+    values[at] = environment.first + nothing
+    values[at + 1] = environment.second + nothing
+    values[at + 2] = environment.third + nothing
+    switch environment.form {
+        'summed': summed(values)
+        'looped': looped(values)
+    }
+}
+
+func summed(values: List<Integer>) {
+    var total = values.sum()
+    console.print("total", total)
+}
+
+func looped(values: List<Integer>) {
+    var total = 0
+    var bound = Integer.Largest()
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        total = total + value.minimum(bound)
+        index = index + 1
+    }
+    console.print("total", total)
+}
+
+func show_what_runs_in_lanes() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    var lines = written.split("\n")
+    var function = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            var words = line.split(":")
+            var named = words[0]
+            crash named != null
+            function = named.replace("function ", "")
+        }
+        if line.contains("vector loop of ") {
+            in_lanes.append(function)
+        }
+        index = index + 1
+    }
+    var found_the_loop_written_here = in_lanes.contains("ATotalThatOverflowsInsideAGroupStops.looped")
+    console.print("the loop written here runs in lanes:", found_the_loop_written_here)
+    var found_the_sum_of_the_list = in_lanes.contains("List_of_Integer.sum")
+    console.print("the sum of the list runs in lanes:", found_the_sum_of_the_list)
+}

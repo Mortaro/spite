@@ -1,0 +1,206 @@
+uses console = Console()
+uses program = Program()
+
+var bodies = List<String>()
+
+var _past_the_end = 3
+var _untouched = -7
+
+func CountsAboutAGroupReachEveryItemAndNoFurther() {
+    var nothing = program.command_line().split("#").count - 1
+    var counts = [0, 1, 3, 4, 5]
+    counts.append(7)
+    counts.append(8)
+    counts.append(9)
+    counts.append(15)
+    counts.append(16)
+    counts.append(17)
+    counts.append(31)
+    counts.append(32)
+    counts.append(33)
+    counts.append(63)
+    counts.append(64)
+    counts.append(65)
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        integers(count, nothing)
+        longs(count, nothing)
+        floats(count, nothing)
+        index = index + 1
+    }
+    show_what_runs_in_lanes()
+}
+
+func integers(count: Integer, nothing: Integer) {
+    var from = List<Integer>()
+    var into = List<Integer>()
+    var index = 0
+    while index < count {
+        from.append(index + nothing + 1)
+        index = index + 1
+    }
+    index = 0
+    while index < count + _past_the_end {
+        into.append(_untouched)
+        index = index + 1
+    }
+    scale_integers(into, from)
+    var whole: Integer = from.sum()
+    var written: Integer = into.sum()
+    check_integers(into, count)
+    console.print("integers", count, whole, written)
+}
+
+func scale_integers(into: List<Integer>, from: List<Integer>) {
+    var index = 0
+    while index < from.count {
+        into[index] = from[index].wrapping_multiply(3).wrapping_sum(1)
+        index = index + 1
+    }
+}
+
+func check_integers(into: List<Integer>, count: Integer) {
+    var index = 0
+    while index < into.count {
+        var wanted = _untouched
+        if index < count {
+            wanted = index * 3 + 4
+        }
+        crash into[index] == wanted
+        index = index + 1
+    }
+}
+
+func longs(count: Integer, nothing: Integer) {
+    var from = List<Long>()
+    var into = List<Long>()
+    var index = 0
+    while index < count {
+        from.append(index + nothing + 1)
+        index = index + 1
+    }
+    index = 0
+    while index < count + _past_the_end {
+        into.append(_untouched)
+        index = index + 1
+    }
+    double_longs(into, from)
+    var written: Long = into.sum()
+    check_longs(into, count)
+    console.print("longs", count, written)
+}
+
+func double_longs(into: List<Long>, from: List<Long>) {
+    var index = 0
+    while index < from.count {
+        into[index] = from[index].wrapping_sum(from[index]).wrapping_sum(1)
+        index = index + 1
+    }
+}
+
+func check_longs(into: List<Long>, count: Integer) {
+    var index = 0
+    while index < into.count {
+        var wanted: Long = _untouched
+        if index < count {
+            wanted = index * 2 + 3
+        }
+        crash into[index] == wanted
+        index = index + 1
+    }
+}
+
+func floats(count: Integer, nothing: Integer) {
+    var from = List<Float>()
+    var into = List<Float>()
+    var index = 0
+    while index < count {
+        var item: Float = index + nothing + 1
+        from.append(item)
+        index = index + 1
+    }
+    index = 0
+    while index < count + _past_the_end {
+        var item: Float = _untouched
+        into.append(item)
+        index = index + 1
+    }
+    scale_floats(into, from)
+    check_floats(into, count)
+    var written: Float = into.sum()
+    console.print("floats", count, written)
+}
+
+func scale_floats(into: List<Float>, from: List<Float>) {
+    var index = 0
+    while index < from.count {
+        into[index] = from[index] * 2.0 + 1.0
+        index = index + 1
+    }
+}
+
+func check_floats(into: List<Float>, count: Integer) {
+    var index = 0
+    while index < into.count {
+        var wanted: Float = _untouched
+        if index < count {
+            wanted = index * 2 + 3
+        }
+        crash into[index] == wanted
+        index = index + 1
+    }
+}
+
+func show_what_runs_in_lanes() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    var lines = written.split("\n")
+    var is_mine = false
+    var is_in_lanes = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_mine = line.starts_with("function CountsAboutAGroupReachEveryItemAndNoFurther.") or line.starts_with("function List_of_Integer.sum:")
+        }
+        if line.contains("vector loop of ") {
+            is_in_lanes = is_mine
+        }
+        if is_in_lanes {
+            keep(line)
+        }
+        if line.contains("jump to block") {
+            is_in_lanes = false
+        }
+        index = index + 1
+    }
+    say("integers", "whole whole_32", "multiply by 0")
+    say("longs", "whole whole_64", "add by 0")
+    say("floats", "decimal float", "multiply")
+}
+
+func keep(line: String) {
+    var shown = line.split(" | ")
+    var first = shown[0]
+    crash first != null
+    bodies.append(first)
+}
+
+func say(what: String, kind: String, operation: String) {
+    var found = false
+    var index = 0
+    while index < bodies.count {
+        var line = bodies[index]
+        if line.contains(kind) and line.ends_with(operation) {
+            found = true
+        }
+        index = index + 1
+    }
+    console.print("{what} runs in lanes:", found)
+}
