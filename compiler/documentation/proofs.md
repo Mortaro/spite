@@ -4182,8 +4182,9 @@ refuses nothing (D1781).
 ### A list its setup fills holds what the setup made
 
 - **Status**: built.
-- **Rule**: a list attribute read only by the one function that appends its parameter to it and by counted loops
-  over it, written by nothing but its default, and filled only from the class's setup with objects the setup makes
+- **Rule**: a list attribute read only by functions whose one statement appends their parameter to it (a copy made for
+  each class it is given counts as one) and by counted loops over it, written by nothing but a default that makes it
+  empty, filled only from the class's setup with objects the setup makes, and walked by nothing the setup calls
   (a `register` called anywhere else leaves the loop as written, D1781),
   holds exactly those objects, in the order the setup made them, whenever a function of the object runs after its
   setup.
@@ -4192,7 +4193,8 @@ refuses nothing (D1781).
 - **Falls back**: the loop as written; nothing is refused.
 - **Lives in**: the proof `proofs/setup_lists`, a speed proof run after the acceptance proofs; it records each walk it
   proves (`HighProgram.setup_list_walks`) for `high_optimization_passes/setup_list_calls`.
-- **Checked by**: the compiler's own stages (their `run` is direct calls in its low representation).
+- **Checked by**: `tests/optimizing`: `a_list_its_setup_fills_is_walked_by_direct_calls` and
+  `a_list_that_may_differ_from_its_setup_keeps_its_loop`.
 
 ### A constructor fills a list with a fixed number of items
 
