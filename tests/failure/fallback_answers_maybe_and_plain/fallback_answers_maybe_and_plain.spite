@@ -1,0 +1,61 @@
+func test_fallback_answers_maybe_and_plain() {
+    var told = List<String>()
+    var divisor = 0
+    while divisor < 3 {
+        var plain = quarter_of(divisor)
+        var maybe = maybe_quarter_of(divisor)
+        var plain_name = name_of(divisor)
+        var maybe_name = maybe_name_of(divisor)
+        var plain_tally = tally_of(divisor)
+        var maybe_tally = maybe_tally_of(divisor)
+        told.append("{divisor} {plain} [{plain_name}] {plain_tally.total}")
+        if maybe != null and maybe_name != null and maybe_tally {
+            told.append("{divisor} {maybe} [{maybe_name}] {maybe_tally.total}")
+        } else {
+            told.append("{divisor} none")
+        }
+        divisor = divisor + 1
+    }
+    crash told == [
+        "0 0 [] 7"
+        "0 none"
+        "1 4 [one] 1"
+        "1 4 [one] 1"
+        "2 0 [] 7"
+        "2 none"
+    ]
+}
+
+func quarter_of(divisor: Integer): Integer {
+    fallback divisor > 0 and divisor < 2
+    return 4 / divisor
+}
+
+func maybe_quarter_of(divisor: Integer): Integer? {
+    fallback divisor > 0 and divisor < 2
+    return 4 / divisor
+}
+
+func name_of(divisor: Integer): String {
+    fallback divisor > 0 and divisor < 2
+    return "one"
+}
+
+func maybe_name_of(divisor: Integer): String? {
+    fallback divisor > 0 and divisor < 2
+    return "one"
+}
+
+func tally_of(divisor: Integer): Tally {
+    fallback divisor > 0 and divisor < 2
+    var made = Tally()
+    made.total = divisor
+    return made
+}
+
+func maybe_tally_of(divisor: Integer): Tally? {
+    fallback divisor > 0 and divisor < 2
+    var made = Tally()
+    made.total = divisor
+    return made
+}

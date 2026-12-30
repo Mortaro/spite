@@ -1,0 +1,26 @@
+generic $slot_type
+
+func get_entity_only(): String {
+    fallback $slot_type == Entity
+    return "an entity"
+}
+
+func get_fits(): Boolean {
+    crash not $slot_type.has_function("append") and not $slot_type.has_function("drop_all")
+    return true
+}
+
+func get_one_row(): Integer {
+    fallback $slot_type.has_function("update_each") and $slot_type.argument_count("update_each") == 1
+    return 1
+}
+
+func report(): String {
+    fallback not $slot_type.function_waits("update_each")
+    return "does not wait"
+}
+
+func identity(value: $slot_type): Integer {
+    fallback $slot_type == Entity
+    return value.id
+}
