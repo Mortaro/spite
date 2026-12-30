@@ -1268,3 +1268,28 @@ func test_a_setter_from_another_folder_writes_its_own_name() {
     var program = Compiled("packages", "a_setter_from_another_folder_writes_its_own_name")
     crash program.is_refused(["patches/kit/shelf.spite:2: error: 'level' inside 'set_level' would run 'set_level' again: its own accessor reaches the storage as 'attributes[\"level\"].value' (in Kit.Shelf.set_level)"])
 }
+
+func test_a_shared_first_word_in_a_file_that_holds_markup() {
+    var program = Compiled("packages", "a_shared_first_word_in_a_file_that_holds_markup")
+    crash program.is_refused(["house/wall_door.spite: error: 'WallDoor', 'WallPath' and 'WallWindow' in 'house/' all start with 'Wall': a word every name repeats is a folder, so move them into the folder 'house/wall/' and name them 'Door', 'Path', 'Window' (the compiler leaves them as they are: the compiler does not write house/wall_door.spite)"])
+}
+
+func test_a_shared_first_word_with_a_name_another_folder_has() {
+    var program = Compiled("packages", "a_shared_first_word_with_a_name_another_folder_has")
+    crash program.is_refused(["house/wall_door.spite: error: 'WallDoor', 'WallPath' and 'WallWindow' in 'house/' all start with 'Wall': a word every name repeats is a folder, so move them into the folder 'house/wall/' and name them 'Door', 'Path', 'Window' (the compiler leaves them as they are: another class is named 'WallDoor' too)"])
+}
+
+func test_a_shared_first_word_in_a_file_that_holds_a_load() {
+    var program = Compiled("packages", "a_shared_first_word_in_a_file_that_holds_a_load")
+    crash program.is_refused(["house/wall_door.spite: error: 'WallDoor', 'WallPath' and 'WallWindow' in 'house/' all start with 'Wall': a word every name repeats is a folder, so move them into the folder 'house/wall/' and name them 'Door', 'Path', 'Window' (the compiler leaves them as they are: house/wall_door.spite holds a 'load', which names a folder from where the file is)"])
+}
+
+func test_a_shared_first_word_named_by_a_file_that_holds_markup() {
+    var program = Compiled("packages", "a_shared_first_word_named_by_a_file_that_holds_markup")
+    crash program.is_refused(["house/wall_door.spite: error: 'WallDoor', 'WallStep' and 'WallStone' in 'house/' all start with 'Wall': a word every name repeats is a folder, so move them into the folder 'house/wall/' and name them 'Door', 'Step', 'Stone' (the compiler leaves them as they are: gate.spite names one of them, and the compiler does not write it)"])
+}
+
+func test_a_shared_first_word_hiding_a_library_name_a_file_with_markup_writes() {
+    var program = Compiled("packages", "a_shared_first_word_hiding_a_library_name_a_file_with_markup_writes")
+    crash program.is_refused(["reading/path_change.spite: error: 'PathChange', 'PathLength' and 'PathWidth' in 'reading/' all start with 'Path': a word every name repeats is a folder, so move them into the folder 'reading/path/' and name them 'Change', 'Length', 'Width' (the compiler leaves them as they are: reading/reader.spite names the library's 'Path', which the move would hide, and the compiler does not write it)"])
+}
