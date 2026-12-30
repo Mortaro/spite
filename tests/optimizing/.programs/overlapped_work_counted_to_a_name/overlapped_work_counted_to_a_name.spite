@@ -1,0 +1,80 @@
+uses console = Console()
+uses program = Program()
+
+var mixer = Mixer()
+var written = ""
+
+var _rounds = 1_000_000
+
+func OverlappedWorkCountedToAName() {
+    named_pair()
+    long_pair()
+    calculated_pair()
+    pair_of_the_entry()
+    changing_pair()
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path = "{stem}.low_ir.txt"
+    var low_path: Path? = written_path
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    written = text
+    var named_pair_overlaps = overlaps("named_pair")
+    console.print("counted to a name:", named_pair_overlaps)
+    var long_pair_overlaps = overlaps("long_pair")
+    console.print("counted with a Long:", long_pair_overlaps)
+    var calculated_pair_overlaps = overlaps("calculated_pair")
+    console.print("counted to a name made of names:", calculated_pair_overlaps)
+    var pair_of_the_entry_overlaps = overlaps("pair_of_the_entry")
+    console.print("counted to a name of the entry class:", pair_of_the_entry_overlaps)
+    var changing_pair_overlaps = overlaps("changing_pair")
+    console.print("counted to an attribute that changes:", changing_pair_overlaps)
+}
+
+func named_pair() {
+    var left = mixer.blend(3)
+    var right = mixer.blend(5)
+    console.print(left, right)
+}
+
+func long_pair() {
+    var left = mixer.blend_with_a_long(3)
+    var right = mixer.blend_with_a_long(5)
+    console.print(left, right)
+}
+
+func calculated_pair() {
+    var left = mixer.blend_both_halves(3)
+    var right = mixer.blend_both_halves(5)
+    console.print(left, right)
+}
+
+func pair_of_the_entry() {
+    var left = blend(3)
+    var right = blend(5)
+    console.print(left, right)
+}
+
+func changing_pair() {
+    mixer.blend_only_once()
+    var left = mixer.blend_many_times(3)
+    var right = mixer.blend_many_times(5)
+    console.print(left, right)
+}
+
+func blend(seed: Integer): Double {
+    var total: Double = 0.0
+    var step: Double = seed
+    var index = 0
+    while index < _rounds {
+        total = total * 0.999999 + step
+        index = index + 1
+    }
+    return total
+}
+
+func overlaps(function_name: String): Boolean {
+    return written.contains("address of _parallel_OverlappedWorkCountedToAName.{function_name}$")
+}
