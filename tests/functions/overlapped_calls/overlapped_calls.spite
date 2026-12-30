@@ -1,0 +1,25 @@
+uses notes = Notes()
+
+var physics = Physics()
+var audio = Audio()
+var left = Tally()
+var right = Tally()
+var loud = Loud()
+
+func test_overlapped_calls() {
+    physics.step()
+    audio.step()
+    var positions = physics.positions.count
+    var samples = audio.samples.count
+    crash positions == 1000
+    crash samples == 500
+    left.add()
+    right.add()
+    crash left.total == 4950
+    crash right.total == 4950
+    physics.step()
+    loud.step()
+    crash notes.told == ["loud 0", "loud 1"]
+    var moved = physics.positions.count
+    crash moved == 2000
+}

@@ -1,0 +1,40 @@
+func test_text_building() {
+    var piece = "piece."
+    var built = ""
+    var index = 0
+    while index < 100000 {
+        built = built + piece
+        built = "{built}{piece}"
+        index = index + 1
+    }
+    var built_length = built.length
+    crash built_length == 1200000
+    var shared = "a"
+    shared = "{shared}b"
+    var other = shared
+    shared = "{shared}c"
+    crash other == "ab"
+    crash shared == "abc"
+    var kept = List<String>()
+    kept.append(shared)
+    shared = shared + piece
+    var first_kept = kept.first
+    crash first_kept == "abc"
+    crash shared == "abcpiece."
+    var twice = "x"
+    twice = "{twice}-{twice}"
+    twice = twice + twice
+    crash twice == "x-xx-x"
+    var original = "start"
+    var grown = grown_from(original)
+    crash original == "start"
+    crash grown == "start and more"
+    var counted = "count:"
+    counted = "{counted} {index} {built_length}"
+    crash counted == "count: 100000 1200000"
+}
+
+func grown_from(text: String): String {
+    text = "{text} and more"
+    return text
+}
