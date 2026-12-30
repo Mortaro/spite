@@ -26,6 +26,7 @@ var _orphan_bytes: List<Integer> = [128, 128, 0, 0, 0, 0]
 var _sizes_bytes: List<Integer> = [130, 139, 0, 0, 0, 0]
 var _invalid_bytes: List<Integer> = [129, 130, 0, 0, 0, 0, 255, 254]
 var _good_bytes: List<Integer> = [136, 134, 0, 0, 0, 0, 3, 232, 98, 121, 101, 33]
+var _rfc_masked_bytes: List<Integer> = [129, 133, 55, 250, 33, 61, 127, 159, 77, 81, 88]
 var _bare_bytes: List<Integer> = [136, 128, 0, 0, 0, 0]
 var _half_bytes: List<Integer> = [136, 129, 0, 0, 0, 0, 3]
 var _reserved_bytes: List<Integer> = [136, 130, 0, 0, 0, 0, 3, 237]
@@ -232,6 +233,13 @@ func messages() {
     crash text != null
     var shown_301 = hello.is_text
     console.print("a masked text frame is the message", text, shown_301)
+    var rfc_masked = bytes_of(_rfc_masked_bytes)
+    send(client, rfc_masked)
+    var rfc_hello = connection.receive()
+    crash rfc_hello
+    var rfc_text = rfc_hello.read_as_string()
+    crash rfc_text != null
+    console.print("an RFC 6455 masked frame is the message", rfc_text, rfc_text == "Hello")
     crash connection.send_string("echo")
     var short = read_bytes(client, 6)
     var short_text = listing(short)
