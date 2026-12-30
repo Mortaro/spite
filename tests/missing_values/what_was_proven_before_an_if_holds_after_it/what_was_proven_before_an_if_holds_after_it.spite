@@ -1,0 +1,77 @@
+union Champion {
+    Golem
+    Knight
+}
+
+type Fighter {
+    name: String
+}
+
+func test_what_was_proven_before_an_if_holds_after_it() {
+    var golem = Golem()
+    var knight = Knight()
+    var first = shown(golem)
+    var second = shown(knight)
+    var third = shown(null)
+    crash first == "Adam 3"
+    crash second == "Bors 0"
+    crash third == "nobody"
+    first = without_clay(golem)
+    second = without_clay(knight)
+    crash first == "Adam clay"
+    crash second == "Bors no clay"
+    first = strength(golem)
+    second = strength(knight)
+    crash first == "Adam 3"
+    crash second == "Bors 5"
+    first = inside(golem, true)
+    second = inside(golem, false)
+    third = inside(knight, true)
+    crash first == "Adam Adam asked 3"
+    crash second == "Adam not asked"
+    crash third == "Bors Bors asked 0"
+}
+
+func shown(held: Fighter?): String {
+    if held == null {
+        return "nobody"
+    }
+    var clay = 0
+    if held.class == Golem {
+        clay = held.clay
+    }
+    return "{held.name} {clay}"
+}
+
+func without_clay(held: Fighter?): String {
+    crash held
+    var said = "clay"
+    if held.class != Golem {
+        said = "no clay"
+    }
+    return "{held.name} {said}"
+}
+
+func strength(champion: Champion?): String {
+    crash champion
+    var force = 0
+    if champion.class == Golem {
+        force = champion.clay
+    } else if champion.class == Knight {
+        force = champion.shield
+    }
+    return "{champion.name} {force}"
+}
+
+func inside(held: Fighter?, asks: Boolean): String {
+    crash held
+    var said = "not asked"
+    if asks {
+        var clay = 0
+        if held.class == Golem {
+            clay = held.clay
+        }
+        said = "{held.name} asked {clay}"
+    }
+    return "{held.name} {said}"
+}

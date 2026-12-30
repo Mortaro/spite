@@ -1,0 +1,68 @@
+var _body: Body? = null
+var _hooked: Body? = null
+var _notes = List<String>()
+
+func test_function_taking_null_fits() {
+    var body = Body()
+    body.mass = 7
+    var keep: Function<Body, Nothing> = _set_body
+    keep(body)
+    crash _body
+    crash _body.mass == 7
+    var counted: Function<Integer, Integer> = doubled_or_zero
+    var doubled = counted(4)
+    crash doubled == 8
+    var noted: Function<String, Body, Nothing> = note
+    noted("first", body)
+    var held: Function<Body?, Nothing> = note_a_body
+    var narrower: Function<Body, Nothing> = held
+    narrower(body)
+    var notes = _notes.join(", ")
+    crash notes == "first 7, held 7"
+    var maybe: Function<Integer?, Integer>? = doubled_or_zero
+    var present = doubled_through(maybe)
+    crash present == 10
+    var missing: Function<Integer?, Integer>? = null
+    var absent = doubled_through(missing)
+    crash absent == 0
+    var hooks = List<Function<Body, Nothing>>()
+    hooks.append(_set_hooked)
+    crash hooks[0]
+    hooks[0](body)
+    crash _hooked
+    crash _hooked.mass == 7
+    var again: Function<Body, Nothing> = _set_hooked
+    hooks.remove(again)
+    var left = hooks.count
+    crash left == 0
+    crash keep.name == "_set_body"
+    crash counted.name == "doubled_or_zero"
+    var other = Body()
+    other.mass = 9
+    var hook = <Hook on_enter={_set_body} />
+    hook.enter(other)
+    crash _body
+    crash _body.mass == 9
+}
+
+func doubled_through(given: Function<Integer, Integer>?): Integer {
+    fallback given
+    return given(5)
+}
+
+func doubled_or_zero(number: Integer?): Integer {
+    fallback number != null
+    return number * 2
+}
+
+func note(label: String, body: Body?) {
+    if body {
+        _notes.append("{label} {body.mass}")
+    } else {
+        _notes.append("{label} none")
+    }
+}
+
+func note_a_body(body: Body?) {
+    note("held", body)
+}
