@@ -1,22 +1,25 @@
-uses notes = Notes()
+type Piece {
+    tree_node: TreeNode<AComponentWithoutATreeNodeHoldsWhatItWrites.Piece>
+}
 
-func test_a_component_without_a_tree_node_holds_what_it_writes() {
+uses console = Console()
+
+func AComponentWithoutATreeNodeHoldsWhatItWrites() {
     var box = Shelf.Box()
     show(box, "")
     box.is_open = false
     show(box, "")
     var labels = box.tree_node.find_all_children(Shelf.Label)
     crash labels.last
-    crash labels.last.tree_node.root === box
+    console.print("the last stands below the box", labels.last.tree_node.root === box)
     var button = box.tree_node.find_first_child(Shelf.Button)
     crash button
     button.report()
-    crash notes.told == ["made under Label", "Box", "  Label", "    Label", "    Button", "  Label", "Box", "  Label", "    Button", "  Label", "button in outer false"]
 }
 
-# ../../../documentation/markup.md#a-tree-the-language-keeps
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
 func show(piece: Piece, indent: String) {
-    notes.told.append("{indent}{piece.class.name}")
+    console.print("{indent}{piece.class.name}")
     var pieces = piece.tree_node.children()
     var index = 0
     while index < pieces.count {
