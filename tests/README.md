@@ -57,6 +57,23 @@ that compiles once the compiler has fixed it. `...` in a line stands for anythin
 
 A test works on a copy, so the program itself is never changed.
 
+## A test that runs a program
+
+Most tests ask from inside. Some can't: the program has to stop, reads the console, takes flags, reloads itself, or is asked about its own optimised code. Such a program stands in
+`.programs/` too, and its test starts it:
+
+```gdscript
+func test_a_basket_takes_no_negative_count() {
+    var program = Started("numbers", "a_basket_takes_no_negative_count")
+    program.flags = ["--debug-memory"]
+    program.arguments = ["--count=-3"]
+    crash program.stops(["spite: a count can't be negative, at a_basket_takes_no_negative_count/basket.spite:4 in Basket.add"])
+}
+```
+
+`answers` wants a program that runs to its end, `stops` one that doesn't. Both compare what it prints, line by line, and `...` stands for any text. The program must compile without a word.
+What it reads from the console stands in its `input.txt`. It runs in its own folder, so a path in it starts there.
+
 ## A test of the language or the library
 
 Most tests need no program of their own. A test is a function whose name begins with `test_`, and it crashes when an answer is wrong:

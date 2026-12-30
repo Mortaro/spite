@@ -12,6 +12,7 @@ var _printed = List<String>()
 var _exit_code: Integer? = null
 var _copies = ".spite/copies"
 var _fix_mark = ": fixed: "
+var _placing_flag = "--executable-path="
 var _own_builds = ["--development", "--hot-reload", "--repl", "--release"]
 
 # README.md#a-test-that-compiles-a-program
@@ -74,7 +75,19 @@ func executable(): String {
     if build.target_operating_system == "windows" {
         ending = ".exe"
     }
-    return "{working_folder()}/{project_folder()}/.spite/build/{name}{ending}"
+    var folder = "{working_folder()}/{project_folder()}"
+    var placed = flags.find(places_the_executable)
+    if placed != null {
+        return "{folder}/{placed.replace(_placing_flag, "")}{ending}"
+    }
+    if flags.contains("--test") {
+        return "{folder}/.spite/build/{name}_test{ending}"
+    }
+    return "{folder}/.spite/build/{name}{ending}"
+}
+
+func places_the_executable(flag: String): Boolean {
+    return flag.starts_with(_placing_flag)
 }
 
 func says(wanted: List<String>): Boolean {
