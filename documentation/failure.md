@@ -714,7 +714,8 @@ zero 20
 ### An `if` that only returns what a `fallback` returns is a `fallback`
 
 A `fallback` leaves with the answer that says nothing: `null`, `0`, `false`, `""`. So a check that only returns one of these is written as a
-`fallback`, with the condition that has to hold:
+`fallback`, with the condition that has to hold. A comparison with an empty text stays one: an `if name == ""` that returns becomes
+`fallback name != ""`, which goes on when `name` is `null`, as the `if` did.
 
 ```gdscript title=default_guard_fixed/default_guard_fixed.spite entry
 uses console = Console()
