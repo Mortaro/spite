@@ -1,0 +1,23 @@
+func test_asking_functions() {
+    var told = List<String>()
+    var loading = Loader.functions["load_each"]
+    if loading {
+        var changes_into = loading.arguments[1].is_mutated
+        var changes_path = loading.arguments[0].is_mutated
+        told.append("load_each can wait: {loading.is_resumable}")
+        told.append("it changes 'into': {changes_into}")
+        told.append("it changes 'path': {changes_path}")
+    }
+    var ticking = Loader.functions["tick_each"]
+    if ticking {
+        told.append("tick_each can wait: {ticking.is_resumable}")
+    }
+    told.append("a Loader has state: {Loader.is_stateful}")
+    crash told == [
+        "load_each can wait: true"
+        "it changes 'into': true"
+        "it changes 'path': false"
+        "tick_each can wait: false"
+        "a Loader has state: true"
+    ]
+}
