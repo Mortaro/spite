@@ -1295,8 +1295,8 @@ goes on, and whether it has reached a `crash`.
   run zero times.
 - A call has when the called function reaches one on every way itself. Functions of the library don't count: a read past the end that halts is not
   what the test wrote down. A function that calls itself is taken as reaching one
-  until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found so far is
-  worked out again, since it may rest on that one.
+  until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found
+  since the first function still being followed is worked out again, since it may rest on that one. Once that first one is answered, its yeses are final.
 - A `return` before that is the way out, and its line is the one in the error. Without one the error is at the test itself.
 - `Program.exit` is a way out like a `return`, in the test and in a function that should reach the `crash` for it. A call to a function that ends the
   program somewhere inside isn't followed: much of what a program tests may do that when something is wrong.
@@ -3086,6 +3086,8 @@ every build.
   too (an empty table says this is it); a class that an attribute without a count may name, since
   that attribute is settled at the end by asking the table where its object went; a dictionary; a
   class with its own `deep_copy()`.
+- **Costs the compiler**: one look over every attribute of the program for all copies together, made again only when a class or a link was added
+  (`study_what_is_settled`).
 - **Falls back**: a count above one, whoever holds it, asks the table as before. The answer never changes the copy, only
   whether the table is asked.
 - **What a program can observe**: the time and the memory of a deep copy.
