@@ -95,6 +95,14 @@ It stands in `tests/TOPIC/NAME/NAME.spite`, with the classes it needs beside it.
 
 Make the expected value wrong once and run the test. If it still passes, it tests nothing.
 
+### A test of an open bug
+
+A bug can have its test before it's repaired. The test asks `still_misses` with the issue and what the program should answer. It passes while the bug
+is there and prints `known bug: mortaro/spite#1614 is open`. When the bug is repaired the test fails and says so: ask `answers`
+instead, and close the issue.
+
+A bug that shows only in some runs can't be asked this way. Its test leaves out the system where it happens, as below.
+
 ### A test about one system
 
 Everything general runs on both systems, as one test with one answer. A test of something only one system has, such as one of its libraries, begins with

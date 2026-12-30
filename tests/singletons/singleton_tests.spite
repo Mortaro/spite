@@ -382,3 +382,14 @@ func test_debug_type_and_singleton() {
     var program = Started("singletons", "debug_type_and_singleton")
     crash program.answers(["Circle \{ radius: 2 }", "shown above", "Holder \{ label: \"kept\" }"])
 }
+
+func test_classes_singleton_held_by_a_cycle_past_its_turn() {
+    var program = Started("singletons", "classes_singleton_held_by_a_cycle_past_its_turn")
+    program.flags = ["--debug-memory"]
+    crash program.still_misses("mortaro/spite#1614", ["the pair weighs 174", "allocations: A frees: A"])
+}
+
+func test_singletons_crossed_by_another_thread_share_a_lock() {
+    var program = Started("singletons", "singletons_crossed_by_another_thread_share_a_lock")
+    crash program.answers(["both entered: true waited: 0"])
+}
