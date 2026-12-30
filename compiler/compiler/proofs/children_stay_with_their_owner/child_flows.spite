@@ -837,13 +837,23 @@ func is_answered_by_what_was_read(call: HighIntermediaryRepresentation.Values.Sh
     var index = 0
     while index < filling.count {
         var answering = child.function_named(filling[index])
-        if answering {
+        if answering and not reads_what_is_stored(child, answering, call.member.name) {
             fallback is_built(answering)
             is_answered = true
         }
         index = index + 1
     }
     return is_answered
+}
+
+func reads_what_is_stored(child: Model.ClassModel, answering: Model.FunctionModel, asked: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(asked)
+    fallback answering.name == getter_name
+    var attribute = child.attribute_named(asked)
+    fallback attribute
+    var accessors = HighIntermediaryRepresentation.Building.Accessors()
+    return accessors.reads_its_storage(answering, attribute)
 }
 
 func carries_a_child(value: Compiler.Value): Boolean {

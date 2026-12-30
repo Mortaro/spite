@@ -3319,7 +3319,8 @@ every build.
   asked when an item is written or an object is let go: the machine code is that of a program without the rule.
 - **How**: the proof [below](#children-that-never-outlive-their-owner-point-back-without-a-count) reads every function, with two
   differences. It follows a value of a `type` or a union like the child itself when the child is given to that `type` or union anywhere in
-  the program: into it, out of it, and as the receiver of a call through it. And the link may be `null`: a constructor may leave
+  the program: into it, out of it, and as the receiver of a call through it. A member read through it is an attribute or a function that was read too; the getter
+  the compiler itself makes for an attribute only reads what is stored. And the link may be `null`: a constructor may leave
   it out, the parent may store it into the child it just made (`note.box = this`), and anybody may cut it. Something
   else in the same list isn't followed. A child handed to a [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) may
   outlive the function that started it, so it counts as leaving.
