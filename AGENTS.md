@@ -6,7 +6,7 @@ Rules for agents. People start at [README.md](README.md).
 | --- | --- | --- |
 | [compiler/](compiler/) | the compiler, written in Spite | [its skill](compiler/skills/compiler/SKILL.md) |
 | [standard_library/](standard_library/) | the library every program can use | [the language skill](skills/spite/SKILL.md) |
-| [specification/](specification/README.md) | the programs that say what Spite does, and their runner | [its page](specification/README.md) |
+| [tests/](tests/README.md) | the tests that say what Spite does | [its page](tests/README.md) |
 | [documentation/](documentation/) | the pages that teach the language | [how a page is written](CONTRIBUTING.md#changing-a-page) and [the style page](documentation/style.md) |
 | [skills/](skills/) | what an agent needs to write Spite | |
 | [decisions/](decisions/DECISIONS.md) | every decision, with who made it and why | the section below |
@@ -15,8 +15,7 @@ Rules for agents. People start at [README.md](README.md).
 
 - One push holds the whole change: the code, the test that shows it, the page that teaches it and the skill. Search every
   folder for an old name before pushing.
-- Every feature and every new error has a program in `specification/`: `tests/<name>` passes, `conformance/<name>` is refused
-  with the exact words of its error.
+- Every feature and every new error has a test in `tests/`, and a refusal is tested with the exact words of its error.
 - Markdown is written for people, short, with one fact in one place. Only `AGENTS.md` and the skills are written for agents.
   A compiler file never gets a markdown file beside it: how the compiler works belongs in `compiler/documentation/`.
 - What is left to do is an issue, never a file.

@@ -10,12 +10,10 @@ uses leftovers = Leftovers()
 var identical = 0
 var different = 0
 var neither = 0
-var left_out = 0
 var first_that_differs = ""
 
 var _work = checkout.root.joined("compiler/.spite/build_comparison")
-var _specification = checkout.root.joined("specification/tests")
-var _development_flags = ["--development", "--hot-reload", "--repl"]
+var _tests = checkout.root.joined("tests")
 var _endings = ["", ".exe", ".functions"]
 var _shared_compiler = _work.joined("compiler/spite.exe")
 var _tries_for_a_start = 600
@@ -31,20 +29,19 @@ func run(): Boolean {
     var documentation_folder = checkout.root.joined("documentation")
     var another_documentation_folder = _work.joined("repositories/documentation")
     disk.copy_fresh(documentation_folder, another_documentation_folder)
-    var tests = names()
+    var started = programs()
     if not environment.leave_out_the_compiler {
         console.print("building the compiler with both")
     }
-    console.print("building {tests.count} programs of specification/tests with both, {environment.jobs} at once")
+    console.print("building {started.count} programs of tests with both, {environment.jobs} at once")
     build_with(old, "old")
     build_with(new, "new")
     if not environment.leave_out_the_compiler {
         judge("compiler")
     }
-    tests.each(judge)
-    console.print(
-        "identical {identical}, different {different}, built by neither {neither}, left out (--validate-unreached) {left_out}",
-    )
+    var names = started.map_folder_names()
+    names.each(judge)
+    console.print("identical {identical}, different {different}, built by neither {neither}")
     if identical + different == 0 {
         console.print("nothing was compared")
         return false
@@ -68,19 +65,33 @@ func given(compiler: String, name: String): Path {
     return path
 }
 
-func names(): List<String> {
-    var folder = Directory(_specification)
-    var entries = folder.entries()
-    crash entries != null
-    var folders = entries.filter_directories()
-    var every = folders.map_folder_names()
+func programs(): List<Directory> {
+    var every = List<Directory>()
+    var topics = folders_in(_tests)
+    var index = 0
+    while index < topics.count {
+        var topic: Path? = "{topics[index].path}/.programs"
+        crash topic
+        var found = folders_in(topic)
+        found.each(every.append)
+        index = index + 1
+    }
     if environment.tests.is_empty {
         return every
     }
     return every.filter(is_asked)
 }
 
-func is_asked(name: String): Boolean {
+func folders_in(place: Path): List<Directory> {
+    var folder = Directory(place)
+    fallback folder.exists()
+    var entries = folder.entries()
+    crash entries != null
+    return entries.filter_directories()
+}
+
+func is_asked(program_folder: Directory): Boolean {
+    var name = program_folder.folder_name
     var prefixes = environment.tests.split(",")
     var index = 0
     while index < prefixes.count {
@@ -113,7 +124,7 @@ func build_with(compiler: Path, side: String) {
         var watching = MemoryNotes()
         watching.start(_shared_compiler, "{_work}/{side}_compiler")
         var source = copy.joined("compiler")
-        build_one("compiler", source, "", side)
+        build_one("compiler", source, side)
         var peak = watching.stop()
         console.print("  the compiler took at most {peak} MB")
         disk.remove_folder(copy)
@@ -185,11 +196,11 @@ func build_a_share(): Boolean {
     var started_file: Path? = "{_work}/shares/{environment.share}.started"
     crash started_file
     disk.write(started_file, "")
-    var tests = names()
+    var started = programs()
     var index = environment.share
-    while index < tests.count {
-        var name = tests[index]
-        build_a_test(name)
+    while index < started.count {
+        var program_folder = started[index]
+        build_a_program(program_folder)
         index = index + environment.jobs
     }
     var done_file: Path? = "{_work}/shares/{environment.share}.done"
@@ -199,15 +210,15 @@ func build_a_share(): Boolean {
     return true
 }
 
-func build_a_test(name: String) {
-    var flags = flags_of(name)
-    fallback not flags.contains("--validate-unreached")
-    var copy: Path? = "{_work}/repositories/specification/tests/{name}"
+func build_a_program(folder: Directory) {
+    var name = folder.folder_name
+    var original: Path? = folder.path
+    crash original
+    var copy: Path? = "{_work}/repositories/tests/.copies/started/{name}"
     crash copy
     var test_name: Path? = name
     crash test_name
-    var test_folder = _specification.joined(test_name)
-    disk.copy_fresh(test_folder, copy)
+    disk.copy_fresh(original, copy)
     var project = copy
     var spite_file: Path? = "{copy}/{name}/{name}.spite"
     crash spite_file
@@ -215,26 +226,12 @@ func build_a_test(name: String) {
     if deeper.exists() {
         project = copy.joined(test_name)
     }
-    build_one(name, project, flags, environment.side)
+    build_one(name, project, environment.side)
     disk.remove_folder(copy)
 }
 
-func flags_of(name: String): String {
-    var flags_file: Path? = "{_specification}/{name}/flags.txt"
-    crash flags_file
-    return disk.text_of(flags_file).trimmed
-}
-
-func build_one(name: String, project: Path, flags: String, side: String) {
-    var words = flags.split(" ")
-    words.remove_where_is_empty()
-    if not _development_flags.any(flags.contains) {
-        words.append("--release")
-    }
-    if not flags.contains("--standard-library-path") {
-        words.append("--standard-library-path={_work}/repositories/standard_library")
-    }
-    words.append("--build")
+func build_one(name: String, project: Path, side: String) {
+    var words = ["--release", "--build", "--standard-library-path={_work}/repositories/standard_library"]
     var building = Process(_shared_compiler, words)
     building.working_directory = project
     building.with_errors = true
@@ -257,10 +254,6 @@ func build_one(name: String, project: Path, flags: String, side: String) {
 }
 
 func judge(name: String) {
-    if name != "compiler" and flags_of(name).contains("--validate-unreached") {
-        left_out = left_out + 1
-        return
-    }
     var exit_code_file: Path? = "{_work}/built/old/{name}/exit_code.txt"
     crash exit_code_file
     var old_code = disk.text_of(exit_code_file)

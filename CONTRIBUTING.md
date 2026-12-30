@@ -63,7 +63,7 @@ program that knows no system. So a new one gets every optimisation for free.
   has a folder for each system too, such as [`standard_library/linux`](standard_library/linux).
 - **Another processor**, such as ARM64, also needs its own instructions, in a folder like [`x64`](compiler/compiler/generators/x64). That is the larger piece of work.
 
-You are done when [the specification](specification/README.md) passes: the same programs, with the same output, as on Windows and Linux.
+You are done when [the tests](tests/README.md) pass, as they do on Windows and Linux.
 
 ## How a change is judged
 
@@ -80,7 +80,7 @@ in the standard library ([Written by AI, decided by a person](documentation/WHY.
 1. [Install the compiler](documentation/getting_started.md#install-the-compiler) and build it from its source.
 2. Change it. How the compiler works inside is described in [its own pages](compiler/documentation/README.md). If an agent writes the change, give it
    [AGENTS.md](AGENTS.md), which has the rules every change follows.
-3. Add a program that shows the change to [the specification](specification/README.md), and run the tests as that page describes. A repair needs
+3. Add a test that shows the change to [the tests](tests/README.md), and run them as that page describes. A repair needs
    a test that failed before it.
 4. Open a pull request. Say in two lines what you found and how sure you are. Then say what you measured and how, or that you only read the code. A finding that
    turned out wrong is worth writing down too, with why.
@@ -93,7 +93,7 @@ Commits and the titles of pull requests start with a gitmoji, such as 🐛 for a
   and how things used to be. End with a link to the next page.
 - **Teach the language, not the repairs.** Show how a thing is written. What the compiler does with a file that says it another way stands only in
   [self_healing.md](documentation/self_healing.md). What helps a language model write Spite belongs in [the skill](skills/spite/SKILL.md).
-- **Titled programs are tests.** They are [compiled and run](specification/README.md#the-documentations-programs), and must print what stands under them.
+- **Titled programs are tests.** They are [compiled and run](tests/README.md#the-programs-of-the-pages), and must print what stands under them.
 - **Never name a third-party package**, even one the author maintains. Write examples in Spite's own terms.
 - **No em dashes**, and no two hyphens between spaces standing in for one.
 

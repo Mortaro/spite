@@ -38,7 +38,7 @@ count, because the entries of the library are written first and used every day. 
 
 What is written wears an SSD out, so a build writes a file only when its bytes differ from what lies there (`Mapping.WrittenFile`): the program, the files beside it and
 `.spite/file_digests`. It compares piece by piece and stops at the first difference, so a changed program costs no second reading. `last_used` is written once a day. A
-build with nothing changed therefore writes nothing at all, and `tests/a_build_writes_only_what_is_new` counts it. What a save writes stands in
+build with nothing changed therefore writes nothing at all, and `tests/compiling/a_build_writes_only_what_is_new` counts it. What a save writes stands in
 [hot reload](hot_reload.md#the-manifest).
 
 #### The last program is moved aside

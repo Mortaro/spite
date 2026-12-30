@@ -17,7 +17,7 @@ with it. Each section has the same parts:
 - **Falls back**: when it does not apply, what the compiler does and what the moron writes.
 - **Lives in**: the pass or the file that makes it. A proof is a pass of its own (D1086), in `proofs/<name>/`; a
   proof still made inside a step or another pass says "embedded", and moving it out is an issue.
-- **Checked by**: the `../spite_spec` programs that pin it (`tests/` must run, `conformance/` must be refused).
+- **Checked by**: the [tests](../../tests/README.md) that pin it.
 
 Two kinds of proof run at two places (D1086, D1072). A proof that decides whether code is **accepted** runs on the
 high representation once it is built and before any optimisation pass, so what a program may say never depends on
@@ -81,7 +81,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: a proof that holds on every way of the function as written also serves in each copy.
 - **Falls back**: only a copy folds; in the function as written, code nobody reaches stays an error.
 - **Lives in**: `high_intermediary_representation/building/ifs.spite` (`fold_what_no_way_reaches`).
-- **Tested by**: `tests/a_proof_made_on_every_way_holds_after_the_if`.
+- **Tested by**: `tests/constructors/a_proof_made_on_every_way_holds_after_the_if`.
 
 ## Presence and control flow
 
@@ -103,12 +103,12 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   where a value is needed is the proof `proofs/present_values`, which judges every `PresenceSite` the builder
   recorded (`values.spite`: `note_a_maybe_null`), a `Boolean?` condition among them: it proves what is present and
   hands the site to `validators/high_intermediary_representation/present_value`, which decides by its kind.
-- **Checked by**: tests/path_narrowing, tests/a_class_test_proves_its_links, tests/present_zero, tests/nullable_narrowing, tests/narrowed_path_kept,
-  tests/narrowed_read_local, tests/while_narrows, tests/nullable_switch_null_case; conformance/store_through_nullable,
-  conformance/path_narrow_else, conformance/sibling_path_unnarrowed, conformance/maybe_boolean_conditions,
-  conformance/null_comparison, conformance/call_path_after_if_does_not_narrow,
-  conformance/call_path_after_while_does_not_narrow, conformance/call_path_after_crash_does_not_narrow,
-  conformance/call_path_after_fallback_does_not_narrow.
+- **Checked by**: tests/paths/path_narrowing, tests/testing/a_class_test_proves_its_links, tests/programs/present_zero, tests/missing_values/nullable_narrowing, tests/paths/narrowed_path_kept,
+  tests/missing_values/narrowed_read_local, tests/loops/while_narrows, tests/enums/nullable_switch_null_case; tests/missing_values/store_through_nullable,
+  tests/paths/path_narrow_else, tests/paths/sibling_path_unnarrowed, tests/missing_values/maybe_boolean_conditions,
+  conformance/null_comparison, tests/paths/call_path_after_if_does_not_narrow,
+  tests/paths/call_path_after_while_does_not_narrow, tests/paths/call_path_after_crash_does_not_narrow,
+  tests/paths/call_path_after_fallback_does_not_narrow.
 
 ### A condition proves the links before what it asks
 
@@ -137,13 +137,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   which class tests have them. Each build of a statement starts again from what was written (`written_form`),
   and a file is saved from it (`Replacements.saved_form_of`). A `crash`'s
   report shows a part behind a link as the first link that is missing (`reports.spite`, `show_a_part`).
-- **Checked by**: tests/a_condition_proves_its_links_in_every_place, tests/a_class_test_proves_its_links,
-  tests/a_crash_names_a_missing_link_once;
-  conformance/links_in_an_or_prove_nothing, conformance/links_behind_a_not_prove_nothing,
-  conformance/links_in_a_denied_condition_prove_nothing, conformance/links_in_a_denied_and_prove_nothing,
-  conformance/links_in_a_fallback_or_prove_nothing, conformance/links_in_a_crash_or_prove_nothing,
-  conformance/links_of_a_while_end_with_a_write, conformance/links_of_a_while_prove_nothing_after_the_loop,
-  conformance/a_denied_is_empty_behind_a_link_proves_no_item, conformance/a_link_before_a_test_for_null_is_still_asked.
+- **Checked by**: tests/packages/a_condition_proves_its_links_in_every_place, tests/testing/a_class_test_proves_its_links,
+  tests/packages/a_crash_names_a_missing_link_once;
+  tests/packages/links_in_an_or_prove_nothing, tests/packages/links_behind_a_not_prove_nothing,
+  tests/packages/links_in_a_denied_condition_prove_nothing, tests/packages/links_in_a_denied_and_prove_nothing,
+  tests/packages/links_in_a_fallback_or_prove_nothing, tests/packages/links_in_a_crash_or_prove_nothing,
+  tests/packages/links_of_a_while_end_with_a_write, tests/packages/links_of_a_while_prove_nothing_after_the_loop,
+  tests/packages/a_denied_is_empty_behind_a_link_proves_no_item, tests/other_languages/a_link_before_a_test_for_null_is_still_asked.
 
 ### A `not` in front of brackets is its plain form
 
@@ -158,7 +158,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   refused.
 - **Lives in**: `condition_links.spite` (`plain_with_its_links`, before the links are written out; the file and every message keep
   what was written), `statements.spite` (`read_what_a_not_proves`).
-- **Checked by**: tests/a_not_in_front_of_brackets_is_the_plain_form; conformance/a_not_in_front_of_an_and_proves_nothing.
+- **Checked by**: tests/conditions/a_not_in_front_of_brackets_is_the_plain_form; tests/conditions/a_not_in_front_of_an_and_proves_nothing.
 
 ### Every side of an `and` narrows
 
@@ -174,15 +174,15 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   where it holds (the block of an `if`, the body of a `while`, after a `fallback` or a `crash`), `read_what_is_denied`
   where it doesn't (an `else`, after an `if` that leaves), and `read_what_the_left_proves` for the right side of an
   `and` or an `or` (`operators.spite`, `right_condition_of`; `reports.spite`, `held_after_the_left`).
-- **Checked by**: tests/and_narrowing, tests/and_return_narrowing, tests/while_and_narrows,
-  tests/a_crash_asks_a_class_behind_a_link, tests/while_walks_down_a_union;
-  conformance/while_or_proves_nothing, conformance/while_and_or_proves_nothing,
-  conformance/while_and_inner_or_proves_nothing, conformance/while_and_not_proves_nothing,
-  conformance/while_and_proves_nothing_after_the_loop, conformance/while_and_attribute_written_in_the_body,
-  conformance/while_and_local_written_in_the_body, conformance/while_and_written_in_a_branch,
-  conformance/while_and_written_around_an_inner_loop, conformance/while_and_earlier_link_written,
-  conformance/while_and_item_written_in_the_body, conformance/while_and_call_in_the_body,
-  conformance/while_and_write_through_another_object.
+- **Checked by**: tests/missing_values/and_narrowing, tests/missing_values/and_return_narrowing, tests/loops/while_and_narrows,
+  tests/packages/a_crash_asks_a_class_behind_a_link, tests/templates/while_walks_down_a_union;
+  tests/loops/while_or_proves_nothing, tests/loops/while_and_or_proves_nothing,
+  tests/loops/while_and_inner_or_proves_nothing, tests/loops/while_and_not_proves_nothing,
+  tests/loops/while_and_proves_nothing_after_the_loop, tests/loops/while_and_attribute_written_in_the_body,
+  tests/loops/while_and_local_written_in_the_body, tests/loops/while_and_written_in_a_branch,
+  tests/loops/while_and_written_around_an_inner_loop, tests/packages/while_and_earlier_link_written,
+  tests/loops/while_and_item_written_in_the_body, tests/loops/while_and_call_in_the_body,
+  tests/loops/while_and_write_through_another_object.
 
 ### A side that tests no class reads no narrowing
 
@@ -199,14 +199,14 @@ long chain still reads each left side once, as below. The building itself reads 
   facts are the facts of the link below plus the opposite of that link's own right side. The builder remembers the
   facts it read for the last left side (`Context.negated_reading`) and a link whose left side is that one takes them
   instead of reading the whole chain again, so a chain of n links is read in n steps, not n squared: the 32768-link
-  `or` of tests/a_function_of_more_than_32768_blocks_is_built read its left sides again at every link.
+  `or` of tests/functions/a_function_of_more_than_32768_blocks_is_built read its left sides again at every link.
 - **Falls back**: read again from the source when anything could differ: the facts were read into a state that
   already held some, the scope's innermost narrowings changed, or a path was rechecked since.
 - **Lives in**: `building/negated_reading.spite`, `statements.spite` (`read_the_negated_left`,
   `remember_a_negated_reading`), `operators.spite` (`right_condition_of`),
   `fixes/after_building/type_test/fix.spite` (`narrow_by_the_left`, which walks the same chains before they are built).
-- **Checked by**: tests/a_function_of_more_than_32768_blocks_is_built (its time), tests/leaving_or_narrows,
-  conformance/while_or_proves_nothing.
+- **Checked by**: tests/functions/a_function_of_more_than_32768_blocks_is_built (its time), tests/missing_values/leaving_or_narrows,
+  tests/loops/while_or_proves_nothing.
 
 ### A chain is asked about each side once
 
@@ -221,7 +221,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`,
   `is_known_to_call`, `part_to_ask`, `remember_the_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
   `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
-- **Checked by**: tests/a_large_function_compiles_in_the_time_its_size_asks, tests/a_function_of_more_than_32768_blocks_is_built.
+- **Checked by**: tests/compiling/a_large_function_compiles_in_the_time_its_size_asks, tests/functions/a_function_of_more_than_32768_blocks_is_built.
 
 ### An `if` that leaves proves the rest
 
@@ -237,8 +237,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: the rest stays unproven, and a read of it is refused.
 - **Lives in**: embedded, `statements.spite` (`build_if`, `read_a_negated_fact`, `read_a_negated_binary`,
   `go_on_with_the_opposite`), `endings.spite` (`always_leaves`), `ranges.spite` (`prove_an_if`).
-- **Checked by**: tests/leaving_if, tests/returning_branch_proof, tests/control_switch_leaving_narrows,
-  tests/leaving_or_narrows, tests/leaving_count_side; conformance/leaving_if_proves_nothing.
+- **Checked by**: tests/conditions/leaving_if, tests/missing_values/returning_branch_proof, tests/enums/control_switch_leaving_narrows,
+  tests/missing_values/leaving_or_narrows, tests/conditions/leaving_count_side; tests/conditions/leaving_if_proves_nothing.
 
 ### An `else` starts with the opposite of its condition
 
@@ -253,9 +253,9 @@ long chain still reads each left side once, as below. The building itself reads 
   repeat, told or removed like any other.
 - **Lives in**: embedded, `ifs.spite` (`open_the_other_branch`, `narrow_by_the_denied_condition`), `statements.spite`
   (`read_what_is_denied`).
-- **Checked by**: tests/an_else_starts_with_the_opposite, tests/a_condition_proves_presence_for_what_follows;
-  conformance/an_else_after_an_and_proves_nothing, conformance/a_write_in_an_else_undoes_what_it_starts_with,
-  conformance/path_narrow_else.
+- **Checked by**: tests/conditions/an_else_starts_with_the_opposite, tests/loops/a_condition_proves_presence_for_what_follows;
+  tests/conditions/an_else_after_an_and_proves_nothing, tests/missing_values/a_write_in_an_else_undoes_what_it_starts_with,
+  tests/paths/path_narrow_else.
 
 ### What follows a `while` starts with the opposite of its condition
 
@@ -272,8 +272,8 @@ long chain still reads each left side once, as below. The building itself reads 
   check".
 - **Lives in**: embedded, `loops.spite` (`build_while`, which logs the condition's calls once more after the body's),
   `statements.spite` (`go_on_with_the_opposite`, the one an `if` that leaves asks).
-- **Checked by**: tests/after_a_while_the_opposite_holds; conformance/after_a_while_joined_by_and_nothing_is_proven,
-  conformance/a_write_after_a_while_undoes_what_it_proved, conformance/a_check_after_a_while_of_what_ended_it_goes.
+- **Checked by**: tests/loops/after_a_while_the_opposite_holds; tests/loops/after_a_while_joined_by_and_nothing_is_proven,
+  tests/loops/a_write_after_a_while_undoes_what_it_proved, tests/loops/a_check_after_a_while_of_what_ended_it_goes.
 
 ### Assigning undoes a proof
 
@@ -307,22 +307,22 @@ long chain still reads each left side once, as below. The building itself reads 
   `assign_an_attribute`), `statements.spite` (`forget_the_stored_items`, `finish_a_stretch`), `context.spite` (`note_the_loop_writes_left_behind`), `scope.spite` (`forget`, `forget_below`, `forget_below_the_items`, `keep_present`, `hold_the_narrowings`, `let_go_of_the_narrowings`); the
   refusals in a loop are the proof `proofs/loop_narrowings`, judging what `note_an_undone_loop_check` and
   `note_an_undone_path` recorded.
-- **Checked by**: tests/an_attribute_filled_where_it_was_null_is_there, tests/a_proof_made_on_every_way_holds_after_the_if, tests/a_link_proven_on_both_ways_holds_after_the_if,
-  tests/what_was_proven_before_an_if_holds_after_it, conformance/a_write_in_a_branch_undoes_what_was_proven_before_it,
-  conformance/a_way_that_ends_unproven_leaves_a_maybe,
-  conformance/a_loop_body_hands_no_proof_on, conformance/two_members_proven_on_two_ways_stay_a_union,
-  tests/narrowed_value_assignment, tests/proof_again_in_loop, tests/narrowing_snapshot_copy,
-  tests/loop_narrows_its_local_again, tests/narrowed_past_a_same_path_write_that_returns;
-  conformance/same_path_write_falls_through, conformance/same_path_write_in_an_else,
-  conformance/same_path_write_in_both_branches, conformance/same_path_write_in_a_then_that_stays,
-  conformance/same_path_write_in_a_branch_that_may_stay, conformance/same_path_write_before_a_loop_that_may_stay,
-  conformance/same_path_read_after_the_write, conformance/same_path_write_in_a_switch_case_that_stays,
-  conformance/same_path_write_around_a_loop, conformance/same_path_write_around_a_loop_in_a_leaving_block,
-  conformance/alias_write_around_a_loop_in_a_leaving_block,
-  conformance/same_path_write_around_a_loop_that_may_stay, conformance/same_local_write_around_a_loop_that_may_stay,
-  conformance/same_item_write_falls_through; conformance/narrowed_name_reassigned, conformance/path_narrow_assignment,
-  conformance/path_narrow_loop, conformance/narrowed_path_undone_below, conformance/narrowed_local_undone_in_loop,
-  conformance/assigned_start_undoes_narrowing, conformance/index_store_undoes_narrowing.
+- **Checked by**: tests/constructors/an_attribute_filled_where_it_was_null_is_there, tests/constructors/a_proof_made_on_every_way_holds_after_the_if, tests/packages/a_link_proven_on_both_ways_holds_after_the_if,
+  tests/missing_values/what_was_proven_before_an_if_holds_after_it, tests/missing_values/a_write_in_a_branch_undoes_what_was_proven_before_it,
+  tests/missing_values/a_way_that_ends_unproven_leaves_a_maybe,
+  tests/templates/a_loop_body_hands_no_proof_on, tests/unions/two_members_proven_on_two_ways_stay_a_union,
+  tests/missing_values/narrowed_value_assignment, tests/loops/proof_again_in_loop, tests/missing_values/narrowing_snapshot_copy,
+  tests/loops/loop_narrows_its_local_again, tests/paths/narrowed_past_a_same_path_write_that_returns;
+  tests/paths/same_path_write_falls_through, tests/paths/same_path_write_in_an_else,
+  tests/paths/same_path_write_in_both_branches, tests/paths/same_path_write_in_a_then_that_stays,
+  tests/paths/same_path_write_in_a_branch_that_may_stay, tests/paths/same_path_write_before_a_loop_that_may_stay,
+  tests/paths/same_path_read_after_the_write, tests/enums/same_path_write_in_a_switch_case_that_stays,
+  tests/paths/same_path_write_around_a_loop, tests/paths/same_path_write_around_a_loop_in_a_leaving_block,
+  tests/loops/alias_write_around_a_loop_in_a_leaving_block,
+  tests/paths/same_path_write_around_a_loop_that_may_stay, tests/loops/same_local_write_around_a_loop_that_may_stay,
+  tests/attributes/same_item_write_falls_through; tests/missing_values/narrowed_name_reassigned, tests/paths/path_narrow_assignment,
+  tests/paths/path_narrow_loop, tests/paths/narrowed_path_undone_below, tests/loops/narrowed_local_undone_in_loop,
+  tests/missing_values/assigned_start_undoes_narrowing, tests/lists/index_store_undoes_narrowing.
 
 ### An error names the way that leaves a value unproven
 
@@ -340,9 +340,9 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `unproven_ways.spite` finds the ways when `Ifs.close_the_other_branch` joins the branches, `scope.spite`
   keeps them for each frame (`note_an_unproven_way`, `lift_the_ways`, `drop_the_ways_between`), a read hands its way to
   the `PresenceSite` (`Context.note_an_unproven_read`, `way_left_unproven`), and the validator `present_value` words it.
-- **Checked by**: conformance/an_error_names_the_way_that_leaves_a_value_unproven,
-  conformance/a_way_that_leaves_is_never_the_unproven_one, conformance/a_way_that_ends_unproven_leaves_a_maybe,
-  conformance/a_write_in_a_branch_undoes_what_was_proven_before_it.
+- **Checked by**: tests/names/an_error_names_the_way_that_leaves_a_value_unproven,
+  tests/unused/a_way_that_leaves_is_never_the_unproven_one, tests/missing_values/a_way_that_ends_unproven_leaves_a_maybe,
+  tests/missing_values/a_write_in_a_branch_undoes_what_was_proven_before_it.
 
 ### A test in a loop that writes its name is asked again
 
@@ -362,9 +362,9 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: when no write takes it back (`name = "bob"`), the check is refused or removed as
   [proven already](#proving-what-is-proven-is-an-error).
 - **Lives in**: `high_intermediary_representation/building/loop_tests.spite`, judged by `proofs/proven_checks`.
-- **Checked by**: tests/a_loop_that_writes_its_name_asks_again, tests/a_check_in_a_loop_that_loses_its_proof_stays,
-  tests/a_crash_in_a_loop_names_the_attribute_it_lost;
-  conformance/a_loop_condition_nothing_undoes_is_told, conformance/a_name_read_after_the_loop_that_wrote_it.
+- **Checked by**: tests/attributes/a_loop_that_writes_its_name_asks_again, tests/loops/a_check_in_a_loop_that_loses_its_proof_stays,
+  tests/loops/a_crash_in_a_loop_names_the_attribute_it_lost;
+  tests/loops/a_loop_condition_nothing_undoes_is_told, tests/loops/a_name_read_after_the_loop_that_wrote_it.
 
 ### A call handed what holds a path may change it
 
@@ -374,7 +374,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **How**: `NarrowedRead.path_value` holds the read's path (the copied value for a copy); `KeptCopies.is_handed_what_holds_it` collects the objects along it and compares them with what each call between the copy and the read is handed (`Writes.is_the_same_place`).
 - **Falls back**: `this` handed to a call, and a holder that reaches the call without being handed (through `this`, a singleton, an alias such as `var other = crate`, or an object it is stored in) is left to the program's own reach. That is never unsafe: the rule only ever keeps a copy or a check the program's reach would drop, and a fix it still makes is re-checked by every program that loads the file.
 - **Lives in**: `proofs/proven_checks/kept_copies.spite`, shared by the copy fixer (`keeps_a_value`) and the repeated-check refusal (`is_a_new_proof`).
-- **Checked by**: tests/copy_kept_across_a_call_handed_its_holder, conformance/copy_to_narrow_across_a_call_handed_only_the_copy, conformance/copy_to_narrow_across_an_own_call, tests/copy_kept_across_a_call_that_may_assign_it.
+- **Checked by**: tests/functions/copy_kept_across_a_call_handed_its_holder, tests/missing_values/copy_to_narrow_across_a_call_handed_only_the_copy, tests/missing_values/copy_to_narrow_across_an_own_call, tests/functions/copy_kept_across_a_call_that_may_assign_it.
 
 ### Functions that reach each other share one reach
 
@@ -400,7 +400,7 @@ long chain still reads each left side once, as below. The building itself reads 
   So is a class test (`holder.figure.class == Circle`): it reads the value as declared and proves it again.
   The cast of a literal that was [worked out while compiling](#a-cast-literal-is-a-t) runs nothing, so it changes nothing: `Quad()` with
   `var color: Color = "#ffffff"` keeps every proof, though reading a color from a text fills a list
-  (`Call.is_worked_out_while_compiling`, tests/a_literal_cast_keeps_what_was_proven).
+  (`Call.is_worked_out_while_compiling`, tests/constructors/a_literal_cast_keeps_what_was_proven).
   A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
@@ -456,24 +456,24 @@ long chain still reads each left side once, as below. The building itself reads 
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
   built since its check (`statements.spite`: `log_the_calls_of`); what a call may assign is
   `high_intermediary_representation/assignments.spite` read for narrowings (`read_for_narrowings`).
-- **Checked by**: tests/a_class_test_after_undoing_asks_again, tests/what_a_crash_reports_undoes_no_proof, tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
-  tests/value_call_reaches_functions_taken_later,
-  tests/narrowing_kept_across_harmless_call, tests/copy_right_before_a_loop_is_kept;
-  conformance/call_in_loop_right_after_the_check_undoes_narrowing,
-  conformance/own_call_in_loop_right_after_the_check_undoes_narrowing,
-  conformance/getter_read_in_a_loop_right_after_the_check; conformance/condition_call_after_the_if_fact,
-  conformance/condition_call_after_the_while_fact, conformance/condition_call_before_a_later_side,
-  conformance/condition_call_before_a_later_while_side, conformance/condition_call_in_a_leaving_or,
-  conformance/condition_call_before_the_right_of_an_or, conformance/condition_call_in_a_plain_value,
-  conformance/condition_call_in_a_while_inside_the_fact, conformance/condition_call_before_its_else,
-  conformance/fallback_call_undoes_proof, conformance/crash_call_undoes_proof, conformance/fallback_and_call_undoes_proof,
-  conformance/crash_and_call_undoes_proof; conformance/call_undoes_proof, conformance/branch_undoes_proof,
-  conformance/receiver_call_undoes_proof, conformance/count_undoes_proof, conformance/bound_proofs_undone,
-  conformance/structural_index_undone, conformance/call_on_other_undoes_narrowing,
-  conformance/call_in_loop_undoes_narrowing, conformance/shrink_undoes_proof_*, conformance/foreign_callback_shrink_undoes_proof, tests/shrink_keeps_the_proofs_it_cannot_reach,
-  conformance/a_shrink_in_a_package_names_its_call_chain, tests/a_shrink_in_a_package_clears_without_the_code_its_chain_names,
-  conformance/narrowed_past_a_write_to_an_earlier_attribute,
-  conformance/narrowed_past_a_write_to_an_object_handed_on, tests/narrowed_past_filling_a_new_object.
+- **Checked by**: tests/testing/a_class_test_after_undoing_asks_again, tests/missing_values/what_a_crash_reports_undoes_no_proof, tests/constructors/a_constructors_own_made_attribute_keeps_a_proof, tests/constructors/a_constructors_call_on_what_it_made_keeps_a_proof, tests/generics/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/functions/receiver_call_effects, tests/functions/same_name_call_effects, tests/foreign/foreign_callback_keeps_proofs,
+  tests/functions/value_call_reaches_functions_taken_later,
+  tests/missing_values/narrowing_kept_across_harmless_call, tests/loops/copy_right_before_a_loop_is_kept;
+  tests/loops/call_in_loop_right_after_the_check_undoes_narrowing,
+  tests/loops/own_call_in_loop_right_after_the_check_undoes_narrowing,
+  tests/loops/getter_read_in_a_loop_right_after_the_check; tests/conditions/condition_call_after_the_if_fact,
+  tests/loops/condition_call_after_the_while_fact, tests/conditions/condition_call_before_a_later_side,
+  tests/loops/condition_call_before_a_later_while_side, tests/conditions/condition_call_in_a_leaving_or,
+  tests/conditions/condition_call_before_the_right_of_an_or, tests/conditions/condition_call_in_a_plain_value,
+  tests/loops/condition_call_in_a_while_inside_the_fact, tests/conditions/condition_call_before_its_else,
+  tests/missing_values/fallback_call_undoes_proof, tests/missing_values/crash_call_undoes_proof, tests/missing_values/fallback_and_call_undoes_proof,
+  tests/missing_values/crash_and_call_undoes_proof; tests/missing_values/call_undoes_proof, tests/missing_values/branch_undoes_proof,
+  tests/missing_values/receiver_call_undoes_proof, tests/lists/count_undoes_proof, tests/proofs/bound_proofs_undone,
+  tests/lists/structural_index_undone, tests/missing_values/call_on_other_undoes_narrowing,
+  tests/loops/call_in_loop_undoes_narrowing, conformance/shrink_undoes_proof_*, tests/foreign/foreign_callback_shrink_undoes_proof, tests/missing_values/shrink_keeps_the_proofs_it_cannot_reach,
+  tests/packages/a_shrink_in_a_package_names_its_call_chain, tests/packages/a_shrink_in_a_package_clears_without_the_code_its_chain_names,
+  tests/missing_values/narrowed_past_a_write_to_an_earlier_attribute,
+  tests/missing_values/narrowed_past_a_write_to_an_object_handed_on, tests/failure/narrowed_past_filling_a_new_object.
 
 ### A list only this function holds
 
@@ -488,8 +488,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/building/kept_reads.spite` (`note_the_list_it_reads`),
   `high_intermediary_representation/narrowed_read.spite` (`is_out_of_reach_of`), asked by
   `Path.Changes.may_assign_there`.
-- **Checked by**: tests/a_call_filling_a_handed_over_list_keeps_a_proof,
-  conformance/a_call_that_gets_at_the_proven_list_takes_the_proof_back.
+- **Checked by**: tests/lists/a_call_filling_a_handed_over_list_keeps_a_proof,
+  tests/lists/a_call_that_gets_at_the_proven_list_takes_the_proof_back.
 
 ### A call changes only what it can reach
 
@@ -511,14 +511,14 @@ long chain still reads each left side once, as below. The building itself reads 
   where before any call that wrote a list of that type anywhere took it back.
 - **Falls back**: the proof is taken back, as before.
 - **Lives in**: `high_intermediary_representation/call_reach.spite`, asked by `Path.Changes.may_assign_there`.
-- **Checked by**: tests/a_call_that_cannot_reach_a_list_keeps_its_proof,
-  tests/a_call_filling_its_own_list_keeps_a_proof_beside_a_singleton,
-  conformance/a_call_handed_an_alias_of_a_list_undoes_its_proof,
-  conformance/a_call_that_fills_a_heard_list_undoes_a_proof_its_listener_changes,
-  conformance/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof,
-  conformance/a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof,
-  conformance/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` some reached code subscribes to holds function values, which reach
-  anything), conformance/a_getter_wrapper_that_changes_a_list_undoes_its_proof (a wrapped getter makes its wrapper's
+- **Checked by**: tests/lists/a_call_that_cannot_reach_a_list_keeps_its_proof,
+  tests/singletons/a_call_filling_its_own_list_keeps_a_proof_beside_a_singleton,
+  tests/lists/a_call_handed_an_alias_of_a_list_undoes_its_proof,
+  tests/lists/a_call_that_fills_a_heard_list_undoes_a_proof_its_listener_changes,
+  tests/singletons/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof,
+  tests/singletons/a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof,
+  tests/lists/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` some reached code subscribes to holds function values, which reach
+  anything), tests/templates/a_getter_wrapper_that_changes_a_list_undoes_its_proof (a wrapped getter makes its wrapper's
   singleton).
 
 ### An item that may have moved is proven again
@@ -549,10 +549,10 @@ long chain still reads each left side once, as below. The building itself reads 
   second check after the move is no repeat.
 - **Lives in**: `high_intermediary_representation/item_places.spite`, `assignments.spite`, `building/shrunk_lists.spite`,
   the pass `proofs/narrowings_kept_across_calls` (asking `Path.Changes.moved_item`), `proofs/proven_checks/kept_copies.spite`.
-- **Checked by**: conformance/a_moved_item_is_proven_again,
-  conformance/a_getter_reading_an_item_is_asked_again_after_a_move,
-  conformance/an_item_whose_list_may_hold_null_is_proven_again,
-  conformance/a_list_emptied_through_a_function_value_undoes_its_proof, tests/what_leaves_an_item_in_its_place_keeps_its_proof.
+- **Checked by**: tests/missing_values/a_moved_item_is_proven_again,
+  tests/getters/a_getter_reading_an_item_is_asked_again_after_a_move,
+  tests/lists/an_item_whose_list_may_hold_null_is_proven_again,
+  tests/lists/a_list_emptied_through_a_function_value_undoes_its_proof, tests/lists/what_leaves_an_item_in_its_place_keeps_its_proof.
 
 ### Everything a path is read through may undo its proof
 
@@ -586,11 +586,11 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/path/parts.spite`, `path/changes.spite`, `writes.spite`,
   `path/getters.spite`, `item_places.spite`, `building/scope.spite` (`reads_in_an_index`), the pass `proofs/narrowings_kept_across_calls`,
   `proofs/proven_checks/kept_copies.spite`.
-- **Checked by**: conformance/what_an_index_is_read_from_undoes_a_proof,
-  conformance/started_work_that_moves_an_index_undoes_a_proof, conformance/an_own_item_reader_is_asked_like_a_getter,
-  conformance/an_item_reader_that_changes_its_answer_proves_nothing,
-  conformance/an_object_before_a_getter_undoes_its_proof, conformance/a_loop_that_replaces_what_was_proven_before_it,
-  tests/what_a_path_is_not_read_through_keeps_its_proof.
+- **Checked by**: tests/lists/what_an_index_is_read_from_undoes_a_proof,
+  tests/lists/started_work_that_moves_an_index_undoes_a_proof, tests/getters/an_own_item_reader_is_asked_like_a_getter,
+  tests/unused/an_item_reader_that_changes_its_answer_proves_nothing,
+  tests/getters/an_object_before_a_getter_undoes_its_proof, tests/loops/a_loop_that_replaces_what_was_proven_before_it,
+  tests/other_languages/what_a_path_is_not_read_through_keeps_its_proof.
 
 ### A getter narrows while it only reads
 
@@ -622,18 +622,18 @@ long chain still reads each left side once, as below. The building itself reads 
   `proofs/narrowings_kept_across_calls` (asking `Path.Changes.changed_getter`),
   `proofs/proven_checks/kept_copies.spite`, `assignments.spite` (`may_have_an_effect`, `attributes_read_by`), and
   `low_intermediary_representation/lowering/conversions.spite` (`missing_words_of`).
-- **Checked by**: tests/getter_that_only_reads_keeps_narrowing, tests/copy_of_a_getter_with_an_effect_is_kept,
-  tests/a_getter_that_only_reads_in_the_middle_of_a_path, tests/a_copy_of_a_path_with_a_changing_getter_is_kept;
-  conformance/a_getter_with_an_effect_in_the_middle_of_a_path,
-  conformance/a_getter_with_an_effect_before_one_that_only_reads,
-  conformance/a_getter_with_an_effect_in_the_middle_of_a_switch,
-  conformance/a_getter_with_an_effect_in_the_middle_of_a_class_test,
-  conformance/a_path_that_begins_with_a_getter_with_an_effect,
-  conformance/getter_with_an_effect_after_if, conformance/getter_with_an_effect_after_while,
-  conformance/getter_with_an_effect_after_crash, conformance/getter_with_an_effect_after_fallback,
-  conformance/getter_with_an_effect_after_switch, conformance/getter_read_after_a_call_that_changes_it,
-  conformance/getter_read_after_a_write_that_changes_it, conformance/a_getter_of_its_own_class_with_an_effect,
-  conformance/a_getter_of_its_own_class_after_a_write.
+- **Checked by**: tests/getters/getter_that_only_reads_keeps_narrowing, tests/getters/copy_of_a_getter_with_an_effect_is_kept,
+  tests/getters/a_getter_that_only_reads_in_the_middle_of_a_path, tests/paths/a_copy_of_a_path_with_a_changing_getter_is_kept;
+  tests/paths/a_getter_with_an_effect_in_the_middle_of_a_path,
+  tests/getters/a_getter_with_an_effect_before_one_that_only_reads,
+  tests/enums/a_getter_with_an_effect_in_the_middle_of_a_switch,
+  tests/testing/a_getter_with_an_effect_in_the_middle_of_a_class_test,
+  tests/paths/a_path_that_begins_with_a_getter_with_an_effect,
+  tests/getters/getter_with_an_effect_after_if, tests/loops/getter_with_an_effect_after_while,
+  tests/getters/getter_with_an_effect_after_crash, tests/getters/getter_with_an_effect_after_fallback,
+  tests/enums/getter_with_an_effect_after_switch, tests/getters/getter_read_after_a_call_that_changes_it,
+  tests/getters/getter_read_after_a_write_that_changes_it, tests/getters/a_getter_of_its_own_class_with_an_effect,
+  tests/getters/a_getter_of_its_own_class_after_a_write.
 
 ### A member read through a `type` narrows where every class stores it
 
@@ -657,10 +657,10 @@ long chain still reads each left side once, as below. The building itself reads 
   (`getters_on_the_path`, `attributes_of`), `proofs/narrowings_kept_across_calls`
   (asking `Path.Changes.changed_getter`) and `proofs/proven_checks/kept_copies.spite`
   (`may_answer_through_a_type`).
-- **Checked by**: tests/a_member_behind_a_type_is_narrowed, tests/a_member_behind_a_type_is_asked_its_class,
-  tests/a_copy_of_what_a_getter_answers_behind_a_type_is_kept; conformance/a_copy_of_a_member_behind_a_type,
-  conformance/a_getter_with_an_effect_behind_a_type, conformance/a_write_undoes_what_was_proven_behind_a_type,
-  conformance/a_loop_that_empties_a_member_behind_a_type.
+- **Checked by**: tests/templates/a_member_behind_a_type_is_narrowed, tests/templates/a_member_behind_a_type_is_asked_its_class,
+  tests/getters/a_copy_of_what_a_getter_answers_behind_a_type_is_kept; tests/templates/a_copy_of_a_member_behind_a_type,
+  tests/getters/a_getter_with_an_effect_behind_a_type, tests/missing_values/a_write_undoes_what_was_proven_behind_a_type,
+  tests/templates/a_loop_that_empties_a_member_behind_a_type.
 
 ### A call through a function value reaches what flows into it
 
@@ -683,9 +683,9 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/function_value_reach.spite` (`FunctionValueReach.reached_by`), asked
   by `assignments.spite` (`call_a_value`, `pass_a_function_value`) for the narrowings, by `waits.spite` for the
   singleton locks and by `proofs/no_thread_counts/thread_reach.spite` for what another thread runs.
-- **Checked by**: tests/function_value_reach, tests/function_value_reach_through_a_watcher,
-  conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
-  tests/value_call_reaches_functions_taken_later.
+- **Checked by**: tests/functions/function_value_reach, tests/functions/function_value_reach_through_a_watcher,
+  tests/functions/function_value_reach_flows_there, tests/functions/function_value_handed_to_a_function_that_calls_it,
+  tests/functions/value_call_reaches_functions_taken_later.
 
 ### A call runs only the drops it can let go of
 
@@ -721,8 +721,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
   and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
   `may_write_items`, `note_the_drops_reached`).
-- **Checked by**: tests/reading_a_list_lets_go_of_none_of_its_items,
-  conformance/an_item_taken_out_or_written_over_undoes_a_proof.
+- **Checked by**: tests/lists/reading_a_list_lets_go_of_none_of_its_items,
+  tests/missing_values/an_item_taken_out_or_written_over_undoes_a_proof.
 
 ### A block that answers before its crash is studied
 
@@ -735,7 +735,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/statements/block.spite` (`Block.only_ends_the_program`), asked by the
   band proof, the quiet work, the thread counts, what a started call touches, what a call may write, and the weights
   of passes.
-- **Checked by**: tests/bands_count_what_is_written_before_an_answer.
+- **Checked by**: tests/lists/bands_count_what_is_written_before_an_answer.
 
 ### A crash's report changes no proof
 
@@ -764,9 +764,9 @@ long chain still reads each left side once, as below. The building itself reads 
   by `waits.spite` (`read_a_then_branch`, for what may write a singleton),
   and by `proofs/fixpoint_loops/state_uses.spite` (`walk_branches`): a report that shows the loop's state reads it once,
   on the way out, and a skipped pass changed none of it.
-- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/band_runs_under_the_lock_its_function_holds,
-  tests/fixpoint_worklists (`Checked`), tests/a_getter_with_a_fallback_narrows,
-  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof.
+- **Checked by**: tests/missing_values/a_proof_holds_across_a_call_that_may_crash, tests/optimizing/band_runs_under_the_lock_its_function_holds,
+  tests/optimizing/fixpoint_worklists (`Checked`), tests/getters/a_getter_with_a_fallback_narrows,
+  tests/lists/a_crash_condition_that_empties_a_list_undoes_its_proof.
 
 ### A drop whose objects stay where they are made runs only there
 
@@ -795,7 +795,7 @@ long chain still reads each left side once, as below. The building itself reads 
   ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
 - **Lives in**: `high_intermediary_representation/local_drops.spite` (`LocalDrops`), asked by `assignments.spite`
   (`read_a_function`, `keep_the_local_drops_apart`, `note_the_drops_that_may_run`).
-- **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds.
+- **Checked by**: tests/reloading/a_repl_build_builds_what_a_plain_build_builds.
 
 ### A drop of an object a singleton keeps never runs
 
@@ -813,7 +813,7 @@ long chain still reads each left side once, as below. The building itself reads 
   decides it.
 - **Lives in**: `high_intermediary_representation/local_drops.spite` (`is_kept_for_the_run`, `kept_making`), asked by
   `assignments.spite` (`read_a_function`).
-- **Checked by**: tests/a_drop_a_singleton_keeps_keeps_a_proof.
+- **Checked by**: tests/singletons/a_drop_a_singleton_keeps_keeps_a_proof.
 
 ### An assignment lets go of what it overwrites
 
@@ -852,9 +852,9 @@ long chain still reads each left side once, as below. The building itself reads 
   (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
   `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
   `proofs/proven_checks/kept_copies.spite`.
-- **Checked by**: conformance/a_blocks_end_lets_go_of_a_borrowed_local,
-  conformance/a_loop_pass_end_lets_go_of_a_borrowed_local,
-  conformance/a_branchs_end_lets_go_before_its_proof_is_handed_on.
+- **Checked by**: tests/other_languages/a_blocks_end_lets_go_of_a_borrowed_local,
+  tests/other_languages/a_loop_pass_end_lets_go_of_a_borrowed_local,
+  tests/missing_values/a_branchs_end_lets_go_before_its_proof_is_handed_on.
 
 ### An accessor is called where its attribute is written and read
 
@@ -875,7 +875,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `model/program_model.spite` (`is_an_accessor_its_attribute_calls`), asked by
   `function_value_reach.spite` (`note_unseen_callers`), `kept_lists.spite` (`escape_the_unseen`) and
   `proofs/constant_text_holders` (`taint_an_unseen_entry`).
-- **Checked by**: tests/listed_accessors_keep_a_narrowing, tests/listed_written_setter_keeps_a_narrowing, Slop's
+- **Checked by**: tests/unused/listed_accessors_keep_a_narrowing, tests/attributes/listed_written_setter_keeps_a_narrowing, Slop's
   checks/physics_check.
 
 ### A function value handed to a call is called only where the call calls it
@@ -896,9 +896,9 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/function_value_reach.spite` (`hand_the_parameters`,
   `call_a_parameter`, `spread_the_called_parameters`, `may_call_what_it_is_handed`), asked by `assignments.spite`
   (`pass_the_values_to`).
-- **Checked by**: tests/a_tag_after_a_placed_tag_keeps_the_narrowing (a second tag read past the first one's
-  `append`, refused before by every compiler), tests/a_tag_inside_a_narrowing_if_keeps_the_narrowing,
-  conformance/function_value_handed_to_a_function_that_calls_it.
+- **Checked by**: tests/markup/a_tag_after_a_placed_tag_keeps_the_narrowing (a second tag read past the first one's
+  `append`, refused before by every compiler), tests/loops/a_tag_inside_a_narrowing_if_keeps_the_narrowing,
+  tests/functions/function_value_handed_to_a_function_that_calls_it.
 
 ### A class tells its writes only to who hears that class
 
@@ -914,7 +914,7 @@ long chain still reads each left side once, as below. The building itself reads 
   ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it)).
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists`: `note_who_hears`,
   `hear_the_writes_of`), asked by `assignments.spite` (`hear_a_kept_list`).
-- **Checked by**: tests/a_write_one_piece_hears_keeps_the_proofs_of_others.
+- **Checked by**: tests/attributes/a_write_one_piece_hears_keeps_the_proofs_of_others.
 
 ### A followed list tells only its own changes
 
@@ -942,9 +942,9 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: who hears a lost group is reached by [every list of that class that isn't followed](#a-list-nobody-follows-tells-its-own-class).
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists`), asked by `assignments.spite`
   (`hear_a_kept_list`, `reached_outside_kept_lists`) for the narrowings only.
-- **Checked by**: tests/a_live_piece_hears_only_its_own_list, tests/a_live_piece_hears_a_public_list_written_from_outside,
-  conformance/a_live_piece_over_a_list_it_hands_out_hears_every_change,
-  conformance/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
+- **Checked by**: tests/lists/a_live_piece_hears_only_its_own_list, tests/lists/a_live_piece_hears_a_public_list_written_from_outside,
+  tests/templates/a_live_piece_over_a_list_it_hands_out_hears_every_change,
+  tests/lists/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
 
 ### A list nobody follows tells its own class
 
@@ -958,8 +958,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: a function that is also taken as a value elsewhere is reached by every observer of its signature
   ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it)).
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.is_followed`, `hear_a_list_nobody_follows`).
-- **Checked by**: tests/a_list_that_stays_in_sight_is_not_the_one_kept_out_of_it,
-  conformance/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
+- **Checked by**: tests/lists/a_list_that_stays_in_sight_is_not_the_one_kept_out_of_it,
+  tests/lists/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
 
 ### A brace that finds its list through a local
 
@@ -972,9 +972,9 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: an observer the program makes, or a function never subscribed to a list itself, counts as taken as a value.
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.walk_an_observer_call`,
   `take_who_joins_an_observer_of_the_program`).
-- **Checked by**: tests/a_list_a_brace_finds_through_a_local_is_heard_alone,
-  conformance/a_change_of_a_list_found_through_a_local_undoes_a_proof,
-  conformance/an_observer_the_program_makes_reaches_who_joins_it.
+- **Checked by**: tests/classes/a_list_a_brace_finds_through_a_local_is_heard_alone,
+  tests/lists/a_change_of_a_list_found_through_a_local_undoes_a_proof,
+  tests/constructors/an_observer_the_program_makes_reaches_who_joins_it.
 
 ### A setter's calls in a loop of writes are seen only after it
 
@@ -993,8 +993,8 @@ long chain still reads each left side once, as below. The building itself reads 
   can see, and the run after the loop writes what the last write's run would have.
 - **Buys**: [A setter's calls run once after a loop of writes](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes).
 - **Falls back**: the setter runs on every write, and the report says why.
-- **Checked by**: tests/live_writes_in_a_loop_run_the_piece_once, tests/live_writes_read_between_keep_every_run,
-  tests/live_writes_to_a_printing_piece_keep_every_run.
+- **Checked by**: tests/optimizing/live_writes_in_a_loop_run_the_piece_once, tests/optimizing/live_writes_read_between_keep_every_run,
+  tests/optimizing/live_writes_to_a_printing_piece_keep_every_run.
 
 ### An address keeps its owner alive
 
@@ -1051,21 +1051,21 @@ long chain still reads each left side once, as below. The building itself reads 
   build, a setting the program declares), also through `not`, `and`, `or`, a local or a function, stays as written: it holds
   only in this build, and another build answers it otherwise. The builder counts each setting it folds
   (`Context.reads_the_build_since`), the same count that keeps an `if` on a setting (mortaro/spite#1496,
-  `conformance/a_check_on_a_build_setting_stays_in_the_file`, `conformance/a_check_on_a_build_setting_stays_in_development`).
+  `tests/packages/a_check_on_a_build_setting_stays_in_the_file`, `tests/settings/a_check_on_a_build_setting_stays_in_development`).
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
   (`note_a_proven_check`, `note_a_proven_condition`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`,
   `note_a_repeated_check`, `note_a_proven_divisor`, `note_a_check_that_always_holds`, `note_the_checks`,
   `note_one_check`) and `operators.spite` (`note_an_answered_class_test`). The proof proves the check redundant,
   tries its fix, and hands the site it could not fix to `validators/high_intermediary_representation/proven_check`,
   which words it by its kind.
-- **Checked by**: conformance/check_proves_nothing, conformance/known_fact_checked, conformance/proven_element,
-  conformance/proven_index_check, conformance/fallback_on_plain_value, conformance/crash_then_if_on_plain_value,
-  conformance/leaving_if_proves_nothing, conformance/narrowed_locals_checked_again,
-  tests/a_narrowed_local_is_checked_in_a_loop,
-  conformance/crash_on_plain_local, conformance/known_fact_inside_its_if, conformance/known_fact_divisor,
-  conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/class_test_never_true, conformance/known_fact_class_again,
-  conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
-  conformance/check_always_holds, conformance/check_of_a_returned_local, conformance/check_of_a_copied_local.
+- **Checked by**: tests/proofs/check_proves_nothing, tests/proofs/known_fact_checked, tests/lists/proven_element,
+  tests/lists/proven_index_check, tests/failure/fallback_on_plain_value, tests/failure/crash_then_if_on_plain_value,
+  tests/conditions/leaving_if_proves_nothing, tests/missing_values/narrowed_locals_checked_again,
+  tests/loops/a_narrowed_local_is_checked_in_a_loop,
+  tests/failure/crash_on_plain_local, tests/conditions/known_fact_inside_its_if, tests/proofs/known_fact_divisor,
+  tests/proofs/known_fact_next_line, tests/unused/known_fact_class_never, tests/testing/class_test_never_true, tests/proofs/known_fact_class_again,
+  tests/lists/proven_element_by_count, tests/lists/proven_element_by_earlier_check,
+  tests/proofs/check_always_holds, tests/functions/check_of_a_returned_local, tests/proofs/check_of_a_copied_local.
 
 ### A check another build needs stays
 
@@ -1081,7 +1081,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Costs**: the second facts are worked out only when a check would be taken out, so a program whose files are right pays nothing.
   The machine code uses the facts of this build alone, as before.
 - **Falls back**: a check that a left-open function really doesn't need stays too, and nobody is told.
-- **Checked by**: conformance/a_check_another_build_needs_stays_in_the_file.
+- **Checked by**: tests/packages/a_check_another_build_needs_stays_in_the_file.
 
 ### A value that is always there is taken out of a condition
 
@@ -1094,7 +1094,7 @@ long chain still reads each left side once, as below. The building itself reads 
   expression. `Building.AnsweredTest` finds what is left of the condition, as for a class test the type answers.
 - **Falls back**: a value read through a getter stays and is an error, since the getter may do something. In a generic class, a walk and the
   library nothing is recorded, since the type may differ per copy.
-- **Checked by**: conformance/a_side_that_is_always_there_goes, conformance/a_condition_that_is_always_there.
+- **Checked by**: tests/proofs/a_side_that_is_always_there_goes, tests/conditions/a_condition_that_is_always_there.
 
 ### A place that is proven is asked once
 
@@ -1111,7 +1111,7 @@ long chain still reads each left side once, as below. The building itself reads 
   a file that several programs load when a call stands in between. So it does when a call in between is
   [handed the list](#a-call-handed-what-holds-a-path-may-change-it).
 - **Lives in**: `building/statements.spite`, `building/item_questions.spite`, `building/collections.spite`, `proofs/proven_checks`.
-- **Checked by**: conformance/a_place_in_a_list_is_asked_once, tests/a_place_is_asked_again_after_its_list_changed.
+- **Checked by**: tests/lists/a_place_in_a_list_is_asked_once, tests/lists/a_place_is_asked_again_after_its_list_changed.
 
 ### A copy made to narrow is an error
 
@@ -1127,7 +1127,7 @@ long chain still reads each left side once, as below. The building itself reads 
   a copy of it: `acts.first()` would call a function named `first` (`building/called_copy.spite`). One read from an attribute is a copy like any
   other, since `bell.on_ring()` calls what the attribute holds.
   A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`Path.Changes.changed_getter`), and one through a getter that only reads is a copy like any other. A getter that may make an object of the class it answers answers a new one each time it is asked, so its copy keeps the one it was given (`assignments.spite`: `makes_its_answer`). The same holds for a getter further up the path that makes its answer or assigns what the path reads (`shelf.boxes.last`, where `shelf.boxes` makes a list at every read): reading the path itself would run it again between the check and the read, which the proof refuses, so the copy stays (`kept_copies.spite`: `is_read_through_a_made_answer`).
-  A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
+  A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`tests/foreign/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`). A later local of the same name in the same block is another value: only the reads from the copy up to it are renamed (`Fixes.Renaming.reaches_only`), and two locals of one name in different blocks are each judged on their own (`proven_check`: `every_other_one_is_beside_it`).
   A generic class is built once for each type it is given, and the fix changes the one text they all share, so it is made there only when every built copy of the function noted the same copy (`kept_copies.spite`: `is_noted_in_every_copy`; `FixableSite.tree_of_a_copy`): in a copy where the local cannot be `null` nothing was asked about what may change between.
 - **Buys**: one name per value.
@@ -1136,11 +1136,11 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: the proof `proofs/proven_checks`, judging each copy `statements.spite` recorded when the copy is
   narrowed (`note_a_copy`, `note_a_narrowed_copy`, `note_a_loop_copy`, `note_a_tested_copy`, `build_switch`), and
   refused by `validators/high_intermediary_representation/proven_check`.
-- **Checked by**: conformance/copy_to_narrow, conformance/library_copy_to_narrow, conformance/copy_to_narrow_conditions,
-  conformance/copy_to_narrow_not_leaving, conformance/copy_to_narrow_of_a_copy, conformance/copy_to_narrow_of_a_kept_copy, conformance/copy_to_narrow_in_a_generic_class, conformance/copy_to_narrow_of_a_called_copy; tests/a_function_taken_from_a_list_is_called, tests/a_called_copy_stays_at_the_second_start, tests/narrowing_snapshot_copy, tests/copy_of_a_getter_with_an_effect_is_kept, tests/copy_of_a_getter_that_makes_its_answer_is_kept, tests/copy_read_through_a_getter_that_makes_a_list_is_kept,
-  tests/copy_of_a_path_holding_a_call_is_kept, tests/copy_of_a_getter_before_a_change_is_kept, conformance/namespace_nullable,
-  conformance/a_copy_is_judged_in_its_own_file,
-  tests/a_loaded_file_is_judged_the_same_whoever_loads_it.
+- **Checked by**: tests/missing_values/copy_to_narrow, tests/foreign/library_copy_to_narrow, tests/missing_values/copy_to_narrow_conditions,
+  tests/missing_values/copy_to_narrow_not_leaving, tests/missing_values/copy_to_narrow_of_a_copy, tests/missing_values/copy_to_narrow_of_a_kept_copy, tests/generics/copy_to_narrow_in_a_generic_class, tests/missing_values/copy_to_narrow_of_a_called_copy; tests/bytes/a_function_taken_from_a_list_is_called, tests/compiling/a_called_copy_stays_at_the_second_start, tests/missing_values/narrowing_snapshot_copy, tests/getters/copy_of_a_getter_with_an_effect_is_kept, tests/constructors/copy_of_a_getter_that_makes_its_answer_is_kept, tests/lists/copy_read_through_a_getter_that_makes_a_list_is_kept,
+  tests/strings/copy_of_a_path_holding_a_call_is_kept, tests/getters/copy_of_a_getter_before_a_change_is_kept, tests/packages/namespace_nullable,
+  tests/packages/a_copy_is_judged_in_its_own_file,
+  tests/compiling/a_loaded_file_is_judged_the_same_whoever_loads_it.
 
 ### A cast literal is a `T`
 
@@ -1206,9 +1206,9 @@ long chain still reads each left side once, as below. The building itself reads 
   value, and `proofs/proven_checks` refuses a check of one (`statements.spite`: `note_a_check_of_a_proven_value`).
   When the builder refuses something before the proofs run, the proofs are made over the functions built so far,
   so that the earliest error is told.
-- **Checked by**: tests/proven_present_local, tests/proven_present_attribute, tests/proven_present_answer,
-  tests/proven_present_uses; conformance/proven_present_checked, conformance/proven_present_attribute_checked,
-  conformance/proven_present_while_checked.
+- **Checked by**: tests/missing_values/proven_present_local, tests/missing_values/proven_present_attribute, tests/missing_values/proven_present_answer,
+  tests/missing_values/proven_present_uses; tests/missing_values/proven_present_checked, tests/missing_values/proven_present_attribute_checked,
+  tests/loops/proven_present_while_checked.
 
 ### A lookup every placement proves is present
 
@@ -1242,11 +1242,11 @@ long chain still reads each left side once, as below. The building itself reads 
   (`placed_steps`), which `folded_lookups` turns into that many parent reads
   ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)); otherwise the call keeps why it
   walks (`walk_reason`) for `--optimization-report`.
-- **Checked by**: tests/a_tag_places_its_object_through_node, tests/a_passed_child_is_made_where_the_brace_is,
-  tests/passed_children_go_through_another_wrapper; conformance/a_placement_with_nothing_wanted_above_it,
-  conformance/a_proven_lookup_is_not_checked_again, conformance/a_passed_child_placed_with_nothing_wanted_above_it,
-  conformance/a_lookup_read_through_another_object_while_made_stays_nullable,
-  tests/a_lookup_read_through_another_object_after_placing_is_proven.
+- **Checked by**: tests/classes/a_tag_places_its_object_through_node, tests/constructors/a_passed_child_is_made_where_the_brace_is,
+  tests/templates/passed_children_go_through_another_wrapper; tests/programs/a_placement_with_nothing_wanted_above_it,
+  tests/missing_values/a_proven_lookup_is_not_checked_again, tests/programs/a_passed_child_placed_with_nothing_wanted_above_it,
+  tests/loops/a_lookup_read_through_another_object_while_made_stays_nullable,
+  tests/missing_values/a_lookup_read_through_another_object_after_placing_is_proven.
 ### A reload keeps only what the running program proved
 
 - **Status**: built (D3620, replacing D1746's "a live build proves no attribute").
@@ -1263,7 +1263,7 @@ long chain still reads each left side once, as below. The building itself reads 
   written and is not the "already narrowed" error.
 - **Lives in**: `proofs/present_assignments` (`was_present_running`) and `high_intermediary_representation/attribute_uses.spite`
   (`was_proven_running`); `outputs/reload_facts.spite` writes the manifest lines.
-- **Checked by**: tests/proven_present_hot_reload, tests/proven_present_repl, tests/hot_reload_proves_ranges.
+- **Checked by**: tests/reloading/proven_present_hot_reload, tests/reloading/proven_present_repl, tests/reloading/hot_reload_proves_ranges.
 
 ### A class test narrows its block
 
@@ -1279,9 +1279,9 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Buys**: a member's attributes and functions are read inside the block.
 - **Falls back**: a member read without the test is refused; use a `switch`.
 - **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`, `is_a_class_itself`), `operators.spite` (`class_test_value`, `same_class`).
-- **Checked by**: tests/class_test, tests/generic_class_test, tests/codegen_class_test, tests/null_class_test_false,
-  tests/tested_classes, tests/a_class_held_is_compared_and_stays_a_class, tests/a_class_tested_in_a_walk_proves_the_value;
-  conformance/class_test_not_member, conformance/a_class_held_has_nothing_of_its_objects.
+- **Checked by**: tests/testing/class_test, tests/generics/generic_class_test, tests/generics/codegen_class_test, tests/testing/null_class_test_false,
+  tests/attributes/tested_classes, tests/generics/a_class_held_is_compared_and_stays_a_class, tests/templates/a_class_tested_in_a_walk_proves_the_value;
+  tests/templates/class_test_not_member, tests/classes/a_class_held_has_nothing_of_its_objects.
 
 ### Every way through a test reaches a crash
 
@@ -1315,7 +1315,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   'return <value>', or with 'crash' if it cannot happen".
 - **Lives in**: `validators/high_intermediary_representation/missing_return`, run by the builder on each function
   body, asking `high_intermediary_representation/building/endings.spite` (`always_leaves`) whether a path leaves.
-- **Checked by**: conformance/falling_end; tests/every_path_returns, tests/control_while_running.
+- **Checked by**: tests/programs/falling_end; tests/paths/every_path_returns, tests/loops/control_while_running.
 
 ### A fallback answers what its answer type builds with no arguments
 
@@ -1331,10 +1331,10 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: `desugaring/fallbacks.spite` (`plain_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
   judging every `fallback` whose answer type has no such value and every `if` the builder recorded
   (`note_a_terminal_if`), and `validators/abstract_syntax_tree/default_guard`.
-- **Checked by**: tests/fallback_answers, conformance/default_answer_enum,
-  conformance/fallback_built_with_arguments, conformance/default_guard, conformance/returning_guard,
-  conformance/empty_collection_guard, conformance/terminal_if, conformance/library_terminal_if, conformance/fallback_in_constructor,
-  conformance/constructor_guard, conformance/guard_de_morgan, conformance/guard_inside_loop.
+- **Checked by**: tests/failure/fallback_answers, tests/enums/default_answer_enum,
+  tests/failure/fallback_built_with_arguments, tests/constructors/default_guard, tests/proofs/returning_guard,
+  tests/proofs/empty_collection_guard, tests/conditions/terminal_if, tests/foreign/library_terminal_if, tests/constructors/fallback_in_constructor,
+  tests/constructors/constructor_guard, tests/other_languages/guard_de_morgan, tests/loops/guard_inside_loop.
 
 ### Ifs that can't both be true are one chain
 
@@ -1347,8 +1347,8 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: the `if`s stay as they are: when every body leaves the function, when a body holds an `if` with an `else`, when
   the branches would share a call under a final `else`, or when a write can't be ruled out.
 - **Lives in**: `proofs/guard_asserts/if_runs.spite`, `building/exclusive_conditions.spite`, `fixes/after_building/if_chain`.
-- **Checked by**: conformance/ifs_never_both_true_are_one_chain, conformance/a_chain_asks_nothing_twice,
-  conformance/a_chain_inside_a_choice_stays_apart, conformance/a_body_that_leaves_needs_no_else, tests/ifs_that_stay_apart.
+- **Checked by**: tests/conditions/ifs_never_both_true_are_one_chain, tests/proofs/a_chain_asks_nothing_twice,
+  tests/proofs/a_chain_inside_a_choice_stays_apart, tests/conditions/a_body_that_leaves_needs_no_else, tests/paths/ifs_that_stay_apart.
 
 ### A text only used as a path is a `Path`
 
@@ -1361,8 +1361,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   nothing can follow it, and both kinds of build answer the same.
 - **Lives in**: `proofs/path_texts` (`flow.spite` follows what is handed on), `validators/high_intermediary_representation/path_text`,
   `fixes/after_building/path_text`.
-- **Checked by**: conformance/a_text_only_used_as_a_path_is_fixed, conformance/a_path_from_outside_is_asked, conformance/a_path_setting_stays_a_text_in_development,
-  tests/a_text_that_is_no_path_stays, tests/a_name_handed_on_until_it_is_a_path_stays_a_text.
+- **Checked by**: tests/strings/a_text_only_used_as_a_path_is_fixed, tests/paths/a_path_from_outside_is_asked, tests/settings/a_path_setting_stays_a_text_in_development,
+  tests/strings/a_text_that_is_no_path_stays, tests/strings/a_name_handed_on_until_it_is_a_path_stays_a_text.
 
 ### A switch covers every case
 
@@ -1381,12 +1381,12 @@ The names and places of all skipped tests are written into the text that `Spite.
   validator `validators/high_intermediary_representation/switch_cover`; a case of the wrong kind is still refused
   while building the case, and `validators/abstract_syntax_tree/switch_cases` checks the written cases.
   A switch is built as a chain of `if`s, so its cover is judged while it is built.
-- **Checked by**: conformance/missing_switch_case, conformance/control_switch_enum_missing,
-  conformance/control_switch_number_no_rest,
-  conformance/control_switch_text_no_rest, conformance/switch_rest_case, conformance/switch_rest_refused, conformance/switch_on_text, conformance/switch_one_exception,
-  conformance/switch_rest_not_last, conformance/switch_same_as_rest, conformance/value_switch,
-  conformance/control_switch_value_on_nullable, conformance/nullable_switch_without_null; tests/rest_case,
-  tests/value_switch, tests/nullable_switch_null_case.
+- **Checked by**: tests/enums/missing_switch_case, tests/enums/control_switch_enum_missing,
+  tests/enums/control_switch_number_no_rest,
+  tests/enums/control_switch_text_no_rest, tests/enums/switch_rest_case, tests/enums/switch_rest_refused, tests/enums/switch_on_text, tests/enums/switch_one_exception,
+  tests/enums/switch_rest_not_last, tests/enums/switch_same_as_rest, tests/enums/value_switch,
+  tests/enums/control_switch_value_on_nullable, tests/enums/nullable_switch_without_null; tests/enums/rest_case,
+  tests/enums/value_switch, tests/enums/nullable_switch_null_case.
 
 ## Indices and numbers
 
@@ -1411,12 +1411,12 @@ The names and places of all skipped tests are written into the text that `Spite.
   (`read_a_binary_bound`, `read_a_counted_list`, `whole_index_of`), `statements.spite` (`read_a_counted_member`,
   `read_a_turned_bound`, `note_a_counted_list`, `forget_after_a_shrinking_call`), `collections.spite` (`index_value`, `proven_by_its_path`); the
   refusal of an unproven read where a `T` is needed is the proof `proofs/present_values`.
-- **Checked by**: tests/count_bound_proofs, tests/bound_proofs, tests/count_in_name_proves, tests/structural_index,
-  tests/proof_again_in_loop, tests/compared_count_proves_read, tests/while_bound_facts,
-  tests/while_not_empty_proves_the_first; conformance/index_reads, conformance/a_while_forgets_the_first_its_body_takes,
-  conformance/bound_proofs_undone, conformance/count_proves_no_key, conformance/count_undoes_proof,
-  conformance/structural_index_undone, conformance/proven_index_check, conformance/call_in_index,
-  conformance/indexable_unproven.
+- **Checked by**: tests/lists/count_bound_proofs, tests/proofs/bound_proofs, tests/lists/count_in_name_proves, tests/lists/structural_index,
+  tests/loops/proof_again_in_loop, tests/lists/compared_count_proves_read, tests/loops/while_bound_facts,
+  tests/loops/while_not_empty_proves_the_first; tests/lists/index_reads, tests/loops/a_while_forgets_the_first_its_body_takes,
+  tests/proofs/bound_proofs_undone, tests/dictionaries/count_proves_no_key, tests/lists/count_undoes_proof,
+  tests/lists/structural_index_undone, tests/lists/proven_index_check, tests/lists/call_in_index,
+  tests/proofs/indexable_unproven.
 
 ### A proven read halts outside its list
 
@@ -1430,7 +1430,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: `low_intermediary_representation/lowering/list_reads.spite` (`read_the_item`), and the low proof
   `proofs/bounds_proven_by_signed_tests`, whose facts let the pass `low_optimization_passes/proven_bounds` drop the
   test where a signed test of the same values and a never negative index already prove it.
-- **Checked by**: tests/proven_read_outside.
+- **Checked by**: tests/missing_values/proven_read_outside.
 
 ### A proven count or bound proves a read of a width
 
@@ -1446,7 +1446,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   bound proves only the top of an index, and this one is below 0 or the list changed, at ...".
 - **Lives in**: `high_intermediary_representation/building/width_reads.spite`, which reads the facts the bound
   recorded (`loops.spite`, `read_a_bound_at_most`).
-- **Checked by**: tests/list_byte_numbers; conformance/byte_reads (the refusals).
+- **Checked by**: tests/bytes/list_byte_numbers; tests/bytes/byte_reads (the refusals).
 
 ### An index built from loop counters is proven by one guard
 
@@ -1473,10 +1473,10 @@ The names and places of all skipped tests are written into the text that `Spite.
   dominates it, the row was tested below the rows since its last write and is never negative, and the offset or the
   column ends inside the stride. It reads registers and not names, so a program that narrows the read itself gains the
   same. `low_optimization_passes/checked_ranges` then takes the tests out.
-- **Checked by**: tests/area_guard_proven, tests/area_guard_cells, tests/a_read_at_a_record_is_proven_by_one_guard,
-  tests/a_read_a_guard_does_not_cover_is_still_missing;
-  conformance/area_record_too_wide, conformance/area_record_of_another_step,
-  conformance/area_record_undone_by_its_counter.
+- **Checked by**: tests/missing_values/area_guard_proven, tests/proofs/area_guard_cells, tests/optimizing/a_read_at_a_record_is_proven_by_one_guard,
+  tests/conditions/a_read_a_guard_does_not_cover_is_still_missing;
+  tests/proofs/area_record_too_wide, tests/proofs/area_record_of_another_step,
+  tests/proofs/area_record_undone_by_its_counter.
 
 ### An index offset by a base is proven by one guard
 
@@ -1490,7 +1490,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   halts at the read, as every proven read does ("... is outside its list ...").
 - **Lives in**: `high_intermediary_representation/building/windows.spite`, called by `statements.spite` (the leaving
   `if`, the `fallback`), `crashes.spite` (the `crash`) and `loops.spite` (the loop condition).
-- **Checked by**: tests/list_base_counter.
+- **Checked by**: tests/lists/list_base_counter.
 
 ### A counted loop reads its items unchecked
 
@@ -1513,7 +1513,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   never negative value decides; the pass only writes what
   it recorded. With `lowering/list_reads.spite`, `low_optimization_passes/loop_invariants` and
   `low_optimization_passes/vector_loops`.
-- **Checked by**: tests/counted_loops, tests/strided_counted_loops, tests/decided_comparisons, tests/window_reads_one_test.
+- **Checked by**: tests/loops/counted_loops, tests/paths/strided_counted_loops, tests/programs/decided_comparisons, tests/testing/window_reads_one_test.
 
 ### An index below a count is at most one less
 
@@ -1531,8 +1531,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   after the last copies are merged, so the bounds are settled once more there (`LowPassList.register_the_settled_bounds`).
   A loop that writes the buffer is proven the same way, since [a byte written is no attribute's
   memory](optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory).
-- **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing,
-  tests/a_buffer_written_in_a_counted_loop_tests_nothing.
+- **Checked by**: tests/optimizing/a_buffer_read_in_a_counted_loop_tests_nothing,
+  tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A test a dominating test already made is answered
 
@@ -1557,9 +1557,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
   adds its answers to the same record on each function; the pass `low_optimization_passes/proven_bounds` writes
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
-- **Checked by**: tests/dominated_tests,
-  tests/a_test_made_before_a_copied_function_is_not_made_again,
-  tests/many_tests_of_counters_compile_in_the_time_they_ask.
+- **Checked by**: tests/testing/dominated_tests,
+  tests/optimizing/a_test_made_before_a_copied_function_is_not_made_again,
+  tests/compiling/many_tests_of_counters_compile_in_the_time_they_ask.
 
 ### A proven divisor is not checked
 
@@ -1577,8 +1577,8 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: the test stays, "spite: '...' divided by zero, at ...".
 - **Lives in**: the proof `proofs/ranges` (`prove_the_divisor`, `prove_a_divisor_not_zero`), a speed proof run after
   the acceptance proofs, whose fact the lowering reads (`is_divisor_proven`).
-- **Checked by**: tests/division_by_zero, tests/divisions, tests/smallest_divided, tests/divisor_not_zero,
-  tests/divisor_attribute_proven.
+- **Checked by**: tests/numbers/division_by_zero, tests/programs/divisions, tests/programs/smallest_divided, tests/lists/divisor_not_zero,
+  tests/missing_values/divisor_attribute_proven.
 
 ### A divisor written as zero is an error
 
@@ -1589,7 +1589,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: refused, "'...' divides by zero, which always halts the program ...".
 - **Lives in**: `validators/high_intermediary_representation/division_by_zero`, handed the folded divisor by
   `operators.spite` (`binary_value`, `judge_a_division`).
-- **Checked by**: conformance/division_by_constant_zero, conformance/remainder_by_folded_zero.
+- **Checked by**: tests/numbers/division_by_constant_zero, tests/programs/remainder_by_folded_zero.
 
 ### Arithmetic that does not fit halts
 
@@ -1605,10 +1605,10 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: the check stays, "spite: '...' does not fit in an Integer (...), at ...".
 - **Lives in**: the lowering (`conversions.spite`: `check_the_range`), the generator
   (`emit_a_cold_stop`), and the counter proof in `proofs/ranges` (`room_beside.spite` for a `Long` beside an unknown one).
-- **Checked by**: tests/counter_room,
-  tests/a_long_counter_under_its_bound_is_not_checked, tests/integer_overflow, tests/unsigned_overflow,
-  tests/negate_overflow, tests/smallest_divided, tests/smallest_absolute; conformance/constant_overflow,
-  conformance/literal_does_not_fit, conformance/byte_minimum_literal_does_not_fit.
+- **Checked by**: tests/programs/counter_room,
+  tests/optimizing/a_long_counter_under_its_bound_is_not_checked, tests/numbers/integer_overflow, tests/numbers/unsigned_overflow,
+  tests/numbers/negate_overflow, tests/programs/smallest_divided, tests/programs/smallest_absolute; tests/numbers/constant_overflow,
+  tests/conditions/literal_does_not_fit, tests/bytes/byte_minimum_literal_does_not_fit.
 
 ### A number that may not fit is narrowed
 
@@ -1632,12 +1632,12 @@ The names and places of all skipped tests are written into the text that `Spite.
   `HighIntermediaryRepresentation.NarrowingSite` and whether its range fits), `proofs/narrowings_fit`, which hands
   each to `validators/high_intermediary_representation/narrowing_fit`; the lowering (`conversions.spite`:
   `fits_the_range`, `fits_the_decimal_range`, `fits_the_float_range`) answers the presence of a `T?`.
-- **Checked by**: tests/narrowing_into_a_nullable, tests/fitted_narrowing_check_is_not_made, tests/narrowing_overflow, tests/cast_reads_the_range,
-  tests/decimal_narrowing, tests/double_too_large_for_float, tests/signedness_change,
-  tests/infinity_into_an_integer_is_null, tests/not_a_number_into_an_integer_is_null;
-  conformance/narrowing_may_not_fit, conformance/byte_minimum_does_not_fit,
-  conformance/decimal_argument_loses_its_fraction, conformance/decimal_returned_loses_its_fraction,
-  conformance/decimal_declared_may_not_fit.
+- **Checked by**: tests/missing_values/narrowing_into_a_nullable, tests/constructors/fitted_narrowing_check_is_not_made, tests/numbers/narrowing_overflow, tests/lists/cast_reads_the_range,
+  tests/numbers/decimal_narrowing, tests/other_languages/double_too_large_for_float, tests/programs/signedness_change,
+  tests/numbers/infinity_into_an_integer_is_null, tests/numbers/not_a_number_into_an_integer_is_null;
+  tests/missing_values/narrowing_may_not_fit, tests/bytes/byte_minimum_does_not_fit,
+  tests/numbers/decimal_argument_loses_its_fraction, tests/numbers/decimal_returned_loses_its_fraction,
+  tests/reflection/decimal_declared_may_not_fit.
 
 ### A check of a number that always fits is taken out
 
@@ -1661,7 +1661,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: `proofs/fitted_checks`, which reads the `NarrowingSite`s that `proofs/ranges` recorded,
   `validators/high_intermediary_representation/fitted_check` and `fixes/after_building/fitted_check`. A function whose
   ranges or folded code rest on this build alone is marked by `HighFunction.rests_on_one_build`.
-- **Checked by**: conformance/check_of_a_number_that_always_fits.
+- **Checked by**: tests/numbers/check_of_a_number_that_always_fits.
 
 ### A range proves arithmetic fits
 
@@ -1705,11 +1705,11 @@ The names and places of all skipped tests are written into the text that `Spite.
   visit says so, and its operands' ranges for the report are the widest any visit saw (`prove_a_visit_again`).
   No builder shares an operation today (#314 removed the last), so no program reaches a second visit and no test
   can; the rule stands so that a builder sharing one later cannot fold it wrongly.
-- **Checked by**: tests/proven_ranges, tests/optimization_report, tests/counter_room, tests/down_counter_ranges,
-  tests/leaving_or_proves_ranges, tests/named_bounds_prove_ranges, tests/long_comparisons_bound,
-  tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound,
-  tests/library_functions_bound_their_answers, tests/a_total_that_adds_in_a_branch_is_not_checked;
-  conformance/signed_shift_may_not_fit.
+- **Checked by**: tests/lists/proven_ranges, tests/optimizing/optimization_report, tests/programs/counter_room, tests/optimizing/down_counter_ranges,
+  tests/optimizing/leaving_or_proves_ranges, tests/optimizing/named_bounds_prove_ranges, tests/proofs/long_comparisons_bound,
+  tests/conditions/clamping_if_keeps_its_bound, tests/missing_values/shifted_right_bounds_a_narrowing, tests/missing_values/nullable_read_keeps_its_bound,
+  tests/optimizing/library_functions_bound_their_answers, tests/optimizing/a_total_that_adds_in_a_branch_is_not_checked;
+  tests/conditions/signed_shift_may_not_fit.
 
 ### A range proves a decimal fits
 
@@ -1740,8 +1740,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   `is_a_decimal_that_fits`); named decimals come from `high_intermediary_representation/attribute_uses.spite`
   (`is_a_written_decimal`); the lowering (`conversions.spite`) leaves out the
   test of a proven `to_whole` or `narrow_decimal`.
-- **Checked by**: tests/bounded_decimal_narrowing; conformance/decimal_leaving_if_proves_nothing,
-  conformance/decimal_declared_may_not_fit.
+- **Checked by**: tests/numbers/bounded_decimal_narrowing; tests/numbers/decimal_leaving_if_proves_nothing,
+  tests/reflection/decimal_declared_may_not_fit.
 
 ### An attribute nothing writes is read as its default
 
@@ -1773,9 +1773,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   nothing writes, and `default_numbers.spite` beside it, which works out what a default comes to. The proof `ranges`
   runs the walk before it proves and records the numbers (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
   built since, and crashes if any of those attributes is written there.
-- **Checked by**: tests/named_bounds_prove_ranges, tests/a_default_counts_as_the_number_it_comes_to,
-  tests/a_default_that_does_not_fit_stops_where_it_is_made, tests/a_class_never_made_keeps_its_named_numbers,
-  tests/a_copied_class_keeps_its_named_numbers.
+- **Checked by**: tests/optimizing/named_bounds_prove_ranges, tests/optimizing/a_default_counts_as_the_number_it_comes_to,
+  tests/constructors/a_default_that_does_not_fit_stops_where_it_is_made, tests/other_languages/a_class_never_made_keeps_its_named_numbers,
+  tests/numbers/a_copied_class_keeps_its_named_numbers.
 
 ### A list of constants nothing changes
 
@@ -1794,9 +1794,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   since a save may bring the write.
 - **Lives in**: `high_optimization_passes/constant_tables` (`handed_lists.spite` follows the parameters); the uses come
   from `high_intermediary_representation/attribute_uses.spite`.
-- **Checked by**: tests/a_list_of_constants_is_made_once, tests/a_constant_list_attribute_is_one_list_in_the_data,
-  tests/a_list_of_constants_answers_the_same,
-  tests/hot_reload_starts_changing_a_constant_list.
+- **Checked by**: tests/lists/a_list_of_constants_is_made_once, tests/lists/a_constant_list_attribute_is_one_list_in_the_data,
+  tests/lists/a_list_of_constants_answers_the_same,
+  tests/reloading/hot_reload_starts_changing_a_constant_list.
 
 ### The range of a register
 
@@ -1825,8 +1825,8 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
   right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
   are merged, since a function with facts left on it is never folded.
-- **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers,
-  tests/a_buffer_written_in_a_counted_loop_tests_nothing.
+- **Checked by**: tests/lists/proven_ranges, tests/time/half_precision, tests/programs/divisions, tests/programs/divisions_by_powers,
+  tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A round looks only where something was learned
 
@@ -1841,7 +1841,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: four rounds over everything come first, since nearly every function settles in them and needs no
   list of readers.
 - **Lives in**: `proofs/register_ranges` (`Study.learn_where_something_was_learned`, `WaitingPlaces`, `Readers`).
-- **Checked by**: tests/a_large_function_compiles_in_the_time_its_size_asks, tests/proven_ranges.
+- **Checked by**: tests/compiling/a_large_function_compiles_in_the_time_its_size_asks, tests/lists/proven_ranges.
 
 ### A wider operand is written first
 
@@ -1860,11 +1860,11 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: `validators/high_intermediary_representation/cut_operand`, handed the fitted right side by
   `operators.spite` (`binary_value`, `judge_a_cut`); `calls.spite` hands the built call to
   `validators/high_intermediary_representation/wider_bitwise_operand`.
-- **Checked by**: conformance/wider_right_operand, conformance/wider_bitwise_operand,
-  conformance/library_wider_bitwise_operand,
-  conformance/wider_decimal_right, conformance/wider_multiplication_order, conformance/wider_subtraction;
-  tests/signedness_not_wider, tests/comparison_is_a_call_on_its_left_side, conformance/comparison_swapped_to_fit,
-  conformance/comparison_that_cannot_swap, conformance/comparison_of_unsigned_long.
+- **Checked by**: tests/programs/wider_right_operand, tests/other_languages/wider_bitwise_operand,
+  tests/other_languages/library_wider_bitwise_operand,
+  tests/numbers/wider_decimal_right, tests/style/wider_multiplication_order, tests/programs/wider_subtraction;
+  tests/conditions/signedness_not_wider, tests/conditions/comparison_is_a_call_on_its_left_side, tests/conditions/comparison_swapped_to_fit,
+  tests/conditions/comparison_that_cannot_swap, tests/numbers/comparison_of_unsigned_long.
 
 ### Maths on constants is worked out while compiling
 
@@ -1875,8 +1875,8 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: the call of the library's Spite function (D4813), or one instruction.
 - **Lives in**: the passes `low_optimization_passes/compile_time_evaluation` and `constant_folding`; see
   `optimizations.md`.
-- **Checked by**: tests/maths_folding; conformance/maths_constant_assigned, conformance/maths_constant_called,
-  conformance/maths_constant_on_value.
+- **Checked by**: tests/programs/maths_folding; tests/attributes/maths_constant_assigned, tests/functions/maths_constant_called,
+  tests/programs/maths_constant_on_value.
 
 ### A dictionary only read by literal keys is never made
 
@@ -1891,7 +1891,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: the proof `proofs/literal_dictionaries`, before `folded_crashes`, which records each such dictionary
   (`HighProgram.literal_dictionaries`) and marks each read of a key it lacks (`Call.missing_key`); the high pass
   `high_optimization_passes/folded_dictionaries` folds the ones with no such read.
-- **Checked by**: tests/dictionary_folding; conformance/dictionary_literal_missing_key.
+- **Checked by**: tests/dictionaries/dictionary_folding; tests/dictionaries/dictionary_literal_missing_key.
 
 ## Compile-time questions
 
@@ -1912,10 +1912,10 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: a run-time test of a constant, removed later by constant folding; both branches must compile.
 - **Lives in**: the builder, `statements.spite` (`build_a_decided_if`), `operators.spite` (`condition_of`, `folded_logic`, `decided_comparison`), `questions.spite` (`reflection_question`): deciding a condition is choosing what to build, and
   the branch not taken is never built, so nothing is left for a proof to judge (D1110).
-- **Checked by**: tests/codegen_member_fold, tests/walked_class_fold, tests/private_walk, tests/codegen_short_circuit,
-  tests/codegen_kind_tests, tests/a_worked_out_number_decides_its_branch, tests/codegen_class_test, tests/build_settings, tests/folded_helpers,
-  tests/folded_functions, tests/folded_argument_count, tests/decided_and_false, tests/decided_and_false_after_a_call,
-  tests/a_class_test_on_a_number and its `_local`, `_attribute`, `_parameter` and `_switch` siblings (a number,
+- **Checked by**: tests/templates/codegen_member_fold, tests/templates/walked_class_fold, tests/reflection/private_walk, tests/generics/codegen_short_circuit,
+  tests/generics/codegen_kind_tests, tests/testing/a_worked_out_number_decides_its_branch, tests/generics/codegen_class_test, tests/reloading/build_settings, tests/programs/folded_helpers,
+  tests/functions/folded_functions, tests/lists/folded_argument_count, tests/conditions/decided_and_false, tests/conditions/decided_and_false_after_a_call,
+  tests/testing/a_class_test_on_a_number and its `_local`, `_attribute`, `_parameter` and `_switch` siblings (a number,
   held in place with no header, answers a class test from its type: `type_tests.spite`, `class_test_in_place`).
 
 ### A split class behaves as the class
@@ -1938,7 +1938,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: the high pass `high_optimization_passes/split_classes` (which values reach which calls) and
   `low_optimization_passes/compile_time_evaluation/partial_evaluation.spite` (`trusts_the_split`, the copies),
   embedded in an optimisation, since the facts are only worth proving for the copies it makes.
-- **Checked by**: tests/decided_and_false, tests/decided_and_false_after_a_call, tests/split_by_a_constant
+- **Checked by**: tests/conditions/decided_and_false, tests/conditions/decided_and_false_after_a_call, tests/programs/split_by_a_constant
   (output only).
 
 ### A parameter every call passes the same constant is that constant
@@ -1973,11 +1973,11 @@ The names and places of all skipped tests are written into the text that `Spite.
   hold more than 8 constants holds anything.
 - **Falls back**: both branches, as written. A build that holds the program for a reload (`--hot-reload`,
   `--development`, a session) does not run the pass, so a saved change that hands a function a new constant runs
-  the branch it asks for (tests/hot_reload_a_new_constant_runs_its_branch).
+  the branch it asks for (tests/reloading/hot_reload_a_new_constant_runs_its_branch).
 - **Lives in**: `high_optimization_passes/passed_constants`, the first of the whole-program passes; the builder's
   frame starts (`building/frame/starts.spite`) ask it, in every build, which functions can run at all.
-- **Checked by**: tests/a_constant_every_call_passes_decides_its_branch,
-  tests/an_attribute_of_a_few_constants_decides_its_tests, tests/a_linux_program_carries_no_loader_it_never_opens.
+- **Checked by**: tests/conditions/a_constant_every_call_passes_decides_its_branch,
+  tests/testing/an_attribute_of_a_few_constants_decides_its_tests, tests/unused/a_linux_program_carries_no_loader_it_never_opens.
 
 ### Whether a function waits
 
@@ -2023,9 +2023,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
   (`waits`, `note_a_waited_call`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
-- **Checked by**: tests/entry_function_waits, tests/the_first_class_lists_its_functions,
-  tests/function_waits_asked_again, tests/reflection_objects; conformance/function_waits_paradox,
-  tests/a_waiting_function_behind_a_type_gives_way and its twin in development.
+- **Checked by**: tests/functions/entry_function_waits, tests/lists/the_first_class_lists_its_functions,
+  tests/other_languages/function_waits_asked_again, tests/reflection/reflection_objects; tests/functions/function_waits_paradox,
+  tests/templates/a_waiting_function_behind_a_type_gives_way and its twin in development.
 
 ### How many arguments a function takes
 
@@ -2042,9 +2042,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   'run_<phase: Spite.FunctionDeclaration>_each()'".
 - **Lives in**: embedded, `questions.spite` (`counted_arguments`, `pattern_argument_count`), judged by
   `validators/high_intermediary_representation/function_question` and `walked_argument_count`.
-- **Checked by**: tests/folded_argument_count, tests/system_phases, tests/streamed_rows; conformance/argument_count,
-  conformance/argument_count_missing, conformance/passed_argument_count, conformance/argument_count_disagrees,
-  conformance/argument_count_outside_walk.
+- **Checked by**: tests/lists/folded_argument_count, tests/settings/system_phases, tests/proofs/streamed_rows; tests/lists/argument_count,
+  tests/lists/argument_count_missing, tests/lists/passed_argument_count, tests/lists/argument_count_disagrees,
+  tests/templates/argument_count_outside_walk.
 
 ### Who calls a function that only hands on
 
@@ -2069,7 +2069,7 @@ nothing. An object made on any path, the answer of a function value, and a funct
 are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
 A branch decided while compiling is read like any other, so a program is judged the same for every system
-(conformance/a_getter_is_judged_alike_for_every_system).
+(tests/other_languages/a_getter_is_judged_alike_for_every_system).
 
 What a function writes is known only once everything it reaches is studied. So a function that makes a new object, or whose
 own lines change its object or a singleton, is left out before that study: it stays a function whatever it calls.
@@ -2100,8 +2100,8 @@ program on under its own name, is never judged.
 - **Falls back**: the functions stay functions.
 - **Lives in**: `proofs/getters_give_what_is_there/copied_calls.spite`, from the calls that `building/context.spite`
   notes (`note_a_copied_call`); the error in `validators/high_intermediary_representation/getter_answer`.
-- **Checked by**: conformance/a_getter_called_in_a_copy_is_read_there, conformance/union_named_outside,
-  conformance/a_getter_read_in_a_copy_beside_another_getter.
+- **Checked by**: tests/getters/a_getter_called_in_a_copy_is_read_there, tests/unions/union_named_outside,
+  tests/getters/a_getter_read_in_a_copy_beside_another_getter.
 
 ### Whether a function writes a parameter
 
@@ -2125,10 +2125,10 @@ program on under its own name, is never judged.
 - **Buys**: generic code skips a copy a callee never writes.
 - **Falls back**: true for an unknown function value, a member template or a function with a `Spite.*` parameter.
 - **Lives in**: the proof `proofs/compile_time_facts`, reading `building/facts.spite` (`writes`, `callee_writes`).
-- **Checked by**: tests/parameter_writes, tests/parameter_write_rows, tests/run_time_kinds,
-  tests/an_argument_changed_through_a_function_value_is_mutated,
-  tests/a_getter_that_fills_a_list_of_its_own_changes_nothing; conformance/parameter_write_question,
-  conformance/snapshot_argument_writes, conformance/a_cast_to_boolean_that_hands_on_a_change.
+- **Checked by**: tests/functions/parameter_writes, tests/functions/parameter_write_rows, tests/types/run_time_kinds,
+  tests/functions/an_argument_changed_through_a_function_value_is_mutated,
+  tests/lists/a_getter_that_fills_a_list_of_its_own_changes_nothing; tests/functions/parameter_write_question,
+  tests/functions/snapshot_argument_writes, tests/templates/a_cast_to_boolean_that_hands_on_a_change.
 
 ### Whether a class keeps state
 
@@ -2149,7 +2149,7 @@ program on under its own name, is never judged.
   and for a library class with attributes.
 - **Lives in**: the proof `proofs/compile_time_facts` answers the fact; `fills.spite` (`fill_the_state`,
   `every_writer_can_be_built`, `writes_its_object`) asks it.
-- **Checked by**: tests/class_walk, tests/run_time_kinds, tests/reflection_objects, tests/stateful_singleton_writes.
+- **Checked by**: tests/templates/class_walk, tests/types/run_time_kinds, tests/reflection/reflection_objects, tests/singletons/stateful_singleton_writes.
 
 ### Whether a function is pure
 
@@ -2165,7 +2165,7 @@ program on under its own name, is never judged.
   the report asks of the system, the singletons it writes and what it waits for are no effect a caller sees: `number.maximum(3)` makes a
   buffer whose size a `crash` tests, and is pure. Who listens to a list is left out as well: a list the function makes
   has no listeners, and appending to one it doesn't make is a write by itself. What a live piece holds is left out too: the compiler writes `_live_hold_` calls
-  into a getter that a brace reads, so that the piece hears the object it read through (tests/a_getter_that_a_brace_follows_stays_a_getter). Nor does it follow into `Spite.Asserts`, where a `fallback` that
+  into a getter that a brace reads, so that the piece hears the object it read through (tests/getters/a_getter_that_a_brace_follows_stays_a_getter). Nor does it follow into `Spite.Asserts`, where a `fallback` that
   stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to
   the question whether a function keeps state, since two threads may not note at once.
 
@@ -2253,8 +2253,8 @@ every build.
 - **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`), `building/followed_functions.spite`
   (`follow_a_stored_function`), `building/stored_functions.spite`, `building/wrappers.spite`
   (`add_the_reach`, `settle_the_reaches`), the proof `proofs/compile_time_facts` (`check_the_candidates`).
-- **Checked by**: tests/function_accesses, tests/run_time_accesses, tests/reads_through_other_classes,
-  tests/a_functions_reads_and_writes_follow_stored_functions.
+- **Checked by**: tests/functions/function_accesses, tests/types/run_time_accesses, tests/unions/reads_through_other_classes,
+  tests/functions/a_functions_reads_and_writes_follow_stored_functions.
 
 ### Who calls whom
 
@@ -2275,7 +2275,7 @@ every build.
 - **Falls back**: a listed declaration carries no lists of its own and halts when asked them.
 - **Lives in**: `building/facts.spite` (`written_callees`, `written_callers`), `building/written_calls.spite`, `building/wrappers.spite`
   (`add_the_calls`, `settle_the_calls`), `proofs/compile_time_facts`.
-- **Checked by**: tests/function_calls_and_callers.
+- **Checked by**: tests/functions/function_calls_and_callers.
 
 ### A quiet value changes nothing handed in and never halts
 
@@ -2295,8 +2295,8 @@ every build.
 - **Falls back**: not quiet; the default is made, the argument is passed.
 - **Lives in**: `high_intermediary_representation/quiet_values.spite` (embedded), asked by `replaced_defaults` and
   `lent_attributes`; `unread_fields` asks `Conversion.never_halts` (`values/conversion.spite`) of its arguments.
-- **Checked by**: tests/lent_default_keeps_a_call_on_what_it_is_handed, tests/default_kept_chain_calls_what_it_kept,
-  tests/default_kept_writes_through_an_argument.
+- **Checked by**: tests/constructors/lent_default_keeps_a_call_on_what_it_is_handed, tests/constructors/default_kept_chain_calls_what_it_kept,
+  tests/constructors/default_kept_writes_through_an_argument.
 
 ### A making that runs to its end on what it makes changes nothing
 
@@ -2348,9 +2348,9 @@ every build.
   `value.spite`, `object.spite` and `cell.spite`), reading `low_intermediary_representation/lowering/meanings.spite`
   and `low_intermediary_representation/numbers.spite`; asked by `quiet_values.spite` for the defaults `replaced_defaults` drops, when a making is not
   quiet by [the rules above](#a-quiet-value-changes-nothing-handed-in-and-never-halts).
-- **Checked by**: tests/default_replaced_runs_on_what_it_makes, tests/default_replaced_runs_through_a_shape_call, tests/default_replaced_runs_through_its_own_buffer,
-  tests/default_kept_runs_into_a_crash, tests/a_default_reading_settings_is_never_made,
-  tests/a_default_reading_settings_is_never_made_development, tests/default_kept_decides_by_a_setting.
+- **Checked by**: tests/memory/default_replaced_runs_on_what_it_makes, tests/memory/default_replaced_runs_through_a_shape_call, tests/memory/default_replaced_runs_through_its_own_buffer,
+  tests/constructors/default_kept_runs_into_a_crash, tests/settings/a_default_reading_settings_is_never_made,
+  tests/settings/a_default_reading_settings_is_never_made_development, tests/settings/default_kept_decides_by_a_setting.
 
 ### The one class a `type` admits
 
@@ -2362,7 +2362,7 @@ every build.
 - **Falls back**: a test of the class id, for a member some filler answers with a function, a shape call with
   arguments, or an offset another union takes.
 - **Lives in**: embedded, the high pass `high_optimization_passes/untouched_attributes` (`optimized`), and the lowering (`lower_shape_call`).
-- **Checked by**: none aimed at it (tests/class_through_shape and tests/unions read through a `type`).
+- **Checked by**: none aimed at it (tests/unions/class_through_shape and tests/unions read through a `type`).
 
 ### A condition known while compiling is an error
 
@@ -2382,8 +2382,8 @@ every build.
   nothing: remove the 'if' and keep the code it runs".
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`, from `build_if`, `build_while` and `build_assert`),
   judged by `proofs/proven_checks`; `reads.spite` counts each `Build` read it folds (`folded_build_read`).
-- **Checked by**: conformance/decided_if_true, conformance/a_decided_condition_keeps_what_it_calls, conformance/decided_if_false, conformance/decided_while,
-  conformance/decided_fallback_false; tests/decided_conditions_kept, tests/class_or_type_copies_keep_both_tests.
+- **Checked by**: tests/conditions/decided_if_true, tests/conditions/a_decided_condition_keeps_what_it_calls, tests/conditions/decided_if_false, tests/loops/decided_while,
+  tests/failure/decided_fallback_false; tests/conditions/decided_conditions_kept, tests/testing/class_or_type_copies_keep_both_tests.
 
 ### A `crash` that folds false is a compile error
 
@@ -2410,9 +2410,9 @@ every build.
   ...".
 - **Lives in**: the proof `proofs/folded_crashes`, run once the facts are answered; `crashes.spite` (`build_crash`)
   stops compiling the block after a `crash` it folded.
-- **Checked by**: conformance/folded_crash, conformance/folded_build_crash, conformance/folded_crash_and_side,
-  conformance/empty_walk_crash, conformance/snapshot_argument_writes, conformance/folded_crash_numbers,
-  conformance/folded_crash_after_a_decided_if; tests/folded_crash_uncalled, tests/folded_checks, tests/folded_crash_not_decided.
+- **Checked by**: tests/failure/folded_crash, tests/settings/folded_build_crash, tests/failure/folded_crash_and_side,
+  tests/templates/empty_walk_crash, tests/functions/snapshot_argument_writes, tests/numbers/folded_crash_numbers,
+  tests/failure/folded_crash_after_a_decided_if; tests/failure/folded_crash_uncalled, tests/failure/folded_checks, tests/failure/folded_crash_not_decided.
 
 ### A crash over a preloaded file is worked out
 
@@ -2436,7 +2436,7 @@ every build.
   calls deep, over a decimal, or over anything it doesn't know. The same
   code without `preload` reads the disk, so it is asked at run time.
 - **Only over a preloaded file**: a `crash` over a text the program itself writes, or over a file its volume doesn't hold, still stops the program
-  when it runs, as `tests/color_from_text` says it does. So a program without a `Volume` isn't studied, and compiles as fast as before.
+  when it runs, as `tests/strings/color_from_text` says it does. So a program without a `Volume` isn't studied, and compiles as fast as before.
 - **A filled default waits**: a default that fills a list or a dictionary, that nothing writes again and that comes to its end alone, without
   `this` and without a singleton, is run when something reads it. Every `String` has such tables for its plurals, and running them for each text
   took thousands of steps.
@@ -2444,8 +2444,8 @@ every build.
 - **Falls back**: the `crash` stays.
 - **Lives in**: `high_intermediary_representation/closed` (`known_values.spite` for the function's locals, `outside.spite` for attributes and
   singletons, `preloaded_files.spite`), asked by `proofs/folded_crashes` for a `crash` nothing simpler decided.
-- **Checked by**: conformance/crash_over_a_preloaded_file, conformance/crash_over_what_a_function_answers; tests/a_crash_over_known_values_that_holds_runs,
-  tests/a_crash_the_compiler_cannot_work_out_runs.
+- **Checked by**: tests/packages/crash_over_a_preloaded_file, tests/failure/crash_over_what_a_function_answers; tests/testing/a_crash_over_known_values_that_holds_runs,
+  tests/failure/a_crash_the_compiler_cannot_work_out_runs.
 
 ### A crash only a name reaches
 
@@ -2459,8 +2459,8 @@ every build.
   (`Console` without its reads, texts, lists, dictionaries, numbers). What the walk doesn't reach compiles and halts when it runs.
 - **Buys**: a program that can only stop there is refused, and one that may work never is.
 - **Lives in**: `proofs/folded_crashes/sure_runs.spite`, made only once a `crash` that folds false was found.
-- **Checked by**: conformance/folded_crash_called_by_its_name; tests/a_folded_crash_that_is_only_listed_runs,
-  tests/a_folded_crash_called_by_its_name_on_some_paths_runs.
+- **Checked by**: tests/failure/folded_crash_called_by_its_name; tests/failure/a_folded_crash_that_is_only_listed_runs,
+  tests/paths/a_folded_crash_called_by_its_name_on_some_paths_runs.
 
 ### A walk over known classes is decided while compiling
 
@@ -2488,16 +2488,16 @@ every build.
   mention in the function is a read (`stays_as_it_was`) or an argument of a function that only reads it. Anything else is
   built as it was written, at run time, undecided.
 - **Buys**: a walk whose every check folds costs nothing at run time: no reflection object is made for it, and a `crash` that
-  holds is not written. A walk over `Spite.Class.instances` that checks the program's layout refuses the build, as the compiler's own `folder_layout` does (`tests/compiler_folder_layout_broken`).
+  holds is not written. A walk over `Spite.Class.instances` that checks the program's layout refuses the build, as the compiler's own `folder_layout` does (`tests/compiling/compiler_folder_layout_broken`).
 - **Falls back**: what does not fold (an attribute's list, a call on another object handed no class, a filter over a constant list, a text with holes, an index that is not written as a number or a name, or names no item) is run time, so
   a `crash` under it is not decided.
 - **Lives in**: `building/folded/constants.spite`, `building/folded/known_copies.spite`, asked first by `Values.value_of`.
-- **Checked by**: tests/reflection_names_fold, tests/attribute_list_folds, tests/reflection_list_first_folds, tests/reflection_list_last_folds,
-  tests/reflection_list_index_folds, tests/reflection_list_name_folds, tests/namespace_walk_decided, tests/known_list_walk, tests/class_name_is_short; conformance/reflection_name_crash, conformance/known_list_walk_crash, conformance/known_count_sum_crash, tests/known_count_product_that_does_not_fit_halts,
-  conformance/walk_name_crash,
-  tests/registry_finds_components, tests/namespace_argument_folds,
-  conformance/reflection_count_crash, conformance/reflection_names_contains_crash, conformance/namespace_walk_crash,
-  conformance/namespace_walk_helper_crash.
+- **Checked by**: tests/reflection/reflection_names_fold, tests/optimizing/attribute_list_folds, tests/optimizing/reflection_list_first_folds, tests/optimizing/reflection_list_last_folds,
+  tests/optimizing/reflection_list_index_folds, tests/optimizing/reflection_list_name_folds, tests/templates/namespace_walk_decided, tests/templates/known_list_walk, tests/names/class_name_is_short; tests/reflection/reflection_name_crash, tests/templates/known_list_walk_crash, tests/numbers/known_count_sum_crash, tests/lists/known_count_product_that_does_not_fit_halts,
+  tests/templates/walk_name_crash,
+  tests/markup/registry_finds_components, tests/packages/namespace_argument_folds,
+  tests/reflection/reflection_count_crash, tests/reflection/reflection_names_contains_crash, tests/templates/namespace_walk_crash,
+  tests/templates/namespace_walk_helper_crash.
 
 ### Tree shaking: what `main` can reach
 
@@ -2510,7 +2510,7 @@ every build.
   is not type-checked; an inspectable build keeping everything.
 - **Falls back**: keeps too much, never too little.
 - **Lives in**: `builder.spite` (`build`), `building/context.spite` (`need`).
-- **Checked by**: tests/folded_helpers, tests/folded_crash_uncalled, tests/unreached_function_reads, tests/hello.
+- **Checked by**: tests/programs/folded_helpers, tests/failure/folded_crash_uncalled, tests/unused/unreached_function_reads, tests/programs/hello.
 
 ### What a class object holds is known while compiling
 
@@ -2541,8 +2541,8 @@ every build.
   that keeps everything (`BuildPlan.holds`) read the object at run time, as before.
 - **Lives in**: the proof `proofs/steady_class_objects`, registered among the high passes right before
   `class_object_reads` (`HighProgram.steady_class_object_values`).
-- **Checked by**: tests/class_object_reads_fold, tests/class_object_read_in_a_drop_at_exit, tests/reflection_names_fold,
-  tests/enum_reflection (output only).
+- **Checked by**: tests/optimizing/class_object_reads_fold, tests/lists/class_object_read_in_a_drop_at_exit, tests/reflection/reflection_names_fold,
+  tests/enums/enum_reflection (output only).
 
 ### An attribute only its defaults give a class object holds it
 
@@ -2558,7 +2558,7 @@ every build.
 - **Falls back**: any other write (a constructor, a reflection writer, a write in a branch), and a read through a
   call, read the attribute at run time.
 - **Lives in**: `high_optimization_passes/class_object_reads/steady_attributes.spite`.
-- **Checked by**: tests/class_object_read_through_an_attribute.
+- **Checked by**: tests/optimizing/class_object_read_through_an_attribute.
 
 ### A class object is filled only where it is read
 
@@ -2570,7 +2570,7 @@ every build.
 - **Falls back**: a fill reached from a function that is dropped later stays; builds that keep everything
   (`BuildPlan.holds`) keep every fill.
 - **Lives in**: `high_optimization_passes/unread_fills`.
-- **Checked by**: tests/unread_fills_are_left_out, tests/class_object_reads_fold, tests/enum_reflection.
+- **Checked by**: tests/unused/unread_fills_are_left_out, tests/optimizing/class_object_reads_fold, tests/enums/enum_reflection.
 
 ### A fill makes nothing but its objects
 
@@ -2585,7 +2585,7 @@ every build.
   (`high_optimization_passes/unread_fills/unread_parts.spite`, before the reached fills are found).
 - **Falls back**: a local read anywhere else, inside an `if` included, stays with everything that fills it.
 - **Lives in**: `high_optimization_passes/unread_fills/unread_parts.spite`.
-- **Checked by**: tests/unread_fills_are_left_out, tests/static_class_objects.
+- **Checked by**: tests/unused/unread_fills_are_left_out, tests/classes/static_class_objects.
 
 ### A class object is static data where no drop() at exit can see it
 
@@ -2601,7 +2601,7 @@ every build.
   (`high_optimization_passes/static_class_objects`, `low_intermediary_representation/lowering/static_class_objects.spite`).
 - **Falls back**: builds that keep everything (`BuildPlan.holds`) fill on first read.
 - **Lives in**: `high_optimization_passes/static_class_objects`.
-- **Checked by**: tests/static_class_objects, tests/class_object_read_in_a_drop_at_exit, tests/threaded_class_objects.
+- **Checked by**: tests/classes/static_class_objects, tests/lists/class_object_read_in_a_drop_at_exit, tests/classes/threaded_class_objects.
 
 ### A reflection field's write that goes keeps what its value does
 
@@ -2615,7 +2615,7 @@ every build.
   lets go of what it answered, so nothing made leaks.
 - **Falls back**: keeps the evaluation, never drops one that could do something.
 - **Lives in**: `high_optimization_passes/unread_fields` (embedded).
-- **Checked by**: tests/unread_reflection_field_keeps_its_effects.
+- **Checked by**: tests/compiling/unread_reflection_field_keeps_its_effects.
 
 ## Memory
 
@@ -2649,8 +2649,8 @@ every build.
   `parameter_answers.spite`. The studies of the functions then only read, so they run on every thread. The order of
   asking doesn't matter: a parameter handed on around a cycle of calls is kept, whichever call is asked about first.
   Only an argument that may be an object, a text's buffer or an address made in the calling function is asked about.
-- **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
-  tests/compared_object_in_the_frame (counts with `--debug-memory`).
+- **Checked by**: tests/generics/generic_vectors, tests/generics/written_codegen_in_frame, tests/classes/owned_objects (output only),
+  tests/memory/compared_object_in_the_frame (counts with `--debug-memory`).
 
 ### A function that may call itself gets no further rooms
 
@@ -2671,7 +2671,7 @@ every build.
   [freeing takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link).
 - **Lives in**: `proofs/objects_in_the_frame/repeating_calls.spite`, one walk over all calls, asked once by
   `low_optimization_passes/further_rooms.spite` before the first placement.
-- **Checked by**: tests/a_function_that_calls_itself_keeps_a_small_frame.
+- **Checked by**: tests/optimizing/a_function_that_calls_itself_keeps_a_small_frame.
 
 ### A short text that never leaves its function lives in the frame
 
@@ -2691,9 +2691,9 @@ every build.
   asked once per program), and the pass `low_optimization_passes/object_placement`, which writes the room and the
   test of the length; `_free_String` (`low_intermediary_representation/lowering/freeing.spite`) leaves a text
   marked as living in the frame where it is.
-- **Checked by**: tests/short_text_allocations (counts with `program.live_allocations()`, at the 15/16 and the
-  47/48 byte edges), tests/short_text_boundaries (a stored, answered, foreign and handed-out text, output only),
-  tests/short_text.
+- **Checked by**: tests/strings/short_text_allocations (counts with `program.live_allocations()`, at the 15/16 and the
+  47/48 byte edges), tests/strings/short_text_boundaries (a stored, answered, foreign and handed-out text, output only),
+  tests/strings/short_text.
 
 ### A default replaced before any read is not made
 
@@ -2707,8 +2707,8 @@ every build.
   assignment keeps it.
 - **Lives in**: embedded in the pass `high_optimization_passes/replaced_defaults` (`writes_after_making.spite`
   finds the writes, the pass trims the defaults), read by the lowering through `MakeObject.trimmed_defaults_key`.
-- **Checked by**: tests/default_replaced_after_making (counts with `--debug-memory`),
-  tests/jsx_nested_tags_set_children (counts with `--debug-memory`).
+- **Checked by**: tests/memory/default_replaced_after_making (counts with `--debug-memory`),
+  tests/memory/jsx_nested_tags_set_children (counts with `--debug-memory`).
 
 ### A text is written only while nothing else holds it
 
@@ -2730,8 +2730,8 @@ every build.
 - **Falls back**: every literal is made on each evaluation and every split is made, as before. A literal that starts
   a local the function writes into is made on each evaluation in a program where the rule holds.
 - **Lives in**: `high_optimization_passes/constant_texts/written_texts.spite`, embedded.
-- **Checked by**: tests/constant_texts (counts with `--debug-memory`, and literals appended to and kept),
-  tests/a_function_value_may_write_a_buffer (the report names no literal). Since
+- **Checked by**: tests/memory/constant_texts (counts with `--debug-memory`, and literals appended to and kept),
+  tests/optimizing/a_function_value_may_write_a_buffer (the report names no literal). Since
   D4090 no public function of `String` writes into a text, so only the library and a program reopening `String`
   write one in place; text a program builds (`text = "{text}!"`) is [appended in place](optimizations.md#text-appended-to-itself-grows-in-place).
 
@@ -2765,9 +2765,9 @@ every build.
   held whole, which the lowering checks.
 - **Lives in**: `proofs/constant_text_holders` (`places.spite`, the places, the flows and the taint;
   `proof.spite`, the walk), registered through `HighOptimizationPasses.Proving`.
-- **Checked by**: tests/texts_compared_by_address (literals through a list, a parameter, an attribute and a
+- **Checked by**: tests/optimizing/texts_compared_by_address (literals through a list, a parameter, an attribute and a
   dictionary compare the same, and a join and a slice equal to a literal still compare equal),
-  tests/a_text_from_outside_equals_a_constant (texts out of a union, a Json, a file, a Buffer and a socket equal the
+  tests/strings/a_text_from_outside_equals_a_constant (texts out of a union, a Json, a file, a Buffer and a socket equal the
   literals they spell, and find them as keys).
 
 ### A dictionary whose keys only ever hold constant texts hashes their addresses
@@ -2787,7 +2787,7 @@ every build.
   call).
 - **Falls back**: the class hashes and compares bytes, as before; so does a program whose texts are not held whole.
 - **Lives in**: `proofs/constant_text_holders` (`mark_the_dictionaries`), lowered in `lowering/calls.spite`.
-- **Checked by**: tests/texts_compared_by_address (a dictionary of literal keys answers, orders and prints as
+- **Checked by**: tests/optimizing/texts_compared_by_address (a dictionary of literal keys answers, orders and prints as
   before, and its class's `_tag_of` hashes no bytes; a dictionary of the same shape given a joined key keeps hashing
   bytes).
 
@@ -2813,8 +2813,8 @@ every build.
   second would take 36 years).
 - **Lives in**: `low_optimization_passes/uncounted_constants` (`constant_registers.spite`, the registers of one
   function; `constant_answers.spite`, the functions that answer only constants), embedded.
-- **Checked by**: tests/data_constants_are_never_counted (counts with `--debug-memory`, texts let go by their list
-  and read again), tests/data_constants_are_never_counted_in_the_low_ir (no count update on a constant register).
+- **Checked by**: tests/memory/data_constants_are_never_counted (counts with `--debug-memory`, texts let go by their list
+  and read again), tests/optimizing/data_constants_are_never_counted_in_the_low_ir (no count update on a constant register).
 
 ### Labels nothing writes that hold the same text are one
 
@@ -2832,8 +2832,8 @@ every build.
 - **Lives in**: `generators/windows_x64/portable_executable.spite` (`shared_text_of`), the tables in
   `generators/x64/places.spite`, `place_entries.spite` and `shared_texts.spite`, embedded, which both targets share;
   the Linux target's layout in `generators/linux_x64/executable_and_linkable_format.spite`.
-- **Checked by**: tests/each_crash_text_is_written_once (the read-only section of its own executable holds an inlined
-  function's overflow words once), and every crash and frame report of the suite (tests/crash_reports_frames and the
+- **Checked by**: tests/templates/each_crash_text_is_written_once (the read-only section of its own executable holds an inlined
+  function's overflow words once), and every crash and frame report of the suite (tests/failure/crash_reports_frames and the
   hot-reload crash tests) for the tables.
 
 ### An interpolation compared in place answers what its text answers
@@ -2853,7 +2853,7 @@ every build.
 - **Falls back**: the interpolation is made and compared, as before.
 - **Lives in**: `high_optimization_passes/constant_texts/compared_joins.spite`, embedded; the comparisons are
   written by `piece_forms.spite`.
-- **Checked by**: tests/compared_joins (matches, mismatches, empty pieces, negative, zero and `Long` holes, the
+- **Checked by**: tests/memory/compared_joins (matches, mismatches, empty pieces, negative, zero and `Long` holes, the
   order of holes that call, and the counts with `--debug-memory`).
 
 ### Local and variadic lists in the frame
@@ -2882,10 +2882,10 @@ every build.
   placed in the frame. The first run comes before the cleaning passes, so a pass that hands such a list to a call takes it
   back out: a loop run in bands passes every list it reads to its band functions, which read a list object, so the
   banded loops pass clears `frame_items` on those lists and on the names that hold them, and the second run asks again.
-- **Checked by**: tests/frame_lists, tests/frame_lists_of_decimals, tests/variadic_answers_in_frame,
-  tests/a_list_of_texts_lives_in_the_frame, tests/a_list_of_objects_lives_in_the_frame,
-  tests/a_list_handed_to_a_reader_lives_in_the_frame,
-  tests/text_building (output only), tests/band_passes_read_a_list_the_frame_would_hold.
+- **Checked by**: tests/unions/frame_lists, tests/unions/frame_lists_of_decimals, tests/unused/variadic_answers_in_frame,
+  tests/memory/a_list_of_texts_lives_in_the_frame, tests/memory/a_list_of_objects_lives_in_the_frame,
+  tests/memory/a_list_handed_to_a_reader_lives_in_the_frame,
+  tests/strings/text_building (output only), tests/lists/band_passes_read_a_list_the_frame_would_hold.
 
 ### A list its callee only walks is never made
 
@@ -2902,7 +2902,7 @@ every build.
 - **Falls back**: the list is made and walked.
 - **Lives in**: `proofs/walked_lists`, which the high pass `walked_lists` asks for each candidate call before it
   writes the copy.
-- **Checked by**: tests/walked_lists.
+- **Checked by**: tests/memory/walked_lists.
 
 ### A function value its callee only calls lives in the frame
 
@@ -2914,7 +2914,7 @@ every build.
 - **Lives in**: indirectly, `compile_time_evaluation/partial_evaluation.spite` (an optimisation, which calls a
   known closure directly) and the low proof `proofs/objects_in_the_frame` (a closure object the inlined callee only
   calls never leaves the caller; `kept_parameters.spite` asks a callee that is not inlined).
-- **Checked by**: tests/each_place_that_makes_an_object_has_its_own_room, tests/function_value_in_frame, tests/held_value_functions, tests/function_values.
+- **Checked by**: tests/each_place_that_makes_an_object_has_its_own_room, tests/functions/function_value_in_frame, tests/functions/held_value_functions, tests/templates/function_values.
 
 ### A back reference read holds its object
 
@@ -2937,7 +2937,7 @@ every build.
   carries nothing.
 - **Lives in**: `low_intermediary_representation/lowering/freeing.spite` (`lower_the_back_counted`),
   `values.spite` (`held_back`).
-- **Checked by**: tests/back_reference_calls, tests/back_reference_gone, tests/parent_back_reference.
+- **Checked by**: tests/functions/back_reference_calls, tests/programs/back_reference_gone, tests/programs/parent_back_reference.
 
 ### A back reference is picked from how the program links its objects
 
@@ -3012,11 +3012,11 @@ every build.
   way, since a folded store may then be the link `O|A` that keeps both counted. A recursion whose deeper copies only
   repeat the level's own pair (`pair_down(link.next, second)` placing `link.first.beta = second` beside
   `second.alpha = link.first` one link further each call) notes `beta` and `alpha` the way the level does, so its
-  pair is picked as the level's would be and freed (`tests/back_reference_recursive_call_deeper`); one whose deeper
-  copy closes the other way keeps both counted (`tests/back_reference_other_way_one_call_deeper`,
-  `tests/back_reference_other_way_one_call_deeper_into_the_made`). Before #634 any name a deeper store wrote kept
+  pair is picked as the level's would be and freed (`tests/memory/back_reference_recursive_call_deeper`); one whose deeper
+  copy closes the other way keeps both counted (`tests/memory/back_reference_other_way_one_call_deeper`,
+  `tests/memory/back_reference_other_way_one_call_deeper_into_the_made`). Before #634 any name a deeper store wrote kept
   its pair counted (#602; before that, a store past a four-part budget hid such a link, the attribute was picked as
-  the back reference and its object freed while still held, `tests/back_reference_other_way_six_parts_deep`).
+  the back reference and its object freed while still held, `tests/types/back_reference_other_way_six_parts_deep`).
   A call whose summary names an object the reading function itself makes (through recursion) adds
   nothing of that object, since it is another call's object under the same name. A link found in one
   function decides the attribute for the whole program. Every class an object back attribute holds gets a back word
@@ -3051,7 +3051,7 @@ every build.
   both reached through attributes, or whose held object is not in the outer block, two objects made side by side and linked directly
   where one of them leaves the function (`return answer`), one attribute pointing both ways that
   [the pair below](#a-pair-linked-through-one-attribute-is-cleared-when-it-goes) does not cover (`first.join(second)`,
-  as `tests/memory_leak_summary`), a union or `type` back attribute one of whose classes does not link
+  as `tests/memory/memory_leak_summary`), a union or `type` back attribute one of whose classes does not link
   back, and a back attribute that cannot be null that [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count)
   does not cover: each keeps its counts and leaks, which `--debug-memory` names at exit. Nothing in the first three
   proves which side outlives the other; a class that does not link back could be freed while the program still means
@@ -3062,16 +3062,16 @@ every build.
   [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count) alone, so a `--validate-unreached` whose
   deep copies ask only about lists and numbers never reads them; the shared back word in
   `high_intermediary_representation/layout/layout.spite` (`place_the_shared_back_words`).
-- **Checked by**: tests/parent_back_reference, tests/back_reference_two_functions, tests/back_reference_calls,
-  tests/back_reference_two_levels, tests/a_back_reference_found_many_calls_down (73 calls down),
-  tests/back_reference_other_way_six_parts_deep, tests/back_reference_six_parts_deep,
-  tests/back_reference_named_by_two_classes, tests/back_reference_union_items, tests/back_reference_type_items,
-  tests/back_reference_union_attribute, tests/back_reference_type_attribute,
-  tests/back_reference_made_side_by_side, tests/back_reference_made_side_by_side_leaving,
-  tests/back_reference_recursive_call_deeper, tests/back_reference_recursive_call_deeper_made_together,
-  tests/back_reference_other_way_one_call_deeper, tests/back_reference_other_way_one_call_deeper_into_the_made,
-  tests/back_reference_made_together_other_way, tests/back_reference_made_together_leaving,
-  tests/back_reference_made_together_linked_elsewhere, tests/back_reference_constructor_keeps_this.
+- **Checked by**: tests/programs/parent_back_reference, tests/functions/back_reference_two_functions, tests/functions/back_reference_calls,
+  tests/programs/back_reference_two_levels, tests/functions/a_back_reference_found_many_calls_down (73 calls down),
+  tests/types/back_reference_other_way_six_parts_deep, tests/memory/back_reference_six_parts_deep,
+  tests/memory/back_reference_named_by_two_classes, tests/memory/back_reference_union_items, tests/memory/back_reference_type_items,
+  tests/memory/back_reference_union_attribute, tests/memory/back_reference_type_attribute,
+  tests/memory/back_reference_made_side_by_side, tests/constructors/back_reference_made_side_by_side_leaving,
+  tests/memory/back_reference_recursive_call_deeper, tests/memory/back_reference_recursive_call_deeper_made_together,
+  tests/memory/back_reference_other_way_one_call_deeper, tests/memory/back_reference_other_way_one_call_deeper_into_the_made,
+  tests/memory/back_reference_made_together_other_way, tests/memory/back_reference_made_together_leaving,
+  tests/memory/back_reference_made_together_linked_elsewhere, tests/memory/back_reference_constructor_keeps_this.
 
 ### An object with one holder is copied without the table
 
@@ -3090,8 +3090,8 @@ every build.
 - **What a program can observe**: the time and the memory of a deep copy.
 - **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
   `is_looked_up_at_the_end`).
-- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold,
-  tests/a_deep_copied_list_keeps_what_others_hold_and_name, the same one in development, and the deep copy tests above.
+- **Checked by**: tests/other_languages/a_deep_copy_asks_the_table_only_for_what_two_hold,
+  tests/lists/a_deep_copied_list_keeps_what_others_hold_and_name, the same one in development, and the deep copy tests above.
 
 ### A deep copy is written when every class is known
 
@@ -3111,8 +3111,8 @@ every build.
   and an object the program still held was freed.
 - **Lives in**: `high_intermediary_representation/builder.spite`, `building/late_copy.spite`, `building/copying.spite`,
   `model/program_model.spite` (`renew_the_study`).
-- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early, and for a class a save adds
-  tests/hot_reload_a_class_a_save_adds_keeps_its_parent.
+- **Checked by**: tests/classes/a_deep_copy_elsewhere_frees_nothing_early, and for a class a save adds
+  tests/reloading/hot_reload_a_class_a_save_adds_keeps_its_parent.
 
 ### A link counts what nothing shows to hold its object
 
@@ -3143,8 +3143,8 @@ every build.
 - **What a program can observe**: the object stays. The optimization report names the first function that gives the
   link such an object, under "Links to a parent".
 - **Lives in**: `model/given_links.spite`, `model/open_store.spite` and the judging in `model/back_references.spite`.
-- **Checked by**: tests/a_link_keeps_what_it_is_given, the same one in development,
-  tests/a_link_to_a_choice_keeps_its_object, tests/links_to_a_parent_are_reported.
+- **Checked by**: tests/memory/a_link_keeps_what_it_is_given, the same one in development,
+  tests/memory/a_link_to_a_choice_keeps_its_object, tests/optimizing/links_to_a_parent_are_reported.
 
 ### A parent that can hold itself is counted by every link
 
@@ -3166,10 +3166,10 @@ every build.
   that is never `null`; and a way through a function value, which the pair still refuses and the report names.
 - **Costs**: one count up and one down at each store of such a link, and the count for cycles frees the ring.
 - **Lives in**: `model/self_holding_parents.spite`, asked by `BackReferences.holds_no_count`.
-- **Checked by**: tests/a_link_beside_a_counted_one_keeps_its_own, tests/links_to_a_parent_are_reported,
-  tests/a_link_given_a_new_object_spares_its_sibling, tests/a_link_given_in_a_helper_spares_its_sibling,
-  tests/a_counted_link_spares_both_its_siblings, tests/a_link_never_tied_both_ways_spares_its_sibling,
-  tests/back_reference_type_items, tests/back_reference_union_items.
+- **Checked by**: tests/packages/a_link_beside_a_counted_one_keeps_its_own, tests/optimizing/links_to_a_parent_are_reported,
+  tests/classes/a_link_given_a_new_object_spares_its_sibling, tests/failure/a_link_given_in_a_helper_spares_its_sibling,
+  tests/testing/a_counted_link_spares_both_its_siblings, tests/testing/a_link_never_tied_both_ways_spares_its_sibling,
+  tests/memory/back_reference_type_items, tests/memory/back_reference_union_items.
 
 ### A link is known by its class and its attribute
 
@@ -3185,7 +3185,7 @@ every build.
 - **When it does not apply:** two attributes of one class are told apart by their names alone, as they should be; and a
   link through a `*` place still reaches every class with an attribute of that name.
 
-**Checked by:** tests/a_tree_keeps_its_parents_beside_a_menu, tests/a_tree_keeps_its_parents_alone.
+**Checked by:** tests/programs/a_tree_keeps_its_parents_beside_a_menu, tests/programs/a_tree_keeps_its_parents_alone.
 
 ### The back-reference study finds a store by its ends
 
@@ -3297,13 +3297,13 @@ every build.
 - **Lives in**: `model/parent_pair_study.spite` and `model/parent_pairs.spite` (which pairs), `Layout.kept_children`,
   `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`) and
   `family_places.spite` (where a place is written) and `nearby_looks.spite` (the look that starts at the last place).
-- **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_held_child_keeps_its_parent_however_it_was_made,
-  tests/a_child_held_in_two_places_of_its_parent_keeps_it,
-  tests/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/a_kept_child_leaves_its_parent,
-  tests/parents_holding_each_others_children_are_freed, tests/a_child_added_to_a_kept_parent_is_let_go_with_it,
-  tests/a_child_held_beside_its_parents_list_stays_as_it_was,
-  tests/a_walk_over_held_children_finds_the_next_one_nearby, tests/hot_reload_refuses_to_let_a_kept_parent_go,
-  tests/links_to_a_parent_are_reported.
+- **Checked by**: tests/memory/a_held_child_keeps_its_parent, tests/memory/a_held_child_keeps_its_parent_however_it_was_made,
+  tests/memory/a_child_held_in_two_places_of_its_parent_keeps_it,
+  tests/memory/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/memory/a_kept_child_leaves_its_parent,
+  tests/memory/parents_holding_each_others_children_are_freed, tests/memory/a_child_added_to_a_kept_parent_is_let_go_with_it,
+  tests/memory/a_child_held_beside_its_parents_list_stays_as_it_was,
+  tests/memory/a_walk_over_held_children_finds_the_next_one_nearby, tests/reloading/hot_reload_refuses_to_let_a_kept_parent_go,
+  tests/optimizing/links_to_a_parent_are_reported.
 
 ### A held node keeps the whole way up
 
@@ -3352,10 +3352,10 @@ every build.
   `low_intermediary_representation/lowering`: `one_class_families.spite` (the functions `_tree_*`),
   `nearby_nodes.spite`, `node_marks.spite`, `tree_reads.spite` (reads beside threads), `suspect_walks.spite` (the link
   in the cycle's walk).
-- **Checked by**: tests/a_held_node_keeps_the_whole_way_up, tests/a_node_moved_unmarked_makes_no_call, tests/a_leaf_far_below_keeps_its_root,
-  tests/a_held_node_lets_its_tree_go_at_once_after_a_jump, tests/trees_holding_each_others_nodes_are_freed,
-  tests/held_nodes_keep_their_trees_beside_threads,
-  tests/hot_reload_refuses_to_let_a_kept_root_go, tests/links_to_a_parent_are_reported.
+- **Checked by**: tests/memory/a_held_node_keeps_the_whole_way_up, tests/optimizing/a_node_moved_unmarked_makes_no_call, tests/memory/a_leaf_far_below_keeps_its_root,
+  tests/lists/a_held_node_lets_its_tree_go_at_once_after_a_jump, tests/memory/trees_holding_each_others_nodes_are_freed,
+  tests/memory/held_nodes_keep_their_trees_beside_threads,
+  tests/reloading/hot_reload_refuses_to_let_a_kept_root_go, tests/optimizing/links_to_a_parent_are_reported.
 
 ### A hold that moves is followed
 
@@ -3379,7 +3379,7 @@ every build.
 - **Falls back**: a hold let go in a step of its own (`held.append(other)`, then `held.remove_at(0)`), and a store into a
   list or into an attribute of the tree itself, aren't followed: there the look at the neighbours and at the family runs.
 - **Lives in**: `low_intermediary_representation/lowering/followed_holds.spite`, `Counting.follow_the_new_node`.
-- **Checked by**: tests/a_hold_that_moves_keeps_its_tree, tests/holds_that_move_beside_threads_keep_their_trees.
+- **Checked by**: tests/memory/a_hold_that_moves_keeps_its_tree, tests/memory/holds_that_move_beside_threads_keep_their_trees.
 
 ### Children that never outlive their owner point back without a count
 
@@ -3434,8 +3434,8 @@ every build.
   high passes right after `unsubscribed_observers` (so a list's telling nobody hears is not a way out for a child),
   and only when the program is lowered; `model/back_references.spite` (`hold_back_without_null`, read by
   `holds_no_count`).
-- **Checked by**: tests/back_reference_without_null_freed, tests/back_reference_without_null_leaving,
-  tests/a_walk_over_attributes_costs_only_the_class_it_walks, tests/a_child_kept_by_a_walk_holds_its_parent.
+- **Checked by**: tests/memory/back_reference_without_null_freed, tests/memory/back_reference_without_null_leaving,
+  tests/templates/a_walk_over_attributes_costs_only_the_class_it_walks, tests/templates/a_child_kept_by_a_walk_holds_its_parent.
 
 ### A helper its maker keeps holds its maker without a count
 
@@ -3476,9 +3476,9 @@ every build.
 - **Lives in**: `proofs/helpers_stay_with_their_maker` (`proof.spite`, `helper.spite`, `steady_names.spite`), read by
   `high_intermediary_representation/layout/layout.spite` (`links_to_its_maker`) and
   `low_intermediary_representation/lowering/statements.spite` (`store_a_link_to_its_maker`).
-- **Checked by**: tests/a_helper_its_maker_keeps_is_freed_with_it,
-  tests/a_helper_that_leaves_its_maker_keeps_it, tests/a_maker_let_go_while_its_helper_works_stays,
-  tests/a_maker_that_leaves_through_its_helper_is_kept.
+- **Checked by**: tests/memory/a_helper_its_maker_keeps_is_freed_with_it,
+  tests/memory/a_helper_that_leaves_its_maker_keeps_it, tests/memory/a_maker_let_go_while_its_helper_works_stays,
+  tests/unused/a_maker_that_leaves_through_its_helper_is_kept.
 
 ### An object whose end no `drop()` can show
 
@@ -3494,7 +3494,7 @@ every build.
   needs no block of its own.
 - **Falls back**: the object is freed where the general rule says, and what depends on this proof isn't done.
 - **Lives in**: `high_intermediary_representation/ownership/silent_ends.spite`.
-- **Checked by**: tests/what_a_statement_made_goes_with_it.
+- **Checked by**: tests/memory/what_a_statement_made_goes_with_it.
 
 ### A listing of attributes reads only the class it lists
 
@@ -3519,8 +3519,8 @@ every build.
 - **Missing**: the class of a call's answer, of an attribute of another object and of a generic parameter.
 - **Lives in**: `model/listed_classes.spite`, `model/attribute_templates.spite`, asked by
   `model/own_function_values.spite` (`is_read_without_its_name`).
-- **Checked by**: tests/a_walk_over_attributes_costs_only_the_class_it_walks,
-  tests/a_walk_keeps_a_function_value_and_its_owner, tests/a_function_value_read_without_its_name_holds_its_owner.
+- **Checked by**: tests/templates/a_walk_over_attributes_costs_only_the_class_it_walks,
+  tests/templates/a_walk_keeps_a_function_value_and_its_owner, tests/foreign/a_function_value_read_without_its_name_holds_its_owner.
 
 ### A ForeignCallback kept by the object it calls holds that object back
 
@@ -3550,8 +3550,8 @@ every build.
 - **Lives in**: `model/kept_callbacks.spite`, `high_intermediary_representation/building/foreign_crossing.spite`
   (`hold_the_owner_back`), `low_intermediary_representation/lowering/calls.spite` (`point_back_at_the_owner`),
   `freeing.spite` (`let_the_owner_go_back`), `callbacks.spite` (`call_through_held_back`).
-- **Checked by**: tests/foreign_callback_kept_by_its_owner_is_freed,
-  tests/foreign_callback_kept_elsewhere_keeps_its_owner.
+- **Checked by**: tests/memory/foreign_callback_kept_by_its_owner_is_freed,
+  tests/foreign/foreign_callback_kept_elsewhere_keeps_its_owner.
 
 ### A pair linked through one attribute is cleared when it goes
 
@@ -3582,12 +3582,12 @@ every build.
   one of whose objects leaves the function keeps its counts and leaks, which `--debug-memory` names at exit.
 - **Lives in**: `model/back_references.spite`, `model/declaration_blocks.spite`, `model/made_pair_walk.spite`,
   `low_intermediary_representation/lowering/statements.spite` and `counting.spite` (`release_held`).
-- **Checked by**: tests/partner_pair_cleared_when_it_goes, tests/a_pair_in_a_walked_function_with_a_deep_copy_before and
-  tests/a_pair_in_a_walked_function_with_a_deep_copy_after (each `_in_development` too),
-  tests/a_pair_in_a_copy_made_for_another_type, tests/a_pair_handed_out_through_its_attributes_keeps_its_partner,
-  tests/a_pair_answered_through_its_attributes_keeps_its_partner,
-  tests/a_pair_put_into_a_list_through_its_attributes_keeps_its_partner,
-  tests/hot_reload_keeps_a_pair_the_new_body_hands_out.
+- **Checked by**: tests/memory/partner_pair_cleared_when_it_goes, tests/templates/a_pair_in_a_walked_function_with_a_deep_copy_before and
+  tests/templates/a_pair_in_a_walked_function_with_a_deep_copy_after (each `_in_development` too),
+  tests/other_languages/a_pair_in_a_copy_made_for_another_type, tests/attributes/a_pair_handed_out_through_its_attributes_keeps_its_partner,
+  tests/attributes/a_pair_answered_through_its_attributes_keeps_its_partner,
+  tests/lists/a_pair_put_into_a_list_through_its_attributes_keeps_its_partner,
+  tests/reloading/hot_reload_keeps_a_pair_the_new_body_hands_out.
 
 ### A function value bound to its own owner holds it back
 
@@ -3622,7 +3622,7 @@ every build.
 - **Lives in**: `model/own_function_values.spite`, `high_intermediary_representation/builder.spite`,
   `building/copying.spite`, `low_intermediary_representation/lowering/held_owner_entries.spite` and `calls.spite`
   (`lower_function_value`).
-- **Checked by**: tests/fn_own_function_attribute_cycle, tests/own_function_default_holds_its_owner_back.
+- **Checked by**: tests/fn_own_function_attribute_cycle, tests/memory/own_function_default_holds_its_owner_back.
 
 ### A function subscribed to an observer holds its owner back
 
@@ -3662,9 +3662,9 @@ every build.
 - **Lives in**: `high_intermediary_representation/building/function_comparers.spite`, `building/calls.spite`
   (`observer_intrinsic`), `high_optimization_passes/unsubscribed_observers/held_subscribers.spite`,
   `low_intermediary_representation/lowering/held_owner_entries.spite`, `high_intermediary_representation/layout/layout.spite`.
-- **Checked by**: tests/an_observer_reader_holding_its_list_is_freed, tests/an_observer_lets_go_of_freed_readers,
-  tests/an_observer_reader_subscribing_its_attribute_is_freed, tests/an_observer_reader_subscribing_a_local_is_freed,
-  tests/an_observer_reader_subscribing_from_a_list_is_freed, tests/an_observer_reader_kept_by_a_function_is_freed.
+- **Checked by**: tests/memory/an_observer_reader_holding_its_list_is_freed, tests/memory/an_observer_lets_go_of_freed_readers,
+  tests/memory/an_observer_reader_subscribing_its_attribute_is_freed, tests/memory/an_observer_reader_subscribing_a_local_is_freed,
+  tests/memory/an_observer_reader_subscribing_from_a_list_is_freed, tests/memory/an_observer_reader_kept_by_a_function_is_freed.
 
 ### A function value its owner stores in itself holds it back
 
@@ -3695,8 +3695,8 @@ every build.
   `--debug-memory` names it.
 - **Lives in**: `model/own_function_values.spite`, `high_intermediary_representation/building/function_comparers.spite`,
   `building/assignments.spite`, `building/calls.spite`.
-- **Checked by**: tests/an_observer_reader_subscribing_from_a_list_is_freed,
-  tests/an_observer_reader_kept_by_a_function_is_freed.
+- **Checked by**: tests/memory/an_observer_reader_subscribing_from_a_list_is_freed,
+  tests/memory/an_observer_reader_kept_by_a_function_is_freed.
 
 ### An if on a late answer builds only the branch it keeps
 
@@ -3712,7 +3712,7 @@ object's fill gives.
   find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
   A mistake held there (a branch that calls what the class lacks) never judges the recorded sites: that would prove
   what is present from half a program, and every function built later would be without its proofs
-  (mortaro/spite#1216, tests/what_a_late_branch_builds_is_proven_too).
+  (mortaro/spite#1216, tests/loops/what_a_late_branch_builds_is_proven_too).
 - At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
   compile-time facts proof makes), and the waiting functions are built with each such `if` decided. A function that
   asks about another waiting function waits for it.
@@ -3743,7 +3743,7 @@ object's fill gives.
   point before it recompares the comparers (`fill_the_reflection`), and `function_comparers.candidates_of` asks
   `never_exists`. Between quiet points a default not judged yet is left out, and the comparers are recompared once it
   is.
-- **Checked by**: tests/a_placeholder_default_is_never_compared. Its two `compares` lines are a release build's, the form
+- **Checked by**: tests/optimizing/a_placeholder_default_is_never_compared. Its two `compares` lines are a release build's, the form
   the runner builds: a development build of it keeps both functions.
 
 ### A function value is compared only with the functions that flow to the comparison
@@ -3775,7 +3775,7 @@ object's fill gives.
   nothing new, so it is not taken for one that somebody unseen calls.
   `function_comparers.candidates_of` asks `may_reach`; `FunctionValueReach.visit_a_taken_function` reads a function
   taken inside a comparer as the comparer's `left`.
-- **Checked by**: tests/a_function_value_is_compared_only_with_what_flows_to_it.
+- **Checked by**: tests/optimizing/a_function_value_is_compared_only_with_what_flows_to_it.
 
 ### A copy never shares or remakes a C registration
 
@@ -3796,8 +3796,8 @@ object's fill gives.
 - **Missing**: a copy through a `type` is judged by every class known to fill it, even one the program never copies.
 - **Lives in**: `high_intermediary_representation/building/values.spite` (`judge_a_copied_registration`),
   `validators/high_intermediary_representation/copied_registration/validator.spite`.
-- **Checked by**: conformance/foreign_callback_owner_copied, conformance/foreign_callback_owner_deep_copied,
-  conformance/foreign_callback_reached_by_a_deep_copy.
+- **Checked by**: tests/foreign/foreign_callback_owner_copied, tests/foreign/foreign_callback_owner_deep_copied,
+  tests/foreign/foreign_callback_reached_by_a_deep_copy.
 
 ### A deep copy copies a graph with its shape
 
@@ -3824,7 +3824,7 @@ object's fill gives.
   A `List` or `Dictionary` whose items reach such a class (or a union or a `type`) is copied through one
   table for all its items (`_deep_copy_through_a_table`, made when a `deep_copy()` of it is built), so items that
   hold each other stay one graph; one reached inside a table copy uses that table (its `_deep_copy_in`), and is
-  itself one copy however many objects hold it (`tests/deep_copy_list_graph`, `tests/deep_copy_shared_collections`).
+  itself one copy however many objects hold it (`tests/lists/deep_copy_list_graph`, `tests/memory/deep_copy_shared_collections`).
   A collection whose items need no table copies them one by one and makes none. The table finds a copy through
   the hashed `Dictionary<Long, Long>` of `Spite.CopyTable`.
   Inside a table copy a class with its own `deep_copy()` is copied through it once and remembered, so it too is
@@ -3836,10 +3836,10 @@ object's fill gives.
   ([below](#an-object-with-one-holder-is-copied-without-the-table)).
 - **Lives in**: embedded, `high_intermediary_representation/building/copying.spite` (`uses_a_table`,
   `two_ways_can_meet`, `classes_reached_from`, `holds_a_type`, `copy_in_call`, `deep_copy_call`).
-- **Checked by**: tests/deep_copy_graphs, tests/deep_copy_list_graph, tests/deep_copy_shared_collections,
-  tests/deep_copy_union_cycles, tests/deep_copy_type_cycles, tests/deep_copy_shares_a_leaf_through_two_attributes,
-  tests/deep_copy_shares_a_leaf_through_a_list_and_an_attribute, tests/deep_copy_shares_a_leaf_through_a_union,
-  tests/deep_copy_shares_an_object_with_its_own_copy.
+- **Checked by**: tests/classes/deep_copy_graphs, tests/lists/deep_copy_list_graph, tests/memory/deep_copy_shared_collections,
+  tests/unions/deep_copy_union_cycles, tests/types/deep_copy_type_cycles, tests/memory/deep_copy_shares_a_leaf_through_two_attributes,
+  tests/memory/deep_copy_shares_a_leaf_through_a_list_and_an_attribute, tests/memory/deep_copy_shares_a_leaf_through_a_union,
+  tests/memory/deep_copy_shares_an_object_with_its_own_copy.
 
 ### What belongs to one object is never copied from it
 
@@ -3863,9 +3863,9 @@ object's fill gives.
 - **Missing**: a class of a program with the same shape, an object made for the one that holds it, is not recognised.
 - **Lives in**: embedded, `high_intermediary_representation/building/own_parts.spite`, `building/copying.spite`
   (`take_its_own_place`, `take_its_own_tree_node`, `settle_a_back_reference`), `building/equality.spite`.
-- **Checked by**: tests/a_copied_branch_stands_alone, tests/a_copied_object_takes_its_own_place,
-  tests/a_copy_of_a_watched_branch_is_not_heard, tests/a_branch_copied_on_every_thread,
-  tests/an_object_somebody_hears_equals_one_nobody_hears.
+- **Checked by**: tests/proofs/a_copied_branch_stands_alone, tests/classes/a_copied_object_takes_its_own_place,
+  tests/conditions/a_copy_of_a_watched_branch_is_not_heard, tests/conditions/a_branch_copied_on_every_thread,
+  tests/classes/an_object_somebody_hears_equals_one_nobody_hears.
 
 ### A singleton made at the start is never tested again
 
@@ -3882,7 +3882,7 @@ object's fill gives.
 - **Lives in**: the low proof `proofs/singletons_made_at_start`, run on the low representation before the singletons
   are settled, which records `LoweredProgram.made_at_start` and `runs_before_the_entry`; the passes
   `low_optimization_passes/made_singletons` (once, and `Settled` in each cleaning) skip the tests it recorded.
-- **Checked by**: tests/singleton_attribute_reads (output only).
+- **Checked by**: tests/singletons/singleton_attribute_reads (output only).
 
 ## Borrowing and lending
 
@@ -3895,7 +3895,7 @@ refuses nothing (D1781).
 - **Rule**: a row line calling a singleton function that only reads `list[i]` gets one count per row and takes the
   lock once.
 - **Falls back**: a counted call and a lock per call.
-- **Checked by**: tests/lent_list_elements, tests/lent_list_elements_parallel (output only).
+- **Checked by**: tests/lists/lent_list_elements, tests/lists/lent_list_elements_parallel (output only).
 
 ### An argument its caller holds is passed uncounted
 
@@ -3904,7 +3904,7 @@ refuses nothing (D1781).
   assign is not counted.
 - **Falls back**: an argument read from a place the call may assign is counted before the call and let go after.
 - **Lives in**: the lowering, `function_lowering.spite` (`note_the_borrowed_parameters`), `calls.spite` (`is_steady`).
-- **Checked by**: tests/held_arguments, tests/held_value_functions.
+- **Checked by**: tests/functions/held_arguments, tests/functions/held_value_functions.
 
 ### An attribute a call cannot assign is passed uncounted
 
@@ -3914,7 +3914,7 @@ refuses nothing (D1781).
 - **Falls back**: counted before the call and let go after.
 - **Lives in**: the lowering, `calls.spite` (`keeps_the_attribute`), `high_intermediary_representation/assignments.spite`
   (`may_assign`).
-- **Checked by**: tests/held_paths.
+- **Checked by**: tests/paths/held_paths.
 
 ### A singleton no band writes takes no lock
 
@@ -3935,8 +3935,8 @@ refuses nothing (D1781).
 - **Falls back**: [the cheapest safe form](optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form).
 - **Lives in**: `high_intermediary_representation/waits.spite` (`unlock_what_no_band_writes`), asked by the pass
   `singleton_locks` in a release build of the whole program.
-- **Checked by**: tests/a_singleton_no_band_changes_takes_no_lock, tests/a_singleton_a_band_changes_keeps_its_lock,
-  tests/objects_of_a_singleton_without_a_lock_are_counted_by_every_band (bands that keep the objects of such a
+- **Checked by**: tests/optimizing/a_singleton_no_band_changes_takes_no_lock, tests/optimizing/a_singleton_a_band_changes_keeps_its_lock,
+  tests/singletons/objects_of_a_singleton_without_a_lock_are_counted_by_every_band (bands that keep the objects of such a
   singleton still count them atomically).
 
 ### A singleton attribute that never changes is read in place
@@ -3955,7 +3955,7 @@ refuses nothing (D1781).
   attributes by the proof `proofs/steady_singleton_attributes`, the last of the high passes
   (`HighProgram.steady_singleton_attributes`), which `made_singletons` reads to mark the loads. Not in the
   inspectable builds.
-- **Checked by**: tests/singleton_attribute_reads, tests/steady_singleton_reads (output only).
+- **Checked by**: tests/singletons/singleton_attribute_reads, tests/singletons/steady_singleton_reads (output only).
 
 ### A list's templates read their elements uncounted
 
@@ -3964,8 +3964,8 @@ refuses nothing (D1781).
   or write a list of the element's class.
 - **Falls back**: a counted read.
 - **Lives in**: the lowering, `statements.spite` (`is_a_borrowed_local`, `gather_the_sources`).
-- **Checked by**: tests/fused_chain_allocations, tests/fused_chains, tests/kept_templates,
-  tests/member_templates.
+- **Checked by**: tests/optimizing/fused_chain_allocations, tests/names/fused_chains, tests/templates/kept_templates,
+  tests/templates/member_templates.
 
 ### A count taken across an `if` that only computes is not taken
 
@@ -3980,9 +3980,9 @@ refuses nothing (D1781).
   optimisation pass](hot_reload.md#a-development-build-runs-no-optimisation-pass), so it keeps the pair anyway.
 - **Falls back**: the count is taken and let go.
 - **Lives in**: `low_optimization_passes/counted_pairs/pass.spite` (`passes_quietly_to`).
-- **Checked by**: tests/a_count_where_given_a_test_that_writes_nothing_counts_no_item,
-  tests/a_check_that_fails_beside_an_uncounted_item_stops_as_before,
-  tests/a_check_that_fails_beside_a_counted_item_stops_the_same_way.
+- **Checked by**: tests/optimizing/a_count_where_given_a_test_that_writes_nothing_counts_no_item,
+  tests/optimizing/a_check_that_fails_beside_an_uncounted_item_stops_as_before,
+  tests/optimizing/a_check_that_fails_beside_a_counted_item_stops_the_same_way.
 
 ### An item written back to its own slot is the slot
 
@@ -3995,14 +3995,14 @@ refuses nothing (D1781).
 - **Falls back**: a counted read and the write-back written.
 - **Lives in**: the lowering, `statements.spite` (`write_back_of`, `is_a_write_back`,
   `leaves_alone_but_a_nested_write_back`).
-- **Checked by**: tests/slot_write_backs, tests/nested_write_backs.
+- **Checked by**: tests/templates/slot_write_backs, tests/markup/nested_write_backs.
 
 ### A value followed through calls is the slot it was read from
 
 - **Status**: missing.
 - **Rule**: a call made as a statement that only stores back what each slot already holds is dropped.
 - **Falls back**: the call runs.
-- **Checked by**: tests/mirrored_write_backs (output only).
+- **Checked by**: tests/attributes/mirrored_write_backs (output only).
 
 ### An item a name holds from its list is not counted
 
@@ -4012,7 +4012,7 @@ refuses nothing (D1781).
 - **Falls back**: a counted read; a name kept across a call that may write any list of the item's class keeps its
   count.
 - **Lives in**: the lowering, `statements.spite` (`is_a_borrowed_item`), `list_reads.spite` (`held_item`).
-- **Checked by**: tests/held_items, tests/slot_write_backs.
+- **Checked by**: tests/programs/held_items, tests/templates/slot_write_backs.
 
 ### A list item read only to test it is not counted
 
@@ -4021,7 +4021,7 @@ refuses nothing (D1781).
 - **Missing**: lists of nullable items.
 - **Falls back**: a counted read and its release.
 - **Lives in**: the lowering, `values.spite` (`lower_presence_test`), `list_reads.spite`.
-- **Checked by**: tests/tested_items.
+- **Checked by**: tests/programs/tested_items.
 
 ### An item used at once is not counted
 
@@ -4038,8 +4038,8 @@ refuses nothing (D1781).
 - **Falls back**: a counted read. An item whose list was itself counted for the read (a singleton's list read under its
   lock) is counted too.
 - **Lives in**: the lowering, `item_paths.spite`.
-- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted,
-  tests/a_path_through_an_item_that_may_be_missing_is_not_counted.
+- **Checked by**: tests/lists/held_item_arguments, tests/optimizing/a_path_through_an_item_is_not_counted,
+  tests/optimizing/a_path_through_an_item_that_may_be_missing_is_not_counted.
 
 ### A value read for a call is there when the call runs
 
@@ -4051,7 +4051,7 @@ refuses nothing (D1781).
 - **Falls back**: counted before the next value is read, and let go after the call.
 - **Lives in**: the lowering, `item_paths.spite` (`stays_until_the_call`),
   `high_intermediary_representation/assignments.spite` (`values_leave_alone`).
-- **Checked by**: tests/a_value_compared_with_an_answer_that_replaces_it.
+- **Checked by**: tests/missing_values/a_value_compared_with_an_answer_that_replaces_it.
 
 ### A loop keeps what its calls cannot write
 
@@ -4075,9 +4075,9 @@ refuses nothing (D1781).
 - **Lives in**: `low_intermediary_representation/studied_calls.spite` (what lowering keeps of the study), the low proof
   `proofs/what_calls_write`, `low_intermediary_representation/written_by_calls.spite` (`may_write`), and the pass
   `loop_invariants` (`stays_through_the_calls`).
-- **Checked by**: tests/a_loop_reads_once_what_its_calls_cannot_write,
-  tests/a_loop_reads_again_what_a_callback_wrote_during_its_call (a callback a foreign call runs counts as called by it),
-  tests/a_loop_reads_again_what_a_getters_wrapper_wrote.
+- **Checked by**: tests/optimizing/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/foreign/a_loop_reads_again_what_a_callback_wrote_during_its_call (a callback a foreign call runs counts as called by it),
+  tests/templates/a_loop_reads_again_what_a_getters_wrapper_wrote.
 
 ### A value no other thread writes leaves its loop
 
@@ -4095,7 +4095,7 @@ refuses nothing (D1781).
   items, and the same attribute of the original is written by nobody while the bands run; overlapped work writes no
   attribute at all. A row of what a function writes can't tell a copy from its original, so this is not asked while
   compiling. Instead, every file that starts work in parallel (`handle_of("Parallel"...)`) is listed by
-  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts and links here. A new one fails that test until
+  tests/loops/work_started_in_parallel_writes_nothing_the_loop_rule_trusts and links here. A new one fails that test until
   someone proves it writes nothing shared and lists it. The same test checks that `note_what_runs_beside` still leaves
   `started_in_parallel` out and that `Waits` notes a parallel start apart in its two places.
 - **Buys**: a program whose two long calculations run at once no longer reads its own attributes again in every pass of its
@@ -4105,19 +4105,19 @@ refuses nothing (D1781).
   A read of memory without a name, as in the loops a waiting thread runs, stays where it is.
 - **Lives in**: `low_intermediary_representation/studied_calls.spite` (`note_what_runs_beside`), `proofs/what_calls_write`
   (`places_reached_from`), `written_by_calls.spite` (`stays_beside_threads`), `loop_invariants` (`no_other_thread_writes`).
-- **Checked by**: tests/a_program_that_calculates_at_once_reads_its_attributes_once,
-  tests/a_loop_reads_once_what_no_callback_writes,
-  tests/a_loop_reads_once_what_its_calls_cannot_write,
-  tests/a_poll_inside_a_frame_sees_what_a_started_call_wrote,
-  tests/a_started_call_sees_a_flag_set_after_it_started,
-  tests/work_started_in_parallel_writes_nothing_the_loop_rule_trusts.
+- **Checked by**: tests/optimizing/a_program_that_calculates_at_once_reads_its_attributes_once,
+  tests/optimizing/a_loop_reads_once_what_no_callback_writes,
+  tests/optimizing/a_loop_reads_once_what_its_calls_cannot_write,
+  tests/loops/a_poll_inside_a_frame_sees_what_a_started_call_wrote,
+  tests/lists/a_started_call_sees_a_flag_set_after_it_started,
+  tests/loops/work_started_in_parallel_writes_nothing_the_loop_rule_trusts.
 
 ### A list held only in a slot of another list
 
 - **Status**: missing.
 - **Rule**: inner lists put fresh into a `List<List<T>>` and only used through it live inside the outer list's block.
 - **Falls back**: a list of references.
-- **Checked by**: tests/nested_lists (output only).
+- **Checked by**: tests/lists/nested_lists (output only).
 
 ### A list only its class fills holds only what it fills
 
@@ -4125,7 +4125,7 @@ refuses nothing (D1781).
 - **Rule**: a list attribute filled only by its own class with values the compiler can list decides `==` against a
   value it never holds.
 - **Falls back**: the test runs.
-- **Checked by**: tests/listed_values (output only).
+- **Checked by**: tests/programs/listed_values (output only).
 
 ### A list its setup fills holds what the setup made
 
@@ -4154,7 +4154,7 @@ refuses nothing (D1781).
 - **Buys**: [a list of fixed size lies inside its object](optimizations.md#a-list-of-fixed-size-lies-inside-its-object).
 - **Falls back**: the list stays an object of its own; nothing is refused.
 - **Lives in**: `high_optimization_passes/inner_lists`, `filling.spite` for one constructor and `pass.spite` for the program.
-- **Checked by**: tests/a_list_filled_by_its_constructor_lies_inside_its_object.
+- **Checked by**: tests/memory/a_list_filled_by_its_constructor_lies_inside_its_object.
 
 ### An inner list is read while its object is held
 
@@ -4165,7 +4165,7 @@ refuses nothing (D1781).
   reading the item could let go of the object.
 - **Falls back**: the list stays an object of its own; nothing is refused.
 - **Lives in**: `high_optimization_passes/inner_lists`.
-- **Checked by**: tests/a_list_filled_by_its_constructor_lies_inside_its_object.
+- **Checked by**: tests/memory/a_list_filled_by_its_constructor_lies_inside_its_object.
 
 ### A table filled once holds what its setup put in
 
@@ -4174,7 +4174,7 @@ refuses nothing (D1781).
 - **Missing**: tables held by a singleton or made in another function.
 - **Falls back**: the function as written.
 - **Lives in**: the pass `low_optimization_passes/compile_time_evaluation`.
-- **Checked by**: tests/configured_tables.
+- **Checked by**: tests/programs/configured_tables.
 
 ### A program that replaces a function of a list keeps its own
 
@@ -4193,7 +4193,7 @@ refuses nothing (D1781).
 - **Falls back**: the program runs as written, in order.
 - **Lives in**: `symbols/replaced_library_classes.spite`, `high_program.spite`
   (`collections_are_the_librarys`).
-- **Checked by**: tests/release_calls_a_replaced_contains, tests/release_calls_a_replaced_append.
+- **Checked by**: tests/functions/release_calls_a_replaced_contains, tests/functions/release_calls_a_replaced_append.
 
 ### A list used only as a set
 
@@ -4271,21 +4271,21 @@ refuses nothing (D1781).
   `append`, and each call of the queue's and the priority queue's it studied, by the lists it saw there
   (`Call.receiver_reached_by_its_pass_alone`, `Call.receiver_reached_by_other_passes`,
   `Owned.Writes.keep_the_set_calls`) once the loop is banded.
-- **Checked by**: tests/a_list_out_of_a_union_is_searched_as_it_stands (a list searched through a union's name after its
-  items changed), tests/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
-  and a list that stops being a set keeps its answers), tests/a_list_handed_through_a_type_keeps_its_index (a list handed
+- **Checked by**: tests/lists/a_list_out_of_a_union_is_searched_as_it_stands (a list searched through a union's name after its
+  items changed), tests/lists/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
+  and a list that stops being a set keeps its answers), tests/lists/a_list_handed_through_a_type_keeps_its_index (a list handed
   through a `type` two classes fill is searched as fast as one handed straight to a class),
-  tests/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
-  the same after the truncate), tests/set_searched_in_bands (a set only bands search
-  keeps its plain `contains` and answers the same every run), tests/set_indexed_alone_is_asked_in_bands (a set
+  tests/lists/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
+  the same after the truncate), tests/programs/set_searched_in_bands (a set only bands search
+  keeps its plain `contains` and answers the same every run), tests/optimizing/set_indexed_alone_is_asked_in_bands (a set
   searched alone and by every band, with an index and with none yet, answers the same, and the bands' search builds
-  nothing), tests/set_filtered_in_bands_keeps_its_index (a set
-  another function filters in bands keeps its index), tests/set_private_to_a_band (a set each pass of a
-  band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
+  nothing), tests/optimizing/set_filtered_in_bands_keeps_its_index (a set
+  another function filters in bands keeps its index), tests/optimizing/set_private_to_a_band (a set each pass of a
+  band makes keeps its index, read from the high representation), tests/optimizing/set_shared_between_bands (a set made
   before the loop and searched by every band is made ready before them:
   [a set the bands search is made ready before them](#a-set-the-bands-search-is-made-ready-before-them)),
-  tests/lists_of_its_own_object_keep_their_form_in_bands (a set, a queue and a priority queue each item of a loop
-  in bands holds keep their forms, read from the high representation), tests/a_list_written_beside_its_bands_is_searched_as_written
+  tests/optimizing/lists_of_its_own_object_keep_their_form_in_bands (a set, a queue and a priority queue each item of a loop
+  in bands holds keep their forms, read from the high representation), tests/optimizing/a_list_written_beside_its_bands_is_searched_as_written
   (a list a frame's work appends to between the bands that search it: all of its searches run beside a frame loop, so none
   builds an index).
 
@@ -4309,11 +4309,11 @@ refuses nothing (D1781).
   `--optimization-report` under "Lists code run at once keeps as written".
 - **Lives in**: `proofs/set_lists` (`Proof.settle_the_band_searches`), `high_intermediary_representation/band_search.spite`,
   `high_optimization_passes/indexed_lists` (`SetFunctions.readying_function_of`).
-- **Checked by**: tests/set_shared_between_bands (a set every band searches answers as in order, is asked for its
+- **Checked by**: tests/optimizing/set_shared_between_bands (a set every band searches answers as in order, is asked for its
   index in the bands and made ready once in the loop's function),
-  tests/a_set_of_the_loops_own_item_is_searched_in_bands and
-  tests/a_set_held_by_an_object_that_may_be_null_is_searched_in_bands (neither is made ready before the bands),
-  tests/a_list_written_beside_its_bands_is_searched_as_written (the function that starts the bands runs beside a
+  tests/loops/a_set_of_the_loops_own_item_is_searched_in_bands and
+  tests/missing_values/a_set_held_by_an_object_that_may_be_null_is_searched_in_bands (neither is made ready before the bands),
+  tests/optimizing/a_list_written_beside_its_bands_is_searched_as_written (the function that starts the bands runs beside a
   frame loop itself, so it makes nothing ready, and the searches answer as in order).
 
 ### A list used only as a queue
@@ -4337,11 +4337,11 @@ refuses nothing (D1781).
 - **Falls back**: the list as written, each `remove_first` moving every item behind it; nothing is refused.
 - **Lives in**: `proofs/set_lists` (`Places.is_a_queue`, `Proof.note_a_queue_use`), read by the high pass
   `queued_lists` right after `indexed_lists`.
-- **Checked by**: tests/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
+- **Checked by**: tests/lists/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before),
-  tests/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
+  tests/optimizing/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
   front without moving the rest),
-  tests/a_queue_of_objects_is_walked_from_its_first_item (a queue whose items the bands write is walked item by item
+  tests/templates/a_queue_of_objects_is_walked_from_its_first_item (a queue whose items the bands write is walked item by item
   before they start, so it stays as written and answers the same).
 
 ### A list used only as a priority queue
@@ -4379,10 +4379,10 @@ refuses nothing (D1781).
   while there is one, finds the item appended first and takes it when its key is `nan`.
 - **Lives in**: `proofs/set_lists` (`Smallest.Take`, `Smallest.Key`, `SteadyKeys`, `Places.smallest_key_of`,
   `Proof.note_a_smallest_take`), read by the high pass `smallest_lists` right after `queued_lists`.
-- **Checked by**: tests/a_list_used_as_a_priority_queue_takes_its_smallest_quickly (a pathfinding open list
+- **Checked by**: tests/lists/a_list_used_as_a_priority_queue_takes_its_smallest_quickly (a pathfinding open list
   takes its smallest in logarithmic time and answers each take as the plain scan does, ties included),
-  tests/a_list_used_as_a_priority_queue_with_decimal_keys_takes_as_its_scan_does (the same with `Float` keys,
-  `nan`, both zeros and both infinities) and tests/a_priority_queue_taken_another_way_is_kept_as_a_heap (`<=`,
+  tests/numbers/a_list_used_as_a_priority_queue_with_decimal_keys_takes_as_its_scan_does (the same with `Float` keys,
+  `nan`, both zeros and both infinities) and tests/programs/a_priority_queue_taken_another_way_is_kept_as_a_heap (`<=`,
   a kept key, a key read through a method and through a function).
 
 ### A dictionary used only as a priority queue
@@ -4405,8 +4405,8 @@ refuses nothing (D1781).
   order.
 - **Falls back**: the dictionary as written; nothing is refused.
 - **Lives in**: `proofs/set_lists` (`Smallest.EntryTake`, `Proof.note_a_smallest_entry_take`).
-- **Checked by**: tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly,
-  tests/a_dictionary_with_text_keys_used_as_a_priority_queue_takes_as_its_scan_does.
+- **Checked by**: tests/dictionaries/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly,
+  tests/strings/a_dictionary_with_text_keys_used_as_a_priority_queue_takes_as_its_scan_does.
 
 ## Threads and locks
 
@@ -4436,12 +4436,12 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the calls run in order, as written.
 - **Lives in**: the speed proof `proofs/independent_work`, registered among the high passes right after
   `banded_loops`; the high pass `overlapped_work` right after it only acts on its marks.
-- **Checked by**: tests/overlapped_work, tests/overlapped_work_runs_at_once, tests/overlapped_work_crashes,
-  tests/overlapped_work_halts.
+- **Checked by**: tests/programs/overlapped_work, tests/optimizing/overlapped_work_runs_at_once, tests/failure/overlapped_work_crashes,
+  tests/programs/overlapped_work_halts.
 
 ### Classes in a list that share nothing written
 
-- **Status**: missing. **Falls back**: a plain loop. **Checked by**: tests/row_of_classes (output only).
+- **Status**: missing. **Falls back**: a plain loop. **Checked by**: tests/classes/row_of_classes (output only).
 
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
@@ -4480,8 +4480,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `proofs/fixpoint_loops` (`LoopShape` finds the loop, `PassGroup` the passes, `Scratch` proves (3),
   `StateUses` with `ListedKeys` proves (1), (2), (4) and (5), `LoopStudy` gathers them), run first among the high
   passes.
-- **Checked by**: tests/fixpoint_loops_reported (one loop meeting every obligation, and one refused by each),
-  tests/fixpoint_rounds, tests/fixpoint_shared_writes, tests/fixpoint_callers (output only).
+- **Checked by**: tests/optimizing/fixpoint_loops_reported (one loop meeting every obligation, and one refused by each),
+  tests/proofs/fixpoint_rounds, tests/fixpoint_shared_writes, tests/fixpoint_callers (output only).
 
 ### A key a pass reads under is one it listed
 
@@ -4520,7 +4520,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
     take too long only keeps the loop as written. A proof whose summaries still change after 64 rounds is refused
     under (1) too; the report names which bound stopped it, before any refusal found on the way.
 - **Falls back**: the loop runs every pass. **Lives in**: `proofs/fixpoint_loops/listed_keys.spite`,
-  `state_uses.spite`. **Checked by**: tests/fixpoint_loops_reported.
+  `state_uses.spite`. **Checked by**: tests/optimizing/fixpoint_loops_reported.
 
 ### A pass adds new items only before a fixed-point loop
 
@@ -4532,7 +4532,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   not change and the entries of (1), so a pass run again with nothing changed meets the keys it met when the drain
   ran it, every one of them already in the list: the `append` never runs inside the loop.
 - **Falls back**: the loop runs every pass. **Lives in**: `proofs/fixpoint_loops/loop_study.spite`,
-  `state_uses.spite`. **Checked by**: tests/fixpoint_loops_reported.
+  `state_uses.spite`. **Checked by**: tests/optimizing/fixpoint_loops_reported.
 
 ### A pass changes what others read only through its own entries
 
@@ -4554,7 +4554,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   a failed `crash` ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 - **Falls back**: the loop runs every pass. **Lives in**: `proofs/fixpoint_loops/state_uses.spite`,
   `own_entries.spite`.
-  **Checked by**: tests/fixpoint_loops_reported.
+  **Checked by**: tests/optimizing/fixpoint_loops_reported.
 
 ### A one-entry memo answers by its key alone
 
@@ -4565,7 +4565,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `defined_function` and `definition_lists`, filled from `program.lowered_functions[function_index]`, passed with
   its own index by every caller).
 - **Missing**: all of it. **Falls back**: the memo is loop state, so every pass that reaches it reads what the pass
-  before wrote. **Checked by**: tests/fixpoint_rounds (`remembered_for` and `remembered_weight`).
+  before wrote. **Checked by**: tests/proofs/fixpoint_rounds (`remembered_for` and `remembered_weight`).
 
 ### State every pass writes before reading is dead after a fixed-point loop
 
@@ -4579,8 +4579,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   outside the passes reads it. A read that is only the object of a call whose function never uses its object (no
   `this` in its body, like `aliases.add_all(found, slots)`) reads nothing the attribute holds.
 - **Missing**: the worklist that uses it. **Falls back**: the attribute is loop state written by every pass, so
-  every pass marks every other. **Checked by**: tests/fixpoint_rounds (`visiting`, read after the loop),
-  tests/fixpoint_loops_reported.
+  every pass marks every other. **Checked by**: tests/proofs/fixpoint_rounds (`visiting`, read after the loop),
+  tests/optimizing/fixpoint_loops_reported.
 
 ### Passes that write only what they alone reach
 
@@ -4638,11 +4638,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   a loop. A pass is weighed as [calls in a
   row](optimizations.md#independent-calls-in-a-row-run-at-once) are (`proofs/work_weights.spite`), every function it
   reaches included.
-- **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
-  and nothing after it, as running in order does, mortaro/spite#222), tests/band_passes_that_make_objects,
-  tests/a_pass_is_weighed_through_what_it_assigns, tests/a_light_guess_is_reported, tests/loops_run_in_order_reported (the report names a
-  pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
-  tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
+- **Checked by**: tests/programs/band_passes, tests/programs/banded_pass_halts (a pass that halts prints what came before the loop
+  and nothing after it, as running in order does, mortaro/spite#222), tests/constructors/band_passes_that_make_objects,
+  tests/optimizing/a_pass_is_weighed_through_what_it_assigns, tests/optimizing/a_light_guess_is_reported, tests/optimizing/loops_run_in_order_reported (the report names a
+  pass's fallback and a write into a list the pass does not own), tests/optimizing/band_passes_read_each_others_texts,
+  tests/optimizing/band_pass_makes_a_singleton_it_reads, tests/compiling/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
 ### A deep copy in a pass has a table of its own
 
@@ -4665,8 +4665,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   an observer or a buffer, and a pass that puts the object it writes itself into a table: the loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_table_call`,
   `is_a_found_copy`, `origin_of_the_settling`).
-- **Checked by**: tests/a_deep_copy_in_a_pass_runs_in_bands, tests/a_pass_that_copies_what_another_writes_runs_in_order,
-  tests/a_copied_part_that_answers_itself_keeps_the_loop_in_order.
+- **Checked by**: tests/optimizing/a_deep_copy_in_a_pass_runs_in_bands, tests/optimizing/a_pass_that_copies_what_another_writes_runs_in_order,
+  tests/loops/a_copied_part_that_answers_itself_keeps_the_loop_in_order.
 
 ### A singleton a pass reaches is shared
 
@@ -4678,7 +4678,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   time that an object is held once can't tell: nothing counts who holds a singleton.
 - **Falls back**: the loop in order, listed under "Loops run in order".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`may_be_a_singleton`).
-- **Checked by**: tests/a_pass_that_changes_a_singleton_its_item_holds_runs_in_order.
+- **Checked by**: tests/singletons/a_pass_that_changes_a_singleton_its_item_holds_runs_in_order.
 
 ### A pass that writes its own number reads no other slot of its list
 
@@ -4694,8 +4694,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the loop in order, listed under "Loops run in order".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `same_list_guards.spite`
   (`guard_the_slot_list`).
-- **Checked by**: tests/a_pass_that_writes_its_number_reads_no_other_slot,
-  tests/a_light_loop_over_numbers_runs_in_bands.
+- **Checked by**: tests/optimizing/a_pass_that_writes_its_number_reads_no_other_slot,
+  tests/optimizing/a_light_loop_over_numbers_runs_in_bands.
 
 ### A pass that writes only its item asks only for the item
 
@@ -4709,9 +4709,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the second proof, and then the loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`item_origin`), asked twice by
   `position_loops.spite` (`proof_of`).
-- **Checked by**: tests/a_pass_that_reads_what_points_back_runs_in_bands,
-  tests/a_pass_in_bands_reads_the_counter_of_its_rounds,
-  tests/rounds_ask_again_what_ends_them.
+- **Checked by**: tests/optimizing/a_pass_that_reads_what_points_back_runs_in_bands,
+  tests/unused/a_pass_in_bands_reads_the_counter_of_its_rounds,
+  tests/programs/rounds_ask_again_what_ends_them.
 
 ### An object made for its owner is told apart
 
@@ -4747,7 +4747,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   everywhere [in a build that swaps code](hot_reload.md#a-build-that-swaps-code-counts-with-a-lock).
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
   walk it reads; it records `HighProgram.thread_counted_classes`.
-- **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
+- **Checked by**: tests/programs/plain_counts, tests/classes/thread_counted_classes (output only), tests/optimizing/plain_counts_in_bands
   (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
   representation).
 
@@ -4771,7 +4771,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: every class counts with a lock when started work meets a union or a shape whose members are not
   known, and in a build that swaps code.
 - **Lives in**: `proofs/no_thread_counts/proof.spite` (`add_what_started_work_runs`).
-- **Checked by**: tests/a_helper_thread_counts_with_a_lock (bytes started work writes are locked, a class it never
+- **Checked by**: tests/optimizing/a_helper_thread_counts_with_a_lock (bytes started work writes are locked, a class it never
   reaches is not).
 
 ### A band counts of its own object only what it reads
@@ -4791,9 +4791,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   longer than the function that started it.
 - **Lives in**: `proofs/no_thread_counts/thread_reach.spite` (`add_a_band_root`, `read_the_object`,
   `count_the_object_alone`).
-- **Checked by**: tests/a_band_reaches_only_what_its_loop_reads (three classes with the same loop: one whose band reads a
+- **Checked by**: tests/optimizing/a_band_reaches_only_what_its_loop_reads (three classes with the same loop: one whose band reads a
   number, one whose band hands `this` on, one whose band reads the list; only the first one's list is shared),
-  tests/a_loop_in_bands_changes_only_what_it_reaches, tests/a_lent_attribute_a_band_reaches_is_counted.
+  tests/optimizing/a_loop_in_bands_changes_only_what_it_reaches, tests/optimizing/a_lent_attribute_a_band_reaches_is_counted.
 
 ### A type nothing fills holds nothing
 
@@ -4811,10 +4811,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   that key (the list of an unknown key is empty too), and in a build that holds every function, where a reload or a
   typed line can fill the `type` later.
 - **Lives in**: `proofs/no_thread_counts/thread_reach.spite` (`holds_nothing`).
-- **Checked by**: tests/a_type_locks_every_class_that_fills_it (a `type` filled in one far place, through another
+- **Checked by**: tests/optimizing/a_type_locks_every_class_that_fills_it (a `type` filled in one far place, through another
   `type`, as a list's item, as an argument of a function value, as a default, through reflection, from JSON, beside a
   boxed number and from bytes: each class keeps its lock, and a class no `type` holds has none),
-  tests/a_type_nothing_fills_locks_nothing, tests/a_held_build_locks_beside_a_type_nothing_fills.
+  tests/optimizing/a_type_nothing_fills_locks_nothing, tests/optimizing/a_held_build_locks_beside_a_type_nothing_fills.
 
 ### A callback counts only the classes it reaches
 
@@ -4843,10 +4843,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   which count every class plainly, are made only in a program with no callback.
 - **Lives in**: `proofs/no_thread_counts` (`beside_the_program`, `ThreadReach.runs_beside_the_program`), which records
   `Waits.classes_callbacks_count`; `Waits.skips_the_lock_while_idle`.
-- **Checked by**: tests/a_window_leaves_the_counts_its_callback_never_makes_plain, tests/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
+- **Checked by**: tests/optimizing/a_window_leaves_the_counts_its_callback_never_makes_plain, tests/optimizing/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
   list, a singleton, a stored function value, a band the callback starts, a `drop()`, a singleton's constructor, a
   dictionary, a union and a function value an object holds, each still locked, beside one class only the program's
-  thread counts; read from the low representation), tests/foreign_callbacks_count_references_atomically.
+  thread counts; read from the low representation), tests/memory/foreign_callbacks_count_references_atomically.
 
 ### A function only one thread runs counts plainly
 
@@ -4886,9 +4886,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `HighFunction.runs_alone`; the lowering (`counting.spite`) counts plainly where `FunctionLoweringState.counts_alone`
   holds, and `lowering/alone_counts.spite` checks the calls it wrote; the functions that
   ask are found by `low_intermediary_representation/asking_counts.spite`, and `generators/x64/count_locks.spite` writes the question.
-- **Checked by**: tests/plain_counts_alone (a function only the program's thread runs lets go of a class the bands
+- **Checked by**: tests/optimizing/plain_counts_alone (a function only the program's thread runs lets go of a class the bands
   count without a locked count, while one the bands call too keeps its locked counts; read from the low
-  representation), tests/set_searched_in_bands, tests/band_passes (the same output on every run).
+  representation), tests/programs/set_searched_in_bands, tests/programs/band_passes (the same output on every run).
 
 ### What one of the calls run at once counts
 
@@ -4898,7 +4898,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 - **Status**: missing.
 - **Falls back**: blocks come from each thread's own size lists, through a call.
-- **Checked by**: tests/class_pools, tests/threaded_class_objects (output only).
+- **Checked by**: tests/classes/class_pools, tests/classes/threaded_class_objects (output only).
 
 ### A copy nothing changes is the original
 
@@ -4919,11 +4919,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: the speed proof `proofs/copies_nothing_changes`, registered among the high passes right after
   `no_thread_counts` (it reads what each call may assign, `HighProgram.assignments`, and the waits), which marks the
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
-- **Checked by**: tests/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
-  tests/a_copy_is_another_key_than_its_original, tests/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
-  only read is the original, one that is changed is a copy), tests/a_copy_only_read_makes_no_object and
-  tests/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/shared_copies (output only),
-  tests/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
+- **Checked by**: tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
+  tests/dictionaries/a_copy_is_another_key_than_its_original, tests/optimizing/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
+  only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object and
+  tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
+  tests/optimizing/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
   the list they walk is copied; read from the high representation).
 
 ### A fused chain leaves its first list
@@ -4945,8 +4945,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   it reads the program's assignments itself, the first time a step calls something, since `call_assignments`
   runs later. A compile server asks it again from the assignments it keeps
   ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
-- **Checked by**: tests/fused_chain_changes_its_list, tests/a_chain_of_passed_functions_changes_its_list,
-  tests/hot_reload_changes_a_fused_member.
+- **Checked by**: tests/reflection/fused_chain_changes_its_list, tests/lists/a_chain_of_passed_functions_changes_its_list,
+  tests/reloading/hot_reload_changes_a_fused_member.
 
 ### What a step starts with has no effect
 
@@ -4962,7 +4962,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the function is no step, and works on the list the steps before it made.
 - **Lives in**: `proofs/chains_leave_their_list` (`PureStarts`), asked once for each function a chain meets. The study
   of the program's bodies is made only when a start calls something that is no getter.
-- **Checked by**: tests/every_step_of_a_chain_keeps_its_order, tests/a_step_starts_with_what_only_answers.
+- **Checked by**: tests/proofs/every_step_of_a_chain_keeps_its_order, tests/unused/a_step_starts_with_what_only_answers.
 
 ### What a later step is given is worked out first
 
@@ -4982,8 +4982,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   for a value that reads `names.count` or `names[0]`, by the lists themselves (`FollowedLists`). A list
   [followed](#a-followed-list-tells-only-its-own-changes) through every place that holds it changes only where one of
   those places is written, so a member that appends to another list of the same class leaves the value as it was.
-- **Checked by**: tests/a_step_changes_what_a_later_step_is_given, tests/every_step_of_a_chain_keeps_its_order,
-  tests/a_sum_that_does_not_fit_stops_before_the_chain, tests/a_chain_of_passed_functions_changes_its_list.
+- **Checked by**: tests/generics/a_step_changes_what_a_later_step_is_given, tests/proofs/every_step_of_a_chain_keeps_its_order,
+  tests/numbers/a_sum_that_does_not_fit_stops_before_the_chain, tests/lists/a_chain_of_passed_functions_changes_its_list.
 
 ### A map may wait for the steps before it
 
@@ -5001,7 +5001,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   [any band](optimizations.md#a-walk-given-a-named-function-runs-in-bands).
 - **Lives in**: `proofs/chains_leave_their_list` (`WaitingMaps`), asked by `fused_chains/maps_apart.spite` only for a chain that
   ends in a map given a named function. The study of the program's bodies is made for the first such chain.
-- **Checked by**: tests/a_map_waits_only_for_steps_nobody_sees.
+- **Checked by**: tests/optimizing/a_map_waits_only_for_steps_nobody_sees.
 
 ### What still switches an optimisation off for the whole program
 
@@ -5035,7 +5035,7 @@ everywhere, each for a reason:
   directly, from another class, reaches that singleton too (D1138).
 - **Falls back**: locked.
 - **Lives in**: `high_intermediary_representation/waits.spite`, recorded by the high pass `singleton_locks`.
-- **Checked by**: tests/foreign_callbacks.
+- **Checked by**: tests/foreign/foreign_callbacks.
 
 ### A drop runs on the thread that lets go
 
@@ -5054,7 +5054,7 @@ everywhere, each for a reason:
   singleton may take a lock it does not need.
 - **Lives in**: `high_intermediary_representation/waits.spite` (`drops_run_in`), which asks `held_drops.spite` through
   the assignments the pass `call_assignments` leaves.
-- **Checked by**: tests/singletons_crossed_through_a_value_or_a_type_share_a_lock.
+- **Checked by**: tests/optimizing/singletons_crossed_through_a_value_or_a_type_share_a_lock.
 
 ### No other thread touches a singleton
 
@@ -5077,8 +5077,8 @@ everywhere, each for a reason:
   `singleton_locks`; the attributes atomic on their own by the proof `proofs/lone_atomic_attributes`, registered among
   the high passes right after `singleton_locks` (`HighProgram.lone_atomic_attributes`), read by the lowering
   (`singletons.spite`, `reads_under_the_lock`). Not in the inspectable builds.
-- **Checked by**: tests/singleton_forms, tests/singleton_lock_calls, tests/lone_atomic_counter,
-  tests/steady_singleton_reads (output only).
+- **Checked by**: tests/singletons/singleton_forms, tests/singletons/singleton_lock_calls, tests/markup/lone_atomic_counter,
+  tests/singletons/steady_singleton_reads (output only).
 
 ### A pass that reads what another pass writes runs in order
 
@@ -5098,8 +5098,8 @@ everywhere, each for a reason:
   writes into a `Part` it does not own (in `Work.follow`))".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
   `position_loops.spite`.
-- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items,
-  tests/an_ordered_loop_names_what_another_pass_writes.
+- **Checked by**: tests/markup/a_pass_reading_what_another_writes_runs_in_order, tests/programs/band_passes_of_linked_items,
+  tests/optimizing/an_ordered_loop_names_what_another_pass_writes.
 
 ### A pass that may change how long its own list is asks the count
 
@@ -5115,8 +5115,8 @@ everywhere, each for a reason:
   class reads the length once.
 - **Lives in**: `high_optimization_passes/banded_loops/position_loops.spite` (`may_change_how_long`,
   `leave_where_it_stopped`), `banded_loops/places.spite` (`is_reached_through`).
-- **Checked by**: tests/a_loop_reaches_what_its_passes_add, tests/a_loop_over_a_list_its_passes_change,
-  tests/a_walk_ends_where_its_list_ends.
+- **Checked by**: tests/loops/a_loop_reaches_what_its_passes_add, tests/lists/a_loop_over_a_list_its_passes_change,
+  tests/classes/a_walk_ends_where_its_list_ends.
 
 ### A pass that writes its own object first gets a copy per band
 
@@ -5145,10 +5145,10 @@ everywhere, each for a reason:
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
   `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/late_readers.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
-- **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
-  tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
-  and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
-  tests/a_loop_in_bands_keeps_what_is_written_behind_an_and.
+- **Checked by**: tests/optimizing/band_own_object_copied, tests/optimizing/band_own_object_read_first_runs_in_order,
+  tests/optimizing/band_own_object_keeps_a_number_nothing_writes, tests/numbers/band_own_object_reads_its_named_numbers
+  and its twin in development, tests/loops/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
+  tests/loops/a_loop_in_bands_keeps_what_is_written_behind_an_and.
 
 ### What a type reaches is asked in one place
 
@@ -5162,8 +5162,8 @@ everywhere, each for a reason:
   `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
   `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
   `lowering/unreached_holders.spite`.
-- **Checked by**: tests/a_waiting_function_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
-  their twins in development, tests/a_getter_a_type_still_reaches_is_kept.
+- **Checked by**: tests/templates/a_waiting_function_behind_a_type_gives_way, tests/getters/a_waiting_setter_behind_a_type_gives_way and
+  their twins in development, tests/getters/a_getter_a_type_still_reaches_is_kept.
 
 ### What a pass may leave unwritten is read only by the passes
 
@@ -5187,9 +5187,9 @@ everywhere, each for a reason:
 - **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
   What the program reads and calls of a class is gathered once and kept until a loop changes the program
   (`Writes.mentions_of`), since many loops ask it of the same class.
-- **Checked by**: tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
-  tests/a_loop_in_bands_keeps_what_is_written_behind_an_and;
-  tests/band_own_object_copied keeps its bands.
+- **Checked by**: tests/loops/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
+  tests/loops/a_loop_in_bands_keeps_what_is_written_behind_an_and;
+  tests/optimizing/band_own_object_copied keeps its bands.
 
 ### A shape is a call to each class that fills it
 
@@ -5210,8 +5210,8 @@ everywhere, each for a reason:
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
-- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing,
-  tests/bands_hold_beside_another_class_that_fills_their_shape.
+- **Checked by**: tests/optimizing/band_passes_call_through_a_shape, tests/optimizing/bands_show_numbers_that_may_be_missing,
+  tests/optimizing/bands_hold_beside_another_class_that_fills_their_shape.
 
 ### Calls a proof follows only because a class exists
 
@@ -5251,7 +5251,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Falls back**: an observer the pass did not make is studied as before; a subscriber the proof cannot name runs the
   loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`tells_no_one`, `is_an_observers`, `supplied`).
-- **Checked by**: tests/a_subscriber_to_texts_leaves_a_loop_making_texts_its_bands,
+- **Checked by**: tests/optimizing/a_subscriber_to_texts_leaves_a_loop_making_texts_its_bands,
   a_list_a_band_made_and_handed_on_tells_its_later_subscriber,
   band_asking_who_came_first_runs_in_order, band_beside_a_function_named_like_a_supplied_one (development builds keep
   their observers, so both met it).
@@ -5279,8 +5279,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
   (`is_a_memo_call`), `owned/own_copy_life.spite`.
-- **Checked by**: tests/band_passes_ask_a_memo_and_read_files,
-  tests/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
+- **Checked by**: tests/optimizing/band_passes_ask_a_memo_and_read_files,
+  tests/singletons/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
   `fallback` down for the join take the same lock the function takes).
 
 ### A remembered answer depends on its key alone
@@ -5307,8 +5307,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   a parameter that follows from the key through a call.
 - **Falls back**: the attribute is shared as any other, so the write into it refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`, `owned/cache_fills.spite`.
-- **Checked by**: tests/band_asking_who_came_first_runs_in_order, tests/band_passes_ask_a_memo_and_read_files,
-  tests/band_passes_ask_a_list_and_a_cache_of_several_parameters.
+- **Checked by**: tests/optimizing/band_asking_who_came_first_runs_in_order, tests/optimizing/band_passes_ask_a_memo_and_read_files,
+  tests/optimizing/band_passes_ask_a_list_and_a_cache_of_several_parameters.
 
 ### A list the function made is appended to by chunks
 
@@ -5332,8 +5332,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
   `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
-- **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
-  tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
+- **Checked by**: tests/optimizing/band_passes_append_to_a_list_their_function_made,
+  tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
 
 ### A call that only changes a singleton waits for the join
@@ -5376,8 +5376,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `owned/deferred_reads.spite`,
   `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
-- **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
-  tests/band_deferred_singleton_read_back_runs_in_order, tests/a_held_back_call_reads_what_earlier_passes_left.
+- **Checked by**: tests/failure/band_fallbacks_replayed, tests/failure/band_fallbacks_traced, tests/optimizing/band_singleton_calls_replayed,
+  tests/optimizing/band_deferred_singleton_read_back_runs_in_order, tests/unused/a_held_back_call_reads_what_earlier_passes_left.
 
 ### What a call that waits for the join is handed stays as it was
 
@@ -5394,8 +5394,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Falls back**: the loop in order, listed under "Loops run in order".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
   `give_up_on_a_write_a_call_reads`), `lowering/deferred_writing.spite` (`keep_what_the_log_holds`).
-- **Checked by**: tests/a_held_back_call_takes_texts_objects_and_more_arguments,
-  tests/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/a_pass_that_prints_what_it_made_prints_it_before_a_crash.
+- **Checked by**: tests/optimizing/a_held_back_call_takes_texts_objects_and_more_arguments,
+  tests/optimizing/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/constructors/a_pass_that_prints_what_it_made_prints_it_before_a_crash.
 
 ### A call that meets the passes does not wait for the join
 
@@ -5416,7 +5416,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   - The library's own functions hold no object of the program, so printing and a taken `fallback` always wait.
 - **Falls back**: the loop runs in order, and `--optimization-report` names the call and what it may change.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/held_back_changes.spite`, asked in `position_loops.spite`.
-- **Checked by**: tests/a_held_back_call_and_the_walked_list, tests/a_held_back_call_that_meets_the_passes.
+- **Checked by**: tests/templates/a_held_back_call_and_the_walked_list, tests/optimizing/a_held_back_call_that_meets_the_passes.
 
 ### A function that touches no changing state takes no lock
 
@@ -5431,7 +5431,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   refused there as before.
 - **Lives in**: `high_intermediary_representation/waits.spite` (`touch_what_reads_a_changing_attribute`),
   `function_lowering.spite` (`is_locked_here`), `calls.spite` (`lower_call`).
-- **Checked by**: tests/singleton_function_values, tests/steady_singleton_reads
+- **Checked by**: tests/singletons/singleton_function_values, tests/singletons/steady_singleton_reads
   (output only).
 
 ### Threads that wait for each other forever stop the program
@@ -5459,13 +5459,13 @@ in order there without `Loud` as well, since the shape could be another pass's i
   the join).
 - **Missing**: a wait inside C is not seen: a thread that holds a singleton while a C call waits for a thread C
   started, which wants that singleton, waits forever unreported, since the watch counts a thread inside C as running.
-- **Checked by**: tests/a_long_wait_for_a_singleton_that_ends_is_no_hang (a wait of many checks that ends, and the one store per
-  piece of work), tests/singletons_crossed_beside_started_work_stop_with_a_report (two singletons whose locks cross, one of
+- **Checked by**: tests/optimizing/a_long_wait_for_a_singleton_that_ends_is_no_hang (a wait of many checks that ends, and the one store per
+  piece of work), tests/singletons/singletons_crossed_beside_started_work_stop_with_a_report (two singletons whose locks cross, one of
   which starts work while it holds its lock, so that [they can't share one](#singletons-whose-locks-cross-share-one-lock)),
-  tests/singletons_crossed_beside_started_work_share_a_lock_in_development (the same program in a development build, which
+  tests/singletons/singletons_crossed_beside_started_work_share_a_lock_in_development (the same program in a development build, which
   starts no such work: they share a lock and nothing waits forever),
-  tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross),
-  tests/crossed_singletons_stop_with_a_report (two such singletons, crossed by a thread the system started).
+  tests/programs/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross),
+  tests/singletons/crossed_singletons_stop_with_a_report (two such singletons, crossed by a thread the system started).
 
 ### Singletons whose locks cross share one lock
 
@@ -5492,7 +5492,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `high_intermediary_representation/waits.spite` (`share_the_locks_of_circles`,
   `locked_while_holding`, `lock_owner_of`), `low_intermediary_representation/lowering/singletons.spite`
   (`lock_label_of`).
-- **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock,
+- **Checked by**: tests/classes/singletons_crossed_by_another_thread_share_a_lock,
   singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock),
   singletons_crossed_through_a_value_or_a_type_share_a_lock. The optimisation report names, under "Singletons
   other threads reach", the singletons a lock is shared with and why.
@@ -5505,8 +5505,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   is gone, so a thread that shares it and asks for it waits for itself.
 - **Falls back**: the lock alone.
 - **Lives in**: `high_intermediary_representation/waits.spite`, `coarse_loops.spite` and `locks_inside_a_share.spite`.
-- **Checked by**: tests/singleton_reads, tests/a_loop_that_shares_a_lock_never_asks_for_it_again,
-  tests/a_loop_whose_condition_fills_a_dictionary_locks_alone, tests/a_loop_that_only_reads_shares_its_lock.
+- **Checked by**: tests/singletons/singleton_reads, tests/proofs/a_loop_that_shares_a_lock_never_asks_for_it_again,
+  tests/dictionaries/a_loop_whose_condition_fills_a_dictionary_locks_alone, tests/optimizing/a_loop_that_only_reads_shares_its_lock.
 
 ### A counted loop takes a singleton's lock once
 
@@ -5515,7 +5515,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   start or other lock, takes the lock once.
 - **Falls back**: a lock per call.
 - **Lives in**: `high_intermediary_representation/coarse_loops.spite` and `waits.spite`.
-- **Checked by**: tests/coarse_locks.
+- **Checked by**: tests/programs/coarse_locks.
 
 ### A band never waits for a lock held while it runs
 
@@ -5549,7 +5549,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
   `high_optimization_passes/singleton_locks/bands_in_order.spite`.
-- **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
+- **Checked by**: tests/optimizing/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
   band_whose_helper_reads_its_held_singleton_runs_in_order, band_noting_in_its_held_singleton_runs_in_order,
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
   band_asking_a_remembering_singleton_under_a_held_lock, loops_run_in_order_reported (loops whose passes can reach a failing
@@ -5581,7 +5581,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   so a write on another thread cannot let it go between the load and the count (D1254).
 - **Lives in**: `low_intermediary_representation/lowering/singletons.spite` (`locks_from_outside`), reading
   `waits.spite` (`is_a_locked_class`).
-- **Checked by**: tests/singleton_outside_writes.
+- **Checked by**: tests/singletons/singleton_outside_writes.
 
 ### A loop that can never end is an error
 
@@ -5604,8 +5604,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,
   `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
   and `system_names.spite` of each target (`calls_that_come_back`).
-- **Checked by**: conformance/spinning_loop, conformance/unchanged_loop, conformance/a_loop_that_calls_and_never_ends;
-  tests/loops_ended_by_what_they_call, tests/parallel_loop_that_leaves, tests/repl_port_check_point_in_a_spin_loop.
+- **Checked by**: tests/loops/spinning_loop, tests/loops/unchanged_loop, tests/loops/a_loop_that_calls_and_never_ends;
+  tests/loops/loops_ended_by_what_they_call, tests/loops/parallel_loop_that_leaves, tests/reloading/repl_port_check_point_in_a_spin_loop.
 
 ### A write to an object only this function holds must be read
 
@@ -5626,11 +5626,11 @@ in order there without `Loud` as well, since the shape could be another pass's i
   the setter the compiler writes for every attribute only stores).
 - **Lives in**: the proof `proofs/lost_writes`, judging every assignment the builder recorded (a `StatementSite`),
   and `validators/high_intermediary_representation/lost_write`, handed whether anything lets the object go.
-- **Checked by**: conformance/lost_writes, conformance/lost_write_in_a_branch, conformance/lost_write_in_a_loop,
-  conformance/lost_item_in_a_loop, conformance/lost_write_answered_elsewhere, conformance/lost_write_after_a_new_object,
-  conformance/lost_write_made_by_a_function, conformance/lost_writes_copy_kept, conformance/lost_writes_made_object,
-  conformance/attribute_list_in_a_local, conformance/memory_replaced_depth_5 (an item answered through five calls);
-  tests/lost_writes_read_later keeps writes that are read, tests/an_own_copy_that_hands_back_the_object_is_used writes
+- **Checked by**: tests/attributes/lost_writes, tests/conditions/lost_write_in_a_branch, tests/loops/lost_write_in_a_loop,
+  tests/loops/lost_item_in_a_loop, tests/attributes/lost_write_answered_elsewhere, tests/attributes/lost_write_after_a_new_object,
+  tests/constructors/lost_write_made_by_a_function, tests/attributes/lost_writes_copy_kept, tests/constructors/lost_writes_made_object,
+  tests/lists/attribute_list_in_a_local, tests/proofs/memory_replaced_depth_5 (an item answered through five calls);
+  tests/unused/lost_writes_read_later keeps writes that are read, tests/templates/an_own_copy_that_hands_back_the_object_is_used writes
   through a class's own `copy()`.
 
 ### A name read from a list, assigned and never read, is an error
@@ -5640,8 +5640,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   old item ([memory.md](../../documentation/memory.md#a-name-read-from-a-list-names-the-item-until-you-assign-it)).
 - **Lives in**: the proof `proofs/lost_writes` (`check_a_replaced_item`), and
   `validators/high_intermediary_representation/lost_write`, handed whether the local still holds the item.
-- **Checked by**: conformance/replaced_items, conformance/memory_replaced_branch,
-  conformance/memory_replaced_answered, conformance/memory_replaced_unwritten; tests/memory_replaced_allowed.
+- **Checked by**: tests/programs/replaced_items, tests/conditions/memory_replaced_branch,
+  tests/proofs/memory_replaced_answered, tests/proofs/memory_replaced_unwritten; tests/proofs/memory_replaced_allowed.
 
 ### Which calls suspend work the compiler starts
 
@@ -5650,7 +5650,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   every waiting function it calls, gets a resumable copy.
 - **Falls back**: a wait the study does not see as such runs the event loop in place.
 - **Lives in**: `high_intermediary_representation/waits.spite`, `lowering/machine_writing.spite`.
-- **Checked by**: tests/frame_waits, tests/frame_waits_kept.
+- **Checked by**: tests/programs/frame_waits, tests/optimizing/frame_waits_kept.
 
 ### A wait in a frame is started
 
@@ -5664,7 +5664,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   function it needs is built; it studies decided copies and leaves the bodies as built.
 - **Falls back**: it waits where it is written, listed under "Waits that hold the frame".
 - **Lives in**: `high_intermediary_representation/building/frame/starts.spite`.
-- **Checked by**: tests/frame_waits, tests/frame_waits_kept, tests/state_machine_keeps_written_order on Linux.
+- **Checked by**: tests/programs/frame_waits, tests/optimizing/frame_waits_kept, tests/attributes/state_machine_keeps_written_order on Linux.
 
 ### A started call holds the frame while its bands run
 
@@ -5690,12 +5690,12 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `high_intermediary_representation/waits.spite` (`note_a_wait_for`, `pauses`) with `waiting_reach.spite`,
   `lowering/working.spite` (`joined`), `lowering/function_lowering.spite` (`frame_room`),
   `generators/x64/instructions/frame_room.spite`.
-- **Checked by**: tests/a_started_call_holds_the_frame_while_its_bands_run, tests/a_started_call_keeps_a_decimal_in_a_union,
-  tests/a_crash_in_a_started_calls_band_names_its_callers (before, the compiler stopped at all three).
+- **Checked by**: tests/singletons/a_started_call_holds_the_frame_while_its_bands_run, tests/other_languages/a_started_call_keeps_a_decimal_in_a_union,
+  tests/failure/a_crash_in_a_started_calls_band_names_its_callers (before, the compiler stopped at all three).
 
 ### Reads in a row are independent
 
-- **Status**: missing. **Falls back**: the reads run one after another. **Checked by**: tests/overlapped_reads
+- **Status**: missing. **Falls back**: the reads run one after another. **Checked by**: tests/unused/overlapped_reads
   (output only).
 
 ## Other refusals built on an analysis
@@ -5737,12 +5737,12 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `validators/abstract_syntax_tree/unused_names`, and the proof `proofs/every_attribute_is_read`
   for attributes, which hands what it found, and whether its fix removed it, to
   `validators/high_intermediary_representation/read_attribute`.
-- **Checked by**: conformance/unused_names, written_not_read, unused_attributes, attribute_read_in_another_class,
+- **Checked by**: tests/unused/unused_names, written_not_read, unused_attributes, attribute_read_in_another_class,
   loaded_singleton_unread, template_unused_attribute, template_unused_function,
   attribute_hidden_by_an_uncalled_read, attribute_hidden_by_an_uncalled_library_read,
   attribute_hidden_by_an_uncalled_call, attribute_hidden_by_a_library_template,
   attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
-  tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
+  tests/unused/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
   attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
 
 #### An attribute that is only listed is an error
@@ -5766,9 +5766,9 @@ when something lists it, and is an error that names the function that lists it. 
 A line that only binds a singleton is in no list
 ([a walk skips it](../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute)).
 
-- **Checked by**: conformance/a_listed_attribute_nobody_reads, conformance/a_listed_attribute_nobody_reads_in_development,
-  conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_lists_its_attributes,
-  conformance/unused_marker, tests/a_listed_attribute_that_is_read_stays.
+- **Checked by**: tests/unused/a_listed_attribute_nobody_reads, tests/unused/a_listed_attribute_nobody_reads_in_development,
+  tests/templates/an_attribute_a_walk_leaves_out_is_removed, tests/templates/a_walk_nobody_calls_lists_its_attributes,
+  tests/unused/unused_marker, tests/unused/a_listed_attribute_that_is_read_stays.
 
 #### A class made from bytes reads every attribute
 
@@ -5776,7 +5776,7 @@ The attributes of a class are the format of its bytes. A program that makes a `M
 leave out `score`: without it the bytes no longer fit. So the function the compiler writes to fill an object from bytes (`fill_Message`)
 reads every attribute it fills, in every class it reaches. A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
 
-- **Checked by**: tests/a_class_made_from_bytes_keeps_every_attribute, tests/a_class_made_from_bytes_keeps_every_attribute_in_development.
+- **Checked by**: tests/other_languages/a_class_made_from_bytes_keeps_every_attribute, tests/bytes/a_class_made_from_bytes_keeps_every_attribute_in_development.
 
 ### A constructed object must be kept and used
 
@@ -5784,7 +5784,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Rule**: a construction written as a statement of its own is refused
   ([classes_and_files.md](../../documentation/classes_and_files.md#a-constructed-object-is-kept-and-used)).
 - **Lives in**: `validators/abstract_syntax_tree/dropped_construction`.
-- **Checked by**: conformance/dropped_construction.
+- **Checked by**: tests/unused/dropped_construction.
 
 ### A drop only gives things back to C
 
@@ -5815,9 +5815,9 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Lives in**: `proofs/drops_only_give_back`, the texts in
   `validators/high_intermediary_representation/more_than_giving_back` and `validators/high_intermediary_representation/let_go_in_drop`,
   the removal in `fixes/after_building/let_go_in_drop`.
-- **Checked by**: conformance/a_drop_that_does_more_than_give_back, conformance/a_drop_that_does_more_in_a_function_it_calls,
-  conformance/a_line_that_only_lets_go_leaves_the_drop; tests/a_drop_gives_back_through_functions,
-  tests/a_drop_tells_its_moment_through_c.
+- **Checked by**: tests/unused/a_drop_that_does_more_than_give_back, tests/unused/a_drop_that_does_more_in_a_function_it_calls,
+  tests/unused/a_line_that_only_lets_go_leaves_the_drop; tests/unused/a_drop_gives_back_through_functions,
+  tests/foreign/a_drop_tells_its_moment_through_c.
 
 ### A drop keeps nothing of its object
 
@@ -5838,10 +5838,10 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   is in). Those are links the program makes while it runs, and the cycle collector frees such an object all the same.
 - **Lives in**: `proofs/drops_keep_nothing_of_this`, the rule in
   `validators/high_intermediary_representation/kept_this_in_drop`.
-- **Checked by**: conformance/drop_keeps_this_in_a_list, conformance/drop_keeps_this_in_an_attribute,
-  conformance/drop_keeps_this_through_a_call,
-  conformance/drop_keeps_a_list_holding_this,
-  conformance/drop_keeps_this_in_a_name_made_first.
+- **Checked by**: tests/other_languages/drop_keeps_this_in_a_list, tests/other_languages/drop_keeps_this_in_an_attribute,
+  tests/other_languages/drop_keeps_this_through_a_call,
+  tests/other_languages/drop_keeps_a_list_holding_this,
+  tests/other_languages/drop_keeps_this_in_a_name_made_first.
 
 ### Singletons that make each other in a circle are an error
 
@@ -5870,10 +5870,10 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Lives in**: `validators/name_resolution/singleton_circle`, `validators/name_resolution/making_circle` (the circles with a constructor's
   line, its second walk), `model/binding_circles.spite`,
   `low_intermediary_representation/lowering/singletons.spite`.
-- **Checked by**: conformance/singleton_circle, conformance/singleton_circle_through_an_object,
-  conformance/singleton_circle_through_a_constructor, conformance/a_singleton_makes_an_object_that_binds_it;
-  tests/singleton_circle, tests/classes_singleton_reaches_itself, tests/a_circle_whose_condition_never_holds_runs, tests/singletons_bind_each_other,
-  tests/a_singleton_made_through_a_literal_conversion_binds_in_a_circle.
+- **Checked by**: tests/singletons/singleton_circle, tests/singletons/singleton_circle_through_an_object,
+  tests/singletons/singleton_circle_through_a_constructor, tests/singletons/a_singleton_makes_an_object_that_binds_it;
+  tests/singletons/singleton_circle, tests/singletons/classes_singleton_reaches_itself, tests/conditions/a_circle_whose_condition_never_holds_runs, tests/templates/singletons_bind_each_other,
+  tests/singletons/a_singleton_made_through_a_literal_conversion_binds_in_a_circle.
 
 ### Objects that make each other in a circle are an error
 
@@ -5887,8 +5887,8 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Falls back**: a making under a condition, inside a function the constructor calls, or after a statement that
   may leave is not followed, and such a circle overflows the stack when it runs.
 - **Lives in**: `validators/name_resolution/making_circle`.
-- **Checked by**: conformance/defaults_make_each_other, conformance/constructor_makes_in_a_circle;
-  tests/making_circle_broken.
+- **Checked by**: tests/templates/defaults_make_each_other, tests/constructors/constructor_makes_in_a_circle;
+  tests/constructors/making_circle_broken.
 
 ### Build settings are constants
 
@@ -5899,7 +5899,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   ([settings](settings_and_plan.md#what-it-answers)); `known_flag` checks the program's own `Build` fields.
 - **Lives in**: the library's `Environment`, `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
-- **Checked by**: conformance/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
+- **Checked by**: tests/settings/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
   build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
   flag_given_twice, setting_named_like_flag, program_flag, underscore_flag, repl_port_not_a_number,
   optimization_report_given_bare.
@@ -5930,12 +5930,12 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   but the type needs a String", "... argument 1 of its 'scaled' is a String, but the type needs an Integer", "... its
   'scaled' takes 2 argument(s), but the type needs 1".
 - **Lives in**: embedded, `fitting.spite` (`filled_shape`, `fits_as_a_class`), `constraints.spite`.
-- **Checked by**: conformance/shape_mismatch, shape_function_mismatch, shape_attribute_type_mismatch,
+- **Checked by**: tests/types/shape_mismatch, shape_function_mismatch, shape_attribute_type_mismatch,
   shape_return_type_mismatch, shape_parameter_type_mismatch, shape_parameter_narrower_than_the_type,
   shape_parameter_wider_than_the_type, generic_constraints, generic_constraint_nullable,
   generic_constraint_not_a_type, generic_constraint_given_a_type, shape_operator_without_function,
-  generic_constraint_mistyped, tests/nullable_meets_printable, tests/generic_constraint_given_a_type_that_fits,
-  tests/types_that_name_each_other_are_fitted.
+  generic_constraint_mistyped, tests/missing_values/nullable_meets_printable, tests/generics/generic_constraint_given_a_type_that_fits,
+  tests/templates/types_that_name_each_other_are_fitted.
 
 ### A value written through a `type` fits the attribute
 
@@ -5955,8 +5955,8 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Falls back**: refused, "'CatKeeper' does not fit type 'Keeper': this program assigns 'pet' through the type,
   which can store a Zoo.Named there, but attribute 'pet' is a Cat".
 - **Lives in**: `fitting.spite` (`judge_the_assigned_members`), `validators/high_intermediary_representation/shape_fit`.
-- **Checked by**: conformance/type_member_written_wider, tests/type_member_written_where_the_attribute_holds_the_type,
-  tests/a_write_through_a_type_runs_each_classs_setter.
+- **Checked by**: tests/templates/type_member_written_wider, tests/templates/type_member_written_where_the_attribute_holds_the_type,
+  tests/getters/a_write_through_a_type_runs_each_classs_setter.
 
 ### A function taking a union or a `type` is copied per argument type
 
@@ -5987,10 +5987,10 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Falls back**: the copy's mistake with ", in its copy for (Link, Chain) that the call at line 10 in Zoo.Zoo makes".
 - **Lives in**: `high_intermediary_representation/building/typed_copies.spite`, `arguments.spite`, `calls.spite`.
 - **Checked by**: tests/type_parameter_copied_per_class, tests/union_parameter_copied_per_class,
-  tests/generic_class_function_copied_per_class, tests/constructor_copied_per_class,
-  tests/variadic_parameter_copied_per_class, conformance/type_member_written_in_a_constructor_copy,
-  tests/list_of_a_class_where_a_type_is_wanted, tests/type_member_written_in_a_copy_that_fits,
-  conformance/list_copy_appends_what_does_not_fit, conformance/type_member_written_in_a_copy.
+  tests/optimizing/generic_class_function_copied_per_class, tests/constructors/constructor_copied_per_class,
+  tests/functions/variadic_parameter_copied_per_class, tests/templates/type_member_written_in_a_constructor_copy,
+  tests/lists/list_of_a_class_where_a_type_is_wanted, tests/templates/type_member_written_in_a_copy_that_fits,
+  tests/lists/list_copy_appends_what_does_not_fit, tests/templates/type_member_written_in_a_copy.
 
 ### A member template fits
 
@@ -6009,9 +6009,9 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Falls back**: refused with its own text.
 - **Lives in**: embedded, `templates.spite` (`specialized_over_a_class`), judged by
   `validators/high_intermediary_representation/member_fit`, `plural_template` and `template_member`.
-- **Checked by**: conformance/member_template_mistakes, member_template_map_nothing, member_template_sort_boolean,
+- **Checked by**: tests/templates/member_template_mistakes, member_template_map_nothing, member_template_sort_boolean,
   member_template_filter_text, member_template_any_number, own_member_template_mistakes, each_of_a_value,
-  conformance/passed_functions.
+  tests/functions/passed_functions.
 
 ### A value can be written
 
@@ -6019,7 +6019,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Rule**: the `T` of a JSON or binary writer or reader holds no union, `type` or function value anywhere
   ([json.md](../../documentation/json.md)).
 - **Lives in**: `constraints.spite` (`check_the_written_form`, judged by `validators/high_intermediary_representation/generic_constraint`), `validators/high_intermediary_representation/serializer`.
-- **Checked by**: conformance/json_unwritable, to_bytes_union, binary_object_key.
+- **Checked by**: tests/json_texts/json_unwritable, to_bytes_union, binary_object_key.
 
 ### What crosses into C
 
@@ -6028,7 +6028,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   a callback's parameters and context are checked
   ([foreign_libraries.md](../../documentation/foreign_libraries.md#what-crosses)).
 - **Lives in**: `high_intermediary_representation/building/foreign_crossing.spite`.
-- **Checked by**: conformance/foreign_call_mistakes, foreign_call_through_parameter, foreign_callback_mistakes,
+- **Checked by**: tests/foreign/foreign_call_mistakes, foreign_call_through_parameter, foreign_callback_mistakes,
   foreign_callback_context_literal, foreign_callback_named_directly, foreign_callback_needs_singleton,
   foreign_callback_text_parameter, foreign_callback_text_result, foreign_callback_thread_reach,
   foreign_list_of_text, foreign_type_with_text, foreign_size_of_shape, foreign_literal_arguments.
@@ -6045,7 +6045,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   `proofs/rules_after_building`, reading whether the builder built each declared hole as text:
   `statements.spite`, `note_a_lone_hole`, so `'var shown = label'` is named for any text, an attribute or a call
   included).
-- **Checked by**: conformance/walk_with_function, argument_walk_without_function, repeated_branch_call,
+- **Checked by**: tests/templates/walk_with_function, argument_walk_without_function, repeated_branch_call,
   repeated_branch_call_chain, switch_chain, switch_chain_else_if, switch_chain_or, lone_hole and its variants.
 
 ## Every loop in a proof settles with no round limit
@@ -6084,7 +6084,7 @@ it changes only goes one way over finitely many things.
   follows the item a function answers through the attribute it calls on, and stops at a function it asked already;
   whether every return of a function makes a new object asks the functions it returns from, and one asked again on
   the way answers no, so each walk passes a function once on its way. Before (#581), it stopped after four calls,
-  so a fifth call's lost write was not refused (now conformance/memory_replaced_depth_5).
+  so a fifth call's lost write was not refused (now tests/proofs/memory_replaced_depth_5).
 
 Measured (#581) the same way: walking up through blocks with one way in, the range of a register goes up to 508
 blocks in the compiler (`Collections.watch_the_shared_lists`; 6 091 functions went past 8) and 596 in the spec
@@ -6115,7 +6115,7 @@ texts in at most 3, so the other limits never stopped a loop.
   the changed classes against the manifest's facts is to build.
 - **Lives in**: `proofs/reload_changed_classes`, listed only by a plan with a running program
   (`BuildPlan.has_a_running_program`, D4872).
-- **Checked by**: tests/hot_reload_swaps_a_function (a save that changed nothing answers `unchanged`), hot_reload_watches_saved_files.
+- **Checked by**: tests/reloading/hot_reload_swaps_a_function (a save that changed nothing answers `unchanged`), hot_reload_watches_saved_files.
 
 ### A reload reaches every object whose attributes it changes
 
@@ -6136,5 +6136,5 @@ texts in at most 3, so the other limits never stopped a loop.
 - **When it does not apply**: a build without `--hot-reload` has no reload.
 - **Lives in**: `proofs/reload_reaches_moved_objects`, registered after `lent_attributes` through
   `HighOptimizationPasses.Proving`, only by a plan with a running program (`BuildPlan.has_a_running_program`, D4872).
-- **Checked by**: tests/hot_reload_takes_new_attributes, tests/hot_reload_moves_objects_to_new_attributes,
-  tests/hot_reload_refuses_attributes_past_the_room.
+- **Checked by**: tests/reloading/hot_reload_takes_new_attributes, tests/reloading/hot_reload_moves_objects_to_new_attributes,
+  tests/reloading/hot_reload_refuses_attributes_past_the_room.

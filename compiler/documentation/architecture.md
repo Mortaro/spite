@@ -435,9 +435,9 @@ they prove facts the executable relies on; `every_attribute_is_read` also counts
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
 The list of the program's classes (`Context.program_classes`) goes with the models: a held class value is made from each
-class in it, and a walk over `Class.instances` reads it (`tests/a_held_class_is_made_after_a_late_question`,
-`tests/a_held_class_is_made_in_a_check_of_every_function`, `tests/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
-`tests/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
+class in it, and a walk over `Class.instances` reads it (`tests/classes/a_held_class_is_made_after_a_late_question`,
+`tests/constructors/a_held_class_is_made_in_a_check_of_every_function`, `tests/templates/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
+`tests/templates/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
 
 ### A read through a union or a type asks each class
 
@@ -571,7 +571,7 @@ attribute: what one run needs to remember belongs to an object made for that run
 goes when the run ends. An attribute that still held a table of the functions would be a second owner of every one of
 them, and each later pass, which [asks that its functions are held once](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands),
 would do its whole work on one thread. `Proving` holds only the proof it runs. Checked by
-tests/compiler_passes_keep_nothing_between_runs.
+tests/failure/compiler_passes_keep_nothing_between_runs.
 
 ### A lowered function leads to nothing it shares
 
@@ -582,7 +582,7 @@ The model of the program is shared by nature: every function of a class names th
 never a class of `Model`, `AbstractSyntaxTree` or `HighIntermediaryRepresentation`. What a later stage needs from
 there is read while lowering and kept as a text, as `call_form` is. One such attribute keeps every pass that writes
 lists on one thread, and the whole model in memory until the executable is written. Checked by
-tests/a_lowered_function_leads_to_nothing_shared.
+tests/unused/a_lowered_function_leads_to_nothing_shared.
 
 ## The folders
 
@@ -675,13 +675,13 @@ which waits until the helper has let go of everything: it carries its caller's n
 the two of them count needs no lock ([proofs.md](proofs.md#a-helper-thread-counts-beside-started-work-only)). Started
 work has a number of its own, also on the program's thread, because a helper can run beside it: a count without a lock
 of an object started work counted stops the program even in a run where no helper was counting
-(tests/a_watched_helper_counts_for_its_caller). The thread's number is multiplied by eight first, which leaves the two
+(tests/compiling/a_watched_helper_counts_for_its_caller). The thread's number is multiplied by eight first, which leaves the two
 marks and the one for started work free: a system may number two threads one after the other.
 
 So in this build the class number is the lower half alone, and whatever asks for it (a release that finds the free
 function by class, the walks for cycles, the leak report) reads those 32 bits (`CountedHeader`). Reading the whole word
 would find no class: a watched program would free nothing and run no `drop()`
-(tests/a_watched_program_frees_and_drops).
+(tests/compiling/a_watched_program_frees_and_drops).
 
 What is not watched: a constant, whose count decides nothing; a buffer inside its text's own block, which has no header;
 the counts of a function that runs alone, which are covered by the question where it starts, not one by one. The passes
@@ -690,7 +690,7 @@ object has its header. A build that swaps code counts everything with a lock, so
 
 Any other value names a class the build counts without a lock on purpose
 (`SPITE_WATCHES_THE_COUNTS=Reshaped.Shape`), which is how the check itself is checked
-(tests/a_wrong_lock_proof_stops_a_watched_program).
+(tests/compiling/a_wrong_lock_proof_stops_a_watched_program).
 
 ### The lowering is given what a development build adds
 
@@ -869,7 +869,7 @@ The first time, the name is looked for in the folder, then in each folder around
 A file that's added, removed or moved to another name can change any of these answers. `Mapping.FolderMap` counts its changes (`note_a_change`), and
 `FoundFiles` starts over when the count has moved. The folders are mapped before most names are asked for, so that happens a few times in a build.
 A save that brings, removes or moves a file maps the folders again, so it begins with a new map and no answers.
-So a class that's removed while the program runs uncovers the library's class of the same name, also when no other file changed (`tests/hot_reload_a_removed_class_uncovers_the_librarys`).
+So a class that's removed while the program runs uncovers the library's class of the same name, also when no other file changed (`tests/reloading/hot_reload_a_removed_class_uncovers_the_librarys`).
 
 ### A class's members are found by walking its list
 
@@ -1165,7 +1165,7 @@ the nested calls took and no executable changes bytes. The lowering keeps what `
 would hold for each link in an `ElseIfLink` (`low_intermediary_representation/lowering/ifs.spite`). Each turn takes
 the next link of the chain, so the loop ends with the chain and needs no cap. Freeing a chain is the free functions'
 work ([Freeing a chain takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link)).
-Sampled on a 597-link chain and the 1201-case `switch` of `tests/file_content_budget`, no stage after the parser goes
+Sampled on a 597-link chain and the 1201-case `switch` of `tests/packages/file_content_budget`, no stage after the parser goes
 deeper than it does for a 20-link chain; the deepest stack of a build is the formatter's (#608).
 
 ### An operator chain is walked in a loop
@@ -1678,7 +1678,7 @@ filled only as far as it is used: 1,048,576 chunks, 64 GB. One lock serves the r
 What can't be done this way is done as for any other size: `pages` maps 64 KiB more than it was asked for and gives
 back what sticks out on both sides, `pages_given_back` unmaps. That is a chunk when the system has no 16 MiB left in
 one piece, or one that comes back when the room is full or the system refuses to empty it. Checked by:
-tests/many_objects_take_few_mappings_on_linux.
+tests/classes/many_objects_take_few_mappings_on_linux.
 
 #### The heap of a Linux build
 
@@ -1704,8 +1704,8 @@ what was let go, and a program that keeps taking and letting go of the same size
 chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes.
 A program that makes and drops the same every round would give its chunks back and fetch them again each time, so the heap
 keeps the same account as the small chunks: no sweep runs while sixteen times what was fetched again is more than all
-that was let go. Checked by: tests/lists_let_go_give_their_memory_back,
-tests/what_a_program_rebuilds_every_round_stays_on_linux.
+that was let go. Checked by: tests/lists/lists_let_go_give_their_memory_back,
+tests/programs/what_a_program_rebuilds_every_round_stays_on_linux.
 
 ### An executable that grows too large
 
@@ -1713,7 +1713,7 @@ A place in an executable is a number of 31 bits on both systems, and a jump or a
 data once and looks at the code after each function (`Emitter.check_the_size`). Past 2,000,000,000 bytes together, the rule
 `validators/command_line/executable_size` ends the build and says what helps. The rest up to 2 GB is room for the tables
 and the filling between the sections. `SPITE_COMPILER_CHECKS=small_executables` lowers the limit to 100,000 bytes, so
-`tests/an_executable_that_grows_too_large_is_refused` meets it with a small program.
+`tests/compiling/an_executable_that_grows_too_large_is_refused` meets it with a small program.
 
 ## What the compiler writes itself
 
@@ -1839,7 +1839,7 @@ nothing. A foreign fault then finds `_frame_handler` at a swapped function's fra
 The compiler (`compiler/`) and the [standard library](../../standard_library/README.md) (`standard_library/`) sit side
 by side in one repository. The source is written to the language this compiler checks: it reads the standard library it
 preloads (carried in the executable as `spite_standard_library://`, or `--standard-library-path=<folder>`), and every
-rule the programs of the [specification](../../specification/README.md) check holds in it.
+rule the [tests](../../tests/README.md) check holds in it.
 Nothing else is needed: no link, no copied file, no chain of older compilers. Two compilers matter, the installed
 one and the one it builds, which becomes the installed one (D1887: "we just need the installed, and the new one we
 generate which becomes the installed, if you need history go to git"). [The workbench](workbench.md#build-the-compiler-with-itself) does it:
@@ -2030,7 +2030,7 @@ program still builds. A fix after the build is an error then (`check_nothing_was
 leaves out itself: commas, parentheses, braces, an empty `else`, a closing tag, the `false` of `crash false` and the `: Nothing` of
 a function that answers nothing. A file already in the one style prints as it was, and nothing is compared; a file nobody writes
 costs nothing. `SPITE_DROP_WHILE_READING` names a word the reader is taken to have dropped, for
-`tests/a_file_is_never_written_without_what_it_held`.
+`tests/compiling/a_file_is_never_written_without_what_it_held`.
 
 ### A fix that breaks the program is taken back
 
@@ -2044,14 +2044,14 @@ the command ends there: a fix taken back is not tried again.
 - A file that no longer holds what the compiler wrote was changed by its author, so it is left as it is.
 - A later round of fixes of an accepted program replaces what was kept: the program before it was accepted too.
 - An error that leaves the program right as written (`Problem.runs_as_written`, a function that only answers a member:
-  `conformance/template_walk`; a local, a parameter or an attribute nothing reads any more:
-  `conformance/a_decided_if_leaves_a_local_that_runs`) refuses no fix: the fix stays, and the author removes the rest.
+  `tests/templates/template_walk`; a local, a parameter or an attribute nothing reads any more:
+  `tests/conditions/a_decided_if_leaves_a_local_that_runs`) refuses no fix: the fix stays, and the author removes the rest.
 - Fixes written while a file is read, or beside an error, are not taken back: the program was not accepted yet, so an error
   after them may be the author's. Neither are fixes that move a file. What a fix beside an error replaced is still kept, for
   [the next section](#a-test-a-fix-made-needless-is-taken-out); the part `accepted` is there only when the program was accepted. The texts
   of an accepted program stay while a later round fixes something beside an error, so its fixes can still be taken back.
 
-Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
+Checked by tests/compiling/a_fix_the_compiler_refuses_is_taken_back.
 
 ### A test a fix made needless is taken out
 
@@ -2063,7 +2063,7 @@ any other that is decided while compiling.
 
 That holds beside a mistake of the author's elsewhere in the program too.
 
-Checked by conformance/a_null_check_of_a_number_that_always_fits and conformance/a_null_check_a_fix_made_needless_beside_a_mistake.
+Checked by tests/numbers/a_null_check_of_a_number_that_always_fits and tests/constructors/a_null_check_a_fix_made_needless_beside_a_mistake.
 
 ### A compile nobody waits for ends
 
@@ -2236,7 +2236,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   prints its `error:` line itself and exits with 1.
 - A validator finds the mistake itself (AGENTS.md): it is handed content and decides from it. No caller decides a
   mistake and hands it the kind, the words or a flag to print (D1975).
-- The test `tests/compiler_rules_are_validators` of spite_spec reads this source: every
+- The test `tests/programs/compiler_rules_are_validators` of spite_spec reads this source: every
   `validators/**/validator.spite` defines a `check`; no file outside `validators/` and `proofs/` defines a
   `refuse...` or builds a `Diagnostics.Failure`; no file outside `validators/` calls a `.refuse...(`, hands its own
   words to a `.stop(...)` or to a rule's `check...` (a text written in the call), hands a rule's `check...` a symbol
@@ -2258,7 +2258,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
 - A rule that needs the whole program runs once the program is complete; a rule about one class runs per class,
   and a reload runs only those.
 - The message says what the old compiler's message says (the old compiler's diagnostic programs), in this compiler's
-  words, and a `conformance` test of the [specification](../../specification/README.md) pins it.
+  words, and a [test](../../tests/README.md) pins it.
 
 ### Code the compiler writes is marked
 
@@ -2351,7 +2351,7 @@ are one line: the one that can be lost, or the first by name. A library class ma
 (`TreeNode<Piece>`) is listed too. The walk reads the class graph and the study of back references once the program is
 lowered, so it changes nothing that is built.
 
-**Checked by:** tests/links_to_a_parent_are_reported.
+**Checked by:** tests/optimizing/links_to_a_parent_are_reported.
 
 ## Passes
 

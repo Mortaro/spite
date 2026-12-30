@@ -18,7 +18,8 @@ func test_code_is_written_once_for_every_system() {
 
 func judge(left: Path, right: Path, kept: Integer) {
     var shared = SharedCode()
-    shared.compare("..", left, right)
+    var root = repository_above("..")
+    shared.compare(root, left, right)
     shared.twins.each(tell_a_problem)
     if shared.count > kept {
         shared.runs.each(tell_a_problem)
@@ -30,6 +31,16 @@ func judge(left: Path, right: Path, kept: Integer) {
             "{left} and {right} both write only {shared.count} lines: lower the {kept} this test keeps to that number",
         )
     }
+}
+
+# ../../../compiler/documentation/architecture.md#what-a-targets-folder-holds
+func repository_above(folder: Path): Path {
+    var library = folder.joined("standard_library")
+    if Directory(library).exists() {
+        return folder
+    }
+    var above = folder.joined("..")
+    return repository_above(above)
 }
 
 func tell_a_problem(problem: String) {

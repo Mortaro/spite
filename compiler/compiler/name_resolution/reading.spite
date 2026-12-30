@@ -32,10 +32,27 @@ func fill_the_new(
         if not was_there(declaration, before) {
             add_to_its_file(model, grown, declaration)
             read_declaration(declaration)
+        } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+            read_the_new_members(declaration)
         }
         index = index + 1
     }
     state.context = outer
+}
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func read_the_new_members(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration) {
+    var made = state.context.shape_named(declaration.name)
+    fallback made
+    var index = 0
+    while index < declaration.members.count {
+        var member = declaration.members[index]
+        if made.member_named(member.name) == null {
+            state.line = declaration.line + index + 1
+            read_shape_member(made, member)
+        }
+        index = index + 1
+    }
 }
 
 # ../../documentation/architecture.md#a-cast-constructor-waits-for-the-class-it-takes
@@ -246,37 +263,41 @@ func read_shape_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Type
     while index < declaration.members.count {
         state.line = declaration.line + index + 1
         var member = declaration.members[index]
-        state.read_parameters = List<Model.ParameterModel>()
-        var answer: Model.Type? = null
-        if member.result {
-            answer = types.type_of(member.result)
-        }
-        var is_an_attribute = true
-        var held = function_held_by(answer)
-        if held {
-            held.parameters.each(read_a_held_parameter)
-            answer = held.answer
-            is_an_attribute = false
-        }
-        var is_a_function_member = not is_an_attribute
-        var function = Model.FunctionModel(
-            member.name,
-            made.key,
-            answer,
-            null,
-            null,
-            null,
-            null,
-            false,
-            false,
-            is_an_attribute,
-            is_a_function_member,
-        )
-        function.parameters = state.read_parameters
-        made.members.append(function)
+        read_shape_member(made, member)
         index = index + 1
     }
     ask_for_a_text(made, declaration)
+}
+
+func read_shape_member(made: Model.ShapeModel, member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
+    state.read_parameters = List<Model.ParameterModel>()
+    var answer: Model.Type? = null
+    if member.result {
+        answer = types.type_of(member.result)
+    }
+    var is_an_attribute = true
+    var held = function_held_by(answer)
+    if held {
+        held.parameters.each(read_a_held_parameter)
+        answer = held.answer
+        is_an_attribute = false
+    }
+    var is_a_function_member = not is_an_attribute
+    var function = Model.FunctionModel(
+        member.name,
+        made.key,
+        answer,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        is_an_attribute,
+        is_a_function_member,
+    )
+    function.parameters = state.read_parameters
+    made.members.append(function)
 }
 
 # ../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom

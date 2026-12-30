@@ -47,7 +47,7 @@ git grep -h -i -E "typed cop|per class" -- decisions | awk -F'|' -v since="$sinc
 ```bash
 git log origin/master --oneline --grep="#N\b"
 gh pr list -R mortaro/spite --state all --search "N"
-git grep -n -i -E "typed cop|per class" -- documentation compiler/documentation specification
+git grep -n -i -E "typed cop|per class" -- documentation compiler/documentation tests
 ```
 
 Run the issue's program with the newest compiler. A page or a commit that says it works isn't enough: see it work.
@@ -72,7 +72,6 @@ git worktree add ../spite_N -b a_name_for_the_change origin/master
 mkdir -p ../spite_N/compiler/.spite
 cp compiler/.spite/spite.exe compiler/.spite/spite.functions ../spite_N/compiler/.spite/
 cd ../spite_N
-(cd specification/runner && ../../compiler/.spite/spite.exe --build)
 ```
 
 **Check:** `git status` is clean, and `git branch --show-current` answers your new name.
@@ -95,18 +94,20 @@ there too, it isn't the issue's fault that you tested.
 
 ### 4. Write the test, and see it fail
 
-| The program should | Folder | Files beside `<name>.spite` |
-|---|---|---|
-| run | `specification/tests/<name>/` | `expected_output.txt` and `expected_exit_code.txt` (`0`) |
-| be refused | `specification/conformance/<name>/` | `expected_errors.txt` |
+| The test asks | Where it stands |
+|---|---|
+| what code answers | `tests/<topic>/<name>/<name>.spite`, a function `test_<name>` with `crash` |
+| what the compiler refuses or rewrites | the program in `tests/<topic>/.programs/<name>/`, its test in `tests/<topic>/<topic>_tests.spite` with `Compiled` |
+| a program from outside: it stops, reads the console, takes flags or reloads | the same two places, with `Started` |
+
+[The page of the tests](../../../tests/README.md) shows each. Then, in `tests/`:
 
 ```bash
-cd specification
-runner/.spite/build/runner.exe --tests=tests/<name>
+../compiler/.spite/spite.exe --test=test_<name> --standard-library-path=../standard_library
 ```
 
-**Check:** it says `FAILED`, and the reason is the fault of the issue. "It has no expected_exit_code.txt", "it did not compile" or a missing
-word in your own expected text are faults of the test. If it passes, it doesn't test the issue.
+**Check:** it says `fail`, and the reason is the fault of the issue. A mistake in the test or a missing word in your own expected text is a fault
+of the test. If it passes, it doesn't test the issue.
 
 Then add the relatives: another type, an attribute as well as a local, a call through a function value.
 
@@ -115,12 +116,10 @@ What to show for which kind of change, and how to run the tests: [Test the compi
 **A test shows what its name says.** Ask: what would I have to break in the compiler so that this fails? If nothing comes to mind, the
 test shows nothing. Write down what you broke to see it fail.
 
-It runs on Windows and on Linux with one expected text. Only a test about something one system has, such as one of its own libraries, begins with
-`fallback build.target_operating_system == "windows"` in a function its constructor calls ([a test about one
-system](../../../specification/README.md#a-test-about-one-system)). A test of a fault that stays open for now gets a `known_fault.txt` with the issue
-(`mortaro/spite#12`), and the repair deletes that file.
+It runs on Windows and on Linux with one answer. Only a test about something one system has, such as one of its own libraries, begins with
+`fallback build.target_operating_system == "windows"` ([a test about one system](../../../tests/README.md#a-test-about-one-system)).
 
-The folder, the file, the class and the constructor have the same name, also in `conformance/`. Otherwise the compiler renames them for you, and the test
+The folder, the file, the class and the constructor of a program have the same name. Otherwise the compiler renames them for you, and the test
 is another one than you wrote.
 
 ### 5. Find the cause
@@ -169,10 +168,10 @@ cp ../compiler/.spite/build/compiler.exe spite.exe; cp ../compiler/.spite/build/
 On Linux the built file is `compiler`, without an ending. From here on, `spite` typed alone is the wrong compiler: it's the installed one and doesn't
 have your change.
 
-Run your test, then the tests of what you touched: `git grep -l "a word of your feature" -- specification` finds them.
+Run your test, then the tests of what you touched: `git grep -l "a word of your feature" -- tests` finds them.
 
-Your compiler is a development build and works about eight times slower than the one you started with. So give the runner more time, with
-`--time-limit=600`: "stopped after 100 seconds" says nothing about your change.
+Your compiler is a development build and works about eight times slower than the one you started with. "Stopped after 100 seconds" says nothing
+about your change then: build it with `--release` and ask again.
 
 **Code that both systems share is tested on both.** On Windows, `--target-operating-system=linux --build` makes the Linux program, and you run
 it on a Linux computer. If you have none, write "Linux: not run". A repair for one system has often shown the same fault on the other.
@@ -579,14 +578,14 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 1. **Name the case in one sentence** by what the program does: "a list whose smallest item is taken again and again". If the
    sentence needs the name of a class, it isn't a case yet.
 2. **Find it while compiling.** A program without the case gets the same code as before, byte for byte. Nothing asks while the program runs.
-3. **Write two tests.** In one the case is there, and the test reads in the low IR (`--low-ir` in `flags.txt`) that the technique was
+3. **Write two tests.** In one the case is there, and the test reads in the low IR (`program.flags = ["--low-ir"]`) that the technique was
    used. In the other the program looks similar and the case is missing by one detail, and the test reads that it was left alone.
 4. **Write a third test if two techniques can meet** at the same list, object or loop: a program with both cases, which shows that both are
    still used, or which one wins and why.
 5. **Run every test that reads optimised code**, not only yours. This lists them:
 
    ```bash
-   git grep -lE "low-ir|optimization-report" -- specification/tests specification/conformance | cut -d/ -f2,3 | sort -u | paste -sd,
+   git grep -nE "low-ir|optimization-report" -- "tests/*_tests.spite"
    ```
 
    One of them fails: your change took a technique away from another program. Don't change what that test expects. Find out why the
@@ -612,7 +611,7 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 - Before every install, and after a change to the library, run `--validate-unreached` alone in `standard_library/`, once as it is and
   once with `--target-operating-system=linux`. Do it in a copy that has `documentation/` beside it, since it rewrites files and
   checks the links in comments.
-- When the kinds of builds could differ, compare them with the runner's `--both`.
+- When the kinds of builds could differ, run the tests in both: with `--test` and with `--test --release`.
 - The whole suite runs once per landing, not once per issue.
 - A new fault that only your build has is repaired with the change. It becomes an issue when the compiler in use has it.
 - One build of the compiler at a time on a machine with 16 GB or less. A test that depends on time runs alone, and more than once.
@@ -622,9 +621,7 @@ a test, the compiler itself. Report the code as it stands, the library's way, ho
 answer differently: that decides between a fix and an error. Don't build the fix along the way; each pattern becomes its own
 issue, as #1403 did for paths written as text.
 
-On Linux the tests run with `sh runner/suite_on_linux.sh <compiler> tests/<name> conformance/<name>`
-([the suite on Linux](../../../specification/README.md#the-suite-on-linux)). Hot reload and the REPL can only be tried on
-Windows.
+On Linux the tests run with the same commands.
 
 ## Test the compiler
 
@@ -665,31 +662,24 @@ cd ../../tests
 
 Where each new test goes stands in [the page of the tests](../../../tests/README.md).
 
-**The groups that haven't moved to `tests/` yet** run in `specification/`, with your compiler in `compiler/.spite/`:
+More to know:
 
-```bash
-runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name> --both
-```
-
-- `--both` builds each test twice and compares the answers. A difference between the two builds is a fault, also when each looks right.
-- An empty `--tests=` runs all of them. While you work, run your tests and those of the code you touched. The whole suite runs once, for the landing.
-- **Let the runner choose the cache.** All tests share `.suite_cache`, so the library is read once. Don't delete it, and give a test a cache of its own
-  only when the test is about the cache. A test that calls the compiler passes the folder from `CACHE_PATH` on.
+- While you work, run your tests and those of the code you touched. All of them run once, for the landing.
+- **Leave the cache alone.** All builds share it, so the library is read once. Don't delete it, and give a test a cache of its own
+  only when the test is about the cache.
 - Each test still writes its program to the disk (mortaro/spite#1691). So don't run a large group again and again to look for one fault: run the one test.
 - **A failure is real until you know its cause.** Run the test alone and with the compiler from before your change. "It fails now and then" is a fault too.
 - Linux runs before the push, not after it. A listing that only Linux reaches once stopped every hot reload there, while Windows passed all tests.
-
-Tests are moving to the form that calls the compiler from a `test_` function and checks everything with `crash` (mortaro/spite#1689).
 
 ## Build and prove
 
 1. Build in `compiler/compiler/`: `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe` is the development
    build, for trying a change. Add `--release` for the optimised one.
    The first thing a new release compiler does is compile a hello world and its own source.
-2. Run the tests your change touches: in `specification/`, `runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name>`.
+2. Run the tests your change touches ([test the compiler](#test-the-compiler)).
 3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
    `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
-4. Run the whole suite once, and `--documentation`. Run again only what failed.
+4. Run all tests once in each build. Run again only what failed.
 
 A change to how a development build starts is also held to a big program:
 the workbench's task [`compare_starts`](../../documentation/workbench.md#hold-a-start-to-an-older-compiler).

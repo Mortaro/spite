@@ -1,0 +1,31 @@
+var before = ""
+var after = ""
+
+# ../../documentation/self_healing.md
+func HealedExample(original: Path, healed: Path) {
+    before = shown_part_of(original)
+    after = shown_part_of(healed)
+}
+
+func is_on(page: Path): Boolean {
+    var text = read(page)
+    return text.contains(before) and text.contains(after)
+}
+
+func shown_part_of(path: Path): String {
+    var written = read(path)
+    var constructor_start = written.index_of("func AHealedShop()")
+    var shown_start = written.index_of("func show_total()")
+    crash constructor_start != null and shown_start != null
+    var length = written.length
+    var opening = written.slice(0, constructor_start)
+    var shown = written.slice(shown_start, length)
+    crash opening != null and shown != null
+    return "{opening}{shown}"
+}
+
+func read(path: Path): String {
+    var text = File(path).read_as_string()
+    crash text != null
+    return text.replace("\r", "")
+}

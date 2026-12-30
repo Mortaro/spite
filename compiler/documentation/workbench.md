@@ -18,7 +18,7 @@ On Linux the executable is `.spite/build/workbench`. It leaves 0 when the task c
 | Task | What it does |
 |---|---|
 | `fixed_point` | [builds the compiler with itself](#build-the-compiler-with-itself) until two rounds give the same bytes |
-| `compare_builds` | [builds the compiler and the specification's programs with two compilers](#compare-what-two-compilers-build) and compares the bytes |
+| `compare_builds` | [builds the compiler and the tests' programs with two compilers](#compare-what-two-compilers-build) and compares the bytes |
 | `time_a_start` | [times a development start](#time-a-development-start) and tells how much memory it takes |
 | `compare_starts` | [holds the first start of a big program to an older compiler](#hold-a-start-to-an-older-compiler) |
 | `time_the_naive_compiler` | [shows that a development build of the compiler stays quick](#time-the-naive-compiler) |
@@ -76,8 +76,8 @@ With `--compiler=<path>` it begins with that compiler and installs nothing: the 
 
     workbench --task=compare_builds --old-compiler=<path> --new-compiler=<path>
 
-For a change that must not change any program, such as one meant for development builds only. It builds the compiler and every program of
-`specification/tests` with both compilers and compares the executables and their `.functions` byte for byte. It names each that differs
+For a change that must not change any program, such as one meant for development builds only. It builds the compiler and every program that
+[a test starts](../../tests/README.md#a-test-that-runs-a-program) with both compilers and compares the executables and their `.functions` byte for byte. It names each that differs
 and the first byte that does. A test that asks for `--validate-unreached` builds nothing and is left out. One that neither compiler
 builds is counted apart.
 
@@ -154,9 +154,9 @@ GitHub has, and that a compiler is installed. Then it prints every step a releas
 nothing stands in the way.
 
 With `--really-release` it asks for the version once more and does the steps. It builds the compiler to
-[its fixed point](#build-the-compiler-with-itself), runs every test of the specification with that compiler, tags the commit, pushes
+[its fixed point](#build-the-compiler-with-itself), runs every test with that compiler, in both builds, tags the commit, pushes
 the tag and publishes `spite.exe` and `spite.functions`. It stops at the first step that fails, and before the tag nothing has left
-the computer. Release from Windows: the runner tests everything only there.
+the computer.
 
 Once there is a release, the newest one is the compiler to build this source with.
 

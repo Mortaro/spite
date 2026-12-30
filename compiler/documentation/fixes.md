@@ -70,7 +70,7 @@ written, not the constructor it is built in.
 
 Two fixes can meet in one body: the last `if` of a function becomes a `fallback` and its lines move left, and one of those lines holds a local that only
 exists to be returned. The fixes run from the last found to the first, so the lines have moved when the other fix looks for its own. A fix waiting for a line
-of a body that moved looks for it where the body went (`conformance/an_if_before_the_empty_answer`, `declared_twice`).
+of a body that moved looks for it where the body went (`tests/conditions/an_if_before_the_empty_answer`, `declared_twice`).
 
 ### A union declared twice
 
@@ -252,7 +252,7 @@ A statement inside a block, such as an `if` or a `while` among the tags, is fixe
 each return a tag don't become a `switch`.
 
 A fix that takes several lines away, such as the `if`s that become one chain, takes them all from the file with its tags as written
-(`conformance/a_chain_of_ifs_beside_a_tag`).
+(`tests/markup/a_chain_of_ifs_beside_a_tag`).
 
 ### A local that only returns its tag
 

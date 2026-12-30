@@ -90,9 +90,9 @@ the name goes right after that statement, as any local goes at the end of its bl
 The builder logs the end of such a statement as [a let-go](proofs.md#an-assignment-lets-go-of-what-it-overwrites), since a
 `drop()` may run there now.
 
-**Checked by**: tests/what_a_statement_made_goes_with_it, the same in a development build
-(tests/what_a_statement_made_goes_with_it_in_a_development_build), tests/what_is_still_read_outlives_its_statement,
-tests/a_name_over_an_earlier_one_lets_its_statement_go and its twin for a development build.
+**Checked by**: tests/memory/what_a_statement_made_goes_with_it, the same in a development build
+(tests/memory/what_a_statement_made_goes_with_it_in_a_development_build), tests/memory/what_is_still_read_outlives_its_statement,
+tests/memory/a_name_over_an_earlier_one_lets_its_statement_go and its twin for a development build.
 
 ### A body records what it read
 
@@ -388,7 +388,7 @@ and no more:
   (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
   (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
 
-No optimisation or later pass asks for it. `specification/tests/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and
+No optimisation or later pass asks for it. `tests/other_languages/.programs/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and
 fails at any other. Like a getter or a made `equals`, a made conversion is also one of the members the compiler writes (`Written.Members.is_a_written_member`),
 so it isn't `FunctionModel.is_the_authors_own`: that is what tells a conversion of the class's own from a made one, whoever asks.
 

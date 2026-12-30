@@ -4,7 +4,7 @@
 
 top=$(git rev-parse --show-toplevel) || exit 1
 name=code_is_written_once_for_every_system
-test=$top/specification/tests/$name
+test=$top/tests/attributes/$name
 [ -d "$test" ] || exit 0
 git diff --cached --name-only |
     grep -qE '^(compiler/compiler/generators/(windows|linux)_x64|standard_library/(windows|linux))/' || exit 0
@@ -16,16 +16,17 @@ if [ -z "$compiler" ]; then
     exit 0
 fi
 
-work=$(mktemp -d)
-trap 'rm -rf "${work:?}"' EXIT
-if ! (cd "$test" && "$compiler" --release --build "--executable-path=$work/check.exe") > "$work/build.txt" 2>&1; then
-    echo "pre-commit: $name does not build with $compiler, so it did not run" >&2
-    exit 0
-fi
-(cd "$top/specification" && "$work/check.exe") > "$work/output.txt" 2>&1
-if ! diff --strip-trailing-cr -q "$work/output.txt" "$test/expected_output.txt" > /dev/null; then
-    cat "$work/output.txt" >&2
-    cat >&2 <<'ERROR'
+said=$(cd "$test" && "$compiler" --test --hot-reload=false "--standard-library-path=$top/standard_library" 2>&1 < /dev/null)
+case $said in
+    *"0 failed"*) exit 0 ;;
+    *", 1 failed"*) ;;
+    *)
+        echo "pre-commit: $name does not build with $compiler, so it did not run" >&2
+        exit 0
+        ;;
+esac
+echo "$said" >&2
+cat >&2 <<'ERROR'
 
   commit rejected: code is written for two systems, or less of it than the test keeps
 
@@ -34,6 +35,4 @@ if ! diff --strip-trailing-cr -q "$work/output.txt" "$test/expected_output.txt" 
   count got lower, lower the number in the test with it.
 
 ERROR
-    exit 1
-fi
-exit 0
+exit 1

@@ -82,7 +82,7 @@ only miss something in the library's class, add it there
 
 ## How these pages are kept true
 
-A program of the specification, [library_pages_are_true](../../specification/tests/library_pages_are_true/library_pages_are_true.spite),
+A test, [library_pages_are_true](../../tests/foreign/.programs/library_pages_are_true/library_pages_are_true.spite),
 reads these pages and the library's code. It fails when something public isn't described, and when a page lists something
 the library doesn't have. It reads a page like this:
 
@@ -90,6 +90,6 @@ the library doesn't have. It reads a page like this:
   until the next such heading, with any headings in between.
 - Everything public has to stand in backticks somewhere in its class's part, outside of the examples.
 - What the first column of a table calls has to exist.
-- What isn't meant for programs is on a [list](../../specification/tests/library_pages_are_true/machinery.spite), with the reason.
+- What isn't meant for programs is on a [list](../../tests/foreign/.programs/library_pages_are_true/machinery.spite), with the reason.
 
-The examples are programs too, and [they are run](../../specification/README.md#the-documentations-programs).
+The examples are programs too, and [they are run](../../tests/README.md#the-programs-of-the-pages).

@@ -1,6 +1,5 @@
 uses console = Console()
 uses program = Program()
-uses build = Build()
 uses environment = Environment()
 uses disk = Disk()
 uses checkout = Checkout()
@@ -90,7 +89,7 @@ func tell_the_plan() {
     crash commit != null
     console.print("release {tag} of {commit}:")
     console.print("  1. build the compiler to its fixed point and install it as {checkout.installed}")
-    console.print("  2. build the specification's runner with it and run every test, without one failure")
+    console.print("  2. run every test with it, in both builds, without one failure")
     console.print("  3. git tag -a {tag} -m \"Spite {environment.version}\"")
     console.print("  4. git push origin {tag}")
     console.print(
@@ -116,15 +115,11 @@ func build_and_test() {
         telling.fail("no fixed point: nothing was released")
     }
     refuse_changes("building rewrote files: commit them first")
-    var specification = checkout.root.joined("specification")
-    var runner_folder = specification.joined("runner")
-    run_or_stop(checkout.installed, ["--release", "--build"], runner_folder)
-    console.print("running every test of the specification")
-    var ending = ""
-    if build.target_operating_system == "windows" {
-        ending = ".exe"
-    }
-    run_or_stop("{runner_folder}/.spite/build/runner{ending}", [], specification)
+    var tests = checkout.root.joined("tests")
+    var library = "--standard-library-path={checkout.library}"
+    console.print("running every test, in both builds")
+    run_or_stop(checkout.installed, ["--test", library], tests)
+    run_or_stop(checkout.installed, ["--test", "--release", library], tests)
     refuse_changes("the tests left changes in this checkout")
 }
 

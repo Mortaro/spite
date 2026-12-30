@@ -78,7 +78,7 @@ the same code has the same digest wherever it lies. The number of a foreign call
 same reason. Each library brings the table of all of them, the program's and its own.
 
 **State is found by name.** Every piece of data that lowering makes for state gets a name there. State that the generators' routines and a development build add gets
-its name on the line after it is made, and `tests/compiler_names_every_state_it_writes` reads the source for one that doesn't. If changed code reaches data that has neither a name nor a constant
+its name on the line after it is made, and `tests/attributes/compiler_names_every_state_it_writes` reads the source for one that doesn't. If changed code reaches data that has neither a name nor a constant
 value, the reload is refused.
 
 **Classes keep their ids**, since every object carries one. A new class gets the next free id. A literal object, which has no name, is known by the function that
@@ -412,7 +412,7 @@ compile may read a file again, and what it finds then isn't what the build was m
 
 ### A program started alone starts its compile server
 
-When you start the executable by hand, or the specification's runner does, no run has started a server for it. The program then starts one itself the first time it
+When you start the executable by hand, or a test does, no run has started a server for it. The program then starts one itself the first time it
 needs it, with `Process.start()`, and that server ends with it.
 
 #### One reload waits at a time
@@ -547,10 +547,10 @@ not used.
 `.spite` may be deleted or moved while a start is still being written. The files that would say how it went never come then, so nobody waits for them alone: the run
 that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
 stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
-folder again first, or the server would never be told (`tests/a_watcher_ends_when_its_folder_is_taken_away`, `tests/a_start_goes_on_when_its_folder_is_taken_away`).
+folder again first, or the server would never be told (`tests/compiling/a_watcher_ends_when_its_folder_is_taken_away`, `tests/compiling/a_start_goes_on_when_its_folder_is_taken_away`).
 
 The program's whole folder can go as well, on Linux even while its keeper runs. The file that tells the keeper to stop goes with it, so the keeper also ends once the
-folder is gone, instead of starting servers for it (`tests/a_keeper_ends_when_its_folder_is_taken_away`).
+folder is gone, instead of starting servers for it (`tests/compiling/a_keeper_ends_when_its_folder_is_taken_away`).
 
 ## What a quick reload compiles
 
@@ -584,7 +584,7 @@ text or a list of them: an object handed over as something printable makes the w
 ### A whole compile writes again what an answer wrote
 
 About a function it writes, the server knows less than a full compile: that nothing listens to a list, or that a number stays within its bounds. Its code is right and
-says more, so its digest differs from the one a full compile gives. A full compile writes it again in its better form (`tests/hot_reload_swaps_a_function`).
+says more, so its digest differs from the one a full compile gives. A full compile writes it again in its better form (`tests/reloading/hot_reload_swaps_a_function`).
 
 ### A save names only what you wrote
 
@@ -604,7 +604,7 @@ new code may assume.
 
 Three facts come out while the functions of the whole program are lowered: that it runs threads, that it uses the pool, and that its waits are watched. The server
 keeps them and hands them to the small lowering before it starts (`LowIntermediaryRepresentation.threads_like_the_running` and its neighbours). So `_release` and every
-`_free_<class>` it writes count atomically where the running ones do (`tests/repl_line_keeps_the_counting_of_the_running_program`). It also knows every singleton the
+`_free_<class>` it writes count atomically where the running ones do (`tests/reloading/repl_line_keeps_the_counting_of_the_running_program`). It also knows every singleton the
 running program has before it lowers anything (`Lowering.know_the_running_singletons`), so `_ends` lets them go in the order as before.
 
 ### A class the program never made is made
@@ -677,7 +677,7 @@ server lowers and writes for it (`LineReach`), before anything new is studied:
 The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (the
 defaults of their kind and their fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
 server counts both: `2 functions studied, 18 brought along, 61 left aside`.
-`tests/repl_line_brings_along_what_it_reaches`.
+`tests/reloading/repl_line_brings_along_what_it_reaches`.
 
 ### A new private function is swapped in
 
@@ -707,7 +707,7 @@ another one, or one more function of the same name can turn an answer as well. T
 The full compile takes the save unless a link that held no count has to hold one now. The objects the running program stored there were never counted, so letting go
 of one would free it too early. The manifest lists such links for each class (`^uncounted@`), and the reload is refused with the link's name:
 `with this change 'team' of Player has to hold its object, and the running program stored objects there without holding them: start the program again`.
-Checked by tests/hot_reload_a_save_that_stores_a_new_object_into_a_back_link.
+Checked by tests/reloading/hot_reload_a_save_that_stores_a_new_object_into_a_back_link.
 
 ### A public function with another signature is swapped in
 
@@ -795,7 +795,7 @@ without it the compiler's own objects would each make a whole resolver for nothi
 again after every save, each constructor from all of the defaults it started with (`HighFunction.whole_defaults`). If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
 since only new code makes objects with it (`QuickReload.keys_the_running_code_makes_with`). Neither does one whose
 left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
-files without the lines typed before. `tests/repl_line_describes_a_class_for_the_first_time`.
+files without the lines typed before. `tests/reloading/repl_line_describes_a_class_for_the_first_time`.
 
 ### A default of another type is compiled in full
 
@@ -804,7 +804,7 @@ body that reads it, while the line looks as if only a value changed. So the serv
 (`RetypedDefaults.keep_their_types`) and leaves the save to a whole compile if the type is another one. A new value of the same type stays quick.
 The objects already made get the new default whatever they held, since their old value has no meaning in the new type
 ([a reload moves objects](#a-reload-moves-objects-to-new-attributes)); comparing it with the old default is only for an attribute that kept its type.
-`tests/hot_reload_a_default_of_another_type_is_taken`.
+`tests/reloading/hot_reload_a_default_of_another_type_is_taken`.
 
 ### A brace that reads more is compiled in full
 
@@ -889,7 +889,7 @@ server pairs the fresh file with the kept one function by function (`TreePairs.p
 A typed function is built by its own line, called or not, so a mistake in it is told there (`QuickReload.read_the_typed_functions`). It is taken back with a refused line.
 
 If the fresh file no longer has a function, the line goes `full`: a `var` typed again has no accessors while its line runs, and nothing takes a function out of the kept
-class. `tests/repl_variable_and_function_are_answered_quickly`.
+class. `tests/reloading/repl_variable_and_function_are_answered_quickly`.
 
 ### A typed line is checked on what it built
 
@@ -912,7 +912,7 @@ lowered ([below](#a-typed-line-is-checked-on-what-it-built)), so a line the chec
 server doesn't count its functions as code the program runs. The kept program then holds the last line that was taken, so the checks
 after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names
 builds them anew. A refused line that came while the checks after a swap were running starts them again, as every
-answer does. `tests/a_refused_line_leaves_nothing_behind`.
+answer does. `tests/reloading/a_refused_line_leaves_nothing_behind`.
 
 ### What a replaced function recorded goes with it
 

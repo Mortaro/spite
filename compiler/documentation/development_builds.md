@@ -21,7 +21,7 @@ need. Those are choices about speed. Anything that could change an answer, such 
 a program has, is settled before the program starts.
 
 `runner --both` holds the two against each other: it builds tests both ways and compares what they print
-([the specification](../../specification/README.md#the-same-answers-in-both-builds)).
+([the tests run in both](../../tests/README.md#run-them)).
 
 ## How a start runs
 
@@ -41,7 +41,7 @@ errors are told in the same way as by any build. It does the same when a fix was
 still the one from before it (`Fixes.wrote_after_reading`): the server ends, and the program is built from the corrected files, so
 what runs is always what is on the disk. A file the formatter or a fix rewrote while it was read is built once: the build goes on with the
 tree read back from the text it wrote, so its lines and its digest are those on the disk (`ReadDigests.note_the_written`,
-`tests/a_start_builds_a_formatted_file_once`).
+`tests/compiling/a_start_builds_a_formatted_file_once`).
 
 With `--build` or `--release`, and for another system than the compiler's, nothing starts this way, and the executable is whole.
 
@@ -74,7 +74,7 @@ says that it runs only beside its compile server.
 
 ## Two processes of one program
 
-A program may start itself again, as the specification's runner does for every test. The second process has all its slots on
+A program may start itself again, as `spite --test` does for every test. The second process has all its slots on
 the stub, while the server believes that the functions the first one took are written. So the server keeps every library it
 handed out, by the address it was made for. A process that asks from an address already used gets that library again, answered
 as `behind`, and asks once more from its next address, until it has taken all of them in the same order.
@@ -128,7 +128,7 @@ Three tasks of [the workbench](workbench.md) and a test:
   and how much memory the compiler, the server and the program use.
 - [`compare_starts`](workbench.md#hold-a-start-to-an-older-compiler) holds the first start of a big program to an older compiler. It must not be slower, and it
   must print the same.
-- [`compare_builds`](workbench.md#compare-what-two-compilers-build) builds the compiler and the specification's programs with two compilers and compares the executables
+- [`compare_builds`](workbench.md#compare-what-two-compilers-build) builds the compiler and the tests' programs with two compilers and compares the executables
   byte for byte. A change meant for development builds only must leave every one of them the same.
 - `compiler_stages_never_test_the_mode` finds the places outside [the plan](settings_and_plan.md#no-stage-tests-the-mode) that
   ask which kind of build this is. No new one may come.

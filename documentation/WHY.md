@@ -260,9 +260,8 @@ because it seems to work. Here nothing is accepted on that basis.
 - **Decisions are written down, with their reasons.** Every decision is logged in
   [DECISIONS.md](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), each with its date, who made it and why, so nothing is re-argued from memory and
   nothing changes without a record.
-- **The specification is programs.** Every rule is held by a program of [the specification](../specification/README.md),
-  which must run and print what it should, or be refused with an exact error. Every titled program in the docs is compiled
-  and run with them. The compiler is written in Spite and builds itself.
+- **The rules are tests.** Every rule of the language is held by [a test](../tests/README.md), which crashes when an answer is
+  wrong or an error has other words. Every titled program in the docs is compiled and run with them. The compiler is written in Spite and builds itself.
 
 So the AI is not trusted; it is constrained. The more the language refuses, the less it matters who, or what, is
 writing it, and that is the property Spite is built to have.

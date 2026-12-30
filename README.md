@@ -239,9 +239,9 @@ with a link to the next.
 
 ## About these pages
 
-The programs on these pages are real. They are [built and run](specification/README.md#the-documentations-programs) with the
+The programs on these pages are real. They are [built and run](tests/README.md#the-programs-of-the-pages) with the
 tests of the compiler, and must print what stands under them. What defines the language is
-[the specification](specification/README.md), a program for each rule. If a page says something else, the page is wrong.
+[its tests](tests/README.md), one for each rule. If a page says something else, the page is wrong.
 
 The code blocks are marked `gdscript` because GitHub doesn't know how to colour Spite. The code is Spite throughout.
 
@@ -252,7 +252,7 @@ The code blocks are marked `gdscript` because GitHub doesn't know how to colour 
 | [documentation](documentation) | this tutorial, and [WHY.md](documentation/WHY.md) |
 | [compiler](compiler/documentation/README.md) | the compiler, written in Spite and built by itself; its own pages say how it works inside |
 | [standard_library](standard_library/README.md) | the classes every Spite program has, and [a page for each](standard_library/documentation/README.md) |
-| [specification](specification/README.md) | the rules of the language, as programs every compiler must pass |
+| [tests](tests/README.md) | the rules of the language, as tests every compiler must pass |
 | [decisions](decisions/DECISIONS.md) | every decision and why |
 | [skills](skills/spite/SKILL.md) | what a language model reads to write Spite |
 

@@ -30,7 +30,7 @@ Read the whole difference, commit by commit, and the function around each change
 2. Run them with a compiler you built from the branch, by its whole path ([test the compiler](SKILL.md#test-the-compiler)). Each must pass. The
    installed `spite` doesn't have the change, so what it answers proves nothing here.
 3. Look at every changed test and every changed expected text. The change needs a decision or a clear reason, or it hides a step back.
-   `runs_on.txt` and `runs_in_one_build.txt` need a reason too.
+   A `fallback` on the system or the build needs a reason too.
 4. Go through each box of the issue word by word, and run the issue's own program yourself.
 5. Compare each new test's name with what it does. Several have passed that tested something else.
 
@@ -39,10 +39,10 @@ needs a test in the same pull request. A wrong place is a reason to send it back
 
 | The change | Its test belongs in |
 |---|---|
-| what a program does or answers, the library included | `specification/tests/` |
-| what the compiler refuses or rewrites | `specification/conformance/` |
-| faster or smaller code | `specification/tests/`, with a check of the listing or the report, not only of the answer |
-| an example on a page | the page itself. Its programs run with `--documentation` |
+| what a program does or answers, the library included | `tests/<topic>/<name>/`, a `test_` function with `crash` |
+| what the compiler refuses or rewrites | `tests/<topic>/<topic>_tests.spite` with `Compiled`, its program in `.programs/` |
+| faster or smaller code | the same file with `Started`, with a check of the listing or the report, not only of the answer |
+| an example on a page | the page itself. Its programs run with the group `PageTests` |
 | a program that uses the compiler's own classes | nowhere: test what shows from outside. The exception is a proof or a pass that shows nowhere else |
 
 - The new test stands beside its relatives: search for the class or the message with `git grep` first. If a test for it exists, it is extended, and no second one is made.

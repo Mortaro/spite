@@ -1,7 +1,6 @@
 # The tests
 
-Every test of Spite stands in this folder. Its groups move here from [`specification`](../specification/README.md) one by one
-(mortaro/spite#1689).
+Every test of Spite stands in this folder. They say what the language is: when a page and a test disagree, the page is wrong.
 
 ## Run them
 
@@ -95,6 +94,17 @@ func test_classes_implicit_constructor() {
 It stands in `tests/TOPIC/NAME/NAME.spite`, with the classes it needs beside it. No test prints what it found, and none compares a text file.
 
 Make the expected value wrong once and run the test. If it still passes, it tests nothing.
+
+### A test about one system
+
+Everything general runs on both systems, as one test with one answer. A test of something only one system has, such as one of its libraries, begins with
+`fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
+their own.
+
+### A test that listens
+
+Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, so a
+test about that runs only on Linux. Take no port from 47400 to 47799: the compiler listens there itself.
 
 ### What the compiler says
 

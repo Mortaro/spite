@@ -1,0 +1,189 @@
+uses console = Console()
+uses program = Program()
+
+var sources = [
+    "attributes/a_live_block_places_through_node"
+    "classes/a_class_without_set_children_holds_its_children"
+    "classes/a_passed_child_keeps_a_loop_counter"
+    "classes/a_tag_places_its_object_through_node"
+    "classes/passed_children_come_and_go_with_their_brace"
+    "conditions/a_block_among_passed_children_outlives_what_stood_before_it"
+    "conditions/a_live_block_in_a_passed_tag_runs"
+    "conditions/a_nested_choice_in_markup_switches_between_runs"
+    "constructors/a_passed_child_is_made_where_the_brace_is"
+    "functions/own_taking_classes_beside_tags"
+    "lists/a_block_among_passed_children_stays_in_place"
+    "lists/a_list_given_among_passed_children_is_followed_through_its_line"
+    "lists/a_live_brace_among_passed_children_stays_in_place"
+    "lists/a_live_piece_follows_what_a_local_holds"
+    "lists/a_local_among_passed_children_is_read_by_its_block"
+    "lists/a_lookup_read_by_a_live_piece_runs_again"
+    "lists/jsx_a_brace_takes_back_rows_in_a_tree"
+    "lists/jsx_a_list_literal_attribute_gets_a_setter"
+    "lists/live_pieces_run_for_each_written_list_they_read"
+    "markup/a_live_block_among_passed_children_is_matched"
+    "markup/a_loop_local_named_like_an_enum_value_its_tag_passes"
+    "markup/a_tag_body_of_text_holes_is_one_string"
+    "markup/a_wrapper_placed_elsewhere_keeps_a_placement_proof"
+    "markup/a_write_before_the_tags_waits_for_the_live_block"
+    "markup/jsx_a_brace_at_the_top_of_a_constructor"
+    "markup/jsx_a_brace_follows_an_attribute_made_with_arguments"
+    "markup/jsx_a_getter_read_is_followed"
+    "markup/jsx_a_keyed_while_follows_a_list_literal_attribute"
+    "markup/jsx_a_nested_tag_keeps_its_own_children_type"
+    "markup/jsx_an_if_giving_two_locals_runs_again"
+    "markup/jsx_attribute_assigns_through_setter"
+    "markup/jsx_brace_child_runs_again"
+    "markup/jsx_brace_follows_what_it_reads"
+    "markup/jsx_brace_runs_again_when_a_prop_is_written"
+    "markup/jsx_child_tags_build_leaves_first"
+    "markup/jsx_children_take_the_attribute_type"
+    "markup/jsx_class_tag_makes_an_object"
+    "markup/jsx_component_takes_props_as_parameters"
+    "markup/jsx_constructor_assembles_its_tags"
+    "markup/jsx_expression_child_is_one_entry"
+    "markup/jsx_list_child_in_an_assembly"
+    "markup/jsx_live_blocks_match_their_tags"
+    "markup/jsx_lowercase_tag_calls_its_function"
+    "markup/jsx_passed_children_go_through_the_setter"
+    "markup/jsx_stands_after_return_and_variable"
+    "markup/jsx_statements_among_children"
+    "markup/jsx_text_is_one_string_child"
+    "missing_values/a_lookup_read_through_another_object_after_placing_is_proven"
+    "programs/a_node_of_the_programs_own_is_no_tree"
+    "style/a_live_block_run_takes_its_tags_back_in_order"
+    "style/jsx_a_brace_takes_back_keyed_rows"
+    "style/jsx_a_brace_takes_back_rows_by_position"
+    "style/jsx_a_brace_takes_back_rows_two_calls_deep"
+    "templates/a_walk_over_attributes_lists_what_the_file_writes"
+    "templates/passed_children_go_through_another_wrapper"
+    "unused/a_late_live_piece_hears_a_class_read_early"
+]
+
+var _root: Path = ".copies/printed_classes"
+var _minutes_at_most = 10
+
+# ../../../compiler/documentation/workbench.md
+func test_printed_classes_pass_as_the_tests_do() {
+    var last_run = Directory(_root)
+    crash not last_run.exists() or last_run.remove_all()
+    copy_the_shared_types()
+    sources.each(copy_a_test)
+    var printed = "{here()}/{_root}/printed/tests"
+    var printing = said_by(".copies/printed_classes/tests", ["--validate-unreached", "--release", "--final-classes={printed}"])
+    crash not printing.contains(": error: ")
+    var ran = said_by(".copies/printed_classes/printed/tests", ["--release"])
+    crash not ran.contains(": fixed: ")
+    crash ran.contains("every printed test passed")
+}
+
+func said_by(folder: Path, flags: List<String>): String {
+    var given = flags.copy()
+    given.append("--hot-reload=false")
+    given.append("--cache-path={here()}/.spite/cache_of_the_programs")
+    given.append("--standard-library-path={here()}/../standard_library")
+    var compiled = Compiled("compiling", "printed_classes_pass_as_the_tests_do")
+    var compiler = compiled.compiler()
+    var process = Process(compiler, given)
+    process.working_directory = folder
+    process.with_errors = true
+    process.environment_variables["SPITE_TEST"] = ""
+    process.time_limit = Duration(_minutes_at_most, 'minutes')
+    var code = process.run()
+    var said = process.read_output_as_string()
+    crash said != null
+    if code != 0 {
+        console.print(said)
+    }
+    return said
+}
+
+func here(): String {
+    var folder = program.working_directory()
+    crash folder != null
+    return folder.replace("\\", "/")
+}
+
+func copy_the_shared_types() {
+    var place = _root.joined("tests")
+    make_a_folder(place)
+    var types = File("tests.spite").read_as_string()
+    crash types != null
+    var calls = sources.map(call_of).join("\n")
+    var ending = "    console.print(\"every printed test passed\")\n}"
+    var program_text = "{types}\nuses console = Console()\n\nfunc Tests() \{\n{calls}\n{ending}\n"
+    var entry_path = place.joined("tests.spite")
+    var entry = File(entry_path)
+    crash entry.write_string(program_text)
+}
+
+func call_of(source: String): String {
+    var index = sources.index_of(source)
+    var pieces = source.split("/")
+    var topic = pieces[0]
+    var name = pieces[1]
+    crash index != null and topic != null and name != null
+    return "    var made_{index} = {class_name_of(topic)}.{class_name_of(name)}()\n    made_{index}.test_{name}()"
+}
+
+func class_name_of(name: String): String {
+    return name.split("_").map(capitalized).join("")
+}
+
+func capitalized(word: String): String {
+    var length = word.length
+    var first = word.slice(0, 1)
+    var others = word.slice(1, length)
+    crash first != null and others != null
+    return "{first.upper_case}{others}"
+}
+
+func copy_a_test(source: String) {
+    var from: Path? = source
+    crash from
+    var to = _root.joined("tests").joined(from)
+    copy_a_folder(from, to)
+}
+
+func copy_a_folder(from: Path, to: Path) {
+    make_a_folder(to)
+    var entries = Directory(from).entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        var entry_path: Path? = entry.path
+        crash entry_path
+        var entry_name: Path? = entry_path.name
+        crash entry_name
+        var target = to.joined(entry_name)
+        if entry.class == Directory {
+            copy_a_folder(entry_path, target)
+        } else {
+            copy_without_links(entry_path, target)
+        }
+        index = index + 1
+    }
+}
+
+func copy_without_links(from: Path, to: Path) {
+    var written = File(from).read_as_string()
+    crash written != null
+    var lines = written.replace("\r", "").split("\n")
+    lines.remove_where(is_a_link)
+    var text = lines.join("\n")
+    var copied = File(to)
+    crash copied.write_string(text)
+}
+
+func is_a_link(line: String): Boolean {
+    return line.trimmed.starts_with("# ")
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    var above = path.parent()
+    make_a_folder(above)
+    crash folder.create()
+}

@@ -110,7 +110,7 @@ To try a change, build once, in the folder `compiler/compiler/`:
 
 The standard library is packed into the executable, so a compiler is two files, `spite.exe` and `spite.functions`.
 
-Its tests are the programs of [the specification](../../specification/README.md). What is left to do is in the
+Its tests stand in [`tests/`](../../tests/README.md), with [how to run them](../../tests/README.md#run-them). What is left to do is in the
 [issues](https://github.com/mortaro/spite/issues).
 
 ---
