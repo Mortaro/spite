@@ -1,0 +1,66 @@
+union Entry {
+    Directory
+    File
+}
+
+var root: Path = "../compiler/compiler"
+var sorted_out_by_hand = List<String>()
+var asking = 0
+
+# ../../../compiler/documentation/architecture.md#the-programs-classes-are-one-listing
+func test_walks_ask_one_listing_whose_a_class_is() {
+    var top = Directory(root)
+    read_a_folder(top, "")
+    crash sorted_out_by_hand.is_empty
+    crash asking > 3
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    read_a_folder(folder, "{relative}{name}/")
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    if text.contains("ProgramClasses()") {
+        asking = asking + 1
+    }
+    var functions = text.split("\nfunc ")
+    var index = 1
+    while index < functions.count {
+        var function = functions[index]
+        if walks_every_class(function) and sorts_out_the_library(function) {
+            var called = function.split("(").first
+            crash called != null
+            sorted_out_by_hand.append("{relative}{name} {called}")
+        }
+        index = index + 1
+    }
+}
+
+func walks_every_class(function: String): Boolean {
+    return function.contains(".order[") or function.contains(".order.each(") or function.contains(".order.filter(")
+}
+
+func sorts_out_the_library(function: String): Boolean {
+    var asks_a_path = function.contains("not ") and function.contains(".is_library_path(")
+    return asks_a_path or function.contains("not library.holds(")
+}
