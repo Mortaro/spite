@@ -1,0 +1,72 @@
+uses console = Console()
+
+var http = Http.Server()
+var _port = 47997
+var _ok_status = 200
+
+func WebHttpTenKeepsTheConnection() {
+    crash http.listen_locally(_port)
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    var ten_lines = exchange(client, "GET /seventh HTTP/1.0\r\nhost: 127.0.0.1\r\nconnection: keep-alive\r\n\r\n", _ok_status, "seven")
+    var announced = has_line(ten_lines, "connection: keep-alive")
+    var shown_seven = read_text(client, 5)
+    console.print("HTTP/1.0 kept:", ten_lines[0], announced, shown_seven)
+    var ten_again = exchange(client, "GET /eighth HTTP/1.0\r\nhost: 127.0.0.1\r\nconnection: keep-alive\r\n\r\n", _ok_status, "eight")
+    var shown_eight = read_text(client, 5)
+    console.print("HTTP/1.0 again:", ten_again[0], shown_eight)
+    http.close()
+}
+
+func exchange(client: Tcp.Client, request_text: String, status: Integer, body: String): List<String> {
+    var bytes: Buffer = request_text
+    crash client.write_buffer(bytes)
+    var request = http.next_request()
+    crash request
+    var response = Http.Response()
+    response.status = status
+    response.write_body_string(body)
+    crash http.respond(request, response)
+    return read_head(client)
+}
+
+func read_head(client: Tcp.Client): List<String> {
+    var lines = List<String>()
+    var ended = false
+    while not ended {
+        var line = client.read_line()
+        crash line != null
+        var trimmed = line.trimmed
+        if trimmed.is_empty {
+            ended = true
+        } else {
+            lines.append(trimmed)
+        }
+    }
+    return lines
+}
+
+func read_text(client: Tcp.Client, wanted: Integer): String {
+    var received = Buffer()
+    while received.filled_bytes < wanted and not client.closed {
+        var more = client.read_as_buffer()
+        if more != null {
+            var more_count = more.filled_bytes
+            received.append_buffer(more, 0, more_count)
+        }
+    }
+    var text = received.read_as_string()
+    crash text != null
+    return text
+}
+
+func has_line(lines: List<String>, wanted: String): Boolean {
+    var index = 0
+    while index < lines.count {
+        if lines[index].lower_case == wanted {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
