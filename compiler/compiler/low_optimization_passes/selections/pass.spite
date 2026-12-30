@@ -147,13 +147,15 @@ func converts(
     condition: Integer,
     runs_when_true: Boolean,
 ): Boolean {
-    fallback side_index != after_index and predecessors[side_index] == 1
-    var side = function.blocks[side_index]
+    var reached = block_reached_only_from(side_index)
+    var after = block_reached_from(after_index)
+    fallback reached >= 0 and reached != after
+    var side = function.blocks[reached]
     crash side
     var count = checks.operation_count(side.instructions)
     fallback count >= 2 and count <= largest_side + 1
     var last = side.instructions.last
-    fallback jumps_to(last, after_index)
+    fallback jumps_to(last, after)
     var bases = loaded_bases(before)
     values_on_entry = values_copied_in(before)
     fallback reads_the_side(side, bases, condition)
@@ -163,7 +165,45 @@ func converts(
 
 func jumps_to(last: Compiler.Instruction?, target: Integer): Boolean {
     fallback last.class == LowIntermediaryRepresentation.Instructions.Jump
-    return last.block == target
+    return block_reached_from(last.block) == target
+}
+
+# ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func block_reached_only_from(block_index: Integer): Integer {
+    var reached = block_index
+    var following = block_index
+    while following >= 0 {
+        if predecessors[following] != 1 {
+            return -1
+        }
+        reached = following
+        following = block_after_only_a_jump(following)
+    }
+    return reached
+}
+
+func block_reached_from(block_index: Integer): Integer {
+    var reached = block_index
+    var passed = 0
+    while passed < function.blocks.count {
+        var following = block_after_only_a_jump(reached)
+        if following < 0 {
+            return reached
+        }
+        reached = following
+        passed = passed + 1
+    }
+    return reached
+}
+
+func block_after_only_a_jump(block_index: Integer): Integer {
+    var block = function.blocks[block_index]
+    crash block
+    var last = block.instructions.last
+    if block.instructions.count == 1 and last and last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        return last.block
+    }
+    return -1
 }
 
 func loaded_bases(block: LowIntermediaryRepresentation.LowBlock): List<Integer> {

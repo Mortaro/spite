@@ -6507,7 +6507,8 @@ costs nothing when it is wrong. In a [loop that runs eight at a time](#a-counted
 the pick is mixed in through the mask in every lane (`kept xor ((picked xor kept) and mask)`); a body that rewrites its
 own test before the pick keeps that form too.
 
-**When it applies:** to a body of at most twelve instructions reached only from its test, that only computes
+**When it applies:** to a body of at most twelve instructions reached only from its test (through blocks that only jump
+too: what is left of a test inside the body that was proven away), that only computes
 (numbers, copies, loads through an object or address the code before the test already read), whose every checked
 addition or subtraction adds to the variable it updates, or to the value the block before the test copied into it, and whose test is a comparison. A body that calls, stores,
 divides, makes or lets go of anything, or that the test guards from a fault (a load through what the test checks),
