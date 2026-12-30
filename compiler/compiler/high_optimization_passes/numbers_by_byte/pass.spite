@@ -1,0 +1,163 @@
+# ../../../documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(program)
+var made_from_numbers = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
+var declared = List<String>()
+var spoiled = List<String>()
+var reads = Dictionary<String, Integer>()
+var byte_reads = Dictionary<String, Integer>()
+var is_replacing = false
+
+var _byte_read_name = Symbols.LibraryMembers().number_byte_at
+var _item_read_name = Model.LanguageNames().get_at_name
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized and high.model.class_named("Buffer")
+    program = high
+    building = HighOptimizationPasses.FunctionBuilding(high)
+    var built = high.built_functions.copy()
+    built.each(read_from_numbers_in)
+    building.build_the_needed()
+}
+
+func read_from_numbers_in(function: HighIntermediaryRepresentation.HighFunction) {
+    made_from_numbers = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
+    declared = List<String>()
+    spoiled = List<String>()
+    note_the_names(function.body)
+    fallback not made_from_numbers.is_empty
+    reads = Dictionary<String, Integer>()
+    byte_reads = Dictionary<String, Integer>()
+    is_replacing = false
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(function.body)
+    var names = made_from_numbers.keys()
+    names.each(leave_out_when_it_is_used_whole)
+    fallback not made_from_numbers.is_empty
+    made_from_numbers.values().each(keep_the_number)
+    is_replacing = true
+    rewriting.rewrite_block(function.body)
+}
+
+func note_the_names(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(note_a_statement)
+}
+
+func note_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        note_a_declaration(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        spoiled.append(statement.name)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        note_the_names(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        note_the_names(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        note_the_branches(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_names(current.then_branch)
+        link = current.else_if
+        if link == null {
+            note_the_names(current.else_branch)
+        }
+    }
+}
+
+func note_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
+    if declared.contains(declaration.name) {
+        spoiled.append(declaration.name)
+    }
+    declared.append(declaration.name)
+    fallback number_of(declaration)
+    made_from_numbers[declaration.name] = declaration
+}
+
+func number_of(declaration: HighIntermediaryRepresentation.Statements.Declare): Compiler.Value? {
+    fallback declaration.value and declaration.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback declaration.value.function.owner == "Buffer" and declaration.value.function.declaration and declaration.value.function.declaration.is_a_conversion
+    fallback not declaration.declared_type.is_nullable and declaration.value.arguments.count == 1
+    var number = declaration.value.arguments[0]
+    fallback number and byte_read_of(number.value_type)
+    return number
+}
+
+func byte_read_of(number_type: Model.Type): Model.FunctionModel? {
+    fallback number_type.kind == 'scalar' and not number_type.is_nullable
+    var number_class = program.model.class_named(number_type.name)
+    fallback number_class
+    return number_class.function_named(_byte_read_name)
+}
+
+func leave_out_when_it_is_used_whole(name: String) {
+    var read_count = reads[name]
+    var is_read_by_byte = read_count != null and read_count == byte_reads[name]
+    fallback spoiled.contains(name) or not is_read_by_byte
+    made_from_numbers.remove_at(name)
+}
+
+func keep_the_number(declaration: HighIntermediaryRepresentation.Statements.Declare) {
+    var number = number_of(declaration)
+    crash number
+    declaration.declared_type = number.value_type
+    declaration.value = number
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if is_replacing {
+        return replaced(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        count_one(reads, value.name)
+        return value
+    }
+    var read = byte_read_from_a_name(value)
+    if read {
+        count_one(byte_reads, read)
+    }
+    return value
+}
+
+func byte_read_from_a_name(value: Compiler.Value): String? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.owner == "Buffer" and value.function.name == _item_read_name
+    fallback value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.receiver.name
+}
+
+func replaced(value: Compiler.Value): Compiler.Value {
+    if value.class != HighIntermediaryRepresentation.Values.Call {
+        return value
+    }
+    var name = byte_read_from_a_name(value)
+    if name == null {
+        return value
+    }
+    var declaration = made_from_numbers[name]
+    if declaration == null {
+        return value
+    }
+    var reading = byte_read_of(declaration.declared_type)
+    crash reading
+    building.need(reading)
+    var number = HighIntermediaryRepresentation.Values.LocalRead(declaration.declared_type, name)
+    return HighIntermediaryRepresentation.Values.Call(reading, number, value.arguments, "", "")
+}
+
+func count_one(counts: Dictionary<String, Integer>, name: String) {
+    var before = counts[name]
+    if before == null {
+        counts[name] = 1
+        return
+    }
+    counts[name] = before + 1
+}

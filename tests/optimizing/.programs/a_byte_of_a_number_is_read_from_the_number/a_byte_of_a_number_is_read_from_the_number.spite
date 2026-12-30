@@ -1,0 +1,123 @@
+uses console = Console()
+uses program = Program()
+
+var _factor = 31
+var _digest_limit = 65521
+var _large_unsigned: UnsignedInteger = 4000000000
+var _negative_short: Short = -300
+var _every_byte_differs: Long = -81985529216486896
+var _two_bytes_used = 258
+
+# ../../../../compiler/documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func AByteOfANumberIsReadFromTheNumber() {
+    var whole = bytes_of_an_integer(-2)
+    var unsigned = bytes_of_an_unsigned_integer(_large_unsigned)
+    var short = bytes_of_a_short(_negative_short)
+    var long = bytes_of_a_long(_every_byte_differs)
+    var float = bytes_of_a_float(-1.5)
+    var double = bytes_of_a_double(0.1)
+    console.print("integers:", whole, unsigned, short, long)
+    console.print("decimals:", float, double)
+    var digest = digest_of(3)
+    var kept = kept_whole(77)
+    var replaced = replaced_later(_two_bytes_used)
+    console.print("digest:", digest, "kept whole:", kept, "replaced later:", replaced)
+    _show("digest_of")
+    _show("replaced_later")
+}
+
+func bytes_of_an_integer(value: Integer): List<Byte?> {
+    var bytes: Buffer = value
+    return [bytes[-1], bytes[0], bytes[1], bytes[3], bytes[4]]
+}
+
+func bytes_of_an_unsigned_integer(value: UnsignedInteger): List<Byte?> {
+    var bytes: Buffer = value
+    return [bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]]
+}
+
+func bytes_of_a_short(value: Short): List<Byte?> {
+    var bytes: Buffer = value
+    return [bytes[0], bytes[1], bytes[2]]
+}
+
+func bytes_of_a_long(value: Long): List<Byte?> {
+    var bytes: Buffer = value
+    return [bytes[0], bytes[3], bytes[4], bytes[7], bytes[8]]
+}
+
+func bytes_of_a_float(value: Float): List<Byte?> {
+    var bytes: Buffer = value
+    return [bytes[0], bytes[2], bytes[3], bytes[4]]
+}
+
+func bytes_of_a_double(value: Double): List<Byte?> {
+    var bytes: Buffer = value
+    return [bytes[0], bytes[6], bytes[7], bytes[8]]
+}
+
+func digest_of(rounds: Integer): Integer {
+    var digest = 0
+    var round = 0
+    while round < rounds {
+        var bytes: Buffer = round * _digest_limit
+        var index = 0
+        while index < 4 {
+            var byte = bytes[index]
+            if byte != null {
+                digest = digest * _factor % _digest_limit + byte
+            }
+            index = index + 1
+        }
+        round = round + 1
+    }
+    return digest
+}
+
+func kept_whole(value: Integer): Integer {
+    var bytes: Buffer = value
+    var first = bytes[0]
+    crash first != null
+    return bytes.filled_bytes + first
+}
+
+func replaced_later(value: Integer): Integer {
+    var bytes: Buffer = value
+    var first = bytes[1]
+    crash first != null
+    bytes = value + 256
+    var second = bytes[1]
+    crash second != null
+    return first * 10 + second
+}
+
+func _show(name: String) {
+    var steps = _function_named(name)
+    var makes_a_buffer = steps.contains("Buffer.Buffer(")
+    console.print(name, "makes a buffer:", makes_a_buffer)
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("AByteOfANumberIsReadFromTheNumber.{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
