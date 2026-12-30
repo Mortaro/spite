@@ -1,5 +1,7 @@
 # ../../../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -14,7 +16,7 @@ func Flows(starting_context: Context) {
 
 # ../../../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func may_reach(comparer: Model.FunctionModel, taken: Model.FunctionModel): Boolean {
-    if not context.plan.follows_the_compared_flows {
+    if not environment.optimizes_the_program {
         return true
     }
     var comparer_key = comparer.key
@@ -35,7 +37,7 @@ func may_reach(comparer: Model.FunctionModel, taken: Model.FunctionModel): Boole
 
 # ../../../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func follow() {
-    fallback context.plan.follows_the_compared_flows and not context.function_comparers.is_empty
+    fallback environment.optimizes_the_program and not context.function_comparers.is_empty
     var no_more = List<HighIntermediaryRepresentation.HighFunction>()
     var nobody = Dictionary<String, Boolean>()
     var reach = reach_over(no_more, nobody)
@@ -67,7 +69,7 @@ func follow() {
 
 # ../../../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func check_the_late_flows(built: List<HighIntermediaryRepresentation.HighFunction>) {
-    fallback context.plan.follows_the_compared_flows and not context.compared_flows.is_empty
+    fallback environment.optimizes_the_program and not context.compared_flows.is_empty
     var reach = reach_over(built, context.had_callers)
     var index = 0
     while index < context.function_comparers.count {

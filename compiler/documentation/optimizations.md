@@ -1564,7 +1564,7 @@ list block itself; neither is written yet.
 
 In the graph of which class holds which, a link of a `type` holds the classes that fill it (`ProgramModel.fillers_of`,
 the closed set the lowering dispatches a call through that `type` over), as a union's link holds its members
-(`DeepLinks.add_the_fillers`, D4884). Before, it held anything, so every class holding a `type` the plan picks (a
+(`DeepLinks.add_the_fillers`, D4884). Before, it held anything, so every class holding a `type` the build picks (a
 diagnostics telling, a progress showing, a lowered program's header) joined one component with every class, and all
 of them were freed onto a pending list.
 
@@ -1801,7 +1801,7 @@ therefore asked of the built program before any function is lowered (`Waits.lets
 when it starts pool work or a banded loop (`Waits.started_in_parallel`), reaches a `ForeignCallback`
 (`Waits.has_callbacks`), or makes work and calls a function that waits, which a thread of the pool may then run for it
 (`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). In a build that swaps code
-they always can (`plan.swaps`): the next save may bring the first call that waits, and the routines every function
+they always can (`Environment.swaps_code`): the next save may bring the first call that waits, and the routines every function
 shares can't be swapped under the running program. A program whose only work
 is frame work that calls nothing that waits runs on one thread and counts plainly. `Lowering.answer_whether_threads_enter`
 gives it to `LoweredProgram.answer_whether_threads_enter`, once, and every pass reads the same `uses_threads`; reading
@@ -2589,7 +2589,7 @@ build every function of the class. The default of a field read and replaced by t
 itself, so it does not stop that, and it is [no comparer candidate](#a-placeholder-default-is-no-comparer-candidate).
 
 A program that reads no reflection makes none of these classes, so it is unchanged. Builds that keep everything
-(`BuildPlan.holds`) keep the slots too.
+(`Environment.optimizes_the_program` is false) keep the slots too.
 
 ## A tree nobody asks about is not kept
 
@@ -2599,7 +2599,7 @@ no class declares `tree_node`, no live piece puts a child back where it stood. `
 places over the whole program, and leaves out the reads that only hand a place on to the next object made. When none is left, no place is
 made, and the attribute that held it goes with the other [untouched attributes](#untouched-attributes-have-no-slot).
 
-A build that keeps everything (`BuildPlan.holds`) keeps the places, since a save may declare a `tree_node`. Checked by
+A build that keeps everything (`Environment.optimizes_the_program` is false) keeps the places, since a save may declare a `tree_node`. Checked by
 tests/memory/jsx_nested_tags_set_children, whose count of allocations is that of the objects and their own lists.
 
 ## The call declarations nothing asks are left out
@@ -2611,7 +2611,7 @@ class object names `Spite.CallDeclaration`, its `Argument` and their lists, even
 runs just before the layout is made (`layouts_by_use`), once the unread fields and untouched attributes have gone: when no built function of any other class makes, calls, holds or is handed one of them, and
 no attribute still laid out holds one (a write of an absent field in `_attribute_defaults`, which goes later anyway, does not count, and the empty list it would write goes now), those classes and their functions leave the program, so they take no class
 number and the program is byte for byte what it was before the classes existed. A program that reads
-`.call_declarations` keeps them. Builds that keep everything (`BuildPlan.holds`) keep them too.
+`.call_declarations` keeps them. Builds that keep everything (`Environment.optimizes_the_program` is false) keep them too.
 
 ## Untouched attributes have no slot
 
@@ -3248,7 +3248,7 @@ the writable part alone. A write into a read-only label would stop the program w
 changing a constant, so a mistake here is never silent.
 
 The layout is `generators/windows_x64/portable_executable.spite` (and the Linux writer beside it); the call shape the
-plan chose names the labels nothing writes (`CallShape.read_only_labels`): the ones the lowering and the generator
+build chose names the labels nothing writes (`CallShape.read_only_labels`): the ones the lowering and the generator
 already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation reads as read-only),
 with the two tables.
 
@@ -4317,7 +4317,7 @@ every item it took. Freeing the room gives back the address it started at.
 
 `remove_at` asks in the library's own text: `if not _takes_off_the_front(index)` stands before the move. A build
 whose lists keep no front, a release build, answers that call `false` while it builds it, as it answers a build
-setting (`FrontForms.answered_by_the_plan`, asking the plan, not a flag), and so builds only the move: no proof sees
+setting (`FrontForms.answered_by_the_plan`, asking `Environment.optimizes_the_program`, not a flag), and so builds only the move: no proof sees
 the call, and the code is the same as without the question. A class of the program with a function of that name is
 not answered. The builder writes the second question, before the room grows
 (`high_intermediary_representation/building/front_forms.spite`), only where the class is built anyway, so no

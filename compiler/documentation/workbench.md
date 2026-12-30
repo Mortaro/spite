@@ -204,4 +204,4 @@ and follows links.
 
 ---
 
-Next: [settings and the build plan](settings_and_plan.md).
+Next: [settings and what a build does](settings_and_plan.md).

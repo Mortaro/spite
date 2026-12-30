@@ -33,7 +33,7 @@ reports and a line typed while the program runs all speak of the written shape.
 | a class becomes several, one for each value of an attribute that never changes | [split classes](optimizations.md#a-class-is-split-where-a-constant-attribute-decides-its-branches) |
 
 `Layout` holds the place of each attribute, and the passes that choose a shape write their choice there. The
-[plan](settings_and_plan.md#no-stage-tests-the-mode) hands it one of two ways to place attributes.
+[build](settings_and_plan.md#no-stage-tests-the-mode) hands it one of two ways to place attributes.
 
 ## In a build that swaps code
 

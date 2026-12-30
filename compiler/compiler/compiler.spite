@@ -130,6 +130,8 @@ uses fixes = Fixes()
 uses gathering = Diagnostics.Gathering()
 uses cache = Cache()
 uses awaited = Diagnostics.Awaited()
+uses checks = CommandLine.AskedChecks()
+uses environment = Environment()
 var build = Build()
 
 var progress = Diagnostics.Progress()
@@ -161,7 +163,7 @@ func Compiler() {
         keeper.run()
         return
     }
-    progress.show_for(command_line.plan)
+    progress.show_for_the_build()
     var server = CommandLine.CompileServer.Server(command_line)
     if server.asks {
         server.serve()
@@ -183,8 +185,6 @@ func Compiler() {
         var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
         kept_build.run_if_kept()
     }
-    var starting = BuildPlan()
-    starting.ask_for_the_checks()
     if is_the_first and command_line.has_an_entry_file() {
         var handed = CommandLine.CompileServer.Launch(command_line)
         var program_path = command_line.program_path()
@@ -197,7 +197,7 @@ func Compiler() {
     awaited.stop_path = restarts.stop_path()
     var held_memory = restarts.held_memory()
     awaited.memory.take(held_memory)
-    if starting.starts_through_the_server and command_line.has_an_entry_file() {
+    if environment.starts_through_the_server and not checks.is_any and command_line.has_an_entry_file() {
         var serving = CommandLine.CompileServer.Launch(command_line)
         if serving.starts_through_a_server() {
             var started = Outputs(command_line)
@@ -226,11 +226,12 @@ func Compiler() {
         outputs.let_go_of_the_sources()
         high = high.with_only_its_crash_sites()
     }
-    var low_passes = command_line.plan.low_passes()
+    var low_listing = PassLists.LowPassList()
+    var low_passes = low_listing.passes
     var low = low_passes.run(lowered)
     var written_functions = LowIntermediaryRepresentation.WrittenFunctions()
     written_functions.crash_on_an_unwritten_call(low)
-    if command_line.plan.swaps {
+    if environment.swaps_code {
         reached("noting what a reload compares")
         var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
         unchanged.note_the_digests()
@@ -240,7 +241,8 @@ func Compiler() {
         }
     }
     reached("writing the executable")
-    var generator = command_line.plan.generator_for(low)
+    var generating = Generators.GeneratorOfTheBuild()
+    var generator = generating.made_for(low)
     outputs.run(high, low, generator)
 }
 
@@ -259,7 +261,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     var constants = command_line.build_constants()
-    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
+    var symbol_stage = Symbols(map, command_line.program_folder, constants)
     var symbols = symbol_stage.run()
     fallback not symbol_stage.starts_over
     cache.keep_the_file_digests()
@@ -277,12 +279,12 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     model.reload_host = command_line.reload_host
     model.running = command_line.running_program()
     outputs.take_the_sources(symbols, model)
-    var plan = command_line.plan
     reached("building")
     var built_constants = command_line.build_constants()
-    var building = HighIntermediaryRepresentation(model, resolution.resolver, built_constants, plan)
+    var building = HighIntermediaryRepresentation(model, resolution.resolver, built_constants)
     building.progress = progress
-    var proofs = plan.proofs()
+    var proof_listing = PassLists.ProofList(false)
+    var proofs = proof_listing.listed
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
     if gathering.has_found_something {
@@ -308,7 +310,8 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
         return proven
     }
     reached("cleaning the built code")
-    var high_passes = plan.high_passes()
+    var high_listing = PassLists.HighPassList()
+    var high_passes = high_listing.passes
     return high_passes.run(proven)
 }
 

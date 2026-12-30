@@ -4,6 +4,8 @@ type UnreachedChecking {
     check_the_unreached: Function<Builder, Nothing>
 }
 
+uses environment = Environment()
+
 var model = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -11,31 +13,35 @@ var resolver = NameResolution.Resolver(no_table)
 var site_judges = List<Compiler.SiteJudge>()
 var progress = Diagnostics.Progress()
 var build_constants: Dictionary<String, String>
-var plan: BuildPlan
 
 func HighIntermediaryRepresentation(
     starting_model: Model.ProgramModel,
     starting_resolver: NameResolution.Resolver,
     starting_constants: Dictionary<String, String>,
-    starting_plan: BuildPlan,
 ) {
     model = starting_model
     resolver = starting_resolver
     build_constants = starting_constants
-    plan = starting_plan
 }
 
 func run(): HighProgram {
     var builder = Builder(model, resolver)
     builder.context.build_constants = build_constants
-    builder.context.plan = plan
     builder.context.site_judges = site_judges
     builder.progress = progress
-    builder.unreached_checking = plan.unreached_checking()
+    builder.unreached_checking = unreached_checking()
     return builder.build()
 }
 
 # ../../documentation/proofs.md#what-the-builder-records-for-the-proofs
 func judge_the_sites_with(judge: Compiler.SiteJudge) {
     site_judges.append(judge)
+}
+
+# ../../documentation/architecture.md#checking-the-functions-nobody-calls
+func unreached_checking(): UnreachedChecking {
+    if environment.validate_unreached {
+        return EveryFunctionChecked()
+    }
+    return ReachedFunctionsChecked()
 }

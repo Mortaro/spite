@@ -2429,7 +2429,7 @@ every build.
 - **Not refused**: a `crash` in a branch that never runs; one under an `if`, a `while` or a `switch` case not decided while compiling, or after a `return`, a
   `fallback` or a `crash` under one, since the function can run without reaching it, and it stays a `crash` that halts at run time; one in a function the
   program does not reach, in every build. The refusal is this proof's and never the builder's, so a function built only
-  because an inspectable build keeps it (`BuildPlan.holds`), or called only from a branch a late fact drops, is not refused.
+  because an inspectable build keeps it (`Environment.optimizes_the_program` is false), or called only from a branch a late fact drops, is not refused.
 - **Reach**: `proofs/folded_crashes/reach.spite`, walked only once a `crash` is found, so a program with none pays nothing:
   from the entries, what tree shaking protects and the constructors of singletons, through `HighOptimizationPasses.References`, without the branch a decided
   condition drops. What lists a class's functions (`.functions`, and the functions that call one from there) is not followed, so a function that is only
@@ -2568,7 +2568,7 @@ every build.
   (`is_stateful` of a program class), a class object read from a list, an attribute that is not
   [only given by its defaults](#an-attribute-only-its-defaults-give-a-class-object-holds-it) or a parameter of a
   function that is not a copy for one class, and any build
-  that keeps everything (`BuildPlan.holds`) read the object at run time, as before.
+  that keeps everything (`Environment.optimizes_the_program` is false) read the object at run time, as before.
 - **Lives in**: the proof `proofs/steady_class_objects`, registered among the high passes right before
   `class_object_reads` (`HighProgram.steady_class_object_values`).
 - **Checked by**: tests/optimizing/class_object_reads_fold, tests/lists/class_object_read_in_a_drop_at_exit, tests/reflection/reflection_names_fold,
@@ -2598,7 +2598,7 @@ every build.
   that no function but the fills reaches through those, transitively through the fills that are reached, never runs.
 - **Buys**: such a fill is not compiled, nor what only it called (`high_optimization_passes/unread_fills`).
 - **Falls back**: a fill reached from a function that is dropped later stays; builds that keep everything
-  (`BuildPlan.holds`) keep every fill.
+  (`Environment.optimizes_the_program` is false) keep every fill.
 - **Lives in**: `high_optimization_passes/unread_fills`.
 - **Checked by**: tests/unused/unread_fills_are_left_out, tests/optimizing/class_object_reads_fold, tests/enums/enum_reflection.
 
@@ -2629,7 +2629,7 @@ every build.
   every class object does.
 - **Buys**: no test, claim or wait at a read, no fill nesting inside another, and no allocation of the object itself
   (`high_optimization_passes/static_class_objects`, `low_intermediary_representation/lowering/static_class_objects.spite`).
-- **Falls back**: builds that keep everything (`BuildPlan.holds`) fill on first read.
+- **Falls back**: builds that keep everything (`Environment.optimizes_the_program` is false) fill on first read.
 - **Lives in**: `high_optimization_passes/static_class_objects`.
 - **Checked by**: tests/classes/static_class_objects, tests/lists/class_object_read_in_a_drop_at_exit, tests/classes/threaded_class_objects.
 
@@ -5280,7 +5280,7 @@ everywhere, each for a reason:
   Boolean or an enum value into one, as a text does with a value that may be null: nothing else holds it. An object the
   pass did not make is refused when it becomes a shape, since its shape may reach what the bands share.
 - **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
-  `header`, `rescue` and `check_pointing`, which the plan picks once (D4531) and the low passes read per function.
+  `header`, `rescue` and `check_pointing`, which are picked once (D4531) and the low passes read per function.
 - **Missing**: a shape value the pass did not make; a member a function the compiler supplies fills.
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
@@ -6200,8 +6200,8 @@ texts in at most 3, so the other limits never stopped a loop.
   keep the code the program runs.
 - **When it does not apply**: the whole program is still compiled to find which functions changed: compiling only
   the changed classes against the manifest's facts is to build.
-- **Lives in**: `proofs/reload_changed_classes`, listed only by a plan with a running program
-  (`BuildPlan.has_a_running_program`, D4872).
+- **Lives in**: `proofs/reload_changed_classes`, listed only by a build with a running program
+  (`Environment.has_a_running_program`, D4872).
 - **Checked by**: tests/reloading/hot_reload_swaps_a_function (a save that changed nothing answers `unchanged`), hot_reload_watches_saved_files.
 
 ### A reload reaches every object whose attributes it changes
@@ -6222,6 +6222,6 @@ texts in at most 3, so the other limits never stopped a loop.
   move first, or the reload is refused and the program keeps all of its code.
 - **When it does not apply**: a build without `--hot-reload` has no reload.
 - **Lives in**: `proofs/reload_reaches_moved_objects`, registered after `lent_attributes` through
-  `HighOptimizationPasses.Proving`, only by a plan with a running program (`BuildPlan.has_a_running_program`, D4872).
+  `HighOptimizationPasses.Proving`, only by a build with a running program (`Environment.has_a_running_program`, D4872).
 - **Checked by**: tests/reloading/hot_reload_takes_new_attributes, tests/reloading/hot_reload_moves_objects_to_new_attributes,
   tests/reloading/hot_reload_refuses_attributes_past_the_room.

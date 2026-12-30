@@ -1,4 +1,4 @@
-# ../../documentation/architecture.md#a-session-is-wired-in-by-the-plan
+# ../../documentation/architecture.md#a-session-is-wired-in-by-the-build
 
 type Reloading {
     add_the_reloader: Function<HighIntermediaryRepresentation.Builder, Nothing>
@@ -12,4 +12,28 @@ type SessionWiring {
     write_the_loop: Function<List<String>, Nothing>
     write_the_serving: Function<List<String>, Nothing>
     told: Function<HighIntermediaryRepresentation.HighProgram, List<String>>
+}
+
+uses environment = Environment()
+
+func reloading(): Reloading {
+    if environment.swaps_code {
+        return AddedReloader()
+    }
+    return NoReloader()
+}
+
+func session(): SessionWiring {
+    if environment.swaps_code {
+        return Session()
+    }
+    return NoSession()
+}
+
+# ../../documentation/architecture.md#the-lowering-is-given-what-a-development-build-adds
+func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
+    if environment.swaps_code {
+        return ReloadAdditions()
+    }
+    return LowIntermediaryRepresentation.NoAdditions()
 }

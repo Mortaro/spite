@@ -39,6 +39,8 @@ type LoweringAdditions {
     end_the_pieces: Function<Lowering, Lowering.FunctionLowering, Nothing>
 }
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var counts_like_the_running = false
@@ -55,9 +57,9 @@ func LowIntermediaryRepresentation(starting_high: HighIntermediaryRepresentation
 
 func run(): LoweredProgram {
     var lowering = Lowering(high)
-    crash high.context
-    lowering.program.settings = high.context.plan.lowering_settings()
-    lowering.additions = high.context.plan.lowering_additions()
+    lowering.program.settings = settings_of_the_build()
+    var development = Development()
+    lowering.additions = development.lowering_additions()
     lowering.counts_like_the_running = counts_like_the_running
     lowering.counts_in_states_like_the_running = counts_in_states_like_the_running
     lowering.kept_foreign_sites = kept_foreign_sites
@@ -66,4 +68,29 @@ func run(): LoweredProgram {
     lowering.program.uses_the_pool = pool_like_the_running
     lowering.program.watches_waits = watches_waits_like_the_running
     return lowering.lowered()
+}
+
+# ../../documentation/architecture.md#the-lowering-is-given-its-settings
+func settings_of_the_build(): LoweringSettings {
+    var swaps_code = environment.swaps_code
+    var settings = LoweringSettings()
+    settings.shares_the_empty_room = not swaps_code
+    settings.follows_parameters = not swaps_code
+    settings.marks_every_suspect = swaps_code
+    settings.frees_every_cycle_at_the_end = swaps_code
+    settings.runs_swapped_code = swaps_code
+    settings.names_its_state = swaps_code
+    settings.checks_the_memory = environment.debug_memory
+    settings.watches_the_counts = environment.watches_the_counts and not swaps_code
+    settings.forgotten_class = environment.forgotten_class
+    settings.settles_after_a_reload = swaps_code
+    settings.checks_counted_pointers = swaps_code
+    settings.keeps_every_fallback = environment.keeps_every_fallback
+    settings.names_what_is_made = environment.is_set(environment.optimization_report)
+    settings.keeps_the_call_forms = swaps_code
+    settings.counts_singletons_in_places = swaps_code
+    var generating = Generators.GeneratorOfTheBuild()
+    var convention = generating.target().convention_table()
+    settings.struct_words_in_registers = convention.struct_words_in_registers
+    return settings
 }

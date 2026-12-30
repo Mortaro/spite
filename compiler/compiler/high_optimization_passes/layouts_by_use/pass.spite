@@ -1,10 +1,12 @@
+uses environment = Environment()
+
 var library = Mapping.LibraryFile()
 
 # ../../../documentation/optimizations.md#layouts-by-use-the-design
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
     crash high.context
-    var placing = high.context.plan.class_layout()
+    var placing = class_layout()
     var layout = HighIntermediaryRepresentation.Layout(high.model, placing)
     var words = ClassWords(high, layout)
     layout.tags_classes = words.tags_classes
@@ -100,4 +102,12 @@ func is_zero(value: Compiler.Value?): Boolean {
     fallback value
     fallback value.class == HighIntermediaryRepresentation.Values.WholeNumber
     return value.number == 0
+}
+
+# ../../../documentation/architecture.md#a-class-layout-is-packed-or-movable
+func class_layout(): HighIntermediaryRepresentation.Layout.ClassPlacing {
+    if environment.swaps_code {
+        return HighIntermediaryRepresentation.Layout.Movable()
+    }
+    return HighIntermediaryRepresentation.Layout.Packed()
 }

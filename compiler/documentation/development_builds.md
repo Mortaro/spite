@@ -130,14 +130,14 @@ Three tasks of [the workbench](workbench.md) and a test:
   must print the same.
 - [`compare_builds`](workbench.md#compare-what-two-compilers-build) builds the compiler and the tests' programs with two compilers and compares the executables
   byte for byte. A change meant for development builds only must leave every one of them the same.
-- `compiler_stages_never_test_the_mode` finds the places outside [the plan](settings_and_plan.md#no-stage-tests-the-mode) that
+- `compiler_stages_never_test_the_mode` finds the places outside [`Environment`](settings_and_plan.md#no-stage-tests-the-mode) that
   ask which kind of build this is. No new one may come.
 
 ## Where to look
 
 | What | In `compiler/compiler/` |
 |---|---|
-| what a development build adds or leaves out | `development/`, chosen by [the plan](settings_and_plan.md#no-stage-tests-the-mode) |
+| what a development build adds or leaves out | `development/`, chosen by [`Environment`](settings_and_plan.md#no-stage-tests-the-mode) |
 | which functions wait | `development/link.spite` |
 | the server | `command_line/compile_server/server.spite` |
 | starting and ending a server | `command_line/compile_server/launch.spite`, `command_line/compile_server/kept_build.spite` |

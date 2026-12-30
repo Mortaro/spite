@@ -1,6 +1,8 @@
 # ../../documentation/optimizations.md
 # ../../documentation/architecture.md#the-high-passes-in-order
 
+uses environment = Environment()
+
 var passes = HighOptimizationPasses()
 var unreached_functions = HighOptimizationPasses.UnreachedFunctions.Pass()
 var whole: Boolean
@@ -9,10 +11,10 @@ var keeps_every_header: Boolean
 
 # ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
 # ../../documentation/hot_reload.md#a-build-that-swaps-code-translates-each-function-on-its-own
-func HighPassList(plan: BuildPlan) {
-    whole = not plan.holds
-    alone = plan.translates_alone
-    keeps_every_header = plan.watches_the_counts
+func HighPassList() {
+    whole = environment.optimizes_the_program
+    alone = environment.translates_alone
+    keeps_every_header = environment.watches_the_counts
     var hidden_holds = HighOptimizationPasses.HiddenHolds.Pass(whole)
     passes.register(hidden_holds)
     if whole {
@@ -48,7 +50,7 @@ func HighPassList(plan: BuildPlan) {
         var emptied_calls = HighOptimizationPasses.EmptiedCalls.Pass()
         passes.register(emptied_calls)
     }
-    var folded_lookups = HighOptimizationPasses.FoldedLookups.Pass(not plan.swaps)
+    var folded_lookups = HighOptimizationPasses.FoldedLookups.Pass(not environment.swaps_code)
     passes.register(folded_lookups)
     if whole {
         var walked_lists = HighOptimizationPasses.WalkedLists.Pass()
@@ -110,7 +112,7 @@ func HighPassList(plan: BuildPlan) {
         var proving_lone_atomics = HighOptimizationPasses.Proving(lone_atomic_attributes)
         passes.register(proving_lone_atomics)
     }
-    var no_thread_counts = Proofs.NoThreadCounts.Proof(plan.swaps)
+    var no_thread_counts = Proofs.NoThreadCounts.Proof(environment.swaps_code)
     var proving_no_thread_counts = HighOptimizationPasses.Proving(no_thread_counts)
     passes.register(proving_no_thread_counts)
     if whole {
@@ -130,7 +132,7 @@ func HighPassList(plan: BuildPlan) {
     var buffer_rooms = HighOptimizationPasses.BufferRooms.Pass()
     passes.register(buffer_rooms)
     register_what_a_function_alone_cannot_know()
-    if plan.has_a_running_program {
+    if environment.has_a_running_program {
         var reload_reaches_moved_objects = Proofs.ReloadReachesMovedObjects.Proof()
         var proving_moved_objects = HighOptimizationPasses.Proving(reload_reaches_moved_objects)
         passes.register(proving_moved_objects)
@@ -140,7 +142,7 @@ func HighPassList(plan: BuildPlan) {
         var proving_steady_attributes = HighOptimizationPasses.Proving(steady_singleton_attributes)
         passes.register(proving_steady_attributes)
     }
-    if not plan.swaps {
+    if not environment.swaps_code {
         var alone_counts = Proofs.AloneCounts.Proof()
         var proving_alone_counts = HighOptimizationPasses.Proving(alone_counts)
         passes.register(proving_alone_counts)

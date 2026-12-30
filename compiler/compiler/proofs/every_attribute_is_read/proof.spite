@@ -1,6 +1,7 @@
 uses session = SessionReads()
 uses replacements = Printers.Spite.Replacements()
 uses gathering = Diagnostics.Gathering()
+uses environment = Environment()
 
 var read_counts = Dictionary<String, Integer>()
 var read_paths = Dictionary<String, List<String>>()
@@ -209,9 +210,8 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
 func note_what_a_test_run_reaches(high: HighIntermediaryRepresentation.HighProgram) {
     tested_classes = Dictionary<String, Boolean>()
     crash high.context
-    var plan = high.context.plan
-    leaves_out_readers = plan.runs_the_tests and not plan.checks_every_function
-    fallback leaves_out_readers and plan.runs_every_test
+    leaves_out_readers = environment.runs_the_tests and not environment.validate_unreached
+    fallback leaves_out_readers and environment.runs_every_test
     high.built_functions.each(note_a_tested_class)
 }
 

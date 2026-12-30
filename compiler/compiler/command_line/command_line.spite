@@ -4,6 +4,7 @@ uses settings_file = SettingsFile()
 uses gathering = Diagnostics.Gathering()
 uses compiling_build = Build()
 uses cache = Cache()
+uses checks = AskedChecks()
 var program = Program()
 
 var folder = ""
@@ -19,7 +20,6 @@ var program_name = ""
 var only_checks = false
 var reloads = false
 var reload_host: Model.ReloadHost? = null
-var plan = BuildPlan()
 
 var _deepest_kept_folder = 4
 var _deepest_final_class = 100
@@ -44,8 +44,8 @@ func run() {
     }
     choose_the_build()
     only_checks = environment.validate_unreached and not environment.build
-    decide_the_plan()
-    reloads = plan.reloads
+    take_the_watching()
+    reloads = environment.reloads
     choose_the_standard_library()
     take_the_library_as_the_program()
     if has_an_entry_file() {
@@ -54,24 +54,19 @@ func run() {
     if not reloads and not only_checks and not may_start_the_kept_build and has_an_entry_file() {
         remove_the_last_build()
     }
-    fallback plan.has_a_session and runs_the_program and has_an_entry_file()
+    fallback environment.swaps_code and runs_the_program and has_an_entry_file()
     remove_a_left_port_file()
-}
-
-# ../../documentation/architecture.md#checking-the-functions-nobody-calls
-func decide_the_plan() {
-    plan.decide()
-    plan.ask_for_the_checks()
-    take_the_watching()
 }
 
 # ../../documentation/architecture.md#a-test-build-watches-every-count
 func take_the_watching() {
     var watched = program.environment("SPITE_WATCHES_THE_COUNTS")
     fallback watched and not watched.is_empty
-    plan.watches_the_counts = true
-    fallback watched != "true"
-    plan.forgotten_class = watched
+    if watched == "true" {
+        environment.watch_the_counts("")
+        return
+    }
+    environment.watch_the_counts(watched)
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
@@ -144,7 +139,7 @@ func remove_a_left_port_file() {
 
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func get_may_start_the_kept_build(): Boolean {
-    return plan.swaps and runs_the_program and not plan.checks.is_any
+    return environment.swaps_code and runs_the_program and not checks.is_any
 }
 
 func program_path(): Path {
@@ -244,7 +239,6 @@ func take_the_build(model: Model.ProgramModel) {
     writes_low_ir = writes_low_ir or environment.low_ir
     choose_the_build()
     only_checks = environment.validate_unreached and not environment.build
-    decide_the_plan()
     var command_line_rules = Validators.CommandLine.EveryRule()
     command_line_rules.check()
     if reloads {

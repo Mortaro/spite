@@ -1,13 +1,17 @@
 # ../../documentation/proofs.md
 
+uses environment = Environment()
+
 var listed = Proofs()
 
 # ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
-func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Boolean) {
-    var whole = not plan.holds
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func ProofList(checks_a_swap: Boolean) {
+    var in_a_session = checks_a_swap or environment.reloads
+    var whole = environment.optimizes_the_program
     var proven_present = Proofs.ProvenPresent.Proof()
     listed.register(proven_present)
-    if plan.runs_the_tests {
+    if environment.runs_the_tests {
         var tests_reach_a_crash = Proofs.TestsReachACrash.Proof()
         listed.register(tests_reach_a_crash)
     }
@@ -26,10 +30,10 @@ func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Bo
     listed.register(literal_dictionaries)
     var folded_crashes = Proofs.FoldedCrashes.Proof()
     listed.register(folded_crashes)
-    if judges_the_attributes {
+    if not checks_a_swap and not environment.calls_quickly {
         var read_attributes = Proofs.EveryAttributeIsRead.Proof()
         read_attributes.in_a_session = in_a_session
-        read_attributes.starts_a_session = plan.writes_the_start
+        read_attributes.starts_a_session = environment.writes_the_start
         listed.register(read_attributes)
     }
     var read_preloads = Proofs.EveryPreloadIsRead.Proof()
@@ -48,7 +52,7 @@ func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Bo
     }
     var lists_in_the_frame = Proofs.ListsInTheFrame.Proof(whole, false)
     listed.register(lists_in_the_frame)
-    if plan.has_a_running_program {
+    if environment.has_a_running_program {
         var reload_changed_classes = Proofs.ReloadChangedClasses.Proof()
         listed.register(reload_changed_classes)
     }
@@ -58,7 +62,7 @@ func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Bo
     listed.register(drops_only_give_back)
     var pure_boolean_casts = Proofs.PureBooleanCasts.Proof()
     listed.register(pure_boolean_casts)
-    var sees_every_call = not plan.reloads or not plan.calls_quickly
+    var sees_every_call = not environment.reloads or not environment.calls_quickly
     var handed_on_functions = Proofs.HandedOnFunctions.Proof(sees_every_call)
     listed.register(handed_on_functions)
     if sees_every_call {
@@ -68,7 +72,16 @@ func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Bo
     var calls_that_never_end = Proofs.CallsThatNeverEnd.Proof()
     listed.register(calls_that_never_end)
     var loops_that_never_end = Proofs.LoopsThatNeverEnd.Proof()
-    loops_that_never_end.others_write_attributes = in_a_session or plan.takes_lines_while_running
-    loops_that_never_end.calls_that_come_back = plan.calls_that_come_back()
+    loops_that_never_end.others_write_attributes = in_a_session or environment.swaps_code
+    loops_that_never_end.calls_that_come_back = calls_that_come_back()
     listed.register(loops_that_never_end)
+}
+
+# ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+func calls_that_come_back(): List<String> {
+    var windows_names = Generators.WindowsX64.SystemNames()
+    var linux_names = Generators.LinuxX64.SystemNames()
+    var names = windows_names.calls_that_come_back.copy()
+    linux_names.calls_that_come_back.each(names.append)
+    return names
 }
