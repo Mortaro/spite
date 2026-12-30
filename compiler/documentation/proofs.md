@@ -603,7 +603,8 @@ long chain still reads each left side once, as below. The building itself reads 
   and `switch` agree, since all narrow the same path. Every getter on the path is asked, wherever it stands
   (`hero.best.life`, where `get_best()` may answer another friend the second time), once: a step the path narrowed by
   itself (`hero.best` answering a `T?`) is judged at its own read. A copy of such a path asks the same getters, so the
-  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360). A name a getter
+  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360). The read that asks the getter again
+  is no change to its own proof, wherever it stands in a line (`words.is_the_call`): in a development build the report of a `crash` reads its values once more. A name a getter
   template answers counts as a call wherever its copy is not made yet, since the template's body may write.
   A getter with an effect that the program writes is a function before this is asked (mortaro/spite#944): its reads
   become calls, and a call's answer is never narrowed. What is left for this rule is a getter written for a name taken

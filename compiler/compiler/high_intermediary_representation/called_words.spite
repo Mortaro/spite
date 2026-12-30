@@ -53,8 +53,14 @@ func converted_call_in(conversion: Values.Conversion): String {
     return shown(conversion.converted)
 }
 
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func is_the_call(value: Compiler.Value, writer: String): Boolean {
-    fallback value.class == Values.Call
-    var key = value.function.key
+    var asked = value
+    while asked.class == Values.Conversion {
+        crash asked.converted
+        asked = asked.converted
+    }
+    fallback asked.class == Values.Call
+    var key = asked.function.key
     return key == writer
 }
