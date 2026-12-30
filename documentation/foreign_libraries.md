@@ -99,7 +99,8 @@ library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen",
 
 The compiler reads the declarations while compiling. Each value is cast to the type of its argument, and the call is as quick as a call from C.
 
-If you need one C function with different arguments, declare it twice under two names. One name with two different declarations is an error.
+If you need one C function with different arguments, declare it twice under two names. One name with two different declarations is an error,
+unless they stand in the two branches of an `if` that asks for `build.target_operating_system`: then only one of them is in the program.
 
 ### A name in a variable
 
