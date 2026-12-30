@@ -1,0 +1,29 @@
+uses notes = Notes()
+
+func test_class_call_declarations() {
+    var close = Psd("ui/close.psd", 2)
+    var named = "ui/{close.scale}.psd"
+    var open = Psd(named, -3)
+    Psd.call_declarations.each(describe)
+    crash notes.told == ["Psd class_call_declarations.spite 4 2", "calls Psd psd.spite 4", "0 starting_path String ui/close.psd", "1 starting_scale Integer 2", "Psd class_call_declarations.spite 6 2", "calls Psd psd.spite 4", "0 starting_path String computed", "1 starting_scale Integer -3"]
+    crash close.path == "ui/close.psd"
+    crash open.path == "ui/2.psd"
+}
+
+func describe(call: CallDeclaration) {
+    var count = call.arguments.count
+    var file = call.source_file()
+    notes.told.append("{call.name} {file.file_name} {call.source_line} {count}")
+    var called = call.function_declaration
+    var called_file = called.source_file()
+    notes.told.append("calls {called.name} {called_file.file_name} {called.source_line}")
+    call.arguments.each(describe_argument)
+}
+
+func describe_argument(argument: CallDeclaration.Argument) {
+    if argument.is_computed {
+        notes.told.append("{argument.index} {argument.name} {argument.class.name} computed")
+    } else {
+        notes.told.append("{argument.index} {argument.name} {argument.class.name} {argument.value}")
+    }
+}
