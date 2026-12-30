@@ -1,0 +1,30 @@
+func test_deep_copy_graphs() {
+    var root = Node("root")
+    var child = Node("child")
+    root.children.append(child)
+    child.parent = root
+    var copied = root.deep_copy()
+    crash copied.children.first
+    crash copied.children.first.parent
+    var back_to_copy = copied.children.first.parent === copied
+    var back_to_original = copied.children.first.parent === root
+    crash copied.children.first.parent.name == "root"
+    crash back_to_copy
+    crash not back_to_original
+    var holder = Holder()
+    var lamp = Item("lamp")
+    holder.items.append(lamp)
+    lamp.holder = holder
+    holder.favorite = lamp
+    var copied_holder = holder.deep_copy()
+    crash copied_holder.items.first
+    crash copied_holder.items.first.holder
+    crash copied_holder.favorite
+    var own_lamp = copied_holder.favorite === copied_holder.items.first
+    var original_lamp = copied_holder.favorite === lamp
+    var own_holder = copied_holder.items.first.holder === copied_holder
+    crash copied_holder.favorite.name == "lamp"
+    crash own_lamp
+    crash not original_lamp
+    crash own_holder
+}

@@ -1,0 +1,52 @@
+union Tree {
+    Leaf
+    Branch
+}
+
+func test_while_walks_down_a_union() {
+    var leaf = Leaf("a leaf")
+    var lower = Branch(leaf)
+    var upper = Branch(lower)
+    var bare = Branch(null)
+    var leaf_depth = depth_of(leaf)
+    var bare_depth = depth_of(bare)
+    var upper_depth = depth_of(upper)
+    crash leaf_depth == 0
+    crash bare_depth == 0
+    crash upper_depth == 2
+    var below_upper = leaf_below(upper)
+    var below_bare = leaf_below(bare)
+    crash below_upper == "a leaf"
+    crash below_bare == "nothing"
+    var upper_count = counted(upper)
+    crash upper_count == 2
+}
+
+func depth_of(tree: Tree): Integer {
+    var depth = 0
+    var read = tree
+    while read.class == Branch and read.inner {
+        read = read.inner
+        depth = depth + 1
+    }
+    return depth
+}
+
+func leaf_below(tree: Tree): String {
+    var read: Tree? = tree
+    while read and read.class == Branch {
+        read = read.inner
+    }
+    if read.class == Leaf {
+        return read.name
+    }
+    return "nothing"
+}
+
+func counted(tree: Tree): Integer {
+    var turns = 0
+    while turns < 2 and tree.class == Branch and tree.inner {
+        turns = turns + 1
+    }
+    return turns
+}

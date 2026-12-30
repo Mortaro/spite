@@ -1,0 +1,39 @@
+# ../../../compiler/documentation/optimizations.md#a-made-function-value-never-changes
+
+var kept = List<Item>()
+var single = 0
+var double = 0
+
+func test_a_walk_calls_the_function_it_holds_by_then() {
+    var items = List<Item>()
+    var number = 1
+    while number < 5 {
+        var item = Item(number)
+        items.append(item)
+        number = number + 1
+    }
+    var visit = add_once
+    var round = 0
+    while round < 6 {
+        items.each(visit)
+        if round % 3 == 0 {
+            visit = add_twice
+        } else {
+            visit = add_once
+        }
+        round = round + 1
+    }
+    crash single == 40
+    crash double == 40
+    crash kept.count == 24
+}
+
+func add_once(item: Item) {
+    kept.append(item)
+    single = single + item.size
+}
+
+func add_twice(item: Item) {
+    kept.append(item)
+    double = double + item.size * 2
+}

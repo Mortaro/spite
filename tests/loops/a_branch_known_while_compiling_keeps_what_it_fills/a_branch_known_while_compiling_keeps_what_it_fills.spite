@@ -1,0 +1,22 @@
+var troll = Troll()
+
+func test_a_branch_known_while_compiling_keeps_what_it_fills() {
+    Troll.attributes.each(write)
+    crash troll.health == 5
+    crash troll.name == "five"
+    crash troll.written == 5
+}
+
+func write(attribute: AttributeDeclaration) {
+    var setter = Troll.functions["set_{attribute.name}"]
+    crash setter
+    var parameter = setter.arguments[0]
+    crash parameter
+    var call = Call(setter, troll)
+    if attribute.class == Integer {
+        call.arguments[parameter.name] = 5
+    } else {
+        call.arguments[parameter.name] = "five"
+    }
+    call.call()
+}

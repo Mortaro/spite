@@ -1,0 +1,23 @@
+var _sheet_count = 6000
+
+# ../../../compiler/documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
+func test_a_copied_part_that_answers_itself_keeps_the_loop_in_order() {
+    var emblem = Emblem()
+    var sheets = List<Sheet>()
+    var index = 0
+    while index < _sheet_count {
+        var sheet = Sheet(index, emblem)
+        sheets.append(sheet)
+        index = index + 1
+    }
+    var stamped = sheets.map(stamped_copy)
+    var stamps = stamped.sum_stamp()
+    crash emblem.total == 45826
+    crash stamps == 3008230
+}
+
+func stamped_copy(sheet: Sheet): Sheet {
+    var copied = sheet.deep_copy()
+    copied.press()
+    return copied
+}

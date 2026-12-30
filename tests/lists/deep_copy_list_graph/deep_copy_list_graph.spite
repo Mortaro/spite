@@ -1,0 +1,37 @@
+func test_deep_copy_list_graph() {
+    var root = Node("root")
+    var child = Node("child")
+    root.children.append(child)
+    child.parent = root
+    var nodes = List<Node>()
+    nodes.append(root)
+    nodes.append(child)
+    var copied = nodes.deep_copy()
+    var copied_root = copied[0]
+    var copied_child = copied[1]
+    crash copied_root
+    crash copied_child
+    crash copied_child.parent
+    crash copied_root.children.first
+    var count = copied.count
+    var shares_the_root = copied_child.parent === copied_root
+    var shares_the_child = copied_root.children.first === copied_child
+    var is_the_original = copied_root === root
+    crash copied_root.name == "root"
+    crash count == 2
+    crash shares_the_root
+    crash shares_the_child
+    crash not is_the_original
+    var named = Dictionary<String, Node>()
+    named["root"] = root
+    named["child"] = child
+    var copied_named = named.deep_copy()
+    var named_root = copied_named["root"]
+    var named_child = copied_named["child"]
+    crash named_root
+    crash named_child
+    var named_shares = named_root === named_child.parent
+    var named_is_the_original = named_root === root
+    crash named_shares
+    crash not named_is_the_original
+}

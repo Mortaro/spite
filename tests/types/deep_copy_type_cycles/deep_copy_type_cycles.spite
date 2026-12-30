@@ -1,0 +1,25 @@
+type Linked {
+    name: String
+    describe: Function<String>
+    follow: Function<String>
+}
+
+func test_deep_copy_type_cycles() {
+    var first = Bead("a")
+    var second = Bead("b")
+    first.next = second
+    second.next = first
+    var copied = first.deep_copy()
+    first.name = "changed"
+    second.name = "changed too"
+    crash copied.next
+    var going = copied.next.describe()
+    crash going == "bead b"
+    var closing = copied.next.follow()
+    crash closing == "bead a"
+    var itself = copied.follow()
+    crash itself == "bead b"
+    copied.next = null
+    second.next = null
+    crash first.name == "changed"
+}

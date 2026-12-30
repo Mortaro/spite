@@ -1,0 +1,18 @@
+# ../../../documentation/memory.md#do-call-copydeep_copy-for-an-independent-object
+func test_an_own_copy_that_hands_back_the_object_is_used() {
+    var holder = Holder()
+    var copied = holder.deep_copy()
+    copied.tag.name = "new"
+    copied.crate.name = "new"
+    crash holder.tag.name == "new"
+    crash holder.crate.name == "old"
+    var tags = [holder.tag]
+    var copied_tags = tags.deep_copy()
+    crash copied_tags.first
+    copied_tags.first.name = "newer"
+    crash holder.tag.name == "newer"
+    var badge = Badge()
+    var same_badge = badge.copy()
+    same_badge.name = "new"
+    crash badge.name == "new"
+}

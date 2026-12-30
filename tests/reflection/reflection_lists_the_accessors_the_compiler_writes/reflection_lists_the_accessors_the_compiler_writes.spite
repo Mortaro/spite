@@ -1,0 +1,14 @@
+var box = Box()
+var written = Written()
+
+func test_reflection_lists_the_accessors_the_compiler_writes() {
+    var compiler_written = Probe<Box>().takes_children
+    var hand_written = Probe<Written>().takes_children
+    var listed = Box.functions.contains("set_children")
+    box.children = [1, 2]
+    var counted = box.total + written.total
+    crash "compiler-written setter seen by has_function: {"{compiler_written}"}" == "compiler-written setter seen by has_function: true"
+    crash "hand-written setter seen by has_function: {"{hand_written}"}" == "hand-written setter seen by has_function: true"
+    crash "Box.functions lists set_children: {"{listed}"}" == "Box.functions lists set_children: true"
+    crash counted == 4
+}

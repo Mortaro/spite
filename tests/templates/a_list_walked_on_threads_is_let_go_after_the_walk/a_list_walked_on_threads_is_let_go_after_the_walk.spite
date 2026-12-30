@@ -1,0 +1,32 @@
+uses counter = Counter()
+
+var _parcels = 3000
+
+# ../../../compiler/documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
+func test_a_list_walked_on_threads_is_let_go_after_the_walk() {
+    var shelf = Shelf()
+    shelf.fill(_parcels)
+    shelf.parcels.each(measure)
+    var first = shelf.parcels[0]
+    crash first
+    crash first.widest == 8
+    shelf.fill(1)
+    var first_count = counter.counted()
+    crash first_count == 2999
+    shelf.fill(_parcels)
+    var widths = shelf.parcels.map(width_of)
+    shelf.fill(1)
+    var second_count = counter.counted()
+    crash second_count == 6000
+    crash widths.count == 3000
+}
+
+func measure(parcel: Parcel) {
+    var ruler = Ruler()
+    parcel.widest = ruler.widest_of(parcel)
+}
+
+func width_of(parcel: Parcel): Integer {
+    var ruler = Ruler()
+    return ruler.widest_of(parcel)
+}

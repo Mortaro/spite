@@ -1,0 +1,43 @@
+uses meter = Meter()
+
+var _count = 4000
+
+func test_a_held_back_call_reads_what_earlier_passes_left() {
+    var bodies = List<Body>()
+    while bodies.count < _count {
+        var body = Body(bodies.count)
+        bodies.append(body)
+    }
+    meter.bodies = bodies
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        body.work()
+        meter.sample()
+        index = index + 1
+    }
+    crash meter.total == 353092
+    meter.total = 0
+    bodies.each(work_on)
+    crash meter.total == 227870
+    meter.total = 0
+    gather_into(bodies, meter.gathered)
+    crash meter.total == 904731
+    crash meter.gathered.count == 4000
+}
+
+func gather_into(bodies: List<Body>, gathered: List<Integer>) {
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        body.work()
+        gathered.append(body.x)
+        meter.sample_the_gathered()
+        index = index + 1
+    }
+}
+
+func work_on(body: Body) {
+    body.work()
+    meter.sample()
+}

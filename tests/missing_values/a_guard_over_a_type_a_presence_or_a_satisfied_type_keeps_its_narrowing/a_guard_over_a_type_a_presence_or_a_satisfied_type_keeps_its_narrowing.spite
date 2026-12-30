@@ -1,0 +1,52 @@
+type Shape {
+    sides: Integer
+}
+
+type Openable {
+    is_open: Boolean
+}
+
+func test_a_guard_over_a_type_a_presence_or_a_satisfied_type_keeps_its_narrowing() {
+    var box = Box()
+    var ball = Ball()
+    var shapes = List<Shape>()
+    shapes.append(box)
+    shapes.append(ball)
+    var closed = all_closed(shapes)
+    var held = closed_if_held(box)
+    var missing = closed_if_held(null)
+    var satisfied = closed_if_openable(ball)
+    crash closed
+    crash held
+    crash missing
+    crash satisfied
+    box.is_open = true
+    closed = all_closed(shapes)
+    held = closed_if_held(box)
+    satisfied = closed_if_openable(box)
+    crash not closed
+    crash not held
+    crash not satisfied
+}
+
+func all_closed(shapes: List<Shape>): Boolean {
+    var index = 0
+    var seen = 0
+    while index < shapes.count {
+        var shape = shapes[index]
+        fallback shape.class != Box or not shape.is_open
+        seen = seen + shape.sides
+        index = index + 1
+    }
+    return seen > 0
+}
+
+func closed_if_held(item: Box?): Boolean {
+    fallback item == null or not item.is_open
+    return true
+}
+
+func closed_if_openable(shape: Shape): Boolean {
+    fallback not shape.class.satisfies_type(Openable) or not shape.is_open
+    return true
+}

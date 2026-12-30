@@ -1,0 +1,22 @@
+generic $holder_type
+
+var _holder: $holder_type? = null
+var _points = 0
+
+func call_all(holder: $holder_type, points: Integer) {
+    _holder = holder
+    _points = points
+    $holder_type.functions.each(call_one)
+    _holder = null
+}
+
+func call_one(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    fallback not function.name.starts_with("set_")
+    var argument = function.arguments[0]
+    fallback argument and _holder
+    fallback argument.class == Integer
+    var call = Call(function, _holder)
+    call.arguments[argument.name] = _points
+    call.call()
+}

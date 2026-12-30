@@ -1,0 +1,30 @@
+generic $system_type
+generic $row_type
+
+var system = $system_type()
+var found = List<Integer>()
+
+func run(first: Integer, end: Integer) {
+    var entity = first
+    while entity < end {
+        found.clear()
+        found.append(entity)
+        found.append(entity)
+        var row = $row_type()
+        fill_attribute(row, found)
+        system.update_each(row)
+        entity = entity + 1
+    }
+}
+
+func fill_<attribute: AttributeDeclaration>(row: $row_type, rows: List<Integer>) {
+    if attribute.class != Trail {
+        crash rows[attribute.index].class == Integer
+        var stored_row = rows[attribute.index]
+        crash Column<attribute.class>().values[stored_row]
+        row.attributes[attribute].value = Column<attribute.class>().values[stored_row]
+    } else {
+        crash rows[attribute.index].class == Integer
+        row.attributes[attribute].value = Column<attribute.class>().at(rows[attribute.index])
+    }
+}

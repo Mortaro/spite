@@ -1,0 +1,44 @@
+uses store = Store()
+
+var _worker_count = 64
+var _round_count = 30
+var _steps = 3000
+
+func test_objects_of_a_singleton_without_a_lock_are_counted_by_every_band() {
+    store.fill()
+    var workers = List<Worker>()
+    while workers.count < _worker_count {
+        var worker = Worker(workers.count)
+        workers.append(worker)
+    }
+    var round = 0
+    while round < _round_count {
+        run_all(workers)
+        round = round + 1
+    }
+    var seen = workers.sum_seen()
+    crash seen == 11520000
+    var kept = 0
+    var index = 0
+    while index < workers.count {
+        var worker = workers[index]
+        crash worker.kept
+        if worker.kept.name == "part {worker.kept.number}" {
+            kept = kept + 1
+        }
+        index = index + 1
+    }
+    crash kept == 64
+    workers.clear()
+    store.parts.clear()
+    store.best = null
+}
+
+func run_all(workers: List<Worker>) {
+    var index = 0
+    while index < workers.count {
+        var worker = workers[index]
+        worker.work(_steps)
+        index = index + 1
+    }
+}

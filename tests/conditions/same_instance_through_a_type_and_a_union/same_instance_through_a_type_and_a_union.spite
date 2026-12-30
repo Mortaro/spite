@@ -1,0 +1,78 @@
+union Fruit {
+    Apple
+    Pear
+}
+
+type Part {
+    name_of: Function<String>
+}
+
+func test_same_instance_through_a_type_and_a_union() {
+    find_parts()
+    compare_fruit()
+}
+
+func find_parts() {
+    var parts = List<Part>()
+    var title = Label("title")
+    var other_title = Label("title")
+    var ok = Button("ok")
+    parts.append(other_title)
+    parts.append(ok)
+    parts.append(title)
+    var title_at = place_of(parts, title)
+    var ok_at = place_of(parts, ok)
+    crash title_at == 2
+    crash ok_at == 1
+    var first = parts[0]
+    crash first
+    crash first == title
+    crash not first === title
+    crash first !== title
+    var itself = same_part(title, title)
+    var equal_part = same_part(title, other_title)
+    var other_class = same_part(ok, title)
+    crash itself
+    crash not equal_part
+    crash not other_class
+    var named = ok.name_of()
+    crash named == "button ok"
+}
+
+func place_of(parts: List<Part>, wanted: Part): Integer {
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if part === wanted {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func same_part(first: Part, second: Part): Boolean {
+    return first === second
+}
+
+func compare_fruit() {
+    var apple = Apple(3)
+    var other_apple = Apple(3)
+    var pear = Pear(3)
+    var held: Fruit = apple
+    crash held === apple
+    crash not held === other_apple
+    crash not held === pear
+    crash held !== pear
+    crash held == other_apple
+    var basket: Fruit? = null
+    var empty: Fruit? = null
+    crash basket === empty
+    crash not basket === held
+    basket = pear
+    crash basket === pear
+    crash not basket === held
+    crash apple.weight == 3
+    crash other_apple.weight == 3
+    crash pear.weight == 3
+}

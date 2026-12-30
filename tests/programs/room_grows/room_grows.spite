@@ -1,0 +1,45 @@
+func test_room_grows() {
+    var bytes = Buffer()
+    var index = 0
+    while index < 1000 {
+        var byte: Byte = index % 256
+        bytes.append(byte)
+        index = index + 1
+    }
+    bytes.append_integer_little_endian(77)
+    bytes.append_buffer(bytes, 0, 100)
+    var first = bytes.read_integer_little_endian_at(1000)
+    crash first != null
+    var byte_count = bytes.filled_bytes
+    var copied = bytes[byte_count - 1]
+    crash copied != null
+    crash byte_count == 1104
+    crash first == 77
+    crash copied == 99
+    var numbers = List<Integer>()
+    index = 0
+    while index < 128 {
+        numbers.insert(0, index)
+        numbers.append(index)
+        index = index + 1
+    }
+    var number_count = numbers.count
+    var front = numbers[0]
+    var back = numbers[number_count - 1]
+    crash front != null
+    crash back != null
+    crash number_count == 256
+    crash front == 127
+    crash back == 127
+    var text = "ab"
+    index = 0
+    while index < 8 {
+        text = text + text
+        index = index + 1
+    }
+    var piece = text.slice(64, 68)
+    crash piece != null
+    var text_length = text.length
+    crash text_length == 512
+    crash piece == "abab"
+}

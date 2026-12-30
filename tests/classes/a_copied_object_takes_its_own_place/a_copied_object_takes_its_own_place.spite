@@ -1,0 +1,43 @@
+# ../../../documentation/memory.md#a-copied-branch-stands-alone
+func test_a_copied_object_takes_its_own_place() {
+    var world = Part("world")
+    var shelf = Part("shelf")
+    var tower = Part("tower")
+    var door = Part("door")
+    world.tree_node.append_child(shelf)
+    world.tree_node.append_child(tower)
+    tower.tree_node.append_child(door)
+    var twin = tower.copy()
+    var has_a_parent = twin.tree_node.parent != null
+    var is_its_own_root = twin.tree_node.root === twin
+    var in_the_twin = twin.tree_node.children()
+    crash twin.name == "tower"
+    crash not has_a_parent
+    crash is_its_own_root
+    crash in_the_twin.count == 0
+    twin.held.append("key")
+    crash tower.held.count == 1
+    shelf.tree_node.append_child(twin)
+    var is_the_twin = shelf.tree_node.find_first_child(Part) === twin
+    var on_the_shelf = shelf.tree_node.children()
+    crash is_the_twin
+    crash on_the_shelf.count == 1
+    var door_above = door.tree_node.parent === tower
+    var in_the_tower = tower.tree_node.children()
+    crash tower.tree_node.index == 1
+    crash in_the_tower.count == 1
+    crash door_above
+    crash tower.tree_node.root.name == "world"
+    var node = tower.tree_node.copy()
+    crash node.root.name == "world"
+    crash node.inside_tree
+    var marker = Marker(tower.tree_node)
+    marker.maybe = door.tree_node
+    var second = marker.copy()
+    var points_there = second.pointed_at === tower.tree_node
+    var maybe_there = second.maybe === door.tree_node
+    var shares_its_place = second.tree_node === marker.tree_node
+    crash points_there
+    crash maybe_there
+    crash not shares_its_place
+}

@@ -1,0 +1,53 @@
+union State {
+    Idle
+    Busy
+    Broken
+}
+
+var current: Node? = null
+var steps = List<String>()
+
+func test_linked_walk() {
+    run()
+}
+
+func run() {
+    current = build_chain(4)
+    var walked = 0
+    while current {
+        steps.append("node {current.label}")
+        current = current.next
+        walked = walked + 1
+    }
+    var joined_steps = steps.join(" -> ")
+    crash walked == 4
+    crash joined_steps == "node n1 -> node n2 -> node n3 -> node n4"
+    var idle = Idle()
+    var idle_description = describe(idle)
+    var busy = Busy(3)
+    var busy_description = describe(busy)
+    var broken = Broken()
+    var broken_description = describe(broken)
+    crash idle_description == "not working: Idle"
+    crash busy_description == "busy with 3 jobs"
+    crash broken_description == "not working: Broken"
+}
+
+func build_chain(length: Integer): Node? {
+    var head: Node? = null
+    var position = length
+    while position > 0 {
+        var node = Node("n{position}")
+        node.next = head
+        head = node
+        position = position - 1
+    }
+    return head
+}
+
+func describe(state: State): String {
+    if state.class == Busy {
+        return "busy with {state.jobs} jobs"
+    }
+    return "not working: {state.class.name}"
+}

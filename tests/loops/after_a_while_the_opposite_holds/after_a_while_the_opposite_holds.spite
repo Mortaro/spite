@@ -1,0 +1,140 @@
+# ../../../documentation/proofs.md#what-follows-a-while-starts-with-the-opposite-of-its-condition
+func test_after_a_while_the_opposite_holds() {
+    a_value()
+    set_to_null_last()
+    a_class_test()
+    a_class_test_on_null()
+    both_sides_of_an_or()
+    a_path_with_its_links()
+    a_list_no_longer_empty()
+    a_call_before_the_value()
+    never_entered()
+    var left = left_from_the_body(1)
+    crash left == -1
+    var ended = left_from_the_body(4)
+    crash ended == 3
+    inside_another_loop()
+}
+
+func a_value() {
+    var source = Source(3)
+    var value: Source? = null
+    while value == null {
+        value = source.next_value()
+    }
+    crash value.number == 3
+}
+
+func set_to_null_last() {
+    var source = Source(2)
+    var value: Source? = null
+    var turns = 0
+    while value == null {
+        value = source.next_value()
+        turns = turns + 1
+        if turns < 4 {
+            value = null
+        }
+    }
+    crash value.number == 4
+    crash turns == 4
+}
+
+func a_class_test() {
+    var source = Source(3)
+    var word = source.next_word()
+    while word.class != String {
+        word = source.next_word()
+    }
+    crash word.length == 6
+}
+
+func a_class_test_on_null() {
+    var source = Source(2)
+    var value: Source? = null
+    while value == null {
+        value = source.next_value()
+    }
+    crash value.number == 2
+}
+
+func both_sides_of_an_or() {
+    var source = Source(3)
+    var first: Source? = null
+    var second: Source? = null
+    while first == null or second == null {
+        first = second
+        second = source.next_value()
+    }
+    crash first.number == 3
+    crash second.number == 4
+}
+
+func a_path_with_its_links() {
+    var source = Source(1)
+    while source.kept == null or source.kept.kept == null {
+        if source.kept {
+            source.kept.kept = Source(8)
+        } else {
+            source.kept = Source(7)
+        }
+    }
+    crash source.kept.number == 7
+    crash source.kept.kept.number == 8
+}
+
+func a_list_no_longer_empty() {
+    var source = Source(2)
+    var found = List<Source>()
+    while found.is_empty {
+        var value = source.next_value()
+        if value {
+            found.append(value)
+        }
+    }
+    crash found[0].number == 2
+}
+
+func a_call_before_the_value() {
+    var source = Source(3)
+    while not source.has_asked_enough() or source.kept == null {
+        source.kept = Source(source.asked)
+    }
+    crash source.kept.number == 2
+}
+
+func never_entered() {
+    var source = Source(1)
+    var value = source.next_value()
+    while value == null {
+        value = source.next_value()
+    }
+    crash value.number == 1
+}
+
+func left_from_the_body(patience: Integer): Integer {
+    var source = Source(3)
+    var value: Source? = null
+    while value == null {
+        if source.asked >= patience {
+            return -1
+        }
+        value = source.next_value()
+    }
+    return value.number
+}
+
+func inside_another_loop() {
+    var sum = 0
+    var turn = 1
+    while turn < 4 {
+        var source = Source(turn)
+        var value: Source? = null
+        while value == null {
+            value = source.next_value()
+        }
+        sum = sum + value.number
+        turn = turn + 1
+    }
+    crash sum == 6
+}

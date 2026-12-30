@@ -1,0 +1,112 @@
+type Pair {
+    left: Point
+    right: Point
+}
+
+var points = List<Point>()
+var spare = List<Point>()
+var marks = List<Integer>()
+var last_seen: Point? = null
+var cursor = 0
+
+func test_held_items() {
+    var index = 0
+    while index < 3 {
+        var made = Point(index)
+        points.append(made)
+        marks.append(0)
+        index = index + 1
+    }
+    var extra = Point(50)
+    spare.append(extra)
+    var passed_x = passed(1)
+    crash passed_x == 4
+    var marked_x = marked(2)
+    crash marked_x == 2
+    var remembered_x = remembered(1)
+    crash last_seen
+    crash remembered_x == 2
+    crash last_seen.x == 2
+    var kept_x = kept(0)
+    crash kept_x == 0
+    var aliased_x = aliased(1)
+    crash aliased_x == 2
+    var first = Point(0)
+    var second = Point(0)
+    var pair: Pair = {left: first, right: second}
+    cursor = 0
+    fill_attribute(pair, 5)
+    crash pair.left.x == 55
+    crash pair.right.x == 75
+    var report = points.map_xes().join(" ")
+    crash report == "55 75 2"
+}
+
+func passed(index: Integer): Integer {
+    crash points[index]
+    var point = points[index]
+    var doubled = twice(point)
+    point.moved(1)
+    return doubled + point.x
+}
+
+func twice(point: Point): Integer {
+    return point.x * 2
+}
+
+func marked(index: Integer): Integer {
+    crash points[index]
+    var point = points[index]
+    marks[index] = point.x
+    crash marks[index] != null
+    return marks[index] + point.moves
+}
+
+func remembered(index: Integer): Integer {
+    crash points[index]
+    var point = points[index]
+    remember(point)
+    return point.x
+}
+
+func remember(point: Point) {
+    last_seen = point
+}
+
+func kept(index: Integer): Integer {
+    crash points[index]
+    var point = points[index]
+    swap_in(index)
+    return point.x
+}
+
+func swap_in(index: Integer) {
+    crash spare[0]
+    points[index] = spare[0]
+}
+
+func aliased(index: Integer): Integer {
+    crash points[index]
+    var point = points[index]
+    var same = points
+    overwrite(same, index)
+    return point.x
+}
+
+func overwrite(list: List<Point>, index: Integer) {
+    var fresh = Point(70)
+    list[index] = fresh
+}
+
+func fill_<attribute: AttributeDeclaration>(row: Pair, entity: Integer) {
+    var position = cursor
+    cursor = cursor + 1
+    crash points[position]
+    var source = points[position]
+    row.attributes[attribute].value = picked(source, entity)
+}
+
+func picked(source: Point, entity: Integer): Point {
+    source.moved(entity)
+    return source
+}

@@ -1,0 +1,50 @@
+var layouts = List<Layout>()
+
+func test_memory_replaced_name_only() {
+    var first = Layout(1)
+    layouts.append(first)
+    assign_then_read()
+    assign_twice()
+    assign_from_a_function()
+}
+
+func assign_then_read() {
+    var layout = layouts[0]
+    crash layout
+    var made = Layout(2)
+    layout = made
+    var local_width = layout.width
+    var held = layouts[0]
+    crash held
+    var held_width = held.width
+    crash local_width == 2
+    crash held_width == 1
+}
+
+func assign_twice() {
+    var layout = layouts[0]
+    crash layout
+    var second = Layout(3)
+    var third = Layout(4)
+    layout = second
+    layout = third
+    var last_width = layout.width
+    crash last_width == 4
+}
+
+func assign_from_a_function() {
+    var layout = pick(true)
+    var other = Layout(5)
+    layout = other
+    var chosen_width = layout.width
+    crash chosen_width == 5
+}
+
+func pick(wanted: Boolean): Layout {
+    if wanted {
+        return Layout(6)
+    }
+    var kept = layouts[0]
+    crash kept
+    return kept
+}

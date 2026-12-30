@@ -1,0 +1,29 @@
+var cells = List<Integer>()
+var wrong = Wrong()
+
+# ../../../compiler/documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
+func test_a_read_a_guard_does_not_cover_is_still_missing() {
+    var index = 0
+    while index < 60 {
+        cells.append(index + 1000)
+        index = index + 1
+    }
+    var rows = cells.count / 10
+    var stride = cells.count / rows
+    var past_its_stride = wrong.past_its_stride(cells, rows, stride, 5)
+    crash past_its_stride == 5
+    var past_its_number = wrong.past_its_number(cells, cells.count / 4)
+    crash past_its_number == 1
+    var moved_on = wrong.moved_on(cells, rows, stride)
+    crash moved_on == 10
+    var starts_below = wrong.starts_below(cells, rows, stride, 0 - 2)
+    crash starts_below == 20
+    var column_below = wrong.column_below(cells, rows, stride, 0 - 3)
+    crash column_below == 3
+    var other_rows = wrong.other_rows(cells, rows, rows + 3)
+    crash other_rows == 3
+    var guard_beside = wrong.guard_beside(cells, rows, stride + 5)
+    crash guard_beside == 30
+    var shrunk = wrong.shrunk(cells, rows, stride)
+    crash shrunk == 5
+}

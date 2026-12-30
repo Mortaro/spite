@@ -1,0 +1,32 @@
+func test_json_camel_case() {
+    var camel: ItemRecord? = null
+    var camel_json: Json? = "\{\"Name\": \"potion\", \"buyPrice\": 30, \"SellPriceEach\": 7.5, \"isStackable\": true, \"noSuchKey\": [1]}"
+    if camel_json != null {
+        camel = camel_json
+    }
+    crash camel
+    crash camel.name == "potion"
+    crash camel.buy_price == 30
+    crash camel.sell_price_each == 7.5
+    crash camel.is_stackable
+    var both: ItemRecord? = null
+    var both_json: Json? = "\{\"buy_price\": 1, \"buyPrice\": 2}"
+    if both_json != null {
+        both = both_json
+    }
+    crash both
+    crash both.buy_price == 2
+    var records: List<ItemRecord>? = null
+    var records_json: Json? = "[\{\"buyPrice\": 4}, \{\"buy_price\": 5}]"
+    if records_json != null {
+        records = records_json
+    }
+    crash records != null
+    var prices = records.map_buy_prices()
+    var joined = prices.join(" ")
+    crash joined == "4 5"
+    var text_json: Json? = camel
+    crash text_json != null
+    var text = text_json.text
+    crash text == "\{\"name\":\"potion\",\"buy_price\":30,\"sell_price_each\":7.5,\"is_stackable\":true}"
+}

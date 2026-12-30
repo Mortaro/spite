@@ -1,0 +1,77 @@
+union Combatant {
+    Player
+    Monster
+}
+
+var fighters = List<Combatant>()
+var monsters = List<Monster>()
+
+var _monster_count = 200000
+
+func test_entity_systems() {
+    var index = 0
+    while index < _monster_count {
+        var monster = Monster(index)
+        monsters.append(monster)
+        fighters.append(monster)
+        if index % 100 == 0 {
+            var player = Player(index)
+            fighters.append(player)
+        }
+        index = index + 1
+    }
+    var round = 0
+    while round < 40 {
+        fight()
+        move()
+        round = round + 1
+    }
+    var standing = 0
+    var fighter_index = 0
+    while fighter_index < fighters.count {
+        var counted = fighters[fighter_index]
+        if counted.health > 0 {
+            standing = standing + 1
+        }
+        fighter_index = fighter_index + 1
+    }
+    var first = monsters[0]
+    crash first
+    var player_seen = Player(7)
+    crash standing == 202000
+    crash first.x == 80
+    crash first.y == 80
+    var monster_text = first.describe
+    var player_text = player_seen.describe
+    crash monster_text == "slime ooze 60/100 mana 10 level 1 xp 25 gold 3 boss false flying false hidden false aggression 4 sight 12 loot 0 zone meadow fire 0 ice 0 serial 0"
+    crash player_text == "hero the brave 120/120 mana 50 level 1 xp 0 gold 0 alive true items 0 quests 0 guild none yet stamina 100 luck 5 serial 7 at 0,0 speed 3"
+}
+
+func fight() {
+    var index = 0
+    while index < fighters.count {
+        var fighter = fighters[index]
+        var hits = fighter.attack - fighter.defense
+        if hits > 0 and fighter.health > 0 {
+            wound(fighter)
+        }
+        index = index + 1
+    }
+}
+
+func wound(fighter: Combatant) {
+    switch fighter {
+        Player: fighter.health = fighter.health - 2
+        Monster: fighter.health = fighter.health - 1
+    }
+}
+
+func move() {
+    var index = 0
+    while index < monsters.count {
+        var monster = monsters[index]
+        monster.x = monster.x + monster.speed
+        monster.y = monster.y + monster.speed
+        index = index + 1
+    }
+}

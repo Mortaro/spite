@@ -1,0 +1,19 @@
+var troll = Troll()
+
+func test_a_function_known_in_a_copy_is_called_or_left_out() {
+    troll.name = "b"
+    crash troll.name == "b"
+    Troll.attributes.each(ask)
+}
+
+func ask(attribute: AttributeDeclaration) {
+    var rule = Troll.functions["interest_{attribute.name}"]
+    if rule {
+        var call = Call(rule, troll)
+        call.arguments["session"] = 4
+        var answered = call.call()
+        crash not answered
+        return
+    }
+    crash attribute.name == "name"
+}

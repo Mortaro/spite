@@ -1,0 +1,31 @@
+uses registry = Registry()
+
+var _all_textures = 4000
+
+func test_singleton_lock_calls() {
+    var loading = List<Integer>()
+    var start = 0
+    while start < _all_textures {
+        var loader = Loader(start)
+        var loading_run = loader.load_many()
+        loading.append(loading_run)
+        start = start + 1000
+    }
+    var loaded = 0
+    var index = 0
+    while index < loading.count {
+        var count: Integer = loading[index]
+        loaded = loaded + count
+        index = index + 1
+    }
+    registry.last = "texture 2999"
+    var known = registry.known
+    var total = registry.total
+    var last = registry.last_name
+    crash loaded == 3000
+    crash known == 3000
+    crash total == 3000
+    crash last == "texture 2999"
+    var read_outside = registry.last
+    crash read_outside == "texture 2999"
+}

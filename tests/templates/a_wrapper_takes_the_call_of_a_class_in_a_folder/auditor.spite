@@ -1,0 +1,20 @@
+singleton
+
+var doubled = 0
+
+func Auditor() {
+    Shop.Till.functions.each(audit_taking)
+}
+
+func audit_taking(function: FunctionDeclaration) {
+    fallback function.name == "take"
+    function.wrappers.append(audited)
+}
+
+func audited(wrapped: Function, call: Call<Shop.Till>): wrapped.returns {
+    var amount = call.arguments["amount"]
+    crash wrapped.name == "take"
+    crash amount == 4
+    doubled = doubled + 1
+    return wrapped(amount * 2)
+}

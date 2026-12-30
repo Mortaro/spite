@@ -1,0 +1,78 @@
+func test_function_values_compare() {
+    var reader = Reader()
+    var first: Function<Integer, Nothing> = reader.changed
+    var second: Function<Integer, Nothing> = reader.changed
+    crash first == second
+    var other_reader = Reader()
+    var equal_owner: Function<Integer, Nothing> = other_reader.changed
+    crash first == equal_owner
+    crash not first != equal_owner
+    other_reader.changed(5)
+    crash not first == equal_owner
+    crash first != equal_owner
+    var ada = Counter("ada")
+    var adding: Function<Integer, Nothing> = ada.add
+    var taking: Function<Integer, Nothing> = ada.take
+    crash not adding == taking
+    crash not first == adding
+    compare_the_maybes(ada, first)
+    compare_the_texts()
+    compare_the_numbers()
+    compare_the_holders(ada)
+    compare_the_sleepers()
+}
+
+func compare_the_maybes(ada: Counter, first: Function<Integer, Nothing>) {
+    var maybe: Function<Integer, Nothing>? = null
+    var nothing_here: Function<Integer, Nothing>? = null
+    crash maybe == nothing_here
+    crash not maybe == first
+    maybe = ada.add
+    var adding: Function<Integer, Nothing> = ada.add
+    var taking: Function<Integer, Nothing> = ada.take
+    crash maybe == adding
+    crash not maybe == taking
+    crash maybe != taking
+}
+
+func compare_the_texts() {
+    var greeting = "hi"
+    var also = "hi"
+    var other_text = "ho"
+    var asks: Function<String, Boolean> = greeting.contains
+    var also_asks: Function<String, Boolean> = also.contains
+    var other_asks: Function<String, Boolean> = other_text.contains
+    crash asks == also_asks
+    crash not asks == other_asks
+}
+
+func compare_the_numbers() {
+    var five = 5
+    var also_five = 5
+    var six = 6
+    var largest: Function<Integer, Integer> = five.maximum
+    var also_largest: Function<Integer, Integer> = also_five.maximum
+    var six_largest: Function<Integer, Integer> = six.maximum
+    crash largest == also_largest
+    crash not largest == six_largest
+}
+
+func compare_the_holders(ada: Counter) {
+    var also_ada = Counter("ada")
+    var left_holder = Holder("one")
+    var right_holder = Holder("one")
+    left_holder.act = ada.add
+    right_holder.act = also_ada.add
+    crash left_holder == right_holder
+    right_holder.act = ada.take
+    crash not left_holder == right_holder
+}
+
+func compare_the_sleepers() {
+    var one = Sleeper("a")
+    var two = Sleeper("a")
+    var three = Sleeper("b")
+    one.act()
+    crash one == two
+    crash not one == three
+}

@@ -1,0 +1,37 @@
+var _bytes_of_a_piece = 67108864
+var _pieces = 17
+var _more = 5
+
+# ../../../compiler/documentation/optimizations.md#a-room-that-cannot-double-grows-to-the-largest-there-is
+func test_a_buffer_past_one_gibibyte_has_room_for_more() {
+    var seven: Byte = 7
+    var piece = Buffer()
+    piece.append(seven)
+    while piece.filled_bytes < _bytes_of_a_piece {
+        var twice = piece.copy()
+        piece.append_buffer(twice, 0, twice.filled_bytes)
+    }
+    var held = Buffer()
+    var index = 0
+    while index < _pieces {
+        held.append_buffer(piece, 0, piece.filled_bytes)
+        index = index + 1
+    }
+    var room = held.reserved_bytes
+    crash held.filled_bytes == 1140850688
+    crash room > held.filled_bytes
+    var moves = 0
+    index = 0
+    while index < _more {
+        held.append(seven)
+        if held.reserved_bytes != room {
+            moves = moves + 1
+            room = held.reserved_bytes
+        }
+        index = index + 1
+    }
+    var last = held[held.filled_bytes - 1]
+    crash held.filled_bytes == 1140850693
+    crash last == 7
+    crash moves == 0
+}

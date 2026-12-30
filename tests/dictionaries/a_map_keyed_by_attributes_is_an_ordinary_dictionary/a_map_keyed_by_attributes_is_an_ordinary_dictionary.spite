@@ -1,0 +1,42 @@
+func test_a_map_keyed_by_attributes_is_an_ordinary_dictionary() {
+    var order = Order()
+    var shower = Shower<Order>()
+    var plain = shower.show(order)
+    crash plain == "buy_price=3, note=hello, amount=7"
+    shower.keys = {Order.attributes["buy_price"]: "price"}
+    var written_out = shower.show(order)
+    crash written_out == "price=3, note=hello, amount=7"
+    var note = Order.attributes["note"]
+    shower.keys[note] = "remark"
+    var changed = shower.show(order)
+    crash changed == "price=3, remark=hello, amount=7"
+    var other = Shower<Order>()
+    other.keys = _renamed()
+    var renamed = other.show(order)
+    crash renamed == "my buy_price=3, my note=hello, my amount=7"
+    var held = other.keys
+    held.clear()
+    var cleared = other.show(order)
+    crash cleared == "buy_price=3, note=hello, amount=7"
+    _label_an_attribute()
+}
+
+func _label_an_attribute() {
+    var texts = _renamed()
+    var labels = Labels(texts)
+    var amount = Order.attributes["amount"]
+    var label = labels.label_of(amount)
+    crash label == "my amount"
+}
+
+func _renamed(): Dictionary<AttributeDeclaration, String> {
+    var made = Dictionary<AttributeDeclaration, String>()
+    var declarations = Order.attributes.values()
+    var index = 0
+    while index < declarations.count {
+        var declared = declarations[index]
+        made[declared] = "my {declared.name}"
+        index = index + 1
+    }
+    return made
+}

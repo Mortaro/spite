@@ -1,0 +1,132 @@
+var table = [3, 1, 4, 1, 5, 9, 2, 6]
+
+var _particle_count = 3000
+var _rounds = 400
+var _first_mix = 1009
+var _second_mix = 997
+var _check_mix = 101
+
+func test_walks_given_a_function_run_in_bands() {
+    var particles = List<Particle>()
+    var index = 0
+    while index < _particle_count {
+        var made = Particle(index)
+        particles.append(made)
+        index = index + 1
+    }
+    particles.each(settle)
+    var settled = particles.sum_energy()
+    crash settled == 3599994
+    particles.each_with_index(place)
+    var placed = particles.sum_places()
+    crash placed == 1200000
+    var energies = particles.map(measured)
+    var first_energy = energies.first
+    var last_energy = energies.last
+    var total_energy = energies.sum()
+    var energy_count = energies.count
+    crash energy_count == 3000
+    crash first_energy == 1986
+    crash last_energy == 2023
+    crash total_energy == 5999981
+    var readings = particles.map_with_index(reading_of)
+    var first_reading = readings.first
+    crash first_reading
+    var last_reading = readings.last
+    crash last_reading
+    var reading_total = readings.sum_value()
+    crash first_reading.place == 0
+    crash last_reading.place == 2999
+    crash reading_total == 1920000
+    var numbers = particles.map_seeds()
+    var scrambled_numbers = numbers.map(scrambled)
+    var scrambled_total = scrambled_numbers.sum()
+    crash scrambled_total == 1513211
+    var last_index = _particle_count - 1
+    var ranged = (0..last_index).map(scrambled)
+    var ranged_total = ranged.sum()
+    var ranged_first = ranged.first
+    var ranged_count = ranged.count
+    crash ranged_count == 3000
+    crash ranged_first == 49
+    crash ranged_total == 1513211
+    var placed_range = (1..last_index).map_with_index(scrambled_at)
+    var placed_total = placed_range.sum()
+    var placed_count = placed_range.count
+    crash placed_count == 2999
+    crash placed_total == 1493791
+    (0..last_index).each(check)
+    crash particles.first
+    particles.append(particles.first)
+    particles.each(settle)
+    var settled_twice = particles.sum_energy()
+    crash settled_twice == 7204776
+}
+
+func settle(particle: Particle) {
+    var step = 0
+    while step < _rounds {
+        particle.energy = particle.energy + (particle.seed + step) % 7
+        step = step + 1
+    }
+}
+
+func place(particle: Particle, position: Integer) {
+    var step = 0
+    while step < _rounds {
+        particle.places = particle.places + (position + step) % 3
+        step = step + 1
+    }
+}
+
+func measured(particle: Particle): Integer {
+    var total = 0
+    var step = 0
+    while step < _rounds {
+        var looked_up = table[step % 8]
+        crash looked_up != null
+        total = total + (particle.seed * looked_up + step) % 11
+        step = step + 1
+    }
+    return total
+}
+
+func reading_of(particle: Particle, position: Integer): Reading {
+    var value = 0
+    var step = 0
+    while step < _rounds {
+        value = value + (particle.seed + position * step) % 5
+        step = step + 1
+    }
+    return Reading(position, value)
+}
+
+func scrambled(number: Integer): Integer {
+    var mixed = number
+    var step = 0
+    while step < _rounds {
+        mixed = (mixed * 31 + step) % _first_mix
+        step = step + 1
+    }
+    return mixed
+}
+
+func scrambled_at(number: Integer, position: Integer): Integer {
+    var mixed = number + position
+    var step = 0
+    while step < _rounds {
+        mixed = (mixed * 17 + step) % _second_mix
+        step = step + 1
+    }
+    return mixed
+}
+
+func check(number: Integer) {
+    var mixed = number
+    var step = 0
+    while step < _rounds {
+        mixed = (mixed * 13 + step) % _check_mix
+        step = step + 1
+    }
+    crash mixed >= 0
+}

@@ -1,0 +1,77 @@
+func test_decimal_tests_decided_by_a_dominating_test() {
+    var low = 1.5
+    var high = 2.5
+    var negative = 0.0 - low
+    var missing = negative.square_root
+    var below = sides(low, high)
+    var above = sides(high, low)
+    var level = sides(low, low)
+    crash below == 11
+    crash above == 10000
+    crash level == 10000
+    var missing_left = sides(missing, low)
+    var missing_right = sides(low, missing)
+    var missing_both = sides(missing, missing)
+    crash missing_left == 0
+    crash missing_right == 0
+    crash missing_both == 0
+    var unequal = matches(low, high)
+    var equal = matches(low, low)
+    var unmatched = matches(missing, missing)
+    crash unequal == 100
+    crash equal == 1
+    crash unmatched == 100
+    var quarters = folded(10)
+    crash quarters == 2.5
+}
+
+func sides(left: Double, right: Double): Integer {
+    var total = 0
+    if left < right {
+        total = total + 1
+        if left < right {
+            total = total + 10
+        }
+        if left >= right {
+            total = total + 100
+        }
+    } else {
+        if left < right {
+            total = total + 1000
+        }
+        if left >= right {
+            total = total + 10000
+        }
+    }
+    return total
+}
+
+func matches(left: Double, right: Double): Integer {
+    var total = 0
+    if left == right {
+        total = total + 1
+        if left != right {
+            total = total + 10
+        }
+    } else {
+        if left != right {
+            total = total + 100
+        }
+        if left == right {
+            total = total + 1000
+        }
+    }
+    return total
+}
+
+func folded(count: Integer): Double {
+    var total = 0.0
+    var index = 0
+    while index < count {
+        var half = 0.5
+        var quarter = half * half
+        total = total + quarter
+        index = index + 1
+    }
+    return total
+}

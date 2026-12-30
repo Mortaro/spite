@@ -1,0 +1,28 @@
+func test_accessors() {
+    var account = Account("ada")
+    account.balance = 50
+    account.balance = 0 - 20
+    var owner_length = account.owner.length
+    crash account.balance == 50
+    crash account.owner == "owner:ada"
+    crash owner_length == 9
+    account.owner = "grace"
+    var joined_history = account.history.join(",")
+    crash account.owner == "owner:grace"
+    crash joined_history == "set owner,balance 50,rejected -20,set owner"
+    var plain = Plain()
+    plain.label = "direct"
+    plain.size = plain.size + 2
+    crash plain.label == "direct"
+    crash plain.size == 3
+    var owner = make_account().owner
+    var balance = make_account().balance
+    crash owner == "owner:temporary"
+    crash balance == 9
+}
+
+func make_account(): Account {
+    var account = Account("temporary")
+    account.balance = 9
+    return account
+}

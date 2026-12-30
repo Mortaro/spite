@@ -1,0 +1,33 @@
+# ../../../compiler/documentation/proofs.md#an-observer-the-pass-made-tells-no-one
+
+uses registry = Registry()
+
+var gathering = Gathering()
+
+var _item_count = 4000
+
+func test_a_list_a_band_made_and_handed_on_tells_its_later_subscriber() {
+    var lines = List<String>()
+    var log = ChangeLog()
+    lines.subscribe(log.write_a_line)
+    lines.append("first")
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var made = gathering.gather(items)
+    crash made == 4000
+    crash log.told == 1
+    crash items.last
+    items.last.texts.subscribe(log.write_a_line)
+    items.last.texts.append("later")
+    crash registry.kept.first
+    registry.kept.first.subscribe(log.write_a_line)
+    registry.kept.first.append("later")
+    crash log.told == 3
+    crash registry.kept.count == 1
+    crash items.last.texts.count == 3
+}

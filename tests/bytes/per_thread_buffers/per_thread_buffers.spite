@@ -1,0 +1,32 @@
+uses totals = Totals()
+
+func test_per_thread_buffers() {
+    var runs = List<Integer>()
+    var index = 0
+    while index < 8 {
+        var run = record_commands()
+        runs.append(run)
+        index = index + 1
+    }
+    var recorded = 0
+    index = 0
+    while index < runs.count {
+        var count: Integer = runs[index]
+        recorded = recorded + count
+        index = index + 1
+    }
+    var counted = totals.total
+    crash recorded == 16
+    crash counted == 16
+}
+
+func record_commands(): Integer {
+    var own = List<String>()
+    own.append("spawn")
+    own.append("move")
+    var first = own.first
+    crash first != null
+    crash own.last != null
+    totals.count_two(first, own.last)
+    return own.count
+}

@@ -1,0 +1,76 @@
+union Pet {
+    Cat
+    Dog
+}
+
+union Tally {
+    Integer
+    String
+}
+
+func test_written_conversions_answer_as_before() {
+    var player = Player()
+    var player_json: Json = player
+    crash player_json.text == "\{\"name\":\"Ada\",\"score\":12,\"rank\":\"expert\",\"nickname\":null,\"best\":40,\"pet\":\{\"name\":\"Rex\",\"tricks\":2}}"
+    var cat_pet: Pet = Cat()
+    var pet_json: Json = cat_pet
+    crash pet_json.text == "\{\"lives\":9}"
+    var counted: Tally = 5
+    var counted_json: Json = counted
+    var said: Tally = "five"
+    var said_json: Json = said
+    crash counted_json.text == 5
+    crash said_json.text == "\"five\""
+    var rank: Player.Rank = 'expert'
+    var rank_json: Json = rank
+    crash rank_json.text == "\"expert\""
+    var card = Card()
+    card.nickname = "Cy"
+    card.best = 7
+    var card_json: Json = card
+    crash card_json.text == "\{\"name\":\"Ada\",\"score\":12,\"rank\":\"novice\",\"nickname\":\"Cy\",\"best\":7}"
+    var card_back: Card? = card_json
+    crash card_back
+    crash card_back.name == "Ada"
+    crash card_back.score == 12
+    crash card_back.rank == "novice"
+    crash card_back.nickname == "Cy"
+    crash card_back.best == 7
+    var empty_card = Card()
+    empty_card.nickname = null
+    var empty_json: Json = empty_card
+    crash empty_json.text == "\{\"name\":\"Ada\",\"score\":12,\"rank\":\"novice\",\"nickname\":null,\"best\":null}"
+    var empty_back: Card? = empty_json
+    crash empty_back
+    crash empty_back.nickname == null
+    crash empty_back.best == null
+    var card_bytes: Buffer = card
+    crash card_bytes.filled_bytes == 18
+    var bytes_back: Card? = card_bytes
+    crash bytes_back
+    crash bytes_back.name == "Ada"
+    crash bytes_back.score == 12
+    crash bytes_back.rank == "novice"
+    crash bytes_back.nickname == "Cy"
+    crash bytes_back.best == 7
+    var rank_bytes: Buffer = rank
+    var rank_back: Player.Rank? = rank_bytes
+    crash rank_bytes.filled_bytes == 1
+    crash rank_back == "expert"
+    var broken: Json? = "\{\"name\": 3, \"score\": \"many\"}"
+    crash broken != null
+    var not_a_card: Card? = broken
+    crash not_a_card == null
+    var run = Run()
+    var run_json: Json? = run
+    crash run_json != null
+    crash run_json.text == "\{\"pace\":4.5}"
+    var zero = 0.0
+    var one = 1.0
+    run.pace = one / zero
+    var endless_json: Json? = run
+    crash endless_json == null
+    var runs = [run]
+    var runs_json: Json? = runs
+    crash runs_json == null
+}

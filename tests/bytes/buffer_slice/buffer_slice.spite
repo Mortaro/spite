@@ -1,0 +1,18 @@
+func test_buffer_slice() {
+    var bytes = Buffer()
+    bytes.append_integer_little_endian(7)
+    bytes.append_integer_little_endian(9)
+    var rest = bytes.slice(4)
+    crash rest != null
+    crash rest.filled_bytes == 4
+    var nine = rest.read_integer_little_endian_at(0)
+    crash nine == 9
+    rest.append(1)
+    crash bytes.filled_bytes == 8
+    var past_the_end = bytes.slice(8)
+    crash past_the_end != null
+    crash past_the_end.filled_bytes == 0
+    var whole = bytes.slice(0)
+    crash whole != null
+    crash whole == bytes
+}

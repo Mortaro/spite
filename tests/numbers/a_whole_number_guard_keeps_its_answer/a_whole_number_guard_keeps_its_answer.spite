@@ -1,0 +1,26 @@
+var _limit = 10
+var _highest = 1000.0
+
+func test_a_whole_number_guard_keeps_its_answer() {
+    var below = kept_inside(-1)
+    crash below == 0
+    var above = kept_inside(11)
+    crash above == 0
+    var edge = kept_inside(10)
+    crash edge == 10
+    var nothing = Double.NotANumber()
+    var through_nan = mixed_inside(3, nothing)
+    crash through_nan == 3
+    var negative = mixed_inside(-3, 1.0)
+    crash negative == 0
+}
+
+func kept_inside(count: Integer): Integer {
+    fallback count >= 0 and count <= _limit
+    return count
+}
+
+func mixed_inside(count: Integer, scaled: Double): Integer {
+    fallback not (count < 0 or scaled > _highest)
+    return count
+}

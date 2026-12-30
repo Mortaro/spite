@@ -1,0 +1,26 @@
+var buckets = List<List<Integer>>()
+var told = 0
+
+func test_a_list_of_lists_filled_again_tells_its_subscriber() {
+    buckets.subscribe(_count_a_change)
+    _refill()
+    crash told == 4
+    told = 0
+    _refill()
+    crash told == 4
+    crash buckets.count == 3
+}
+
+func _refill() {
+    buckets.clear()
+    var made = 0
+    while made < 3 {
+        var bucket = List<Integer>()
+        buckets.append(bucket)
+        made = made + 1
+    }
+}
+
+func _count_a_change(_change: ListChange<List<Integer>>) {
+    told = told + 1
+}

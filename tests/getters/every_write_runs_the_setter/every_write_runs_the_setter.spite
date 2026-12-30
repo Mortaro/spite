@@ -1,0 +1,19 @@
+func test_every_write_runs_the_setter() {
+    var gauge = Gauge(3)
+    crash gauge.level == 3
+    crash gauge.writes == 1
+    gauge.raise()
+    crash gauge.level == 4
+    crash gauge.writes == 2
+    var other = Gauge(0)
+    gauge.copy_to(other)
+    crash other.level == 4
+    crash other.writes == 2
+    gauge.reset()
+    gauge.attributes["writes"].value = 10
+    crash gauge.level == 0
+    crash gauge.writes == 10
+    gauge.level = 7
+    crash gauge.level == 7
+    crash gauge.writes == 11
+}

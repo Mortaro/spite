@@ -1,0 +1,51 @@
+enum Course {
+    'north' = 10
+    'south' = 20
+}
+
+enum Height {
+    'low' = 0
+    'high' = 1000
+}
+
+enum Depth {
+    'shallow' = -1
+    'deep' = 5
+}
+
+func test_binary_enum_crosses_as_its_number() {
+    var course: Course = 'south'
+    var course_bytes: Buffer = course
+    var course_count = course_bytes.filled_bytes
+    var course_byte = course_bytes[0]
+    crash course_count == 1
+    crash course_byte == 20
+    var height: Height = 'high'
+    var height_bytes: Buffer = height
+    var height_count = height_bytes.filled_bytes
+    var height_low = height_bytes[0]
+    var height_high = height_bytes[1]
+    crash height_count == 2
+    crash height_low == 232
+    crash height_high == 3
+    var depth: Depth = 'shallow'
+    var depth_bytes: Buffer = depth
+    var depth_count = depth_bytes.filled_bytes
+    var depth_first = depth_bytes[0]
+    crash depth_count == 4
+    crash depth_first == 255
+    var course_read: Course? = course_bytes
+    crash course_read
+    var height_read: Height? = height_bytes
+    crash height_read
+    var depth_read: Depth? = depth_bytes
+    crash depth_read
+    crash course_read == "south"
+    crash height_read == "high"
+    crash depth_read == "shallow"
+    var unknown = Buffer()
+    unknown.append(15)
+    var unknown_read: Course? = unknown
+    var failed = unknown_read == null
+    crash failed
+}

@@ -1,0 +1,18 @@
+var _bell = 7
+var _unit_separator = 31
+
+func test_json_control_characters_written() {
+    var note = Note()
+    var text = "a{Rune(_bell)}b{Rune(_unit_separator)}"
+    note.text = text
+    var written_json: Json = note
+    var written = written_json.text
+    crash written == "\{\"text\":\"a\\u0007b\\u001f\"}"
+    var back: Note? = null
+    var back_json: Json? = written
+    if back_json != null {
+        back = back_json
+    }
+    crash back
+    crash back.text == note.text
+}

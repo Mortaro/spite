@@ -1,0 +1,35 @@
+union Held {
+    String
+    List<String>
+}
+
+func test_a_list_out_of_a_union_is_searched_as_it_stands() {
+    var names = List<String>()
+    var index = 0
+    while index < 40 {
+        names.append("name {index}")
+        index = index + 1
+    }
+    var held: Held = names
+    crash held.class == List<String>
+    var found_count = 0
+    index = 0
+    while index < 60 {
+        if held.contains("name {index}") {
+            found_count = found_count + 1
+        }
+        index = index + 1
+    }
+    names[7] = "changed"
+    names.append("added")
+    var has_replaced = held.contains("name 7")
+    var has_changed = held.contains("changed")
+    var has_added = held.contains("added")
+    names.reverse()
+    var place = held.index_of("name 39")
+    crash found_count == 40
+    crash not has_replaced
+    crash has_changed
+    crash has_added
+    crash place == 1
+}

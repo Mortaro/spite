@@ -1,0 +1,58 @@
+var kept = Tally()
+
+func test_lost_writes_read_later() {
+    read_on_the_next_pass()
+    read_after_the_loop()
+    written_through_what_another_keeps()
+    written_after_taking_a_kept_one()
+    written_through_what_a_function_keeps()
+}
+
+func read_on_the_next_pass() {
+    var tally = Tally()
+    var round = 0
+    while round < 3 {
+        if tally.count > 0 {
+            crash tally.count == 1
+        }
+        tally.count = round
+        round = round + 1
+    }
+}
+
+func read_after_the_loop() {
+    var tally = Tally()
+    var round = 0
+    while round < 3 {
+        tally.count = round
+        round = round + 1
+    }
+    crash tally.count == 2
+}
+
+func written_through_what_another_keeps() {
+    var keeper = Keeper()
+    var handed = keeper.handed
+    handed.count = 7
+    crash keeper.held.count == 7
+}
+
+func written_after_taking_a_kept_one() {
+    var made = Tally()
+    crash made.count == 0
+    made = kept
+    made.count = 5
+    crash kept.count == 5
+}
+
+func written_through_what_a_function_keeps() {
+    var fresh = kept_tally()
+    fresh.count = 9
+    crash kept.count == 9
+}
+
+func kept_tally(): Tally {
+    var made = Tally()
+    kept = made
+    return made
+}

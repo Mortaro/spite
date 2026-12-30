@@ -1,0 +1,58 @@
+type Driver {
+    name_of: Function<String>
+}
+
+func test_equals_through_a_type() {
+    compare_nodes()
+    compare_drivers()
+}
+
+func compare_nodes() {
+    var first = Node()
+    var second = Node()
+    crash first == second
+    var walking = Walker("walk")
+    first.driver = walking
+    crash not first == second
+    crash not second == first
+    var other_walking = Walker("walk")
+    second.driver = other_walking
+    crash first == second
+    crash not first != second
+    var running = Walker("run")
+    second.driver = running
+    crash not first == second
+    var flying = Flyer("walk")
+    second.driver = flying
+    crash not first == second
+    crash first != second
+    var other_flying = Flyer("walk")
+    first.driver = other_flying
+    crash first == second
+    var named = walking.name_of()
+    var flown = flying.name_of()
+    crash named == "walker walk"
+    crash flown == "flyer walk"
+}
+
+func compare_drivers() {
+    var walking = Walker("walk")
+    var other_walking = Walker("walk")
+    var flying = Flyer("walk")
+    var same_walkers = same_driver(walking, other_walking)
+    var walker_and_flyer = same_driver(walking, flying)
+    crash same_walkers
+    crash not walker_and_flyer
+    var walking_walker = walking_driver(walking, other_walking)
+    var flying_walker = walking_driver(flying, walking)
+    crash walking_walker
+    crash not flying_walker
+}
+
+func same_driver(first: Driver, second: Driver): Boolean {
+    return first == second
+}
+
+func walking_driver(first: Driver, second: Walker): Boolean {
+    return first == second
+}

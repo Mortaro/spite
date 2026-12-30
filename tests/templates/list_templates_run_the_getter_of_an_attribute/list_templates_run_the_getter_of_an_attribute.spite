@@ -1,0 +1,29 @@
+func test_list_templates_run_the_getter_of_an_attribute() {
+    var hello = Post("hello", 3, true)
+    var plans = Post("plans", 9, true)
+    var notes = Post("notes", 1, false)
+    plans.hidden = true
+    var posts = [hello, plans, notes]
+    var total = posts.sum_pages()
+    var by_pages = posts.sort_by_pages().map_titles().join(", ")
+    crash total == 4
+    crash by_pages == "(hidden), notes, hello"
+    var pinned = posts.count_is_pinned()
+    var pinned_titles = posts.filter_is_pinned().map_titles().join(", ")
+    var all_pinned = posts.all_is_pinned()
+    crash pinned == 1
+    crash pinned_titles == "hello"
+    crash not all_pinned
+    var empty_place = posts.find_index_by_pages(0)
+    var nine_pages = posts.find_by_pages(9)
+    crash empty_place == 1
+    crash nine_pages == null
+    var shelf = Dictionary<String, Post>()
+    shelf["a"] = hello
+    shelf["b"] = plans
+    var shelved = shelf.sum_pages()
+    crash shelved == 3
+    posts.remove_where_is_pinned()
+    var left = posts.map_titles().join(", ")
+    crash left == "(hidden), notes"
+}

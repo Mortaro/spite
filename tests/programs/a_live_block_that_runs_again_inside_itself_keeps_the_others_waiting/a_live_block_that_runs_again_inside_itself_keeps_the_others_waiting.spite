@@ -1,0 +1,21 @@
+uses journal = Journal()
+
+# ../../../documentation/markup.md#one-change-runs-a-piece-once
+func test_a_live_block_that_runs_again_inside_itself_keeps_the_others_waiting() {
+    var board = Board()
+    var mark = Mark()
+    board.tally.marks.append(mark)
+    journal.lines.clear()
+    mark.total = 1
+    var told = journal.lines.join(", ")
+    crash told == "first 1, last 2, other 2, other 2"
+    var own_board = OwnBoard()
+    journal.lines.clear()
+    own_board.total = 1
+    var told_by_its_own = journal.lines.join(", ")
+    crash told_by_its_own == "first 1, last 2, first 2, last 2, other 2"
+    journal.lines.clear()
+    own_board.total = 3
+    var told_again = journal.lines.join(", ")
+    crash told_again == "first 3, last 3, other 3"
+}

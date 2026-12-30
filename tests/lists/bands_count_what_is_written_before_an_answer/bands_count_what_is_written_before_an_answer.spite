@@ -1,0 +1,31 @@
+var _number_count = 400000
+var _round_count = 200
+var _step_limit = 1000003
+var _answered_count = 0
+
+# ../../../compiler/documentation/proofs.md#a-block-that-answers-before-its-crash-is-studied
+func test_bands_count_what_is_written_before_an_answer() {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < _number_count {
+        numbers.append(index)
+        index = index + 1
+    }
+    var answers = numbers.map(counted_answer)
+    crash answers.count == 400000
+    crash _answered_count == 400000
+}
+
+func counted_answer(number: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < _round_count {
+        total = (total * 31 + index + number) % _step_limit
+        index = index + 1
+    }
+    if number >= 0 {
+        _answered_count = _answered_count + 1
+        return total
+    }
+    crash
+}

@@ -1,0 +1,74 @@
+uses shelf = Shelf()
+
+var _replacement_words = 500
+
+func test_mirrored_write_backs() {
+    kept()
+    replaced()
+    reopened()
+    pointed()
+    turned()
+    looped()
+}
+
+func kept() {
+    shelf.stock(4)
+    shelf.take(1)
+    shelf.open.words = shelf.open.words + 3
+    shelf.put_back()
+    var text = shelf.listing("kept")
+    crash text == "kept 0 13 20 30"
+}
+
+func replaced() {
+    shelf.stock(4)
+    shelf.take(1)
+    shelf.open.words = shelf.open.words + 3
+    shelf.replace(1, _replacement_words)
+    shelf.put_back()
+    var text = shelf.listing("replaced")
+    crash text == "replaced 0 13 20 30"
+}
+
+func reopened() {
+    shelf.stock(4)
+    shelf.take(1)
+    shelf.open_fresh(77)
+    shelf.put_back()
+    var text = shelf.listing("reopened")
+    crash text == "reopened 0 77 20 30"
+}
+
+func pointed() {
+    shelf.stock(4)
+    shelf.take(1)
+    shelf.point(2)
+    shelf.put_back()
+    var text = shelf.listing("pointed")
+    crash text == "pointed 0 10 10 30"
+}
+
+func turned() {
+    shelf.stock(4)
+    shelf.take(1)
+    shelf.turn_around()
+    shelf.put_back()
+    var text = shelf.listing("turned")
+    crash text == "turned 30 10 10 0"
+}
+
+func looped() {
+    shelf.stock(4)
+    var index = 0
+    while index < 4 {
+        shelf.take(index)
+        shelf.open.words = shelf.open.words + 1
+        if index == 2 {
+            shelf.replace(2, 99)
+        }
+        shelf.put_back()
+        index = index + 1
+    }
+    var text = shelf.listing("looped")
+    crash text == "looped 1 11 21 31"
+}

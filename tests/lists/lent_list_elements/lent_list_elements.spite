@@ -1,0 +1,33 @@
+type Moving {
+    position: Position
+    trail: Trail
+}
+
+uses positions = Column<Position>()
+uses trails = Column<Trail>()
+
+var moving = Runner<Mover, Moving>()
+var removing = Runner<Remover, Moving>()
+
+func test_lent_list_elements() {
+    var entity = 0
+    while entity < 3 {
+        var position = Position()
+        positions.insert(position)
+        var trail = Trail(entity + 10)
+        trails.insert(trail)
+        entity = entity + 1
+    }
+    moving.run(0, 3)
+    moving.run(0, 3)
+    var last = trails.at(2)
+    var lefts = last.lefts.count
+    crash positions.values[2]
+    crash positions.values[2].left == 3.0
+    crash lefts == 2
+    crash moving.system.steps == 9
+    removing.run(2, 3)
+    var left = trails.references.count
+    crash removing.system.owners == 12
+    crash left == 2
+}

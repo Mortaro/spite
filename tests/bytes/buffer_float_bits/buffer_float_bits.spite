@@ -1,0 +1,15 @@
+func test_buffer_float_bits() {
+    var bytes = Buffer()
+    var double_not_a_number = Double.NotANumber()
+    bytes.append_double_little_endian(double_not_a_number)
+    bytes.append_float_big_endian(1.5)
+    var nothing = bytes.read_double_little_endian_at(0)
+    crash nothing != null
+    var kept = nothing.is_not_a_number
+    var half = bytes.read_float_big_endian_at(8)
+    crash half != null
+    var top = bytes[8]
+    crash kept
+    crash half == 1.5
+    crash top == 63
+}
