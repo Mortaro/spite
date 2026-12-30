@@ -1,0 +1,25 @@
+uses console = Console()
+uses build = Build()
+
+var board = Board()
+
+func ASaveOfTagsBesideOtherWorkIsRefused() {
+    var rows = board.tree_node.find_all_children(Row)
+    console.print(rows.count, board.built)
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-reload-that-changes-the-tags
+func save_the_change() {
+    var file_path: Path? = "{build.program}/board.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "var built = 0\n\nfunc Board() \{\n    <Row key=\"a\" />\n    <Row key=\"b\" />\n    built = built + 1\n}\n"
+    var written = file.write_string(text)
+    fallback not written
+    console.print("board.spite could not be written")
+}
+
+func rows_there(more: Integer): Integer {
+    var rows = board.tree_node.find_all_children(Row)
+    return rows.count + more
+}
