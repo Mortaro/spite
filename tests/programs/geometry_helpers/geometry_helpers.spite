@@ -1,0 +1,140 @@
+func test_geometry_helpers() {
+    flat_vectors()
+    space_vectors()
+    boxes()
+    rays()
+}
+
+func flat_vectors() {
+    var east = Vector2(1.0, 0.0)
+    var north = Vector2(0.0, 1.0)
+    var turn = east.cross(north)
+    var back_turn = north.cross(east)
+    var left = east.perpendicular()
+    var line_1 = "cross {turn} {back_turn} perpendicular {left}"
+    crash line_1 == "cross 1 -1 perpendicular (-0, 1)"
+    var quarter = Float.Pi() * 0.5
+    var turned = east.rotated(quarter)
+    var turned_x = near(turned.x)
+    var turned_y = near(turned.y)
+    var line_2 = "rotated {turned_x} {turned_y}"
+    crash line_2 == "rotated -0 1"
+    var point = Vector2(3.0, 4.0)
+    var start = Vector2(0.0, 0.0)
+    var end = Vector2(10.0, 0.0)
+    var on_segment = point.closest_point_on_segment(start, end)
+    var far = Vector2(14.0, 2.0)
+    var past_end = far.closest_point_on_segment(start, end)
+    var line_3 = "segment {on_segment} {past_end}"
+    crash line_3 == "segment (3, 0) (10, 0)"
+}
+
+func space_vectors() {
+    var spread = Vector3(2.0, -5.0, 3.0)
+    var largest = spread.largest_component
+    var smallest = spread.smallest_component
+    var first = spread[0]
+    var second = spread[1]
+    var third = spread[2]
+    var outside = spread[3]
+    crash first != null and second != null and third != null
+    var is_outside_missing = true
+    if outside != null {
+        is_outside_missing = false
+    }
+    var line_4 = "components {largest} {smallest} {first} {second} {third} {is_outside_missing}"
+    crash line_4 == "components 3 -5 2 -5 3 true"
+    var point = Vector3(1.0, 5.0, 0.0)
+    var start = Vector3(0.0, 0.0, 0.0)
+    var end = Vector3(0.0, 0.0, 0.0)
+    var on_a_point = point.closest_point_on_segment(start, end)
+    var upward = Vector3(0.0, 10.0, 0.0)
+    var on_segment = point.closest_point_on_segment(start, upward)
+    var line_5 = "segment {on_a_point} {on_segment}"
+    crash line_5 == "segment (0, 0, 0) (0, 5, 0)"
+}
+
+func boxes() {
+    var nothing = AxisAlignedBox.Empty()
+    var first = Vector3(1.0, 2.0, 3.0)
+    var grown = nothing.including(first)
+    var line_6 = "empty grown {grown}"
+    crash line_6 == "empty grown [(1, 2, 3) to (1, 2, 3)]"
+    var points = List<Vector3<Float>>()
+    var corner = Vector3(1.0, 2.0, 3.0)
+    points.append(corner)
+    var other_corner = Vector3(-1.0, 4.0, 0.0)
+    points.append(other_corner)
+    var middle = Vector3(2.0, 0.0, 1.0)
+    points.append(middle)
+    var around: AxisAlignedBox? = points
+    crash around
+    var line_7 = "around {around}"
+    crash line_7 == "around [(-1, 0, 0) to (2, 4, 3)]"
+    var no_points = List<Vector3<Float>>()
+    var around_nothing: AxisAlignedBox? = no_points
+    var has_none = true
+    if around_nothing {
+        has_none = false
+    }
+    var line_8 = "around nothing {has_none}"
+    crash line_8 == "around nothing true"
+    var wider = around.expanded(0.5)
+    var line_9 = "expanded {wider}"
+    crash line_9 == "expanded [(-1.5, -0.5, -0.5) to (2.5, 4.5, 3.5)]"
+    var outside = Vector3(5.0, 3.0, -2.0)
+    var closest = around.closest_point(outside)
+    var inside = Vector3(0.0, 1.0, 1.0)
+    var kept = around.closest_point(inside)
+    var line_10 = "closest {closest} {kept}"
+    crash line_10 == "closest (2, 3, 0) (0, 1, 1)"
+}
+
+func rays() {
+    var low = Vector3(-1.0, -1.0, -1.0)
+    var high = Vector3(1.0, 1.0, 1.0)
+    var box = AxisAlignedBox(low, high)
+    var origin = Vector3(0.0, 0.0, 5.0)
+    var forward = Vector3(0.0, 0.0, -1.0)
+    var ray = Ray(origin, forward)
+    var box_hit = ray.hit_box(box)
+    crash box_hit
+    var line_11 = "box {box_hit}"
+    crash line_11 == "box 4 facing (0, 0, 1)"
+    var centered = Vector3(0.0, 0.0, 0.0)
+    var sideways = Vector3(1.0, 0.0, 0.0)
+    var from_inside = Ray(centered, sideways)
+    var inside_hit = from_inside.hit_box(box)
+    crash inside_hit
+    var line_12 = "box from inside {inside_hit}"
+    crash line_12 == "box from inside 1 facing (1, 0, 0)"
+    var on_floor = Vector3(-3.0, -1.0, 0.0)
+    var along_floor = Ray(on_floor, sideways)
+    var floor_hit = along_floor.hit_box(box)
+    crash floor_hit
+    var line_13 = "along the floor {floor_hit}"
+    crash line_13 == "along the floor 2 facing (-1, 0, 0)"
+    var sphere_center = Vector3(0.0, 0.0, -2.0)
+    var sphere_hit = ray.hit_sphere(sphere_center, 1.0)
+    crash sphere_hit
+    var line_14 = "sphere {sphere_hit}"
+    crash line_14 == "sphere 6 facing (0, 0, 1)"
+    var inside_sphere = from_inside.hit_sphere(centered, 2.0)
+    crash inside_sphere
+    var line_15 = "sphere from inside {inside_sphere}"
+    crash line_15 == "sphere from inside 2 facing (1, 0, 0)"
+    var above = Vector3(0.0, 5.0, 5.0)
+    var passing = Ray(above, forward)
+    var sphere_missed = passing.hit_sphere(sphere_center, 1.0)
+    var missed = true
+    if sphere_missed {
+        missed = false
+    }
+    var line_16 = "sphere missed {missed}"
+    crash line_16 == "sphere missed true"
+}
+
+func near(value: Float): Float {
+    var scaled = value * 10000.0
+    return scaled.rounded / 10000.0
+}
