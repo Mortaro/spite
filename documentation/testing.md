@@ -85,7 +85,11 @@ that names the closest ones. Once a test passes, run them all again, since a fix
 
 ## Each test gets a new object
 
-A test runs on a new object of its class. So the constructor prepares what all tests of the class need:
+A test runs on a new object of its class. So the constructor prepares what all tests of the class need, and it has no parameters itself. A test in a
+[generic class](metaprogramming.md#generics-and-codegen-values-) is skipped, and reported as skipped, since nobody says for which type it should run: test the class from outside, with a
+type you choose.
+
+The constructor of a test class can look like this:
 
 ```gdscript title=test_setup/bank/account.spite
 var balance = 0

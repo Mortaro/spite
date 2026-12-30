@@ -5,6 +5,7 @@ uses root_keys = Mapping.RootKeys()
 var calls = List<String>()
 
 var _library_members = Symbols.LibraryMembers()
+var _startable = Validators.HighIntermediaryRepresentation.StartableTest.Validator()
 var _functions = List<String>()
 var _holder = ""
 var _entry: Model.ClassModel
@@ -17,6 +18,9 @@ func Starts(starting_entry: Model.ClassModel, starting_tester: String) {
 
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
 func add(test: FoundTest) {
+    var answer = _startable.check(test)
+    answer.tell()
+    fallback answer.is_fine
     if test.holder.key != _holder {
         _holder = test.holder.key
         begin_a_class()
@@ -29,6 +33,11 @@ func add(test: FoundTest) {
     ]
     var calling = lines.join("\n")
     _functions.append(calling)
+}
+
+# ../../../documentation/testing.md#each-test-gets-a-new-object
+func skip(test: GenericTest) {
+    calls.append("    var _skipped_{calls.count} = tester.{_library_members.test_is_called}(\"{test.name}\")")
 }
 
 func begin_a_class() {
@@ -62,7 +71,7 @@ func called(test: FoundTest): String {
 }
 
 func get_written(): String {
-    fallback not calls.is_empty
+    fallback not _functions.is_empty
     var functions = _functions.join("\n")
     return "{functions}\n\}"
 }

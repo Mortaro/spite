@@ -266,3 +266,28 @@ func test_a_null_test_in_a_nested_guard_keeps_both_tests() {
     var program = Started("testing", "a_null_test_in_a_nested_guard_keeps_both_tests")
     crash program.answers(["shown null", "shown 1"])
 }
+
+func test_a_test_with_a_parameter() {
+    var program = Compiled("testing", "a_test_with_a_parameter")
+    program.flags = ["--test"]
+    crash program.is_refused(["a_test_with_a_parameter.spite:1: error: 'test_the_count' has a parameter, and nobody gives a test anything: prepare what it needs inside the test, or in the constructor of its class"])
+}
+
+func test_a_test_of_a_class_that_is_given_something() {
+    var program = Compiled("testing", "a_test_of_a_class_that_is_given_something")
+    program.flags = ["--test"]
+    crash program.is_refused(["basket.spite:7: error: 'test_the_count' runs on a new ATestOfAClassThatIsGivenSomething.Basket, and the constructor of ATestOfAClassThatIsGivenSomething.Basket has parameters that nobody gives it: move the test to a class that is made without any, and make the ATestOfAClassThatIsGivenSomething.Basket there"])
+}
+
+func test_a_test_in_a_generic_class_is_skipped() {
+    var program = Started("testing", "a_test_in_a_generic_class_is_skipped")
+    program.flags = ["--test"]
+    crash program.answers(["pass ATestInAGenericClassIsSkipped.test_a_shelf_keeps_a_number", "skip ATestInAGenericClassIsSkipped.Shelf.test_a_new_shelf_is_empty (shelf.spite:9)", "2 tests, 1 passed, 0 failed, 1 skipped"])
+}
+
+func test_a_test_run_builds_only_what_its_tests_call() {
+    var program = Compiled("testing", "a_test_run_builds_only_what_its_tests_call")
+    program.flags = ["--test", "--target-operating-system=linux"]
+    program.checks_every_function = false
+    crash program.is_built()
+}

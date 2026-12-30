@@ -4,6 +4,7 @@ var places = List<String>()
 var found = List<FoundTest>()
 
 var _most_shown = 3
+var _none_skipped = List<GenericTest>()
 var _changes = CountedChanges()
 var _wanted: String
 var _tests: ProgramTests
@@ -91,6 +92,14 @@ func get_wanted(): List<FoundTest> {
     return found
 }
 
+# ../../../documentation/testing.md#each-test-gets-a-new-object
+func get_skipped_generics(): List<GenericTest> {
+    if places.is_empty {
+        return _tests.generic
+    }
+    return _none_skipped
+}
+
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
 func notes(): List<String> {
     var written = List<String>()
@@ -101,6 +110,8 @@ func notes(): List<String> {
             written.append("{loaded.name}\\tnot named")
             index = index + 1
         }
+        var skipped = skipped_generics.map_note()
+        skipped.each(written.append)
         return written
     }
     note_the_unwanted(_tests.own, written)
