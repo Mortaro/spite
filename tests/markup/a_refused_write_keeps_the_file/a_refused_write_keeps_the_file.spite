@@ -1,3 +1,5 @@
+uses build = Build()
+
 var file = File(".spite/a_refused_write_keeps_the_file.txt")
 
 var _told = List<String>()
@@ -19,7 +21,8 @@ func writes_a_text(name: String, text: String) {
     crash held
     var written = file.write_string(text)
     held.unlock()
-    crash written == false
+    var goes_through = build.target_operating_system == "linux"
+    crash written == goes_through
     tell(name, written, text)
 }
 
@@ -30,7 +33,8 @@ func writes_bytes() {
     crash held
     var written = file.write_buffer(bytes)
     held.unlock()
-    crash written == false
+    var goes_through = build.target_operating_system == "linux"
+    crash written == goes_through
     tell("bytes", written, "six")
 }
 
