@@ -8,6 +8,8 @@ var passed = ""
 var position = ""
 var walked = ""
 var counted = ""
+var going = ""
+var final_number = ""
 var item = ""
 var answered = ""
 var gathered = ""
@@ -31,6 +33,10 @@ func is_an_each(function: Model.FunctionModel): Boolean {
     if takes_the_index and walks_a_range {
         loop_place = 2
     }
+    var stops = stops_at_the_last(statements, loop_place)
+    if stops {
+        loop_place = loop_place + 2
+    }
     fallback statements.count == loop_place + 1
     var loop = statements[loop_place]
     fallback loop.class == Statements.While
@@ -50,6 +56,10 @@ func is_a_map(function: Model.FunctionModel): Boolean {
     if takes_the_index and walks_a_range {
         loop_place = 3
     }
+    var stops = stops_at_the_last(statements, loop_place)
+    if stops {
+        loop_place = loop_place + 2
+    }
     fallback statements.count == loop_place + 2
     var loop = statements[loop_place]
     fallback loop.class == Statements.While
@@ -65,6 +75,7 @@ func is_a_member_each(function: Model.FunctionModel): Boolean {
     member_called = null
     position = ""
     item = ""
+    going = ""
     walks_a_range = false
     takes_the_index = false
     fallback function.parameters.is_empty and not function.is_a_constructor
@@ -94,6 +105,8 @@ func walk_statements_of(function: Model.FunctionModel): List<Compiler.Statement>
     walked = ""
     counted = ""
     item = ""
+    going = ""
+    final_number = ""
     answered = ""
     gathered = ""
     fallback function.parameters.count == 1 and not function.is_a_constructor
@@ -137,6 +150,25 @@ func starts_a_walk(statements: List<Compiler.Statement>, place: Integer): Boolea
     var next = statements[next_place]
     fallback next.class == Statements.Declare and is_zero(next.value)
     counted = next.name
+    return true
+}
+
+# ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+func stops_at_the_last(statements: List<Compiler.Statement>, place: Integer): Boolean {
+    var final_place = place + 1
+    fallback walks_a_range and statements.count > final_place
+    var asking = statements[place]
+    fallback asking.class == Statements.Declare
+    var reaching = asking.value
+    fallback reaching.class == Values.Call and reaching.arguments.count == 1
+    fallback reaching.function.name == library_members.range_reaches and is_this(reaching.receiver)
+    var ending = statements[final_place]
+    fallback ending.class == Statements.Declare
+    var last = ending.value
+    fallback last.class == Values.Call and last.arguments.is_empty
+    fallback last.function.name == library_members.range_final and is_this(last.receiver)
+    going = asking.name
+    final_number = ending.name
     return true
 }
 
@@ -184,13 +216,16 @@ func map_body(loop: Statements.While): Boolean {
 }
 
 func get_stepping_count(): Integer {
-    if walks_a_range and takes_the_index {
+    if walks_a_range and (takes_the_index or not going.is_empty) {
         return 2
     }
     return 1
 }
 
 func walks_to_the_end(condition: Compiler.Value?): Boolean {
+    if not going.is_empty {
+        return is_local(condition, going)
+    }
     if walks_a_range {
         fallback condition.class == Values.Call and condition.arguments.count == 1
         fallback condition.function.name == library_members.range_reaches and is_this(condition.receiver)
@@ -243,12 +278,45 @@ func steps_on(inside: List<Compiler.Statement>, place: Integer): Boolean {
     if not walks_a_range {
         return adds_one(inside[place], position)
     }
+    if not going.is_empty {
+        return steps_unless_last(inside, place)
+    }
     fallback adds_the_step(inside[place])
     if not takes_the_index {
         return true
     }
     var next = place + 1
     return adds_one(inside[next], counted)
+}
+
+func steps_unless_last(inside: List<Compiler.Statement>, place: Integer): Boolean {
+    var asked = inside[place]
+    fallback asked.class == Statements.Assign and asked.name == going
+    var differs = asked.value
+    fallback differs.class == Values.MachineOperation and differs.operator == 'not_equal'
+    fallback is_local(differs.left, walked) and is_local(differs.right, final_number)
+    var guard_place = place + 1
+    var guarded = inside[guard_place]
+    fallback guarded.class == Statements.If and guarded.else_branch == null
+    fallback is_local(guarded.condition, going)
+    var stepped = guarded.then_branch.statements
+    var wanted = 1
+    if takes_the_index {
+        wanted = 2
+    }
+    fallback stepped.count == wanted and goes_on(stepped[0])
+    if not takes_the_index {
+        return true
+    }
+    return adds_one(stepped[1], counted)
+}
+
+func goes_on(statement: Compiler.Statement?): Boolean {
+    fallback statement.class == Statements.Assign and statement.name == walked
+    var next = statement.value
+    fallback next.class == Values.Call and next.arguments.count == 1
+    fallback next.function.name == library_members.range_after and is_this(next.receiver)
+    return is_local(next.arguments[0], walked)
 }
 
 func adds_one(statement: Compiler.Statement?, name: String): Boolean {

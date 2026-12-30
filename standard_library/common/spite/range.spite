@@ -14,6 +14,10 @@ func Range(starting_from: $number_type, starting_to: $number_type, starting_step
 
 func get_count(): Integer {
     fallback _reaches(from)
+    var crosses_zero = _is_across_zero()
+    if crosses_zero {
+        return _count_across_zero()
+    }
     var steps = _whole_steps()
     var counted: Integer? = steps
     crash counted.class == Integer
@@ -33,8 +37,7 @@ func get_first(): $number_type? {
 
 func get_last(): $number_type? {
     fallback _reaches(from)
-    var steps = _whole_steps()
-    return from + steps * step
+    return _final()
 }
 
 func contains(value: $number_type): Boolean {
@@ -48,21 +51,31 @@ func contains(value: $number_type): Boolean {
 }
 
 func each(callback: Spite.Function<$number_type, Nothing>) {
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         callback(value)
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/collections.md#a-range-of-numbers
 func each_with_index(callback: Spite.Function<$number_type, Integer, Nothing>) {
-    var value = first
+    var value = from
     var index = 0
-    while value != null {
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         callback(value, index)
-        value = _after(value)
-        index = index + 1
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+            index = index + 1
+        }
     }
 }
 
@@ -74,65 +87,95 @@ func map_with_index(function: Spite.Function<$number_type, Integer, $answer_type
 
 func filter(test: Spite.Function<$number_type, Boolean>): List<$number_type> {
     var filtered = List<$number_type>()
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         if test(value) {
             filtered.append(value)
         }
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
     return filtered
 }
 
 func count_where(test: Spite.Function<$number_type, Boolean>): Integer {
     var counted = 0
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         if test(value) {
             counted = counted + 1
         }
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
     return counted
 }
 
 func any(test: Spite.Function<$number_type, Boolean>): Boolean {
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         if test(value) {
             return true
         }
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
     return false
 }
 
 func all(test: Spite.Function<$number_type, Boolean>): Boolean {
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         fallback test(value)
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
     return true
 }
 
 func find(test: Spite.Function<$number_type, Boolean>): $number_type? {
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         if test(value) {
             return value
         }
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
     return null
 }
 
 func get_sum(): $number_type {
     var total: $number_type = 0
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         total = total + value
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
     return total
 }
@@ -141,17 +184,21 @@ func reversed(): Range<$number_type> {
     if not _reaches(from) {
         return Range<$number_type>(to, from, -step)
     }
-    var steps = _whole_steps()
-    var final_value = from + steps * step
+    var final_value = _final()
     return Range<$number_type>(final_value, from, -step)
 }
 
 func to_list(): List<$number_type> {
     var listed = List<$number_type>()
-    var value = first
-    while value != null {
+    var value = from
+    var is_walking = _reaches(from)
+    var final = _final()
+    while is_walking {
         listed.append(value)
-        value = _after(value)
+        is_walking = value != final
+        if is_walking {
+            value = _after(value)
+        }
     }
     return listed
 }
@@ -175,28 +222,60 @@ func _whole_steps(): $number_type {
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/range.md#use-each-number
-func _after(value: $number_type): $number_type? {
+func _after(value: $number_type): $number_type {
     if $number_type == Float or $number_type == Double {
-        var taken = (value - from) / step
-        var place = taken + 0.5
-        var following = from + (place.floor + 1) * step
-        if _reaches(following) {
-            return following
+        var places = (value - from) / step
+        var place = places + 0.5
+        return from + (place.floor + 1) * step
+    }
+    return value + step
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/range.md#use-each-number
+func _final(): $number_type {
+    if not _reaches(from) {
+        return from
+    }
+    if $number_type == Float or $number_type == Double {
+        var whole = _whole_steps()
+        if whole == 0 {
+            return from
         }
-        return null
+        return from + whole * step
     }
-    if step > 0 {
-        if value >= 0 {
-            fallback to - value >= step
-        }
-    } else if value < 0 {
-        fallback to - value <= step
+    var crosses_zero = _is_across_zero()
+    if not crosses_zero {
+        return to - (to - from) % step
     }
-    var following = value + step
-    if _reaches(following) {
-        return following
+    var near_zero = from % step
+    var across = near_zero + step
+    if not _reaches(across) {
+        return near_zero
     }
-    return null
+    return to - (to - across) % step
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/range.md#look-at-it
+func _is_across_zero(): Boolean {
+    fallback $number_type != Float and $number_type != Double
+    var starts_below = from < 0
+    var ends_below = to < 0
+    return starts_below != ends_below
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/range.md#look-at-it
+func _count_across_zero(): Integer {
+    var final = _final()
+    var upper: Integer? = final / step
+    var lower: Integer? = from / step
+    crash upper.class == Integer and lower.class == Integer
+    var steps = upper - lower
+    var starts_below = from < 0
+    var ends_below = final < 0
+    if starts_below != ends_below and from % step != 0 {
+        steps = steps + 1
+    }
+    return steps + 1
 }
 
 func _reaches(value: $number_type): Boolean {
