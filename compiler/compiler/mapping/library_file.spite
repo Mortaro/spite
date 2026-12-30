@@ -1,11 +1,6 @@
 uses standard_library = StandardLibrary()
 
-var folders = [
-    "/standard_library/common/"
-    "/standard_library/windows/"
-    "/standard_library/linux/"
-    "/standard_library/mac/"
-]
+var _library_place = "/standard_library/"
 
 func holds_the_class(class_file: ClassFile): Boolean {
     return holds(class_file.path)
@@ -43,13 +38,21 @@ func holds(path: String): Boolean {
         return true
     }
     var written = path.replace("\\", "/")
+    return is_below_a_library(written) or written.contains("/.spite/build/spite/")
+}
+
+func is_below_a_library(written: String): Boolean {
+    fallback written.contains(_library_place)
+    if written.contains("{_library_place}common/") {
+        return true
+    }
+    var systems = Generators.Systems()
     var index = 0
-    while index < folders.count {
-        var folder = folders[index]
-        if written.contains(folder) {
+    while index < systems.names.count {
+        if written.contains("{_library_place}{systems.names[index]}/") {
             return true
         }
         index = index + 1
     }
-    return written.contains("/.spite/build/spite/")
+    return false
 }

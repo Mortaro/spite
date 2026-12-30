@@ -1,22 +1,24 @@
 uses environment = Environment()
+uses build = Build()
 var library = Volume("standard_library")
 
-var systems = ["windows", "linux", "mac"]
 var written = ""
 var is_given = false
 var folder = ""
 var exists = false
 var missing = ""
-var system: Path = "windows"
+var system: Path = "common"
 
 # ../../../documentation/compiler.md#where-the-standard-library-comes-from
 func find(program_folder: Path) {
+    var systems = Generators.Systems()
     var target = environment.target_operating_system
-    if systems.contains(target) {
-        var asked: Path? = target
-        crash asked
-        system = asked
+    if not systems.names.contains(target) {
+        target = build.target_operating_system
     }
+    var asked: Path? = target
+    crash asked
+    system = asked
     var given = environment.standard_library_path
     if not given.is_empty {
         is_given = true

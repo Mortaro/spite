@@ -1,8 +1,6 @@
 uses environment = Environment()
 var build = Build()
 
-var operating_systems = ["windows", "linux", "mac"]
-var written_systems = ["windows", "linux"]
 var smallest_port = 1
 var largest_port = 65535
 
@@ -316,16 +314,19 @@ func check_the_port(): Validators.Answer {
 # ../../../../../documentation/compiler.md#build-options
 func check_the_system(): Validators.Answer {
     var value = environment.target_operating_system
-    var plan = BuildPlan()
-    fallback plan.is_set(value)
-    if not operating_systems.contains(value) {
+    fallback not value.is_empty
+    var systems = Generators.Systems()
+    if not systems.names.contains(value) {
+        var known = systems.told(systems.names, "or")
         return mistake(
-            "'--target-operating-system={value}' names no operating system the library has a folder for: windows, linux or mac",
+            "'--target-operating-system={value}' names no operating system the library has a folder for: {known}",
         )
     }
-    fallback not written_systems.contains(value)
+    fallback not systems.is_written(value)
+    var written_names = systems.written_names()
+    var written = systems.told(written_names, "and")
     return mistake(
-        "'--target-operating-system={value}' names a system the compiler writes no executable for yet: it writes them for windows and linux, and the library's {value} folder is not filled in",
+        "'--target-operating-system={value}' names a system the compiler writes no executable for yet: it writes them for {written}, and the library's {value} folder is not filled in",
     )
 }
 
