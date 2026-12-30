@@ -1,0 +1,60 @@
+var scores: Dictionary<String, Integer>? = null
+var names: List<String>? = null
+var chest: Chest? = null
+var room = Room()
+
+var _told = List<String>()
+
+func test_an_attribute_filled_where_it_was_null_is_there() {
+    keep("Ada", 3)
+    keep("Bea", 4)
+    open_a_chest()
+    open_a_chest()
+    furnish()
+    furnish()
+    start_over()
+    crash _told == [
+        "1 scores, 1 names"
+        "2 scores, 2 names"
+        "the chest holds 5"
+        "the chest holds 10"
+        "the chest in the room holds 2"
+        "the chest in the room holds 4"
+        "a new chest holds 0"
+    ]
+}
+
+func keep(name: String, score: Integer) {
+    if scores == null {
+        scores = Dictionary<String, Integer>()
+    }
+    scores[name] = score
+    if names == null {
+        names = List<String>()
+    }
+    names.append(name)
+    _told.append("{scores.count} scores, {names.count} names")
+}
+
+func open_a_chest() {
+    if chest == null {
+        chest = Chest()
+    }
+    chest.coins = chest.coins + 5
+    _told.append("the chest holds {chest.coins}")
+}
+
+func furnish() {
+    if room.chest == null {
+        room.chest = Chest()
+    }
+    room.chest.coins = room.chest.coins + 2
+    _told.append("the chest in the room holds {room.chest.coins}")
+}
+
+func start_over() {
+    chest = null
+    crash chest == null
+    chest = Chest()
+    _told.append("a new chest holds {chest.coins}")
+}

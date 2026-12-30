@@ -1,0 +1,34 @@
+var _told = List<String>()
+
+func test_binary_reads_a_class_through_its_constructor() {
+    var outfit = Outfit()
+    var start = Vector3(1.5, 2.0, -3.0)
+    outfit.path.append(start)
+    var end = Vector3(4.0, 5.0, 6.0)
+    outfit.path.append(end)
+    var gold = Badge("gold", 3)
+    outfit.badges.append(gold)
+    var bytes: Buffer = outfit
+    var size = bytes.filled_bytes
+    crash size == 51
+    var read: Outfit? = bytes
+    crash read
+    read.path.each(show_point)
+    var tint = read.tint
+    crash tint.red == 0.5
+    crash tint.green == 0.25
+    crash tint.blue == 1.0
+    crash tint.alpha == 1.0
+    var badge = read.badges.first
+    crash badge
+    crash badge.name == "gold"
+    crash badge.rank == 3
+    crash _told == [
+        "point 1.5 2 -3"
+        "point 4 5 6"
+    ]
+}
+
+func show_point(point: Vector3<Float>) {
+    _told.append("point {point.x} {point.y} {point.z}")
+}

@@ -1,0 +1,82 @@
+var _told = List<String>()
+
+func test_ip_addresses() {
+    show("192.168.1.20")
+    show("0.0.0.0")
+    show("::1")
+    show("::")
+    show("2001:DB8:0:0:0:0:0:7")
+    show("2001:db8:0:0:1:0:0:1")
+    show("2001:0db8::0001")
+    show("1:0:0:2:0:0:0:3")
+    show("::ffff:10.0.0.1")
+    show("::ffff:a00:1")
+    show("64:ff9b::192.0.2.33")
+    show("fe80::1%4")
+    show("256.1.1.1")
+    show("01.2.3.4")
+    show("1.2.3")
+    show("1::2::3")
+    show("12345::")
+    show("1:2:3:4:5:6:7:8:9")
+    show("127.0.0.1%2")
+    show("no-such-host.invalid")
+    show("localhost")
+    show("")
+    crash _told == [
+        "'192.168.1.20' is IPv4 192.168.1.20"
+        "'0.0.0.0' is IPv4 0.0.0.0"
+        "'::1' is IPv6 ::1"
+        "'::' is IPv6 ::"
+        "'2001:DB8:0:0:0:0:0:7' is IPv6 2001:db8::7"
+        "'2001:db8:0:0:1:0:0:1' is IPv6 2001:db8::1:0:0:1"
+        "'2001:0db8::0001' is IPv6 2001:db8::1"
+        "'1:0:0:2:0:0:0:3' is IPv6 1:0:0:2::3"
+        "'::ffff:10.0.0.1' is IPv4 10.0.0.1"
+        "'::ffff:a00:1' is IPv4 10.0.0.1"
+        "'64:ff9b::192.0.2.33' is IPv6 64:ff9b::c000:221"
+        "'fe80::1%4' is IPv6 fe80::1%4"
+        "'256.1.1.1' is not an address"
+        "'01.2.3.4' is not an address"
+        "'1.2.3' is not an address"
+        "'1::2::3' is not an address"
+        "'12345::' is not an address"
+        "'1:2:3:4:5:6:7:8:9' is not an address"
+        "'127.0.0.1%2' is not an address"
+        "'no-such-host.invalid' is not an address"
+        "'localhost' is IPv4 127.0.0.1"
+        "'' is not an address"
+    ]
+    var first: IpAddress? = "10.0.0.1"
+    var second: IpAddress? = "::ffff:10.0.0.1"
+    var third: IpAddress? = "10.0.0.2"
+    crash first
+    crash second
+    crash third
+    var same = first == second
+    var different = first != third
+    crash same
+    crash different
+    var unspecified = IpAddress()
+    crash "{unspecified}" == "0.0.0.0"
+    var resolved = "localhost".resolve_ip_addresses()
+    var found = resolved[0]
+    crash found
+    crash "{found}" == "127.0.0.1"
+    var literal = "::1".resolve_ip_addresses()
+    var literal_count = literal.count
+    crash literal_count == 1
+}
+
+func show(text: String) {
+    var address: IpAddress? = text
+    if address {
+        var kind = "IPv6"
+        if address.is_ipv4 {
+            kind = "IPv4"
+        }
+        _told.append("'{text}' is {kind} {address}")
+    } else {
+        _told.append("'{text}' is not an address")
+    }
+}
