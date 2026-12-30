@@ -3331,7 +3331,8 @@ every build.
 - **What a program can observe**: nothing. `--optimization-report` says under "Links to a parent" that such a link is never lost.
 - **Lives in**: `proofs/children_stay_with_their_owner` (`ChildFlows.follows_types`), which tells `model/parent_pairs.spite` (`let_go`).
 - **Checked by**: tests/attributes/a_child_from_a_list_of_a_type_keeps_its_parent,
-  tests/memory/a_child_held_as_a_type_keeps_its_parent, tests/optimizing/children_of_a_type_that_stay_cost_nothing.
+  tests/memory/a_child_held_as_a_type_keeps_its_parent, tests/memory/a_child_of_a_type_leaves_in_every_way,
+  tests/optimizing/children_of_a_type_that_stay_cost_nothing.
 
 ### A held node keeps the whole way up
 
