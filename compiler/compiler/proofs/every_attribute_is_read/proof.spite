@@ -30,6 +30,9 @@ var fixing = Fixes.AfterBuilding.EveryFix()
 var in_a_session = false
 var starts_a_session = false
 var any_class_lister = ""
+var tested_classes = Dictionary<String, Boolean>()
+var leaves_out_readers = false
+var test_names = Testing.TestNames()
 
 # ../../../documentation/proofs.md#unused-is-an-error
 func check(high: HighIntermediaryRepresentation.HighProgram) {
@@ -169,6 +172,7 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
     checked_paths = List<String>()
     unread_attributes = List<Unread>()
     filled_members = List<String>()
+    note_what_a_test_run_reaches(high)
     var function_reads = sets.function_reads.values()
     any_class_lister = ""
     function_reads.each(take_the_function_reads)
@@ -199,6 +203,21 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
         index = index + 1
     }
     unread_attributes.each(tell_an_unread)
+}
+
+# ../../../documentation/proofs.md#a-test-run-builds-only-what-its-tests-call
+func note_what_a_test_run_reaches(high: HighIntermediaryRepresentation.HighProgram) {
+    tested_classes = Dictionary<String, Boolean>()
+    crash high.context
+    var plan = high.context.plan
+    leaves_out_readers = plan.runs_the_tests and not plan.checks_every_function
+    fallback leaves_out_readers and plan.runs_every_test
+    high.built_functions.each(note_a_tested_class)
+}
+
+func note_a_tested_class(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback test_names.is_a_test(built.function)
+    tested_classes[built.function.owner] = true
 }
 
 # ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
@@ -821,6 +840,7 @@ func check_a_class(map: Mapping.FolderMap, model: Model.ClassModel, entry_path: 
     fallback not checked_paths.contains(path)
     checked_paths.append(path)
     fallback model.key != "Environment" and model.key != "Build"
+    fallback not leaves_out_readers or tested_classes.contains(model.key)
     var index = 0
     var own_classes = Model.ProgramClasses()
     var attributes = own_classes.attributes_of(model)

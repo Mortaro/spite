@@ -5787,6 +5787,17 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 
 - **Checked by**: tests/other_languages/a_class_made_from_bytes_keeps_every_attribute, tests/bytes/a_class_made_from_bytes_keeps_every_attribute_in_development.
 
+### A test run builds only what its tests call
+
+- **Status**: built, for mortaro/spite#1752.
+- **Rule**: an attribute can be read without its name: a copy, a cast to Json or Buffer, `equals` and a walk over the attributes read every one. A
+  test run leaves out each function that no test calls, and such a reader with it. So a test run judges only the classes that hold tests, and only
+  when all tests run. With `--test=name` it judges none, since the reader may stand in a test nobody named.
+- **Falls back**: `--test --validate-unreached` builds every function to check it, so it judges every class, as an ordinary build does.
+- **Buys**: a run of one test never removes an attribute that another test or the program itself reads.
+- **Lives in**: `proofs/every_attribute_is_read/proof.spite` (`note_what_a_test_run_reaches`).
+- **Checked by**: tests/testing/a_test_run_keeps_what_other_code_reads.
+
 ### A constructed object must be kept and used
 
 - **Status**: built.
