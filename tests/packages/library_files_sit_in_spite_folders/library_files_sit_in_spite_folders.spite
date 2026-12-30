@@ -1,0 +1,40 @@
+var root: Path = "../standard_library"
+var system_folders = ["common", "windows", "linux", "mac"]
+var strays = List<String>()
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func test_library_files_sit_in_spite_folders() {
+    system_folders.each(judge_a_system_folder)
+    crash strays.is_empty
+}
+
+func judge_a_system_folder(name: String) {
+    var named: Path? = name
+    crash named
+    var folder_path = root.joined(named)
+    var folder = Directory(folder_path)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: judge_a_folder(name, entry)
+            File: judge_a_file(name, entry)
+        }
+        index = index + 1
+    }
+}
+
+func judge_a_folder(system: String, folder: Directory) {
+    var name = folder.folder_name
+    fallback name != "spite"
+    fallback not name.starts_with(".")
+    strays.append("{system}/{name}/ sits outside {system}/spite/")
+}
+
+func judge_a_file(system: String, file: File) {
+    var name = file.file_name
+    fallback not name.starts_with(".")
+    strays.append("{system}/{name} sits outside {system}/spite/")
+}

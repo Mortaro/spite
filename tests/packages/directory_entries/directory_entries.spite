@@ -1,0 +1,61 @@
+var _told = List<String>()
+
+func test_directory_entries() {
+    var tree = Directory("packages/directory_entries/tree")
+    crash tree.path == "packages/directory_entries/tree"
+    walk(tree, "")
+    crash _told == [
+        "folder packages/directory_entries/tree/animals"
+        "  folder packages/directory_entries/tree/animals/birds"
+        "    file packages/directory_entries/tree/animals/birds/robin.txt: tweet"
+        "  file packages/directory_entries/tree/animals/cat.txt: meow"
+        "  file packages/directory_entries/tree/animals/dog.txt: woof"
+        "folder packages/directory_entries/tree/plants"
+        "  file packages/directory_entries/tree/plants/fern.txt: green"
+        "file packages/directory_entries/tree/readme.txt: top"
+    ]
+    var files_seen = count_files(tree)
+    crash files_seen == 5
+}
+
+func walk(directory: Directory, indent: String) {
+    var entries = directory.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: show_folder(entry, indent)
+            File: show_file(entry, indent)
+        }
+        index = index + 1
+    }
+}
+
+func show_folder(folder: Directory, indent: String) {
+    _told.append("{indent}folder {folder.path}")
+    walk(folder, "{indent}  ")
+}
+
+func show_file(file: File, indent: String) {
+    var content = file.read_as_string()
+    crash content != null
+    var trimmed = content.trimmed
+    _told.append("{indent}file {file.path}: {trimmed}")
+}
+
+func count_files(directory: Directory): Integer {
+    var total = 0
+    var entries = directory.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: total = total + count_files(entry)
+            File: total = total + 1
+        }
+        index = index + 1
+    }
+    return total
+}
