@@ -291,3 +291,23 @@ func test_a_test_run_builds_only_what_its_tests_call() {
     program.checks_every_function = false
     crash program.is_built()
 }
+
+func test_a_walk_over_every_class_lists_what_a_test_adds() {
+    var program = Started("testing", "a_walk_over_every_class_lists_what_a_test_adds")
+    program.flags = ["--test"]
+    crash program.answers(["pass AWalkOverEveryClassListsWhatATestAdds.test_numbers", "pass AWalkOverEveryClassListsWhatATestAdds.test_seat", "2 tests, 2 passed, 0 failed"])
+}
+
+func test_a_test_run_leaves_code_of_another_system_out() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("testing", "a_test_run_builds_only_what_its_tests_call")
+    program.flags = ["--test"]
+    crash program.answers(["started", "pass ATestRunBuildsOnlyWhatItsTestsCall.test_the_sum", "    started", "skip ATestRunBuildsOnlyWhatItsTestsCall.OnWindows.test_windows_has_wide_letters (on_windows.spite:6)", "2 tests, 1 passed, 0 failed, 1 skipped"])
+}
+
+func test_a_test_run_takes_code_of_its_own_system() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("testing", "a_test_run_builds_only_what_its_tests_call")
+    program.flags = ["--test"]
+    crash program.answers(["started", "pass ATestRunBuildsOnlyWhatItsTestsCall.test_the_sum", "    started", "pass ATestRunBuildsOnlyWhatItsTestsCall.OnWindows.test_windows_has_wide_letters", "    started", "2 tests, 2 passed, 0 failed"])
+}
