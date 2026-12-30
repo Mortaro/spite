@@ -27,6 +27,7 @@ var _host_mismatch: Long = 62
 var _email_mismatch: Long = 63
 var _address_mismatch: Long = 64
 var _address_characters = "0123456789."
+var _refused_because: String? = null
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md#tlsclient-tlsconnection
 func _start_client(host_name: String, trusted: List<Tls.Certificate>): String {
@@ -86,13 +87,15 @@ func _receive_plain(): Buffer? {
     var room = Buffer(_room_size)
     var running = true
     while running {
+        _crypto.clear_errors()
         var got = _ssl.read(_session, room, _room_size)
+        var wants_more = _wants_more(got)
         var flushed = _flush()
         if got > 0 {
             room._take_written(got)
             return room
         }
-        running = _fed_after(got, flushed)
+        running = wants_more and flushed and _feed()
     }
     _session_up = false
     return null
@@ -205,18 +208,23 @@ func _handshake(): Boolean {
     var running = true
     var finished = false
     while running {
+        _crypto.clear_errors()
         var result = _ssl.handshake(_session)
+        var wants_more = _wants_more(result)
+        if result != 1 and not wants_more {
+            _refused_because = _crypto.last_error_reason()
+        }
         var flushed = _flush()
         finished = result == 1 and flushed
-        running = result != 1 and _fed_after(result, flushed)
+        running = wants_more and flushed and _feed()
     }
     return finished
 }
 
-func _fed_after(result: Integer, flushed: Boolean): Boolean {
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md#tlsclient-tlsconnection
+func _wants_more(result: Integer): Boolean {
     var error = _ssl.error_of(_session, result)
-    fallback error == _wants_to_read and flushed
-    return _feed()
+    return error == _wants_to_read
 }
 
 func _feed(): Boolean {
@@ -239,11 +247,10 @@ func _flush(): Boolean {
 func _client_refusal(host_name: String): String {
     var verdict = _ssl.verify_result(_session)
     if verdict == 0 {
-        var reason = _crypto.last_error_reason()
-        if reason == null {
+        if _refused_because == null {
             return _failed_handshake_refusal(host_name, "the server ended the connection")
         }
-        return _failed_handshake_refusal(host_name, reason)
+        return _failed_handshake_refusal(host_name, _refused_because)
     }
     _crypto.clear_errors()
     var untrusted_verdicts = [

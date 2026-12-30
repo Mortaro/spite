@@ -1,0 +1,25 @@
+var server = Tls.Server()
+var done = false
+
+var _port = 47977
+
+func listen(certificate: Tls.Certificate): Boolean {
+    server.certificate = certificate
+    return server.listen_locally(_port)
+}
+
+func serve() {
+    var garbled = server.accept()
+    crash garbled
+    var peer = server.accept()
+    crash peer
+    crash peer.read_line() == "ada"
+    crash garbled.read_line() == null
+    crash garbled.closed
+    crash peer.write_line("go on")
+    crash peer.read_line() == "grace"
+    crash not peer.closed
+    peer.close()
+    server.close()
+    done = true
+}
