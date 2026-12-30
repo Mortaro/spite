@@ -1,0 +1,75 @@
+union Shape {
+    Circle
+    Square
+}
+
+uses program = Program()
+uses build = Build()
+
+var kept_sum: Sum? = null
+var kept_shape: Shape? = null
+var sums = List<Sum>()
+
+var _sum_count = 1000
+
+func test_a_class_word_nothing_reads_is_left_out() {
+    var before_the_sum = program.live_bytes()
+    kept_sum = Sum(3, 7, 5)
+    var after_the_sum = program.live_bytes()
+    var sum_bytes = after_the_sum - before_the_sum
+    crash build.development or sum_bytes == 32
+    var before_the_circle = program.live_bytes()
+    kept_shape = Circle(3, 7, 5)
+    var after_the_circle = program.live_bytes()
+    var circle_bytes = after_the_circle - before_the_circle
+    crash build.development or circle_bytes == 32
+    crash kept_sum
+    var width = kept_sum.width
+    crash kept_sum.low == 3
+    crash kept_sum.high == 7
+    crash kept_sum.count == 5
+    crash width == 4
+    crash kept_sum.is_known == true
+    crash kept_shape
+    describe(kept_shape)
+    kept_shape = Square(9)
+    crash kept_shape
+    describe(kept_shape)
+    fill_the_sums()
+    var total = total_width
+    var exact = sums.count_is_exact()
+    var made = sums.count
+    crash made == 1000
+    crash total == 999
+    crash exact == 334
+}
+
+func describe(shape: Shape) {
+    switch shape {
+        Circle: check_circle(shape)
+        Square: crash shape.side == 9
+    }
+}
+
+func check_circle(shape: Circle) {
+    crash shape.low == 3
+    crash shape.high == 7
+    crash shape.count == 5
+    crash shape.is_exact == false
+    crash shape.is_known == true
+}
+
+func fill_the_sums() {
+    var index = 0
+    while index < _sum_count {
+        var low: Long = index
+        var high: Long = index + index % 3
+        var made = Sum(low, high, index)
+        sums.append(made)
+        index = index + 1
+    }
+}
+
+func get_total_width(): Long {
+    return sums.sum_width()
+}
