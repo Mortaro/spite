@@ -1,0 +1,43 @@
+var _told = List<String>()
+
+func test_directory_walk() {
+    var root = Directory(".spite/documentation_walk")
+    var inner_path: Path? = "{root.path}/inner"
+    crash inner_path
+    var inner = Directory(inner_path)
+    crash root.create()
+    crash inner.create()
+    var top_path: Path? = "{root.path}/top.txt"
+    crash top_path
+    var top = File(top_path)
+    crash top.write_string("top")
+    var deep_path: Path? = "{inner.path}/deep.txt"
+    crash deep_path
+    var deep = File(deep_path)
+    crash deep.write_string("deep")
+    walk(root)
+    crash _told == [
+        "folder .spite/documentation_walk/inner"
+        "file .spite/documentation_walk/inner/deep.txt"
+        "file .spite/documentation_walk/top.txt"
+    ]
+}
+
+func walk(folder: Directory) {
+    var entries = folder.entries()
+    crash entries.class == List<Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: walk_inside(entry)
+            File: _told.append("file {entry.path}")
+        }
+        index = index + 1
+    }
+}
+
+func walk_inside(folder: Directory) {
+    _told.append("folder {folder.path}")
+    walk(folder)
+}
