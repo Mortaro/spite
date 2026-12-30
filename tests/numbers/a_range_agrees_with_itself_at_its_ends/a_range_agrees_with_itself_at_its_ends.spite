@@ -1,0 +1,96 @@
+var _walked = 0
+var _walked_bytes = 0
+var _last_byte: Byte = 0
+var _zero = 0.0
+var _one = 1.0
+var _tenth = 0.1
+var _three_tenths = 0.3
+var _three: Byte = 3
+var _five: Byte = 5
+var _seven: Byte = 7
+var _eleven: Byte = 11
+var _two: Byte = 2
+var _near_the_top: Byte = 250
+var _top: Byte = 255
+var _near_the_top_short: UnsignedShort = 65525
+var _top_short: UnsignedShort = 65535
+var _five_short: UnsignedShort = 5
+var _three_short: UnsignedShort = 3
+var _near_the_top_integer = 2147483645
+var _top_integer = 2147483647
+var _near_the_bottom_integer = -2147483646
+var _bottom_integer = -2147483647 - 1
+var _low: Short = -30000
+var _high: Short = 30000
+var _stride: Short = 20000
+
+func test_a_range_agrees_with_itself_at_its_ends() {
+    crash_on_decimals()
+    crash_on_unsigned()
+    crash_on_the_ends_of_a_type()
+}
+
+func crash_on_decimals() {
+    var tenths = Range(_zero, _one, _tenth)
+    var listed = tenths.to_list()
+    var last = tenths.last
+    crash last
+    crash tenths.count == 11 and listed.count == 11 and last == listed[10]
+    _walked = 0
+    tenths.each(walk_decimal)
+    crash _walked == 11
+    var mapped = tenths.map(twice)
+    crash mapped.count == 11
+    var short = Range(_zero, _three_tenths, _tenth)
+    var short_listed = short.to_list()
+    crash short.count == short_listed.count
+}
+
+func crash_on_unsigned() {
+    var bytes = Range<Byte>(_five, _eleven, _two)
+    var has_three = bytes.contains(_three)
+    var has_seven = bytes.contains(_seven)
+    crash not has_three and has_seven
+    var shorts = Range<UnsignedShort>(_five_short, _top_short, _five_short)
+    var has_small = shorts.contains(_three_short)
+    crash not has_small
+}
+
+func crash_on_the_ends_of_a_type() {
+    var bytes = Range<Byte>(_near_the_top, _top, _five)
+    _walked_bytes = 0
+    bytes.each(walk_byte)
+    crash bytes.count == 2 and _walked_bytes == 2 and _last_byte == _top
+    var shorts = Range<UnsignedShort>(_near_the_top_short, _top_short, _five_short)
+    var listed_shorts = shorts.to_list()
+    crash listed_shorts.count == 3
+    var high = _near_the_top_integer.._top_integer
+    var listed_high = high.to_list()
+    crash listed_high.count == 3 and listed_high[2] == _top_integer
+    var low = Range(_near_the_bottom_integer, _bottom_integer, -1)
+    var listed_low = low.to_list()
+    crash listed_low.count == 3 and listed_low[2] == _bottom_integer
+    var wide = Range<Short>(_low, _high, _stride)
+    var listed_wide = wide.to_list()
+    crash listed_wide.count == 4
+    var doubled = high.map(same)
+    crash doubled.count == 3
+}
+
+func walk_decimal(number: Float) {
+    crash number <= _one
+    _walked = _walked + 1
+}
+
+func walk_byte(number: Byte) {
+    _last_byte = number
+    _walked_bytes = _walked_bytes + 1
+}
+
+func twice(number: Float): Float {
+    return number + number
+}
+
+func same(number: Integer): Integer {
+    return number
+}

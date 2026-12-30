@@ -78,7 +78,7 @@ func read_a_value(name: String, held: Model.Type, before: String, after: String)
     if held.is_nullable {
         var present = held.present()
         lines.append("var {name}_flag = _read_flag_at(place)")
-        lines.append("fallback {name}_flag.class != Null")
+        lines.append("fallback {name}_flag != null")
         lines.append("place = place + 1")
         lines.append("if {name}_flag \{")
         read_a_value(name, present, before, after)
@@ -101,9 +101,9 @@ func read_what_is_there(name: String, held: Model.Type, depth: String): String {
     if forms.reads_its_own_bytes(context, held) {
         var own_reader = own_reader_of(held)
         lines.append("var {name}_bytes = read_buffer_at({name}_start, {name}_count)")
-        lines.append("fallback {name}_bytes.class != Null")
+        lines.append("fallback {name}_bytes != null")
         lines.append("var {read} = {own_reader.name}({name}_bytes)")
-        lines.append("fallback {read}.class != Null")
+        lines.append("fallback {read} != null")
         lines.append("place = {name}_start + {name}_count")
         return read
     }
@@ -111,7 +111,7 @@ func read_what_is_there(name: String, held: Model.Type, depth: String): String {
     var filler = filler_of(held)
     lines.append("var {read} = {maker.name}()")
     lines.append("var {name}_end = {filler.name}({read}, {name}_start, {depth})")
-    lines.append("fallback {name}_end.class != Null")
+    lines.append("fallback {name}_end != null")
     lines.append("fallback {name}_end == {name}_start + {name}_count")
     lines.append("place = {name}_end")
     return read
@@ -129,13 +129,13 @@ func read_in_place(name: String, held: Model.Type, depth: String): String {
         read_a_number("{name}_carried", carried)
         lines.append("var {name}_number: Integer = {name}_carried")
         lines.append("var {read} = {numbered.name}({name}_number)")
-        lines.append("fallback {read}.class != Null")
+        lines.append("fallback {read} != null")
     } else if held.kind == 'scalar' {
         read_a_number(read, held)
     } else if whole_form == "class" {
         lines.append("var {name}_reader = Spite.Json.ClassReader()")
         lines.append("var {read} = {name}_reader.class_at(this, place)")
-        lines.append("fallback {read}.class != Null")
+        lines.append("fallback {read} != null")
         lines.append("place = place + 8")
     } else if not whole_form.is_empty {
         var function_name = "read_string_at"
@@ -144,14 +144,14 @@ func read_in_place(name: String, held: Model.Type, depth: String): String {
         }
         read_a_count(name, "place")
         lines.append("var {read} = {function_name}({name}_start, {name}_count)")
-        lines.append("fallback {read}.class != Null")
+        lines.append("fallback {read} != null")
         lines.append("place = {name}_start + {name}_count")
     } else {
         var maker = maker_of(held)
         var filler = filler_of(held)
         lines.append("var {read} = {maker.name}()")
         lines.append("var {name}_end = {filler.name}({read}, place, {depth})")
-        lines.append("fallback {name}_end.class != Null")
+        lines.append("fallback {name}_end != null")
         lines.append("place = {name}_end")
     }
     return read
@@ -161,16 +161,16 @@ func read_a_number(name: String, held: Model.Type) {
     var width = forms.width_of(held)
     var function_name = function_reading_a_scalar(held)
     lines.append("var {name} = {function_name}(place)")
-    lines.append("fallback {name}.class != Null")
+    lines.append("fallback {name} != null")
     lines.append("place = place + {width}")
 }
 
 # ../../../../documentation/json.md#the-binary-format
 func read_a_count(name: String, place: String) {
     lines.append("var {name}_start = _end_of_count_at({place})")
-    lines.append("fallback {name}_start.class != Null")
+    lines.append("fallback {name}_start != null")
     lines.append("var {name}_count = _read_count_between({place}, {name}_start)")
-    lines.append("fallback {name}_count.class != Null")
+    lines.append("fallback {name}_count != null")
 }
 
 func function_reading_a_scalar(held: Model.Type): String {

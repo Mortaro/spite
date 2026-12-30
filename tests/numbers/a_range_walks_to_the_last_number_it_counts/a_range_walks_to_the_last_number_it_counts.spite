@@ -1,0 +1,134 @@
+var _bytes_walked = 0
+var _last_byte: Byte = 0
+var _decimals = 0
+var _last_decimal = 0.0
+var _below = -2000000000
+var _above = 2000000000
+var _billion = 1000000000
+var _from_above_zero = 7
+var _to_below_zero = -8
+var _down_three = -3
+var _two = 2
+var _wide_step = 100
+var _near_the_top = 2147483645
+var _near_the_bottom = -2147483646
+var _no_byte: Byte = 0
+var _every_byte: Byte = 255
+var _one_byte: Byte = 1
+var _three = 3
+var _one = 1
+var _zero = 0.0
+var _decimal_one = 1.0
+var _ten = 10.0
+var _tenth = 0.1
+var _three_tenths = 0.3
+var _third = 1.0 / 3.0
+var _hundred = 100.0
+var _short_low: Short = -100
+var _short_high: Short = 100
+var _short_one: Short = 1
+var _both_hundreds = 201
+
+func test_a_range_walks_to_the_last_number_it_counts() {
+    crash_on_two_billion_each_way()
+    crash_on_walks_across_zero()
+    crash_on_the_ends_of_a_type()
+    crash_on_empty_ones_and_one_number()
+    crash_on_decimals()
+}
+
+func crash_on_two_billion_each_way() {
+    var wide = Range(_below, _above, _billion)
+    var count = wide.count
+    var listed = wide.to_list()
+    crash wide.last
+    crash count == 5 and listed.count == 5 and listed[0] == _below and listed[4] == _above and wide.last == _above
+    var even = wide.count_where(is_even)
+    crash even == count
+}
+
+func crash_on_walks_across_zero() {
+    var down = Range(_from_above_zero, _to_below_zero, _down_three)
+    var listed = down.to_list()
+    var count = down.count
+    crash down.last
+    var written = listed.join(" ")
+    crash written == "7 4 1 -2 -5 -8" and count == 6 and down.last == _to_below_zero
+    var past = Range(_two, _to_below_zero, -_wide_step)
+    var past_listed = past.to_list()
+    crash past.count == 1 and past_listed.count == 1 and past_listed[0] == _two
+    var turned = down.reversed()
+    var turned_listed = turned.to_list()
+    var turned_written = turned_listed.join(" ")
+    crash turned_written == "-8 -5 -2 1 4 7"
+    var shorts = Range<Short>(_short_low, _short_high, _short_one)
+    crash shorts.count == _both_hundreds
+}
+
+func crash_on_the_ends_of_a_type() {
+    var largest = Integer.Largest()
+    var smallest = Integer.Smallest()
+    var up = _near_the_top..largest
+    var listed_up = up.to_list()
+    crash listed_up.count == 3 and listed_up[2] == largest
+    var down = Range(_near_the_bottom, smallest, -1)
+    var listed_down = down.to_list()
+    crash listed_down.count == 3 and listed_down[2] == smallest
+    var bytes = Range<Byte>(_no_byte, _every_byte, _one_byte)
+    _bytes_walked = 0
+    bytes.each(walk_byte)
+    crash bytes.count == 256 and _bytes_walked == 256 and _last_byte == _every_byte
+}
+
+func crash_on_empty_ones_and_one_number() {
+    var up = _three.._one
+    var down = Range(_one, _three, -1)
+    var bytes = Range<Byte>(_every_byte, _no_byte, _one_byte)
+    crash up.is_empty and down.is_empty and bytes.is_empty
+    var listed_up = up.to_list()
+    var listed_down = down.to_list()
+    _bytes_walked = 0
+    bytes.each(walk_byte)
+    crash listed_up.is_empty and listed_down.is_empty and _bytes_walked == 0
+    var alone = _three.._three
+    var listed = alone.to_list()
+    var last = alone.last
+    crash last != null
+    crash alone.count == 1 and listed.count == 1 and last == _three
+}
+
+func crash_on_decimals() {
+    var tenths = Range(_zero, _decimal_one, _tenth)
+    crash_on_a_decimal_walk(tenths)
+    var three_tenths = Range(_zero, _ten, _three_tenths)
+    crash_on_a_decimal_walk(three_tenths)
+    var thirds = Range(_zero, _hundred, _third)
+    crash_on_a_decimal_walk(thirds)
+    var downward = Range(_decimal_one, _zero, -_tenth)
+    crash_on_a_decimal_walk(downward)
+    var both_ways = Range(-_ten, _ten, _third)
+    crash_on_a_decimal_walk(both_ways)
+}
+
+func crash_on_a_decimal_walk(walked: Range<Float>) {
+    var listed = walked.to_list()
+    var last = walked.last
+    crash last != null
+    _decimals = 0
+    walked.each(walk_decimal)
+    crash listed.count == walked.count and _decimals == walked.count and _last_decimal == last and listed[listed.count - 1] == last
+}
+
+func is_even(number: Integer): Boolean {
+    return number % 2 == 0
+}
+
+func walk_byte(number: Byte) {
+    _last_byte = number
+    _bytes_walked = _bytes_walked + 1
+}
+
+func walk_decimal(number: Float) {
+    _last_decimal = number
+    _decimals = _decimals + 1
+}

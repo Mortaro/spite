@@ -8816,7 +8816,9 @@ is banded, studied and proven as the library's `each`, `each_with_index`, `map`,
 - **An each:** the member takes one function. It starts at position 0 and walks while the position is below
   `_length`, reading the item with `_read_value`, calling the function with it (and the position, when the function
   takes two), and adding one. On a range it starts at `from`, walks while `_reaches` says so, calls the function
-  with the value (and a count from 0), and adds `step`.
+  with the value (and a count from 0), and adds `step`. The library's own range walk is read too: it keeps whether
+  it is still walking and the number `_final` answers, and takes the next number from `_after` until it has called
+  the function with that last one.
 - **A map:** the same walk, with a new list made first, the function's answer appended to it at each step, and the
   list returned.
 - **An each over a member:** a member template that takes nothing and walks the positions as above, calling the
@@ -8828,8 +8830,8 @@ Readers: the [bands for a walk](#a-walk-given-a-named-function-runs-in-bands) an
 [fixed-point loop](#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed).
 
 The names the shapes still read are those no body can tell: `_length`, `_read_value` and `append` are the list's
-own storage, and a range's `from`, `step` and `_reaches` are what say how many values it walks (its `count` agrees
-with them).
+own storage, and a range's `from`, `step`, `_reaches`, `_final` and `_after` are what say which values it walks (its
+`count` agrees with them).
 
 ## A fixed-point loop revisits only the passes whose inputs changed
 
