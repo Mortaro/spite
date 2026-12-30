@@ -37,6 +37,7 @@ var collects = false
 var polling_calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var waiting = Dictionary<String, Boolean>()
 var sleeping = Dictionary<String, Boolean>()
+var starting = Dictionary<String, Boolean>()
 var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 var loop_bodies: List<HighIntermediaryRepresentation.Statements.Block>
 var loop_holders: List<String>
@@ -541,7 +542,7 @@ func is_of_the_same_class(key: String, other: String): Boolean {
 # ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
 func settle_the_waits() {
     waiting = Dictionary<String, Boolean>()
-    var callers = callers_through(true)
+    var callers = callers_past(is_cut)
     var pending = waits_here.keys()
     spread(pending, callers, waiting)
 }
@@ -571,7 +572,7 @@ func spread(pending: List<String>, callers: Dictionary<String, List<String>>, in
     }
 }
 
-func callers_through(cuts_the_sites: Boolean): Dictionary<String, List<String>> {
+func callers_past(leaves_out: Function<Integer, Boolean>): Dictionary<String, List<String>> {
     var callers = Dictionary<String, List<String>>()
     var index = 0
     while index < reached.count {
@@ -584,7 +585,7 @@ func callers_through(cuts_the_sites: Boolean): Dictionary<String, List<String>> 
             var callee = called[edge]
             var site = called_sites[edge]
             crash site != null
-            if not cuts_the_sites or not is_cut(site) {
+            if not leaves_out(site) {
                 add_a_caller(callers, callee, key)
             }
             edge = edge + 1
@@ -663,6 +664,7 @@ func may_start_any(): Boolean {
 
 # ../../../../documentation/optimizations.md#a-loop-whose-only-wait-is-started-keeps-it
 func hold_what_a_loop_needs(): Boolean {
+    settle_the_starts()
     var changed = false
     var loop = 0
     while loop < loop_waits.count {
@@ -688,7 +690,7 @@ func holds_for_a_loop(loop: Integer): Boolean {
         var callee = called[edge]
         var site = called_sites[edge]
         crash site != null
-        if site >= 0 and is_a_started_site(site) {
+        if is_a_started_site(site) {
             if not started_here.contains(site) {
                 started_here.append(site)
             }
@@ -698,7 +700,7 @@ func holds_for_a_loop(loop: Integer): Boolean {
         edge = edge + 1
     }
     note_the_value_targets(counts, synchronous)
-    fallback not started_here.is_empty or reaches_a_start(synchronous)
+    fallback not started_here.is_empty or reaches_any(synchronous, starting)
     fallback not reaches_any(synchronous, waiting)
     var reached_sites = started_sites_reached_from(synchronous)
     append_the_numbers(reached_sites, started_here)
@@ -725,6 +727,7 @@ func append_the_numbers(added: List<Integer>, into: List<Integer>) {
 }
 
 func is_a_started_site(number: Integer): Boolean {
+    fallback number >= 0
     var site = sites[number]
     crash site
     return site.is_started
@@ -733,6 +736,21 @@ func is_a_started_site(number: Integer): Boolean {
 func reaches_a_start(roots: List<String>): Boolean {
     var found = started_sites_reached_from(roots)
     return not found.is_empty
+}
+
+# ../../../../documentation/optimizations.md#a-loop-whose-only-wait-is-started-keeps-it
+func settle_the_starts() {
+    starting = Dictionary<String, Boolean>()
+    var pending = reached.filter(starts_a_call)
+    fallback not pending.is_empty
+    var callers = callers_past(is_a_started_site)
+    spread(pending, callers, starting)
+}
+
+func starts_a_call(key: String): Boolean {
+    var called_sites = edge_sites[key]
+    crash called_sites != null
+    return called_sites.any(is_a_started_site)
 }
 
 func started_sites_reached_from(roots: List<String>): List<Integer> {
@@ -760,7 +778,7 @@ func follow_the_synchronous(key: String, pending: List<String>, found: List<Inte
         var callee = called[edge]
         var site = called_sites[edge]
         crash site != null
-        if site >= 0 and is_a_started_site(site) {
+        if is_a_started_site(site) {
             if not found.contains(site) {
                 found.append(site)
             }
