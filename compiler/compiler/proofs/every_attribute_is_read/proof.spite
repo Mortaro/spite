@@ -434,9 +434,25 @@ func note_compiled_defaults(owner: String) {
     }
 }
 
+# ../../../documentation/proofs.md#unused-is-an-error
 func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
-    block.statements.each(walk_a_statement)
+    var is_in_a_report = false
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        crash statement
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.starts_a_report {
+            is_in_a_report = true
+        }
+        if not is_in_a_report {
+            walk_a_statement(statement)
+        }
+        if statement.class == HighIntermediaryRepresentation.Statements.Stop {
+            is_in_a_report = false
+        }
+        index = index + 1
+    }
 }
 
 func walk_a_statement(statement: Compiler.Statement) {
