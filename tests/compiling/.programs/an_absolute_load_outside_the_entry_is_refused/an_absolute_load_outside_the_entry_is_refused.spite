@@ -1,0 +1,48 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var here: Path
+
+# ../../../../documentation/packages.md
+func AnAbsoluteLoadOutsideTheEntryIsRefused() {
+    var program_path: Path? = build.program
+    crash program_path
+    here = program_path
+    var entry = "uses console = Console()\n\nfunc Loading() \{\n    load \"parts\"\n    var loader = Loader()\n    loader.load_kit()\n    console.print(\"never built\")\n}\n"
+    write("loading", "loading.spite", entry)
+    write("loading/parts", "loader.spite", "func load_kit() \{\n    load \"{here}/loading/kit\"\n}\n")
+    write("loading/kit", "box.spite", "var size = 1\n")
+    check_the_program()
+}
+
+func write(folder_name: Path, file_name: Path, text: String) {
+    var folder = here.joined(folder_name)
+    var made = Directory(folder)
+    if not made.exists() {
+        crash made.create()
+    }
+    var path = folder.joined(file_name)
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func check_the_program() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = program.working_directory()
+    crash library != null
+    var checking = Process(
+        compiler,
+        ["--validate-unreached", "--standard-library-path={library}/../../../../standard_library"],
+    )
+    checking.working_directory = here.joined("loading")
+    checking.with_errors = true
+    var code = checking.run()
+    crash code != null
+    var printed = checking.read_output_as_string()
+    crash printed != null
+    var shown = printed.replace("\\", "/").replace(here, "<here>").trimmed
+    console.print(shown)
+    console.print("exit code", code)
+}
