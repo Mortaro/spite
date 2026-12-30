@@ -598,18 +598,21 @@ func test_format_is_no_flag() {
 
 func test_reload_at_without_a_place_for_the_program() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/second"
     program.flags = ["--reload-at=5"]
     crash program.is_refused(["error: '--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both"])
 }
 
 func test_reload_at_in_a_release_build() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/third"
     program.flags = ["--reload-at=5", "--release", "--executable-path=x.exe", "--build"]
     crash program.is_refused(["error: '--reload-at' is given by a running --hot-reload program when it compiles a change, with the flags it was built with: build with --hot-reload, and the program reloads itself"])
 }
 
 func test_reload_at_without_the_build_it_changes() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/fourth"
     program.flags = ["--reload-at=5", "--development", "--executable-path=x.exe", "--build"]
     crash program.is_refused(["error: the reload was refused, and the program keeps all of its code: 'x.reload_host' cannot be read: a reload compiles against the manifest its --hot-reload build wrote beside it"])
 }
