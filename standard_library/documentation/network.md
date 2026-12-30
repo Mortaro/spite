@@ -499,7 +499,7 @@ a certificate: true with the key: false
 
 | Write | You get |
 |---|---|
-| `var certificate: Tls.Certificate? = text` | the one in a PEM text, as Let's Encrypt gives you: the certificates first and then the private key. `null` if there is none or something is wrong with it |
+| `var certificate: Tls.Certificate? = text` | the one in a PEM text, as Let's Encrypt gives you: the certificates first, its own and then those that signed it, and then the private key. A server sends all of them. `null` if there is none or something is wrong with it |
 | `"{certificate}"` | the certificate as PEM text, never the private key. You can give it to anybody |
 | `Tls.Certificate()` | an empty one |
 

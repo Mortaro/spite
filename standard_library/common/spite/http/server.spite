@@ -40,8 +40,7 @@ func respond(request: Http.Request, response: Http.Response): Boolean {
     var waiting_count = _listener._waiting.count
     var keep = _keeps_alive(request) and waiting_count < largest_waiting and not _listener.closed
     var with_body = request.method != "HEAD" and response.status != _no_content_status and response.status != _not_modified_status
-    var announce = keep and request.version == "HTTP/1.0"
-    var written = _write_response(request, response, with_body, announce or not keep)
+    var written = _write_response(request, response, with_body, not keep)
     if written and keep and not client.closed {
         _listener._wait_for(client)
         if not client.pending.is_empty {

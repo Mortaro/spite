@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_drop_that_does_more_in_a_function_it_calls() {
     var program = Compiled("unused", "a_drop_that_does_more_in_a_function_it_calls")
     crash program.is_refused(["shelf.spite:8: error: 'drop' only gives things back to C, but this lets go of what 'names' holds: 'drop' calls it, and what an object holds goes by itself, so call a function that only gives back (in ADropThatDoesMoreInAFunctionItCalls.Shelf.close)", "shelf.spite:13: error: 'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in ADropThatDoesMoreInAFunctionItCalls.Shelf.say_goodbye)"])
@@ -169,8 +171,8 @@ func test_unknown_type_in_answer() {
 
 func test_unread_attribute_beside_a_folded_read() {
     var program = Compiled("unused", "unread_attribute_beside_a_folded_read")
-    crash program.is_healed(["unread_attribute_beside_a_folded_read.spite:4: fixed: the attribute 'spare' was never read, and making it does nothing; removed it (in UnreadAttributeBesideAFoldedRead.)"])
-    crash program.is_changed("unread_attribute_beside_a_folded_read.spite", ["- var spare = 2"])
+    crash program.is_refused(["reader.spite:2: fixed: 'sized.size' was an Integer here, so this test was decided while compiling; wrote 'true' in place of 'sized.size.class == Integer' (in UnreadAttributeBesideAFoldedRead.Reader.reads_whole)", "unread_attribute_beside_a_folded_read.spite:4: fixed: the attribute 'spare' was never read, and making it does nothing; removed it (in UnreadAttributeBesideAFoldedRead.)", "unread_attribute_beside_a_folded_read.spite:3: fixed: the attribute 'size' was never read, and making it does nothing; removed it (in UnreadAttributeBesideAFoldedRead.)", "reader.spite:1: error: the parameter 'sized' is never read: remove it, or name it '_sized' if the signature needs it (in Reader.reads_whole)"])
+    crash program.is_changed("unread_attribute_beside_a_folded_read.spite", ["- var size = 1", "- var spare = 2"])
 }
 
 func test_unread_attribute_in_development() {
@@ -328,6 +330,7 @@ func test_a_planted_shell_never_runs() {
 
 func test_copies_that_read_alike_are_one() {
     var program = Started("unused", "copies_that_read_alike_are_one")
+    program.flags = ["--release"]
     crash program.answers(["1 2 3", "9 2 0", "bodies: 2", "copies that share one: 1"])
 }
 
@@ -347,6 +350,7 @@ func test_a_console_program_is_read_in_its_code_page() {
 }
 
 func test_a_linux_program_carries_no_loader_it_never_opens() {
+    fallback build.target_operating_system == "linux"
     var program = Started("unused", "a_linux_program_carries_no_loader_it_never_opens")
     crash program.answers(["hello", "the loader is compiled false"])
 }
@@ -424,4 +428,9 @@ func test_a_rest_is_never_shorter_than_asked() {
 func test_an_answer_through_a_type_keeps_its_class() {
     var program = Started("unused", "an_answer_through_a_type_keeps_its_class")
     crash program.answers(["type Numbers 0 the number 4", "type Numbers 1 nothing", "type Crates 0 Crate", "type Crates 1 nothing", "type Texts 0 the text t0", "type Texts 1 nothing", "type Moods 0 the mood calm", "type Moods 1 nothing", "type Weights 0 the decimal 2.5", "type Weights 1 nothing", "type Lists 0 a list of 2", "type Lists 1 nothing", "type Actions 0 Function", "type Actions 1 nothing", "function value Numbers 0 the number 4", "function value Numbers 1 nothing", "function value Crates 0 Crate", "function value Crates 1 nothing", "function value Texts 0 the text t0", "function value Texts 1 nothing", "function value Moods 0 the mood calm", "function value Moods 1 nothing", "function value Weights 0 the decimal 2.5", "function value Weights 1 nothing", "function value Lists 0 a list of 2", "function value Lists 1 nothing", "function value Actions 0 Function", "function value Actions 1 nothing", "after a wait SlowNumbers 0 the number 4", "after a wait SlowNumbers 1 nothing", "after a wait Crates 0 Crate", "after a wait Crates 1 nothing", "after a wait Texts 0 the text t0", "after a wait Texts 1 nothing", "after a wait Moods 0 the mood calm", "after a wait Moods 1 nothing", "after a wait Weights 0 the decimal 2.5", "after a wait Weights 1 nothing", "after a wait Lists 0 a list of 2", "after a wait Lists 1 nothing", "after a wait Actions 0 Function", "after a wait Actions 1 nothing"])
+}
+
+func test_walker_object_read_once() {
+    var program = Started("unused", "walker_object_read_once")
+    crash program.answers([])
 }

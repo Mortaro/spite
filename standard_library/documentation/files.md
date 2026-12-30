@@ -120,16 +120,17 @@ false
 ### A write that is refused changes nothing
 
 If `write_string` or `write_buffer` can't write, because somebody has locked the file or the disk is full, the answer is `false` and the
-old content is still there. Only a write that is cut off in the middle, when the power fails for example, can leave some of both. Another
-program that reads at that moment can see that too. If it matters, write to a new file, then remove the old one and move the new one to
-its name.
+old content is still there. `append_string` and `append_buffer` add nothing when the disk is full. On Linux the same
+holds for a write past the largest file your program may make (`ulimit -f`). Only a write that is cut off in the
+middle, when the power fails for example, can leave some of both. Another program that reads at that moment can see that
+too. If it matters, write to a new file, then remove the old one and move the new one to its name.
 
 ## Move, remove, run
 
 | Write | It does |
 |---|---|
 | `file.move_to("old/first.txt")` | gives it another name or another folder. `file` then means the new place. It never replaces anything: `false` if something is there already, or if it can't be moved |
-| `file.remove()` | deletes it. `false` if there was none or the system refused. It doesn't go to a recycle bin |
+| `file.remove()` | deletes it. `false` if there was none or the system refused. It doesn't go to a recycle bin. A read-only file is deleted like any other, on both systems |
 | `file.lock()` | waits for its turn and answers a [`LockedFile`](#lockedfile), or `null` |
 | `file.is_executable` | Linux: whether it may be run as a program. Write `file.is_executable = true` to allow it. Windows goes by the ending of the name: it is always `false` there, and writing it does nothing |
 
@@ -451,6 +452,10 @@ What you can watch, a `Directory` or a `File`, is a `FileSystemWatcher.Target`.
 Programs often save in several steps. So a change is only reported when nothing has changed for a tenth of a second. A folder is
 reported when it is made, removed or renamed. When very much changes at once the system may lose count: you then get the path
 of what you watch, which means "look at everything again".
+
+A watch keeps the path you gave it. If you rename the folder you watch, or the folder of a watched file, that isn't reported,
+and what changes in it afterwards is told under the old path. A folder renamed inside a watched one is told under its new
+name, and one moved out of it is not told about any more.
 
 ```gdscript title=quiet_folder/quiet_folder.spite entry
 uses console = Console()

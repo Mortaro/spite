@@ -7,6 +7,7 @@ var effect: Change? = null
 var asked_getters = List<AskedGetter>()
 var item_places = List<String>()
 var item_keys = List<List<String>>()
+var item_reads = List<Values.Call>()
 var list_keys = List<String>()
 var list_attributes = List<Model.AttributeModel>()
 var read_attributes = List<Model.AttributeModel>()
@@ -38,6 +39,7 @@ func Changes(starting_read: NarrowedRead, starting_assignments: Assignments, sta
 func gather_the_items() {
     var items = ItemPlaces(read)
     item_places = items.shown
+    item_reads = items.places
     var place = 0
     while place < item_places.count {
         var watched = items.keys_watching(place)
@@ -112,11 +114,11 @@ func change_made_by(index: Integer, value: Compiler.Value): Change? {
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func shrunk_list(index: Integer, value: Compiler.Value): Change? {
     fallback not read.watched_lists.is_empty
-    if assignments.value_may_shrink(value, list_keys) {
+    if call_shrinks(value, list_keys, read.item_read) {
         var called = assignments.shrink_shown(list_keys)
         return shrunk_by(index, called)
     }
-    if read.lets_go_at(index) and let_go_may_shrink(index, list_keys) {
+    if read.lets_go_at(index) and let_go_may_shrink(index, list_keys, read.item_read) {
         var dropped = assignments.let_go_shown(list_keys)
         var called = "{let_go_named(index)} runs {dropped}, which"
         return shrunk_by(index, called)
@@ -154,7 +156,8 @@ func moved_item(index: Integer, value: Compiler.Value): Change? {
     var place = 0
     while place < item_keys.count {
         var watched = item_keys[place]
-        var called = mover_shown(index, value, watched)
+        var item_read = item_reads[place]
+        var called = mover_shown(index, value, watched, item_read)
         if not called.is_empty {
             var change = Change(index, 'moved')
             var shown = item_places[place]
@@ -168,11 +171,11 @@ func moved_item(index: Integer, value: Compiler.Value): Change? {
     return null
 }
 
-func mover_shown(index: Integer, value: Compiler.Value, watched: List<String>): String {
-    if assignments.value_may_shrink(value, watched) {
+func mover_shown(index: Integer, value: Compiler.Value, watched: List<String>, item_read: Compiler.Value?): String {
+    if call_shrinks(value, watched, item_read) {
         return assignments.move_shown(watched)
     }
-    if read.lets_go_at(index) and let_go_may_shrink(index, watched) {
+    if read.lets_go_at(index) and let_go_may_shrink(index, watched, item_read) {
         var dropped = assignments.let_go_shown(watched)
         return "{let_go_named(index)} runs {dropped}, which"
     }
@@ -294,9 +297,24 @@ func reaches_and_assigns(value: Compiler.Value, attribute: Model.AttributeModel)
 }
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func let_go_may_shrink(index: Integer, watched: List<String>): Boolean {
+func let_go_may_shrink(index: Integer, watched: List<String>, list_read: Compiler.Value?): Boolean {
     var overwritten = read.overwritten_at(index)
+    fallback assignments.let_go_may_shrink(overwritten, watched)
+    watch_only_its_own(watched, list_read)
     return assignments.let_go_may_shrink(overwritten, watched)
+}
+
+# ../../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func call_shrinks(value: Compiler.Value, watched: List<String>, list_read: Compiler.Value?): Boolean {
+    fallback assignments.value_may_shrink(value, watched)
+    watch_only_its_own(watched, list_read)
+    return assignments.value_may_shrink(value, watched)
+}
+
+# ../../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func watch_only_its_own(watched: List<String>, list_read: Compiler.Value?) {
+    fallback list_read.class == Values.Call
+    assignments.lists_apart.watch_only_its_own(watched, list_read, read.function_key, assignments)
 }
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites

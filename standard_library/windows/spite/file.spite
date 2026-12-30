@@ -28,7 +28,7 @@ func _exists_on_the_disk(): Boolean {
 func _removed_on_the_disk(): Boolean {
     var wide_path = path._long_path()._to_wide()
     var removed = _delete_file(wide_path)
-    return removed != 0
+    return removed != 0 or kernel._remove_a_read_only_one(wide_path)
 }
 
 func _handle_to_lock(): Long? {
@@ -107,8 +107,17 @@ func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boole
     return _took_a_count(handle, _setting_the_end, new_count) or old_count == 0
 }
 
+func _is_ready_to_append(_handle: Long, _count: Long): Boolean {
+    return true
+}
+
 func _is_cut_to(_handle: Long, _new_count: Long): Boolean {
     return true
+}
+
+func _cut_back_to(handle: Long, count: Long) {
+    var is_cut = _took_a_count(handle, _setting_the_end, count)
+    fallback is_cut
 }
 
 func _has_room_for(handle: Long, new_count: Long): Boolean {

@@ -422,8 +422,25 @@ func note_the_room(
     state.context.room_size = typing.room_size_of(declaration.value)
 }
 
+# ../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
+func serves_a_left_out_use(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var served = declaration.result
+    if declaration.parameters.first {
+        served = declaration.parameters.first.declared_type
+    }
+    fallback served
+    var name = attribute_named_by(served)
+    fallback not name.is_empty
+    var other_systems = Validators.NameResolution.UnknownType.Validator()
+    var used = other_systems.use_named(state.context.file, name)
+    fallback used
+    var building = state.symbols.standard_library.system
+    var system = other_systems.system_a_use_is_of(used, building)
+    return not system.is_empty
+}
+
 func read_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback not declaration.waits_for_its_class
+    fallback not declaration.waits_for_its_class and not serves_a_left_out_use(declaration)
     state.line = declaration.line
     state.read_function_name = declaration.name
     state.read_function_path = declaration.path

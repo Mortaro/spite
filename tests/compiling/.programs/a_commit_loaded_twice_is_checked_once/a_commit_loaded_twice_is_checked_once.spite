@@ -1,6 +1,5 @@
 uses console = Console()
 uses program = Program()
-uses build = Build()
 
 var root: Path = ".spite/commit"
 
@@ -27,8 +26,10 @@ func ACommitLoadedTwiceIsCheckedOnce() {
     var first_with_two_loads = compile("twice", "first")
     var second_with_one_load = compile("once", "second")
     var second_with_two_loads = compile("twice", "second")
-    remove("{root}/once/.spite")
-    remove("{root}/twice/.spite")
+    var once_output = root.joined("once/.spite")
+    remove(once_output)
+    var twice_output = root.joined("twice/.spite")
+    remove(twice_output)
     var with_one_load = compile("once", "third")
     var with_two_loads = compile("twice", "third")
     var is_fetched = first_with_one_load > 0 and first_with_two_loads > 0
@@ -112,13 +113,9 @@ func reset() {
     make_directory(root)
 }
 
-func remove(place: String) {
-    var clean = Process("rm", ["-rf", place])
-    if build.target_operating_system == "windows" {
-        var windows_place = place.replace("/", "\\")
-        clean = Process("cmd", ["/c", "if exist {windows_place} rmdir /s /q {windows_place}"])
-    }
-    crash clean.run() != null
+func remove(place: Path) {
+    var left = Directory(place)
+    crash not left.exists() or left.remove_all()
 }
 
 func make_directory(path: Path) {

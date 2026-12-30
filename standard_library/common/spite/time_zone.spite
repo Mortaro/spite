@@ -28,6 +28,7 @@ var _unix_epoch_year = 1970
 var _tzif_magic_i_code = 105
 var _tzif_magic_f_code = 102
 var _default_change_time = 7200
+var _largest_posix_hour = 167
 var _largest_posix_day_number = 365
 var _lowercase_z_code = 122
 
@@ -369,13 +370,15 @@ func _posix_offset_between(text: String, start: Integer, end: Integer): Integer?
     fallback pieces.count <= 3
     var seconds = 0
     var scale = _seconds_per_hour
+    var largest = _largest_posix_hour
     var index = 0
     while index < pieces.count {
         var piece = pieces[index]
         var number = _posix_number(piece)
-        fallback number != null
+        fallback number != null and number <= largest
         seconds = seconds + number * scale
         scale = scale / 60
+        largest = 59
         index = index + 1
     }
     return sign * seconds

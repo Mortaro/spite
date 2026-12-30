@@ -8,6 +8,7 @@ func test_a_fix_in_a_prop_that_changes_is_told_once() {
 
 func test_a_healed_shop() {
     var program = Compiled("programs", "a_healed_shop")
+    program.copies_in = ".copies/second"
     crash program.is_healed(["a_healed_shop.spite:1: fixed: Spite has no 'const'; wrote 'var' (in AHealedShop)", "a_healed_shop.spite:8: fixed: Spite has no 'let'; wrote 'var' (in AHealedShop)", "a_healed_shop.spite:9: fixed: Spite has no 'let'; wrote 'var' (as above)", "a_healed_shop.spite:10: fixed: Spite has no 'let'; wrote 'var' (as above)", "a_healed_shop.spite:12: fixed: Spite has no '+='; wrote 'total = total + products[idx].price' (in AHealedShop)", "a_healed_shop.spite:13: fixed: Spite has no '++'; wrote 'idx = idx + 1' (in AHealedShop)", "a_healed_shop.spite:1: fixed: there is no 'new' in Spite, and a class is made by calling its own name; wrote 'Console(' (in AHealedShop)", "a_healed_shop.spite:8: fixed: there is no 'new' in Spite, and a class is made by calling its own name; wrote 'Product(' (in AHealedShop)", "a_healed_shop.spite:1: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (in AHealedShop)", "a_healed_shop.spite:4: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:8: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:9: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:10: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:12: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:13: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:15: fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and' (in AHealedShop)", "a_healed_shop.spite:15: fixed: Spite writes 'not' as a word, and has no '!'; wrote 'not' (in AHealedShop)", "a_healed_shop.spite:16: fixed: a statement ends with its line, so the ';' after it was not Spite; removed it (as above)", "a_healed_shop.spite:10: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in AHealedShop.show_total)", "a_healed_shop.spite:11: fixed: this 'while' walked every element of 'products' only to add up 'price'; wrote 'var total = products.sum_price()' (in AHealedShop.show_total)", "a_healed_shop.spite:15: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'total > 40 and not products.is_empty'; wrote 'fallback total > 40 and not products.is_empty' and moved the code it ran left (in AHealedShop.show_total)", "a_healed_shop.spite:1: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in AHealedShop.)"])
     crash program.is_changed("a_healed_shop.spite", ["- const console = new Console();", "+ uses console = Console()", "-     show_total();", "+     show_total()", "-     let products = [new Product(3), new Product(12), new Product(30)];", "-     let total = 0;", "-     let idx = 0;", "-     while (idx < products.count) \{", "-         total += products[idx].price;", "-         idx++;", "-     }", "-     if (total > 40 && !products.is_empty) \{", "-         console.print(\"total:\", total);", "-     }", "+     var products = [Product(3), Product(12), Product(30)]", "+     var total = products.sum_price()", "+     fallback total > 40 and not products.is_empty", "+     console.print(\"total:\", total)"])
 }
@@ -336,7 +337,7 @@ func test_rune_outside_unicode() {
 
 func test_smallest_absolute() {
     var program = Started("programs", "smallest_absolute")
-    crash program.stops(["2147483647 7", "spite: 'zero - value' does not fit in an Integer (0 - -2147483648), at standard_library://common/spite/integer.spite:87 in Integer.get_absolute"])
+    crash program.stops(["2147483647 7", "spite: 'zero - value' does not fit in an Integer (0 - -2147483648), at standard_library://common/spite/integer.spite:87 in Integer.get_absolute", "spite.frame\tsmallest_absolute/smallest_absolute.spite:10\tSmallestAbsolute\tSmallestAbsolute"])
 }
 
 func test_smallest_divided() {
@@ -510,6 +511,7 @@ func test_tls_refusals() {
 
 func test_a_circle_is_found_after_many_threads_waited() {
     var program = Started("programs", "a_circle_is_found_after_many_threads_waited")
+    program.flags = ["--release"]
     crash program.stops(["spite: the program stopped: this thread waits forever for the lock of `ACircleIsFoundAfterManyThreadsWaited...`: the thread holding it waits, itself or through other threads, for this one", "spite.frame\ta_circle_is_found_after_many_threads_waited/...\tACircleIsFoundAfterManyThreadsWaited...\tpoke", "spite.frame\ta_circle_is_found_after_many_threads_waited/...\tACircleIsFoundAfterManyThreadsWaited...\tenter", "spite.frame\ta_circle_is_found_after_many_threads_waited/line.spite:...\tACircleIsFoundAfterManyThreadsWaited.Line\tcompared"])
 }
 
@@ -565,11 +567,13 @@ func test_http_keep_alive() {
 
 func test_native_fault_heap() {
     var program = Started("programs", "native_fault_heap")
+    program.flags = ["--release"]
     crash program.stops(["before the fault", "...", "spite.fault\theap-corruption\t-\t-\t-\tstatus=...\tat=...\tforeign=free_inside\tlibrary=fixture...\tfrom=native_fault_heap/native_fault_heap.spite:27", "spite.caller\tNativeFaultHeap.free_inside", "spite.caller\tNativeFaultHeap.NativeFaultHeap", "spite.caller\t_start"])
 }
 
 func test_native_fault_illegal() {
     var program = Started("programs", "native_fault_illegal")
+    program.flags = ["--release"]
     crash program.stops(["before the fault", "spite.fault\tillegal-instruction\t-\t-\t-\tcode=0xc000001d\tat=fixture...+0x...\tforeign=stop_here\tlibrary=fixture...\tfrom=native_fault_illegal/native_fault_illegal.spite:24", "spite.caller\tNativeFaultIllegal.stop_here", "spite.caller\tNativeFaultIllegal.NativeFaultIllegal", "spite.caller\t_start"])
 }
 
@@ -589,6 +593,7 @@ func test_process_edges() {
 
 func test_program_edges() {
     var program = Started("programs", "program_edges")
+    program.flags = ["--release"]
     crash program.answers(["the working directory holds the test: true", "the executable is program_edges.exe: true", "one buffer alive: allocations 1 bytes at least the room true", "the buffer holds: 4096", "the child ended with 0", "the child reads a variable of 5000 bytes", "a variable that is not set is null"])
 }
 
@@ -617,6 +622,11 @@ func test_tls_a_chain_with_an_elliptic_key_is_served() {
     crash program.answers([])
 }
 
+func test_tls_a_server_sends_its_whole_chain() {
+    var program = Started("programs", "tls_a_server_sends_its_whole_chain")
+    crash program.answers([])
+}
+
 func test_tls_an_expired_certificate_is_refused() {
     var program = Started("programs", "tls_an_expired_certificate_is_refused")
     crash program.answers([])
@@ -639,6 +649,7 @@ func test_web_socket_server_side() {
 
 func test_a_priority_queue_taken_another_way_is_kept_as_a_heap() {
     var program = Started("programs", "a_priority_queue_taken_another_way_is_kept_as_a_heap")
+    program.flags = ["--release"]
     crash program.answers(["the last of equal keys same: true true quick: true", "a key kept in a name same: true true quick: true", "a key read through a method same: true true quick: true", "a key read through a function same: true true quick: true", "ties broken by the smaller id same: true true quick: true"])
 }
 
@@ -793,6 +804,7 @@ func test_udp_waits() {
 }
 
 func test_what_a_program_rebuilds_every_round_stays_on_linux() {
+    fallback build.target_operating_system == "linux"
     var program = Started("programs", "what_a_program_rebuilds_every_round_stays_on_linux")
     program.flags = ["--release"]
     crash program.answers(["lists: 8424000000", "the first rounds gave their memory back: true", "only a few rounds did: true", "trees: 1177716960", "only a few rounds gave the tree's memory back: true"])
@@ -856,4 +868,19 @@ func test_frame_starts_past_a_handed_value() {
 func test_state_machine_waits_through() {
     var program = Started("programs", "state_machine_waits_through")
     crash program.answers(["the constructor waited and the object is whole: true", "a function value that waits answered 8", "a type's function that waits for one class, and one that does not: 107", "a wait in a branch of a loop resumed in place: nwn", "the frame went on while the runner waited: true"])
+}
+
+func test_web_answers_without_a_body_keep_the_connection() {
+    var program = Started("programs", "web_answers_without_a_body_keep_the_connection")
+    crash program.answers(["the answer to HEAD: HTTP/1.1 200 OK", "after HEAD: HTTP/1.1 200 OK shown", "a 204 answer: HTTP/1.1 204 No Content", "after 204: HTTP/1.1 200 OK after", "a 304 answer: HTTP/1.1 304 Not Modified", "after 304: HTTP/1.1 200 OK fresh"])
+}
+
+func test_web_http_ten_keeps_the_connection() {
+    var program = Started("programs", "web_http_ten_keeps_the_connection")
+    crash program.answers(["HTTP/1.0 kept: HTTP/1.1 200 OK true seven", "HTTP/1.0 again: HTTP/1.1 200 OK eight", "HTTP/1.0 not asked to keep: HTTP/1.1 200 OK true", "the connection ended: true"])
+}
+
+func test_web_a_kept_connection_that_closed() {
+    var program = Started("programs", "web_a_kept_connection_that_closed")
+    crash program.answers(["first: /first", "after the server closed: /second", "a note after the server closed: /note", "an order without an answer in time: no answer", "the server heard: /first, /second, /note, /order"])
 }

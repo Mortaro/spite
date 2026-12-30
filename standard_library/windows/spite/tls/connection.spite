@@ -49,6 +49,7 @@ var _server_protocols = 1024
 var _client_credential_flags = 4194328
 var _server_credential_flags = 4194304
 var _server_flags_without_session_tickets = 4194432
+var _chain_from_the_store_in_memory = 65536
 var _client_requests = 49564
 var _server_requests = 98588
 var _empty_buffer = 0
@@ -229,7 +230,7 @@ func _acquire_with_credentials(direction: Integer, certificate: Long): Integer {
         _memory.write_long_little_endian_at(_certificates_at, certificate)
         _memory.write_integer_little_endian_at(at + 8, 1)
         _memory.write_long_little_endian_at(at + 16, _region + _certificates_at)
-        flags = _server_flags_without_session_tickets
+        flags = _server_flags_without_session_tickets + _chain_from_the_store_in_memory
     }
     _memory.write_integer_little_endian_at(at + 52, flags)
     _memory.write_integer_little_endian_at(at + 56, 1)
@@ -249,7 +250,7 @@ func _acquire_with_channel_credentials(direction: Integer, certificate: Long): I
         _memory.write_integer_little_endian_at(at + 4, 1)
         _memory.write_long_little_endian_at(at + 8, _region + _certificates_at)
         protocols = _server_protocols
-        flags = _server_credential_flags
+        flags = _server_credential_flags + _chain_from_the_store_in_memory
     }
     _memory.write_integer_little_endian_at(at + 56, protocols)
     _memory.write_integer_little_endian_at(at + 72, flags)

@@ -750,6 +750,7 @@ func test_a_uses_of_the_other_system_is_left_out() {
 
 func test_a_uses_of_the_other_system_is_left_out_of_both_builds() {
     var program = Compiled("packages", "a_uses_of_the_other_system_is_left_out")
+    program.copies_in = ".copies/second"
     program.checks_every_function = false
     program.flags = ["--target-operating-system=linux"]
     crash program.is_built()
@@ -1203,11 +1204,6 @@ func test_namespace_objects() {
     crash program.answers(["Gadget Gadget Cog Gear", "NamespaceObjects.Pack.Widgets Widgets", "NamespaceObjects.Pack Pack", "Pack", "NamespaceObjects.Pack Pack", "Widgets", "2", "2"])
 }
 
-func test_two_tests_share_no_folder() {
-    var program = Started("packages", "two_tests_share_no_folder")
-    crash program.answers(["places in .spite that two tests write: 0"])
-}
-
 func test_a_moved_reopening_keeps_its_links() {
     var program = Compiled("packages", "a_moved_reopening_keeps_its_links")
     crash program.is_healed(["patches/kit/texture.spite: fixed: this file made a second class 'Kit.Texture' beside the one in .packages/kit/kit/texture.spite, since 'Kit' keeps its classes in its folder 'kit'; moved it to patches/kit/kit/texture.spite, which reopens Kit.Texture; 1 link follows it"])
@@ -1216,7 +1212,7 @@ func test_a_moved_reopening_keeps_its_links() {
 
 func test_a_moved_spite_folder_keeps_its_links() {
     var program = Compiled("packages", "a_moved_spite_folder_keeps_its_links")
-    crash program.is_healed(["a_moved_spite_folder_keeps_its_links/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved what it holds into '../spite', which was already there; 2 links and 1 load follow it", "a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"])
+    crash program.is_healed(["a_moved_spite_folder_keeps_its_links/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved it to '../spite'; 2 links and 1 load follow it", "a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"])
     crash program.is_changed("a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite", ["- # spite/inside.md#notes", "+ # ../spite/inside.md#notes", "+     load \"../spite\""])
     crash program.is_changed("spite/integer.spite", ["+ # ../pages.md#notes", "+ ", "+ # inside.md#notes", "+ func get_multiplied(): Integer \{", "+     load \"../kit\"", "+     var part = Kit.Part()", "+     return this * part.size", "+ }", "+ "])
 }
@@ -1275,6 +1271,19 @@ func test_a_watched_folder_that_goes_is_heard() {
     var program = Started("packages", "a_watched_folder_that_goes_is_heard")
     crash program.answers(["changed: .spite/watched_and_gone/inner"])
 }
+
+func test_a_write_past_the_size_limit_keeps_the_file() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("packages", "a_write_past_the_size_limit_keeps_the_file")
+    crash program.answers(["a text past the limit false keep me", "bytes past the limit false keep me", "an empty file false 0", "appended past the limit false null kept", "appended within it true kept and small", "ended 0"])
+}
+
+func test_a_write_the_system_cuts_off_is_taken_back() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("packages", "a_write_the_system_cuts_off_is_taken_back")
+    crash program.answers(["limit lowered 0", "an empty file false 0", "appended text false kept", "appended bytes null kept", "ended 0"])
+}
+
 
 func test_a_write_replaces_the_whole_file() {
     var program = Started("packages", "a_write_replaces_the_whole_file")

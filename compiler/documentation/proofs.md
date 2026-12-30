@@ -444,7 +444,7 @@ long chain still reads each left side once, as below. The building itself reads 
   `fallback items[0] != null` reads `items[0]` again rather than through the earlier proof
   (`TypeTests.reads_a_class_again`), as a bare `fallback items[0]` did before presence was asked with the class.
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
-  A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_moved_item` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
+  A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_moved_item` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. Where the class alone would take the proof back, [the two lists are told apart](#two-lists-that-never-meet-are-told-apart). A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
   A local that may hold a list held elsewhere (a parameter, a local given anything but a list made there or answered new by the library (a `copy()`, a `split`, not an item), and a made list once it is stored, passed or given to another local: `HandedLists`, `Context.shared_lists`) is watched by every read of a list of its type, judged against every such local of the whole function, and a local list nothing else can hold is watched only through its own name, so `var alias = items`, `alias.clear()` and `given.clear()` on a parameter that is the attribute are refused before `items[0]`. A call or a write that may assign the attribute holding the list, or an attribute on the way to it, counts as a shrink (`shelf.renew()` assigning `items`; `Writes.renews_a_list`). A count kept in a `var` proves from the line it was counted (`Context.counted_starts`, `Statements.stamp_the_kept_counts`), so a shrink between the count and the read, or anywhere in a loop around the read, is refused.
   A call counts from where it runs in its statement: every call, a getter's included, is logged as it is built (`Context.log_a_call_as_it_is_built`, from `Values.value_of`), so `cleared(alias) + rack.item.number`, a comparison, a text hole, a list item, an index after the list, or an argument of a call on an earlier call's answer is refused like a read on the next line, while a read before the call in the same statement keeps its proof. A getter on a later side of a condition counts like a call.
   A call or a write in a `then` does not reach a read in its `else` (`NarrowedRead.is_on_another_branch`), unless the read was proven before a loop around both.
@@ -971,6 +971,34 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.is_followed`, `hear_a_list_nobody_follows`).
 - **Checked by**: tests/lists/a_list_that_stays_in_sight_is_not_the_one_kept_out_of_it,
   tests/lists/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
+
+### Two lists that never meet are told apart
+
+- **Status**: built (mortaro/spite#1760), for the lists a [`[]` or count proof](#a-call-keeps-a-proof-it-cannot-change) and
+  [an item on the way](#an-item-that-may-have-moved-is-proven-again) rest on.
+- **Rule**: a call that shrinks some `List<String>` first counts against every `List<String>` that a parameter or another local holds. When that
+  would take a proof back, the compiler asks whether the two can be one list. It puts the places that a list flows between into one group, as
+  [a followed list](#a-followed-list-tells-only-its-own-changes) does: a parameter with what every caller hands in, an attribute with all that is
+  written into it. A list of a group that isn't lost is only ever in the places of its group, so a shrink through a place of another group leaves it
+  alone. `inside(["arm", "leg"], 1, shelf)` as the only call proves that `names` is never `manifest.known`. One caller that hands `manifest.known` in
+  puts both into one group, and the proof goes, also through a further function, an attribute, or an answer.
+- **How**: this question follows more than the one of who hears a list, since a mistake here keeps a wrong proof (`KeptLists.follows_everything`).
+  It walks the library's functions too, and a group is also lost when one of its lists is an argument of a library function or constructor, a parameter of a list's own
+  function, the `this` of a list, what a list function of the program made and may have kept, what a library function answers, a parameter of a function an
+  observer calls, or the answer of a getter that is read through a `type`.
+  It costs a second walk over the program, so it is made only when a proof would be refused otherwise.
+  `ListsApart.note_which_list` keeps where the program's code changes a list, and from then on each of those calls also writes a key of its group. The proof watches that key
+  instead of the one of the class (`ListsApart.watch_only_its_own`).
+- **Buys**: a bounds proof on a parameter stays past a write that markup or a setter far away hears, however many lists of that type the program has.
+- **Falls back**: a list of a lost group (an item of another list, one given through a `type`, a union or a function value) counts as every list of its
+  class, as before. So does a public list attribute of any class once the library may describe an object whose class was read from bytes
+  (`var read: Class? = bytes`, `Console.Description().of(read())`), since every class of the program may be that one. A proof on a parameter or a local
+  also counts every other name of the same function that may hold a shared list of its type, whether they
+  meet or not.
+- **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.group_in_sight`), `high_intermediary_representation/lists_apart.spite`,
+  `high_intermediary_representation/changed_list.spite`, asked by `Path.Changes.call_shrinks` and `let_go_may_shrink`.
+- **Checked by**: tests/lists/a_list_handed_in_is_not_the_one_that_shrinks, tests/lists/a_list_an_attribute_keeps_is_not_the_one_a_call_shrinks,
+  tests/lists/a_list_handed_in_may_be_the_one_that_shrinks, tests/lists/a_list_out_of_sight_may_be_the_one_that_shrinks, tests/attributes/a_write_one_piece_hears_keeps_the_proofs_of_others.
 
 ### A brace that finds its list through a local
 

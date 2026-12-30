@@ -943,6 +943,8 @@ It goes to the error stream, and the exit code is 1. From top to bottom:
 - **The calls** that led here, the innermost first. `started` marks a place where the compiler ran the call beside its caller.
 
 Only your code and your packages are listed, not the standard library.
+A number that does not fit, or a division by zero, inside the standard library prints the same `spite.frame` lines
+under its message, so you see which line of yours asked for it.
 
 `site` is a number for that `crash` in the code. It stays the same when other lines move, so you can recognise a crash that happens again. The file
 `<name>.crashes` beside the executable has the condition for each.

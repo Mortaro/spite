@@ -577,6 +577,12 @@ func test_entry_enum_named_through_its_class() {
 
 func test_a_repeated_case_beside_a_nested_guard_keeps_both_tests() {
     var program = Started("enums", "a_repeated_case_beside_a_nested_guard_keeps_both_tests")
+    program.fixes = [
+        "a_repeated_case_beside_a_nested_guard_keeps_both_tests.spite:18: fixed: this switch had two cases for 'calm' that did the same thing; removed the second (in ARepeatedCaseBesideANestedGuardKeepsBothTests.scored)"
+        "a_repeated_case_beside_a_nested_guard_keeps_both_tests.spite:20: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if level > 2 and level < 9' (in ARepeatedCaseBesideANestedGuardKeepsBothTests.scored)"
+        "a_repeated_case_beside_a_nested_guard_keeps_both_tests.spite:20: fixed: this 'if' only returned '0', which is what 'fallback' returns when its condition fails; wrote 'fallback not (level > 2 and level < 9)' in its place (in ARepeatedCaseBesideANestedGuardKeepsBothTests.scored)"
+        "a_repeated_case_beside_a_nested_guard_keeps_both_tests.spite:20: fixed: 'not (level > 2 and level < 9)' only compares whole numbers, which are never NaN, so the 'not' goes in: wrote 'fallback level <= 2 or level >= 9' in its place (in ARepeatedCaseBesideANestedGuardKeepsBothTests.scored)"
+    ]
     crash program.answers(["1", "0", "1"])
 }
 
@@ -597,17 +603,20 @@ func test_an_enum_that_names_a_value_twice() {
 
 func test_a_rest_case_after_every_value_in_a_loaded_folder() {
     var program = Compiled("enums", "a_rest_case_after_every_value_in_a_loaded_folder")
-    crash program.is_refused(["parts/lamp.spite:14: error: every value of 'Colour' already has a case, so '_:' answers for nothing: remove it (in Parts.Lamp.get_name)"])
+    program.is_a_repository = true
+    crash program.is_refused(["a_rest_case_after_every_value_in_a_loaded_folder/../parts/lamp.spite:14: error: every value of 'Colour' already has a case, so '_:' answers for nothing: remove it (in Parts.Lamp.get_name)"])
 }
 
 func test_another_classes_enum_named_bare_in_a_loaded_folder() {
     var program = Compiled("enums", "another_classes_enum_named_bare_in_a_loaded_folder")
-    crash program.is_refused(["parts/room.spite:2: error: 'Shade' is declared by the class 'Parts.Lamp' and belongs to it: outside that class, name it through the class, 'Lamp.Shade' (in Parts.Room.)"])
+    program.is_a_repository = true
+    crash program.is_refused(["another_classes_enum_named_bare_in_a_loaded_folder/../parts/room.spite:2: error: 'Shade' is declared by the class 'Parts.Lamp' and belongs to it: outside that class, name it through the class, 'Lamp.Shade' (in Parts.Room.)"])
 }
 
 func test_an_enum_looked_for_in_the_folder_in_a_loaded_folder() {
     var program = Compiled("enums", "an_enum_looked_for_in_the_folder_in_a_loaded_folder")
-    crash program.is_refused(["parts/room.spite:2: error: 'Shop.Shade' looks for 'Shade' in the class 'Parts.Shop', which does not declare it: 'Shade' is declared by the class 'Parts.Shop.Lamp', so name it through that class, 'Parts.Shop.Lamp.Shade' (in Parts.Room.)"])
+    program.is_a_repository = true
+    crash program.is_refused(["an_enum_looked_for_in_the_folder_in_a_loaded_folder/../parts/room.spite:2: error: 'Shop.Shade' looks for 'Shade' in the class 'Parts.Shop', which does not declare it: 'Shade' is declared by the class 'Parts.Shop.Lamp', so name it through that class, 'Parts.Shop.Lamp.Shade' (in Parts.Room.)"])
 }
 
 func test_a_switch_that_only_asks_a_value_with_the_rest_first() {
@@ -656,7 +665,8 @@ func test_enum_values_without_quotes_in_the_settings_files() {
 
 func test_enum_value_with_a_number_and_no_quotes() {
     var program = Compiled("enums", "enum_value_with_a_number_and_no_quotes")
-    crash program.is_refused(["...build.spite:2: error: an enum's values are symbols, as in 'knight', and found 'calm'"])
+    crash program.is_healed(["...build.spite:2: fixed: an enum's values are symbols, in single quotes; wrote 'calm' (in Build)"])
+    crash program.is_changed("spite/build.spite", ["-     calm = 0", "+     'calm' = 0"])
 }
 
 func test_a_rename_never_takes_a_name_in_use() {

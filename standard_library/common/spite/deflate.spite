@@ -154,6 +154,8 @@ var _output = Buffer(0)
 var _input = Buffer(0)
 var _input_length = 0
 var _position = 0
+var _stream_end = 0
+var _ends_at_input = true
 var _failed = false
 var _result = Buffer(0)
 var _largest_unpacked = 1073741824
@@ -228,22 +230,36 @@ func decompress(bytes: Buffer): Buffer? {
 }
 
 func _decompress_within(bytes: Buffer, largest: Integer): Buffer? {
+    var expected = largest
+    var packed_count = bytes.filled_bytes
+    if packed_count < largest / 2 {
+        expected = largest.minimum(packed_count * 2 + 64)
+    }
+    return _decompress_from(bytes, 0, largest, expected)
+}
+
+func _decompress_part(bytes: Buffer, start: Integer, largest: Integer, expected: Integer): Buffer? {
+    _ends_at_input = false
+    var part = _decompress_from(bytes, start, largest, expected)
+    _ends_at_input = true
+    return part
+}
+
+func _decompress_from(bytes: Buffer, start: Integer, largest: Integer, expected: Integer): Buffer? {
     _largest_result = largest
     _input = bytes
     _input_length = bytes.filled_bytes
-    _position = 0
+    _position = start
     _bit_buffer = 0
     _bit_count = 0
     _failed = false
-    var expected = largest
-    if _input_length < largest / 2 {
-        expected = largest.minimum(_input_length * 2 + 64)
-    }
     _result = Buffer(expected)
-    _literal_table = _integers(32768)
-    _distance_table = _integers(32768)
-    _length_table = _integers(256)
-    _table_lengths = _integers(_table_lengths_room)
+    if _literal_table.is_empty {
+        _literal_table = _integers(32768)
+        _distance_table = _integers(32768)
+        _length_table = _integers(256)
+        _table_lengths = _integers(_table_lengths_room)
+    }
     _inflate_blocks()
     _input = Buffer(0)
     var result = _result
@@ -874,8 +890,15 @@ func _inflate_blocks() {
         _fail_when(overrun)
     }
     fallback not _failed
+    _stream_end = _packed_end()
     _rewind_to_byte()
-    _fail_when(_position != _input_length)
+    if _ends_at_input {
+        _fail_when(_position != _input_length)
+    }
+}
+
+func _packed_end(): Integer {
+    return _position - _bit_count / 8
 }
 
 func _rewind_to_byte() {

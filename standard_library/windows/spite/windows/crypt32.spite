@@ -6,6 +6,18 @@ var _library = DynamicLibrary()
 func Crypt32() {
     var opened = _library.load_file("crypt32.dll")
     crash opened
+    _library.declarations["add_encoded_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "CertAddEncodedCertificateToStore",
+        [
+            DynamicLibrary.Argument("store", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("encoding", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("encoded", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+    )
     _library.declarations["certificate_chain"] = DynamicLibrary.FunctionDeclaration(
         "CertGetCertificateChain",
         [
@@ -19,6 +31,14 @@ func Crypt32() {
             DynamicLibrary.Argument("chain", DynamicLibrary.CPointer),
         ],
         DynamicLibrary.CBool,
+    )
+    _library.declarations["close_store"] = DynamicLibrary.FunctionDeclaration(
+        "CertCloseStore",
+        [
+            DynamicLibrary.Argument("store", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        Nothing,
     )
     _library.declarations["create_certificate_context"] = DynamicLibrary.FunctionDeclaration(
         "CertCreateCertificateContext",
@@ -70,6 +90,17 @@ func Crypt32() {
         ],
         DynamicLibrary.CBool,
     )
+    _library.declarations["open_store"] = DynamicLibrary.FunctionDeclaration(
+        "CertOpenStore",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("encoding", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("cryptography_provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("parameters", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
     _library.declarations["set_certificate_property"] = DynamicLibrary.FunctionDeclaration(
         "CertSetCertificateContextProperty",
         [
@@ -92,6 +123,24 @@ func Crypt32() {
     )
 }
 
+func add_encoded_certificate(
+    store: Long,
+    encoding: Integer,
+    encoded: Buffer,
+    size: Integer,
+    disposition: Integer,
+    context: Long,
+): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["add_encoded_certificate"])
+    call.arguments["store"] = store
+    call.arguments["encoding"] = encoding
+    call.arguments["encoded"] = encoded
+    call.arguments["size"] = size
+    call.arguments["disposition"] = disposition
+    call.arguments["context"] = context
+    return call.call()
+}
+
 func certificate_chain(
     engine: Long,
     context: Long,
@@ -112,6 +161,13 @@ func certificate_chain(
     call.arguments["reserved"] = reserved
     call.arguments["chain"] = chain
     return call.call()
+}
+
+func close_store(store: Long, flags: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["close_store"])
+    call.arguments["store"] = store
+    call.arguments["flags"] = flags
+    call.call()
 }
 
 func create_certificate_context(encoding: Integer, encoded: Buffer, size: Integer): Long {
@@ -173,6 +229,22 @@ func name_to_encoded(
     call.arguments["encoded"] = encoded
     call.arguments["size"] = size
     call.arguments["error"] = error
+    return call.call()
+}
+
+func open_store(
+    provider: Long,
+    encoding: Integer,
+    cryptography_provider: Long,
+    flags: Integer,
+    parameters: Long,
+): Long {
+    var call = DynamicLibrary.Call(_library.declarations["open_store"])
+    call.arguments["provider"] = provider
+    call.arguments["encoding"] = encoding
+    call.arguments["cryptography_provider"] = cryptography_provider
+    call.arguments["flags"] = flags
+    call.arguments["parameters"] = parameters
     return call.call()
 }
 

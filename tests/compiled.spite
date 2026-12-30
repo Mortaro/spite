@@ -4,6 +4,8 @@ uses console = Console()
 
 var flags = List<String>()
 var checks_every_function = true
+var is_a_repository = false
+var keeps_what_is_built = false
 var copies_in: Path = ".copies"
 var topic: String
 var name: String
@@ -31,7 +33,9 @@ func is_refused(wanted: List<String>): Boolean {
         console.print("it compiled, and it must be refused")
         return false
     }
-    return says(wanted) and is_taken_as_fixed()
+    var is_right = says(wanted) and is_taken_as_fixed()
+    forget_what_is_built()
+    return is_right
 }
 
 func is_healed(wanted: List<String>): Boolean {
@@ -43,7 +47,24 @@ func is_healed(wanted: List<String>): Boolean {
         _printed.each(show)
         return false
     }
-    return says(wanted) and is_taken_as_fixed()
+    var is_right = says(wanted) and is_taken_as_fixed()
+    forget_what_is_built()
+    return is_right
+}
+
+# README.md#what-a-test-leaves-behind
+func forget_what_is_built() {
+    fallback not keeps_what_is_built
+    remove_what_is_built()
+}
+
+# README.md#what-a-test-leaves-behind
+func remove_what_is_built() {
+    var place = copy_folder().joined(".spite")
+    var built = Directory(place)
+    fallback built.exists()
+    fallback not built.remove_all()
+    console.print("{place} is still in use, so it stays")
 }
 
 func formats(files: List<String>): Boolean {
@@ -78,6 +99,7 @@ func is_built(): Boolean {
     _formatted = _printed.filter(is_a_format)
     var told = _answers.without_what_does_not_count(_printed)
     if _exit_code == 0 and told.is_empty {
+        forget_what_is_built()
         return true
     }
     console.print("it must compile without a word, and the compiler said:")
@@ -95,10 +117,14 @@ func executable(): String {
     if placed != null {
         return "{folder}/{placed.replace(_placing_flag, "")}"
     }
-    if flags.contains("--test") {
+    if flags.any(runs_the_tests) {
         return "{folder}/.spite/build/{name}_test{ending}"
     }
     return "{folder}/.spite/build/{name}{ending}"
+}
+
+func runs_the_tests(flag: String): Boolean {
+    return flag.starts_with("--test")
 }
 
 func places_the_executable(flag: String): Boolean {
@@ -177,7 +203,9 @@ func arguments_for_the_compiler(): List<String> {
         given.append("--release")
     }
     given.append("--cache-path={working_folder()}/.spite/cache_of_the_programs")
-    given.append("--standard-library-path={working_folder()}/../standard_library")
+    if not written.contains("--standard-library-path") {
+        given.append("--standard-library-path={working_folder()}/../standard_library")
+    }
     return given
 }
 
@@ -228,11 +256,15 @@ func copy_the_program() {
     var to = copy_folder()
     var last_copy = Directory(to)
     crash not last_copy.exists() or last_copy.remove_all()
+    make_a_folder(".copies")
     make_a_folder(copies_in)
     var topic_folder = to.parent()
     make_a_folder(topic_folder)
     var from = program_folder()
     copy_a_folder(from, to)
+    fallback is_a_repository
+    var repository = project_folder().joined(".git")
+    make_a_folder(repository)
 }
 
 func make_a_folder(path: Path) {

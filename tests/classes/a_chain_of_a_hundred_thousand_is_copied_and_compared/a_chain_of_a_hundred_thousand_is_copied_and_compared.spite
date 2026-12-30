@@ -1,0 +1,25 @@
+var _link_count = 100000
+
+func test_a_chain_of_a_hundred_thousand_is_copied_and_compared() {
+    var head = Link(0)
+    var index = 1
+    while index < _link_count {
+        var above = Link(index)
+        above.below = head
+        head = above
+        index = index + 1
+    }
+    var copied = head.deep_copy()
+    crash copied !== head
+    crash copied == head
+    var walked = 1
+    var bottom = copied
+    while bottom.below {
+        bottom = bottom.below
+        walked = walked + 1
+    }
+    crash walked == 100000
+    crash bottom.number == 0
+    bottom.number = 1
+    crash copied != head
+}

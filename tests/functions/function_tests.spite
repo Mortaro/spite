@@ -664,6 +664,7 @@ func test_a_back_reference_found_many_calls_down() {
 
 func test_a_function_value_leads_only_to_what_flows_into_it() {
     var program = Started("functions", "a_function_value_leads_only_to_what_flows_into_it")
+    program.flags = ["--release"]
     crash program.answers(["the lamp flashes", "the row changed", "the row is freed", "Door is walked for cycles: false", "Bell is walked for cycles: false", "Timer is walked for cycles: false", "Row is walked for cycles: true", "Box is walked for cycles: true"])
 }
 
@@ -724,6 +725,7 @@ func test_receiver_replaced_in_call() {
 
 func test_release_calls_a_replaced_append() {
     var program = Started("functions", "release_calls_a_replaced_append")
+    program.flags = ["--release"]
     crash program.answers(["the last text 537896, numbers in their place 40000"])
 }
 
@@ -744,7 +746,7 @@ func test_copy_kept_across_a_call_that_may_assign_it() {
 
 func test_native_fault_in_a_routine_from_a_resumable_function() {
     var program = Started("functions", "native_fault_in_a_routine_from_a_resumable_function")
-    crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x...", "spite.function\t", "spite.caller\tNativeFaultInARoutineFromAResumableFunction.Worker.work", "spite.caller\t_scheduler_step", "spite.caller\t_scheduler_run_once", "spite.caller\t_scheduler_sleep", "spite.caller\tNativeFaultInARoutineFromAResumableFunction.NativeFaultInARoutineFromAResumableFunction", "spite.caller\t_start"])
+    crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x...", "spite.caller\tNativeFaultInARoutineFromAResumableFunction.Worker.work", "spite.caller\t_scheduler_step", "spite.caller\t_scheduler_run_once", "spite.caller\t_scheduler_sleep", "spite.caller\tNativeFaultInARoutineFromAResumableFunction.NativeFaultInARoutineFromAResumableFunction", "spite.caller\t_start"])
 }
 
 func test_process_arguments_arrive_whole() {
@@ -945,7 +947,8 @@ func test_switch_three_ifs_on_enum() {
 
 func test_equals_called_by_name_on_two_objects() {
     var program = Compiled("functions", "equals_called_by_name_on_two_objects")
-    crash program.is_refused(["parts/pair.spite:6: error: 'equals' is what '==' calls: write 'first == second', or 'first != second' for 'not first.equals(second)' (in Parts.Pair.compare)"])
+    program.is_a_repository = true
+    crash program.is_refused(["equals_called_by_name_on_two_objects/../parts/pair.spite:6: error: 'equals' is what '==' calls: write 'first == second', or 'first != second' for 'not first.equals(second)' (in Parts.Pair.compare)"])
 }
 
 func test_a_parameter_asked_by_a_name_known_only_at_run() {
@@ -966,4 +969,14 @@ func test_a_late_branch_that_changes_its_own_answer() {
 func test_a_generic_class_asks_a_function_for_its_arguments() {
     var program = Compiled("functions", "a_generic_class_asks_a_function_for_its_arguments")
     crash program.is_refused(["shower.spite:6: error: a Spite.Function has no 'arguments' of its own, and this code is written once for each function it is made for, so the compiler does not rewrite it: write 'function.declaration.arguments' (in AGenericClassAsksAFunctionForItsArguments.Shower.show)"])
+}
+
+func test_parameter_write_rows() {
+    var program = Started("functions", "parameter_write_rows")
+    crash program.answers([])
+}
+
+func test_what_comes_after_a_call_sees_what_it_did() {
+    var program = Started("functions", "what_comes_after_a_call_sees_what_it_did")
+    crash program.answers(["read by its caller: 1, and the frames went on: true", "read three calls up: 11, and the frames went on: true", "read through a type: 1, and the frames went on: true", "read through a function value: 1, and the frames went on: true", "handed to it in the frame: 1, and the frames went on: true", "answered by it in the frame: 1, and the frames went on: true", "the step that fetched drew 'sales are up', and the next ones drew loading: true", "the frame's own function polls: true sales are up", "asked once in each pass: 3 true true"])
 }

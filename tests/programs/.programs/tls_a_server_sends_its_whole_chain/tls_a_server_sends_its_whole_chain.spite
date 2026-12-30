@@ -1,0 +1,35 @@
+uses program = Program()
+uses base64 = Base64()
+
+var certificates = Certificates()
+var host = Host()
+var visitor = Visitor()
+var frames = 0
+
+var _opening = "-----BEGIN CERTIFICATE-----\n"
+var _dashes = "-----"
+
+func TlsAServerSendsItsWholeChain() {
+    var served: Tls.Certificate? = certificates.server
+    crash served
+    crash host.listen(served)
+    var blocks = certificates.server.split(_opening)
+    var block = blocks[2]
+    crash block
+    var parts = block.split(_dashes)
+    var body = parts[0]
+    crash body
+    var joined = body.replace("\n", "")
+    var signer = base64.decode(joined)
+    crash signer
+    visitor.signer = signer
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+}

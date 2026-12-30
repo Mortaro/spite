@@ -27,6 +27,7 @@ var constructors = Dictionary<String, List<String>>()
 var pending_keys = List<String>()
 var seen_keys = Dictionary<String, Boolean>()
 var found_singletons = List<String>()
+var singletons_by_maker = Dictionary<String, List<String>>()
 var follows_function_values = true
 var leaves_out_the_reports = false
 var steady_singletons = List<String>()
@@ -1365,33 +1366,69 @@ func note_a_callback_root(made: Values.MakeObject) {
 }
 
 func circle_of(class_key: String): String {
-    var paths = List<String>()
-    var visited = List<String>()
-    paths.append(class_key)
+    var names = List<String>()
+    var came_from = List<Integer>()
+    var visited = Dictionary<String, Boolean>()
+    names.append(class_key)
+    came_from.append(-1)
     var index = 0
-    while index < paths.count {
-        var path = paths[index]
-        var parts = path.split("|")
-        var last_index = parts.count - 1
-        var last = parts[last_index]
-        crash last != null
-        var reached = singletons_made_by(last)
+    while index < names.count {
+        var name = names[index]
+        var reached = singletons_made_once(name)
+        if reached.contains(class_key) {
+            var way = way_to(names, came_from, index)
+            return circle_text(way)
+        }
         var reached_index = 0
         while reached_index < reached.count {
             var next = reached[reached_index]
-            if next == class_key {
-                parts.append(next)
-                return circle_text(parts)
-            }
             if not visited.contains(next) {
-                visited.append(next)
-                paths.append("{path}|{next}")
+                visited[next] = true
+                names.append(next)
+                came_from.append(index)
             }
             reached_index = reached_index + 1
         }
         index = index + 1
     }
     return ""
+}
+
+# ../../documentation/architecture.md#singletons-that-make-each-other
+func way_to(names: List<String>, came_from: List<Integer>, last: Integer): List<String> {
+    var backwards = List<String>()
+    var place = last
+    while place >= 0 {
+        var name = names[place]
+        crash name != null
+        backwards.append(name)
+        var before = came_from[place]
+        crash before != null
+        place = before
+    }
+    var way = List<String>()
+    var left = backwards.count
+    while left > 0 {
+        left = left - 1
+        var name = backwards[left]
+        crash name != null
+        way.append(name)
+    }
+    var first = names[0]
+    crash first != null
+    way.append(first)
+    return way
+}
+
+# ../../documentation/architecture.md#singletons-that-make-each-other
+func singletons_made_once(class_key: String): List<String> {
+    var known = singletons_by_maker[class_key]
+    if known != null {
+        return known
+    }
+    var made = singletons_made_by(class_key)
+    singletons_by_maker[class_key] = made
+    return made
 }
 
 func circle_text(parts: List<String>): String {

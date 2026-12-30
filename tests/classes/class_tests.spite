@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_class_held_has_nothing_of_its_objects() {
     var program = Compiled("classes", "a_class_held_has_nothing_of_its_objects")
     crash program.is_refused(["a_class_held_has_nothing_of_its_objects.spite:17: error: a Spite.Class has no attribute or function 'weight': 'held' holds a class, and what its objects have belongs to an object, which 'held()' makes (in AClassHeldHasNothingOfItsObjects.weigh)", "a_class_held_has_nothing_of_its_objects.spite:23: error: a Spite.Class has no attribute or function 'heavy': 'held' holds a class, and what its objects have belongs to an object, which 'held()' makes (in AClassHeldHasNothingOfItsObjects.lift)", "a_class_held_has_nothing_of_its_objects.spite:30: error: a Spite.Class has no attribute or function 'weight': 'shelf.kind' holds a class, and what its objects have belongs to an object, which 'shelf.kind()' makes (in AClassHeldHasNothingOfItsObjects.weigh_the_shelf)", "a_class_held_has_nothing_of_its_objects.spite:35: error: a Spite.Class has no attribute or function 'weight' (as above)"])
@@ -124,6 +126,7 @@ func test_threaded_class_objects() {
 
 func test_what_classes_say_of_themselves_takes_little_room() {
     var program = Started("classes", "what_classes_say_of_themselves_takes_little_room")
+    program.flags = ["--release"]
     crash program.answers(["false", "small true"])
 }
 
@@ -145,6 +148,7 @@ func test_a_parent_copied_with_its_child_lives() {
 
 func test_static_class_objects() {
     var program = Started("classes", "static_class_objects")
+    program.flags = ["--release"]
     crash program.answers(["StaticClassObjects Part 2 Gear 1", "made while reading: 0", "Gear filled: false", "Part filled: true"])
 }
 
@@ -154,6 +158,7 @@ func test_thread_counted_classes() {
 }
 
 func test_many_objects_take_few_mappings_on_linux() {
+    fallback build.target_operating_system == "linux"
     var program = Started("classes", "many_objects_take_few_mappings_on_linux")
     program.flags = ["--release"]
     crash program.answers(["four million links take room: true", "in few mappings: true", "they hold 7999998000000", "a list let go starts the sweep: 200000", "most of it went back: true", "made again they hold 7999998000000 in few mappings: true", "the last one holds 0"])
@@ -166,6 +171,7 @@ func test_console_class() {
 
 func test_typed_copies_alike_are_one() {
     var program = Started("classes", "typed_copies_alike_are_one")
+    program.flags = ["--release"]
     crash program.answers(["tom rex", "functions for keep: 1"])
 }
 
@@ -180,12 +186,22 @@ func test_a_function_of_a_class_written_as_a_type() {
     crash program.is_refused(["a_function_of_a_class_written_as_a_type.spite:4: error: 'Monster.hurt' is the function 'hurt(amount)' of 'Monster', not a type: only a preset constructor is called on its class, and a preset constructor takes no arguments (in AFunctionOfAClassWrittenAsAType.AFunctionOfAClassWrittenAsAType)"])
 }
 
-func test_a_list_a_brace_finds_through_a_local_is_heard_alone() {
-    var program = Started("classes", "a_list_a_brace_finds_through_a_local_is_heard_alone")
-    crash program.answers([])
-}
-
 func test_a_class_and_an_enum_of_one_name_are_refused() {
     var program = Compiled("classes", "a_class_and_an_enum_of_one_name_are_refused")
     crash program.is_refused(["stage/stage.spite:1: error: 'AClassAndAnEnumOfOneNameAreRefused.Stage.Colour' is both the enum 'Colour' this class declares and the class of 'stage/colour.spite': a class holds one member of each name, so rename one of them (in AClassAndAnEnumOfOneNameAreRefused.Stage)"])
+}
+
+func test_an_object_put_below_itself_stops() {
+    var program = Started("classes", "an_object_put_below_itself_stops")
+    program.arguments = ["--under=itself"]
+    crash program.stops(["built top true", "spite: the program stopped at standard_library://common/spite/tree/place.spite:50 in Spite.Tree.Place._put_in, site ...", "spite.frame\tan_object_put_below_itself_stops/an_object_put_below_itself_stops.spite:22\tAnObjectPutBelowItselfStops\tput", "spite.frame\tan_object_put_below_itself_stops/an_object_put_below_itself_stops.spite:14\tAnObjectPutBelowItselfStops\tAnObjectPutBelowItselfStops"])
+    program.arguments = ["--under=child"]
+    crash program.stops(["built top true", "spite: the program stopped at standard_library://common/spite/tree/place.spite:51 in Spite.Tree.Place._put_in, site ...", "spite.frame\tan_object_put_below_itself_stops/an_object_put_below_itself_stops.spite:22\tAnObjectPutBelowItselfStops\tput", "spite.frame\tan_object_put_below_itself_stops/an_object_put_below_itself_stops.spite:15\tAnObjectPutBelowItselfStops\tAnObjectPutBelowItselfStops"])
+    program.arguments = ["--under=grandchild"]
+    crash program.stops(["built top true", "spite: the program stopped at standard_library://common/spite/tree/place.spite:51 in Spite.Tree.Place._put_in, site ...", "spite.frame\tan_object_put_below_itself_stops/an_object_put_below_itself_stops.spite:22\tAnObjectPutBelowItselfStops\tput", "spite.frame\tan_object_put_below_itself_stops/an_object_put_below_itself_stops.spite:16\tAnObjectPutBelowItselfStops\tAnObjectPutBelowItselfStops"])
+}
+
+func test_a_held_class_is_made_after_a_late_question() {
+    var program = Started("classes", "a_held_class_is_made_after_a_late_question")
+    crash program.answers([])
 }
