@@ -812,6 +812,11 @@ func test_a_packages_spite_environment_reopens_environment() {
 
 func test_a_root_environment_file_is_moved_to_spite() {
     var program = Started("packages", "a_root_environment_file_is_moved_to_spite")
+    program.fixes = [
+        "a_root_environment_file_is_moved_to_spite/environment.spite: fixed: 'environment.spite' was the program's own class 'ARootEnvironmentFileIsMovedToSpite.Environment', so its settings were never read, since a file named like a class of the standard library makes a class of its own; moved it to '../spite/environment.spite', beside the program's folder, which reopens Environment once loaded"
+        "a_root_environment_file_is_moved_to_spite/a_root_environment_file_is_moved_to_spite.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"
+        "a_root_environment_file_is_moved_to_spite/a_root_environment_file_is_moved_to_spite.spite:2: fixed: 'environment' names a singleton, which the object doesn't hold itself; wrote 'uses environment = Environment()' (in ARootEnvironmentFileIsMovedToSpite.)"
+    ]
     program.arguments = ["--player=ada", "--frames=3"]
     crash program.answers(["player [ada] frames 3"])
 }
@@ -921,6 +926,12 @@ func test_a_shrink_in_a_package_clears_without_the_code_its_chain_names() {
 
 func test_a_spite_folder_inside_is_moved() {
     var program = Started("packages", "a_spite_folder_inside_is_moved")
+    program.fixes = [
+        "a_spite_folder_inside_is_moved/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved it to '../spite'"
+        "a_spite_folder_inside_is_moved/a_spite_folder_inside_is_moved.spite:4: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"
+        "a_spite_folder_inside_is_moved/../spite/integer.spite:1: fixed: 'doubled()' gives a value that is already there, so it is the getter 'get_doubled': renamed it (in Integer.doubled)"
+        "a_spite_folder_inside_is_moved/a_spite_folder_inside_is_moved.spite:5: fixed: '21.doubled()' calls what Integer answers as an attribute; wrote '21.doubled' (in ASpiteFolderInsideIsMoved.ASpiteFolderInsideIsMoved)"
+    ]
     crash program.answers(["42"])
 }
 
