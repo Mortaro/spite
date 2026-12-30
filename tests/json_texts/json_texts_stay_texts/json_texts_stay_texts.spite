@@ -1,0 +1,42 @@
+var _told = List<String>()
+
+func test_json_texts_stay_texts() {
+    var names = ["123", "true", "null", "\{}", "", "say \"hi\""]
+    names.each(round_trip)
+    crash _told == [
+        "\{\"name\":\"123\",\"names\":[\"123\"],\"by_name\":\{\"key\":\"123\"},\"maybe\":\"123\"}"
+        "\"123\""
+        "\{\"name\":\"true\",\"names\":[\"true\"],\"by_name\":\{\"key\":\"true\"},\"maybe\":\"true\"}"
+        "\"true\""
+        "\{\"name\":\"null\",\"names\":[\"null\"],\"by_name\":\{\"key\":\"null\"},\"maybe\":\"null\"}"
+        "\"null\""
+        "\{\"name\":\"\{}\",\"names\":[\"\{}\"],\"by_name\":\{\"key\":\"\{}\"},\"maybe\":\"\{}\"}"
+        "\"\{}\""
+        "\{\"name\":\"\",\"names\":[\"\"],\"by_name\":\{\"key\":\"\"},\"maybe\":\"\"}"
+        "\"\""
+        "\{\"name\":\"say \\\"hi\\\"\",\"names\":[\"say \\\"hi\\\"\"],\"by_name\":\{\"key\":\"say \\\"hi\\\"\"},\"maybe\":\"say \\\"hi\\\"\"}"
+        "\"say \\\"hi\\\"\""
+    ]
+}
+
+func round_trip(name: String) {
+    var tag = Tag()
+    tag.fill(name)
+    var written: Json = tag
+    var text = written.text
+    var read_json: Json? = text
+    crash read_json != null
+    var read: Tag? = read_json
+    crash read
+    var same_item = read.names[0] == name
+    var same_value = read.by_name["key"] == name
+    var same_maybe = read.maybe == name
+    _told.append(text)
+    crash read.name == name
+    crash same_item
+    crash same_value
+    crash same_maybe
+    var label: Tag.Label = name
+    var label_json: Json = label
+    _told.append(label_json.text)
+}

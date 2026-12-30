@@ -1,0 +1,47 @@
+var kept: Json = {"kept": [1, "one", true]}
+
+func test_a_literal_in_a_json_place_holds_each_value_as_json() {
+    var order: Json = {
+        "name": "Tom"
+        "age": 3
+        "price": 1.5
+        "paid": true
+        "tags": ["a", "b"]
+        "note": null
+        "inner": {"deep": [{}]}
+    }
+    crash order.text == "\{\"name\":\"Tom\",\"age\":3,\"price\":1.5,\"paid\":true,\"tags\":[\"a\",\"b\"],\"note\":null,\"inner\":\{\"deep\":[\{}]}}"
+    var texts: Json = {"plain": "Tom", "number": "12", "nothing": "null", "brace": "\{"}
+    crash texts.text == "\{\"plain\":\"Tom\",\"number\":\"12\",\"nothing\":\"null\",\"brace\":\"\{\"}"
+    var names = ["Tom", "12", "null", "\{"]
+    var told = List<String>()
+    var index = 0
+    while index < names.count {
+        var user_name = names[index]
+        var user: Json = {"name": user_name, "names": [user_name]}
+        told.append(user.text)
+        index = index + 1
+    }
+    crash told == [
+        "\{\"name\":\"Tom\",\"names\":[\"Tom\"]}"
+        "\{\"name\":\"12\",\"names\":[\"12\"]}"
+        "\{\"name\":\"null\",\"names\":[\"null\"]}"
+        "\{\"name\":\"\{\",\"names\":[\"\{\"]}"
+    ]
+    crash kept.text == "\{\"kept\":[1,\"one\",true]}"
+    var passed = shown(["x", 2, null])
+    crash passed == "[\"x\",2,null]"
+    var answered = answer()
+    crash answered.text == "\{\"answer\":\"42\"}"
+    var price = 2.25
+    var priced: Json = {"price": price, "ratio": [0.5]}
+    crash priced.text == "\{\"price\":2.25,\"ratio\":[0.5]}"
+}
+
+func shown(json: Json): String {
+    return json.text
+}
+
+func answer(): Json {
+    return {"answer": "42"}
+}

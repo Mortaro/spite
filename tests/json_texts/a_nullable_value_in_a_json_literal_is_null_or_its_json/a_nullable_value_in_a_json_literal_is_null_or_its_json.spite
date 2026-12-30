@@ -1,0 +1,22 @@
+var _told = List<String>()
+
+func test_a_nullable_value_in_a_json_literal_is_null_or_its_json() {
+    var present = Shelf()
+    present.name = "oak"
+    present.count = 4
+    present.pet = Pet()
+    var inner: Json = {"kind": "cat"}
+    present.extra = inner
+    var empty = Shelf()
+    show(present)
+    show(empty)
+    crash _told == [
+        "\{\"name\":\"oak\",\"count\":4,\"pet\":\{\"legs\":4},\"extra\":\{\"kind\":\"cat\"}}"
+        "\{\"name\":null,\"count\":null,\"pet\":null,\"extra\":null}"
+    ]
+}
+
+func show(shelf: Shelf) {
+    var json: Json = {"name": shelf.name, "count": shelf.count, "pet": shelf.pet, "extra": shelf.extra}
+    _told.append(json.text)
+}

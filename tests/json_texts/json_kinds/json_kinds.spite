@@ -1,0 +1,34 @@
+var _told = List<String>()
+
+func test_json_kinds() {
+    var held = List<Json>()
+    var number = Json()
+    number.value = 2.5
+    held.append(number)
+    var name = Json()
+    name.value = "Ada"
+    held.append(name)
+    var flag: Json = true
+    held.append(flag)
+    var nothing = Json()
+    held.append(nothing)
+    var index = 0
+    while index < held.count {
+        var json = held[index]
+        describe(json)
+        index = index + 1
+    }
+    crash _told == ["a number 2.5", "a text Ada", "a flag true", "null"]
+}
+
+func describe(json: Json) {
+    var value = json.value
+    switch value {
+        Double: _told.append("a number {value}")
+        String: _told.append("a text {value}")
+        Boolean: _told.append("a flag {value}")
+        List<Json>: _told.append("a list of {value.count}")
+        Dictionary<String, Json>: _told.append("an object with {value.count}")
+        Null: _told.append("null")
+    }
+}

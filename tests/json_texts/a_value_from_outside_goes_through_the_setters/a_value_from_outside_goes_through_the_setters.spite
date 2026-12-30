@@ -1,0 +1,74 @@
+uses ledger = Ledger()
+
+var _told = List<String>()
+
+func test_a_value_from_outside_goes_through_the_setters() {
+    from_json()
+    from_bytes()
+    a_refused_text_stops_at_the_mistake()
+    a_cut_buffer_runs_no_setter_for_what_is_missing()
+    crash _told == [
+        "json 120 40 40 ANN true"
+        "json 9 2 9 9"
+        "left out 1 BOB"
+        "bytes 120 40 40 ANN true"
+        "bytes 9 2 9 9"
+        "refused true 1"
+        "cut true 1"
+    ]
+}
+
+func from_json() {
+    var text = "\{\"age\": 500, \"limit\": 40, \"level\": 70, \"name\": \"ann\", \"nick\": null, \"pet\": \{\"lives\": 30}, \"pets\": [\{\"lives\": 2}, \{\"lives\": 90}], \"by_name\": \{\"tom\": \{\"lives\": 12}}}"
+    var json: Json? = text
+    crash json
+    var player: Player? = json
+    crash player
+    show("json", player)
+    var short_text: Json? = "\{\"name\": \"bob\"}"
+    crash short_text
+    var short: Player? = short_text
+    crash short
+    _told.append("left out {short.age} {short.name}")
+}
+
+func from_bytes() {
+    var sent = Sent()
+    var small = SentPet()
+    small.lives = 2
+    sent.pets.append(small)
+    var large = SentPet()
+    sent.pets.append(large)
+    sent.by_name["tom"] = large
+    var bytes: Buffer = sent
+    var player: Player? = bytes
+    crash player
+    show("bytes", player)
+}
+
+func show(from: String, player: Player) {
+    var has_no_nick = player.nick == null
+    _told.append("{from} {player.age} {player.limit} {player.level} {player.name} {has_no_nick}")
+    var tom = player.by_name["tom"]
+    crash tom
+    crash player.pets.first and player.pets.last
+    _told.append("{from} {player.pet.lives} {player.pets.first.lives} {player.pets.last.lives} {tom.lives}")
+}
+
+func a_refused_text_stops_at_the_mistake() {
+    ledger.entries = 0
+    var json: Json? = "\{\"first\": 1, \"second\": \"no number\", \"third\": 3}"
+    crash json
+    var noted: Noted? = json
+    var is_refused = noted == null
+    _told.append("refused {is_refused} {ledger.entries}")
+}
+
+func a_cut_buffer_runs_no_setter_for_what_is_missing() {
+    ledger.entries = 0
+    var start = NotedStart()
+    var bytes: Buffer = start
+    var noted: Noted? = bytes
+    var is_refused = noted == null
+    _told.append("cut {is_refused} {ledger.entries}")
+}
