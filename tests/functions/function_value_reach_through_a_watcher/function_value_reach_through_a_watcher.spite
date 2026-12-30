@@ -1,0 +1,18 @@
+var log = Log()
+
+func test_function_value_reach_through_a_watcher() {
+    var card = Card()
+    var clearer = Clearer()
+    clearer.card = card
+    var texts = Watcher<String>()
+    texts.subscribe(clearer.clear)
+    texts.notify("cleared")
+    var forget: Function<Integer, Nothing> = clearer.clear_after
+    forget(1)
+    card.width_watcher.subscribe(log.saw)
+    card.outfit = Thing()
+    card.show()
+    crash card.label == "thing"
+    crash card.width == 3
+    crash log.seen == 3
+}
