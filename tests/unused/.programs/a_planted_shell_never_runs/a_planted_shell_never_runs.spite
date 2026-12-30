@@ -1,0 +1,105 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var root: Path = ".spite/planted"
+
+# ../../../../standard_library/documentation/processes.md
+func APlantedShellNeverRuns() {
+    ask_windows()
+}
+
+func ask_windows() {
+    fallback build.target_operating_system == "windows"
+    var own_path = program.executable_path()
+    crash own_path
+    if own_path.ends_with("starter.exe") {
+        start_everything()
+        return
+    }
+    var brought = folder(root)
+    if brought.exists() {
+        crash brought.remove_all()
+    }
+    var own_file: Path? = own_path
+    crash own_file
+    make("{root}/child")
+    var shell_file = root.joined("cmd.exe")
+    plant(own_file, shell_file)
+    var starter_file = root.joined("starter.exe")
+    plant(own_file, starter_file)
+    var child_shell_file = root.joined("child/cmd.exe")
+    plant(own_file, child_shell_file)
+    var batch_file = root.joined("child/batch.cmd")
+    write(batch_file, "@echo the batch file\r\n")
+    var start_file = root.joined("start.cmd")
+    write(start_file, "@set NoDefaultCurrentDirectoryInExePath=\r\n@starter.exe\r\n")
+    var starting = Process("start.cmd", [])
+    starting.working_directory = root
+    show("the starter", starting)
+}
+
+func start_everything() {
+    var plain = Process("echo", ["known"])
+    show("echo", plain)
+    var below = Process("echo", ["known"])
+    below.working_directory = "child"
+    show("echo in the child's folder", below)
+    var batch = Process("batch.cmd", [])
+    batch.working_directory = "child"
+    show("a batch file", batch)
+    var missing = Process("a_program_nobody_has", [])
+    missing.keeps_errors_apart = true
+    var missing_code = missing.run()
+    var told = missing.read_errors_as_buffer()
+    crash told
+    var beginning = told.read_string_at(0, 6)
+    var is_a_spite_program = beginning == "error:"
+    console.print("a missing program is told by the shell:", missing_code != 0 and not is_a_spite_program)
+    var attached = Process("echo", ["attached"])
+    var attached_code = attached.run_attached()
+    console.print("attached:", attached_code == 0)
+}
+
+func show(said: String, process: Process) {
+    var code = process.run()
+    crash code != null
+    var output = process.read_output_as_string()
+    crash output != null
+    console.print("{said}:", code, output.trimmed)
+}
+
+func plant(from: Path, place: Path) {
+    var own = file(from)
+    var bytes = own.read_as_buffer()
+    crash bytes
+    var planted = file(place)
+    crash planted.write_buffer(bytes)
+}
+
+func write(place: Path, text: String) {
+    var written = file(place)
+    crash written.write_string(text)
+}
+
+func make(place: String) {
+    var made = ""
+    var names = place.split("/")
+    var index = 0
+    while index < names.count {
+        made = "{made}{names[index]}/"
+        var part_folder: Path? = made
+        crash part_folder
+        var part = folder(part_folder)
+        crash part.create()
+        index = index + 1
+    }
+}
+
+func folder(place: Path): Directory {
+    return Directory(place)
+}
+
+func file(place: Path): File {
+    return File(place)
+}
