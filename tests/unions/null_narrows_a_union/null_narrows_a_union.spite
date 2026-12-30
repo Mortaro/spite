@@ -1,0 +1,40 @@
+union Reading {
+    Integer
+    String
+    Boolean
+}
+
+var _told = List<String>()
+
+func test_null_narrows_a_union() {
+    var readings = List<Reading?>()
+    readings.append(0)
+    readings.append("")
+    readings.append(false)
+    readings.append(null)
+    readings.each(show)
+    crash _told == [
+        "there true"
+        "a number 1"
+        "there true"
+        "a text 0"
+        "there true"
+        "a flag true"
+        "there false"
+        "nothing"
+    ]
+}
+
+func show(reading: Reading?) {
+    var is_there = reading != null
+    _told.append("there {is_there}")
+    if reading == null {
+        _told.append("nothing")
+        return
+    }
+    switch reading {
+        Integer: _told.append("a number {reading + 1}")
+        String: _told.append("a text {reading.length}")
+        Boolean: _told.append("a flag {not reading}")
+    }
+}

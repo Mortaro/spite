@@ -1,0 +1,49 @@
+enum Role {
+    'admin' = 99
+    'user' = 100
+    'guest' = 7
+    'nobody' = -1
+    'owner' = 0
+}
+
+var _told = List<String>()
+
+func test_numbered_enums() {
+    var role: Role = 'user'
+    switch role {
+        'admin': _told.append("admin")
+        'user': _told.append("user, after admin")
+        'guest': _told.append("another role")
+        'nobody': _told.append("another role")
+        'owner': _told.append("another role")
+    }
+    var parsed: Role? = "guest"
+    crash parsed
+    var is_guest = parsed == 'guest'
+    var is_somebody = parsed != 'nobody'
+    crash "{parsed}" == "guest"
+    crash is_guest
+    crash is_somebody
+    var roles = List<Role>()
+    roles.append('owner')
+    roles.append('nobody')
+    roles.append('admin')
+    var count = roles.count
+    crash count == 3
+    crash roles[0] == 'owner'
+    crash roles[1] == 'nobody'
+    crash roles[2] == 'admin'
+    Role.values.each(show)
+    crash _told == [
+        "user, after admin"
+        "value admin"
+        "value user"
+        "value guest"
+        "value nobody"
+        "value owner"
+    ]
+}
+
+func show(value: Role) {
+    _told.append("value {value}")
+}

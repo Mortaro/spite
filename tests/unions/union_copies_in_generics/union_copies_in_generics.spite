@@ -1,0 +1,30 @@
+union Pet {
+    Cat
+    Dog
+}
+
+var _told = List<String>()
+
+func test_union_copies_in_generics() {
+    var pets = List<Pet>()
+    var cat = Cat()
+    pets.append(cat)
+    var dog = Dog()
+    pets.append(dog)
+    var groomer = Groomer()
+    var groomed = groomer.groom_all(pets)
+    crash groomed == 3
+    var named = Dictionary<String, Pet>()
+    named["tom"] = cat
+    var found = groomer.find_named(named, "tom")
+    crash found == "a cat of 9 lives"
+    groomer.each_pet(pets, show)
+    crash _told == ["shown a cat", "shown a dog"]
+}
+
+func show(pet: Pet) {
+    switch pet {
+        Cat: _told.append("shown a cat")
+        Dog: _told.append("shown a dog")
+    }
+}

@@ -1,0 +1,38 @@
+var _told = List<String>()
+
+func test_a_json_fills_a_class_of_any_shape() {
+    read("\{\"from\": \"b\", \"names\": [], \"values\": 7, \"made\": true, \"course\": \"far_west\", \"maybe\": null}")
+    read(
+        "\{\"next\": \{\"values\": 1, \"next\": \{\"values\": 2}}, \"kept\": [1, null], \"boxed\": \{\"held\": 9, \"lastCount\": 3}}",
+    )
+    read("\{\"by_course\": \{\"north\": [1, 2], \"far_west\": []}, \"unknown\": 1, \"Values\": 5, \"values\": 6}")
+    read("\{\"values\": 6, \"Values\": 5}")
+    read("\{\"values\": null}")
+    read("\{\"course\": \"south\"}")
+    read("\{\"maybe\": \"x\"}")
+    read("\{\"next\": \{\"values\": 1.5}}")
+    read("[1]")
+    crash _told == [
+        "\{\"from\":\"b\",\"names\":[],\"values\":7,\"made\":true,\"course\":\"far_west\",\"maybe\":null,\"next\":null,\"kept\":\{},\"boxed\":\{\"held\":null,\"last_count\":0},\"by_course\":\{}}"
+        "\{\"from\":\"a\",\"names\":[\"n\"],\"values\":0,\"made\":false,\"course\":\"north\",\"maybe\":4,\"next\":\{\"from\":\"a\",\"names\":[\"n\"],\"values\":1,\"made\":false,\"course\":\"north\",\"maybe\":4,\"next\":\{\"from\":\"a\",\"names\":[\"n\"],\"values\":2,\"made\":false,\"course\":\"north\",\"maybe\":4,\"next\":null,\"kept\":\{},\"boxed\":\{\"held\":null,\"last_count\":0},\"by_course\":\{}},\"kept\":\{},\"boxed\":\{\"held\":null,\"last_count\":0},\"by_course\":\{}},\"kept\":[1,null],\"boxed\":\{\"held\":9,\"last_count\":3},\"by_course\":\{}}"
+        "\{\"from\":\"a\",\"names\":[\"n\"],\"values\":6,\"made\":false,\"course\":\"north\",\"maybe\":4,\"next\":null,\"kept\":\{},\"boxed\":\{\"held\":null,\"last_count\":0},\"by_course\":\{\"north\":[1,2],\"far_west\":[]}}"
+        "\{\"from\":\"a\",\"names\":[\"n\"],\"values\":5,\"made\":false,\"course\":\"north\",\"maybe\":4,\"next\":null,\"kept\":\{},\"boxed\":\{\"held\":null,\"last_count\":0},\"by_course\":\{}}"
+        "refused"
+        "refused"
+        "refused"
+        "refused"
+        "refused"
+    ]
+}
+
+func read(text: String) {
+    var json: Json? = text
+    crash json != null
+    var part: Part? = json
+    if part {
+        var shown: Json = part
+        _told.append(shown.text)
+    } else {
+        _told.append("refused")
+    }
+}

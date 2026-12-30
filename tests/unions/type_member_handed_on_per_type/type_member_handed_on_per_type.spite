@@ -1,0 +1,36 @@
+type Counted {
+    cost: Integer
+}
+
+type Worded {
+    cost: String
+}
+
+var _told = List<String>()
+
+func test_type_member_handed_on_per_type() {
+    var price = Price()
+    var offer = Offer()
+    show_cost(price)
+    tell_cost(offer)
+    crash _told == [
+        "counted 10"
+        "cost Integer"
+        "worded free"
+        "cost String"
+    ]
+}
+
+func show_<member: AttributeDeclaration>(counted: Counted) {
+    _told.append("counted {counted.attributes[member].value}")
+    describe(member)
+}
+
+func tell_<member: AttributeDeclaration>(worded: Worded) {
+    _told.append("worded {worded.attributes[member].value}")
+    describe(member)
+}
+
+func describe(attribute: AttributeDeclaration) {
+    _told.append("{attribute.name} {attribute.class}")
+}

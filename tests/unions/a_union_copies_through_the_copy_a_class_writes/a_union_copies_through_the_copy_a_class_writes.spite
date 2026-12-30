@@ -1,0 +1,23 @@
+union Held {
+    Listener
+    Plain
+}
+
+uses notes = Notes()
+
+# ../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func test_a_union_copies_through_the_copy_a_class_writes() {
+    var held: Held = Listener("first")
+    show(held)
+    var copied = held.copy()
+    show(copied)
+    crash notes.told == ["first", "a copy of first"]
+}
+
+func show(held: Held) {
+    if held.class == Listener {
+        notes.told.append(held.name)
+        return
+    }
+    notes.told.append("plain")
+}

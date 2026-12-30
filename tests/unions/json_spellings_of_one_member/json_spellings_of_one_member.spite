@@ -1,0 +1,52 @@
+var _told = List<String>()
+
+func test_json_spellings_of_one_member() {
+    show("\{\"buy_price\": 1, \"buyPrice\": 2, \"BuyPrice\": 3}")
+    show("\{\"BuyPrice\": 1, \"buyPrice\": 2, \"buy_price\": 3}")
+    show("\{\"name\": \"plain\", \"Name\": \"pascal\", \"x\": 1, \"X\": 2}")
+    show("\{\"buyPrice\": 1, \"buy_price\": 2, \"buyPrice\": 3}")
+    show("\{\"buyPrice\": 1, \"buy_price\": 2, \"buyPrice\": 3, \"BuyPrice\": 4}")
+    show(
+        "\{\"buy_price\": 1, \"x\": 5, \"BuyPrice\": 2, \"buy_price\": 3, \"BuyPrice\": 4, \"name\": \"late\", \"buy_price\": 6}",
+    )
+    show_text("\{\"a\": 1, \"b\": 2, \"a\": 3, \"c\": \{\"d\": 4, \"d\": 5}, \"b\": 6, \"b\": 7}")
+    show("\{\"level2\": 1, \"isAB\": 2, \"part2Size\": 3}")
+    show("\{\"Level2\": 1, \"IsAB\": 2, \"Part2Size\": 3}")
+    show("\{\"level_2\": 1, \"is_a_b\": 2, \"part2_size\": 3}")
+    show(
+        "\{\"buyprice\": 1, \"BUYPRICE\": 2, \"buy_Price\": 3, \"Buy_price\": 4, \"buyPric\": 5, \"buyPrices\": 6, \"buy-price\": 7}",
+    )
+    show(
+        "\{\"\": 1, \"isAb\": 2, \"isaB\": 3, \"part2size\": 4, \"part_2_size\": 5, \"NAME\": \"no\", \"nAme\": \"no\", \"n\": \"no\"}",
+    )
+    crash _told == [
+        "none 3 0 0 0 0"
+        "none 3 0 0 0 0"
+        "pascal 0 0 2 0 0"
+        "none 3 0 0 0 0"
+        "none 4 0 0 0 0"
+        "late 6 0 5 0 0"
+        "\{\"a\":3,\"c\":\{\"d\":5},\"b\":7}"
+        "none 0 1 0 2 3"
+        "none 0 1 0 2 3"
+        "none 0 1 0 2 3"
+        "none 0 0 0 0 0"
+        "none 0 0 0 0 0"
+    ]
+}
+
+func show(text: String) {
+    var json: Json? = text
+    crash json != null
+    var record: Record? = json
+    crash record
+    _told.append(
+        "{record.name} {record.buy_price} {record.level_2} {record.x} {record.is_a_b} {record.part2_size}",
+    )
+}
+
+func show_text(text: String) {
+    var json: Json? = text
+    crash json != null
+    _told.append(json.text)
+}

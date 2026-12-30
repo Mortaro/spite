@@ -1,0 +1,31 @@
+union Readout {
+    Widget
+    Gauge
+}
+
+type Labeled {
+    label: String
+}
+
+var _told = List<String>()
+
+func test_class_through_shape() {
+    var widget = Widget("thing")
+    describe(widget)
+    var gauge = Gauge("dial")
+    describe(gauge)
+    var readout: Readout = Gauge("second dial")
+    _told.append("readout {readout.class}")
+    var shaped: Labeled = {label: "a literal"}
+    _told.append("{shaped.label} {shaped.class}")
+    crash _told == [
+        "thing Widget Widget"
+        "dial Gauge Gauge"
+        "readout Gauge"
+        "a literal Labeled"
+    ]
+}
+
+func describe(labeled: Labeled) {
+    _told.append("{labeled.label} {labeled.class} {labeled.class.name}")
+}
