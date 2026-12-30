@@ -1,0 +1,80 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var compiler = ""
+var library = ""
+var served: Path? = null
+
+var _port = 47387
+var _most_tries = 600
+var _tenth_of_a_second = 100
+
+# ../../../../documentation/repl.md#remote---repl-port
+func ReplConnectTypedByHandSendsEachLine() {
+    var named = program.environment("SPITE_COMPILER")
+    crash named != null
+    compiler = named
+    library = "{build.program}/../../../../standard_library"
+    served = "{build.program}/served"
+    crash served
+    make_a_folder(served)
+    copy_the_program()
+    var port_path = served.joined(".spite/build/served.repl_port")
+    var port_file = File(port_path)
+    if port_file.exists() {
+        crash port_file.remove()
+    }
+    var running = compiling(["--repl-port={_port}", "--hot-reload=false", "--standard-library-path={library}"])
+    crash running.start()
+    wait_for(port_file)
+    var lines = "player_name\nplayer_name = \"Aria\"\nplayer_name\nlives + 1\nlives\nlivs\nlives\n"
+    var typed_path = served.joined("typed.txt")
+    crash File(typed_path).write_string(lines)
+    var no_arguments = List<String>()
+    var typing = Process("({compiler} --connect <typed.txt >answer.txt 2>&1)", no_arguments)
+    typing.working_directory = served
+    var typed = typing.run()
+    crash typed != null
+    var answer_path = served.joined("answer.txt")
+    var answer = File(answer_path).read_as_string()
+    crash answer != null
+    console.print("typed {typed}:")
+    console.print(answer.trimmed)
+    var ending = compiling(["--connect", "--command=Program().exit(0)"])
+    var ended = ending.run()
+    crash ended != null
+}
+
+func compiling(given: List<String>): Process {
+    var made = Process(compiler, given)
+    crash served
+    made.working_directory = served
+    made.with_errors = true
+    return made
+}
+
+func wait_for(file: File) {
+    var pause = Duration(_tenth_of_a_second, 'milliseconds')
+    var tries = 0
+    while not file.exists() {
+        crash tries < _most_tries
+        program.sleep(pause)
+        tries = tries + 1
+    }
+}
+
+func copy_the_program() {
+    var from: Path? = "{build.program}/served.txt"
+    crash from and served
+    var text = File(from).read_as_string()
+    crash text != null
+    var to = served.joined("served.spite")
+    crash File(to).write_string(text)
+}
+
+func make_a_folder(place: Path) {
+    var folder = Directory(place)
+    fallback not folder.exists()
+    crash folder.create()
+}

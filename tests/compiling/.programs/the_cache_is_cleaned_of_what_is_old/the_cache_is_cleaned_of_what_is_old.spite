@@ -1,0 +1,146 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var cleaned: Path = ".spite/cleaned"
+var cache: Path = ".spite/cleaned_cache"
+
+var _small_builds = 33
+var _most_packs_of_a_size = 32
+
+# ../../../../compiler/documentation/cache.md#many-sessions-at-once
+func TheCacheIsCleanedOfWhatIsOld() {
+    remove_the_folder(cleaned)
+    remove_the_folder(cache)
+    make_the_folder(".spite")
+    make_the_folder(cleaned)
+    write_the_program(0)
+    checked()
+    var tree = tree_in(cache)
+    var old_pack = tree.joined("packs/1-old-1")
+    var used_pack = tree.joined("packs/2-used-1")
+    var young_pack = tree.joined("packs/3-young-1")
+    var use_of_the_used = tree.joined("used/2-used-1")
+    var old_tree = cache.joined("a_compiler_long_gone")
+    var recent_tree = cache.joined("a_compiler_of_today")
+    var left_behind = tree.joined("joining")
+    var used_folder = tree.joined("used")
+    make_the_folder(used_folder)
+    make_the_folder(old_tree)
+    make_the_folder(recent_tree)
+    make_the_folder(left_behind)
+    write_a_file(old_pack, "old")
+    write_a_file(used_pack, "used")
+    write_a_file(young_pack, "young")
+    write_a_file(use_of_the_used, "")
+    var old_marker = old_tree.joined("last_used")
+    write_a_file(old_marker, "")
+    var recent_marker = recent_tree.joined("last_used")
+    write_a_file(recent_marker, "")
+    var since = left_behind.joined("since")
+    write_a_file(since, "")
+    make_days_old(old_pack, 31)
+    make_days_old(used_pack, 31)
+    make_days_old(young_pack, 29)
+    make_days_old(old_marker, 31)
+    make_days_old(since, 1)
+    var swept_marker = cache.joined("swept")
+    var swept = File(swept_marker)
+    crash swept.remove()
+    checked()
+    var old_stays = File(old_pack).exists()
+    var used_stays = File(used_pack).exists()
+    var young_stays = File(young_pack).exists()
+    console.print("a pack unused for 31 days stays:", old_stays)
+    console.print("one that old and used today stays:", used_stays)
+    console.print("one of 29 days stays:", young_stays)
+    var old_tree_stays = Directory(old_tree).exists()
+    var recent_tree_stays = Directory(recent_tree).exists()
+    console.print("the tree of a compiler unused for 31 days stays:", old_tree_stays)
+    console.print("the tree of one used today stays:", recent_tree_stays)
+    var written = 1
+    while written <= _small_builds {
+        write_the_program(written)
+        checked()
+        written = written + 1
+    }
+    var packs_folder = tree.joined("packs")
+    var packs = Directory(packs_folder)
+    var entries = packs.entries()
+    crash entries != null
+    var were_joined = entries.count < _most_packs_of_a_size
+    var still_claimed = Directory(left_behind).exists()
+    console.print("past a folder left behind the small packs are joined:", were_joined)
+    console.print("the folder left behind stays:", still_claimed)
+}
+
+func write_the_program(number: Integer) {
+    var text = "uses console = Console()\n\nfunc Cleaned() \{\n    console.print(\"build {number}\")\n}\n"
+    var path = cleaned.joined("cleaned.spite")
+    write_a_file(path, text)
+}
+
+func checked() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var here = program.working_directory()
+    crash here != null
+    var arguments = ["--validate-unreached", "--cache-path={here}/{cache}"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = cleaned
+    checking.with_errors = true
+    var code = checking.run()
+    var said = checking.read_output_as_string()
+    crash code == 0 and said != null
+}
+
+func tree_in(holder_path: Path): Path {
+    var holder = Directory(holder_path)
+    var inside = holder.entries()
+    crash inside != null
+    var index = 0
+    while index < inside.count {
+        var entry = inside[index]
+        if entry.class == Directory {
+            var found: Path? = entry.path
+            crash found
+            return found
+        }
+        index = index + 1
+    }
+    return holder_path
+}
+
+func make_days_old(path: Path, days: Integer) {
+    if build.target_operating_system == "windows" {
+        var script = "(Get-Item -LiteralPath '{path}').LastWriteTime = (Get-Date).AddDays(-{days})"
+        var arguments = ["-NoProfile", "-NonInteractive", "-Command", script]
+        run_to_the_end("powershell", arguments)
+    } else {
+        var arguments = ["-d", "{days} days ago", "{path}"]
+        run_to_the_end("touch", arguments)
+    }
+}
+
+func run_to_the_end(name: String, arguments: List<String>) {
+    var running = Process(name, arguments)
+    var code = running.run()
+    crash code == 0
+}
+
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
+}
+
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

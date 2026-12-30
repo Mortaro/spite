@@ -1343,3 +1343,19 @@ func test_a_patched_text_attribute_is_named_by_its_own_file() {
     var program = Compiled("packages", "a_patched_text_attribute_is_named_by_its_own_file")
     crash program.is_refused(["patches/spite/string.spite:1: error: the attribute 'tag' of String would be made with every text, and its default makes texts, so making a text would never end: never write it, and make its default only of literals, so the compiler rebuilds it where it is read (in String)"])
 }
+
+func test_a_load_inside_a_loaded_folder_is_refused() {
+    var program = Compiled("packages", "a_load_inside_a_loaded_folder_is_refused")
+    crash program.is_refused([".packages/helper/near.spite:2: error: '.packages/shared/tools' and the loaded '.packages/shared' lie one inside the other, so their files would be loaded twice: load only the outer folder, whose subfolders are already its classes"])
+}
+
+func test_an_inner_load_in_one_file_is_removed() {
+    var program = Compiled("packages", "an_inner_load_in_one_file_is_removed")
+    crash program.is_healed(["an_inner_load_in_one_file_is_removed.spite:3: fixed: 'load \".packages/shared/tools\"' lay inside a folder this file already loads, whose subfolders are already its classes; removed it (in AnInnerLoadInOneFileIsRemoved.AnInnerLoadInOneFileIsRemoved)"])
+}
+
+func test_a_package_is_told_every_mistake_and_left_alone() {
+    var program = Compiled("packages", "a_package_is_told_every_mistake_and_left_alone")
+    crash program.is_refused([".packages/kit/kit/box.spite:2: error: Spite has no 'let': a variable is declared 'var name = value'", ".packages/kit/kit/box.spite:3: error: Spite has no '++': write 'count = count + 1'", ".packages/kit/kit/box.spite:4: error: Spite has no '+=': write 'count = count + value'", ".packages/kit/kit/box.spite:5: error: Spite writes 'and' and 'or' as words: there is no '&&' or '||'", ".packages/kit/kit/box.spite:6: error: there is no 'new' in Spite: a class is made by calling its own name, like 'Creature(\"rat\")'"])
+    crash program.is_changed(".packages/kit/kit/box.spite", [])
+}

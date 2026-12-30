@@ -1611,3 +1611,51 @@ func test_a_loop_makes_its_objects_in_one_place() {
     program.flags = ["--release", "--debug-memory"]
     crash program.answers(["walked 50600", "allocations: 6 frees: 6"])
 }
+
+func test_a_never_negative_number_is_divided_by_a_shift() {
+    var program = Started("optimizing", "a_never_negative_number_is_divided_by_a_shift")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["1 13", "268435455 15", "0 0", "1 8", "0 7", "1 13", "-1 -13", "0 -7", "268435455 15", "-268435456 0", "0 0", "-1 -8", "divided_when_proven: there true, a shift true, a division false", "divided_when_unknown: there true, a shift false, a division true"])
+}
+
+func test_a_remainder_only_compared_with_zero_is_a_mask() {
+    var program = Started("optimizing", "a_remainder_only_compared_with_zero_is_a_mask")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["false true", "false true", "true false", "false true", "false true", "true false", "true false", "true false", "true false", "false true", "false 13", "false -13", "false -16", "false -7", "false 2147483647", "false -2147483648", "false 0", "false 8", "false -8", "true 9", "5 false", "-5 false", "0 true", "-7 false", "7 false", "0 true", "0 true", "0 true", "0 true", "1 false", "false 13", "false -13", "false -16", "false -7", "false 2147483647", "false -2147483648", "true 0", "false 8", "false -8", "true 9", "tested_against_zero: there true, a remainder false", "compared_with_one: there true, a remainder true", "shown_too: there true, a remainder true", "by_three: there true, a remainder true"])
+}
+
+func test_a_dictionary_of_written_keys_is_not_made() {
+    var program = Started("optimizing", "a_dictionary_of_written_keys_is_not_made")
+    program.flags = ["--release", "--low-ir"]
+    crash program.still_misses("mortaro/spite#1735", ["70", "220", "20", "folded: there true, makes a dictionary false"])
+}
+
+func test_a_dictionary_read_by_a_named_key_is_made() {
+    var program = Started("optimizing", "a_dictionary_read_by_a_named_key_is_made")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["50", "20", "50", "read_by_a_name: there true, makes a dictionary true"])
+}
+
+func test_numbers_swapped_in_a_loop_keep_their_values() {
+    var program = Started("optimizing", "numbers_swapped_in_a_loop_keep_their_values")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["5 3", "3 5", "5 3", "3 5", "5 3", "1 2 3", "2 3 1", "3 1 2", "2 3 1", "2 3 1", "0 1", "1 1", "1 2", "13 21", "55 89", "0", "0", "1", "91", "285", "summed: there true, adds in place true", "swapped: there true, adds in place true"])
+}
+
+func test_a_class_is_split_by_the_value_its_objects_hold() {
+    var program = Started("optimizing", "a_class_is_split_by_the_value_its_objects_hold")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["1061 5 100", "18658 5 10000", "add is copied for a value: true"])
+}
+
+func test_a_class_held_both_ways_is_not_split() {
+    var program = Started("optimizing", "a_class_held_both_ways_is_not_split")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["2122 10 100", "37316 10 10000", "add is copied for a value: false"])
+}
+
+func test_a_list_its_setup_fills_is_walked_by_direct_calls() {
+    var program = Started("optimizing", "a_list_its_setup_fills_is_walked_by_direct_calls")
+    program.flags = ["--release", "--high-ir"]
+    crash program.still_misses("mortaro/spite#1735", ["13", "203", "-15", "walk_all: there true, loops left 0"])
+}
