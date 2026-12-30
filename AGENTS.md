@@ -2,6 +2,9 @@
 
 Rules for agents. People start at [README.md](README.md).
 
+**Start from the branch `next`, and open your pull request against `next`.** GitHub offers `master` for both, so choose it yourself. `master` only gets
+what has passed every test on both systems. Before anything else: `git fetch origin next && git switch -c your_branch origin/next`, and read this page again there.
+
 | Folder | What it holds | Read before changing it |
 | --- | --- | --- |
 | [compiler/](compiler/) | the compiler, written in Spite | [its skill](compiler/skills/compiler/SKILL.md) |
