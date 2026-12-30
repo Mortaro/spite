@@ -571,3 +571,146 @@ func test_written_by_a_call() {
     var program = Compiled("functions", "written_by_a_call")
     crash program.is_refused(["written_by_a_call.spite:3: error: the attribute 'score' is never read: remove it (in WrittenByACall.)"])
 }
+
+func test_a_cycle_that_calls_what_ends_it_is_no_mistake() {
+    var program = Started("functions", "a_cycle_that_calls_what_ends_it_is_no_mistake")
+    crash program.stops(["round 1", "round 2", "round 3"])
+}
+
+func test_call_function_arguments() {
+    var program = Started("functions", "call_function_arguments")
+    crash program.stops([
+        "calling hello"
+        "hello"
+        "calling answer"
+        "answering"
+        "calling greet"
+        "spite: call_function() cannot call 'greet': it takes arguments, and call_function() passes none"
+    ])
+}
+
+func test_fn_remainder_by_zero_halts() {
+    var program = Started("functions", "fn_remainder_by_zero_halts")
+    crash program.stops([
+        "2"
+        "spite: 'total % parts' divided by zero, at fn_remainder_by_zero_halts/fn_remainder_by_zero_halts.spite:12 in FnRemainderByZeroHalts.leftover"
+    ])
+}
+
+func test_run_time_class_with_arguments() {
+    var program = Started("functions", "run_time_class_with_arguments")
+    crash program.stops([
+        "start"
+        "spite: 'RunTimeClassWithArguments.SizedMaker' takes arguments to be made, so a class known only at run time cannot make one: call the class by its name with its arguments"
+    ])
+}
+
+func test_run_time_returned_literal_halts() {
+    var program = Started("functions", "run_time_returned_literal_halts")
+    crash program.stops([
+        "greeting grr"
+        "spite: the program stopped at standard_library://common/spite/function_declaration.spite:115 in Spite.FunctionDeclaration.get_returned_literal, site a5bdab23 (_returned_literal is null)"
+        "spite.frame\trun_time_returned_literal_halts/run_time_returned_literal_halts.spite:15\tRunTimeReturnedLiteralHalts\tshow"
+        "spite.frame\trun_time_returned_literal_halts/run_time_returned_literal_halts.spite:11\tRunTimeReturnedLiteralHalts\tdescribe"
+        "spite.frame\trun_time_returned_literal_halts/run_time_returned_literal_halts.spite:7\tRunTimeReturnedLiteralHalts\tRunTimeReturnedLiteralHalts"
+    ])
+}
+
+func test_union_parameter_copied_per_class() {
+    var program = Started("functions", "union_parameter_copied_per_class")
+    crash program.stops([
+        "cat 9 dog 3 true false"
+        "dog 3"
+        "Dog"
+        "spite: the program stopped at union_parameter_copied_per_class/union_parameter_copied_per_class.spite:43 in UnionParameterCopiedPerClass.halted, site 1440abc2 (first is null)"
+        "spite.fallback\tc028de1f\tunion_parameter_copied_per_class/union_parameter_copied_per_class.spite:35\tUnionParameterCopiedPerClass\ttested\treturned=false"
+        "spite.frame\tunion_parameter_copied_per_class/union_parameter_copied_per_class.spite:43\tUnionParameterCopiedPerClass\thalted"
+        "spite.frame\tunion_parameter_copied_per_class/union_parameter_copied_per_class.spite:23\tUnionParameterCopiedPerClass\tUnionParameterCopiedPerClass"
+    ])
+}
+
+func test_a_line_ends_before_its_carriage_returns() {
+    var program = Started("functions", "a_line_ends_before_its_carriage_returns")
+    crash program.answers([
+        "two before the end of the line: 3"
+        "one inside the line: 5"
+        "the last line, without an end: 3"
+        "after the last line: true"
+    ])
+}
+
+func test_a_block_whose_call_writes_its_items_goes_on_in_development() {
+    var program = Started("functions", "a_block_whose_call_writes_its_items_goes_on_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["before a blow: 0 tags", "after two: 1 tags, count 3"])
+}
+
+func test_a_class_placed_only_in_an_unreached_function_keeps_its_attributes() {
+    var program = Started("functions", "a_class_placed_only_in_an_unreached_function_keeps_its_attributes")
+    program.flags = ["--validate-unreached"]
+    crash program.answers(["7 tall", "3"])
+}
+
+func test_a_function_joined_with_its_copies_is_still_called_through_its_value() {
+    var program = Started("functions", "a_function_joined_with_its_copies_is_still_called_through_its_value")
+    program.flags = ["--release"]
+    crash program.answers([
+        "called directly: 1 and 2"
+        "through the value: 3"
+        "through the other: 500"
+        "kept 5, from tom to rex"
+    ])
+}
+
+func test_a_parameter_written_again_ends_the_exact_sums() {
+    var program = Started("functions", "a_parameter_written_again_ends_the_exact_sums")
+    program.flags = ["--release"]
+    crash program.answers(["followed 320 in 83 steps", "there and back 316 in 161 steps"])
+}
+
+func test_a_waiting_function_behind_a_type_gives_way_in_development() {
+    var program = Started("functions", "a_waiting_function_behind_a_type_gives_way_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["finished: true total: 8"])
+}
+
+func test_a_way_that_fills_nothing_leaves_a_call_as_it_was_in_development() {
+    var program = Started("functions", "a_way_that_fills_nothing_leaves_a_call_as_it_was_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "no case fills one 14"
+        "the rest"
+        "no case fills many 14"
+        "no branch fills one 11"
+        "the rest"
+        "no branch fills many 14"
+        "filled before two 12"
+        "some cases fill 15"
+        "some cases fill 17"
+        "one branch fills 15"
+        "two leaves"
+        "two"
+    ])
+}
+
+func test_desugared_equals_keeps_what_calls_no_function() {
+    var program = Started("functions", "desugared_equals_keeps_what_calls_no_function")
+    program.flags = ["--final-classes=.spite/desugared_equals", "--desugar"]
+    crash program.answers([
+        "equal true"
+        "return this === other or attributes[\"side\"].value == other.attributes[\"side\"].value"
+        "attributes[\"tool\"].value == other.attributes[\"tool\"].value"
+        "attributes[\"weighed\"].value == other.attributes[\"weighed\"].value"
+        "attributes[\"act\"].value == other.attributes[\"act\"].value"
+        "attributes[\"label\"].value.equals(other.attributes[\"label\"].value)"
+        "attributes[\"count\"].value.equals(other.attributes[\"count\"].value)"
+        "attributes[\"hammer\"].value.equals(other.attributes[\"hammer\"].value)"
+        "attributes[\"saws\"].value.equals(other.attributes[\"saws\"].value)"
+    ])
+}
+
+func test_final_classes_platform_functions() {
+    var program = Started("functions", "final_classes_platform_functions")
+    program.flags = ["--final-classes=.spite/final_platform"]
+    crash program.answers(["exists: false the printed File holds the platform's calls: true"])
+}

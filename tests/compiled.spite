@@ -1,7 +1,9 @@
 uses program = Program()
+uses build = Build()
 uses console = Console()
 
 var flags = List<String>()
+var checks_every_function = true
 var topic: String
 var name: String
 
@@ -52,6 +54,27 @@ func is_changed(file: Path, wanted: List<String>): Boolean {
     console.print("{file} is changed like this:")
     found.each(show)
     return false
+}
+
+# README.md#a-test-that-runs-a-program
+func is_built(): Boolean {
+    copy_the_program()
+    compile()
+    var told = _answers.without_what_does_not_count(_printed)
+    if _exit_code == 0 and told.is_empty {
+        return true
+    }
+    console.print("it must compile without a word, and the compiler said:")
+    _printed.each(show)
+    return false
+}
+
+func executable(): String {
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    return "{working_folder()}/{project_folder()}/.spite/build/{name}{ending}"
 }
 
 func says(wanted: List<String>): Boolean {
@@ -115,7 +138,7 @@ func arguments_for_the_compiler(): List<String> {
     if not written.contains("--build") and not written.contains("--validate-unreached") {
         given.append("--build")
     }
-    if not written.contains("--validate-unreached") {
+    if checks_every_function and not written.contains("--validate-unreached") {
         given.append("--validate-unreached")
     }
     if not _own_builds.any(written.contains) {

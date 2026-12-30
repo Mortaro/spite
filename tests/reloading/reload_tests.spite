@@ -1,0 +1,1344 @@
+func test_build_settings() {
+    var program = Started("reloading", "build_settings")
+    program.flags = ["--serve=true", "--workers=3", "--worker-stack-size=256"]
+    program.arguments = ["--name=server"]
+    crash program.answers([
+        "serving: given to the compiler, so the other branch was never generated"
+        "workers 3 name server validate_unreached false"
+        "the name was read when the program ran"
+        "--worker-stack-size set worker_stack_size to 256"
+        "built for the system that compiled it"
+    ])
+}
+
+func test_hot_reload_reads_the_settings_again() {
+    var program = Started("reloading", "hot_reload_reads_the_settings_again")
+    program.flags = ["--hot-reload"]
+    program.arguments = ["--volume=7"]
+    crash program.answers([
+        "hello 7"
+        "spite: rebuilt Environment"
+        "goodbye 7"
+        "generation 1"
+    ])
+}
+
+func test_frustum() {
+    var program = Started("reloading", "frustum")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "spite> 2"
+        "spite> 2"
+        "spite> spite> spite> 3"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_loads_an_unchanged_file_again_with_descriptions() {
+    var program = Started("reloading", "hot_reload_loads_an_unchanged_file_again_with_descriptions")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> Greeter \{}"
+        "unchanged"
+        "spite> hello"
+        "spite> unchanged"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_makes_an_assigned_object() {
+    var program = Started("reloading", "hot_reload_makes_an_assigned_object")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "spite> 3"
+        "spite> spite> 4"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_names_a_fault_place() {
+    var program = Started("reloading", "hot_reload_names_a_fault_place")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 1"
+        "spite> rebuilt HotReloadNamesAFaultPlace.Diver"
+        "spite> spite.fault\tstack-overflow\thot_reload_names_a_fault_place/diver.spite:1\tHotReloadNamesAFaultPlace.Diver\tdive\tcode=0xc00000fd\tat=reload+0x..."
+        "spite.function\tHotReloadNamesAFaultPlace.Diver.dive"
+        "spite.caller\tHotReloadNamesAFaultPlace.Diver.dive\trepeated=..."
+        "the line crashed, and the program goes on"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_refuses_attributes_past_the_room() {
+    var program = Started("reloading", "hot_reload_refuses_attributes_past_the_room")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> spite> error: the reload was refused, and the program keeps all of its code: the reload changes the attributes of HotReloadRefusesAttributesPastTheRoom.Counter (first is new, second is new, third is new, fourth is new, fifth is new, sixth is new, seventh is new, eighth is new, ninth is new, tenth is new, eleventh is new, twelfth is new), and its objects have no room left for them: start the program again to take the new attributes"
+        "spite> counter.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: counter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"counter.spite\" takes the change, then type the line again"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_replaces_an_enum() {
+    var program = Started("reloading", "hot_reload_replaces_an_enum")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 2"
+        "spite> rebuilt HotReloadReplacesAnEnum.Palette"
+        "spite> 3"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_rescues_a_second_stack_overflow() {
+    var program = Started("reloading", "hot_reload_rescues_a_second_stack_overflow")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 1"
+        "spite> rebuilt HotReloadRescuesASecondStackOverflow.Diver"
+        "spite> spite.fault\tstack-overflow\thot_reload_rescues_a_second_stack_overflow/diver.spite:1\tHotReloadRescuesASecondStackOverflow.Diver\tdive\tcode=0xc00000fd\tat=reload+0x..."
+        "spite.function\tHotReloadRescuesASecondStackOverflow.Diver.dive"
+        "spite.caller\tHotReloadRescuesASecondStackOverflow.Diver.dive\trepeated=..."
+        "the line crashed, and the program goes on"
+        "spite> spite.fault\tstack-overflow\thot_reload_rescues_a_second_stack_overflow/diver.spite:1\tHotReloadRescuesASecondStackOverflow.Diver\tdive\tcode=0xc00000fd\tat=reload+0x..."
+        "spite.function\tHotReloadRescuesASecondStackOverflow.Diver.dive"
+        "spite.caller\tHotReloadRescuesASecondStackOverflow.Diver.dive\trepeated=..."
+        "the line crashed, and the program goes on"
+        "spite> spite.fault\tstack-overflow\thot_reload_rescues_a_second_stack_overflow/diver.spite:1\tHotReloadRescuesASecondStackOverflow.Diver\tdive\tcode=0xc00000fd\tat=reload+0x..."
+        "spite.function\tHotReloadRescuesASecondStackOverflow.Diver.dive"
+        "spite.caller\tHotReloadRescuesASecondStackOverflow.Diver.dive\trepeated=..."
+        "the line crashed, and the program goes on"
+        "spite> -2"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_runs_typed_code() {
+    var program = Started("reloading", "hot_reload_runs_typed_code")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "3"
+        "spite> 42"
+        "spite> spite> 5"
+        "spite> 1"
+        "spite> 2"
+        "spite> 2"
+        "spite> 42"
+        "spite> missing_name: error: 'missing_name' is not a local, an attribute or a function of 'Spite.Session'"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_takes_new_attributes() {
+    var program = Started("reloading", "hot_reload_takes_new_attributes")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> spite> rebuilt HotReloadTakesNewAttributes.Counter", "spite> 2", "spite>"])
+}
+
+func test_interactive_environment() {
+    var program = Started("reloading", "interactive_environment")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> steps 3"
+        "3"
+        "spite> 5"
+        "spite>"
+    ])
+}
+
+func test_interactive_inspection() {
+    var program = Started("reloading", "interactive_inspection")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "Circle \{ radius: 2 }"
+        "spite> spite> Circle \{ radius: 4 }"
+        "spite> spite> [\"ann\", \"cat\"]"
+        "spite> spite> 9"
+        "spite> spite> 'nickname' is not set yet at this point"
+        "spite> spite> 1"
+        "spite>"
+    ])
+}
+
+func test_interactive_instances() {
+    var program = Started("reloading", "interactive_instances")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "16"
+        "spite> 11"
+        "spite> 2"
+        "spite> 3"
+        "spite> spite> true"
+        "spite>"
+    ])
+}
+
+func test_interactive_library_calls() {
+    var program = Started("reloading", "interactive_library_calls")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "5"
+        "spite> HELLO"
+        "spite> true"
+        "spite>"
+    ])
+}
+
+func test_interactive_loop() {
+    var program = Started("reloading", "interactive_loop")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "spite> spite> 3"
+        "spite> 6"
+        "spite> missing: error: 'missing' is not a local, an attribute or a function of 'Spite.Session'"
+        "spite>"
+    ])
+}
+
+func test_interactive_nullable_results() {
+    var program = Started("reloading", "interactive_nullable_results")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "hero"
+        "spite> Monster \{ name: \"bat\", health: 5 }"
+        "spite> null"
+        "spite>"
+    ])
+}
+
+func test_interactive_paths() {
+    var program = Started("reloading", "interactive_paths")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "hero"
+        "spite> 2"
+        "spite> 2"
+        "spite> spite> 7"
+        "spite> turn = \"seven\": error: the literal \"seven\" does not convert: 'Integer(from: String)' answers null for it"
+        "spite> spite> 'knight'"
+        "spite> 5"
+        "spite> hello you, too"
+        "spite> 15"
+        "spite>"
+    ])
+}
+
+func test_interactive_refusals() {
+    var program = Started("reloading", "interactive_refusals")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "[]"
+        "spite> values._swap(): error: '_swap' is private to 'InteractiveRefusals.Values': a name starting with '_' is used only inside its own class"
+        "spite> spite> a \"quoted\" show"
+        "spite>"
+    ])
+}
+
+func test_interactive_singletons() {
+    var program = Started("reloading", "interactive_singletons")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> entities 2"
+        "2"
+        "spite> World().position_of(1).across: error: this value may be null (it is an InteractiveSingletons.Position?), so 'across' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value'"
+        "spite> spite> 50"
+        "spite> Position \{ across: 3, along: 4 }"
+        "spite>"
+    ])
+}
+
+func test_interactive_templates() {
+    var program = Started("reloading", "interactive_templates")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "9"
+        "spite> 2"
+        "spite> [\"rat\", \"bat\", \"ant\"]"
+        "spite> [Monster \{ name: \"rat\", health: 3 }, Monster \{ name: \"ant\", health: 1 }]"
+        "spite> [Monster \{ name: \"ant\", health: 1 }, Monster \{ name: \"rat\", health: 3 }, Monster \{ name: \"bat\", health: 5 }]"
+        "spite> null"
+        "spite> Monster \{ name: \"bat\", health: 5 }"
+        "spite> true"
+        "spite> spite> false"
+        "spite> 39"
+        "spite> 3"
+        "spite> monsters.filter_name(): error: 'filter_name': the member 'name' of 'InteractiveTemplates.Monster' is a String, but 'filter_' needs it to return Boolean"
+        "spite>"
+    ])
+}
+
+func test_optimized_repl_build_builds_a_function_a_line_calls() {
+    var program = Started("reloading", "optimized_repl_build_builds_a_function_a_line_calls")
+    program.flags = ["--optimized", "--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 2"
+        "unused kept false"
+        "6"
+        "spite>"
+    ])
+}
+
+func test_repl_build_builds_a_function_a_line_calls() {
+    var program = Started("reloading", "repl_build_builds_a_function_a_line_calls")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 2"
+        "false"
+        "spite> 6"
+        "spite>"
+    ])
+}
+
+func test_repl_build_goes_on_after_a_fix() {
+    var program = Started("reloading", "repl_build_goes_on_after_a_fix")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> up", "still up", "spite>"])
+}
+
+func test_repl_console() {
+    var program = Started("reloading", "repl_console")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> the console belongs to the REPL"
+        "Hero"
+        "spite> 2"
+        "spite> spite> Aria"
+        "spite> monsters[0].roar(): error: 'monsters[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a ReplConsole.Monster?), so 'roar' cannot be called on it yet: narrow it first with 'crash monsters[0]', 'fallback monsters[0]' or 'if monsters[0] \{ }', or prove the count first, 'crash monsters.count > 0'"
+        "spite> spite> Ogre"
+        "spite> spite> 75"
+        "spite> Monster \{ name: \"Ogre\", health: 75 }"
+        "spite> ...> ...> spite> 42"
+        "spite> spite> ...> ...> spite> 3"
+        "spite> missing_name: error: 'missing_name' is not a local, an attribute or a function of 'Spite.Session'"
+        "spite> 50"
+        "spite> a 1 true"
+        "spite>"
+    ])
+}
+
+func test_repl_ends_at_end_of_input() {
+    var program = Started("reloading", "repl_ends_at_end_of_input")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> started", "spite> 2", "spite>"])
+}
+
+func test_repl_goes_on_after_an_empty_line() {
+    var program = Started("reloading", "repl_goes_on_after_an_empty_line")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "1"
+        "spite> spite> spite> 2"
+        "spite>"
+    ])
+}
+
+func test_repl_line_after_a_shown_object_frees_its_guard() {
+    var program = Started("reloading", "repl_line_after_a_shown_object_frees_its_guard")
+    program.flags = ["--repl", "--debug-memory", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "Badge \{ title: \"gold\", inner: null }"
+        "spite> spite> 3"
+        "spite>..."
+        "allocations: ... frees: ..."
+    ])
+}
+
+func test_repl_line_calls_a_function_without_compiling() {
+    var program = Started("reloading", "repl_line_calls_a_function_without_compiling")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "hello Ana x2"
+        "spite> 3"
+        "spite> 3"
+        "spite> spite> 3"
+        "spite> spite> 13"
+        "spite> hello Bo x1"
+        "spite> 4"
+        "spite>"
+    ])
+}
+
+func test_repl_line_crash_keeps_the_program() {
+    var program = Started("reloading", "repl_line_crash_keeps_the_program")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "1"
+        "spite> spite: the program stopped at repl_line_crash_keeps_the_program/repl_line_crash_keeps_the_program.spite:14 in ReplLineCrashKeepsTheProgram.get_third, site 0b678f82 (item is null)"
+        "spite.frame\trepl_line_crash_keeps_the_program/repl_line_crash_keeps_the_program.spite:14\tReplLineCrashKeepsTheProgram\tget_third"
+        "the line crashed, and the program goes on"
+        "spite> 1"
+        "spite> 'missing' is not set yet at this point"
+        "spite> spite> spite: '10 / by' divided by zero, at repl_line_crash_keeps_the_program/repl_line_crash_keeps_the_program.spite:24 in ReplLineCrashKeepsTheProgram.divided"
+        "the line crashed, and the program goes on"
+        "spite> 2"
+        "spite>"
+    ])
+}
+
+func test_repl_line_frees_a_piece_it_brings_in() {
+    var program = Started("reloading", "repl_line_frees_a_piece_it_brings_in")
+    program.flags = ["--repl", "--debug-memory", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "Badge \{ title: \"gold\", inner: null }"
+        "spite> Badge \{ title: \"gold\", inner: null }"
+        "spite>..."
+        "allocations: ... frees: ..."
+    ])
+}
+
+func test_repl_line_keeps_the_counting_of_the_running_program() {
+    var program = Started("reloading", "repl_line_keeps_the_counting_of_the_running_program")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> \"visit\""
+        "visit, visit"
+        "spite> _release written: true, all as at the start: true"
+        "spite> _free_ written: true, all as at the start: true"
+        "spite> _cycle_ written: true, all as at the start: true"
+        "spite> _ends written: true, all as at the start: true"
+        "spite>"
+    ])
+}
+
+func test_repl_line_making_a_singleton_frees_every_function_value() {
+    var program = Started("reloading", "repl_line_making_a_singleton_frees_every_function_value")
+    program.flags = ["--repl", "--debug-memory", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "..."
+        "spite>..."
+        "allocations: ... frees: ..."
+    ])
+}
+
+func test_repl_line_meets_the_rules() {
+    var program = Started("reloading", "repl_line_meets_the_rules")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready 1"
+        "counter._reset(): error: '_reset' is private to 'ReplLineMeetsTheRules.Counter': a name starting with '_' is used only inside its own class"
+        "spite> counter._steps: error: '_steps' is private to 'ReplLineMeetsTheRules.Counter': a name starting with '_' is used only inside its own class"
+        "spite> console.print(counter.shown()): error: 'counter.shown()' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name"
+        "spite> ...> ...> console.print(counter.shown()): error: 'counter.shown()' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name"
+        "spite> 1"
+        "spite> spite> 1 counted"
+        "spite> ...> ...> func doubled(n: Integer): Integer \{: error: the parameter 'n' is a single letter: give it a name that says what it holds"
+        "spite> spite> 0"
+        "spite>"
+    ])
+}
+
+func test_repl_line_names_a_class_nothing_else_names() {
+    var program = Started("reloading", "repl_line_names_a_class_nothing_else_names")
+    program.flags = ["--repl", "--hot-reload"]
+    crash program.answers(["spite> started", "3", "spite>"])
+}
+
+func test_repl_line_reads_an_attribute_left_unread() {
+    var program = Started("reloading", "repl_line_reads_an_attribute_left_unread")
+    program.flags = ["--repl", "--hot-reload"]
+    crash program.answers([
+        "spite> oak"
+        "the compile server listens"
+        "spite> register notes limit title"
+        "spite> 5"
+        "spite> full"
+        "spite> 1"
+        "spite> spite> plain"
+        "spite> 7"
+        "spite>"
+    ])
+}
+
+func test_repl_line_takes_a_new_system_import() {
+    var program = Started("reloading", "repl_line_takes_a_new_system_import")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "Badge \{ title: \"gold\", inner: null }"
+        "spite> Badge \{ title: \"gold\", inner: null }"
+        "spite>"
+    ])
+}
+
+func test_repl_lines_place_an_object_by_hand() {
+    var program = Started("reloading", "repl_lines_place_an_object_by_hand")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 7 tall"
+        "3"
+        "spite> spite> spite> spite> 1"
+        "spite> 5"
+        "spite> 2"
+        "spite>"
+    ])
+}
+
+func test_repl_mistakes_are_answered_without_a_compile() {
+    var program = Started("reloading", "repl_mistakes_are_answered_without_a_compile")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "names.old(): error: a List<String> has no attribute or function 'old'"
+        "spite> nothing_here(): error: this class has no function 'nothing_here'"
+        "spite> names.count(1): error: an Integer cannot be used where a Spite.Function<String, Boolean> is needed"
+        "spite> limit = 99999999999999999999: error: 99999999999999999999 does not fit in any whole number: a Long holds up to 9223372036854775807, so write a smaller number, or keep it as text"
+        "spite> 1"
+        "spite> 0"
+        "spite>"
+    ])
+}
+
+func test_repl_program() {
+    var program = Started("reloading", "repl_program")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> player Hero age 20"
+        "monster count 2"
+        "2"
+        "spite> Hero"
+        "spite> spite> Aria"
+        "spite> Monster \{ name: \"Orc\", health: 50 }"
+        "spite> spite> Monster \{ name: \"Orc\", health: 50 }"
+        "spite> 2"
+        "spite> ...> ...> ...> ...> ...> ...> ...> ...> ...> spite> 80"
+        "spite> missing_name: error: 'missing_name' is not a local, an attribute or a function of 'Spite.Session'"
+        "spite>"
+    ])
+}
+
+func test_repl_shows_a_new_class_without_a_compile() {
+    var program = Started("reloading", "repl_shows_a_new_class_without_a_compile")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "one"
+        "spite> one"
+        "spite> 0"
+        "spite>"
+    ])
+}
+
+func test_repl_variable_may_be_named_program() {
+    var program = Started("reloading", "repl_variable_may_be_named_program")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ready"
+        "1"
+        "spite> 1"
+        "spite> spite> mine"
+        "spite> 1"
+        "spite> spite> 10"
+        "spite>"
+    ])
+}
+
+func test_a_call_names_what_it_calls_in_a_development_build() {
+    var program = Started("reloading", "a_call_names_what_it_calls_in_a_development_build")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["red", "Pen", "starting_ink"])
+}
+
+func test_a_crash_making_a_tag_in_a_development_build_names_its_place() {
+    var program = Started("reloading", "a_crash_making_a_tag_in_a_development_build_names_its_place")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "spite: the program stopped at a_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:4 in ACrashMakingATagInADevelopmentBuildNamesItsPlace.Box.Box, site da737e48 (size=0)"
+        "spite.frame\ta_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:4\tACrashMakingATagInADevelopmentBuildNamesItsPlace.Box\tBox"
+        "spite.frame\ta_crash_making_a_tag_in_a_development_build_names_its_place/slot.spite:4\tACrashMakingATagInADevelopmentBuildNamesItsPlace.Slot\tSlot"
+        "spite.frame\ta_crash_making_a_tag_in_a_development_build_names_its_place/a_crash_making_a_tag_in_a_development_build_names_its_place.spite:4\tACrashMakingATagInADevelopmentBuildNamesItsPlace\tACrashMakingATagInADevelopmentBuildNamesItsPlace"
+    ])
+}
+
+func test_a_crash_through_a_markup_setter_in_a_development_build_names_its_attribute() {
+    var program = Started("reloading", "a_crash_through_a_markup_setter_in_a_development_build_names_its_attribute")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "spite: the program stopped at a_crash_through_a_markup_setter_in_a_development_build_names_its_attribute/panel.spite:4 in ACrashThroughAMarkupSetterInADevelopmentBuildNamesItsAttribute.Panel.set_title, site 66107ad8 (value.length=19, value=a much longer label, title=none)"
+        "spite.frame\ta_crash_through_a_markup_setter_in_a_development_build_names_its_attribute/panel.spite:4\tACrashThroughAMarkupSetterInADevelopmentBuildNamesItsAttribute.Panel\tset_title"
+        "spite.frame\ta_crash_through_a_markup_setter_in_a_development_build_names_its_attribute/slot.spite:4\tACrashThroughAMarkupSetterInADevelopmentBuildNamesItsAttribute.Slot\tSlot"
+        "spite.frame\ta_crash_through_a_markup_setter_in_a_development_build_names_its_attribute/slot.spite:1\tACrashThroughAMarkupSetterInADevelopmentBuildNamesItsAttribute.Slot\tset_label"
+        "spite.frame\ta_crash_through_a_markup_setter_in_a_development_build_names_its_attribute/a_crash_through_a_markup_setter_in_a_development_build_names_its_attribute.spite:3\tACrashThroughAMarkupSetterInADevelopmentBuildNamesItsAttribute\tACrashThroughAMarkupSetterInADevelopmentBuildNamesItsAttribute"
+    ])
+}
+
+func test_a_development_build_lets_go_of_its_program_before_its_singletons() {
+    var program = Started("reloading", "a_development_build_lets_go_of_its_program_before_its_singletons")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["started, holding holder", "forgot holder", "the roots are let go"])
+}
+
+func test_a_drop_in_a_development_build_is_placed_at_its_written_line() {
+    var program = Started("reloading", "a_drop_in_a_development_build_is_placed_at_its_written_line")
+    program.flags = ["--hot-reload", "--optimization-report=.spite/reports/markup_drops.md"]
+    crash program.answers([
+        "-> none!"
+        "none! -> first!"
+        "first! -> second!"
+        "second"
+        "drop places in slot.spite: true"
+        "drop places past the end of slot.spite: 0"
+    ])
+}
+
+func test_a_fault_on_a_damaged_heap_is_reported_in_a_session() {
+    var program = Started("reloading", "a_fault_on_a_damaged_heap_is_reported_in_a_session")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tstack-overflow\ta_fault_on_a_damaged_heap_is_reported_in_a_session/a_fault_on_a_damaged_heap_is_reported_in_a_session.spite:77\tAFaultOnADamagedHeapIsReportedInASession\tdescend\tcode=0xc00000fd\tat=a_fault_on_a_damaged_heap_is_reported_in_a_session...+0x..."
+        "spite.function\tAFaultOnADamagedHeapIsReportedInASession.descend"
+        "spite.caller\tAFaultOnADamagedHeapIsReportedInASession.descend\trepeated=..."
+    ])
+}
+
+func test_a_foreign_fault_in_a_session_names_its_callers() {
+    var program = Started("reloading", "a_foreign_fault_in_a_session_names_its_callers")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "before the fault"
+        "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=...\tforeign=memset\tlibrary=...\tfrom=a_foreign_fault_in_a_session_names_its_callers/a_foreign_fault_in_a_session_names_its_callers.spite:66"
+        "spite.caller\tAForeignFaultInASessionNamesItsCallers.write_nowhere"
+        "spite.caller\tAForeignFaultInASessionNamesItsCallers.go_deeper"
+        "spite.caller\tAForeignFaultInASessionNamesItsCallers.AForeignFaultInASessionNamesItsCallers"
+        "spite.caller\t_start"
+    ])
+}
+
+func test_a_foreign_fault_on_a_damaged_heap_is_reported_in_a_session() {
+    var program = Started("reloading", "a_foreign_fault_on_a_damaged_heap_is_reported_in_a_session")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "before the fault"
+        "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=...\tforeign=memset\tlibrary=...\tfrom=a_foreign_fault_on_a_damaged_heap_is_reported_in_a_session/a_foreign_fault_on_a_damaged_heap_is_reported_in_a_session.spite:83"
+        "spite.caller\tAForeignFaultOnADamagedHeapIsReportedInASession.fill"
+        "spite.caller\tAForeignFaultOnADamagedHeapIsReportedInASession.lead_to_the_fault"
+        "spite.caller\tAForeignFaultOnADamagedHeapIsReportedInASession.AForeignFaultOnADamagedHeapIsReportedInASession"
+        "spite.caller\t_start"
+    ])
+}
+
+func test_a_hot_reload_build_takes_its_own_live_piece_numbers() {
+    var program = Started("reloading", "a_hot_reload_build_takes_its_own_live_piece_numbers")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["121 seven"])
+}
+
+func test_a_member_named_while_compiling_in_a_hot_reload_build() {
+    var program = Started("reloading", "a_member_named_while_compiling_in_a_hot_reload_build")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "label"
+        "1"
+        "0"
+        "restock"
+        "label"
+        "0"
+        "append"
+    ])
+}
+
+func test_a_number_given_to_a_prop_is_named_by_it_in_a_hot_reload_build() {
+    var program = Started("reloading", "a_number_given_to_a_prop_is_named_by_it_in_a_hot_reload_build")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["320 -230 1.2", "3"])
+}
+
+func test_a_plain_run_listens_on_a_free_port() {
+    var program = Started("reloading", "a_plain_run_listens_on_a_free_port")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["listens on a chosen port true"])
+}
+
+func test_a_repl_build_builds_what_a_plain_build_builds() {
+    var program = Started("reloading", "a_repl_build_builds_what_a_plain_build_builds")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> b two", "pointer moved", "first"])
+}
+
+func test_a_source_path_past_the_literal_budget_hot_reload() {
+    var program = Started("reloading", "a_source_path_past_the_literal_budget_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["30", "1 a_source_path_past_the_literal_budget_hot_reload.spite"])
+}
+
+func test_a_walk_over_attributes_lists_what_the_file_writes_hot_reload() {
+    var program = Started("reloading", "a_walk_over_attributes_lists_what_the_file_writes_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "attributes: title"
+        "walked: title"
+        "shown: rows"
+        "held by the shelf"
+        "inside one 1"
+    ])
+}
+
+func test_build_field_folds_in_the_high_ir() {
+    var program = Started("reloading", "build_field_folds_in_the_high_ir")
+    program.flags = ["--serve=true", "--high-ir"]
+    crash program.answers([
+        "serving"
+        "reads build.serve while it runs false"
+        "holds the branch it did not take false"
+    ])
+}
+
+func test_build_flag_beats_build_spite_default() {
+    var program = Started("reloading", "build_flag_beats_build_spite_default")
+    program.flags = ["--optimized=false", "--hot-reload"]
+    crash program.answers(["optimized false hot_reload true"])
+}
+
+func test_build_option_flag_beside_program_fields() {
+    var program = Started("reloading", "build_option_flag_beside_program_fields")
+    program.flags = ["--optimized", "--serve", "--workers=3"]
+    crash program.answers([
+        "serve true"
+        "workers 3"
+        "optimized true"
+        "repl port 0"
+    ])
+}
+
+func test_build_spite_optimized_default() {
+    var program = Started("reloading", "build_spite_optimized_default")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["optimized true hot_reload true"])
+}
+
+func test_crash_under_a_resumable_function_hot_reload() {
+    var program = Started("reloading", "crash_under_a_resumable_function_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "before the stop"
+        "spite: the program stopped at crash_under_a_resumable_function_hot_reload/worker.spite:17 in CrashUnderAResumableFunctionHotReload.Worker.checked, site e32cd9d5 (seen=0, done=false, count=0, is_let_through=true)"
+        "spite.frame\tcrash_under_a_resumable_function_hot_reload/worker.spite:17\tCrashUnderAResumableFunctionHotReload.Worker\tchecked"
+        "spite.frame\tcrash_under_a_resumable_function_hot_reload/worker.spite:12\tCrashUnderAResumableFunctionHotReload.Worker\twork"
+        "spite.frame\tcrash_under_a_resumable_function_hot_reload/crash_under_a_resumable_function_hot_reload.spite:16\tCrashUnderAResumableFunctionHotReload\tCrashUnderAResumableFunctionHotReload"
+    ])
+}
+
+func test_deep_recursion_with_many_values_in_a_development_build() {
+    var program = Started("reloading", "deep_recursion_with_many_values_in_a_development_build")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["17143"])
+}
+
+func test_final_classes_keep_build_defaults() {
+    var program = Started("reloading", "final_classes_keep_build_defaults")
+    program.flags = ["--serve=true", "--final-classes=.spite/final_classes_build_defaults"]
+    crash program.answers([
+        "this build folded serve to true"
+        "printed: var serve = false"
+        "printed: func get_serve(): Boolean \{"
+        "printed: return attributes[\"serve\"].value"
+        "printed: func set_serve(value: Boolean) \{"
+        "printed: attributes[\"serve\"].value = value"
+    ])
+}
+
+func test_folded_crash_not_decided_hot_reload() {
+    var program = Started("reloading", "folded_crash_not_decided_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "1 2 1"
+        "leaving early"
+        "another case"
+        "a slot"
+        "3"
+        "every crash here is left to the run"
+    ])
+}
+
+func test_folded_crash_only_a_repl_calls() {
+    var program = Started("reloading", "folded_crash_only_a_repl_calls")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> ready"])
+}
+
+func test_fused_order_crash_hot_reload() {
+    var program = Started("reloading", "fused_order_crash_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "checking red"
+        "counting red"
+        "checking blue"
+        "checking green"
+        "counting green"
+        "spite: the program stopped at fused_order_crash_hot_reload/team.spite:20 in FusedOrderCrashHotReload.Team.counted_size, site c8c629b0 (size=0, name=green, active=true)"
+        "spite.frame\tfused_order_crash_hot_reload/team.spite:20\tFusedOrderCrashHotReload.Team\tcounted_size"
+        "spite.frame\tfused_order_crash_hot_reload/fused_order_crash_hot_reload.spite:13\tFusedOrderCrashHotReload\tFusedOrderCrashHotReload"
+    ])
+}
+
+func test_fused_order_hot_reload() {
+    var program = Started("reloading", "fused_order_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "checking red"
+        "counting red"
+        "checking blue"
+        "checking green"
+        "counting green"
+        "one loop: 7"
+        "checking red"
+        "checking blue"
+        "checking green"
+        "counting red"
+        "counting green"
+        "step by step: 7"
+    ])
+}
+
+func test_hot_reload_a_class_placed_by_a_save_fits_its_type() {
+    var program = Started("reloading", "hot_reload_a_class_placed_by_a_save_fits_its_type")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "ghost 1: Gun, Stage"
+        "spite: rebuilt HotReloadAClassPlacedByASaveFitsItsType, HotReloadAClassPlacedByASaveFitsItsType.Ghost, HotReloadAClassPlacedByASaveFitsItsType.Stage"
+        "ghost 2: Ghost, Gun, Stage"
+    ])
+}
+
+func test_hot_reload_a_good_save_ends_the_told_errors() {
+    var program = Started("reloading", "hot_reload_a_good_save_ends_the_told_errors")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "hello"
+        "spite: ...greeter.spite:2: error: 'missing_name' is not a local, an attribute or a function of 'HotReloadAGoodSaveEndsTheToldErrors.Greeter' (in HotReloadAGoodSaveEndsTheToldErrors.Greeter.get_greeting)"
+        "1 error"
+        "spite: unchanged"
+        "void: ...greeter.spite:2"
+        "no errors"
+        "hello"
+    ])
+}
+
+func test_hot_reload_a_kept_variable_goes_the_quick_way() {
+    var program = Started("reloading", "hot_reload_a_kept_variable_goes_the_quick_way")
+    program.flags = ["--hot-reload", "--repl-port=47399"]
+    crash program.answers([
+        "ok: true"
+        "ok: true"
+        "ok: true"
+        "12"
+        "ok: true"
+        "full for a kept variable: 0"
+    ])
+}
+
+func test_hot_reload_a_long_else_if_chain_builds_at_once() {
+    var program = Started("reloading", "hot_reload_a_long_else_if_chain_builds_at_once")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["none", "said 59"])
+}
+
+func test_hot_reload_accepts_what_a_plain_build_accepts() {
+    var program = Started("reloading", "hot_reload_accepts_what_a_plain_build_accepts")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["b two", "pointer moved", "first"])
+}
+
+func test_hot_reload_builds_a_tag_among_passed_children() {
+    var program = Started("reloading", "hot_reload_builds_a_tag_among_passed_children")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["2 held shown", "1 held"])
+}
+
+func test_hot_reload_constants_are_read_only() {
+    var program = Started("reloading", "hot_reload_constants_are_read_only")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "the shape: a square"
+        "read only sections: 1"
+        "the words of a crash are in it: true"
+        "more is read only than writable: true"
+    ])
+}
+
+func test_hot_reload_during_a_sleep() {
+    var program = Started("reloading", "hot_reload_during_a_sleep")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["hello", "spite: rebuilt HotReloadDuringASleep.Greeter", "goodbye"])
+}
+
+func test_hot_reload_edits_a_nested_choice() {
+    var program = Started("reloading", "hot_reload_edits_a_nested_choice")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "top | themed on*2"
+        "spite: rebuilt HotReloadEditsANestedChoice.Panel, HotReloadEditsANestedChoice.Shelf"
+        "top | themed bright*2 [glow]"
+        "the same object: true"
+        "top | themed off"
+        "top | themed bright [glow]"
+        "kept across the switch: false"
+        "top | plain"
+    ])
+}
+
+func test_hot_reload_finds_room_beside_what_is_taken() {
+    var program = Started("reloading", "hot_reload_finds_room_beside_what_is_taken")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "something lies there: true"
+        "before the save: old"
+        "spite: rebuilt HotReloadFindsRoomBesideWhatIsTaken.Worker"
+        "after the save: new"
+    ])
+}
+
+func test_hot_reload_keeps_a_proof_the_plain_setter_keeps() {
+    var program = Started("reloading", "hot_reload_keeps_a_proof_the_plain_setter_keeps")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["level 1"])
+}
+
+func test_hot_reload_keeps_each_value_in_a_frame_slot() {
+    var program = Started("reloading", "hot_reload_keeps_each_value_in_a_frame_slot")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "1100"
+        "3.75"
+        "each value in its slot"
+        "6765"
+    ])
+}
+
+func test_hot_reload_keeps_its_room_from_the_start() {
+    var program = Started("reloading", "hot_reload_keeps_its_room_from_the_start")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "the room was free for somebody else: false"
+        "before the save: old"
+        "spite: rebuilt HotReloadKeepsItsRoomFromTheStart.Worker"
+        "after the save: new"
+    ])
+}
+
+func test_hot_reload_keeps_load_order() {
+    var program = Started("reloading", "hot_reload_keeps_load_order")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "a modded rat with 5 armor"
+        "spite: rebuilt Package.Creatures.Monster"
+        "the replacement removed: a wild rat"
+        "rat roars and taunts you 99 5"
+    ])
+}
+
+func test_hot_reload_keeps_the_object_of_a_keyed_tag() {
+    var program = Started("reloading", "hot_reload_keeps_the_object_of_a_keyed_tag")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "as it starts: a 5 | b 9"
+        "spite: rebuilt HotReloadKeepsTheObjectOfAKeyedTag.Board"
+        "swapped: b 9 | a 5"
+        "spite: rebuilt HotReloadKeepsTheObjectOfAKeyedTag.Board"
+        "a new one above: new one 0 | b 9 | a 5"
+        "spite: rebuilt HotReloadKeepsTheObjectOfAKeyedTag.Board"
+        "one lost its key: b 9 | a 5 | new one 0"
+    ])
+}
+
+func test_hot_reload_keeps_the_object_of_a_wrapped_tag() {
+    var program = Started("reloading", "hot_reload_keeps_the_object_of_a_wrapped_tag")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "as it starts: 1 cups | 2 cups"
+        "spite: rebuilt HotReloadKeepsTheObjectOfAWrappedTag, HotReloadKeepsTheObjectOfAWrappedTag.Card, HotReloadKeepsTheObjectOfAWrappedTag.Order"
+        "one wrapped: 1 cups | 2 cups"
+        "spite: rebuilt HotReloadKeepsTheObjectOfAWrappedTag.Order"
+        "taken out again: 1 cups | 2 cups"
+        "spite: rebuilt HotReloadKeepsTheObjectOfAWrappedTag.Card, HotReloadKeepsTheObjectOfAWrappedTag.Order"
+        "both wrapped: 1 cups | 2 cups"
+    ])
+}
+
+func test_hot_reload_keeps_the_passed_children() {
+    var program = Started("reloading", "hot_reload_keeps_the_passed_children")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "made 1 true 7 true 3 1 1"
+        "spite: rebuilt HotReloadKeepsThePassedChildren.Shelf"
+        "after the writer's reload 1 true 7 true 3 1 1"
+        "spite: rebuilt HotReloadKeepsThePassedChildren.Holder"
+        "after the wrapper's reload 1 true 7 true 3 1 1"
+        "spite: rebuilt HotReloadKeepsThePassedChildren.Holder"
+        "after the wrapper's new tag 1 true 7 true 3 1 1"
+        "spite: rebuilt HotReloadKeepsThePassedChildren.Holder"
+        "spite: rebuilt HotReloadKeepsThePassedChildren.Shelf"
+        "put back 1 true 7 true 3 1 1"
+    ])
+}
+
+func test_hot_reload_proves_ranges() {
+    var program = Started("reloading", "hot_reload_proves_ranges")
+    program.flags = ["--hot-reload", "--optimization-report=.spite/reports/hot_reload_proves_ranges.md"]
+    crash program.answers([
+        "24"
+        "14"
+        "no parts"
+        "2147441940"
+        "`total + digit` keeps its overflow check: 'total' runs from -2147483648 to 2147483647 and 'digit' runs from 0 to 6, so the answer may not fit in an Integer"
+        "`first * second` keeps its overflow check: 'first' runs from -2147483648 to 2147483647 and 'second' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"
+    ])
+}
+
+func test_hot_reload_reads_a_changed_enum_of_the_build() {
+    var program = Started("reloading", "hot_reload_reads_a_changed_enum_of_the_build")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "the calm side calm"
+        "green in the paint: 1"
+        "spite: rebuilt Build"
+        "the angry side angry"
+        "green in the paint: 0"
+    ])
+}
+
+func test_hot_reload_reads_a_singleton_a_thread_holds() {
+    var program = Started("reloading", "hot_reload_reads_a_singleton_a_thread_holds")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "before: 1"
+        "spite: rebuilt HotReloadReadsASingletonAThreadHolds.Piece"
+        "weight 2: read through the ledger"
+        "spite: rebuilt HotReloadReadsASingletonAThreadHolds.Piece"
+        "weight 3: read through the ledger"
+        "spite: rebuilt HotReloadReadsASingletonAThreadHolds.Piece"
+        "weight 4: read through the ledger"
+        "done: true, the ledger was held: true"
+    ])
+}
+
+func test_hot_reload_reads_program_build_fields() {
+    var program = Started("reloading", "hot_reload_reads_program_build_fields")
+    program.flags = ["--hot-reload", "--serve=true", "--high-ir"]
+    crash program.answers([
+        "serving"
+        "reads build.serve while it runs true"
+        "holds the branch it did not take true"
+    ])
+}
+
+func test_hot_reload_settles_objects_in_every_block() {
+    var program = Started("reloading", "hot_reload_settles_objects_in_every_block")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "before: kept 1, written 7, wide 1, made 1 1"
+        "spite: rebuilt HotReloadSettlesObjectsInEveryBlock.Counter"
+        "spite: rebuilt HotReloadSettlesObjectsInEveryBlock.Wide"
+        "after: kept 25, written 7, wide 25, made 25 25, new 25"
+    ])
+}
+
+func test_hot_reload_settles_while_threads_allocate() {
+    var program = Started("reloading", "hot_reload_settles_while_threads_allocate")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "before: kept 1"
+        "spite: rebuilt HotReloadSettlesWhileThreadsAllocate, HotReloadSettlesWhileThreadsAllocate.Piece"
+        "weight 2: kept 2, the helpers read meanwhile true, every read whole true"
+        "spite: rebuilt HotReloadSettlesWhileThreadsAllocate.Piece"
+        "weight 3: kept 3, the helpers read meanwhile true, every read whole true"
+        "spite: rebuilt HotReloadSettlesWhileThreadsAllocate.Piece"
+        "weight 4: kept 4, the helpers read meanwhile true, every read whole true"
+        "spite: rebuilt HotReloadSettlesWhileThreadsAllocate.Piece"
+        "weight 5: kept 5, the helpers read meanwhile true, every read whole true"
+        "spite: rebuilt HotReloadSettlesWhileThreadsAllocate.Piece"
+        "weight 6: kept 6, the helpers read meanwhile true, every read whole true"
+        "done: true"
+    ])
+}
+
+func test_hot_reload_shows_a_plain_value_quickly() {
+    var program = Started("reloading", "hot_reload_shows_a_plain_value_quickly")
+    program.flags = ["--hot-reload", "--repl-port=47398"]
+    crash program.answers([
+        "\{\"ok\":true,\"value\":\"text\",\"type\":\"String\"}"
+        "\{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"}"
+        "\{\"ok\":true,\"value\":\"true\",\"type\":\"Boolean\"}"
+        "\{\"ok\":true,\"value\":\"2.5\",\"type\":\"Float\"}"
+        "printed"
+        "\{\"ok\":true,\"value\":\"\",\"type\":\"String\"}"
+        "lamp"
+        "\{\"ok\":true,\"value\":\"\",\"type\":\"String\"}"
+        "answers: 6, full: 0"
+    ])
+}
+
+func test_hot_reload_takes_a_save_to_a_reopened_package() {
+    var program = Started("reloading", "hot_reload_takes_a_save_to_a_reopened_package")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "a rat roars"
+        "spite: rebuilt Package.Creatures.Monster"
+        "the package now says: a rat growls"
+        "rat growls and taunts you 99 5"
+    ])
+}
+
+func test_hot_reload_takes_new_tags() {
+    var program = Started("reloading", "hot_reload_takes_new_tags")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "top | rows*3 [one*1, shown]"
+        "spite: rebuilt HotReloadTakesNewTags.Shelf"
+        "removed HotReloadTakesNewTags.Shelf.joined"
+        "top | rows*3 [one*1, two, shown] | new"
+        "the same rows: true"
+        "spite: rebuilt HotReloadTakesNewTags.Shelf"
+        "top | rows*3 [one*1, shown]"
+        "the same rows: true"
+        "spite: rebuilt HotReloadTakesNewTags.Shelf"
+        "box [top] | rows*3 [one*1, shown]"
+        "the same rows: true"
+        "box [top] | rows*3 [one*1]"
+        "the same rows: true"
+    ])
+}
+
+func test_hot_reload_takes_new_tags_after_a_local() {
+    var program = Started("reloading", "hot_reload_takes_new_tags_after_a_local")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "top | rows*3 [one*1, shown]"
+        "spite: rebuilt HotReloadTakesNewTagsAfterALocal.Shelf"
+        "top | rows*3 [one*1, shown] | new"
+        "the same rows: true"
+    ])
+}
+
+func test_hot_reload_unchanged_code_rebuilds_nothing() {
+    var program = Started("reloading", "hot_reload_unchanged_code_rebuilds_nothing")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["old", "generation 0", "old"])
+}
+
+func test_hot_reload_waits_for_a_stopped_call() {
+    var program = Started("reloading", "hot_reload_waits_for_a_stopped_call")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "the stopped call, run to its end: old"
+        "spite: rebuilt HotReloadWaitsForAStoppedCall.Worker"
+        "the next call, after the reload: new"
+    ])
+}
+
+func test_hot_reload_watches_saved_files() {
+    var program = Started("reloading", "hot_reload_watches_saved_files")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "hello"
+        "spite: rebuilt HotReloadWatchesSavedFiles.Greeter"
+        "goodbye"
+        "generation 1"
+        "rebuilt HotReloadWatchesSavedFiles.Greeter"
+    ])
+}
+
+func test_jsx_hot_reload_keeps_no_component_alive() {
+    var program = Started("reloading", "jsx_hot_reload_keeps_no_component_alive")
+    program.flags = ["--hot-reload", "--debug-memory"]
+    crash program.answers([
+        "width 30"
+        "the spare shelf is let go"
+        "spite: rebuilt JsxHotReloadKeepsNoComponentAlive.Shelf"
+        "width 60"
+        "the same box: true"
+        "shelf is let go"
+        "allocations: ... frees: ..."
+    ])
+}
+
+func test_jsx_hot_reload_runs_a_changed_tag_again() {
+    var program = Started("reloading", "jsx_hot_reload_runs_a_changed_tag_again")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "width 30"
+        "the spare shelf is let go"
+        "spite: rebuilt JsxHotReloadRunsAChangedTagAgain.Shelf"
+        "width 60"
+        "the same box: true"
+        "spite: rebuilt JsxHotReloadRunsAChangedTagAgain.Shelf"
+        "shelf is let go"
+    ])
+}
+
+func test_jsx_live_blocks_match_their_tags_in_a_hot_reload_build() {
+    var program = Started("reloading", "jsx_live_blocks_match_their_tags_in_a_hot_reload_build")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "top | rows [end] | a box"
+        "top | chosen | rows [end] | a box"
+        "top | chosen | rows [row a [in a], row b [in b], end] | a box"
+        "top | chosen | rows [row z [in z], row a [in a], row b [in b], end] | a box"
+        "kept by key: true"
+        "top | rows [row z [in z], row a [in a], row b [in b], end] | a ball"
+        "top | rows [row z [in z], row b [in b], end] | crate | a ball"
+        "top | rows [row z [in z], row b [in b], end] | lid | a ball true"
+    ])
+}
+
+func test_literal_conversion_in_hot_reload() {
+    var program = Started("reloading", "literal_conversion_in_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["42 #ff8000"])
+}
+
+func test_literal_conversion_in_repl() {
+    var program = Started("reloading", "literal_conversion_in_repl")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> 42 #ff8000"])
+}
+
+func test_programs_started_together_each_hold_a_port() {
+    var program = Started("reloading", "programs_started_together_each_hold_a_port")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["started 6 ran 6"])
+}
+
+func test_proven_present_hot_reload() {
+    var program = Started("reloading", "proven_present_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["troll", "ogre"])
+}
+
+func test_proven_present_repl() {
+    var program = Started("reloading", "proven_present_repl")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> troll", "ogre"])
+}
+
+func test_range_proofs_repl_build() {
+    var program = Started("reloading", "range_proofs_repl_build")
+    program.flags = ["--optimization-report=.spite/reports/range_proofs_repl_build.md", "--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 20 20 10 8 100000 4"
+        "`held + held` keeps its overflow check: 'held' runs from -2147483648 to 2147483647 and 'held' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"
+        "`growing + growing` keeps its overflow check: 'growing' runs from -2147483648 to 2147483647 and 'growing' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"
+    ])
+}
+
+func test_range_proofs_repl_port_build() {
+    var program = Started("reloading", "range_proofs_repl_port_build")
+    program.flags = ["--optimization-report=.spite/reports/range_proofs_repl_port_build.md", "--repl-port=47331", "--hot-reload=false"]
+    crash program.answers([
+        "20 20 10 8 100000 4"
+        "`held + held` keeps its overflow check: 'held' runs from -2147483648 to 2147483647 and 'held' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"
+        "`growing + growing` keeps its overflow check: 'growing' runs from -2147483648 to 2147483647 and 'growing' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"
+    ])
+}
+
+func test_repl_line_waits_for_what_it_reads() {
+    var program = Started("reloading", "repl_line_waits_for_what_it_reads")
+    program.flags = ["--repl-port=47361", "--hot-reload=false"]
+    crash program.answers([
+        "\{\"ok\":true,\"value\":\"2\",\"type\":\"Integer\"}"
+        "the constructor sets snapshot"
+        "\{\"ok\":true,\"value\":\"10\",\"type\":\"Integer\"}"
+        "the constructor returns"
+        "\{\"ok\":false,\"error\":\"'missing' is not set yet at this point\"}"
+    ])
+}
+
+func test_repl_port_build() {
+    var program = Started("reloading", "repl_port_build")
+    program.flags = ["--repl-port=47327", "--hot-reload=false"]
+    crash program.answers(["\{\"ok\":true,\"value\":\"hello\",\"type\":\"String\"}"])
+}
+
+func test_repl_port_check_point_in_a_spin_loop() {
+    var program = Started("reloading", "repl_port_check_point_in_a_spin_loop")
+    program.flags = ["--repl-port=47341", "--hot-reload=false"]
+    crash program.answers(["spinning"])
+}
+
+func test_repl_port_drops_a_silent_client() {
+    var program = Started("reloading", "repl_port_drops_a_silent_client")
+    program.flags = ["--repl-port=47396", "--hot-reload=false"]
+    crash program.answers([
+        "a line after a silent client ran"
+        "twelve seconds passed"
+        "the line after a silent client is answered: true"
+    ])
+}
+
+func test_repl_port_line_crash_answers_with_the_report() {
+    var program = Started("reloading", "repl_port_line_crash_answers_with_the_report")
+    program.flags = ["--repl-port=47362", "--hot-reload=false"]
+    crash program.answers([
+        "spite: the program stopped at repl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24 in ReplPortLineCrashAnswersWithTheReport.get_third, site fc77eb9b (item is null)"
+        "spite.frame\trepl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24\tReplPortLineCrashAnswersWithTheReport\tget_third"
+        "\{\"ok\":false,\"error\":\"the line crashed, and the program goes on:\\nspite: the program stopped at repl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24 in ReplPortLineCrashAnswersWithTheReport.get_third, site fc77eb9b (item is null)\\nspite.frame\\trepl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24\\tReplPortLineCrashAnswersWithTheReport\\tget_third\"}"
+        "\{\"ok\":true,\"value\":\"1\",\"type\":\"Integer\"}"
+        "\{\"ok\":true,\"value\":\"2\",\"type\":\"Integer\"}"
+        "the constructor returns"
+    ])
+}
+
+func test_repl_port_refuses_an_unparsable_number() {
+    var program = Started("reloading", "repl_port_refuses_an_unparsable_number")
+    program.flags = ["--repl-port=47339", "--hot-reload=false"]
+    crash program.answers([
+        "\{\"ok\":false,\"error\":\"turns = 99999999999999999999: error: 99999999999999999999 does not fit in any whole number: a Long holds up to 9223372036854775807, so write a smaller number, or keep it as text\"}"
+    ])
+}
+
+func test_repl_port_runs_lines() {
+    var program = Started("reloading", "repl_port_runs_lines")
+    program.flags = ["--repl-port=47353", "--hot-reload=false"]
+    crash program.answers([
+        "\{\"ok\":true,\"value\":\"hello\",\"type\":\"String\"}"
+        "\{\"ok\":true,\"value\":\"\",\"type\":\"\"}"
+        "\{\"ok\":true,\"value\":\"HELLO\",\"type\":\"String\"}"
+        "\{\"ok\":true,\"value\":\"\",\"type\":\"\"}"
+        "\{\"ok\":true,\"value\":\"bye\",\"type\":\"String\"}"
+        "\{\"ok\":false,\"error\":\"missing_name: error: 'missing_name' is not a local, an attribute or a function of 'Spite.Session'\"}"
+        "\{\"ok\":true,\"value\":\"\",\"type\":\"\",\"continues\":true}"
+        "\{\"ok\":true,\"value\":\"\",\"type\":\"\",\"continues\":true}"
+        "inside the block"
+        "\{\"ok\":true,\"value\":\"\",\"type\":\"\"}"
+    ])
+}
+
+func test_shape_operator_unlike() {
+    var program = Started("reloading", "shape_operator_unlike")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.stops([
+        "spite> 4 coins"
+        "spite: 'left + right' works in a ShapeOperatorUnlike.Coin, the class of its left side, and its right side is a ShapeOperatorUnlike.Gem, which is not one, at shape_operator_unlike/shape_operator_unlike.spite:24 in ShapeOperatorUnlike.combined"
+    ])
+}
+
+func test_shape_operators() {
+    var program = Started("reloading", "shape_operators")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers(["spite> 7 coins", "3 coins", "true false"])
+}
+
+func test_what_classes_say_of_themselves_takes_little_room_with_hot_reload() {
+    var program = Started("reloading", "what_classes_say_of_themselves_takes_little_room_with_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["false", "small true"])
+}

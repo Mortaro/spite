@@ -525,3 +525,33 @@ func test_value_switch() {
     var program = Compiled("enums", "value_switch")
     crash program.is_refused(["value_switch.spite:41: error: this switch has two cases for 'red' that do different things: keep the one you mean (in ValueSwitch.twice)"])
 }
+
+func test_environment_enum_refused() {
+    var program = Started("enums", "environment_enum_refused")
+    program.arguments = ["--mood=happy"]
+    crash program.stops([
+        "error: the setting Environment.mood was given 'happy', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"
+    ])
+}
+
+func test_environment_enum_setting() {
+    var program = Started("enums", "environment_enum_setting")
+    program.arguments = ["--mood=angry"]
+    crash program.answers(["angry"])
+}
+
+func test_program_without_settings_gets_no_snake_case_error() {
+    var program = Started("enums", "program_without_settings_gets_no_snake_case_error")
+    program.arguments = ["--worker_count=4"]
+    crash program.stops([
+        "error: '--worker-count' names no setting of Environment: declare it in spite/environment.spite, like 'var worker_count = \"\"', and the program reads it as Environment().worker_count"
+    ])
+}
+
+func test_programs_setting_snake_case_run() {
+    var program = Started("enums", "programs_setting_snake_case_run")
+    program.arguments = ["--worker_count=4"]
+    crash program.stops([
+        "error: '--worker_count' is written '--worker-count': a program's setting is kebab-case on the command line, like the compiler's flags, and it sets Environment.worker_count"
+    ])
+}

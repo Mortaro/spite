@@ -97,3 +97,68 @@ func test_to_json_type_attribute() {
     var program = Compiled("json_texts", "to_json_type_attribute")
     crash program.is_refused(["holder.spite:5: error: 'Holder.shown' is the 'type' Shown, which says what it has, not what it is, so there is no class to read it back into, and Json(from:) at to_json_type_attribute/to_json_type_attribute.spite:10 writes it: make it private, '_shown', so it stays out, or convert a class without it (in ToJsonTypeAttribute.Holder)"])
 }
+
+func test_json_text_is_read_as_the_web_reads_it() {
+    var program = Started("json_texts", "json_text_is_read_as_the_web_reads_it")
+    crash program.answers([
+        "1"
+        "\"text\""
+        "12"
+        "null"
+        "\"\\u0000\""
+        "\"😀\""
+        "null-not-json"
+        "100000"
+        "-0"
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "\{\"a\":2}"
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "true"
+        "null-not-json"
+        "null-not-json"
+        "-0"
+        "\"/\""
+        "null-not-json"
+        "null-not-json"
+        "[]"
+        "\{}"
+        "[1,2]"
+        "1"
+        "100"
+        "null-not-json"
+        "\"\""
+        "null-not-json"
+        "null-not-json"
+        "null-not-json"
+        "\"é\""
+        "9007199254740992"
+        "0.1"
+        "100"
+        "null-not-json"
+    ])
+}
+
+func test_a_json_entry_a_class_lacks_is_left_out_while_its_own_is_kept_in_development() {
+    var program = Started("json_texts", "a_json_entry_a_class_lacks_is_left_out_while_its_own_is_kept_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["title a pages 3", "\{\"title\":\"a\",\"pages\":3}"])
+}
+
+func test_final_classes_json() {
+    var program = Started("json_texts", "final_classes_json")
+    program.flags = ["--final-classes=.spite/final_classes_json"]
+    crash program.answers([
+        "\{\"item\":\"tea\"}"
+        "Json has its own functions: true and one made for Order: false"
+        "Order has a conversion: false"
+    ])
+}

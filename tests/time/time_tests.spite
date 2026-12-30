@@ -47,3 +47,20 @@ func test_time_reading_is_not_instant() {
     var program = Compiled("time", "time_reading_is_not_instant")
     crash program.is_refused(["time_reading_is_not_instant.spite:12: error: an Instant cannot be used where a DateTime is needed: a value is cast to the class a place wants through that class's cast constructor, and DateTime declares no 'DateTime(from: Instant)' (in TimeReadingIsNotInstant.TimeReadingIsNotInstant)"])
 }
+
+func test_time_impossible_date() {
+    var program = Started("time", "time_impossible_date")
+    crash program.stops([
+        "spite: ..."
+        "spite.frame\ttime_impossible_date/time_impossible_date.spite:6\tTimeImpossibleDate\tTimeImpossibleDate"
+    ])
+}
+
+func test_time_zone_offset_limit() {
+    var program = Started("time", "time_zone_offset_limit")
+    crash program.stops([
+        "just under a day east 1970-01-01T23:59:59+23:59:59 west 1969-12-31T00:00:01-23:59:59"
+        "spite: the program stopped at standard_library://common/spite/time_zone.spite:36 in TimeZone.TimeZone, site 8456cd9e (seconds=86400, _seconds_per_day=86400, identifier=Tomorrow)"
+        "spite.frame\ttime_zone_offset_limit/time_zone_offset_limit.spite:16\tTimeZoneOffsetLimit\tTimeZoneOffsetLimit"
+    ])
+}

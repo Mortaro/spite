@@ -149,3 +149,72 @@ func test_write_alone_in_its_block() {
     var program = Compiled("attributes", "write_alone_in_its_block")
     crash program.is_refused(["write_alone_in_its_block.spite:4: error: 'total' is never read: remove it (in WriteAloneInItsBlock.WriteAloneInItsBlock)"])
 }
+
+func test_a_block_that_writes_a_new_object_on_every_run_stops() {
+    var program = Started("attributes", "a_block_that_writes_a_new_object_on_every_run_stops")
+    crash program.stops([
+        "before a blow: 0 tags"
+        "spite: the program stopped at a_block_that_writes_a_new_object_on_every_run_stops/overheads.spite:6 in ABlockThatWritesANewObjectOnEveryRunStops.Overheads.Overheads, site fee86618: this live block ran 1000 times in a row: a call between two of its runs below writes what it reads, and a new object is a change even when its contents are equal"
+        "spite.frame\ta_block_that_writes_a_new_object_on_every_run_stops/overheads.spite:6\tABlockThatWritesANewObjectOnEveryRunStops.Overheads\tOverheads"
+        "spite.frame\ta_block_that_writes_a_new_object_on_every_run_stops/overheads.spite:2\tABlockThatWritesANewObjectOnEveryRunStops.Overheads\tset_place"
+        "spite.frame\ta_block_that_writes_a_new_object_on_every_run_stops/screen.spite:15\tABlockThatWritesANewObjectOnEveryRunStops.Screen\tScreen"
+        "spite.frame\ta_block_that_writes_a_new_object_on_every_run_stops/overheads.spite:16\tABlockThatWritesANewObjectOnEveryRunStops.Overheads\thit_list"
+        "spite.frame\ta_block_that_writes_a_new_object_on_every_run_stops/overheads.spite:6\tABlockThatWritesANewObjectOnEveryRunStops.Overheads\tOverheads"
+        "spite.frame\tmore"
+    ])
+}
+
+func test_a_fault_names_its_callers_by_what_is_written() {
+    var program = Started("attributes", "a_fault_names_its_callers_by_what_is_written")
+    program.flags = ["--hot-reload=false"]
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tstack-overflow\t..."
+        "spite.function\t..."
+        "spite.caller\tAFaultNamesItsCallersByWhatIsWritten.climb\trepeated=..."
+    ])
+}
+
+func test_final_classes_written() {
+    var program = Started("attributes", "final_classes_written")
+    program.flags = ["--final-classes=.spite/final_classes_written"]
+    crash program.answers([
+        "gold"
+        "marked true"
+        "# ../../badge.spite"
+        ""
+        "var name: String"
+        ""
+        "# ../../badge.spite"
+        "func Badge(starting_name: String) \{"
+        "    name = starting_name"
+        "}"
+        ""
+        "# ../../badge.spite"
+        "func get_name(): String \{"
+        "    return attributes[\"name\"].value"
+        "}"
+        ""
+        "# ../../badge.spite"
+        "func set_name(value: String) \{"
+        "    attributes[\"name\"].value = value"
+        "}"
+        ""
+        "# ../../badge.spite"
+        "func equals(other: Badge): Boolean \{"
+        "    return this === other or attributes[\"name\"].value == other.attributes[\"name\"].value"
+        "}"
+        ""
+        "# ../../badge.spite"
+        "func copy(): Badge \{"
+        "    return _copy_of_this()"
+        "}"
+        ""
+        "# ../../badge.spite"
+        "func deep_copy(): Badge \{"
+        "    return _deep_copy_of_this()"
+        "}"
+        "generic template printed true"
+        "List<String> printed true"
+    ])
+}

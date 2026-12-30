@@ -276,3 +276,59 @@ func test_unproven_library_nullable() {
     var program = Compiled("foreign", "unproven_library_nullable")
     crash program.is_refused(["unproven_library_nullable.spite:6: error: this value may be null (it is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null' (in UnprovenLibraryNullable.UnprovenLibraryNullable)"])
 }
+
+func test_library_guards_untraced() {
+    var program = Started("foreign", "library_guards_untraced")
+    crash program.stops([
+        "no z: true"
+        "starts with help: false"
+        "worth 0"
+        "ends with low: false"
+        "spite: the program stopped at library_guards_untraced/library_guards_untraced.spite:23 in LibraryGuardsUntraced.check, site dc55d30c (length=5)"
+        "spite.fallback\t7e704661\tlibrary_guards_untraced/library_guards_untraced.spite:18\tLibraryGuardsUntraced\tprice_of\treturned=0"
+        "spite.frame\tlibrary_guards_untraced/library_guards_untraced.spite:23\tLibraryGuardsUntraced\tcheck"
+        "spite.frame\tlibrary_guards_untraced/library_guards_untraced.spite:13\tLibraryGuardsUntraced\tLibraryGuardsUntraced"
+    ])
+}
+
+func test_run_time_reads_library_halts() {
+    var program = Started("foreign", "run_time_reads_library_halts")
+    crash program.stops([
+        "class Gadget"
+        "boost 1"
+        "get_power 1"
+        "set_power 0"
+        "equals 1"
+        "copy 1"
+        "deep_copy 1"
+        "class Response"
+        "spite: the program stopped at standard_library://common/spite/function_declaration.spite:120 in Spite.FunctionDeclaration.get_reads, site b4704d75 (_has_reach=false)"
+        "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:17\tRunTimeReadsLibraryHalts\tshow"
+        "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:13\tRunTimeReadsLibraryHalts\tdescribe"
+        "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:8\tRunTimeReadsLibraryHalts\tRunTimeReadsLibraryHalts"
+    ])
+}
+
+func test_a_c_function_is_named_by_a_variable_in_a_development_build() {
+    var program = Started("foreign", "a_c_function_is_named_by_a_variable_in_a_development_build")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["true true true true"])
+}
+
+func test_a_development_build_leaves_out_the_other_systems_library() {
+    var program = Started("foreign", "a_development_build_leaves_out_the_other_systems_library")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["this system answers its own call: true", "and after a second question: true"])
+}
+
+func test_a_function_is_handed_to_c_again_and_again() {
+    var program = Started("foreign", "a_function_is_handed_to_c_again_and_again")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["round 1: C asked 1 time", "round 2: C asked 1 time", "round 3: C asked 1 time"])
+}
+
+func test_standard_library_flag_names_the_library() {
+    var program = Started("foreign", "standard_library_flag_names_the_library")
+    program.flags = ["--standard-library-path=../../../standard_library"]
+    crash program.answers(["compiled with ../../../standard_library"])
+}

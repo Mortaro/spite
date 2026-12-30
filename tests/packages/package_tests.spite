@@ -740,3 +740,129 @@ func test_windows_namespace_refused_on_linux() {
     program.flags = ["--target-operating-system=linux"]
     crash program.is_refused(["windows_namespace_refused_on_linux.spite:4: error: 'Windows' is the standard library's namespace for Windows, and this program is built for linux, whose library has no 'Windows': code that names 'Windows.' builds only for Windows, with '--target-operating-system=windows'; for every system, reach it through a class of the standard library (in WindowsNamespaceRefusedOnLinux.WindowsNamespaceRefusedOnLinux)"])
 }
+
+func test_a_crash_asks_a_class_behind_a_link() {
+    var program = Started("packages", "a_crash_asks_a_class_behind_a_link")
+    crash program.stops([
+        "Tom"
+        "a dog Rex"
+        "spite: the program stopped at a_crash_asks_a_class_behind_a_link/a_crash_asks_a_class_behind_a_link.spite:20 in ACrashAsksAClassBehindALink.show, site 1fc7d0d4 (stall is null)"
+        "spite.frame\ta_crash_asks_a_class_behind_a_link/a_crash_asks_a_class_behind_a_link.spite:20\tACrashAsksAClassBehindALink\tshow"
+        "spite.frame\ta_crash_asks_a_class_behind_a_link/a_crash_asks_a_class_behind_a_link.spite:16\tACrashAsksAClassBehindALink\tACrashAsksAClassBehindALink"
+    ])
+}
+
+func test_a_crash_names_a_missing_link_once() {
+    var program = Started("packages", "a_crash_names_a_missing_link_once")
+    crash program.stops([
+        "open true"
+        "spite: the program stopped at a_crash_names_a_missing_link_once/a_crash_names_a_missing_link_once.spite:14 in ACrashNamesAMissingLinkOnce.show, site 14af996f (node.next is null, is_open=false)"
+        "spite.frame\ta_crash_names_a_missing_link_once/a_crash_names_a_missing_link_once.spite:14\tACrashNamesAMissingLinkOnce\tshow"
+        "spite.frame\ta_crash_names_a_missing_link_once/a_crash_names_a_missing_link_once.spite:10\tACrashNamesAMissingLinkOnce\tACrashNamesAMissingLinkOnce"
+    ])
+}
+
+func test_crash_missing_link() {
+    var program = Started("packages", "crash_missing_link")
+    crash program.stops([
+        "height 0"
+        "spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 02c201e3 (rig.skeleton is null)"
+        "spite.frame\tcrash_missing_link/crash_missing_link.spite:14\tCrashMissingLink\tshow"
+        "spite.frame\tcrash_missing_link/crash_missing_link.spite:10\tCrashMissingLink\tCrashMissingLink"
+    ])
+}
+
+func test_crash_names_its_file_from_the_program_folder() {
+    var program = Started("packages", "crash_names_its_file_from_the_program_folder")
+    crash program.stops([
+        "before"
+        "null"
+        "spite: the program stopped at crash_names_its_file_from_the_program_folder/parts/shelf.spite:11 in CrashNamesItsFileFromTheProgramFolder.Parts.Shelf.take, site b81c3705 (wanted=3, count=2)"
+        "spite.fallback\t53576ce9\tcrash_names_its_file_from_the_program_folder/parts/shelf.spite:6\tShelf\tlabel_of\treturned=null"
+        "spite.frame\tcrash_names_its_file_from_the_program_folder/parts/shelf.spite:11\tCrashNamesItsFileFromTheProgramFolder.Parts.Shelf\ttake"
+        "spite.frame\tcrash_names_its_file_from_the_program_folder/crash_names_its_file_from_the_program_folder.spite:9\tCrashNamesItsFileFromTheProgramFolder\tCrashNamesItsFileFromTheProgramFolder"
+    ])
+}
+
+func test_crash_reports_null_link() {
+    var program = Started("packages", "crash_reports_null_link")
+    crash program.stops([
+        "bones 2"
+        "spite: the program stopped at crash_reports_null_link/crash_reports_null_link.spite:12 in CrashReportsNullLink.show, site 4db0884e (rig.skeleton is null)"
+        "spite.frame\tcrash_reports_null_link/crash_reports_null_link.spite:12\tCrashReportsNullLink\tshow"
+        "spite.frame\tcrash_reports_null_link/crash_reports_null_link.spite:8\tCrashReportsNullLink\tCrashReportsNullLink"
+    ])
+}
+
+func test_environment_file_malformed() {
+    var program = Started("packages", "environment_file_malformed")
+    crash program.stops([
+        "1"
+        "error: the setting Environment.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"
+    ])
+}
+
+func test_a_packages_spite_environment_reopens_environment() {
+    var program = Started("packages", "a_packages_spite_environment_reopens_environment")
+    program.arguments = ["--port=8000"]
+    crash program.answers(["given 8000 package reads 8000", "written 9000 package reads 9000"])
+}
+
+func test_a_root_environment_file_is_moved_to_spite() {
+    var program = Started("packages", "a_root_environment_file_is_moved_to_spite")
+    program.arguments = ["--player=ada", "--frames=3"]
+    crash program.answers(["player [ada] frames 3"])
+}
+
+func test_environment_file_settings() {
+    var program = Started("packages", "environment_file_settings")
+    program.arguments = ["--region=south"]
+    crash program.answers([
+        "1 south false"
+        "warning: 'UNKNOWN_THING' in .spite/environment_file_settings/.env names no setting of Environment, so it was not read"
+        "true 6 south true"
+    ])
+}
+
+func test_a_package_declares_its_build_fields() {
+    var program = Started("packages", "a_package_declares_its_build_fields")
+    program.flags = ["--assets-cooked"]
+    crash program.answers([
+        "package reads cooked assets from cooked"
+        "program reads true cooked the package's label"
+    ])
+}
+
+func test_development_builds_no_unused_package_function() {
+    var program = Started("packages", "development_builds_no_unused_package_function")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["tint red", "unused kept false"])
+}
+
+func test_final_classes_keep_the_project_folders() {
+    var program = Started("packages", "final_classes_keep_the_project_folders")
+    program.flags = ["--final-classes=.spite/final_project_folders"]
+    crash program.answers([
+        "4 ok"
+        "final_classes_keep_the_project_folders.spite true"
+        "ui/button.spite true"
+        "libs/kit/tools/hammer.spite true"
+        "tools/hammer.spite false"
+        "library/string.spite true"
+    ])
+}
+
+func test_final_classes_spite_class_reopened() {
+    var program = Started("packages", "final_classes_spite_class_reopened")
+    program.flags = ["--final-classes=.spite/final_spite_class"]
+    crash program.answers([
+        "Gadget is a gadget: true 3"
+        "the function printed in Spite.Class comes from the library: false"
+    ])
+}
+
+func test_load_on_build() {
+    var program = Started("packages", "load_on_build")
+    program.flags = ["--flavor=salty"]
+    crash program.answers(["chips, loaded because --flavor=salty", "pepper, chosen by a package"])
+}

@@ -1,0 +1,99 @@
+uses console = Console()
+
+var flags = List<String>()
+var arguments = List<String>()
+var topic: String
+var name: String
+
+var _answers = Answers()
+var _compiled: Compiled
+var _printed = List<String>()
+var _exit_code: Integer? = null
+var _minutes_at_most = 5
+var _heard_marks = ["spite: repl listening on 127.0.0.1:", "spite: the compile server is still reading the program"]
+
+# README.md#a-test-that-runs-a-program
+func Started(starting_topic: String, starting_name: String) {
+    topic = starting_topic
+    name = starting_name
+    _compiled = Compiled(starting_topic, starting_name)
+}
+
+func answers(wanted: List<String>): Boolean {
+    fallback runs()
+    if _exit_code != 0 {
+        console.print("it must run to its end, and it stopped:")
+        _printed.each(show)
+        return false
+    }
+    return says(wanted)
+}
+
+func stops(wanted: List<String>): Boolean {
+    fallback runs()
+    if _exit_code == 0 {
+        console.print("it must stop, and it ran to its end:")
+        _printed.each(show)
+        return false
+    }
+    return says(wanted)
+}
+
+func runs(): Boolean {
+    _compiled.flags = flags
+    _compiled.checks_every_function = false
+    fallback _compiled.is_built()
+    start()
+    return true
+}
+
+func says(wanted: List<String>): Boolean {
+    if _answers.are_in_order(_printed, wanted) {
+        return true
+    }
+    console.print("the program said:")
+    _printed.each(show)
+    return false
+}
+
+func show(line: String) {
+    console.print(line)
+}
+
+func start() {
+    var process = process_of_the_program()
+    process.working_directory = _compiled.project_folder()
+    process.with_errors = true
+    process.time_limit = Duration(_minutes_at_most, 'minutes')
+    process.environment_variables["SPITE_COMPILER"] = _compiled.compiler()
+    _exit_code = process.run()
+    var said = process.read_output_as_string()
+    crash _exit_code != null and said != null
+    var here = "{_compiled.working_folder()}/{_compiled.copy_folder()}/"
+    var here_on_windows = here.replace("/", "\\")
+    var bare = said.replace("\r", "").replace(here, "").replace(here_on_windows, "")
+    _printed = bare.trimmed.split("\n").filter(counts)
+}
+
+# README.md#a-test-that-runs-a-program
+func process_of_the_program(): Process {
+    var executable = _compiled.executable()
+    var typed_path = _compiled.copy_folder().joined("input.txt")
+    var typed = File(typed_path)
+    if not typed.exists() {
+        return Process(executable, arguments)
+    }
+    var given = arguments.join(" ")
+    var no_arguments = List<String>()
+    return Process("\"{executable}\" {given} < \"{_compiled.working_folder()}/{typed_path}\"", no_arguments)
+}
+
+func counts(line: String): Boolean {
+    var index = 0
+    while index < _heard_marks.count {
+        var mark = _heard_marks[index]
+        fallback not line.starts_with(mark)
+        index = index + 1
+    }
+    return true
+}

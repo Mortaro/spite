@@ -117,3 +117,97 @@ func test_unbuilt_class_test_is_fixed() {
     var program = Compiled("testing", "unbuilt_class_test_is_fixed")
     crash program.is_healed(["unbuilt_class_test_is_fixed.spite:19: fixed: 'value.class == AnyCustom' compares a class with a type, which no class equals: wrote 'value.class.satisfies_type(AnyCustom)' in its place, which asks whether the class fits it (in UnbuiltClassTestIsFixed.is_custom)", "box.spite:8: fixed: 'value.class == UnbuiltClassTestIsFixed.AnyCustom' compares a class with a type, which no class equals: wrote 'value.class.satisfies_type(UnbuiltClassTestIsFixed.AnyCustom)' in its place, which asks whether the class fits it (in UnbuiltClassTestIsFixed.Box.key_of)", "shelf.spite:4: fixed: 'value.class != UnbuiltClassTestIsFixed.AnyCustom' compares a class with a type, which no class equals: wrote 'not value.class.satisfies_type(UnbuiltClassTestIsFixed.AnyCustom)' in its place, which asks whether the class fits it (in UnbuiltClassTestIsFixed.Shelf.holds)"])
 }
+
+func test_test_class_failing() {
+    var program = Started("testing", "test_class_failing")
+    crash program.stops([
+        "pass TestClassFailing.Checks.Sums.test_adds"
+        "fail TestClassFailing.Checks.Sums.test_wrong_answer"
+        "    the sum is 5"
+        "    spite: the program stopped at test_class_failing/checks/sums.spite:11 in TestClassFailing.Checks.Sums.test_wrong_answer, site cc977d82 (sum=5)"
+        "    spite.frame\ttest_class_failing/checks/sums.spite:11\tTestClassFailing.Checks.Sums\ttest_wrong_answer"
+        "    spite.frame\ttest_class_failing/test_class_failing.spite:3\tTestClassFailing\tTestClassFailing"
+        "pass TestClassFailing.Checks.Sums.test_still_runs"
+        "    this test ran after a failing one"
+        "3 tests, 2 passed, 1 failed"
+    ])
+}
+
+func test_test_class_without_a_test() {
+    var program = Started("testing", "test_class_without_a_test")
+    crash program.stops(["no test ran: TestClassWithoutATest.Shop has no function whose name starts with 'test_'"])
+}
+
+func test_test_with_an_argument() {
+    var program = Started("testing", "test_with_an_argument")
+    crash program.stops([
+        "fail TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument"
+        "    spite: call() cannot run 'TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument' when the call is known only at run time, since it takes arguments and such a call passes none: build the call from a function named in the code, 'Spite.Call(TestWithAnArgument.Checks.ArgumentChecks.functions[\"test_takes_an_argument\"], instance)'"
+        "1 tests, 0 passed, 1 failed"
+    ])
+}
+
+func test_a_class_test_reads_its_attribute_in_development() {
+    var program = Started("testing", "a_class_test_reads_its_attribute_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "next false true"
+        "asked first false true"
+        "stem true true"
+        "weighed true true"
+    ])
+}
+
+func test_a_decided_fallback_skips_a_test() {
+    var program = Started("testing", "a_decided_fallback_skips_a_test")
+    program.flags = ["--test", "--executable-path=.spite/build/a_decided_fallback_skips_a_test"]
+    crash program.answers([
+        "pass ADecidedFallbackSkipsATest.Checks.Later.test_the_mac_part_comes_last"
+        "skip ADecidedFallbackSkipsATest.Checks.Systems.test_only_on_a_mac (systems.spite:6)"
+        "pass ADecidedFallbackSkipsATest.Checks.Systems.test_on_every_system"
+        "3 tests, 2 passed, 0 failed, 1 skipped"
+    ])
+}
+
+func test_a_test_may_leave_the_program_after_its_crash() {
+    var program = Started("testing", "a_test_may_leave_the_program_after_its_crash")
+    program.flags = ["--test", "--executable-path=.spite/build/a_test_may_leave_the_program_after_its_crash"]
+    crash program.stops([
+        "started"
+        "pass ATestMayLeaveTheProgramAfterItsCrash.Checks.Prices.test_the_program_ends_after_the_check"
+        "    started"
+        "fail ATestMayLeaveTheProgramAfterItsCrash.Checks.Prices.test_the_program_ends_with_a_status"
+        "    started"
+        "2 tests, 1 passed, 1 failed"
+    ])
+}
+
+func test_a_test_reaches_its_crash_on_every_way() {
+    var program = Started("testing", "a_test_reaches_its_crash_on_every_way")
+    program.flags = ["--test", "--executable-path=.spite/build/a_test_reaches_its_crash_on_every_way"]
+    crash program.answers([
+        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_what_it_calls"
+        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_both_branches"
+        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_loop_and_after_it"
+        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_ends_early_after_a_crash"
+        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_every_branch_of_a_chain"
+        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_condition"
+        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_function_that_calls_itself"
+        "7 tests, 7 passed, 0 failed"
+    ])
+}
+
+func test_a_truth_test_stays_once_the_class_is_known_in_development() {
+    var program = Started("testing", "a_truth_test_stays_once_the_class_is_known_in_development")
+    program.flags = ["--development"]
+    crash program.answers([
+        "crash: zero"
+        "fallback: empty"
+        "if: zero"
+        "if: done"
+        "while: rounds 0"
+        "joined: both false"
+        "object: there 3"
+        "object: done"
+    ])
+}

@@ -253,3 +253,259 @@ func test_unknown_compiler_flag() {
     program.flags = ["--serve=true"]
     crash program.is_refused(["error: '--serve' is not a compiler option, and this program's Build declares no 'serve' (it declares validate_unreached, build, executable_path, high_ir, low_ir, final_classes, desugar, optimization_report, optimized, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var serve = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var serve = ...' and give it to the program's executable; spite --help lists them"])
 }
+
+func test_a_linux_build_reports_an_abort() {
+    var program = Started("settings", "a_linux_build_reports_an_abort")
+    crash program.stops([
+        "before the abort"
+        "spite.fault\tabort\t-\t-\t-\tcode=0x40000015\tat=libc.so.6+0x...\tforeign=abort\tlibrary=libc.so.6\tfrom=a_linux_build_reports_an_abort/a_linux_build_reports_an_abort.spite:19"
+        "spite.caller\tALinuxBuildReportsAnAbort.abort_the_program"
+        "spite.caller\tALinuxBuildReportsAnAbort.ALinuxBuildReportsAnAbort"
+        "spite.caller\t_start"
+    ])
+}
+
+func test_a_setting_goes_through_its_setter() {
+    var program = Started("settings", "a_setting_goes_through_its_setter")
+    program.arguments = ["--workers=500", "--most=16", "--mood=loud", "--quiet"]
+    crash program.answers([
+        "given 16 of 16"
+        "not given local"
+        "set after the mood calm true"
+        "no setter 3 writes 1"
+        "from the file true NORTH 4"
+        "still in bounds 16 writes 3"
+    ])
+}
+
+func test_environment_bare_text_setting() {
+    var program = Started("settings", "environment_bare_text_setting")
+    program.arguments = ["--name"]
+    crash program.stops([
+        "error: the setting Environment.name was given '--name', which is not a String, a text after '=': write --name=value on the command line, or NAME=value in the environment or a .env file"
+    ])
+}
+
+func test_environment_class_setting() {
+    var program = Started("settings", "environment_class_setting")
+    program.arguments = ["--paint=#120000"]
+    crash program.answers(["12"])
+}
+
+func test_environment_class_setting_refused() {
+    var program = Started("settings", "environment_class_setting_refused")
+    program.arguments = ["--paint=blue"]
+    crash program.stops([
+        "error: the setting Environment.paint was given 'blue', which is not a Shade: write --paint=value on the command line, or PAINT=value in the environment or a .env file"
+    ])
+}
+
+func test_environment_decimal_refused() {
+    var program = Started("settings", "environment_decimal_refused")
+    program.arguments = ["--speed=fast"]
+    crash program.stops([
+        "error: the setting Environment.speed was given 'fast', which is not a Float, a number: write --speed=1.5 on the command line, or SPEED=1.5 in the environment or a .env file"
+    ])
+}
+
+func test_environment_number_too_large() {
+    var program = Started("settings", "environment_number_too_large")
+    program.arguments = ["--count=5000000000"]
+    crash program.stops([
+        "error: the setting Environment.count was given '5000000000', which does not fit in an Integer: write --count=4 on the command line, or COUNT=4 in the environment or a .env file"
+    ])
+}
+
+func test_environment_settings() {
+    var program = Started("settings", "environment_settings")
+    program.arguments = ["--name=server", "--workers=4", "--verbose"]
+    crash program.answers([
+        "server 5 true local -1"
+        "listening"
+        "many workers"
+        "the same instance 4"
+    ])
+}
+
+func test_environment_settings_from_a_flag_and_a_variable() {
+    var program = Started("settings", "environment_settings_from_a_flag_and_a_variable")
+    program.arguments = ["--player=ada", "--frames=3"]
+    crash program.answers(["player [ada] frames 3", "0 player [bob] frames 0"])
+}
+
+func test_environment_undeclared_flag() {
+    var program = Started("settings", "environment_undeclared_flag")
+    program.arguments = ["--colour=red"]
+    crash program.stops([
+        "error: '--colour' names no setting of Environment: declare it in spite/environment.spite, like 'var colour = \"\"', and the program reads it as Environment().colour"
+    ])
+}
+
+func test_environment_word_by_position() {
+    var program = Started("settings", "environment_word_by_position")
+    program.arguments = ["red"]
+    crash program.stops([
+        "error: 'red' is given by position: every value on the command line is a named setting, like --name=red, declared in spite/environment.spite as 'var name = \"\"'"
+    ])
+}
+
+func test_kebab_setting() {
+    var program = Started("settings", "kebab_setting")
+    program.arguments = ["--player-name=ada", "--hard-mode"]
+    crash program.answers(["player ada hard mode true"])
+}
+
+func test_program_flags_and_settings() {
+    var program = Started("settings", "program_flags_and_settings")
+    program.arguments = ["--verbose", "--port=4000"]
+    crash program.answers(["verbose true", "port 4000", "quiet false"])
+}
+
+func test_program_setting_named_like_a_compiler_option() {
+    var program = Started("settings", "program_setting_named_like_a_compiler_option")
+    program.arguments = ["--optimized=9", "--validate-unreached=yes"]
+    crash program.answers(["optimized 9 validate_unreached yes"])
+}
+
+func test_program_unmade_environment_reads_flag() {
+    var program = Started("settings", "program_unmade_environment_reads_flag")
+    program.arguments = ["--size=many"]
+    crash program.stops([
+        "error: the setting Environment.size was given 'many', which is not an Integer, a whole number: write --size=4 on the command line, or SIZE=4 in the environment or a .env file"
+    ])
+}
+
+func test_program_without_environment_refuses_flag() {
+    var program = Started("settings", "program_without_environment_refuses_flag")
+    program.arguments = ["--colour=red"]
+    crash program.stops([
+        "error: '--colour' names no setting of Environment: declare it in spite/environment.spite, like 'var colour = \"\"', and the program reads it as Environment().colour"
+    ])
+}
+
+func test_program_without_environment_refuses_word() {
+    var program = Started("settings", "program_without_environment_refuses_word")
+    program.arguments = ["red"]
+    crash program.stops([
+        "error: 'red' is given by position: every value on the command line is a named setting, like --name=red, declared in spite/environment.spite as 'var name = \"\"'"
+    ])
+}
+
+func test_programs_arguments_beside_settings() {
+    var program = Started("settings", "programs_arguments_beside_settings")
+    program.arguments = ["--workers=2"]
+    crash program.answers(["2", "not given"])
+}
+
+func test_programs_setting_bare_boolean() {
+    var program = Started("settings", "programs_setting_bare_boolean")
+    program.arguments = ["--serve", "--workers=3"]
+    crash program.answers(["true 3"])
+}
+
+func test_programs_setting_value_run() {
+    var program = Started("settings", "programs_setting_value_run")
+    program.arguments = ["--workers=many"]
+    crash program.stops([
+        "error: the setting Environment.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"
+    ])
+}
+
+func test_a_default_reading_settings_is_never_made_development() {
+    var program = Started("settings", "a_default_reading_settings_is_never_made_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "a thousand helpers 1000 a thousand plain ones 1000 2000"
+        "plain 3 true"
+        "quick 1 true"
+        "served 1 false"
+    ])
+}
+
+func test_a_fault_on_a_damaged_heap_is_reported_in_a_development_build() {
+    var program = Started("settings", "a_fault_on_a_damaged_heap_is_reported_in_a_development_build")
+    program.flags = ["--hot-reload=false"]
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tstack-overflow\ta_fault_on_a_damaged_heap_is_reported_in_a_development_build/a_fault_on_a_damaged_heap_is_reported_in_a_development_build.spite:67\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild\tdescend\tcode=0xc00000fd\tat=a_fault_on_a_damaged_heap_is_reported_in_a_development_build...+0x..."
+        "spite.function\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild.descend"
+        "spite.caller\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild.descend\trepeated=..."
+    ])
+}
+
+func test_a_function_looked_up_by_name_in_a_development_build() {
+    var program = Started("settings", "a_function_looked_up_by_name_in_a_development_build")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["spend 7 true"])
+}
+
+func test_a_list_nobody_subscribes_to_has_no_observer_in_a_development_build() {
+    var program = Started("settings", "a_list_nobody_subscribes_to_has_no_observer_in_a_development_build")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "a list nobody subscribes to is smaller than an observer: true"
+        "the list holds 4"
+        "unsubscribed before anyone subscribed: 1"
+        "the dictionary holds 1"
+        "appended 2 3"
+        "set 0 4"
+        "added alan 41"
+        "removed ada null"
+    ])
+}
+
+func test_a_list_tells_its_subscriber_the_same_in_a_development_build() {
+    var program = Started("settings", "a_list_tells_its_subscriber_the_same_in_a_development_build")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "appended 1 2"
+        "inserted 0 7"
+        "inserted 3 8"
+        "set 1 5"
+        "removed 0 7"
+        "removed 2 8"
+        "set 0 2"
+        "set 1 5"
+        "cleared 0 null"
+        "added alan 41"
+        "set ada 37"
+        "removed alan null"
+        "cleared null null"
+        "1 0"
+    ])
+}
+
+func test_a_stack_overflow_in_a_development_build_is_reported() {
+    var program = Started("settings", "a_stack_overflow_in_a_development_build_is_reported")
+    program.flags = ["--hot-reload=false"]
+    crash program.stops([
+        "before the overflow"
+        "spite.fault\tstack-overflow\t..."
+        "spite.function\t..."
+        "spite.caller\tAStackOverflowInADevelopmentBuildIsReported.again..."
+    ])
+}
+
+func test_build_default_reads_a_field() {
+    var program = Started("settings", "build_default_reads_a_field")
+    program.flags = ["--retries=5"]
+    crash program.answers(["attempts 5", "label night"])
+}
+
+func test_own_build_settings_keep_the_librarys() {
+    var program = Started("settings", "own_build_settings_keep_the_librarys")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["hello true"])
+}
+
+func test_programs_build_bare_boolean() {
+    var program = Started("settings", "programs_build_bare_boolean")
+    program.flags = ["--fast-path"]
+    crash program.answers(["fast"])
+}
+
+func test_test_flag_runs_a_program_of_only_tests() {
+    var program = Started("settings", "test_flag_runs_a_program_of_only_tests")
+    program.flags = ["--test", "--executable-path=.spite/build/test_flag_runs_a_program_of_only_tests"]
+    crash program.answers(["pass TestFlagRunsAProgramOfOnlyTests.test_adds", "1 tests, 1 passed, 0 failed"])
+}

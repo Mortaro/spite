@@ -464,3 +464,177 @@ func test_what_an_index_is_read_from_undoes_a_proof() {
     var program = Compiled("lists", "what_an_index_is_read_from_undoes_a_proof")
     crash program.is_refused(["what_an_index_is_read_from_undoes_a_proof.spite:33: error: 'friends[cursor.index].life' was proven before line 31, where a write through another object may assign 'index' again, so this read would use what that write left there, unproven: prove 'friends[cursor.index].life' again after that line (in WhatAnIndexIsReadFromUndoesAProof.write_through_another_name)", "what_an_index_is_read_from_undoes_a_proof.spite:42: error: 'friends[cursor.index]' was proven before line 41, where 'advance(...)' may assign 'index' again, so this read would use what the call left there, unproven: prove 'friends[cursor.index]' again after that line (in WhatAnIndexIsReadFromUndoesAProof.write_in_a_call)", "what_an_index_is_read_from_undoes_a_proof.spite:59: error: 'known[hero.name]' was proven before line 58, where 'rename(...)' may assign 'name' again, so this read would use what the call left there, unproven: prove 'known[hero.name]' again after that line (in WhatAnIndexIsReadFromUndoesAProof.write_a_key_in_a_call)", "what_an_index_is_read_from_undoes_a_proof.spite:73: error: 'friends[cursor.index]' was proven before line 72, where a call through a function value, which reaches 'WhatAnIndexIsReadFromUndoesAProof.Cursor.advance', may assign 'index' again, so this read would use what the call left there, unproven: prove 'friends[cursor.index]' again after that line (in WhatAnIndexIsReadFromUndoesAProof.write_through_a_value)", "what_an_index_is_read_from_undoes_a_proof.spite:81: error: 'friends[cursor.index]' was proven before line 80, where 'advance(...)' may assign 'index' again, so this read would use what the call left there, unproven: prove 'friends[cursor.index]' again after that line (in WhatAnIndexIsReadFromUndoesAProof.write_behind_a_type)", "what_an_index_is_read_from_undoes_a_proof.spite:89: error: 'friends[cursor.index]' was proven before line 88, where 'leave(...)' may assign 'index' again, so this read would use what the call left there, unproven: prove 'friends[cursor.index]' again after that line (in WhatAnIndexIsReadFromUndoesAProof.leave_the_list)", "what_an_index_is_read_from_undoes_a_proof.spite:105: error: this write inside this loop may change 'index', which undoes what was proven about 'friends[index]' before the loop, and the next pass would read it unproven: prove it inside the loop instead (in WhatAnIndexIsReadFromUndoesAProof.move_on_in_a_loop)", "what_an_index_is_read_from_undoes_a_proof.spite:117: error: this write inside this loop may change 'index', which undoes what was proven about 'friends[cursor.index]' before the loop, and the next pass would read it unproven: prove it inside the loop instead (in WhatAnIndexIsReadFromUndoesAProof.move_the_cursor_in_a_loop)"])
 }
+
+func test_a_merged_step_reports_its_list() {
+    var program = Started("lists", "a_merged_step_reports_its_list")
+    crash program.stops([
+        "active a"
+        "size a"
+        "active b"
+        "size b"
+        "active c"
+        "size c"
+        "active d"
+        "size d"
+        "13"
+        "spite: the program stopped at spite/list.spite:8 in List_of_AMergedStepReportsItsList_Shade.checked_depth, site 4534d401 (size=1, least=2, total=9, place=2, _length=4, _capacity=4)"
+        "spite.frame\ta_merged_step_reports_its_list/a_merged_step_reports_its_list.spite:12\tAMergedStepReportsItsList\tAMergedStepReportsItsList"
+    ])
+}
+
+func test_a_read_past_a_list_inside_its_object_stops() {
+    var program = Started("lists", "a_read_past_a_list_inside_its_object_stops")
+    crash program.stops([
+        "margin: 1"
+        "margin: 7.5"
+        "spite: the program stopped at a_read_past_a_list_inside_its_object_stops/box.spite:14 in AReadPastAListInsideItsObjectStops.Box.margin, site c1335368 (found is null)"
+        "spite.frame\ta_read_past_a_list_inside_its_object_stops/box.spite:14\tAReadPastAListInsideItsObjectStops.Box\tmargin"
+        "spite.frame\ta_read_past_a_list_inside_its_object_stops/a_read_past_a_list_inside_its_object_stops.spite:8\tAReadPastAListInsideItsObjectStops\tAReadPastAListInsideItsObjectStops"
+    ])
+}
+
+func test_a_write_past_a_list_inside_its_object_stops() {
+    var program = Started("lists", "a_write_past_a_list_inside_its_object_stops")
+    crash program.stops([
+        "margin: 1"
+        "margin: 3"
+        "margin: 7.5"
+        "spite: the program stopped at standard_library://common/spite/list.spite:86 in List_of_Float.set_at, site ffc0fa86 (index=2, _length=2, value=7.5)"
+        "spite.frame\ta_write_past_a_list_inside_its_object_stops/box.spite:9\tAWritePastAListInsideItsObjectStops.Box\twiden"
+        "spite.frame\ta_write_past_a_list_inside_its_object_stops/a_write_past_a_list_inside_its_object_stops.spite:9\tAWritePastAListInsideItsObjectStops\tAWritePastAListInsideItsObjectStops"
+    ])
+}
+
+func test_count_and_length_are_integers() {
+    var program = Started("lists", "count_and_length_are_integers")
+    crash program.stops([
+        "Integer Integer Integer"
+        "spite: 'length * large' does not fit in an Integer (5 * 2000000000), at count_and_length_are_integers/count_and_length_are_integers.spite:14 in CountAndLengthAreIntegers.CountAndLengthAreIntegers"
+    ])
+}
+
+func test_count_assigned_keeps_the_check() {
+    var program = Started("lists", "count_assigned_keeps_the_check")
+    crash program.stops([
+        "ADA"
+        "BO"
+        "CY"
+        "spite: 'names[index]' is outside its list: a bound proves only the top of an index, and this one is below 0 or the list changed, at count_assigned_keeps_the_check/count_assigned_keeps_the_check.spite:9 in CountAssignedKeepsTheCheck.CountAssignedKeepsTheCheck"
+    ])
+}
+
+func test_crash_reports_missing_index() {
+    var program = Started("lists", "crash_reports_missing_index")
+    crash program.stops([
+        "key 0"
+        "spite: the program stopped at crash_reports_missing_index/crash_reports_missing_index.spite:12 in CrashReportsMissingIndex.read, site c0c0ec16 (clip.keys[start + 1] is missing: index 3, count 2)"
+        "spite.frame\tcrash_reports_missing_index/crash_reports_missing_index.spite:12\tCrashReportsMissingIndex\tread"
+        "spite.frame\tcrash_reports_missing_index/crash_reports_missing_index.spite:8\tCrashReportsMissingIndex\tCrashReportsMissingIndex"
+    ])
+}
+
+func test_known_count_product_that_does_not_fit_halts() {
+    var program = Started("lists", "known_count_product_that_does_not_fit_halts")
+    crash program.stops([
+        "2"
+        "billion 1000000000"
+        "spite: 'billion * 1000' does not fit in an Integer (1000000000 * 1000), at known_count_product_that_does_not_fit_halts/known_count_product_that_does_not_fit_halts.spite:16 in ..."
+    ])
+}
+
+func test_list_out_of_range() {
+    var program = Started("lists", "list_out_of_range")
+    crash program.stops([
+        "null null"
+        "3"
+        "spite: the program stopped at ... in ...set_at..."
+        "spite.frame\tlist_out_of_range/list_out_of_range.spite:16\tListOutOfRange\tListOutOfRange"
+    ])
+}
+
+func test_list_remove_out_of_range() {
+    var program = Started("lists", "list_remove_out_of_range")
+    crash program.stops([
+        "1,3"
+        "spite: the program stopped at ... in ...remove_at..."
+        "spite.frame\tlist_remove_out_of_range/list_remove_out_of_range.spite:8\tListRemoveOutOfRange\tListRemoveOutOfRange"
+    ])
+}
+
+func test_list_remove_swapping() {
+    var program = Started("lists", "list_remove_swapping")
+    crash program.stops([
+        "dbc"
+        "db"
+        "spite: the program stopped at ... in ...remove_swapping..."
+        "spite.frame\tlist_remove_swapping/list_remove_swapping.spite:11\tListRemoveSwapping\tListRemoveSwapping"
+    ])
+}
+
+func test_list_set_out_of_range() {
+    var program = Started("lists", "list_set_out_of_range")
+    crash program.stops([
+        "1,5"
+        "spite: the program stopped at ... in ...set_at..."
+        "spite.frame\tlist_set_out_of_range/list_set_out_of_range.spite:8\tListSetOutOfRange\tListSetOutOfRange"
+    ])
+}
+
+func test_matrix4_set_at() {
+    var program = Started("lists", "matrix4_set_at")
+    crash program.stops([
+        "[1 0 0 5; 2 1 0 6; 0 0 1 7; 0 0 0 1]"
+        "column 3 row 0 5 column 0 row 1 2"
+        "translation (5, 6, 7)"
+        "spite: the program stopped at ..."
+        "spite.frame\tmatrix4_set_at/matrix4_set_at.spite:13\tMatrix4SetAt\tMatrix4SetAt"
+    ])
+}
+
+func test_proven_ranges() {
+    var program = Started("lists", "proven_ranges")
+    crash program.stops([
+        "3000 165425 993355785 462"
+        "spite: 'grown * 3' does not fit in an Integer (1162261467 * 3), at proven_ranges/proven_ranges.spite:47 in ProvenRanges.ProvenRanges"
+    ])
+}
+
+func test_a_deep_copied_list_keeps_what_others_hold_and_name_in_development() {
+    var program = Started("lists", "a_deep_copied_list_keeps_what_others_hold_and_name_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "points: 5 2 4 100 true true"
+        "sums: 10 108"
+        "cells: 3000 1000 0"
+        "sums: 4498500 4497500 8994"
+        "a corner: 0 corner 0 true false true"
+        "a corner: 1 corner 1 true false true"
+        "a corner: 2 corner 2 true false true"
+    ])
+}
+
+func test_a_fault_beside_another_programs_map_names_no_function() {
+    var program = Started("lists", "a_fault_beside_another_programs_map_names_no_function")
+    program.flags = ["--hot-reload=false"]
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tstack-overflow\t..."
+        "spite.map\tthe .functions file beside this program is from another build, so no function is named"
+    ])
+}
+
+func test_a_getter_that_fills_a_list_of_its_own_changes_nothing() {
+    var program = Started("lists", "a_getter_that_fills_a_list_of_its_own_changes_nothing")
+    program.flags = ["--development"]
+    crash program.answers(["3"])
+}
+
+func test_the_function_map_names_what_is_written() {
+    var program = Started("lists", "the_function_map_names_what_is_written")
+    program.flags = ["--hot-reload=false"]
+    crash program.answers([
+        "top | rows [one]"
+        "the map has pieces of the markup: true"
+        "pieces named by something nobody wrote: 0"
+    ])
+}

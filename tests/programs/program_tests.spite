@@ -236,3 +236,311 @@ func test_wider_subtraction() {
     var program = Compiled("programs", "wider_subtraction")
     crash program.is_refused(["wider_subtraction.spite:8: error: 'count - total' is a subtraction in Integer, since arithmetic takes the left side's type, and the right side is a Long, which would be cut to fit: store the left side in a Long first ('var wide: Long = count'), or store the right side in an Integer first if it fits one (in WiderSubtraction.WiderSubtraction)"])
 }
+
+func test_a_measured_first_item_stops_before_the_others() {
+    var program = Started("programs", "a_measured_first_item_stops_before_the_others")
+    crash program.stops([
+        "every job would stop the program"
+        "spite: the program stopped at a_measured_first_item_stops_before_the_others/job.spite:16 in AMeasuredFirstItemStopsBeforeTheOthers.Job.run, site 0380f226 (sum=100000, length=100000, _number=0)"
+        "spite.frame\ta_measured_first_item_stops_before_the_others/job.spite:16\tAMeasuredFirstItemStopsBeforeTheOthers.Job\trun"
+        "spite.frame\ta_measured_first_item_stops_before_the_others/a_measured_first_item_stops_before_the_others.spite:20\tAMeasuredFirstItemStopsBeforeTheOthers\trun"
+        "spite.frame\ta_measured_first_item_stops_before_the_others/a_measured_first_item_stops_before_the_others.spite:15\tAMeasuredFirstItemStopsBeforeTheOthers\tAMeasuredFirstItemStopsBeforeTheOthers"
+    ])
+}
+
+func test_back_reference_gone() {
+    var program = Started("programs", "back_reference_gone")
+    crash program.stops([
+        "bob is a guest of ada"
+        "ada leaves with 1 child"
+        "ada is freed"
+        "bob is freed"
+        "spite: 'BackReferenceGone.Person.parent' was proven present, but its object was freed since, and a back reference holds no count: prove it again after the call that lets it go, at back_reference_gone/back_reference_gone.spite:9 in BackReferenceGone.BackReferenceGone"
+    ])
+}
+
+func test_banded_pass_halts() {
+    var program = Started("programs", "banded_pass_halts")
+    crash program.stops([
+        "before the bands"
+        "spite: 'total + step' does not fit in an Integer (2000000000 + 1000000000), at banded_pass_halts/counter.spite:16 in BandedPassHalts.Counter.grow"
+    ])
+}
+
+func test_chains() {
+    var program = Started("programs", "chains")
+    crash program.stops([""])
+}
+
+func test_code_past_the_end() {
+    var program = Started("programs", "code_past_the_end")
+    crash program.stops([
+        "the last code 99"
+        "spite: the program stopped at standard_library://common/spite/string.spite:... in String.byte_at, site ... (index=3, _length=3)"
+        "spite.frame\tcode_past_the_end/code_past_the_end.spite:7\tCodePastTheEnd\tCodePastTheEnd"
+    ])
+}
+
+func test_counter_room() {
+    var program = Started("programs", "counter_room")
+    crash program.stops([
+        "255 0"
+        "spite: 'steps + 1' does not fit in a Byte (255 + 1), at counter_room/counter_room.spite:19 in CounterRoom.CounterRoom"
+    ])
+}
+
+func test_decided_comparisons() {
+    var program = Started("programs", "decided_comparisons")
+    crash program.stops([
+        "Ab3TvLmC"
+        "true true"
+        "true true"
+        "200 7"
+        "506"
+        "99"
+        "spite: the program stopped at ... in String.byte_at, site ... (index=5, _length=3)"
+        "spite.frame\tdecided_comparisons/decided_comparisons.spite:89\tDecidedComparisons\tshort_alphabet"
+        "spite.frame\tdecided_comparisons/decided_comparisons.spite:39\tDecidedComparisons\tDecidedComparisons"
+    ])
+}
+
+func test_divisions() {
+    var program = Started("programs", "divisions")
+    crash program.stops([""])
+}
+
+func test_exit_code() {
+    var program = Started("programs", "exit_code")
+    crash program.stops([""])
+}
+
+func test_native_fault_stack() {
+    var program = Started("programs", "native_fault_stack")
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tstack-overflow\tnative_fault_stack/native_fault_stack.spite:9\tNativeFaultStack\tdescend\tcode=0xc00000fd\tat=native_fault_stack...+0x..."
+        "spite.function\tNativeFaultStack.descend"
+        "spite.caller\tNativeFaultStack.descend\trepeated=..."
+    ])
+}
+
+func test_negate_unsigned() {
+    var program = Started("programs", "negate_unsigned")
+    crash program.stops([
+        "spite: '0 - three' does not fit in an UnsignedInteger (0 - 3), at negate_unsigned/negate_unsigned.spite:5 in NegateUnsigned.NegateUnsigned"
+    ])
+}
+
+func test_negative_shift() {
+    var program = Started("programs", "negative_shift")
+    crash program.stops([
+        "shifted 5"
+        "spite: the program stopped at standard_library://common/spite/unsigned_short.spite:124 in UnsignedShort.shifted_right, site ef76d4cc (count=-2)"
+        "spite.frame\tnegative_shift/negative_shift.spite:8\tNegativeShift\tNegativeShift"
+    ])
+}
+
+func test_noise() {
+    var program = Started("programs", "noise")
+    crash program.stops([
+        "before the fault"
+        "spite.fault\tstack-overflow\tnoise/noise.spite:9\tNoise\tclimb\tcode=0xc00000fd\tat=noise...+0x..."
+        "spite.function\tNoise.climb"
+        "spite.caller\tNoise.climb\trepeated=..."
+    ])
+}
+
+func test_overlapped_work_halts() {
+    var program = Started("programs", "overlapped_work_halts")
+    crash program.stops([
+        "before the halt"
+        "spite: 'total * 3' does not fit in an Integer (1937102445 * 3), at overlapped_work_halts/mixer.spite:16 in OverlappedWorkHalts.Mixer.grown"
+    ])
+}
+
+func test_program_exit_flushes() {
+    var program = Started("programs", "program_exit_flushes")
+    crash program.stops(["written without a line end"])
+}
+
+func test_ray() {
+    var program = Started("programs", "ray")
+    crash program.stops([
+        "before"
+        "spite: the program stopped at ray/ray.spite:11 in Ray.show, site ... (beam is null)"
+        "spite.frame\tray/ray.spite:11\tRay\tshow"
+        "spite.frame\tray/ray.spite:7\tRay\tRay"
+    ])
+}
+
+func test_receivers() {
+    var program = Started("programs", "receivers")
+    crash program.stops([""])
+}
+
+func test_remainder_by_zero_halts() {
+    var program = Started("programs", "remainder_by_zero_halts")
+    crash program.stops([
+        "spite: 'total % parts' divided by zero, at remainder_by_zero_halts/remainder_by_zero_halts.spite:10 in RemainderByZeroHalts.left_over"
+    ])
+}
+
+func test_rune_outside_unicode() {
+    var program = Started("programs", "rune_outside_unicode")
+    crash program.stops([
+        "1114111"
+        "spite: the program stopped at ..."
+        "spite.frame\trune_outside_unicode/rune_outside_unicode.spite:9\tRuneOutsideUnicode\tRuneOutsideUnicode"
+    ])
+}
+
+func test_smallest_absolute() {
+    var program = Started("programs", "smallest_absolute")
+    crash program.stops([
+        "2147483647 7"
+        "spite: 'zero - value' does not fit in an Integer (0 - -2147483648), at standard_library://common/spite/integer.spite:87 in Integer.get_absolute"
+    ])
+}
+
+func test_smallest_divided() {
+    var program = Started("programs", "smallest_divided")
+    crash program.stops([
+        "0 -7"
+        "spite: 'lowest / divisor' does not fit in an Integer (-2147483648 / -1), at smallest_divided/smallest_divided.spite:7 in SmallestDivided.SmallestDivided"
+    ])
+}
+
+func test_testing_failing_expectation() {
+    var program = Started("programs", "testing_failing_expectation")
+    crash program.stops([
+        "before"
+        "spite: ..."
+        "spite.frame\ttesting_failing_expectation/testing_failing_expectation.spite:6\tTestingFailingExpectation\tTestingFailingExpectation"
+    ])
+}
+
+func test_time_impossible_time() {
+    var program = Started("programs", "time_impossible_time")
+    crash program.stops([
+        "spite: ..."
+        "spite.frame\ttime_impossible_time/time_impossible_time.spite:4\tTimeImpossibleTime\tTimeImpossibleTime"
+    ])
+}
+
+func test_unsigned_short_subtraction_halts() {
+    var program = Started("programs", "unsigned_short_subtraction_halts")
+    crash program.stops([
+        "0"
+        "spite: 'left - 1' does not fit in an UnsignedShort (0 - 1), at unsigned_short_subtraction_halts/unsigned_short_subtraction_halts.spite:9 in UnsignedShortSubtractionHalts.UnsignedShortSubtractionHalts"
+    ])
+}
+
+func test_arsenal() {
+    var program = Started("programs", "arsenal")
+    program.arguments = ["--name=server"]
+    crash program.answers(["magic hit for 10", "environment is server"])
+}
+
+func test_console_input() {
+    var program = Started("programs", "console_input")
+    crash program.answers([
+        "read a line with a trailing space|"
+        "read the second line|"
+        "the end of input is the only way read_line has nothing"
+    ])
+}
+
+func test_divisions_apart() {
+    var program = Started("programs", "divisions_apart")
+    crash program.answers(["digits 4920 -4880", "parts 3527336828924162000", "clock 342056007 -342056007 7"])
+}
+
+func test_divisions_in_machine_code() {
+    var program = Started("programs", "divisions_in_machine_code")
+    crash program.answers([
+        "4115226300411522 1 1763668414462081 0 1234567890123456 7"
+        "12345678 814814821 11228 362344565639"
+        "0 12345678901234567 0 12345678901234567"
+        "6144799464936105682 2 2633485484972616721 1 1843439839480831704 8"
+        "18434398265 767529193 16765987 737167062136"
+        "2 6136569012335282638 1 9211026357953541239"
+        "316555869262424 2 135666801112467 5 94966760778727 4"
+        "949667 601139605 863 789073016586"
+        "0 949667607787274 0 949667607787274"
+        "6148914691236517205 0 2635249153387078802 1 1844674407370955161 5"
+        "18446743944 582344007 16777215 1099511627775"
+        "3 0 1 9223372036854775806"
+        "1228959892987221136 1 526697096994523344 1 368687967896166340 9"
+        "3686879653 153505838 3353197 587238063537"
+        "0 3686879678961663409 0 3686879678961663409"
+        "digits 49 73"
+        "halves 100192977"
+        "0 equals not apart is itself"
+        "1 differs apart is itself"
+        "2 differs apart is not itself"
+        "3 differs apart is itself"
+    ])
+}
+
+func test_shared_across_counter_blocks() {
+    var program = Started("programs", "shared_across_counter_blocks")
+    crash program.answers(["evens 453 odds -133"])
+}
+
+func test_a_goodbye_in_a_cycle_comes_in_development() {
+    var program = Started("programs", "a_goodbye_in_a_cycle_comes_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "elm 1"
+        "elm is freed"
+        "after an assignment"
+        "oak 1"
+        "oak is freed"
+        "after a call"
+        "ash 1"
+        "ash is freed"
+        "after another one took its place"
+        "in a box: fir"
+        "fir is freed"
+        "after its box"
+        "in the list: 2"
+        "yew is freed"
+        "birch is freed"
+        "after a clear"
+        "in the list: 2"
+        "larch is freed"
+        "after the first was removed"
+        "pine is freed"
+        "after the second was removed"
+        "mine is gone: false"
+        "cedar is freed"
+        "mine is gone: true"
+        "willow 0 1"
+        "willow 0 is freed"
+        "in round 0"
+        "willow 1 1"
+        "willow 1 is freed"
+        "in round 1"
+    ])
+}
+
+func test_a_guest_stays_until_its_block_ends_in_development() {
+    var program = Started("programs", "a_guest_stays_until_its_block_ends_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "lone: 1, guest 1"
+        "made: 1 in a room of 0"
+        "the block goes on"
+        "dropped lamp"
+        "after"
+    ])
+}
+
+func test_a_queue_out_of_a_union_takes_what_stands_in_it() {
+    var program = Started("programs", "a_queue_out_of_a_union_takes_what_stands_in_it")
+    program.flags = ["--release"]
+    crash program.answers([
+        "front: 13 18 11 500 21 14 19 12 17 10 15 20 1"
+        "smallest: 10 11 12 1 14 15 16 17 18 19 20 21 500"
+    ])
+}

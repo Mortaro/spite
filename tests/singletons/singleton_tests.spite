@@ -205,3 +205,36 @@ func test_uses_what_nothing_reads() {
     var program = Compiled("singletons", "uses_what_nothing_reads")
     crash program.is_refused(["uses_what_nothing_reads/../spite/string.spite:1: error: the singleton 'console' is never used: remove the line (in String.)"])
 }
+
+func test_a_crash_making_a_singleton_names_who_asked() {
+    var program = Started("singletons", "a_crash_making_a_singleton_names_who_asked")
+    crash program.stops([
+        "spite: the program stopped at a_crash_making_a_singleton_names_who_asked/ledger.spite:8 in ACrashMakingASingletonNamesWhoAsked.Ledger.Ledger, site 444f57c2 (third is null)"
+        "spite.frame\ta_crash_making_a_singleton_names_who_asked/ledger.spite:8\tACrashMakingASingletonNamesWhoAsked.Ledger\tLedger"
+        "spite.frame\ta_crash_making_a_singleton_names_who_asked/early.spite:1\tACrashMakingASingletonNamesWhoAsked.Early\tEarly"
+        "spite.frame\ta_crash_making_a_singleton_names_who_asked/a_crash_making_a_singleton_names_who_asked.spite:3\tACrashMakingASingletonNamesWhoAsked\tACrashMakingASingletonNamesWhoAsked"
+    ])
+}
+
+func test_classes_singleton_reaches_itself() {
+    var program = Started("singletons", "classes_singleton_reaches_itself")
+    crash program.stops([
+        "spite: singleton 'ClassesSingletonReachesItself.Solo' binds 'ClassesSingletonReachesItself.Solo': singletons initialise each other in a circle"
+    ])
+}
+
+func test_run_time_singleton_made() {
+    var program = Started("singletons", "run_time_singleton_made")
+    crash program.stops([
+        "hello"
+        "spite: a class known only at run time makes an object only of a class that is not a singleton, a generic class, an enum or a union"
+    ])
+}
+
+func test_singleton_counter_overflow_halts() {
+    var program = Started("singletons", "singleton_counter_overflow_halts")
+    crash program.stops([
+        "hits 127"
+        "spite: 'hits + 1' does not fit in a Tiny (127 + 1), at singleton_counter_overflow_halts/counter.spite:6 in SingletonCounterOverflowHalts.Counter.bump"
+    ])
+}

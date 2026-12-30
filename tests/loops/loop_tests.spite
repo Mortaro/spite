@@ -266,3 +266,59 @@ func test_while_or_proves_nothing() {
     var program = Compiled("loops", "while_or_proves_nothing")
     crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in WhileOrProvesNothing.Item.get_read_it)", "while_or_proves_nothing.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in WhileOrProvesNothing.)", "while_or_proves_nothing.spite:53: error: this value may be null (it is a WhileOrProvesNothing.Item?), so 'number' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in WhileOrProvesNothing.show)"])
 }
+
+func test_a_crash_in_a_loop_names_the_attribute_it_lost() {
+    var program = Started("loops", "a_crash_in_a_loop_names_the_attribute_it_lost")
+    crash program.stops([
+        "turn 0 3"
+        "spite: the program stopped at a_crash_in_a_loop_names_the_attribute_it_lost/a_crash_in_a_loop_names_the_attribute_it_lost.spite:11 in ACrashInALoopNamesTheAttributeItLost.ACrashInALoopNamesTheAttributeItLost, site e5d2d496 (turn=1, held is null)"
+        "spite.frame\ta_crash_in_a_loop_names_the_attribute_it_lost/a_crash_in_a_loop_names_the_attribute_it_lost.spite:11\tACrashInALoopNamesTheAttributeItLost\tACrashInALoopNamesTheAttributeItLost"
+    ])
+}
+
+func test_loop_left_alone_by_call() {
+    var program = Started("loops", "loop_left_alone_by_call")
+    crash program.stops([
+        "before"
+        "spite: the program stopped at loop_left_alone_by_call/loop_left_alone_by_call.spite:16 in LoopLeftAloneByCall.step, site 3be0facd (steps=3)"
+        "spite.frame\tloop_left_alone_by_call/loop_left_alone_by_call.spite:16\tLoopLeftAloneByCall\tstep"
+        "spite.frame\tloop_left_alone_by_call/loop_left_alone_by_call.spite:9\tLoopLeftAloneByCall\tLoopLeftAloneByCall"
+    ])
+}
+
+func test_loop_left_alone_by_crash() {
+    var program = Started("loops", "loop_left_alone_by_crash")
+    crash program.stops([
+        "before"
+        "spite: the program stopped at loop_left_alone_by_crash/loop_left_alone_by_crash.spite:12 in LoopLeftAloneByCrash.wait_for_trouble, site 4c7d8b0a (limit=5, running=true)"
+        "spite.frame\tloop_left_alone_by_crash/loop_left_alone_by_crash.spite:12\tLoopLeftAloneByCrash\twait_for_trouble"
+        "spite.frame\tloop_left_alone_by_crash/loop_left_alone_by_crash.spite:5\tLoopLeftAloneByCrash\tLoopLeftAloneByCrash"
+    ])
+}
+
+func test_a_branch_known_while_compiling_keeps_what_it_fills_in_development() {
+    var program = Started("loops", "a_branch_known_while_compiling_keeps_what_it_fills_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["5 five 5"])
+}
+
+func test_a_loop_in_bands_keeps_what_some_passes_write_development() {
+    var program = Started("loops", "a_loop_in_bands_keeps_what_some_passes_write_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "read in the same function: 5"
+        "read by a second loop: 5"
+        "read by a function called later: 5"
+        "read by the first class: 5"
+        "read through a type, an attribute and a getter: 10"
+        "read by another object: 5"
+        "read from a copy: 5"
+        "read by a walk over the attributes: 5"
+        "written after a fallback: 8"
+        "written in a switch: 7"
+        "written in a nested loop: 18"
+        "read by the next pass: true 15000"
+        "written by every pass: 19999"
+        "sum: 9961848"
+    ])
+}

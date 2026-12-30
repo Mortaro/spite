@@ -489,3 +489,63 @@ func test_wider_bitwise_operand() {
     var program = Compiled("other_languages", "wider_bitwise_operand")
     crash program.is_refused(["wider_bitwise_operand.spite:10: error: 'flags.bits_and(mask)' works in a Byte, since a bitwise function takes its receiver's type, and 'mask' is a Long, which would be cut to fit: store the receiver in a Long first ('var wide: Long = flags'), or store 'mask' in a Byte first if it fits one (in WiderBitwiseOperand.WiderBitwiseOperand)"])
 }
+
+func test_a_heap_asks_again_for_what_an_earlier_pass_left_out() {
+    var program = Started("other_languages", "a_heap_asks_again_for_what_an_earlier_pass_left_out")
+    program.flags = ["--release"]
+    crash program.answers(["taken: 4 3 left: 1"])
+}
+
+func test_a_move_runs_what_the_program_wrote_for_it() {
+    var program = Started("other_languages", "a_move_runs_what_the_program_wrote_for_it")
+    program.flags = ["--release"]
+    crash program.answers(["asked who hears the move", "asked who hears the move"])
+}
+
+func test_a_truth_test_stays_for_every_kind_that_can_be_empty_in_development() {
+    var program = Started("other_languages", "a_truth_test_stays_for_every_kind_that_can_be_empty_in_development")
+    program.flags = ["--development"]
+    crash program.answers([
+        "list: false"
+        "dictionary: false"
+        "buffer: false"
+        "buffer: done"
+        "boolean: false"
+        "long: false"
+        "purse: false"
+        "assigned: false"
+    ])
+}
+
+func test_a_wrapper_on_a_written_for_you_setter_runs_in_development() {
+    var program = Started("other_languages", "a_wrapper_on_a_written_for_you_setter_runs_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers(["7 8 1"])
+}
+
+func test_preload_on_build() {
+    var program = Started("other_languages", "preload_on_build")
+    program.flags = ["--size=small"]
+    crash program.answers(["the small picture from art://picture.txt"])
+}
+
+func test_what_a_statement_made_gives_its_memory_back_in_a_development_build() {
+    var program = Started("other_languages", "what_a_statement_made_gives_its_memory_back_in_a_development_build")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "in an attribute false"
+        "true"
+        "from a call false"
+        "true"
+        "1"
+        "in a name false"
+        "0"
+        "in an argument false"
+        "100010"
+        "in an item false"
+        "of the library false"
+        "0"
+        "of a text false"
+        "0"
+    ])
+}

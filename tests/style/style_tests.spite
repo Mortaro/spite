@@ -114,3 +114,26 @@ func test_wider_remainder_order() {
     var program = Compiled("style", "wider_remainder_order")
     crash program.is_refused(["wider_remainder_order.spite:8: error: 'count % total' is a remainder in Integer, since arithmetic takes the left side's type, and the right side is a Long, which would be cut to fit: store the left side in a Long first ('var wide: Long = count'), or store the right side in an Integer first if it fits one (in WiderRemainderOrder.WiderRemainderOrder)"])
 }
+
+func test_a_command_line_takes_windows_quoting() {
+    var program = Started("style", "a_command_line_takes_windows_quoting")
+    program.arguments = ["--said=shot(\"x\", 2)", "--folder=C:\\tools\\two words\\"]
+    crash program.answers(["shot(\"x\", 2)", "C:\\tools\\two words\\"])
+}
+
+func test_children_taken_out_of_a_brace_come_back_in_order_in_development() {
+    var program = Started("style", "children_taken_out_of_a_brace_come_back_in_order_in_development")
+    program.flags = ["--development", "--hot-reload=false"]
+    crash program.answers([
+        "start: a b"
+        "taken out: "
+        "c is appended: a b c"
+        "b is taken out, d is appended: a b c d"
+        "e is appended: a b c d e"
+        "start: head a b c d foot"
+        "a, b and c are taken out: head d foot"
+        "e is appended to the second: head c d e foot"
+        "f is appended to the first: head a b f c d e foot"
+        "a is removed: head b f c d e foot"
+    ])
+}
