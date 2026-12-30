@@ -154,6 +154,8 @@ var _output = Buffer(0)
 var _input = Buffer(0)
 var _input_length = 0
 var _position = 0
+var _stream_end = 0
+var _ends_at_input = true
 var _failed = false
 var _result = Buffer(0)
 var _largest_unpacked = 1073741824
@@ -225,6 +227,13 @@ func compress(bytes: Buffer): Buffer {
 
 func decompress(bytes: Buffer): Buffer? {
     return _decompress_within(bytes, _largest_unpacked)
+}
+
+func _decompress_part(bytes: Buffer, largest: Integer): Buffer? {
+    _ends_at_input = false
+    var part = _decompress_within(bytes, largest)
+    _ends_at_input = true
+    return part
 }
 
 func _decompress_within(bytes: Buffer, largest: Integer): Buffer? {
@@ -874,8 +883,15 @@ func _inflate_blocks() {
         _fail_when(overrun)
     }
     fallback not _failed
+    _stream_end = _packed_end()
     _rewind_to_byte()
-    _fail_when(_position != _input_length)
+    if _ends_at_input {
+        _fail_when(_position != _input_length)
+    }
+}
+
+func _packed_end(): Integer {
+    return _position - _bit_count / 8
 }
 
 func _rewind_to_byte() {

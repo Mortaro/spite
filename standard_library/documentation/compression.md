@@ -27,7 +27,7 @@ smaller true same true
 | `gzip.compress(bytes)` | the packed bytes. Something short or random may get a little longer |
 | `gzip.decompress(packed)` | the bytes from before, or `null` if this isn't gzip, is cut off, was damaged or opens into more than 1 GiB |
 
-`Zlib` and `Deflate` have the same two.
+`Zlib` and `Deflate` have the same two. A gzip file may hold several packed parts one after the other, as `cat` and log rotation make them: `gzip.decompress` opens them into one text, and answers `null` if one part is damaged or anything after the last part is not a part.
 
 | Class | You find it in | Notices damage |
 |---|---|---|
