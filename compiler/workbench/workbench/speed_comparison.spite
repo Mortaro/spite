@@ -1,0 +1,259 @@
+uses console = Console()
+uses clock = Clock()
+uses program = Program()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses leftovers = Leftovers()
+uses processes = RunningProcesses()
+
+var _work: Path = "."
+var _folder: Path = "."
+var _rounds = 6
+var _slower = 3
+var _alike_percent = 80
+var _hundred: Long = 100
+var _thousand: Long = 1000
+var _tenths: Long = 10
+var _looks_for_a_start = 20
+var _pause_milliseconds = 20
+var _lines_told = 20
+var _builds = Dictionary<String, Timings>()
+var _runs = Dictionary<String, Timings>()
+var _printed = Dictionary<String, String>()
+
+# ../../documentation/workbench.md#compare-the-speed-of-two-compilers
+func run(): Boolean {
+    if environment.folder.is_empty {
+        telling.fail("name the program's folder with --folder=<path>")
+    }
+    _folder = checkout.absolute(environment.folder)
+    var folder = Directory(_folder)
+    if not folder.exists() {
+        telling.fail("--folder names {_folder}, and there is no such folder")
+    }
+    _work = checkout.root.joined("compiler/.spite/speed_comparison")
+    disk.clear_folder(_work)
+    leftovers.end_with_this_one()
+    var old = checkout.compiler_given(environment.old_compiler, "--old-compiler")
+    var new = checkout.compiler_given(environment.new_compiler, "--new-compiler")
+    refuse_another_kind(old, new)
+    if environment.second_round {
+        old = built_by(old, "old")
+        new = built_by(new, "new")
+    }
+    if environment.rounds > 0 {
+        _rounds = environment.rounds
+    }
+    look_at_the_memory(old, "old")
+    look_at_the_memory(new, "new")
+    var round = 0
+    while round < _rounds {
+        time_a_build(old, "old")
+        time_a_build(new, "new")
+        round = round + 1
+    }
+    round = 0
+    while round < _rounds {
+        time_a_run("old")
+        time_a_run("new")
+        round = round + 1
+    }
+    var build_is_good = judge("build", _builds)
+    var run_is_good = judge("program", _runs)
+    var is_the_same = _printed["old"] == _printed["new"]
+    if not is_the_same {
+        console.print("the two programs print something different: {_work}/old.txt and {_work}/new.txt")
+        return false
+    }
+    disk.remove_folder(_work)
+    return build_is_good and run_is_good
+}
+
+# ../../documentation/workbench.md#compare-the-speed-of-two-compilers
+func refuse_another_kind(old: Path, new: Path) {
+    var old_count = functions_in(old)
+    var new_count = functions_in(new)
+    var fewer = old_count.minimum(new_count)
+    var more = old_count.maximum(new_count)
+    fallback fewer * 100 < more * _alike_percent
+    telling.fail(
+        "the old compiler lists {old_count} lines of functions and the new one {new_count}, so they weren't built the same way: build both as a release, or both in development",
+    )
+}
+
+func functions_in(compiler: Path): Integer {
+    var map = checkout.map_of(compiler)
+    var file = File(map)
+    if not file.exists() {
+        telling.fail("{map} is missing: it stands beside every compiler that was built, and tells how it was built")
+    }
+    return disk.text_of(map).lines().count
+}
+
+# ../../documentation/workbench.md#the-second-round
+func built_by(compiler: Path, side: String): Path {
+    var source = checkout.root.joined("compiler/compiler")
+    var placed: Path? = "{_work}/{side}_compiler.exe"
+    crash placed
+    console.print("building the compiler with the {side} one")
+    var building = build_process(compiler, source, placed)
+    building.arguments.append("--standard-library-path={checkout.library}")
+    run_a_build(building, side)
+    return placed
+}
+
+func build_process(compiler: Path, folder: Path, placed: Path): Process {
+    var cache = _work.joined("cache")
+    disk.clear_folder(cache)
+    var building = Process(
+        compiler,
+        ["--release", "--hot-reload=false", "--build", "--cache-path={cache}", "--executable-path={placed}"],
+    )
+    building.working_directory = folder
+    building.with_errors = true
+    return building
+}
+
+func run_a_build(building: Process, side: String) {
+    var code = building.run()
+    fallback code != 0
+    var said = building.read_output_as_string()
+    var log = _work.joined("refused.txt")
+    if said != null {
+        disk.write(log, said)
+    }
+    var lines = telling.last_lines(log, _lines_told)
+    telling.fail("the {side} compiler didn't build it:\n{lines}")
+}
+
+func program_built(side: String): Path {
+    var placed: Path? = "{_work}/{side}.exe"
+    crash placed
+    return placed
+}
+
+func timings_in(all: Dictionary<String, Timings>, side: String): Timings {
+    var known = all[side]
+    if known {
+        return known
+    }
+    var made = Timings()
+    all[side] = made
+    return made
+}
+
+# ../../documentation/workbench.md#compare-the-speed-of-two-compilers
+func look_at_the_memory(compiler: Path, side: String) {
+    var placed = program_built(side)
+    var building = build_process(compiler, _folder, placed)
+    timings_in(_builds, side).peak_bytes = peak_of(building, compiler)
+    var file = File(placed)
+    if not file.exists() {
+        var again = build_process(compiler, _folder, placed)
+        run_a_build(again, side)
+    }
+    var running = run_process(side)
+    timings_in(_runs, side).peak_bytes = peak_of(running, placed)
+}
+
+# ../../documentation/workbench.md#which-processes-it-looks-at
+func peak_of(process: Process, executable: Path): Long {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    crash process.start()
+    var most: Long = 0
+    var looks = 0
+    var is_going = true
+    while is_going {
+        var peak = peak_now(executable)
+        most = most.maximum(peak)
+        looks = looks + 1
+        is_going = peak > 0 or most == 0 and looks < _looks_for_a_start
+        program.sleep(pause)
+    }
+    return most
+}
+
+func peak_now(executable: Path): Long {
+    var every = processes.listed()
+    leftovers.note(every)
+    var own = leftovers.ours(every)
+    var most: Long = 0
+    var index = 0
+    while index < own.count {
+        var process = own[index]
+        if process.executable == "{executable}" {
+            most = most.maximum(process.peak_bytes)
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func time_a_build(compiler: Path, side: String) {
+    var placed = program_built(side)
+    var building = build_process(compiler, _folder, placed)
+    var before = clock.elapsed()
+    run_a_build(building, side)
+    var taken = clock.elapsed() - before
+    timings_in(_builds, side).add(taken)
+}
+
+func run_process(side: String): Process {
+    var given = environment.flags.split(" ")
+    var words = given.filter(is_a_word)
+    var placed = program_built(side)
+    var running = Process(placed, words)
+    running.working_directory = _folder
+    running.with_errors = true
+    return running
+}
+
+func is_a_word(text: String): Boolean {
+    return not text.is_empty
+}
+
+func time_a_run(side: String) {
+    var running = run_process(side)
+    var before = clock.elapsed()
+    var code = running.run()
+    var taken = clock.elapsed() - before
+    timings_in(_runs, side).add(taken)
+    var said = running.read_output_as_string()
+    crash code != null and said != null
+    var printed = "{said}it left {code}\n"
+    fallback not _printed.contains(side)
+    _printed[side] = printed
+    var kept: Path? = "{_work}/{side}.txt"
+    crash kept
+    disk.write(kept, printed)
+}
+
+# ../../documentation/workbench.md#compare-the-speed-of-two-compilers
+func judge(name: String, all: Dictionary<String, Timings>): Boolean {
+    var old = timings_in(all, "old")
+    var new = timings_in(all, "new")
+    console.print("{name}, old: {old.shown}")
+    console.print("{name}, new: {new.shown}")
+    var change = new.middle - old.middle
+    if change < 0 {
+        change = 0 - change
+    }
+    var tenths = change * _thousand / old.middle
+    var percent = "{tenths / _tenths}.{tenths % _tenths} %"
+    if new.lowest > old.highest {
+        console.print("{name}: slower by {percent}")
+        var allowed: Long = _slower
+        if environment.slower > 0 {
+            allowed = environment.slower
+        }
+        return change * _hundred <= old.middle * allowed
+    }
+    if new.highest < old.lowest {
+        console.print("{name}: faster by {percent}")
+        return true
+    }
+    console.print("{name}: no difference shown")
+    return true
+}

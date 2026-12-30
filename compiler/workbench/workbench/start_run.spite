@@ -54,7 +54,7 @@ func run(number: Integer, port: Integer, typed: List<String>, settle: Integer) {
     disk.write(output_path, "")
     disk.write(errors_path, "")
     disk.remove_file(_ended_path)
-    var given = environment.flags
+    var given = flags_of_a_start
     if port > 0 {
         given = "{given} --repl-port={port}"
     }
@@ -79,8 +79,15 @@ func run(number: Integer, port: Integer, typed: List<String>, settle: Integer) {
     close()
 }
 
+func get_flags_of_a_start(): String {
+    if environment.flags.is_empty {
+        return "--hot-reload"
+    }
+    return environment.flags
+}
+
 func get_only_validates(): Boolean {
-    return environment.flags.contains("--validate-unreached") and not environment.flags.contains("--build")
+    return flags_of_a_start.contains("--validate-unreached") and not flags_of_a_start.contains("--build")
 }
 
 func passed(): Duration {

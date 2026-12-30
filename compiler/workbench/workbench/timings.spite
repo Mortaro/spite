@@ -1,0 +1,50 @@
+var peak_bytes: Long = 0
+
+var _taken = List<Long>()
+var _nanoseconds_in_a_tenth: Long = 100000
+var _tenths: Long = 10
+var _megabyte: Long = 1048576
+
+func add(length: Duration) {
+    var nanoseconds = length.total('nanoseconds')
+    _taken.append(nanoseconds)
+    _taken = _taken.sort_by(itself)
+}
+
+func get_lowest(): Long {
+    return _at(0)
+}
+
+func get_middle(): Long {
+    return _at(_taken.count / 2)
+}
+
+func get_highest(): Long {
+    return _at(_taken.count - 1)
+}
+
+# ../../documentation/workbench.md#compare-the-speed-of-two-compilers
+func get_shown(): String {
+    var memory = "?"
+    if peak_bytes > 0 {
+        var tenths = peak_bytes * _tenths / _megabyte
+        memory = "{tenths / _tenths}.{tenths % _tenths}"
+    }
+    return "{_milliseconds(lowest)}, {_milliseconds(middle)}, {_milliseconds(highest)} ms, at most {memory} MB"
+}
+
+func itself(nanoseconds: Long): Long {
+    return nanoseconds
+}
+
+func _at(place: Integer): Long {
+    var taken = _taken[place]
+    crash taken != null
+    return taken
+}
+
+func _milliseconds(nanoseconds: Long): String {
+    var tenths = nanoseconds / _nanoseconds_in_a_tenth
+    var rest = tenths % _tenths
+    return "{tenths / _tenths}.{rest}"
+}

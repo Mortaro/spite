@@ -207,42 +207,22 @@ cd ../spite_N_before/compiler/compiler
 ../../../spite_N/compiler/.spite/spite_before.exe --build --development --hot-reload=false --standard-library-path=../../standard_library --executable-path=../.spite/spite.exe < /dev/null
 ```
 
-Then let the two take turns, six times each. Paste this once into your shell:
+Then let the [workbench](../../documentation/workbench.md#compare-the-speed-of-two-compilers) take turns with the two, six times each. It builds
+[a program that takes the changed way](#a-program-to-measure-with), which stands outside of the repository, and runs what they built:
 
 ```bash
-compare() {
-  for round in 1 2 3 4 5 6; do
-    for side in before after; do
-      command=$1; [ $side = after ] && command=$2
-      begin=$(date +%s%N)
-      eval "$command" < /dev/null > last_$side.txt 2>&1 || echo "$side FAILED"
-      echo "$side $(( ($(date +%s%N) - begin) / 1000000 )) ms"
-    done
-  done | sort -k1,1r -k2,2n
-}
+cd compiler/workbench/workbench
+../../.spite/spite_before.exe --release --build < /dev/null
+.spite/build/workbench.exe --task=compare_speed --old-compiler=/path/to/spite_N_before/compiler/.spite/spite.exe --new-compiler=/path/to/spite_N/compiler/.spite/spite.exe --folder=/path/to/speed --flags="--items=100000 --rounds=20000"
 ```
 
-**A build:** in the folder of [a program that takes the changed way](#a-program-to-measure-with), outside of the repository.
+If you changed the machine code, add `--second-round`: each compiler then builds the compiler first, and those two are compared.
 
-```bash
-flags='--release --hot-reload=false --build --cache-path=./cache_now'
-old=/path/to/spite_N_before; new=/path/to/spite_N
-compare "rm -rf ./cache_now; $old/compiler/.spite/spite.exe $flags --standard-library-path=$old/standard_library --executable-path=./before.exe" \
-        "rm -rf ./cache_now; $new/compiler/.spite/spite.exe $flags --standard-library-path=$new/standard_library --executable-path=./after.exe"
-```
+**Check:** it says one of three things for the build, and one for the program:
 
-**A program:** the build has just made both, so they can take turns.
-
-```bash
-compare "./before.exe --items=100000 --rounds=20000" "./after.exe --items=100000 --rounds=20000"
-```
-
-**Check:** no line says `FAILED`, and `last_before.txt` and `last_after.txt` say the same. Now look at the two groups:
-
-- **They overlap:** no difference was shown. Write that, not "it's faster".
-- **Every `after` is slower than every `before`:** it got slower. Compare the middle of each group. By more than 3 %, there is no pull request yet: go
-  back to step 6. By less, say so with both numbers.
-- **Every `after` is faster:** it got faster, by the difference of the middles.
+- **no difference shown:** the times overlap. Write that, not "it's faster".
+- **slower:** by more than 3 %, there is no pull request yet: go back to step 6. By less, say so with both middles.
+- **faster:** it got faster, by the difference of the middles.
 
 One run of each proves nothing: the same compiler, twice on the same source, has differed by 10 %. Nothing else may run meanwhile, no build
 and no test. If you can't have a quiet machine, write "not measured" and why. That's an honest answer, and a guess isn't.
