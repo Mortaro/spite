@@ -3860,6 +3860,17 @@ does not fit (mortaro/spite#1324), and copies its bytes once more, not at every 
 its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
 own in the heap. Checked by: tests/bytes/a_buffer_grows_past_one_gibibyte, tests/other_languages/a_buffer_past_one_gibibyte_has_room_for_more.
 
+## A stop inside the library names the program's lines
+
+mortaro/spite#1324. A number that does not fit, and a division by zero, stop with a line written by the machine code
+itself (`ColdStops`), which names where the operation stands. Inside the standard library that names no line of the
+program, so there the stop also walks the calls (`RuntimeRoutines.walk_the_calls`, `Spite.Fault.frames`) and prints
+their `spite.frame` lines, as `crash` does. **What it costs:** one call in the code that only runs when the program
+stops, and one entry in the table of calls. A stop in the program's own code already names its line and walks
+nothing.
+
+- **Checked by**: tests/failure/an_overflow_in_the_library_names_the_programs_line.
+
 ## A loop that fills sets its room aside once
 
 A loop that counts up says before it starts how often it runs, so a `Buffer` or a `List` it adds to on every pass gets
