@@ -1,0 +1,50 @@
+union Event {
+    Arrival
+    Departure
+}
+
+var _told = List<String>()
+
+func test_event_bus() {
+    var bus = Bus()
+    var counter = Counter()
+    bus.subscribe(counter.count_event)
+    bus.subscribe(log_event)
+    var ada_arrives = Arrival("ada")
+    bus.publish(ada_arrives)
+    var ada_leaves = Departure("ada")
+    bus.publish(ada_leaves)
+    var grace_arrives = Arrival("grace")
+    bus.publish(grace_arrives)
+    var joined_names = counter.names.join(",")
+    crash counter.seen == 3
+    crash joined_names == "ada,ada,grace"
+    crash _told == ["arrived ada", "something else happened to ada", "arrived grace"]
+    report(counter)
+}
+
+func log_event(event: Event) {
+    switch event {
+        Arrival: _told.append("arrived {event.name}")
+        Departure: _told.append("something else happened to {event.name}")
+    }
+}
+
+func report(counter: Counter) {
+    var totals = Dictionary<String, Integer>()
+    var index = 0
+    while index < counter.names.count {
+        var name = counter.names[index]
+        if totals.contains(name) {
+            crash totals[name] != null
+            totals[name] = totals[name] + 1
+        } else {
+            totals[name] = 1
+        }
+        index = index + 1
+    }
+    crash totals["ada"] == 2
+    crash totals["grace"] == 1
+    var missing_is_zero = totals["alan"] == 0
+    crash not missing_is_zero
+}

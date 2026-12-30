@@ -1,0 +1,81 @@
+# ../../../standard_library/documentation/window.md
+
+var user = DynamicLibrary()
+var told = List<String>()
+
+var _key_down = 256
+var _character = 258
+var _left_down = 513
+var _wheel = 522
+var _close = 16
+var _letter_a: Long = 65
+var _scan_code_of_a: Long = 1966081
+var _e_with_acute: Long = 233
+var _high_half: Long = 55357
+var _low_half: Long = 56832
+var _place: Long = 1310730
+var _one_notch: Long = 7864320
+var _width = 320
+var _height = 200
+
+func OnWindows() {
+    crash user.load_file("user32.dll")
+    user.declarations["post_message"] = DynamicLibrary.FunctionDeclaration(
+        "PostMessageW",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("message", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("word", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("long_word", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CBool,
+    )
+}
+
+func ask() {
+    var window = Window("first title", _width, _height)
+    told.append("open: {window.is_open} size: {window.width} {window.height}")
+    window.title = "second title"
+    told.append("title: {window.title}")
+    told.append("scale: {window.scale > 0.0}")
+    var no_word: Long = 0
+    var handle = window.native_window
+    crash post_message(handle, _key_down, _letter_a, _scan_code_of_a)
+    crash post_message(handle, _character, _e_with_acute, no_word)
+    crash post_message(handle, _character, _high_half, no_word)
+    crash post_message(handle, _character, _low_half, no_word)
+    crash post_message(handle, _left_down, 0, _place)
+    crash post_message(handle, _wheel, _one_notch, no_word)
+    crash post_message(handle, _close, 0, no_word)
+    var heard = window.wait_for_events()
+    heard.each(show)
+    window.resize(_width * 2, _height)
+    var resized = window.events()
+    var heard_the_size = resized.count > 0
+    told.append("resized to: {window.width} {window.height} {heard_the_size}")
+    window.close()
+    told.append("open: {window.is_open}")
+}
+
+func show(event: Window.Event) {
+    if event.kind == 'key_pressed' {
+        told.append("key pressed: {event.key} {event.scan_code} {event.is_repeat}")
+    } else if event.kind == 'text_typed' {
+        told.append("text typed: {event.text}")
+    } else if event.kind == 'pointer_pressed' {
+        told.append("pointer pressed: {event.button} {event.x} {event.y}")
+    } else if event.kind == 'wheel_turned' {
+        told.append("wheel turned: {event.delta_x} {event.delta_y}")
+    } else if event.kind == 'close_asked' {
+        told.append("close asked")
+    }
+}
+
+func post_message(window: Long, message: Integer, word: Long, long_word: Long): Boolean {
+    var call = DynamicLibrary.Call(user.declarations["post_message"])
+    call.arguments["window"] = window
+    call.arguments["message"] = message
+    call.arguments["word"] = word
+    call.arguments["long_word"] = long_word
+    return call.call()
+}
