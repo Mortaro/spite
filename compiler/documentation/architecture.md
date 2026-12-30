@@ -1008,6 +1008,26 @@ build that continues another asks this of every accessor, in a program that wrap
 adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
 with the wrapper.
 
+### A function the program only asks about
+
+`is_stateful`, `is_mutated`, `reads`, `calls` and a list of functions need the bodies of functions the program may never call (`Context.need_to_describe`).
+A function of a generic class, or one made from a template, can have a body that fits only some types:
+
+```gdscript piece
+func write(value: $value_type): String {
+    if $value_type == List {
+        return write_list(value)
+    }
+    return "{value}"
+}
+```
+
+`write_list` is never built for an Integer, and asking about it must not refuse the program. So such a function is only tried (`AskedFunctions.is_only_tried`). When its body doesn't
+fit, what it told is taken back, and the build starts again as it does for a late wrapper, this time without that body: `Declarations.can_be_built` answers false, a class that has it is
+judged by its other functions, it reads, writes, changes and calls nothing, and calling it through its declaration stops the program and says so. When a body does call it, it isn't only asked about, and its mistake is told.
+
+A function of an ordinary class has one form, so a mistake in it is always told.
+
 ### Which classes stand in a tree
 
 A type that lists `tree_node` is met only by a class the program places in a tree (D5425). The classes the syntax tells are known before anything is built:

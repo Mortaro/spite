@@ -238,6 +238,7 @@ var wrapping_count = 0
 var wrappings_described = 0
 var wrappers_are_found = false
 var builds_whole = false
+var asked = AskedFunctions()
 var late_wrappers_start_again = false
 var wrapped_late = List<String>()
 var checks_the_unreached = false
@@ -732,10 +733,25 @@ func need(function: Model.FunctionModel) {
     note_a_handed_on_need(function)
     hand_on_an_undecided_fallback(function)
     var key = function.key
-    fallback not queued_keys.contains(key)
+    if queued_keys.contains(key) {
+        asked.note_a_called(key)
+        return
+    }
     queued.append(key)
     queued_keys[key] = true
     waiting.append(function)
+}
+
+# ../../../documentation/architecture.md#a-function-the-program-only-asks-about
+func need_to_describe(function: Model.FunctionModel) {
+    var key = function.key
+    fallback not queued_keys.contains(key)
+    need(function)
+    if asked.does_not_fit(key) {
+        asked.note_a_call_of_what_does_not_fit(key)
+        return
+    }
+    asked.note_an_asked(key)
 }
 
 func is_queued(key: String): Boolean {

@@ -78,7 +78,8 @@ func build(): HighProgram {
 # ../../documentation/architecture.md#which-classes-stand-in-a-tree
 func get_must_start_again(): Boolean {
     var standing = context.program.standing
-    return not context.wrapped_late.is_empty or not standing.came_late.is_empty
+    var came_late = not context.wrapped_late.is_empty or not standing.came_late.is_empty
+    return came_late or context.asked.found_one_that_does_not_fit
 }
 
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
@@ -87,7 +88,10 @@ func start_again() {
     var plan = context.plan
     var constants = context.build_constants
     var judges = context.site_judges
+    var asked = context.asked
+    asked.start_again()
     context = Building.Context(context.program, context.resolver)
+    context.asked = asked
     context.plan = plan
     context.build_constants = constants
     context.site_judges = judges
@@ -123,7 +127,7 @@ func built_once(): HighProgram {
     var keeps_going = true
     while keeps_going {
         build_the_waiting_functions()
-        if not context.wrapped_late.is_empty {
+        if not context.wrapped_late.is_empty or context.asked.found_one_that_does_not_fit {
             return program
         }
         build_the_waiting_defaults()
@@ -776,6 +780,11 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     leave_open_what_a_class_decides(function)
     var queued_before = context.queued.count
     var waiting_before = context.waiting.count
+    var told = Building.ToldBefore()
+    var is_only_tried = is_tried_for_a_description(function)
+    if is_only_tried {
+        gathering.print_the_rest_of_this_check_later()
+    }
     var values = Building.Values(context)
     var late = Building.LateAnswers(context, values)
     if late.waits_for_the_late_answers(function) {
@@ -786,9 +795,29 @@ func build_a_waiting_function(function: Model.FunctionModel) {
         build_a_listed_body(function)
     }
     leave_what_a_failed_check_asked_for(check, queued_before, waiting_before)
+    if is_only_tried {
+        judge_what_was_tried(function, check, told)
+    }
     context.open_lines = Dictionary<Integer, Boolean>()
     context.leaves_a_statement_open = false
     gathering.start_a_check("")
+}
+
+# ../../documentation/architecture.md#a-function-the-program-only-asks-about
+func is_tried_for_a_description(function: Model.FunctionModel): Boolean {
+    fallback context.builds_whole
+    var owner = context.program.class_named(function.owner)
+    fallback owner
+    return context.asked.is_only_tried(owner, function)
+}
+
+# ../../documentation/architecture.md#a-function-the-program-only-asks-about
+func judge_what_was_tried(function: Model.FunctionModel, check: String, told: Building.ToldBefore) {
+    var has_failed = gathering.has_failed(check)
+    gathering.print_this_check_again(check)
+    fallback has_failed
+    var key = function.key
+    context.asked.leave_out(key, told)
 }
 
 # ../../documentation/architecture.md#a-function-that-takes-a-class-is-checked-as-it-is-written
@@ -900,7 +929,7 @@ func find_the_late_questions() {
     before.put_back()
     defaults_built = built_defaults
     context.late_askers = askers
-    context.late_asked_functions.each(context.need)
+    context.late_asked_functions.each(context.need_to_describe)
     context.late_asked_functions = List<Model.FunctionModel>()
     late_questions_found = true
 }

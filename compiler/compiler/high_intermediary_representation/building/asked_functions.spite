@@ -1,0 +1,45 @@
+# ../../../documentation/architecture.md#a-function-the-program-only-asks-about
+
+var found_one_that_does_not_fit = false
+
+var _asked = Dictionary<String, Boolean>()
+var _called = Dictionary<String, Boolean>()
+var _unfit = Dictionary<String, Boolean>()
+
+func start_again() {
+    _asked = Dictionary<String, Boolean>()
+    found_one_that_does_not_fit = false
+}
+
+func note_an_asked(key: String) {
+    _asked[key] = true
+}
+
+func note_a_called(key: String) {
+    fallback _asked.contains(key)
+    _asked.remove_at(key)
+    fallback _unfit.contains(key)
+    note_a_call_of_what_does_not_fit(key)
+}
+
+func note_a_call_of_what_does_not_fit(key: String) {
+    _called[key] = true
+    found_one_that_does_not_fit = true
+}
+
+func does_not_fit(key: String): Boolean {
+    return _unfit.contains(key) and not _called.contains(key)
+}
+
+func is_only_tried(owner: Model.ClassModel, function: Model.FunctionModel): Boolean {
+    var key = function.key
+    fallback _asked.contains(key) and not _called.contains(key)
+    var is_made_for_a_type = not owner.bound_types.is_empty or function.is_walked
+    return is_made_for_a_type or function.is_made_for_what_it_is_handed
+}
+
+func leave_out(key: String, told: ToldBefore) {
+    told.put_back()
+    _unfit[key] = true
+    found_one_that_does_not_fit = true
+}
