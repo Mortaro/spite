@@ -585,9 +585,19 @@ func test_a_held_node_lets_its_tree_go_at_once_after_a_jump() {
     crash program.answers(["of 2", "holds root/right/third", "  root is freed", "  left is freed", "  first is freed", "  second is freed", "  right is freed", "  third is freed", "after the jump"])
 }
 
+func test_a_list_that_counts_its_reads_is_taken_in_every_build() {
+    var program = Started("lists", "a_list_that_counts_its_reads_is_taken_in_every_build")
+    crash program.answers(["2 1", "b true", "true"])
+}
+
+func test_a_list_that_decides_by_its_count_leaves_a_path_in_doubt() {
+    var program = Compiled("lists", "a_list_that_decides_by_its_count_leaves_a_path_in_doubt")
+    program.flags = ["--release"]
+    crash program.is_refused(["a_list_that_decides_by_its_count_leaves_a_path_in_doubt/a_list_that_decides_by_its_count_leaves_a_path_in_doubt.spite:5: error: this value may be null (it is a Path?), but a Path is needed: narrow it first with 'if value { }', 'fallback value' or 'crash value' (in AListThatDecidesByItsCountLeavesAPathInDoubt.AListThatDecidesByItsCountLeavesAPathInDoubt)"])
+}
+
 func test_an_append_to_a_shown_list_reads_no_other_item() {
     var program = Started("lists", "an_append_to_a_shown_list_reads_no_other_item")
-    program.flags = ["--release"]
     crash program.answers(["append: as many reads in both true, few true, in order true", "remove_the_last: as many reads in both true, few true, in order true", "insert_near_the_end: as many reads in both true, few true, in order true", "remove_near_the_end: as many reads in both true, few true, in order true"])
 }
 

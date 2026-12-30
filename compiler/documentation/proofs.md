@@ -1188,8 +1188,11 @@ long chain still reads each left side once, as below. The building itself reads 
   `===` between two objects it made is worked out; one that may be a singleton stays for the run.
   Where it stops, the "may be null" error of the line adds what stopped it and in which class and line of the program (never of the library, where it names the call): a kind of value
   (a call, a foreign call, a function value, reflection, an attribute, an object being made) or the step budget.
+  What a singleton holds is unknown while compiling. A cast may count in one on its way, as a program's own `List` may:
+  the evaluator goes on with a number it doesn't know, the value is a present `T`, and the cast still runs, since its count
+  has to happen (mortaro/spite#1800).
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
-  a foreign call, a singleton, a write through a `this` it did not
+  a foreign call, a decision by a number it doesn't know, anything but a number read from a singleton, an object stored in one, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal: a cast constructor is ordinary code, so its loop may never end.
   Each literal is counted alone, so how many others a program has never decides whether one is proven (mortaro/spite#1704). A literal the compiler
@@ -5898,7 +5901,9 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   attribute gives it a new list, and every read of it calls a function that doesn't keep or answer the list.
   Otherwise it is an error. Where the fixer may not write (another
   package's file), and in a function the drop calls, such a line is an error.
-- **Not read**: a drop the compiler wrote itself, and what C does when it calls back.
+- **Not read**: a drop the compiler wrote itself, what C does when it calls back, and a drop of the library in a program that
+  reopens a function of the library (mortaro/spite#1800). The library's drops were judged with its own classes before the compiler was released, and
+  nobody could repair a file of the library because of a `List` of their own.
 - **Lives in**: `proofs/drops_only_give_back`, the texts in
   `validators/high_intermediary_representation/more_than_giving_back` and `validators/high_intermediary_representation/let_go_in_drop`,
   the removal in `fixes/after_building/let_go_in_drop`.
