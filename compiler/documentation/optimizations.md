@@ -8326,6 +8326,15 @@ on each evaluation, and a `--development`, `--repl` or `--hot-reload` build call
 chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
 thread that started the bands.
 
+## A program that notes no fallback reports no trail
+
+A program with a `fallback` prints the lines of the fallbacks it took before a crash. When every `fallback` of the program was
+decided while compiling (`fallback not build.development`) or left with the code around it, nothing writes such a line, so
+the crash reports don't ask for them either, and `Spite.Asserts` with its lists isn't in the executable. It applies to
+a build of the whole program that is optimised. What a moron can observe: a smaller executable.
+
+**Lives in:** `high_optimization_passes/unwritten_trails`. **Checked by:** tests/optimizing/a_setting_object_nobody_reads_is_not_made.
+
 ## A crash report joins the trails
 
 Before `Spite.Asserts.report` runs, `_trail_gather` hands the lines of every trail to the library: how many are gone
