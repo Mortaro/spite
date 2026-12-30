@@ -62,8 +62,10 @@ var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
 var ways_out = WaysOut()
 var waiting: List<String>
+var lists_apart: ListsApart
 
 func Assignments(high: HighProgram) {
+    lists_apart = ListsApart(high)
     waiting = library_names.every_wait.copy()
     waiting.append(library_names.sleep)
     read_the_program(high)
@@ -71,6 +73,7 @@ func Assignments(high: HighProgram) {
 
 func read_the_program(high: HighProgram) {
     model = high.model
+    lists_apart = ListsApart(high)
     held_drops = HeldDrops(model)
     keys = List<String>()
     indices = Dictionary<String, Integer>()
@@ -91,7 +94,7 @@ func read_the_program(high: HighProgram) {
     call_reach = CallReach(model, untold_observers)
     if skips_fresh_objects {
         reach = FunctionValueReach(high)
-        kept = KeptLists(high)
+        kept = KeptLists(high, false)
         made_once = MadeOnce(high)
     }
     made_calls = List<String>()
@@ -99,6 +102,7 @@ func read_the_program(high: HighProgram) {
     local_drops.read(model, high.built_functions)
     high.built_functions.each(read_a_function)
     read_the_calls_on_what_it_made()
+    lists_apart.has_read_the_program = true
     add_a_node("$value", taken_as_values)
     wide_drops = List<String>()
     drops.each(note_a_wide_drop)
@@ -1216,41 +1220,10 @@ func note_a_moved_item(call: Values.Call) {
     var owner = call.function.owner
     fallback shrunk_lists.holds_items(owner) and shrunk_lists.may_move_an_item(call.function.name)
     last_move = call.function.written_name
-    note_a_changed_list(call, "[~]")
+    lists_apart.note_a_change(call, "[~]", this)
     fallback shrunk_lists.is_shrinking(call.function.name)
     last_shrink = last_move
-    note_a_changed_list(call, "[-]")
-}
-
-# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func note_a_changed_list(call: Values.Call, mark: String) {
-    var owner = call.function.owner
-    var place = shrunk_lists.place_of(call.receiver)
-    if place.class == Values.LocalRead {
-        note_a_changed_local(place, owner, mark)
-        return
-    }
-    if place.class == Values.AttributeRead {
-        var attribute_key = attribute_key_of(place.attribute)
-        current_writes.append("{mark}*{owner}")
-        current_writes.append("{mark}{attribute_key}")
-        return
-    }
-    note_any_list_of(owner, mark)
-}
-
-func note_a_changed_local(local: Values.LocalRead, owner: String, mark: String) {
-    if is_reading_a_logged_value {
-        current_writes.append("{mark}local:{local.name}")
-        return
-    }
-    fallback not fresh_locals.contains(local.name)
-    note_any_list_of(owner, mark)
-}
-
-func note_any_list_of(owner: String, mark: String) {
-    current_writes.append("{mark}*{owner}")
-    current_writes.append("{mark}{owner}")
+    lists_apart.note_a_change(call, "[-]", this)
 }
 
 # ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
@@ -1269,10 +1242,10 @@ func note_a_list_function(key: String) {
     fallback shrunk_lists.may_move_an_item(name)
     var owner = parts.join(".")
     last_move = name
-    note_any_list_of(owner, "[~]")
+    lists_apart.note_any_list_of(owner, "[~]", current_writes)
     fallback shrunk_lists.is_shrinking(name)
     last_shrink = name
-    note_any_list_of(owner, "[-]")
+    lists_apart.note_any_list_of(owner, "[-]", current_writes)
 }
 
 func value_may_shrink(value: Compiler.Value, watched: List<String>): Boolean {

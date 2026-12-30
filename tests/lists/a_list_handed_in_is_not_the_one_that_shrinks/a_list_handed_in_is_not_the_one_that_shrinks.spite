@@ -1,0 +1,23 @@
+func test_a_list_handed_in_is_not_the_one_that_shrinks() {
+    var shelf = Shelf()
+    var past_a_far_setter = inside(["arm", "leg"], 1, shelf)
+    crash past_a_far_setter == "leg"
+    crash shelf.shown_amount == 1
+    var card = Card("mine")
+    var past_a_lost_card = owner_of([card], 0, shelf)
+    crash past_a_lost_card == "mine"
+    var past_a_shorter_list = shelf.name_past(["hat", ""])
+    crash past_a_shorter_list == "hat 1"
+}
+
+func inside(names: List<String>, index: Integer, shelf: Shelf): String {
+    fallback index >= 0 and index < names.count
+    shelf.names.append("hat")
+    return names[index]
+}
+
+func owner_of(cards: List<Card>, index: Integer, shelf: Shelf): String {
+    fallback index >= 0 and index < cards.count and cards[index].title
+    shelf.lose_a_card()
+    return cards[index].title
+}
