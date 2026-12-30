@@ -1,0 +1,27 @@
+type Ranked {
+    parent: Ranked?
+}
+
+uses notes = Notes()
+
+func test_a_class_compared_is_proven_in_a_branch() {
+    var camera = Camera()
+    var stand = Stand()
+    var gun = Gun()
+    stand.parent = camera
+    gun.parent = stand
+    show_what_is_above(gun)
+    crash notes.told == ["a stand, height 4", "a camera, zoom 2"]
+}
+
+func show_what_is_above(piece: Ranked) {
+    var above = piece.parent
+    while above {
+        if above.class == Camera {
+            notes.told.append("a camera, zoom {above.zoom}")
+        } else if above.class == Stand {
+            notes.told.append("a stand, height {above.height}")
+        }
+        above = above.parent
+    }
+}

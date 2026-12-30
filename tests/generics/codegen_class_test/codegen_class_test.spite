@@ -1,0 +1,40 @@
+union Part {
+    Health
+    Label
+}
+
+func test_codegen_class_test() {
+    var store = Store()
+    var stored_health = Health()
+    store.add(stored_health)
+    var stored_label = Label()
+    store.add(stored_label)
+    store.add(7)
+    var health_fetch = Fetch<Health>()
+    var health = health_fetch.first(store)
+    crash health
+    crash health.amount == 10
+    crash health.class.name == "Health"
+    var label_fetch = Fetch<Label>()
+    var label = label_fetch.first(store)
+    crash label
+    crash label.text == "x"
+    crash label.class.name == "Label"
+    var number_fetch = Fetch<Integer>()
+    var number = number_fetch.first(store)
+    crash number == 7
+    var not_labels = label_fetch.others(store)
+    var not_numbers = number_fetch.others(store)
+    crash not_labels == 2
+    crash not_numbers == 2
+    var sample = Health()
+    var health_wanted = health_fetch.is_wanted(sample)
+    var label_wanted = label_fetch.is_wanted(sample)
+    crash health_wanted == true
+    crash label_wanted == false
+    var part: Part = Label()
+    var label_part = label_fetch.is_part(part)
+    var number_part = number_fetch.is_part(part)
+    crash label_part == true
+    crash number_part == false
+}

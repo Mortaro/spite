@@ -1,0 +1,156 @@
+var _sample_tiny: Tiny = -127
+var _sample_byte: Byte = 200
+var _larger_byte: Byte = 250
+var _sample_long: Long = -9000000000
+
+func test_maths_functions() {
+    decimals()
+    edges()
+    constants()
+    whole_numbers()
+}
+
+func decimals() {
+    var two: Double = 2.0
+    var nine: Double = 9.0
+    var line_1 = "square_root {two.square_root} {nine.square_root}"
+    crash line_1 == "square_root 1.4142135623730951 3"
+    var zero: Double = 0.0
+    var one: Double = 1.0
+    var line_2 = "sine {zero.sine} cosine {zero.cosine} tangent {zero.tangent}"
+    crash line_2 == "sine 0 cosine 1 tangent 0"
+    var angle: Double = 0.5
+    var sine = angle.sine
+    var cosine = angle.cosine
+    var tangent = angle.tangent
+    var line_3 = "sine {rounded(sine)} cosine {rounded(cosine)} tangent {rounded(tangent)}"
+    crash line_3 == "sine 0.479426 cosine 0.877583 tangent 0.546302"
+    var arc_sine = angle.arc_sine
+    var arc_cosine = angle.arc_cosine
+    var arc_tangent = one.arc_tangent
+    var line_4 = "arc_sine {rounded(arc_sine)} arc_cosine {rounded(arc_cosine)} arc_tangent {rounded(arc_tangent)}"
+    crash line_4 == "arc_sine 0.523599 arc_cosine 1.047198 arc_tangent 0.785398"
+    var minus_one: Double = -1.0
+    var first_quarter = one.arc_tangent_over(one)
+    var second_quarter = one.arc_tangent_over(minus_one)
+    var third_quarter = minus_one.arc_tangent_over(minus_one)
+    var fourth_quarter = minus_one.arc_tangent_over(one)
+    var line_5 = "arc_tangent_over {rounded(first_quarter)} {rounded(second_quarter)} {rounded(third_quarter)} {rounded(fourth_quarter)}"
+    crash line_5 == "arc_tangent_over 0.785398 2.356194 -2.356194 -0.785398"
+    var line_6 = "arc_tangent_over of zeros {zero.arc_tangent_over(zero)} {zero.arc_tangent_over(minus_one)}"
+    crash line_6 == "arc_tangent_over of zeros 0 3.141592653589793"
+    var ten: Double = 10.0
+    var line_7 = "power {two.power(ten)} {nine.power(angle)} {two.power(minus_one)}"
+    crash line_7 == "power 1024 3 0.5"
+    var euler = one.exponential
+    var line_8 = "exponential {zero.exponential} {rounded(euler)}"
+    crash line_8 == "exponential 1 2.718282"
+    var eight: Double = 8.0
+    var thousand: Double = 1000.0
+    var line_9 = "logarithm {one.logarithm} base 2 {eight.logarithm_base_2} base 10 {thousand.logarithm_base_10}"
+    crash line_9 == "logarithm 0 base 2 3 base 10 3"
+    var up: Double = 2.5
+    var down: Double = -2.5
+    var line_10 = "floor {up.floor} {down.floor} ceiling {up.ceiling} {down.ceiling}"
+    crash line_10 == "floor 2 -3 ceiling 3 -2"
+    var line_11 = "round {up.rounded} {down.rounded} truncate {up.truncated} {down.truncated}"
+    crash line_11 == "round 3 -3 truncate 2 -2"
+    var line_12 = "absolute {down.absolute} {up.absolute}"
+    crash line_12 == "absolute 2.5 2.5"
+    var line_13 = "minimum {up.minimum(down)} maximum {up.maximum(down)}"
+    crash line_13 == "minimum -2.5 maximum 2.5"
+    var line_14 = "clamp {ten.clamp(down, up)} {minus_one.clamp(zero, up)} {one.clamp(zero, up)}"
+    crash line_14 == "clamp 2.5 0 1"
+    var third = 2.5
+    var less = 0.5
+    var line_15 = "Float {third.floor} {third.rounded} {less.minimum(third)} {third.clamp(0.0, 1.0)}"
+    crash line_15 == "Float 2 3 0.5 1"
+}
+
+func edges() {
+    var negative: Double = -1.0
+    var zero: Double = 0.0
+    var not_a_number = negative.square_root
+    var line_16 = "square_root of -1 {not_a_number}, logarithm of 0 {zero.logarithm}, of -1 {negative.logarithm}"
+    crash line_16 == "square_root of -1 nan, logarithm of 0 -inf, of -1 nan"
+    var line_17 = "arc_sine of pi {Double.Pi().arc_sine} {not_a_number.is_not_a_number}"
+    crash line_17 == "arc_sine of pi nan true"
+    var huge: Double = 1000.0
+    var overflowed = huge.exponential
+    var line_18 = "exponential of 1000 {overflowed} finite {overflowed.is_finite} infinite {overflowed.is_infinite}"
+    crash line_18 == "exponential of 1000 inf finite false infinite true"
+    var line_19 = "minimum passes not a number on: {not_a_number.minimum(zero)} {zero.maximum(not_a_number)}"
+    crash line_19 == "minimum passes not a number on: nan nan"
+    var line_20 = "clamp of not a number {not_a_number.clamp(zero, huge)}"
+    crash line_20 == "clamp of not a number nan"
+    var line_21 = "clamp with low above high {zero.clamp(huge, negative)}"
+    crash line_21 == "clamp with low above high -1"
+    var float_negative = -4.0
+    var float_nothing = float_negative.square_root
+    var line_22 = "Float square_root of -4 {float_nothing} {float_nothing.is_not_a_number} {float_negative.is_finite}"
+    crash line_22 == "Float square_root of -4 nan true true"
+    var negative_zero: Double = -0.0
+    var line_23 = "negative zero {negative_zero.absolute} {negative_zero.square_root}"
+    crash line_23 == "negative zero 0 -0"
+}
+
+func constants() {
+    var float_pi = Float.Pi()
+    var float_tau = Float.Tau()
+    var line_24 = "Float pi {float_pi} tau {float_tau} euler_number {Float.EulerNumber()}"
+    crash line_24 == "Float pi 3.1415927 tau 6.2831855 euler_number 2.7182817"
+    var double_pi = Double.Pi()
+    var double_tau = Double.Tau()
+    var line_25 = "Double pi {double_pi} tau {double_tau} euler_number {Double.EulerNumber()}"
+    crash line_25 == "Double pi 3.141592653589793 tau 6.283185307179586 euler_number 2.718281828459045"
+    var float_infinity = Float.Infinity()
+    var line_26 = "Float infinity {float_infinity} not a number {Float.NotANumber()}"
+    crash line_26 == "Float infinity inf not a number nan"
+    var float_largest = Float.Largest()
+    var line_27 = "Float largest {float_largest} smallest {Float.Smallest()}"
+    crash line_27 == "Float largest 3.4028235e+38 smallest -3.4028235e+38"
+    var double_largest = Double.Largest()
+    var line_28 = "Double largest {double_largest} smallest {Double.Smallest()}"
+    crash line_28 == "Double largest 1.7976931348623157e+308 smallest -1.7976931348623157e+308"
+    var infinite = Double.Infinity()
+    var negative_infinite = -infinite
+    var line_29 = "Double infinity {infinite} {negative_infinite} {infinite.is_infinite} {Double.NotANumber().is_finite}"
+    crash line_29 == "Double infinity inf -inf true false"
+}
+
+func whole_numbers() {
+    var count = -7
+    var other = 3
+    var line_30 = "Integer absolute {count.absolute} minimum {count.minimum(other)} maximum {count.maximum(other)} clamp {count.clamp(-3, 3)}"
+    crash line_30 == "Integer absolute 7 minimum -7 maximum 3 clamp -3"
+    var integer_largest = Integer.Largest()
+    var line_31 = "Integer largest {integer_largest} smallest {Integer.Smallest()}"
+    crash line_31 == "Integer largest 2147483647 smallest -2147483648"
+    var near_lowest = Integer.Smallest() + 1
+    var line_32 = "absolute of one above the smallest: {near_lowest.absolute}"
+    crash line_32 == "absolute of one above the smallest: 2147483647"
+    var tiny: Tiny = _sample_tiny
+    var tiny_largest = Tiny.Largest()
+    var line_33 = "Tiny {tiny_largest} {Tiny.Smallest()} {tiny.absolute}"
+    crash line_33 == "Tiny 127 -128 127"
+    var byte: Byte = _sample_byte
+    var byte_largest = Byte.Largest()
+    var line_34 = "Byte {byte_largest} {Byte.Smallest()} {byte.absolute} {byte.clamp(10, 100)} {byte.minimum(_larger_byte)}"
+    crash line_34 == "Byte 255 0 200 100 200"
+    var long: Long = _sample_long
+    var long_largest = Long.Largest()
+    var line_35 = "Long {long_largest} {Long.Smallest()} {long.absolute} {long.maximum(4)}"
+    crash line_35 == "Long 9223372036854775807 -9223372036854775808 9000000000 4"
+    var unsigned_long_largest = UnsignedLong.Largest()
+    var short_smallest = Short.Smallest()
+    var line_36 = "UnsignedLong {unsigned_long_largest} Short {short_smallest} UnsignedShort {UnsignedShort.Largest()}"
+    crash line_36 == "UnsignedLong 18446744073709551615 Short -32768 UnsignedShort 65535"
+    var high = 10
+    var line_37 = "clamp with low above high {other.clamp(high, 1)}"
+    crash line_37 == "clamp with low above high 1"
+}
+
+func rounded(value: Double): Double {
+    var scaled = value * 1000000.0
+    return scaled.rounded / 1000000.0
+}

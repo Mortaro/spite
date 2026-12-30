@@ -1,0 +1,32 @@
+type Mounted {
+    tree_node: TreeNode<AWriteToACopyRunsNoBraceOfItsOriginal.Mounted>
+}
+
+var tree_node: TreeNode<AWriteToACopyRunsNoBraceOfItsOriginal.Mounted>
+
+func test_a_write_to_a_copy_runs_no_brace_of_its_original() {
+    var board = Board()
+    var first = board.seen()
+    crash first == "shows 1, ran 1 times"
+    var again = board.seen()
+    crash again == "shows 1, ran 0 times"
+    var shallow = board.watched.copy()
+    var after_copying = board.seen()
+    crash after_copying == "shows 1, ran 0 times"
+    shallow.size = 5
+    var after_the_copy = board.seen()
+    crash after_the_copy == "shows 1, ran 0 times"
+    crash shallow.size == 5
+    shallow.size = 6
+    var twice = board.seen()
+    crash twice == "shows 1, ran 0 times"
+    crash shallow.size == 6
+    var deep = board.watched.deep_copy()
+    deep.size = 8
+    var after_the_deep_copy = board.seen()
+    crash after_the_deep_copy == "shows 1, ran 0 times"
+    crash deep.size == 8
+    board.watched.size = 7
+    var after_the_original = board.seen()
+    crash after_the_original == "shows 7, ran 1 times"
+}

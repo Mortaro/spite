@@ -1,0 +1,61 @@
+type Listed {
+    tree_node: TreeNode<AnObjectSomebodyHearsEqualsOneNobodyHears.Listed>
+}
+
+func test_an_object_somebody_hears_equals_one_nobody_hears() {
+    compare_two_crates()
+    compare_two_shelves()
+    compare_two_thermostats()
+}
+
+func compare_two_crates() {
+    var watcher = Watcher()
+    var crate = watcher.crate
+    var one = Crate()
+    crash crate == one
+    crash one == crate
+    var copied = crate.deep_copy()
+    crash copied == crate
+    var added = Crate()
+    copied.tree_node.append_child(added)
+    crash watcher.shown == 0
+    crash copied == crate == false
+    var second = Crate()
+    crate.tree_node.append_child(second)
+    crash watcher.shown == 1
+    crash copied == crate
+}
+
+func compare_two_shelves() {
+    var heard = Shelf()
+    var other = Shelf()
+    var ear = Ear()
+    heard.names.subscribe(ear.hear_a_name)
+    heard.ages.subscribe(ear.hear_an_age)
+    fill(heard)
+    fill(other)
+    crash heard == other
+    crash heard.names == other.names
+    crash heard.ages == other.ages
+    crash ear.count == 2
+    other.names.append("bob")
+    crash heard == other == false
+}
+
+func fill(shelf: Shelf) {
+    shelf.names.append("ada")
+    shelf.ages["ada"] = 36
+}
+
+func compare_two_thermostats() {
+    var heard = Thermostat()
+    var other = Thermostat()
+    var ear = Ear()
+    heard.watch_degrees(ear.hear_degrees)
+    heard.degrees = 21
+    other.degrees = 21
+    crash heard == other
+    crash ear.count == 1
+    other.degrees = 22
+    crash heard == other == false
+}

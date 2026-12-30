@@ -1,0 +1,27 @@
+func test_a_tree_keeps_its_parents_alone() {
+    var leaf = mounted_leaf()
+    var path = leaf.path
+    crash path == "root/root.a/root.a.a"
+}
+
+func mounted_leaf(): Node {
+    var root = mount("root", null, 2)
+    var leaf = root
+    while not leaf.children.is_empty {
+        var next = leaf.children[0]
+        leaf = next
+    }
+    return leaf
+}
+
+func mount(name: String, parent: Node?, depth: Integer): Node {
+    var node = Node(name)
+    node.parent = parent
+    var kept = List<Node>()
+    if depth > 0 {
+        var made = mount("{name}.a", node, depth - 1)
+        kept.append(made)
+    }
+    node.children = kept
+    return node
+}

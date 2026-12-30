@@ -1,0 +1,91 @@
+func test_game_color_edges() {
+    channels_are_not_clamped()
+    writing_clamps()
+    equality()
+    alpha_through_the_curves()
+    text_extremes()
+}
+
+func channels_are_not_clamped() {
+    var wild = Color(2.0, -1.0, 0.5, 1.0)
+    var red = wild.red
+    var green = wild.green
+    crash red == 2.0
+    crash green == -1.0
+    var plain: Color = "#000000"
+    var halfway = plain.linear_interpolate(wild, 0.5)
+    var far = plain.linear_interpolate(wild, 2.0)
+    crash halfway.red == 1.0
+    crash halfway.green == -0.5
+    crash far.red == 4.0
+    crash far.green == -2.0
+}
+
+func writing_clamps() {
+    var wild = Color(2.0, -1.0, 0.5, 3.0)
+    var hexadecimal = wild.to_hexadecimal_string()
+    var rgb = wild.to_rgb_string()
+    crash hexadecimal == "#ff0080"
+    crash rgb == "rgb(255, 0, 128)"
+    var low = Color(-0.5, 0.0, 0.0, 0.0)
+    var low_hexadecimal = low.to_hexadecimal_string()
+    var low_rgb = low.to_rgb_string()
+    crash low_hexadecimal == "#00000000"
+    crash low_rgb == "rgba(0, 0, 0, 0)"
+    var negative_alpha = Color(0.0, 0.0, 0.0, -2.0)
+    var negative_rgb = negative_alpha.to_rgb_string()
+    var negative_hsl = negative_alpha.to_hsl_string()
+    var wild_hsl = wild.to_hsl_string()
+    crash negative_rgb == "rgba(0, 0, 0, 0)"
+    crash negative_hsl == "hsla(0, 0%, 0%, 0)"
+    crash wild_hsl == "hsl(330, 100%, 50%)"
+}
+
+func equality() {
+    var first = Color(0.5, 0.5, 0.5, 1.0)
+    var same = Color(0.5, 0.5, 0.5, 1.0)
+    var nudged = Color(0.5000001, 0.5, 0.5, 1.0)
+    var equal = first == same
+    var unequal = first == nudged
+    crash equal == true
+    crash unequal == false
+}
+
+func alpha_through_the_curves() {
+    var tinted = Color(0.5, 0.25, 0.75, 0.5)
+    var linear = tinted.to_linear()
+    var standard = tinted.to_standard_rgb()
+    var back = linear.to_standard_rgb()
+    var linear_alpha = linear.alpha
+    var standard_alpha = standard.alpha
+    var back_alpha = back.alpha
+    crash linear_alpha == 0.5
+    crash standard_alpha == 0.5
+    crash back_alpha == 0.5
+}
+
+func text_extremes() {
+    var over: Color = "rgb(300, -5, 0)"
+    var over_rgb = over.to_rgb_string()
+    var over_red = over.red
+    var over_green = over.green
+    crash over_red == 1.0
+    crash over_green == 0.0
+    crash over_rgb == "rgb(255, 0, 0)"
+    var hue_450: Color = "hsl(450, 100%, 50%)"
+    var hue_90: Color = "hsl(90, 100%, 50%)"
+    var hue_750: Color = "hsl(840, 100%, 50%)"
+    var hue_30: Color = "hsl(120, 100%, 50%)"
+    var text_450 = hue_450.to_hexadecimal_string()
+    var text_90 = hue_90.to_hexadecimal_string()
+    var text_750 = hue_750.to_hexadecimal_string()
+    var text_30 = hue_30.to_hexadecimal_string()
+    var same_450 = text_450 == text_90
+    var same_750 = text_750 == text_30
+    crash same_450 == true
+    crash same_750 == true
+    var turns: Color = "hsl(-270deg, 100%, 50%)"
+    var text_turns = turns.to_hexadecimal_string()
+    var turns_same = text_turns == text_90
+    crash turns_same == true
+}

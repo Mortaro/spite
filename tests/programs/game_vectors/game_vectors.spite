@@ -1,0 +1,57 @@
+func test_game_vectors() {
+    three()
+    two_and_four()
+}
+
+func three() {
+    var first = Vector3(1.0, 2.0, 2.0)
+    var second = Vector3(4.0, -1.0, 0.5)
+    var line_1 = "sum {first + second} subtract {first - second}"
+    crash line_1 == "sum (5, 1, 2.5) subtract (-3, 3, 1.5)"
+    var line_2 = "multiply {first * second} divide {first / second} negate {-first}"
+    crash line_2 == "multiply (4, -2, 1) divide (0.25, -2, 4) negate (-1, -2, -2)"
+    var line_3 = "scaled {first.scaled(2.0)} equals {first == first} {first == second}"
+    crash line_3 == "scaled (2, 4, 4) equals true false"
+    var line_4 = "dot {first.dot(second)} cross {first.cross(second)}"
+    crash line_4 == "dot 3 cross (3, 7.5, -9)"
+    var line_5 = "length {first.length} squared {first.length_squared} normalized {first.normalized()}"
+    crash line_5 == "length 3 squared 9 normalized (0.33333334, 0.6666667, 0.6666667)"
+    var zero = Vector3(0.0, 0.0, 0.0)
+    var line_6 = "normalized zero {zero.normalized()}"
+    crash line_6 == "normalized zero (0, 0, 0)"
+    var line_7 = "distance {first.distance_to(second)} squared {first.distance_squared_to(second)}"
+    crash line_7 == "distance 4.5 squared 20.25"
+    var line_8 = "linear_interpolate {first.linear_interpolate(second, 0.5)}"
+    crash line_8 == "linear_interpolate (2.5, 0.5, 1.25)"
+    var line_9 = "minimum {first.minimum(second)} maximum {first.maximum(second)} absolute {second.absolute()}"
+    crash line_9 == "minimum (1, -1, 0.5) maximum (4, 2, 2) absolute (4, 1, 0.5)"
+    var along = Vector3(1.0, 0.0, 0.0)
+    var up = Vector3(0.0, 1.0, 0.0)
+    var chained = along + up
+    chained = chained.scaled(3.0)
+    chained = chained - first
+    var line_10 = "chained {chained}"
+    crash line_10 == "chained (2, 1, -2)"
+    var positions = List<Vector3<Float>>()
+    positions.append(first)
+    positions.append(second)
+    crash positions.count == 2
+    var stored = positions[1]
+    var line_11 = "in a List column {stored.x} {positions.count}"
+    crash line_11 == "in a List column 4 2"
+}
+
+func two_and_four() {
+    var flat = Vector2(3.0, 4.0)
+    var other = Vector2(1.0, -1.0)
+    var line_12 = "Vector2 {flat + other} {flat.length} {flat.normalized()} {flat.dot(other)}"
+    crash line_12 == "Vector2 (4, 3) 5 (0.6, 0.8) -1"
+    var line_13 = "Vector2 {flat.linear_interpolate(other, 0.25)} {flat.distance_to(other)} {flat.minimum(other)}"
+    crash line_13 == "Vector2 (2.5, 2.75) 5.3851647 (1, -1)"
+    var wide = Vector4(1.0, 2.0, 3.0, 4.0)
+    var wider = Vector4(0.5, 0.5, 0.5, 0.5)
+    var line_14 = "Vector4 {wide * wider} {wide.dot(wider)} {wide.length_squared} {wide.maximum(wider)}"
+    crash line_14 == "Vector4 (0.5, 1, 1.5, 2) 5 30 (1, 2, 3, 4)"
+    var line_15 = "Vector4 {wide.scaled(0.5)} {-wide} {wide == wide}"
+    crash line_15 == "Vector4 (0.5, 1, 1.5, 2) (-1, -2, -3, -4) true"
+}
