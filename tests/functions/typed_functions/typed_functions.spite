@@ -1,0 +1,56 @@
+var greeted = List<String>()
+
+var _rings = 0
+
+func test_typed_functions() {
+    var shouter = Shouter("!")
+    var loud = shouter.shout
+    var arguments_count = loud.arguments.count
+    crash loud.name == "shout"
+    crash arguments_count == 1
+    crash loud.returns.name == "String"
+    var applied = apply(loud, "hi")
+    var whispered = apply(shouter.whisper, "HI")
+    crash applied == "HI!"
+    crash whispered == "hi"
+    var remember = remember_greeting
+    remember("ada")
+    remember.call_function("grace")
+    var joined_greeted = greeted.join(",")
+    crash joined_greeted == "hello ada,hello grace"
+    var button = Button()
+    button.on_press = ring
+    button.press()
+    button.press()
+    crash _rings == 2
+    var every = List<Function<String, String>>()
+    every.append(shouter.shout)
+    every.append(shouter.whisper)
+    var every_count = every.count
+    var run_every = run_all(every, "Yo")
+    crash every_count == 2
+    crash run_every == "YO! yo"
+}
+
+func apply(change: Function<String, String>, text: String): String {
+    return change(text)
+}
+
+func remember_greeting(name: String) {
+    greeted.append("hello {name}")
+}
+
+func ring() {
+    _rings = _rings + 1
+}
+
+func run_all(changes: List<Function<String, String>>, text: String): String {
+    var results = List<String>()
+    var index = 0
+    while index < changes.count {
+        var call_function = changes[index].call_function(text)
+        results.append(call_function)
+        index = index + 1
+    }
+    return results.join(" ")
+}

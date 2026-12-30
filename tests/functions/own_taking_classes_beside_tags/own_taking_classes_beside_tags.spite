@@ -1,0 +1,41 @@
+var _told = List<String>()
+
+func test_own_taking_classes_beside_tags() {
+    var taking = Taking()
+    var taken = Taken()
+    var first_take = taking.take()
+    var second_take = taking.take()
+    crash first_take == 1
+    crash second_take == 2
+    crash taken.name == "mine"
+    var board = Board()
+    show(board)
+    var first = board.row(0)
+    first.clicks = 3
+    var second = board.row(1)
+    second.clicks = 4
+    board.count = 3
+    show(board)
+    var still = board.row(0)
+    crash still === first
+    board.label = "y"
+    show(board)
+    board.count = 1
+    show(board)
+    var outside = board.rows()
+    var made = outside[0]
+    crash made
+    crash made !== first
+    crash made.clicks == 0
+    crash _told == [
+        "x0:0 x1:0"
+        "x0:3 x1:4 x2:0"
+        "y0:3 y1:4 y2:0"
+        "y0:3"
+    ]
+}
+
+func show(board: Board) {
+    var shown = board.describe
+    _told.append(shown)
+}

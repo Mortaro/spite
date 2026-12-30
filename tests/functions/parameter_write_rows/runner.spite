@@ -1,0 +1,24 @@
+generic $system_type
+
+enum Phase {
+    'update'
+    'keep'
+}
+
+var told = List<String>()
+
+func report() {
+    report_phase_each()
+}
+
+func report_<phase: FunctionDeclaration>_each() {
+    told.append("{$system_type.name} {phase.hole}")
+    if $system_type.argument_count("<phase>_each") > 0 {
+        check_argument()
+    }
+}
+
+func check_<argument: Argument>() {
+    var writes = $system_type.function_writes_parameter("<phase>_each", argument.index)
+    told.append("{argument.name} writes: {writes}")
+}

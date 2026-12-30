@@ -1,0 +1,23 @@
+generic $system_type
+
+enum Phase {
+    'update'
+    'keep'
+}
+
+var told = List<String>()
+
+func refuse() {
+    refuse_phase_each()
+}
+
+func refuse_<phase: FunctionDeclaration>_each() {
+    if $system_type.argument_count("<phase>_each") > 0 {
+        refuse_snapshot_argument()
+    }
+}
+
+func refuse_snapshot_<argument: Argument>() {
+    crash not $system_type.function_writes_parameter("<phase>_each", argument.index) or $system_type.has_function("keep_each")
+    told.append("{argument.name} may run on a snapshot")
+}

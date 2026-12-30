@@ -1,0 +1,36 @@
+type Named {
+    name: String
+}
+
+var _told = List<String>()
+
+# ../../../documentation/reflection.md#a-class-held-is-no-object-of-it
+func test_a_class_handed_in_for_a_type_is_no_object_of_it() {
+    var rock = Rock()
+    weigh(rock)
+    var rock_itself: Class = Rock
+    weigh(rock_itself)
+    var lamp_itself: Class = Lamp
+    weigh(lamp_itself)
+    var lamp = Lamp()
+    weigh(lamp)
+    _told.append("class {rock.class}")
+    var looks: Class = Console.Styled
+    _told.append("{looks} and {lamp_itself}")
+    crash _told == [
+        "a rock weighing 7"
+        "no rock, but Rock"
+        "no rock, but Lamp"
+        "no rock, but brass"
+        "class Rock"
+        "Styled and Lamp"
+    ]
+}
+
+func weigh(thing: Named) {
+    if thing.class == Rock {
+        _told.append("a rock weighing {thing.weight}")
+        return
+    }
+    _told.append("no rock, but {thing.name}")
+}

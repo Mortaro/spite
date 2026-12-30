@@ -1,0 +1,48 @@
+var _low_byte_mask = 255
+var _largest_byte: Byte = 255
+var _largest_unsigned_short: UnsignedShort = 65535
+var _high_nibble_mask: Byte = 240
+
+func test_bitwise_functions() {
+    var eleven = 11
+    var six = 6
+    crash "and {eleven.bits_and(six)} or {eleven.bits_or(six)} exclusive or {eleven.bits_exclusive_or(six)}" == "and 2 or 15 exclusive or 13"
+    crash "inverted {eleven.bits_inverted} left {eleven.shifted_left(2)} right {eleven.shifted_right(1)}" == "inverted -12 left 44 right 5"
+    var negative = -20
+    crash "negative right {negative.shifted_right(2)} left {negative.shifted_left(1)}" == "negative right -5 left -40"
+    crash "negative and {negative.bits_and(_low_byte_mask)} inverted {negative.bits_inverted}" == "negative and 236 inverted 19"
+    var all_ones = -1
+    crash "int all ones {all_ones.shifted_right(31)} {all_ones.shifted_left(31)} {all_ones.one_bits}" == "int all ones -1 -2147483648 32"
+    crash "int by 0 {eleven.shifted_left(0)} {eleven.shifted_right(0)}" == "int by 0 11 11"
+    crash "int by 32 {eleven.shifted_left(32)} {eleven.shifted_right(32)} {all_ones.shifted_right(32)}" == "int by 32 0 0 -1"
+    crash "int by 100 {negative.shifted_right(100)} {negative.shifted_left(100)}" == "int by 100 -1 0"
+    var unsigned_ones = UnsignedInteger.Largest()
+    crash "unsigned int {unsigned_ones.shifted_right(31)} {unsigned_ones.shifted_left(31)} {unsigned_ones.shifted_right(32)}" == "unsigned int 1 2147483648 0"
+    crash "unsigned int inverted {unsigned_ones.bits_inverted} {unsigned_ones.one_bits}" == "unsigned int inverted 0 32"
+    var tiny: Tiny = -128
+    crash "tiny {tiny.shifted_right(7)} {tiny.shifted_right(8)} {tiny.shifted_left(1)} {tiny.bits_inverted}" == "tiny -1 -1 0 127"
+    var tiny_one: Tiny = 1
+    crash "tiny one {tiny_one.shifted_left(7)} {tiny_one.shifted_left(8)}" == "tiny one -128 0"
+    var byte: Byte = _largest_byte
+    crash "byte {byte.shifted_right(7)} {byte.shifted_left(7)} {byte.shifted_left(8)} {byte.bits_inverted}" == "byte 1 128 0 0"
+    crash "byte counts {byte.one_bits} {byte.leading_zero_count} {byte.trailing_zero_count}" == "byte counts 8 0 0"
+    var small: Short = -32768
+    crash "small {small.shifted_right(15)} {small.shifted_right(16)} {small.bits_exclusive_or(-1)}" == "small -1 -1 32767"
+    var unsigned_short: UnsignedShort = _largest_unsigned_short
+    crash "unsigned short {unsigned_short.shifted_right(15)} {unsigned_short.shifted_left(15)} {unsigned_short.shifted_right(16)}" == "unsigned short 1 32768 0"
+    var every_bit: Long = -1
+    crash "every bit {every_bit.shifted_right(63)} {every_bit.shifted_left(63)} {every_bit.shifted_right(64)} {every_bit.one_bits}" == "every bit -1 -9223372036854775808 -1 64"
+    var long_one: Long = 1
+    var high_bit = long_one.shifted_left(40)
+    crash "long high bit {high_bit} {high_bit.leading_zero_count} {high_bit.trailing_zero_count}" == "long high bit 1099511627776 23 40"
+    var unsigned_long = UnsignedLong.Largest()
+    crash "unsigned long {unsigned_long.shifted_right(63)} {unsigned_long.shifted_left(63)} {unsigned_long.shifted_right(64)}" == "unsigned long 1 9223372036854775808 0"
+    crash "unsigned long inverted {unsigned_long.bits_inverted} {unsigned_long.leading_zero_count}" == "unsigned long inverted 0 0"
+    var zero = 0
+    crash "zero counts {zero.one_bits} {zero.leading_zero_count} {zero.trailing_zero_count}" == "zero counts 0 32 32"
+    var narrow: Byte = 15
+    crash "a narrower argument widens {eleven.bits_or(narrow)} {byte.bits_and(narrow)}" == "a narrower argument widens 15 15"
+    var mask: Byte = _high_nibble_mask
+    var wide_value: Long = 1000
+    crash "receiver keeps its width {wide_value.bits_and(mask)} {wide_value.bits_exclusive_or(mask)}" == "receiver keeps its width 224 792"
+}

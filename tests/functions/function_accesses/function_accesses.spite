@@ -1,0 +1,36 @@
+var _told = List<String>()
+
+func test_function_accesses() {
+    var update = Movement.functions["update_each"]
+    crash update
+    var reads = update.reads
+    var writes = update.writes
+    var read_count = reads.count
+    var written_count = writes.count
+    crash read_count == 4
+    crash written_count == 2
+    reads.each(describe_read)
+    writes.each(describe_write)
+    var movement = Movement()
+    var log = List<String>()
+    movement.update_each(2, log)
+    var logged = log.count
+    crash movement.position == 2
+    crash logged == 1
+    crash _told == [
+        "reads position Integer"
+        "reads speed Integer"
+        "reads trail List<Integer>"
+        "reads label String"
+        "writes position"
+        "writes trail"
+    ]
+}
+
+func describe_read(attribute: AttributeDeclaration) {
+    _told.append("reads {attribute.name} {attribute.class}")
+}
+
+func describe_write(attribute: AttributeDeclaration) {
+    _told.append("writes {attribute.name}")
+}

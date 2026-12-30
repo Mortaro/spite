@@ -1,0 +1,34 @@
+type Renderable {
+    label: String
+    render: Function<String>
+    resize: Function<Integer, Nothing>
+}
+
+var _told = List<String>()
+
+func test_shape_functions() {
+    var parts = List<Renderable>()
+    var ok_button = Button("ok")
+    parts.append(ok_button)
+    var panel = Panel("side", 3)
+    parts.append(panel)
+    var index = 0
+    while index < parts.count {
+        parts[index].resize(2)
+        var render = parts[index].render()
+        _told.append("{parts[index].label} {render}")
+        index = index + 1
+    }
+    var direct_button = Button("direct")
+    show(direct_button)
+    crash _told == [
+        "ok [ok x2]"
+        "side panel side with 6 rows"
+        "[DIRECT X1]"
+    ]
+}
+
+func show(part: Renderable) {
+    var upper_case_render = part.render().upper_case
+    _told.append(upper_case_render)
+}
