@@ -1,6 +1,7 @@
 var path = ""
 var class_name = ""
 var function_names = List<String>()
+var made_names = List<String>()
 var gathered = Validators.Answer()
 
 func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
@@ -13,6 +14,7 @@ func check_against(walk: AbstractSyntaxTree.Walk, starting_class_name: String, n
     path = walk.file.path
     class_name = starting_class_name
     function_names = names
+    made_names = List<String>()
     walk.attribute_declarations.each(check_attribute)
     walk.function_declarations.each(check_function)
     walk.statements.each(check_found)
@@ -25,6 +27,10 @@ func check_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    if function.source != "written" {
+        made_names.append(function.name)
+        return
+    }
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
@@ -38,6 +44,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
 func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback not made_names.contains(found.function_name)
     check_variable(statement, found.function_name)
 }
 
