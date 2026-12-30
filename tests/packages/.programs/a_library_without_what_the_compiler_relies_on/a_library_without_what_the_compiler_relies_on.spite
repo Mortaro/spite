@@ -1,0 +1,82 @@
+uses console = Console()
+uses program = Program()
+
+var root: Path = ".spite/library_without_what_the_compiler_relies_on"
+var entry_text = "func Shop() \{\n}\n"
+var held_text = "var count = 0\n"
+
+func ALibraryWithoutWhatTheCompilerReliesOn() {
+    reset()
+    var shop = folder("shop")
+    write_into(shop, "shop.spite", entry_text)
+    var library = folder("library")
+    var common = a_system_of(library, "common")
+    var windows = a_system_of(library, "windows")
+    var linux = a_system_of(library, "linux")
+    write_into(common, "program.spite", held_text)
+    write_into(windows, "fault.spite", held_text)
+    write_into(linux, "fault.spite", held_text)
+    compile(shop)
+    write_into(windows, "list.spite", held_text)
+    write_into(linux, "list.spite", held_text)
+    write_into(shop, "shop.spite", entry_text)
+    compile(shop)
+}
+
+func compile(shop: Path) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var process = Process(compiler, ["--build", "--standard-library-path=../library"])
+    process.working_directory = shop
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code != null
+    var errors = process.read_errors_as_string()
+    crash errors != null
+    var lines = errors.replace("\r", "").split("\n")
+    var refusals = lines.filter(is_the_refusal)
+    refusals.each(show)
+}
+
+func is_the_refusal(line: String): Boolean {
+    return line.contains("the compiler relies on")
+}
+
+func show(line: String) {
+    var parts = line.split("error: ")
+    crash parts.last != null
+    console.print(parts.last)
+}
+
+func reset() {
+    var old = Directory(root)
+    if old.exists() {
+        crash old.remove_all()
+    }
+    make(root)
+}
+
+func folder(name: Path): Path {
+    var path = root.joined(name)
+    make(path)
+    return path
+}
+
+func a_system_of(library: Path, system: Path): Path {
+    var parent = library.joined(system)
+    make(parent)
+    var inside = parent.joined("spite")
+    make(inside)
+    return inside
+}
+
+func make(path: Path) {
+    var made = Directory(path)
+    crash made.create()
+}
+
+func write_into(into: Path, name: Path, text: String) {
+    var path = into.joined(name)
+    var file = File(path)
+    crash file.write_string(text)
+}
