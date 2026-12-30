@@ -1,0 +1,22 @@
+func test_dictionary_tells_its_changes() {
+    var ages = Dictionary<String, Integer>()
+    var log = ChangeLog()
+    ages.subscribe(log.write)
+    ages["ada"] = 36
+    ages["grace"] = 85
+    ages["ada"] = 37
+    ages.remove_at("grace")
+    ages.remove_at("nobody")
+    ages.clear()
+    ages.unsubscribe(log.write)
+    ages["unseen"] = 1
+    var counted = ages.count
+    crash log.told == [
+        "added ada 36"
+        "added grace 85"
+        "set ada 37"
+        "removed grace"
+        "cleared"
+    ]
+    crash counted == 1
+}

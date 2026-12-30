@@ -1,0 +1,58 @@
+var attribute: Json = {"attribute": 1}
+
+var _told = List<String>()
+var _calls = 0
+
+func test_a_dictionary_literal_becomes_the_type_wanted() {
+    var json: Json = {"a": 1, "b": 2}
+    crash json.text == "\{\"a\":1,\"b\":2}"
+    var bytes: Buffer = {"a": 1}
+    crash bytes.filled_bytes == 7
+    var maybe_json: Json? = {1: "one"}
+    crash maybe_json != null
+    crash maybe_json.text == "\{\"1\":\"one\"}"
+    crash attribute.text == "\{\"attribute\":1}"
+    attribute = {"assigned": 2}
+    crash attribute.text == "\{\"assigned\":2}"
+    show({"argument": 3})
+    var answered = answer()
+    show(answered)
+    var rows: List<Json> = [{"one": 1}, {"two": 2}]
+    rows.each(show)
+    var named: Dictionary<String, Json> = {"row": {"inner": 4}}
+    named.values().each(show)
+    crash _told == [
+        "\{\"argument\":3}"
+        "\{\"answer\":7}"
+        "\{\"one\":1}"
+        "\{\"two\":2}"
+        "\{\"inner\":4}"
+    ]
+    var text: String = {"a": 5}
+    crash text == "\{a: 5}"
+    var bag: Bag = {"three": 3, "four": 4}
+    crash bag.total == 7
+    var crate = Crate({"constructor": 6})
+    crash crate.label.text == "\{\"constructor\":6}"
+    var made = {"first": noisy()}
+    crash made.count == 1
+    crash _calls == 1
+    var lists = [[noisy()], [2]]
+    crash lists.count == 2
+    crash _calls == 2
+    var object_bytes: Buffer = {x: 1}
+    crash object_bytes.filled_bytes == 4
+}
+
+func show(json: Json) {
+    _told.append(json.text)
+}
+
+func answer(): Json {
+    return {"answer": 7}
+}
+
+func noisy(): Integer {
+    _calls = _calls + 1
+    return 1
+}

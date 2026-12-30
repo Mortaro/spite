@@ -1,0 +1,82 @@
+uses program = Program()
+var menus = List<Menu>()
+
+var _menu_count = 1000
+
+func test_a_dictionary_of_constants_is_made_once() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _menu_count {
+        var menu = Menu(index)
+        menus.append(menu)
+        index = index + 1
+    }
+    var held = program.live_allocations() - before
+    crash held < _menu_count * 2
+    var priced = 0
+    var placed = 0
+    var offered = 0
+    index = 0
+    while index < _menu_count {
+        var menu = menus[index]
+        crash menu and menu.number == index
+        var asked = asked_name(index)
+        priced = priced + menu.price_of(asked)
+        placed = placed + menu.place_of(asked)
+        if menu.offers(asked) {
+            offered = offered + 1
+        }
+        index = index + 1
+    }
+    crash priced == 4300
+    crash placed == 10800
+    crash offered == 700
+    var after = program.live_allocations() - before
+    crash after < _menu_count * 2
+    show_a_menu()
+    show_the_growing()
+}
+
+func asked_name(index: Integer): String {
+    var names = "soup watermelon sauerkraut grape stone mushrooms butter pumpernickel honeyed ice".split(" ")
+    var name = names[index % names.count]
+    crash name
+    return name
+}
+
+func show_a_menu() {
+    var menu = Menu(0)
+    var asked = "goose mouse cat".split(" ")
+    var plurals = List<String>()
+    var index = 0
+    while index < asked.count {
+        var plural = menu.plural_of(asked[index])
+        plurals.append(plural)
+        index = index + 1
+    }
+    crash plurals == ["geese", "mice", "cats"]
+    var nothing = menu.plural_of("")
+    var least = menu.name_of(-40)
+    var most = menu.name_of(100000)
+    var missing = menu.name_of(2)
+    crash nothing == "nothing"
+    crash least == "minus forty"
+    crash most == "a hundred thousand"
+    crash missing == "none"
+    var first = menu.place_of("soup")
+    var last = menu.place_of("watermelon")
+    var stone = menu.place_of("stone")
+    crash first == 0
+    crash last == 23
+    crash stone == -1
+}
+
+func show_the_growing() {
+    var growing = Growing()
+    var other = Growing()
+    growing.add("fish", 20)
+    var grown = growing.total()
+    var kept = other.total()
+    crash grown == 33
+    crash kept == 13
+}
