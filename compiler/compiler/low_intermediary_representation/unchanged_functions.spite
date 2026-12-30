@@ -118,41 +118,22 @@ func note_the_labels(instruction: Compiler.Instruction, labels: List<Integer>) {
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func add_the_data(digest: Model.Digest, label: Integer) {
     fallback label >= 0 and label < low.data.count
-    var reached = [label]
-    var index = 0
-    while index < reached.count {
-        add_a_piece(digest, reached[index], reached)
-        index = index + 1
-    }
-}
-
-func add_a_piece(digest: Model.Digest, label: Integer, reached: List<Integer>) {
     var said = data_said(label)
     digest.add_text(said)
     fallback not is_a_named_state(label)
     var bytes = low.data[label]
     var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
-    fallback not is_a_plain_constant(label)
     var pointers = _pointers_of[label]
-    fallback pointers != null
+    fallback pointers != null and is_ready_made(label)
     var index = 0
     while index < pointers.count {
-        add_a_pointer(digest, pointers[index], reached)
+        var pointer = pointers[index]
+        var place = low.pointer_places[pointer]
+        var target = low.pointer_targets[pointer]
+        digest.add_text("{place} to {target}")
         index = index + 1
     }
-}
-
-func add_a_pointer(digest: Model.Digest, pointer: Integer, reached: List<Integer>) {
-    var target_label = low.pointer_target_labels[pointer]
-    var place = low.pointer_places[pointer]
-    var target = low.pointer_targets[pointer]
-    var piece = reached.index_of(target_label)
-    if piece == null {
-        piece = reached.count
-        reached.append(target_label)
-    }
-    digest.add_text("{place} to {target} in {piece}")
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -160,17 +141,18 @@ func data_said(label: Integer): String {
     if is_a_named_state(label) {
         return "state {low.state_names[label]}"
     }
-    if is_a_plain_constant(label) {
-        return "constant"
-    }
-    if _pointers_of.contains(label) {
+    if is_ready_made(label) {
         return "made"
+    }
+    if low.constant_labels.contains(label) and not _points_elsewhere.contains(label) {
+        return "constant"
     }
     return "data {label}"
 }
 
-func is_a_plain_constant(label: Integer): Boolean {
-    return low.constant_labels.contains(label) and not _points_elsewhere.contains(label)
+func is_ready_made(label: Integer): Boolean {
+    fallback not low.constant_labels.contains(label) and not _points_elsewhere.contains(label)
+    return _pointers_of.contains(label)
 }
 
 func is_a_named_state(label: Integer): Boolean {

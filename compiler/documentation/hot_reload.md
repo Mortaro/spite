@@ -579,9 +579,10 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 
 The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name alone (two
 states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
-into itself (a text) by its bytes (`UnchangedFunctions.data_said`). Ready-made data (a text object of the fault report) goes in with its bytes, the places of its
-pointers and, piece by piece, the data they lead to, each piece counted from the function's own reference (`add_the_data`). Only data that is none of these keeps its number:
-bytes that may change and have no name, where the number alone tells two of them apart. New code that reaches such data is refused (`check_named_data`). The number of a place in the frame is
+into itself (a text) by its bytes (`UnchangedFunctions.data_said`). A ready-made object that points only into itself (a text of the fault report) goes in with its bytes and
+its pointers (`is_ready_made`). Other data keeps its number: data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build
+which swaps code leaves out (`HighPassList.whole`), so no digest ever follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
+refused (`check_named_data`). The number of a place in the frame is
 left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
 is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
 circle, a typed line sees less of than a full compile does. A function the compiler writes without a place counts no lines either, and the classes a `type` may hold are
