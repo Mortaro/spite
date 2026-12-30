@@ -1,0 +1,34 @@
+singleton
+
+var changes = 0
+var told = List<String>()
+
+func Watcher() {
+    Door.functions.each(wrap_setter)
+}
+
+func wrap_<setter: FunctionDeclaration>() {
+    fallback sets_state(setter)
+    setter.wrappers.append(guess)
+}
+
+func sets_state(setter: FunctionDeclaration): Boolean {
+    fallback setter.name.starts_with("set_")
+    var length = setter.name.length
+    var name = setter.name.slice(4, length)
+    fallback name
+    var attribute = setter.owner_class.attributes[name]
+    fallback attribute
+    return is_state(attribute)
+}
+
+func is_state(attribute: AttributeDeclaration): Boolean {
+    fallback not attribute.name.starts_with("_")
+    return attribute.name != "key"
+}
+
+func guess(wrapped: Function, call: Call<Door>): wrapped.returns {
+    told.append("before {wrapped.name}")
+    changes = changes + 1
+    call.call()
+}

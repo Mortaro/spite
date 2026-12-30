@@ -1,0 +1,19 @@
+singleton
+
+var kept = 0
+var told = List<String>()
+
+func Keeper() {
+    Vase.functions.each(keep_polishing)
+}
+
+func keep_polishing(function: FunctionDeclaration) {
+    fallback function.name == "polish"
+    function.wrappers.append(counted)
+}
+
+func counted(wrapped: Function, call: Call<Vase>): wrapped.returns {
+    told.append("keeping {wrapped.name}")
+    kept = kept + 1
+    return call.call()
+}
