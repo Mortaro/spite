@@ -9600,41 +9600,38 @@ nothing and lets nothing go, and its test of the index could not fail.
 ## An attribute that only holds an item of its holder's list is not counted
 
 ```gdscript
-singleton
-
 var pages = List<Page>()
 var open = Page(0)
-var at = 0
 
 func take(index: Integer) {
-    at = index
-    crash pages[at]
-    open = pages[at]
+    crash pages[index]
+    open = pages[index]
 }
 ```
 
-An attribute of a singleton that is only ever given an item of a list the same singleton holds (`open =
-pages[at]`, proven by its `crash`) holds that item without counting it: the list holds it already, and nothing in
+An attribute that is only ever given an item of a list the same object holds (`open =
+pages[index]`, proven by its `crash`) holds that item without counting it: the list holds it already, and nothing in
 the program can make the list let it go while the attribute points at it. `take` then stores the item and
-neither counts it nor lets go of what `open` held before, and the singleton lets go of `open` when it ends.
+neither counts it nor lets go of what `open` held before, and the object doesn't let go of `open` when it ends.
 
 Its default is then never made either. The compiler proves that the default can never be read: every read of
 `open` in the program comes after a write of it, in its own function or in every caller of that function (a call
 of a function that always writes it, as `take` does, counts as a write), worked out over the whole program to a
 fixed point. A function that may run first (the entry function, a constructor, the defaults, a function taken as
-a value or reached through a shape) counts as having no write before it. The default `Page(0)` must be quiet (see
+a value or reached through a shape) counts as having no write before it. In an object that is no singleton the write has to be
+[on the same object](proofs.md#an-attribute-that-only-holds-an-item-is-never-read-before-its-write). The default `Page(0)` must be quiet (see
 [defaults the constructor replaces are never made](#defaults-the-constructor-replaces-are-never-made)), so that not
 making it cannot be seen. Here nothing it reads is new: a default `Page(flag)` whose constructor calls `given.raise()`
 on the flag it is handed is made, since a call is quiet only on an object the making itself made
 ([proofs.md](proofs.md#a-quiet-value-changes-nothing-handed-in-and-never-halts)).
 
-**When it applies:** to a non-nullable object attribute of a singleton of the program (not generic, not the entry
+**When it applies:** to a non-nullable object attribute of a class of the program (not generic, not the entry
 class) whose class frees quietly (no `drop()` in it or in what it holds), when every write of it outside its
-default is `attribute = list[index]` in a function of the singleton, proven, all from the same list attribute of
-the singleton; that list attribute is assigned only by its default; no function the program compiles writes or
+default is `attribute = list[index]` in a function of its class, on `this`, proven, all from the same list attribute of
+the same object; that list attribute is assigned only by its default; no function the program compiles writes or
 forgets an item of a list of that class except `append` and `set_at`; every `set_at` on a list of that class is
 `list[index] = attribute` on those two attributes; no shape writes a member of either name; no code on another
-thread can reach the singleton or a list of that class ([no other thread counts a
+thread can reach the object or a list of that class ([no other thread counts a
 class](proofs.md#no-other-thread-counts-a-class)), so a loop in bands or a window elsewhere changes nothing; and no
 reflection names either class. **When it does not:** the attribute is counted as before.
 

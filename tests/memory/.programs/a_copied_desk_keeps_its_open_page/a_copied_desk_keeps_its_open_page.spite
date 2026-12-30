@@ -1,0 +1,40 @@
+# ../../../../compiler/documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted
+
+uses console = Console()
+
+func ACopiedDeskKeepsItsOpenPage() {
+    var first = Desk()
+    first.add("one")
+    first.add("two")
+    first.take(0)
+    console.print(first.open.words)
+    show_copies(first)
+    console.print(first.open.words)
+}
+
+func show_copies(desk: Desk) {
+    var other = desk.copy()
+    other.take(1)
+    var opened = desk.count_open()
+    console.print(other.open.words, opened)
+    var deep = desk.deep_copy()
+    deep.take(1)
+    console.print(deep.open.words)
+    var untouched = desk.deep_copy()
+    var length = untouched.count_open()
+    console.print(length)
+    var plain = first_page(desk)
+    console.print(plain.words)
+}
+
+func first_page(desk: Desk): Page {
+    desk.take(0)
+    var twin = desk.deep_copy()
+    var single = desk.copy()
+    twin.take(1)
+    single.take(1)
+    if single.pages.count > 5 {
+        return single.open
+    }
+    return twin.open
+}

@@ -5131,6 +5131,21 @@ everywhere, each for a reason:
   the assignments the pass `call_assignments` leaves.
 - **Checked by**: tests/optimizing/singletons_crossed_through_a_value_or_a_type_share_a_lock.
 
+### An attribute that only holds an item is never read before its write
+
+- **Status**: built (D1062; for objects that are no singletons mortaro/spite#106).
+- **Rule**: the default of [an attribute that only holds an item of its holder's
+  list](optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted) is left out when no read can come first. A
+  read comes after a write when the write, or a call of a function that always writes it, stands before it in its block or in one around
+  it, on the same object. The object is `this`, or a local that is given a value once: `desk.take(0)` covers `desk.open`, and not
+  `other.open`. A read of `this` that stands before every write is covered when each call of its function is, seen from the object it is
+  called on. There is only one object of a singleton, so any write of it counts.
+- **Falls back**: the attribute is counted and its default is made. So it is for an object read any other way (`desks[0].open`,
+  `room.desk.open`, an answer), for a function taken as a value or reached through a `type`, and for a constructor or a default that reads it.
+- **Lives in**: `high_optimization_passes/lent_attributes` (`is_never_read_unwritten`).
+- **Checked by**: tests/memory/a_desk_lends_its_open_page, tests/memory/a_copied_desk_keeps_its_open_page,
+  tests/memory/an_attribute_its_list_lets_go_of_is_counted.
+
 ### No other thread touches a singleton
 
 - **Status**: missing (the second walk over the tree-shaken program).
