@@ -8,6 +8,9 @@ var uses = HighIntermediaryRepresentation.AttributeUses()
 var tables_in_the_data = TablesInTheData(program)
 var span_locals = List<String>()
 var quiet_on_the_way = List<String>()
+var works_out_defaults = false
+var worked_out_singletons = List<String>()
+var closed: HighIntermediaryRepresentation.Closed.Makings? = null
 var library = Mapping.LibraryFile()
 var drops_known = false
 var program_drops = false
@@ -181,11 +184,12 @@ func keeps(attribute: Model.AttributeModel): Boolean {
 func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>): Boolean {
     var key = attribute.key
     fallback uses.is_never_written(attribute)
-    fallback known_number(key) or is_pure(span)
     if not uses.read_keys.contains(key) {
+        fallback known_number(key) or is_unnoticed(span)
         program.absent_attributes[key] = true
         return true
     }
+    fallback known_number(key) or is_pure(span)
     var is_unchanging_value = is_unchanging(attribute.attribute_type)
     if model.key == "String" and not is_unchanging_value {
         rebuild(model, attribute, span)
@@ -299,6 +303,32 @@ func rebuild(model: Model.ClassModel, attribute: Model.AttributeModel, span: Lis
     rebuilding.rebuild(model, attribute, span)
 }
 
+# ../../../documentation/optimizations.md#a-default-worked-out-while-compiling-leaves-with-its-attribute
+func is_unnoticed(span: List<Compiler.Statement>): Boolean {
+    works_out_defaults = true
+    var is_never_noticed = is_pure(span)
+    works_out_defaults = false
+    return is_never_noticed
+}
+
+# ../../../documentation/optimizations.md#a-default-worked-out-while-compiling-leaves-with-its-attribute
+func is_pure_when_unread(value: Compiler.Value?): Boolean {
+    if is_pure_value(value) {
+        return true
+    }
+    fallback works_out_defaults and value
+    return makings().is_worked_out_alone(value)
+}
+
+func makings(): HighIntermediaryRepresentation.Closed.Makings {
+    if closed {
+        return closed
+    }
+    var asked = HighIntermediaryRepresentation.QuietValues(program)
+    closed = asked.closed
+    return asked.closed
+}
+
 func is_pure(span: List<Compiler.Statement>): Boolean {
     span_locals = List<String>()
     var last_index = span.count - 1
@@ -338,7 +368,7 @@ func is_the_assignment(
 ): Boolean {
     var object = statement.object
     var is_its_own = object.class == HighIntermediaryRepresentation.Values.ThisRead
-    return is_the_last and is_its_own and is_pure_value(statement.value)
+    return is_the_last and is_its_own and is_pure_when_unread(statement.value)
 }
 
 func is_pure_value(value: Compiler.Value?): Boolean {
@@ -414,6 +444,9 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     if program.quiet_singletons.contains(model.key) {
         return true
     }
+    if works_out_defaults and worked_out_singletons.contains(model.key) {
+        return true
+    }
     fallback not quiet_on_the_way.contains(model.key)
     var outer_locals = span_locals
     quiet_on_the_way.append(model.key)
@@ -424,7 +457,9 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     var last = quiet_on_the_way.count - 1
     quiet_on_the_way.remove_at(last)
     span_locals = outer_locals
-    if quiet {
+    if quiet and works_out_defaults {
+        worked_out_singletons.append(model.key)
+    } else if quiet {
         program.quiet_singletons.append(model.key)
     }
     return quiet
@@ -470,7 +505,7 @@ func is_a_quiet_statement(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     var object = statement.object
     var is_its_own = object.class == HighIntermediaryRepresentation.Values.ThisRead
-    return is_its_own and is_pure_value(statement.value)
+    return is_its_own and is_pure_when_unread(statement.value)
 }
 
 func is_a_pure_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {

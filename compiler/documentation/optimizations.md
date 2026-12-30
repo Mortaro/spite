@@ -2639,6 +2639,22 @@ func Inventory() {
 never pluralizes, so no text carries them: a text is 24 bytes, its buffer and its length, and making one runs only
 those two defaults.
 
+### A default worked out while compiling leaves with its attribute
+
+A default can also call other functions and still do nothing that anybody notices. `Build` holds
+`var standard_library_path: Path = "standard_library://"`, and making a `Path` splits and joins texts. When no built function reads
+such an attribute, the compiler runs its default while compiling, the way it runs [a making that ends on what it
+makes](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). A default that comes to its end, uses no singleton and changes nothing
+outside of what it makes leaves together with the attribute.
+
+A singleton is judged by the same question. One whose defaults and constructor only fill its own attributes that way isn't made for an
+attribute nobody reads. So a program that asks `build.development` in a `fallback`, which is decided while compiling, holds neither the
+`Build` object nor the code of `Path` (tests/optimizing/a_setting_object_nobody_reads_is_not_made). A singleton that prints, writes or
+calls the system is still made (tests/optimizing/a_singleton_that_says_something_is_still_made).
+
+Only an attribute nobody reads is judged this way. One that is read keeps its slot, because working its default out again at each read
+would cost more.
+
 ## Attributes nothing writes are rebuilt where read
 
 An attribute that no built function writes always holds what its default made, so the compiler gives it no slot
