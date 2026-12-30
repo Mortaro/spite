@@ -15,6 +15,7 @@ var plain_functions = List<HighIntermediaryRepresentation.Building.DeclaredCopie
 var known = Dictionary<String, HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var values_taken = Dictionary<String, Boolean>()
 var no_getters = Dictionary<String, Boolean>()
+var acting_elsewhere = Dictionary<String, Boolean>()
 
 # ../../../documentation/proofs.md#whether-an-answer-is-already-there
 func check(high: HighIntermediaryRepresentation.HighProgram) {
@@ -25,6 +26,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     known.clear()
     values_taken.clear()
     no_getters.clear()
+    acting_elsewhere.clear()
     high.built_functions.each(note_a_function)
     if getters.is_empty and plain_functions.is_empty {
         context.getter_sites.each(tell_what_compares_through)
@@ -41,6 +43,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     add_the_copies(studied, getters)
     add_the_copies(studied, plain_functions)
     purity.study(studied)
+    leave_out_what_acts_on_another_system(high, facts)
     var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
     var index = 0
     while index < getters.count {
@@ -157,6 +160,50 @@ func leave_out_who_can_be_no_getter(
         index = index + 1
     }
     plain_functions = left
+}
+
+# ../../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func leave_out_what_acts_on_another_system(
+    high: HighIntermediaryRepresentation.HighProgram,
+    facts: HighIntermediaryRepresentation.Building.Facts,
+) {
+    fallback not context.open_functions.is_empty and not plain_functions.is_empty
+    var left_out = Proofs.LeftOutCode()
+    left_out.read(context)
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index].function
+        if left_out.may_act(function) {
+            acting_elsewhere[function.key] = true
+        }
+        index = index + 1
+    }
+    fallback not acting_elsewhere.is_empty
+    var left = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
+    index = 0
+    while index < plain_functions.count {
+        var copies = plain_functions[index]
+        if not acts_on_another_system(copies, facts) {
+            left.append(copies)
+        }
+        index = index + 1
+    }
+    plain_functions = left
+}
+
+func acts_on_another_system(
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    facts: HighIntermediaryRepresentation.Building.Facts,
+): Boolean {
+    var index = 0
+    while index < copies.copied.count {
+        var function = copies.copied[index]
+        if facts.reaches_one_of(function.key, acting_elsewhere) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func add_the_copies(

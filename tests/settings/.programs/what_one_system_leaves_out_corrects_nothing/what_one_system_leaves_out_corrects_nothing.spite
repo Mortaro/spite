@@ -1,0 +1,37 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+uses numbering = Numbering()
+
+var _stored = "stored"
+
+# ../../../../compiler/documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func WhatOneSystemLeavesOutCorrectsNothing() {
+    var folder = temporary_folder()
+    var given = name()
+    var handed = name_and_more()
+    console.print(folder, given, handed)
+}
+
+func temporary_folder(): Path {
+    var named: Path? = "/tmp"
+    if build.target_operating_system == "windows" {
+        var temporary = program.environment("TEMP")
+        crash temporary != null
+        named = temporary
+    }
+    crash named
+    return named
+}
+
+func name(): String {
+    if build.target_operating_system == "windows" {
+        return _stored
+    }
+    return numbering.next()
+}
+
+func name_and_more(): String {
+    var given = name()
+    return "{given} and more"
+}

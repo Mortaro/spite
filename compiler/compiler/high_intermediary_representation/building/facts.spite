@@ -349,6 +349,25 @@ func calls_written(key: String, slot: String): Boolean {
     return callees.contains(slot)
 }
 
+# ../../../documentation/proofs.md#who-calls-whom
+func reaches_one_of(key: String, wanted: Dictionary<String, Boolean>): Boolean {
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(key)
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next != null
+        if wanted.contains(next) {
+            return true
+        }
+        if not seen.contains(next) {
+            seen[next] = true
+            add_the_callees(waiting, studied_callees[next])
+        }
+    }
+    return false
+}
+
 func add_the_noted(found: List<String>, noted: List<String>?) {
     fallback noted != null
     aliases.add_all(found, noted)
