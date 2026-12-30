@@ -720,7 +720,7 @@ its read is the error everywhere.
   }
   ```
 
-- An enum's values are single quoted and resolve from where they are used. A reopening file that declares the
+- An enum's values are single quoted and resolve from where they are used (declared without quotes, in double quotes or with commas: fixed for you). A reopening file that declares the
   enum again replaces it: its list is all the values the enum has, so adding one means restating the rest. An enum is a class, and `Course.values` lists its values
   in order, an ordinary list: `Course.values.each(list_course)` calls `list_course(course: Course)` once per value,
   unrolled while compiling (`$value_type.values` in a generic). Text becomes a value only as a `Course?`:

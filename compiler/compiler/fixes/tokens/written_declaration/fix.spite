@@ -35,6 +35,12 @@ func fix_the_declaration(
             "the entries of an enum or a union are one per line, not separated by commas; removed the ',' and wrote one entry per line",
         )
         tokens.remove_at(index)
+    } else if token.kind == 'name' or token.kind == 'text_literal' {
+        var line = token.line
+        tell(path, class_name, line, "an enum's values are symbols, in single quotes; wrote '{token.lexeme}'")
+        var symbol = AbstractSyntaxTree.Tokens.Token('symbol_literal', token.lexeme, token.lexeme, line, token.column)
+        tokens.remove_at(index)
+        tokens.insert(index, symbol)
     } else {
         tell(
             path,

@@ -3,7 +3,7 @@ var listing_keywords: List<AbstractSyntaxTree.Tokens.Token.Kind> = ['keyword_enu
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Validators.Answer {
     var answer = Validators.Answer()
-    fallback index > 0 and index + 3 < tokens.count
+    fallback index > 0 and index + 1 < tokens.count
     var token = tokens[index]
     var next = tokens[index + 1]
     var previous = tokens[index - 1]
@@ -14,6 +14,8 @@ func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Valid
         answer.fix = "remove the ',' between two entries"
     } else if token.kind == 'close_parenthesis' and answers_without_a_colon(tokens, index) {
         answer.fix = "write ':' before '{next.lexeme}'"
+    } else if (token.kind == 'name' or token.kind == 'text_literal') and is_an_unquoted_value(tokens, index) {
+        answer.fix = "write the value '{token.lexeme}' in single quotes"
     }
     return answer
 }
@@ -29,12 +31,38 @@ func is_an_enum_heading(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: In
     return keyword.kind == 'keyword_enum' and name.kind == 'class_name' and opening.kind == 'open_brace'
 }
 
+func is_an_unquoted_value(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
+    var token = tokens[index]
+    var next = tokens[index + 1]
+    var previous = tokens[index - 1]
+    crash token
+    crash next
+    crash previous
+    var begins = previous.kind == 'open_brace' or previous.kind == 'comma' or previous.line < token.line
+    var ends = next.kind == 'comma' or next.kind == 'close_brace' or next.line > token.line
+    fallback begins and ends and previous.kind != 'equals' and next.kind != 'equals'
+    var opening = enclosing_opening(tokens, index)
+    var keyword = keyword_of_a_brace(tokens, opening)
+    fallback keyword and keyword.kind == 'keyword_enum'
+    return is_a_name(token.lexeme)
+}
+
+func is_a_name(written: String): Boolean {
+    var first_line = 1
+    var lexer = AbstractSyntaxTree.Lexer(written, first_line)
+    var read = lexer.tokens_of()
+    var word = read[0]
+    fallback word
+    return word.kind == 'name' and word.lexeme == written
+}
+
 func separates_entries(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
     var previous = tokens[index - 1]
     var next = tokens[index + 1]
     crash previous
     crash next
-    fallback next.kind == 'symbol_literal' or next.kind == 'class_name'
+    var starts_an_entry = next.kind == 'symbol_literal' or next.kind == 'class_name' or next.kind == 'name'
+    fallback starts_an_entry or next.kind == 'text_literal' or next.kind == 'close_brace'
     fallback previous.kind != 'comma' and previous.kind != 'open_brace'
     var opening = enclosing_opening(tokens, index)
     var keyword = keyword_of_a_brace(tokens, opening)

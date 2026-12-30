@@ -105,7 +105,8 @@ shows you an error.
 | Order | an attribute below a function | moved to its place, with its comment |
 | Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
 | | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |
-| | a comma between two entries of an enum or a union | each entry on its own line |
+| | a comma between two entries of an enum or a union, or after the last | each entry on its own line |
+| | an enum value written without quotes or in double quotes | the value in single quotes |
 
 Several repairs can meet in one place. They are made one after the other in the same compile.
 
