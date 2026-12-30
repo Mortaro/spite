@@ -1459,7 +1459,7 @@ func note_an_exit_circle(order: ExitOrder, class_key: String) {
 func destroy_the_singletons(lowering: FunctionLowering) {
     crash waits
     var order = ExitOrder(layout.program, waits)
-    var turns = ExitTurns(lowering, order)
+    var turns = ExitTurns(lowering, order, searches_at_the_end)
     turns.destroy_the_singletons()
 }
 
@@ -1536,8 +1536,13 @@ func call_the_entry(lowering: FunctionLowering, object: Integer, entry: Model.Fu
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
+func get_searches_at_the_end(): Boolean {
+    return program.collects_cycles and program.marks_suspects and frees_cycles_at_the_end
+}
+
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func collect_the_cycles(lowering: FunctionLowering) {
-    fallback program.collects_cycles and program.marks_suspects and frees_cycles_at_the_end
+    fallback searches_at_the_end
     var nothing_passed = List<Integer>()
     var collected = LowIntermediaryRepresentation.Instructions.Call(
         -1,
