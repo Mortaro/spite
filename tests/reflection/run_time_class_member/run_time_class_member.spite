@@ -1,0 +1,57 @@
+type Thing {
+    class: Class
+}
+
+var kind: Class = Gadget
+var told = List<String>()
+
+func test_run_time_class_member() {
+    var fresh = kind()
+    if fresh.class == Gadget {
+        told.append("the attribute makes a Gadget with power {fresh.power}")
+    }
+    kind = Rock
+    var other = kind()
+    if other.class == Rock {
+        told.append("the attribute changed makes a Rock weighing {other.weight}")
+    }
+    var shelf = Shelf()
+    var shelved = shelf.kind()
+    if shelved.class == Rock {
+        told.append("a Shelf's attribute makes a Rock weighing {shelved.weight}")
+    }
+    var kept = List<Thing>()
+    var rock = Rock()
+    rock.weight = 1
+    kept.append(rock)
+    var gadget = Gadget()
+    gadget.power = 9
+    kept.append(gadget)
+    kept.each(remake)
+    var functions = List<Function>()
+    functions.append(gadget.boost)
+    functions.each(describe_taken)
+    crash told == ["the attribute makes a Gadget with power 3", "the attribute changed makes a Rock weighing 7", "a Shelf's attribute makes a Rock weighing 7", "another Rock weighing 7", "another Gadget with power 3", "amount makes the Integer 0", "word makes the String ''"]
+}
+
+func remake(thing: Thing) {
+    var made = thing.class()
+    if made.class == Rock {
+        told.append("another Rock weighing {made.weight}")
+    } else if made.class == Gadget {
+        told.append("another Gadget with power {made.power}")
+    }
+}
+
+func describe_taken(function: Function) {
+    function.declaration.arguments.each(remade)
+}
+
+func remade(taken: Argument) {
+    var made = taken.class()
+    if made.class == Integer {
+        told.append("{taken.name} makes the Integer {made}")
+    } else if made.class == String {
+        told.append("{taken.name} makes the String '{made}'")
+    }
+}

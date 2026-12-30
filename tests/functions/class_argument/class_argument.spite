@@ -1,0 +1,33 @@
+func test_class_argument() {
+    var entity = Entity()
+    var health = Health()
+    entity.add_component(health)
+    var pressed = Ui.Component.Pressed()
+    entity.add_component(pressed)
+    var before = entity.components.count
+    entity.remove_component(Ui.Component.Pressed)
+    var after = entity.components.count
+    crash before == 2
+    crash after == 1
+    var kind: Class = Ui.Component.Pressed
+    var has_pressed = entity.has_component(kind)
+    kind = Health
+    var has_health = entity.has_component(kind)
+    crash has_pressed == false
+    crash has_health == true
+    crash kind == Health
+    var is_health = kind == Health
+    var is_pressed = kind != Ui.Component.Pressed
+    var first = first_kind()
+    crash is_health == true
+    crash is_pressed == true
+    crash first == kind
+    var keeper = Keeper<Health>()
+    var kept_kind = keeper.kind()
+    crash kept_kind == Health
+    crash kept_kind == kind
+}
+
+func first_kind(): Class {
+    return Health
+}
