@@ -27,15 +27,17 @@ func check(
     var argument_shown = context.shown(argument_type)
     var argument_name = generic_constraint.plain_name_of(argument_shown)
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var receiver_article = rules.article_of(receiver_name)
+    var argument_article = rules.article_of(argument_name)
     if not is_an_instance {
         return rules.mistake(
             context,
-            "'is_same_instance' asks whether two names hold the very same object, and a '{receiver_name}' is a value, not an object: compare it with '=='",
+            "'is_same_instance' asks whether two names hold the very same object, and {receiver_article} '{receiver_name}' is a value, not an object: compare it with '=='",
         )
     }
     return rules.mistake(
         context,
-        "'is_same_instance' asks whether two names hold the very same object, so both are one class, and a '{argument_name}' is never the same object as a '{receiver_name}'",
+        "'is_same_instance' asks whether two names hold the very same object, so both are one class, and {argument_article} '{argument_name}' is never the same object as {receiver_article} '{receiver_name}'",
     )
 }
 
@@ -91,10 +93,28 @@ func check_the_operands(
     var right_present = right_type.present()
     var right_name = plain_name(context, right_present)
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var right_article = rules.article_of(right_name)
+    var left_article = rules.article_of(left_name)
     return rules.mistake(
         context,
-        "'{symbol}' asks whether two names hold the very same object, and a '{right_name}' is never the same object as a '{left_name}'",
+        "'{symbol}' asks whether two names hold the very same object, and {right_article} '{right_name}' is never the same object as {left_article} '{left_name}'",
     )
+}
+
+# ../../../../../documentation/functions_and_operators.md#the-same-instance
+func could_be_identical(
+    context: HighIntermediaryRepresentation.Building.Context,
+    left_held: List<Model.Type>,
+    right_held: List<Model.Type>,
+    fitting_pairs: List<String>,
+): Boolean {
+    var left_value = first_value_of(left_held)
+    var right_value = first_value_of(right_held)
+    fallback left_value == null and right_value == null
+    if context.current_function.typed_copy {
+        return true
+    }
+    return may_be_the_same(left_held, right_held, fitting_pairs)
 }
 
 func refuse_a_value(
@@ -108,9 +128,10 @@ func refuse_a_value(
         equality = "!="
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var article = rules.article_of(value_name)
     return rules.mistake(
         context,
-        "'{symbol}' asks whether two names hold the very same object, and a '{value_name}' is a value, not an object: compare it with '{equality}'",
+        "'{symbol}' asks whether two names hold the very same object, and {article} '{value_name}' is a value, not an object: compare it with '{equality}'",
     )
 }
 

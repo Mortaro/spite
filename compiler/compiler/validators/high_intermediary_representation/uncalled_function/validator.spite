@@ -53,11 +53,11 @@ func check_a_read(context: HighIntermediaryRepresentation.Building.Context, valu
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held = context.function_locals[value.name]
         fallback held
-        var held_text = text_of(held)
+        var held_text = text_of(context, held)
         return mistake(context, "this name holds a function, not its answer: {held_text} where the name is set")
     }
     fallback value.class == HighIntermediaryRepresentation.Values.Function.Value
-    var text = text_of(value.function)
+    var text = text_of(context, value.function)
     return mistake(context, text)
 }
 
@@ -66,9 +66,13 @@ func is_a_plain_value(wanted: Model.Type): Boolean {
     return kind == 'scalar' or kind == 'object' or kind == 'enumeration'
 }
 
-func text_of(function: Model.FunctionModel): String {
+func text_of(context: HighIntermediaryRepresentation.Building.Context, function: Model.FunctionModel): String {
     var key_names = Model.KeyNames()
     var owner = key_names.last_piece_of(function.owner, ".")
+    var model = context.program.class_named(function.owner)
+    if model and model.shown.contains("<") {
+        owner = model.shown.replace("Spite.", "")
+    }
     var name = function.name
     var names = List<String>()
     if function.declaration {
