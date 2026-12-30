@@ -1,0 +1,99 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var inner: Path = "listed_classes"
+
+# ../../../../compiler/documentation/development_builds.md#reflection-and-dispatch-behind-a-stub
+func HotReloadStartListsAClassASaveAdds() {
+    var outside: Path? = "{build.program}/inner"
+    crash outside
+    make_a_folder(outside)
+    var folder = outside.joined(inner)
+    make_a_folder(folder)
+    remove_a_file("{folder}/.spite/build/{inner}.compile_server")
+    remove_a_file("{folder}/.spite/build/{inner}.compile_server.log")
+    var badge_path = folder.joined("badge.spite")
+    remove_a_file(badge_path)
+    write_the_inner_program(folder)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = folder
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    stop_the_compile_server(folder)
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var plain = line.trimmed
+        var is_a_note = plain.contains(": fixed: ") or plain.contains(": error: ")
+        if not plain.is_empty and not plain.starts_with("spite") and not is_a_note {
+            console.print(plain)
+        }
+        index = index + 1
+    }
+    console.print("exit", code)
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func write_the_inner_program(folder: Path) {
+    copy_over(folder, "inner_listed_classes.txt", "listed_classes.spite")
+    copy_over(folder, "inner_greeter.txt", "greeter.spite")
+    copy_over(folder, "inner_greeter_changed.txt", "greeter_changed.txt")
+    copy_over(folder, "inner_badge_new.txt", "badge_new.txt")
+}
+
+func copy_over(folder: Path, kept: String, named: Path) {
+    var kept_path: Path? = "{build.program}/{kept}"
+    crash kept_path
+    var kept_file = File(kept_path)
+    var text = kept_file.read_as_string()
+    crash text != null
+    var named_path = folder.joined(named)
+    var named_file = File(named_path)
+    crash named_file.write_string(text)
+}
+
+func stop_the_compile_server(folder: Path) {
+    var port_path: Path? = "{folder}/.spite/build/{inner}.compile_server"
+    crash port_path
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var trimmed = told.trimmed
+    var parts = trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    var stop_path: Path? = "{folder}/.spite/build/{inner}.compile_server_stop_{id}"
+    crash stop_path
+    var stop_file = File(stop_path)
+    fallback stop_file.write_string(id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}

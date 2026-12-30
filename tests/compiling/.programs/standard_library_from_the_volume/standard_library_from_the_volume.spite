@@ -1,0 +1,90 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var copy: Path = ".spite/library_volume"
+var program_copy: Path = ".spite/library_volume/inside"
+
+# ../../../../documentation/compiler.md#where-the-standard-library-comes-from
+func StandardLibraryFromTheVolume() {
+    remove_a_folder(copy)
+    make_a_folder(".spite")
+    make_a_folder(copy)
+    make_a_folder(program_copy)
+    write_the_program()
+    compile()
+    run_the_program()
+    remove_a_folder(copy)
+}
+
+func remove_a_folder(folder: Path) {
+    var old = Directory(folder)
+    fallback old.exists()
+    crash old.remove_all()
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_the_program() {
+    var file_path = program_copy.joined("inside.spite")
+    var file = File(file_path)
+    var opening = "uses console = Console()\nuses build = Build()\n\nfunc Inside() \{\n"
+    var shown = "    console.print(\"library\", build.standard_library_path)\n"
+    var reading = "    var bytes = Buffer()\n    bytes[3] = 1\n"
+    var closing = "    console.print(\"never printed\")\n}\n"
+    crash file.write_string("{opening}{shown}{reading}{closing}")
+}
+
+func compile() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--build", "--release"]
+    var compiling = Process(compiler, arguments)
+    compiling.working_directory = program_copy
+    compiling.with_errors = true
+    var code = compiling.run()
+    crash code != null
+    var printed = compiling.read_output_as_string()
+    crash printed != null
+    var compiled = code == 0
+    console.print("compiled with no flag and no load:", compiled)
+    fallback not compiled
+    console.print(printed)
+}
+
+func run_the_program() {
+    var here = program.working_directory()
+    crash here != null
+    var no_arguments = List<String>()
+    var written_path = "{here}\\.spite\\library_volume\\inside\\.spite\\build\\inside{executable_ending}"
+    var built = written_path
+    if build.target_operating_system != "windows" {
+        built = written_path.replace("\\", "/")
+    }
+    var running = Process(built, no_arguments)
+    running.working_directory = program_copy
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(show_a_line)
+}
+
+func show_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.starts_with("spite.frame")
+    console.print(trimmed)
+}
+
+func get_executable_ending(): String {
+    if build.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}

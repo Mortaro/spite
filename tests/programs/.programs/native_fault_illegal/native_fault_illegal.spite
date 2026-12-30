@@ -1,0 +1,25 @@
+uses console = Console()
+uses build = Build()
+
+var fixture = DynamicLibrary()
+
+func NativeFaultIllegal() {
+    var library_file = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
+    crash fixture_opened
+    fixture.declarations["stop_here"] = DynamicLibrary.FunctionDeclaration("stop_here", [], Nothing)
+    console.print("before the fault")
+    halt()
+}
+
+func halt() {
+    stop_here()
+}
+
+func stop_here() {
+    var call = DynamicLibrary.Call(fixture.declarations["stop_here"])
+    call.call()
+}

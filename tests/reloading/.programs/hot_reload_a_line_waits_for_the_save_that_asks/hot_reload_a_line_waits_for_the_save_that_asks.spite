@@ -1,0 +1,147 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var child: Path
+var compiler: String
+
+var _pause_milliseconds = 50
+var _most_pauses = 2400
+var _look_milliseconds = 5
+var _most_looks = 6000
+var _mark_of_the_wait = "talking.running_"
+
+# ../../../../compiler/documentation/hot_reload.md#one-reload-waits-at-a-time
+func HotReloadALineWaitsForTheSaveThatAsks() {
+    var talking: Path? = "{build.program}/talking"
+    crash talking
+    child = talking
+    var here = program.working_directory()
+    crash here != null
+    var named = program.environment("SPITE_COMPILER")
+    crash named != null
+    compiler = named
+    make_a_folder(child)
+    copy_a_text("talking.txt", "talking.spite")
+    copy_a_text("first_piece.txt", "piece.spite")
+    remove_a_file("enough")
+    remove_a_file("./.spite/build/talking.repl_port")
+    var library = "--standard-library-path={here}/../standard_library"
+    var by_hand = "\"{child}/.spite/build/talking\""
+    start_in_the_folder("{compiler} --build --hot-reload {library} >built.txt 2>&1 && {by_hand} >out.txt 2>&1")
+    wait_for_the_word("out.txt", "it says first")
+    wait_for_the_file("./.spite/build/talking.repl_port")
+    copy_a_text("second_piece.txt", "piece.spite")
+    wait_until_it_asks()
+    start_in_the_folder("{compiler} --connect --command=piece.name >answer.txt 2>&1")
+    tell_the_answer("answer.txt")
+    write_a_text("enough", "enough")
+    wait_for_the_word("out.txt", "the program ends by itself")
+    var said = text_of("out.txt")
+    var ended = said.contains("the program ends by itself, and says second")
+    console.print("the program goes on with the saved code: {ended}")
+    var swaps = said.split("spite: rebuilt ").count - 1
+    console.print("reloads: {swaps}")
+}
+
+func start_in_the_folder(command: String) {
+    var no_arguments = List<String>()
+    var started = Process("({command})", no_arguments)
+    started.working_directory = child
+    crash started.start()
+}
+
+func tell_the_answer(answer_file: Path) {
+    wait_for_the_word(answer_file, "}")
+    var printed = text_of(answer_file)
+    console.print(printed.trimmed)
+}
+
+func wait_for_the_file(name: Path) {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while not is_there(name) and waited < _most_pauses {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    crash is_there(name)
+}
+
+func wait_until_it_asks() {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var waited = 0
+    while not is_asking() and waited < _most_looks {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    crash is_asking()
+}
+
+func is_asking(): Boolean {
+    var build_path = path_of("./.spite/build")
+    var build_folder = Directory(build_path)
+    var entries = build_folder.entries()
+    fallback entries != null
+    return entries.any(is_the_mark)
+}
+
+func is_the_mark(entry: Directory.Entry): Boolean {
+    fallback entry.class == File
+    var written: String = entry.path
+    return written.contains(_mark_of_the_wait)
+}
+
+func wait_for_the_word(name: Path, words: String) {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while not text_of(name).contains(words) and waited < _most_pauses {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+}
+
+func path_of(name: Path): Path {
+    return child.joined(name)
+}
+
+func is_there(name: Path): Boolean {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    return file.exists()
+}
+
+func text_of(name: Path): String {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text != null
+    return text
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    write_a_text(to, text)
+}
+
+func write_a_text(name: Path, text: String) {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(name: Path) {
+    fallback is_there(name)
+    var file_path = path_of(name)
+    var file = File(file_path)
+    crash file.remove()
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}

@@ -551,3 +551,47 @@ func test_programs_setting_default() {
     var program = Started("settings", "programs_setting_default")
     crash program.answers(["false -2 local"])
 }
+
+func test_a_linux_build_opens_a_shared_object() {
+    var program = Started("settings", "a_linux_build_opens_a_shared_object")
+    crash program.answers([
+        "missing false"
+        "added 5"
+        "operated 11 3"
+        "doubled sum 22"
+        "bumped 41 42"
+        "weighted 44"
+        "scaled 3.75"
+        "text length 6"
+        "sum mapped 30"
+        "exports 2"
+    ])
+}
+
+func test_build_environment_attributes_unread() {
+    var program = Started("settings", "build_environment_attributes_unread")
+    crash program.answers(["7 x"])
+}
+
+func test_build_precedence() {
+    var program = Started("settings", "build_precedence")
+    program.flags = ["--engine-name=ember"]
+    crash program.answers(["plugins from ../../plugins", "engine ember", "frames per second 60"])
+}
+
+func test_process_settings() {
+    var program = Started("settings", "process_settings")
+    if build.target_operating_system == "linux" {
+        crash program.answers([
+            "[-script=a b] [-plain=x] [two words] [say \"hi\"] [C:\\a b\\]"
+            "SPITE_GREETING=hello there"
+            "0 found beside the child"
+        ])
+        return
+    }
+    crash program.answers([
+        "-script=\"a b\" -plain=x \"two words\" \"say \\\"hi\\\"\" \"C:\\a b\\\\\""
+        "SPITE_GREETING=hello there"
+        "0 found beside the child"
+    ])
+}

@@ -1,0 +1,92 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/saved"
+var store: Path = ".spite/saved_store"
+var names = ["saved", "leaf", "tag"]
+
+# ../../../../documentation/self_healing.md#a-saved-file-holds-what-its-author-wrote
+func AFixSavesOnlyTheLinesItNames() {
+    var here = program.working_directory()
+    crash here != null
+    remove_the_folder(store)
+    var development = ["--build"]
+    compare_after("development", development, "{here}/{store}")
+    var release = ["--release", "--build"]
+    compare_after("release", release, "{here}/{store}")
+}
+
+func compare_after(kind: String, arguments: List<String>, store_path: String) {
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    names.each(write_a_source)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var building = Process(compiler, arguments)
+    building.working_directory = folder
+    building.environment_variables["CACHE_PATH"] = store_path
+    building.with_errors = true
+    var code = building.run()
+    crash code != null
+    console.print("{kind} built:", code == 0)
+    names.each(tell_what_changed)
+}
+
+func write_a_source(name: String) {
+    var written_path: Path? = "written/{name}.txt"
+    crash written_path
+    var written = read_a_file(written_path)
+    var spite_path: Path? = "{folder}/{name}.spite"
+    crash spite_path
+    write_a_file(spite_path, written)
+}
+
+func tell_what_changed(name: String) {
+    var written_path: Path? = "written/{name}.txt"
+    crash written_path
+    var written = read_a_file(written_path)
+    var spite_path: Path? = "{folder}/{name}.spite"
+    crash spite_path
+    var saved = read_a_file(spite_path)
+    var kept = saved.split("\n")
+    var lines = written.split("\n")
+    var index = 0
+    while index < lines.count {
+        if not kept.contains(lines[index]) {
+            console.print("{name}: removed '{lines[index]}'")
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < kept.count {
+        if not lines.contains(kept[index]) {
+            console.print("{name}: added '{kept[index]}'")
+        }
+        index = index + 1
+    }
+}
+
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
+}
+
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func read_a_file(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}

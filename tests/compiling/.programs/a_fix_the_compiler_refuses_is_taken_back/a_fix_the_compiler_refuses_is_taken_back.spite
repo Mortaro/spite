@@ -1,0 +1,77 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/walked"
+
+# ../../../../compiler/documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func AFixTheCompilerRefusesIsTakenBack() {
+    make_the_folder()
+    compile("a right fix", "")
+    compile("a wrong fix", "    missing_function()")
+    compile("a right fix again", "")
+}
+
+func compile(case_name: String, wrong_line: String) {
+    var here = program.working_directory()
+    crash here != null
+    var body = List<String>()
+    body.append("    var index = 0")
+    body.append("    while index < words.count \{")
+    body.append("        var word = words[index]")
+    body.append("        show(word)")
+    body.append("        index = index + 1")
+    body.append("    }")
+    var written = program_text(body)
+    var walked_path = folder.joined("walked.spite")
+    write(walked_path, written)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, ["--validate-unreached", "--release"])
+    compiling.working_directory = folder
+    compiling.keeps_errors_apart = true
+    if not wrong_line.is_empty {
+        var wrong = program_text([wrong_line])
+        write(".spite/wrong_fix.txt", wrong)
+        compiling.environment_variables["SPITE_WRITE_INSTEAD_OF_A_FIX"] = "{here}/.spite/wrong_fix.txt"
+    }
+    var compiled_code = compiling.run()
+    var errors = compiling.read_errors_as_string()
+    crash errors != null
+    var other_walked_path = folder.joined("walked.spite")
+    var after = read(other_walked_path)
+    var tells_the_fix = errors.contains("fixed: this 'while' walked every element")
+    var is_taken_back = errors.contains("refused what its own fix wrote")
+    console.print("{case_name}: compiled", compiled_code)
+    console.print("  the compile tells the fix", tells_the_fix)
+    console.print("  it says the fix is taken back", is_taken_back)
+    console.print("  the file is as its author wrote it", after == written)
+}
+
+func program_text(body: List<String>): String {
+    var lines = ["uses console = Console()", "", "var words = [\"one\", \"two\"]", "", "func Walked() \{"]
+    body.each(lines.append)
+    lines.append("}")
+    lines.append("")
+    lines.append("func show(word: String) \{")
+    lines.append("    console.print(word)")
+    lines.append("}")
+    lines.append("")
+    return lines.join("\n")
+}
+
+func read(path: Path): String {
+    var text = File(path).read_as_string()
+    crash text != null
+    return text
+}
+
+func write(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func make_the_folder() {
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
+}

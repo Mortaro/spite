@@ -1,0 +1,102 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var compiler = ""
+var child: Path = "."
+
+# ../../../../documentation/repl.md#what-a-reload-can-change
+func HotReloadAddsAndRemovesFunctions() {
+    var outside: Path? = "{build.program}/served_lines"
+    crash outside
+    child = outside.joined("lines")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var spite_folder = outside.joined("spite")
+    make_a_folder(spite_folder)
+    var lines_file = child.joined("lines.spite")
+    copy_a_text("lines.txt", lines_file)
+    var greeter_file = child.joined("greeter.spite")
+    copy_a_text("greeter.txt", greeter_file)
+    var build_file = outside.joined("spite/build.spite")
+    copy_a_text("setting.txt", build_file)
+    var typed_text = outside.joined("typed.txt")
+    copy_a_text("typed.txt", typed_text)
+    var named = program.environment("SPITE_COMPILER")
+    crash named != null
+    compiler = named
+    var here = program.working_directory()
+    crash here != null
+    var given = "\"--pattern=a\\b\" --standard-library-path={here}/../standard_library"
+    run("{compiler} --repl --hot-reload=false --build {given}")
+    copy_a_text("changed.txt", greeter_file)
+    var started = "./.spite/build/lines <../typed.txt"
+    if build.target_operating_system == "windows" {
+        started = ".spite\\build\\lines.exe <..\\typed.txt"
+    }
+    run(started)
+    var build_folder = child.joined(".spite/build")
+    stop_the_compile_server(build_folder)
+    run("{compiler} --hot-reload {given}")
+}
+
+func run(command: String) {
+    var no_arguments = List<String>()
+    var running = Process(command, no_arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var prompts_apart = printed.replace("spite> ", "\n")
+    var lines = prompts_apart.split("\n")
+    lines.each(print_a_line)
+}
+
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("lines.compile_server")
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    var lines_file: Path? = "{folder}/lines.compile_server_stop_{id}"
+    crash lines_file
+    write_a_text(lines_file, id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.starts_with("spite: ")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

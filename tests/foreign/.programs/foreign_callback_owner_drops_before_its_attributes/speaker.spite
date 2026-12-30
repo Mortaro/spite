@@ -1,0 +1,54 @@
+uses witness = Witness()
+uses clicks = Clicks()
+uses build = Build()
+
+var plain = DynamicLibrary()
+var clicking = ForeignCallback(clicks.clicked, 'no_context')
+var heard = 1
+
+var _last = 9
+
+func Speaker() {
+    var library_file = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
+    crash plain_opened
+    plain.declarations["keep_click"] = DynamicLibrary.FunctionDeclaration(
+        "keep_click",
+        [DynamicLibrary.Argument("clicking", Long)],
+        Nothing,
+    )
+    plain.declarations["click"] = DynamicLibrary.FunctionDeclaration(
+        "click",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    plain.declarations["forget_click"] = DynamicLibrary.FunctionDeclaration("forget_click", [], Nothing)
+    keep_click(clicking.address)
+}
+
+func drop() {
+    witness.tell("drop begins")
+    click(_last)
+    forget_click()
+    witness.tell("drop ends")
+}
+
+func keep_click(clicking: Long) {
+    var call = DynamicLibrary.Call(plain.declarations["keep_click"])
+    call.arguments["clicking"] = clicking
+    call.call()
+}
+
+func click(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["click"])
+    call.arguments["count"] = count
+    call.call()
+}
+
+func forget_click() {
+    var call = DynamicLibrary.Call(plain.declarations["forget_click"])
+    call.call()
+}

@@ -1,0 +1,69 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _name = "_without_the_long_mark"
+var _limit_seconds = 120
+
+# ../../../../standard_library/documentation/processes.md
+func AnExecutablePathHasNoLongMark() {
+    ask_windows()
+}
+
+func ask_windows() {
+    fallback build.target_operating_system == "windows"
+    var here = program.working_directory()
+    crash here
+    var library: Path? = "{here}/../standard_library"
+    crash library
+    var program_file = library.joined("windows/spite/program.spite")
+    var written = file_text(program_file)
+    var parts = written.split("\nfunc {_name}(")
+    if parts.count != 2 {
+        console.print("the library has no {_name}")
+        return
+    }
+    var behind = parts[1]
+    crash behind
+    var pieces = behind.split("\n}\n")
+    var inside = pieces[0]
+    crash inside
+    var folder: Path? = "{here}/.spite/spelled"
+    crash folder
+    make_the_folder(folder)
+    var spelled_text: Path? = "{here}/spelled.txt"
+    crash spelled_text
+    var entry = file_text(spelled_text)
+    var spelled_file = folder.joined("spelled.spite")
+    write_a_file(spelled_file, "{entry}\nfunc {_name}({inside}\n}\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--development", "--hot-reload=false", "--standard-library-path={library}"]
+    var spelling = Process(compiler, arguments)
+    spelling.working_directory = folder
+    spelling.with_errors = true
+    spelling.time_limit = Duration(_limit_seconds, 'seconds')
+    var code = spelling.run()
+    var printed = spelling.read_output_as_string()
+    crash printed
+    console.print(printed.trimmed)
+    console.print("exit {code}")
+}
+
+func file_text(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text
+    return text
+}
+
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}

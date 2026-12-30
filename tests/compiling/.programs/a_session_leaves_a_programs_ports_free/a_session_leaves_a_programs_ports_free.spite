@@ -1,0 +1,62 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _most_starts = 3
+var _chosen_by_the_system = "the system chose the port of the compile server"
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func ASessionLeavesAProgramsPortsFree() {
+    var child: Path? = "{build.program}/started_beside/listening"
+    crash child
+    var started_beside_folder: Path? = "{build.program}/started_beside"
+    crash started_beside_folder
+    make_a_folder(started_beside_folder)
+    make_a_folder(child)
+    var listening_file = child.joined("listening.spite")
+    copy_a_text("listening.txt", listening_file)
+    var printed = printed_by_a_start(child)
+    var starts = 1
+    while starts < _most_starts and not printed.contains(_chosen_by_the_system) {
+        printed = printed_by_a_start(child)
+        starts = starts + 1
+    }
+    var lines = printed.trimmed.split("\n")
+    lines.each(print_a_line)
+}
+
+func printed_by_a_start(child: Path): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    var here = program.working_directory()
+    crash compiler != null and here != null
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var starting = Process(compiler, arguments)
+    starting.working_directory = child
+    starting.with_errors = true
+    var code = starting.run()
+    var printed = starting.read_output_as_string()
+    crash printed != null
+    return "{printed.trimmed}\nexit {code}"
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.starts_with("spite: repl listening on")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}

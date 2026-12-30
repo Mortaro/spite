@@ -1,0 +1,96 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func HotReloadKeepsTheNamesOfForeignCalls() {
+    run_a_caller("changed")
+    run_a_caller("unchanged")
+}
+
+func run_a_caller(which: String) {
+    var outside: Path? = "{build.program}/hot_reload_keeps_the_names_of_foreign_calls"
+    crash outside
+    var child = outside.joined("caller")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var server_note = child.joined(".spite/build/caller.compile_server")
+    remove_a_file(server_note)
+    var caller_file = child.joined("caller.spite")
+    copy_a_text("caller.txt", caller_file)
+    var reader_file = child.joined("reader.spite")
+    copy_a_text("reader.txt", reader_file)
+    var later_reader_text = child.joined("later_reader.txt")
+    copy_a_text("later_reader.txt", later_reader_text)
+    var which_text = child.joined("which.txt")
+    write_a_text(which_text, which)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    console.print("{which} function")
+    lines.each(print_a_line)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    if trimmed.starts_with("the save went in") {
+        console.print(trimmed)
+    }
+    fallback trimmed.starts_with("spite.fault")
+    var parts = trimmed.split("\t")
+    parts.each(print_what_names_the_call)
+}
+
+func print_what_names_the_call(part: String) {
+    if part.starts_with("foreign=") {
+        console.print(part)
+    }
+    fallback part.starts_with("from=")
+    var place = part.last_index_of("/")
+    if place != null {
+        var name = part.slice(place + 1, part.length)
+        console.print("from", name)
+        return
+    }
+    console.print(part)
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    if build.target_operating_system != "windows" {
+        text = text.replace("fixture.dll", "fixture.so")
+    }
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}

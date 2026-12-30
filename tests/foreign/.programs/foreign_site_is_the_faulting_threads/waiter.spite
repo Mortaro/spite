@@ -1,0 +1,24 @@
+singleton
+
+uses build = Build()
+
+var fixture = DynamicLibrary()
+
+func Waiter() {
+    var library_file = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "fixture.so"
+    }
+    var fixture_opened = fixture.load_file(library_file)
+    crash fixture_opened
+    fixture.declarations["block_forever"] = DynamicLibrary.FunctionDeclaration("block_forever", [], Nothing)
+}
+
+func block() {
+    block_forever()
+}
+
+func block_forever() {
+    var call = DynamicLibrary.Call(fixture.declarations["block_forever"])
+    call.call()
+}

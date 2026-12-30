@@ -1,0 +1,110 @@
+uses console = Console()
+uses program = Program()
+
+var root: Path = ".spite/a_stale_git_pointer_counts_as_no_repository"
+var unordered = "var _count = 2\nvar label = \"near\"\n\nfunc _twice(): Integer \{\n    return _count * 2\n}\n\nfunc show() \{\n    var twice = _twice()\n    console.print(label, twice)\n}\n\nuses console = Console()\n"
+
+# ../../../../compiler/documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+func AStaleGitPointerCountsAsNoRepository() {
+    var here = program.working_directory()
+    crash here != null
+    var whole_root = "{here}/{root}".replace("\\", "/")
+    remove_the_folder(root)
+    make_directory(root)
+    var admin_path = root.joined("admin")
+    make_directory(admin_path)
+    var elsewhere_path = root.joined("elsewhere")
+    make_directory(elsewhere_path)
+    var head_path = root.joined("admin/HEAD")
+    write_file(head_path, "ref: refs/heads/elsewhere\n")
+    var gitdir_path = root.joined("admin/gitdir")
+    write_file(gitdir_path, "{whole_root}/elsewhere/.git\n")
+    var git_path = root.joined("elsewhere/.git")
+    write_file(git_path, "gitdir: {whole_root}/admin\n")
+    var stray = near_after("stray", "file", whole_root)
+    var bare = near_after("bare", "none", whole_root)
+    var real = near_after("real", "folder", whole_root)
+    console.print("the stray pointer gets the same fixes as no .git:", stray == bare)
+    console.print("a .git folder there leaves the file past it as written:", real == unordered)
+}
+
+func near_after(name: Path, git: String, whole_root: String): String {
+    var outer = root.joined(name)
+    make_directory(outer)
+    var near_path = outer.joined("near")
+    make_directory(near_path)
+    var repository_path = outer.joined("repository")
+    make_directory(repository_path)
+    var app_path = outer.joined("repository/app")
+    make_directory(app_path)
+    var other_near_path = outer.joined("near/near.spite")
+    write_file(other_near_path, unordered)
+    var other_app_path = outer.joined("repository/app")
+    write_app(other_app_path)
+    if git == "file" {
+        var other_git_path = outer.joined("repository/.git")
+        write_file(other_git_path, "gitdir: {whole_root}/admin\n")
+    } else if git == "folder" {
+        var second_git_path = outer.joined("repository/.git")
+        make_directory(second_git_path)
+    }
+    var shown = "stray pointer"
+    if git == "none" {
+        shown = "no .git"
+    } else if git == "folder" {
+        shown = "a .git folder"
+    }
+    var second_app_path = outer.joined("repository/app")
+    check(second_app_path, shown)
+    var second_near_path = outer.joined("near/near.spite")
+    return read_file(second_near_path)
+}
+
+func write_app(folder: Path) {
+    var lines = List<String>()
+    lines.append("var near = Near()")
+    lines.append("")
+    lines.append("func App() \{")
+    lines.append("    load \"../../near\"")
+    lines.append("    near.show()")
+    lines.append("}")
+    lines.append("")
+    var joined = lines.join("\n")
+    var third_app_path = folder.joined("app.spite")
+    write_file(third_app_path, joined)
+}
+
+func check(folder: Path, shown: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var process = Process(compiler, ["--validate-unreached"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code != null
+    console.print("{shown}: compile exit", code)
+}
+
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
+}
+
+func make_directory(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func read_file(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}

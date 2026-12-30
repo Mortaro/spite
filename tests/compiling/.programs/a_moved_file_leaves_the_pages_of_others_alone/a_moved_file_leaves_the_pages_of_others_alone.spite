@@ -1,0 +1,97 @@
+uses console = Console()
+uses program = Program()
+
+var root: Path = ".spite/pages_of_others"
+
+# ../../../../compiler/documentation/fixes.md#what-a-moved-file-names-follows-it
+func AMovedFileLeavesThePagesOfOthersAlone() {
+    reset()
+    make_a_folder("{root}/.git")
+    var gitignore_path = root.joined(".gitignore")
+    write(gitignore_path, "# made by the build\noutput\nkept/\n/made/\nprivate.md\n!kept/\n")
+    write_a_page("page.md", "")
+    write_a_page("private.md", "")
+    write_a_page("made/page.md", "../")
+    write_a_page("notes/made/page.md", "../../")
+    write_a_page("output/page.md", "../")
+    write_a_page("notes/output/page.md", "../../")
+    write_a_page("kept/page.md", "../")
+    make_a_folder("{root}/package/.git")
+    write_a_page("package/pages/page.md", "../../")
+    var git_path = root.joined("module/.git")
+    write(git_path, "gitdir: ../.git/modules/module\n")
+    write_a_page("module/page.md", "../")
+    var greeting_path = root.joined("shop/Greeting.spite")
+    write(greeting_path, "func get_text(): String \{\n    return \"moved\"\n}\n")
+    var shop_path = root.joined("shop/shop.spite")
+    write(
+        shop_path,
+        "uses console = Console()\n\nfunc Shop() \{\n    var greeting = Greeting()\n    console.print(greeting.text)\n}\n",
+    )
+    var other_shop_path = root.joined("shop")
+    compile(other_shop_path)
+    show("the page beside the program follows:", "page.md")
+    show("a page the list keeps after all follows:", "kept/page.md")
+    show("a folder ignored only at the top follows below it:", "notes/made/page.md")
+    show("an ignored page follows:", "private.md")
+    show("a folder ignored at the top follows:", "made/page.md")
+    show("an ignored folder at the top follows:", "output/page.md")
+    show("an ignored folder below follows:", "notes/output/page.md")
+    show("a repository inside follows:", "package/pages/page.md")
+    show("a module of another repository follows:", "module/page.md")
+}
+
+func write_a_page(place: Path, up: String) {
+    var place_path = root.joined(place)
+    write(place_path, "[the greeting]({up}shop/Greeting.spite)\n")
+}
+
+func show(said: String, place: Path) {
+    var page_path = root.joined(place)
+    var page = File(page_path)
+    var text = page.read_as_string()
+    crash text != null
+    var follows = text.contains("shop/greeting.spite")
+    console.print(said, follows)
+}
+
+func compile(folder: Path) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, ["--build"])
+    compiling.working_directory = folder
+    compiling.keeps_errors_apart = true
+    var code = compiling.run()
+    crash code != null
+    console.print("it compiles:", code == 0)
+}
+
+func write(place: Path, text: String) {
+    var holder = place.parent()
+    make_a_folder(holder.written)
+    var file = File(place)
+    crash file.write_string(text)
+}
+
+func make_a_folder(place: String) {
+    var made = ""
+    var names = place.split("/")
+    var index = 0
+    while index < names.count {
+        if index > 0 {
+            made = "{made}/"
+        }
+        made = "{made}{names[index]}"
+        var folder_path: Path? = made
+        crash folder_path
+        var folder = Directory(folder_path)
+        crash folder.exists() or folder.create()
+        index = index + 1
+    }
+}
+
+func reset() {
+    var folder = Directory(root)
+    fallback folder.exists()
+    crash folder.remove_all()
+}

@@ -1,0 +1,76 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/newer_save/edited"
+
+# ../../../../documentation/compiler.md#formatting
+func AFixNeverOverwritesANewerSave() {
+    compile_while_an_editor_saves("--validate-unreached", "Console()", "   ")
+    compile_while_an_editor_saves("--build", "Console()", "   ")
+    compile_while_an_editor_saves("--hot-reload", "Console()", "   ")
+    compile_while_an_editor_saves("--build", "Spite.Console()", "")
+    compile_while_an_editor_saves("--hot-reload", "Spite.Console()", "")
+}
+
+func compile_while_an_editor_saves(mode: String, console_made: String, trailing: String) {
+    var here = program.working_directory()
+    crash here != null
+    make_a_folder(".spite/newer_save")
+    make_a_folder(folder)
+    var edited_path = folder.joined("edited.spite")
+    write_the_program(edited_path, console_made, "first", trailing)
+    write_the_program(".spite/saved_by_an_editor.txt", "Console()", "second", "")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = [mode]
+    if mode == "--hot-reload" {
+        arguments.append("--build")
+    } else {
+        arguments.append("--release")
+    }
+    var compiling = Process(compiler, arguments)
+    compiling.working_directory = folder
+    compiling.keeps_errors_apart = true
+    compiling.environment_variables["SPITE_EDIT_BEFORE_WRITING"] = "{here}/.spite/saved_by_an_editor.txt"
+    var compiled_code = compiling.run()
+    crash compiled_code != null
+    var errors = compiling.read_errors_as_string()
+    crash errors != null
+    var noted = errors.contains("edited.spite: note: it changed while it was being compiled, so it is left as it is")
+    var formatted = errors.contains("formatted ")
+    var entry_path = folder.joined("edited.spite")
+    var entry = File(entry_path)
+    var text = entry.read_as_string()
+    crash text != null
+    var kept = text.contains("\"second\"") and not text.contains("\"first\"")
+    console.print(
+        mode,
+        "compiled",
+        compiled_code,
+        "noted",
+        noted,
+        "formatted",
+        formatted,
+        "the newer save is kept",
+        kept,
+    )
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_the_program(path: Path, console_made: String, word: String, trailing: String) {
+    var lines = List<String>()
+    lines.append("var console = {console_made}")
+    lines.append("")
+    lines.append("func Edited() \{")
+    lines.append("    console.print(\"{word}\"){trailing}")
+    lines.append("}")
+    lines.append("")
+    var file = File(path)
+    var joined = lines.join("\n")
+    crash file.write_string(joined)
+}

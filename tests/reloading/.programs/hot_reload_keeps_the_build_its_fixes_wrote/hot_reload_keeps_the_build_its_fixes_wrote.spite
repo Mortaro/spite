@@ -1,0 +1,157 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var compiler = ""
+var library = ""
+var child: Path = "."
+
+# ../../../../documentation/repl.md#how-it-works
+func HotReloadKeepsTheBuildItsFixesWrote() {
+    var outside: Path? = "{build.program}/kept_fixes"
+    crash outside
+    child = outside.joined("quick")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var quick_path = child.joined("quick.spite")
+    copy_a_text("quick.txt", quick_path)
+    var here = program.working_directory()
+    crash here != null
+    var named = program.environment("SPITE_COMPILER")
+    crash named != null
+    compiler = named
+    library = "{here}/../standard_library"
+    var built = child.joined(".spite/build")
+    var executable_path: Path? = executable_name
+    crash executable_path
+    var executable = built.joined(executable_path)
+    remove_a_file(executable)
+    var other_quick_path = built.joined("quick.build_key")
+    remove_a_file(other_quick_path)
+    var second_quick_path = built.joined("quick.build_host")
+    remove_a_file(second_quick_path)
+    var third_quick_path = built.joined("quick.build_kept")
+    remove_a_file(third_quick_path)
+    run_once("first run")
+    var fourth_quick_path = child.joined("quick.spite")
+    var source = read_a_text(fourth_quick_path)
+    var fixed = not source.contains(": Float")
+    console.print("the start wrote its fix: {fixed}")
+    run_once("second run")
+    run_once("third run")
+    stop_the_compile_server(built)
+}
+
+func get_executable_name(): String {
+    if build.target_operating_system == "windows" {
+        return "quick.exe"
+    }
+    return "quick"
+}
+
+func run_once(step: String) {
+    var arguments = ["--hot-reload", "--standard-library-path={library}"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var ran = printed.contains("quick runs")
+    var fifth_quick_path = child.joined(".spite/build/quick.build_kept")
+    var said = read_a_text(fifth_quick_path).trimmed
+    var forward = said.replace("\\", "/")
+    var hidden = with_folders_hidden(forward)
+    console.print("{step} printed: {ran}")
+    console.print("{step} kept: {hidden}")
+    fallback not ran
+    show_what_happened(code, printed)
+}
+
+func show_what_happened(code: Integer, printed: String) {
+    console.print("it answered {code} and printed: {printed}")
+    var log_path = child.joined(".spite/build/quick.compile_server.log")
+    var log_file = File(log_path)
+    var log = log_file.read_as_string()
+    if log != null {
+        console.print("the compile server's log: {log}")
+    } else {
+        console.print("the compile server wrote no log")
+    }
+}
+
+func with_folders_hidden(text: String): String {
+    var words = text.split(" ")
+    var hidden = words.map(with_its_folder_hidden)
+    return hidden.join(" ")
+}
+
+func with_its_folder_hidden(word: String): String {
+    if not is_absolute(word) {
+        return word
+    }
+    var parts = word.split("/")
+    crash parts.last
+    return "<folder>/{parts.last}"
+}
+
+func is_absolute(word: String): Boolean {
+    if word.starts_with("/") {
+        return true
+    }
+    var drive = word.index_of(":/")
+    fallback drive != null
+    return drive == 1
+}
+
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("quick.compile_server")
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    write_a_text("{folder}/quick.compile_server_stop_{id}", id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}
+
+func copy_a_text(name: String, to: String) {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var text = read_a_text(path)
+    write_a_text(to, text)
+}
+
+func read_a_text(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

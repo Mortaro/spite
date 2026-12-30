@@ -1,0 +1,53 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+# ../../../../compiler/documentation/hot_reload.md#the-manifest
+func HotReloadASaveBringsTheFirstParentAndChild() {
+    var child: Path? = "{build.program}/orchard"
+    crash child
+    make_a_folder(child)
+    var orchard_path = child.joined("orchard.spite")
+    copy_a_text("orchard.txt", orchard_path)
+    var keeper_path = child.joined("keeper.spite")
+    copy_a_text("keeper_first.txt", keeper_path)
+    var keeper_changed_path = child.joined("keeper_changed.txt")
+    copy_a_text("keeper_changed.txt", keeper_changed_path)
+    var tree_path = child.joined("tree.spite")
+    copy_a_text("tree.txt", tree_path)
+    var leaf_path = child.joined("leaf.spite")
+    copy_a_text("leaf.txt", leaf_path)
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var running = Process(compiler, ["--hot-reload", "--standard-library-path={here}/../standard_library"])
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit", code)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("error:") or trimmed.contains(" save: ") or trimmed.starts_with("once more:")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var text = File(from_path).read_as_string()
+    crash text != null
+    crash File(to).write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}

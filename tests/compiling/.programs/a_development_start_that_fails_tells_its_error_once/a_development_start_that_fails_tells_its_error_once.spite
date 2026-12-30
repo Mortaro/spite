@@ -1,0 +1,46 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/failed_start"
+var limit_seconds = 60
+
+# ../../../../compiler/documentation/development_builds.md#how-a-start-runs
+func ADevelopmentStartThatFailsTellsItsErrorOnce() {
+    make_the_folder()
+    var text = "uses console = Console()\n\nfunc FailedStart() \{\n    var count = 1\n    count.glimmer_twice()\n    console.print(count)\n}\n"
+    var failed_start_path = folder.joined("failed_start.spite")
+    write_a_file(failed_start_path, text)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var no_arguments = List<String>()
+    var starting = Process(compiler, no_arguments)
+    starting.working_directory = folder
+    starting.keeps_errors_apart = true
+    starting.time_limit = Duration(limit_seconds, 'seconds')
+    var started_code = starting.run()
+    var errors = starting.read_errors_as_string()
+    crash errors != null
+    var lines = errors.split("\n")
+    var told = lines.filter(is_the_error)
+    var told_count = told.count
+    var refused = started_code != null and started_code != 0
+    console.print("refused", refused, "told", told_count, "stopped", starting.was_stopped)
+}
+
+func is_the_error(line: String): Boolean {
+    return line.contains(": error: an Integer has no attribute or function 'glimmer_twice'")
+}
+
+func make_the_folder() {
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
+    if file.exists() {
+        crash file.remove()
+    }
+    crash file.write_string(text)
+}

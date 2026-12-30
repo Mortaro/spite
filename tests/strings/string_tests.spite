@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_function_named_to_string_is_no_text() {
     var program = Compiled("strings", "a_function_named_to_string_is_no_text")
     crash program.is_refused(["a_function_named_to_string_is_no_text.spite:6: error: 'AFunctionNamedToStringIsNoText.Note' does not fit type 'Printable': a value shows as text through String(from: AFunctionNamedToStringIsNoText.Note), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program (in AFunctionNamedToStringIsNoText.AFunctionNamedToStringIsNoText)"])
@@ -275,4 +277,45 @@ func test_direct_text() {
 func test_string_uncountables_replaced() {
     var program = Started("strings", "string_uncountables_replaced")
     crash program.answers(["gold gold sheeps rices"])
+}
+
+func test_a_class_name_that_is_also_a_path_stays_a_text() {
+    var program = Started("strings", "a_class_name_that_is_also_a_path_stays_a_text")
+    crash program.answers(["Line 16", "Shop.Basket.Line"])
+}
+
+func test_a_name_handed_on_until_it_is_a_path_stays_a_text() {
+    var program = Started("strings", "a_name_handed_on_until_it_is_a_path_stays_a_text")
+    crash program.answers(["Basket true", "Cart false"])
+}
+
+func test_a_struct_holds_wide_text_and_structs() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("strings", "a_struct_holds_wide_text_and_structs")
+    crash program.answers([
+        "the object attributes are 48 bytes"
+        "the system finds the Windows folder: true"
+        "it is a folder: true"
+        "it was written: true"
+        "a missing folder is refused: true"
+    ])
+}
+
+func test_a_text_a_list_of_words_keeps_stays_a_text() {
+    var program = Started("strings", "a_text_a_list_of_words_keeps_stays_a_text")
+    crash program.answers(["= =", "less less"])
+}
+
+func test_a_text_from_outside_equals_a_constant() {
+    var program = Started("strings", "a_text_from_outside_equals_a_constant")
+    crash program.answers([
+        "json: true true true 1"
+        "json, another text: false false"
+        "union: true"
+        "attribute: true"
+        "dictionary: 1 true"
+        "file: true"
+        "buffer: true true"
+        "socket: true"
+    ])
 }

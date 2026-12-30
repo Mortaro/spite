@@ -1,0 +1,131 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var root: Path = ".spite/a_source_path_through_a_junction_to_another_drive"
+var kit_text = "var label = \"kit\"\n\nfunc show(): String \{\n    return label\n}\n"
+var app_text = "uses console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count\n    var folder_count = folders.count\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
+
+func ASourcePathThroughAJunctionToAnotherDrive() {
+    var far: Path? = "{elsewhere()}/spite_spec_junction_kit"
+    crash far
+    var cache: Path? = "{elsewhere()}/spite_spec_junction_cache"
+    crash cache
+    remove(root)
+    remove(far)
+    remove(cache)
+    make_directories(root)
+    var app_path = root.joined("app")
+    make_directories(app_path)
+    make_directories(far)
+    var other_kit_path = far.joined("kit.spite")
+    write_file(other_kit_path, kit_text)
+    var kit_path = root.joined("kit")
+    link(kit_path, far)
+    var other_app_path = root.joined("app/app.spite")
+    write_file(other_app_path, app_text)
+    var second_app_path = root.joined("app")
+    compile(second_app_path, cache)
+    run_app()
+    remove(root)
+    remove(far)
+    remove(cache)
+}
+
+func elsewhere(): String {
+    if build.target_operating_system == "windows" {
+        var temporary = program.environment("TEMP")
+        crash temporary != null
+        return temporary.replace("\\", "/")
+    }
+    return "/tmp"
+}
+
+func link(path: Path, target: String) {
+    if build.target_operating_system == "windows" {
+        var path_text: String = path
+        var windows_path = path_text.replace("/", "\\")
+        var windows_target = target.replace("/", "\\")
+        run_command("mklink /J {windows_path} {windows_target} >nul")
+        return
+    }
+    run_command("ln -s {target} {path}")
+}
+
+# ../../../../documentation/compiler.md#the-content-cache
+func compile(folder: Path, cache: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var process = Process(compiler, ["--build", "--cache-path={cache}"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code != null
+    var errors = process.read_errors_as_string()
+    crash errors != null
+    var refused = errors.contains("error:")
+    console.print("compile exit", code)
+    console.print("refused:", refused)
+}
+
+func run_app() {
+    var no_arguments = List<String>()
+    var app = ".\\app.exe"
+    if build.target_operating_system != "windows" {
+        app = "./app"
+    }
+    var process = Process(app, no_arguments)
+    process.working_directory = root.joined("app/.spite/build")
+    var code = process.run()
+    crash code != null
+    var output = process.read_output_as_string()
+    crash output != null
+    var trimmed = output.trimmed
+    console.print("the app printed", trimmed)
+}
+
+func remove(folder: Path) {
+    if build.target_operating_system == "windows" {
+        var folder_text: String = folder
+        var windows_folder = folder_text.replace("/", "\\")
+        run_command("if exist {windows_folder} rmdir /s /q {windows_folder}")
+        return
+    }
+    run_command("rm -rf {folder}")
+}
+
+func run_command(command: String) {
+    var process = Process("cmd", ["/c", command])
+    if build.target_operating_system != "windows" {
+        process = Process("sh", ["-c", command])
+    }
+    crash process.run() != null
+}
+
+func make_directories(path: Path) {
+    var path_text: String = path
+    var parts = path_text.split("/")
+    var made = List<String>()
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        made.append(part)
+        var joined = made.join("/")
+        if not joined.is_empty {
+            var joined_path: Path? = joined
+            crash joined_path
+            make_directory(joined_path)
+        }
+        index = index + 1
+    }
+}
+
+func make_directory(path: Path) {
+    var made = Directory(path)
+    crash made.create()
+}
+
+func write_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

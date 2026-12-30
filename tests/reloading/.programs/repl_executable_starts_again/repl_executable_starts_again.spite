@@ -1,0 +1,74 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-program-started-alone-runs-its-build
+func ReplExecutableStartsAgain() {
+    var outside: Path? = "{build.program}/started_greeter"
+    crash outside
+    var child = outside.joined("greeter")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var greeter_file = child.joined("greeter.spite")
+    copy_a_text("greeter.txt", greeter_file)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = "{here}/../standard_library"
+    var running = script_run(outside, compiler, library, child)
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+}
+
+func script_run(outside: Path, compiler: String, library: String, child: String): Process {
+    if build.target_operating_system != "windows" {
+        var runs_script = outside.joined("runs.sh")
+        copy_a_text("runs_on_linux.txt", runs_script)
+        return Process("sh", ["{outside}/runs.sh", compiler, library, child])
+    }
+    var another_runs_script = outside.joined("runs.ps1")
+    copy_a_text("runs.txt", another_runs_script)
+    var script = "{outside}/runs.ps1".replace("/", "\\")
+    var folder = child.replace("/", "\\")
+    var arguments = [
+        "-NoProfile"
+        "-ExecutionPolicy"
+        "Bypass"
+        "-File"
+        script
+        "-compiler"
+        compiler
+        "-library"
+        library
+        "-folder"
+        folder
+    ]
+    return Process("powershell.exe", arguments)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}

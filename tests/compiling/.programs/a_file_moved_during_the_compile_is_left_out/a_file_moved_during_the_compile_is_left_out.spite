@@ -1,0 +1,49 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/moving"
+
+# ../../../../documentation/compiler.md#a-file-moved-during-the-compile-was-never-there
+func AFileMovedDuringTheCompileIsLeftOut() {
+    make_the_folder()
+    var helper_path = folder.joined("helper.spite.moved")
+    remove_a_file(helper_path)
+    var moving_path = folder.joined("moving.spite")
+    write_a_file(moving_path, "func Moving() \{\n}\n")
+    var other_helper_path = folder.joined("helper.spite")
+    write_a_file(other_helper_path, "func greeting(): String \{\n    return \"hello\"\n}\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--validate-unreached", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.keeps_errors_apart = true
+    checking.environment_variables["SPITE_MOVE_BEFORE_READING"] = "helper.spite"
+    var checked_code = checking.run()
+    crash checked_code != null
+    var errors = checking.read_errors_as_string()
+    crash errors != null
+    var unreadable = errors.contains("could not be read")
+    var moved_path = folder.joined("helper.spite.moved")
+    var moved = File(moved_path)
+    var moved_away = moved.exists()
+    console.print("checked", checked_code, "unreadable", unreadable, "moved away", moved_away)
+}
+
+func make_the_folder() {
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_a_file(path: Path, text: String) {
+    remove_a_file(path)
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

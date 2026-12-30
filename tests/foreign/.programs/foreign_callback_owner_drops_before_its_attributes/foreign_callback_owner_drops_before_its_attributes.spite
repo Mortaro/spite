@@ -1,0 +1,37 @@
+uses console = Console()
+uses build = Build()
+
+var plain = DynamicLibrary()
+
+var _first = 1
+var _second = 2
+
+func ForeignCallbackOwnerDropsBeforeItsAttributes() {
+    var library_file = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "fixture.so"
+    }
+    var plain_opened = plain.load_file(library_file)
+    crash plain_opened
+    plain.declarations["click"] = DynamicLibrary.FunctionDeclaration(
+        "click",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    make_and_lose_a_speaker()
+    console.print("the owner is gone")
+    click(_second)
+    console.print("C called nothing after the owner unregistered")
+}
+
+func make_and_lose_a_speaker() {
+    var speaker = Speaker()
+    click(_first)
+    console.print("speaker made, clicked", speaker.heard)
+}
+
+func click(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["click"])
+    call.arguments["count"] = count
+    call.call()
+}

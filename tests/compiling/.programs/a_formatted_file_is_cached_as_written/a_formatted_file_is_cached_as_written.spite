@@ -1,0 +1,90 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/formatted_program"
+var store: Path = ".spite/formatted_store"
+var unformatted = "uses console = Console()\nfunc FormattedProgram() \{\n    console.print(\"formatted\")\n}\n"
+
+# ../../../../compiler/documentation/cache.md
+func AFormattedFileIsCachedAsWritten() {
+    var here = program.working_directory()
+    crash here != null
+    remove_the_folder(store)
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    var formatted_program_path = folder.joined("formatted_program.spite")
+    write_a_file(formatted_program_path, unformatted)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var store_path = "{here}/{store}"
+    checked(compiler, store_path)
+    var other_formatted_program_path = folder.joined("formatted_program.spite")
+    var written = read_a_file(other_formatted_program_path)
+    var first_entries = entries_in(store)
+    checked(compiler, store_path)
+    var second_entries = entries_in(store)
+    console.print("the first check formatted the file:", written != unformatted)
+    console.print("the second check added no entry:", second_entries == first_entries)
+}
+
+func checked(compiler: String, store_path: String) {
+    var arguments = ["--validate-unreached"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.environment_variables["CACHE_PATH"] = store_path
+    checking.with_errors = true
+    var code = checking.run()
+    crash code != null
+}
+
+func entries_in(path: Path): Integer {
+    var files = files_in(path)
+    return files.count
+}
+
+func files_in(path: Path): List<File> {
+    var found = List<File>()
+    var holder = Directory(path)
+    var inside = holder.entries()
+    crash inside != null
+    var index = 0
+    while index < inside.count {
+        var entry = inside[index]
+        if entry.class == Directory {
+            var second_path: Path? = entry.path
+            crash second_path
+            var deeper = files_in(second_path)
+            deeper.each(found.append)
+        }
+        if entry.class == File and entry.path.contains("/packs/") {
+            found.append(entry)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
+}
+
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func read_a_file(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}

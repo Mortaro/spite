@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_build_settings() {
     var program = Started("reloading", "build_settings")
     program.flags = ["--serve=true", "--workers=3", "--worker-stack-size=256"]
@@ -1341,4 +1343,1828 @@ func test_what_classes_say_of_themselves_takes_little_room_with_hot_reload() {
     var program = Started("reloading", "what_classes_say_of_themselves_takes_little_room_with_hot_reload")
     program.flags = ["--hot-reload"]
     crash program.answers(["false", "small true"])
+}
+
+func test_a_refused_line_leaves_nothing_behind() {
+    var program = Started("reloading", "a_refused_line_leaves_nothing_behind")
+    program.flags = ["--hot-reload", "--repl-port=47879"]
+    crash program.answers([
+        "opened at 3"
+        "shelf.count_of_books(1): ok true, names '2' true"
+        "shelf.book_at(1).title: ok false, names 'may be null' true"
+        "shelf.count_of_books(1): ok true, names '2' true"
+        "shelf.book_at(1).title: ok false, names 'may be null' true"
+        "spite: rebuilt ARefusedLineLeavesNothingBehind.Shelf"
+        "shelf.count_of_books(1): ok true, names '20' true"
+        "List<Page>().first.number: ok false, names 'may be null' true"
+        "List<Page>().count: ok true, names '0' true"
+        "shelf.book_at(1): ok true, names 'tides' true"
+        "spite: rebuilt ARefusedLineLeavesNothingBehind.Shelf"
+        "checks that refused what runs: 0"
+    ])
+}
+
+func test_foreign_fault_the_library_handles_in_a_development_build() {
+    var program = Started("reloading", "foreign_fault_the_library_handles_in_a_development_build")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["the library handled its own fault -1"])
+}
+
+func test_hot_reload_a_body_that_makes_a_text_stays_quick() {
+    var program = Started("reloading", "hot_reload_a_body_that_makes_a_text_stays_quick")
+    crash program.answers([
+        "2"
+        "the compile server listens"
+        "the save went in: true"
+        "answered quickly: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_borrowed_argument_is_kept_when_a_save_writes_its_holder() {
+    var program = Started("reloading", "hot_reload_a_borrowed_argument_is_kept_when_a_save_writes_its_holder")
+    crash program.answers([
+        "42"
+        "the compile server listens"
+        "the save went in: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_busy_loop_after_a_save_asks_the_disk_rarely() {
+    var program = Started("reloading", "hot_reload_a_busy_loop_after_a_save_asks_the_disk_rarely")
+    crash program.answers([
+        "the compile server listens"
+        "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
+        "beside its own port, the busy loop asked at most once in 100 passes: true"
+        "after: old"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_busy_loop_looks_for_a_servers_note_every_20_ms() {
+    var program = Started("reloading", "hot_reload_a_busy_loop_looks_for_a_servers_note_every_20_ms")
+    crash program.answers([
+        "the compile server listens"
+        "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
+        "ten more notes were found one look at a time, 20 ms apart: true"
+        "after: old"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_busy_server_ends_with_its_program() {
+    var program = Started("reloading", "hot_reload_a_busy_server_ends_with_its_program")
+    crash program.answers([
+        "the program runs: true"
+        "its build is kept: true"
+        "the server compiles a save in full: true"
+        "the program ends: true"
+        "its compile server ends: true"
+        "it had answered: false"
+    ])
+}
+
+func test_hot_reload_a_changed_signature_stays_quick() {
+    var program = Started("reloading", "hot_reload_a_changed_signature_stays_quick")
+    crash program.answers([
+        "cost 20, less 1, heavier false, first 7, box 10, whole builds 0"
+        "cost 23, less 1, heavier false, first 7, box 10, whole builds 0"
+        "cost 23, less -5, heavier false, first 7, box 10, whole builds 0"
+        "cost 23, less -5, heavier true, first 7, box 10, whole builds 0"
+        "cost 23, less -5, heavier true, first 7.5, box 10, whole builds 1"
+        "cost 23, less -5, heavier true, first 7.5, box 10.5, whole builds 2"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_class_a_save_adds_keeps_its_parent() {
+    var program = Started("reloading", "hot_reload_a_class_a_save_adds_keeps_its_parent")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "copied lemon"
+        "before the save: no oak yet, elm"
+        "spite: rebuilt HotReloadAClassASaveAddsKeepsItsParent, HotReloadAClassASaveAddsKeepsItsParent.Planter, HotReloadAClassASaveAddsKeepsItsParent.Pot_of_HotReloadAClassASaveAddsKeepsItsParent_Leaf"
+        "after the save: honey, 1 on the elm, oak holds 1"
+        "copied again lemon"
+    ])
+}
+
+func test_hot_reload_a_class_becomes_a_singleton() {
+    var program = Started("reloading", "hot_reload_a_class_becomes_a_singleton")
+    crash program.answers(["shared: each its own 2", "shared: one for all 3", "exit 0"])
+}
+
+func test_hot_reload_a_crash_after_a_sleep_takes_the_save_back() {
+    var program = Started("reloading", "hot_reload_a_crash_after_a_sleep_takes_the_save_back")
+    crash program.answers([
+        "before: old"
+        "the compile server listens"
+        "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
+        "after: old"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_crash_while_a_save_asks_lets_the_next_save_in() {
+    var program = Started("reloading", "hot_reload_a_crash_while_a_save_asks_lets_the_next_save_in")
+    crash program.answers([
+        "it says first"
+        "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
+        "it says first"
+        "it says third"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_default_of_another_type_is_taken() {
+    var program = Started("reloading", "hot_reload_a_default_of_another_type_is_taken")
+    crash program.answers([
+        "a new piece: 3 7, the first one: 3 7"
+        "a new piece: 5 7, the first one: 5 7"
+        "whole builds for a default of the same type: 0"
+        "a new piece: 4.5 7, the first one: 4.5 7"
+        "a new piece: three 7, the first one: three 7"
+        "a new piece: 8 7, the first one: 8 7"
+        "a new piece: 8 7.5, the first one: 8 7.5"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_file_nothing_uses_changes_nothing() {
+    var program = Started("reloading", "hot_reload_a_file_nothing_uses_changes_nothing")
+    crash program.answers([
+        "teller: two 1"
+        "teller: three 1"
+        "whole builds before anything uses the files: 0"
+        "teller: the changed tag 1"
+        "greeter: Calm.Game.Duration 1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_function_built_again_keeps_its_proofs() {
+    var program = Started("reloading", "hot_reload_a_function_built_again_keeps_its_proofs")
+    crash program.answers([
+        "one: 2408"
+        "spite: rebuilt Counting.Parcels"
+        "154 in two"
+        "spite: rebuilt Counting.Parcels"
+        "11 in one"
+        "refused by the checks after the swap: false"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_function_reading_another_state_is_rebuilt() {
+    var program = Started("reloading", "hot_reload_a_function_reading_another_state_is_rebuilt")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 1"
+        "spite> rebuilt HotReloadAFunctionReadingAnotherStateIsRebuilt.Shower"
+        "spite> 6"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_a_function_taking_a_function_stays_quick() {
+    var program = Started("reloading", "hot_reload_a_function_taking_a_function_stays_quick")
+    crash program.answers([
+        "first one worded"
+        "the compile server listens"
+        "the save went in: true"
+        "answered quickly: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_held_child_keeps_its_parent() {
+    var program = Started("reloading", "hot_reload_a_held_child_keeps_its_parent")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "before the save: oak with 1 leaf"
+        "spite: rebuilt HotReloadAHeldChildKeepsItsParent.Planter"
+        "held since before: oak with 1 leaf"
+        "planted by the new code: elm with 1 leaf"
+    ])
+}
+
+func test_hot_reload_a_line_waits_for_the_save_that_asks() {
+    var program = Started("reloading", "hot_reload_a_line_waits_for_the_save_that_asks")
+    crash program.answers([
+        "\{\"ok\":true,\"value\":\"second\",\"type\":\"String\"}"
+        "the program goes on with the saved code: true"
+        "reloads: 1"
+    ])
+}
+
+func test_hot_reload_a_new_class_is_nearer_than_the_librarys() {
+    var program = Started("reloading", "hot_reload_a_new_class_is_nearer_than_the_librarys")
+    crash program.answers([
+        "Spite.Duration 1"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: game/greeter.spite changed"
+        "rebuilt Nearer.Game.Greeter"
+        "which: now Nearer.Game.Duration 1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_new_constant_runs_its_branch() {
+    var program = Started("reloading", "hot_reload_a_new_constant_runs_its_branch")
+    crash program.answers([
+        "hello"
+        "the compile server listens"
+        "spite: rebuilt Greeting.Greeter"
+        "HELLO"
+        "answered rebuilt Greeting.Greeter"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_new_file_nothing_names_changes_nothing() {
+    var program = Started("reloading", "hot_reload_a_new_file_nothing_names_changes_nothing")
+    crash program.answers([
+        "teller: two 1"
+        "teller: three 1"
+        "whole builds after a new unused file: 0"
+        "greeter: Calm.Game.Clock 1"
+        "whole compiles after the file is used: 1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_new_text_rebuilds_only_its_own() {
+    var program = Started("reloading", "hot_reload_a_new_text_rebuilds_only_its_own")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> alpha zulu"
+        "spite> rebuilt HotReloadANewTextRebuildsOnlyItsOwn.Alpha"
+        "spite> new alpha"
+        "spite> unchanged"
+        "spite> zulu"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_a_removed_class_uncovers_the_librarys() {
+    var program = Started("reloading", "hot_reload_a_removed_class_uncovers_the_librarys")
+    crash program.answers([
+        "uncovered: before Uncovered.Game.Duration 1"
+        "uncovered: after Spite.Duration 1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_removed_private_function_stays_quick() {
+    var program = Started("reloading", "hot_reload_a_removed_private_function_stays_quick")
+    crash program.answers([
+        "first one"
+        "the compile server listens"
+        "the save went in: true"
+        "answered quickly: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_repaired_save_is_compiled_once() {
+    var program = Started("reloading", "hot_reload_a_repaired_save_is_compiled_once")
+    crash program.answers([
+        "hello 1"
+        "the compile server listens"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: greeter.spite changed"
+        "the new code runs: true"
+        "the compiler repaired the saved file: true"
+        "full compiles of the save: 1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_save_brings_the_first_fallback() {
+    var program = Started("reloading", "hot_reload_a_save_brings_the_first_fallback")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["spite: rebuilt HotReloadASaveBringsTheFirstFallback.Greeter", "which: new"])
+}
+
+func test_hot_reload_a_save_brings_the_first_parent_and_child() {
+    var program = Started("reloading", "hot_reload_a_save_brings_the_first_parent_and_child")
+    crash program.answers([
+        "before the save: no tree 1"
+        "after the save: round 1, a leaf of the elm"
+        "once more: round 2, a leaf of the elm"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_save_changes_a_call_that_hands_a_function_to_c() {
+    var program = Started("reloading", "hot_reload_a_save_changes_a_call_that_hands_a_function_to_c")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "before the save: C asked 1 time"
+        "spite: rebuilt HotReloadASaveChangesACallThatHandsAFunctionToC.Sorter"
+        "after the save: C asked again, 1 time"
+    ])
+}
+
+func test_hot_reload_a_save_studies_only_what_it_rebuilt() {
+    var program = Started("reloading", "hot_reload_a_save_studies_only_what_it_rebuilt")
+    crash program.answers([
+        "hello"
+        "spite: rebuilt Saved.Greeter"
+        "one"
+        "spite: rebuilt Saved.Greeter"
+        "two, few functions studied: true"
+        "spite: rebuilt Saved.Greeter"
+        "three, few functions studied: true"
+        "1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_save_subscribes_to_a_list_made_before() {
+    var program = Started("reloading", "hot_reload_a_save_subscribes_to_a_list_made_before")
+    crash program.answers([
+        "heard before the save: 0"
+        "the compile server listens"
+        "spite: rebuilt Listening.Tracker"
+        "heard after the save: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_save_takes_the_last_fallback_away() {
+    var program = Started("reloading", "hot_reload_a_save_takes_the_last_fallback_away")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["spite: rebuilt HotReloadASaveTakesTheLastFallbackAway.Greeter", "which: new"])
+}
+
+func test_hot_reload_a_save_that_grows_a_constant_list_gives_each_object_its_own() {
+    var program = Started("reloading", "hot_reload_a_save_that_grows_a_constant_list_gives_each_object_its_own")
+    crash program.answers([
+        "before: 12 12"
+        "the first grows: 22"
+        "after: 32 22"
+        "one made after the save: 22"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_save_that_stores_a_new_object_into_a_back_link() {
+    var program = Started("reloading", "hot_reload_a_save_that_stores_a_new_object_into_a_back_link")
+    crash program.answers([
+        "the changed function stores it"
+        "moved ada plays for ''"
+        "answered in time: true, the new team was lost: false"
+        "reds still have 1"
+        "exit 0"
+        "a new function stores it"
+        "moved ada plays for ''"
+        "answered in time: true, the new team was lost: false"
+        "reds still have 1"
+        "exit 0"
+        "a function that ran before stores it"
+        "moved ada plays for ''"
+        "answered in time: true, the new team was lost: false"
+        "reds still have 1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_save_that_wraps_a_getter_builds_whole() {
+    var program = Started("reloading", "hot_reload_a_save_that_wraps_a_getter_builds_whole")
+    crash program.answers([
+        "guard ready"
+        "gold 7"
+        "the compile server listens"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "the getter was read: true"
+        "the wrapper runs on the getter: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_save_with_many_errors_tells_every_one() {
+    var program = Started("reloading", "hot_reload_a_save_with_many_errors_tells_every_one")
+    crash program.answers(["errors told: 30, some left out: false"])
+}
+
+func test_hot_reload_a_saved_file_keeps_its_waiting_conversion() {
+    var program = Started("reloading", "hot_reload_a_saved_file_keeps_its_waiting_conversion")
+    crash program.answers([
+        "hello plain"
+        "said one plain"
+        "said two plain"
+        "said three amber plain"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_a_silent_asker_keeps_no_server() {
+    var program = Started("reloading", "hot_reload_a_silent_asker_keeps_no_server")
+    crash program.answers([
+        "the program runs: true"
+        "someone connects and says nothing: true"
+        "the program ends: true"
+        "its compile server ends: true"
+    ])
+}
+
+func test_hot_reload_a_text_with_a_brace_stays_quick() {
+    var program = Started("reloading", "hot_reload_a_text_with_a_brace_stays_quick")
+    crash program.answers([
+        "first"
+        "the compile server listens"
+        "the save went in: true"
+        "answered quickly: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_adds_a_class() {
+    var program = Started("reloading", "hot_reload_adds_a_class")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "old"
+        "spite: rebuilt HotReloadAddsAClass.Badge, HotReloadAddsAClass.Greeter"
+        "which: gold"
+    ])
+}
+
+func test_hot_reload_adds_and_removes_functions() {
+    var program = Started("reloading", "hot_reload_adds_and_removes_functions")
+    crash program.answers([
+        "hello"
+        "the pattern is a\\b"
+        "no code the program runs changed, so nothing was rebuilt"
+        "farewell you"
+        "hello"
+        "greeter.old(\"you\"): error: a Lines.Greeter has no attribute or function 'old'"
+        "unchanged"
+        "the pattern stays a\\b"
+        "hello"
+        "the pattern is a\\b"
+    ])
+}
+
+func test_hot_reload_after_a_read_line() {
+    var program = Started("reloading", "hot_reload_after_a_read_line")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "hello"
+        "hello"
+        "read go"
+        "spite: rebuilt HotReloadAfterAReadLine.Greeter"
+        "goodbye"
+    ])
+}
+
+func test_hot_reload_an_attribute_written_before_its_reader() {
+    var program = Started("reloading", "hot_reload_an_attribute_written_before_its_reader")
+    crash program.answers([
+        "hello"
+        "nobody yet"
+        "the compile server listens"
+        "the save went in: true"
+        "the next file reads it: true"
+        "greeter.spite still holds name: true"
+        "told that name is never read: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_an_error_in_another_file_is_void_again() {
+    var program = Started("reloading", "hot_reload_an_error_in_another_file_is_void_again")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "the desk is 5 wide"
+        "spite: ...desk.spite:4: error: text is not an Integer until it is read as one, and text that is not a number has none to give: declare the value 'Integer?', which reads the text through 'Integer(from: String)' and is null when the text is not a number that fits, and narrow it (in HotReloadAnErrorInAnotherFileIsVoidAgain.Desk.get_width)"
+        "error: the reload was refused, and the program keeps all of its code: the change to shelf.spite breaks what the running code of desk.spite was proven with, and desk.spite did not change, so it no longer compiles as it is (the errors above): change desk.spite to compile with it, or start the program again"
+        "1 error"
+        "spite: unchanged"
+        "void: ...desk.spite:4"
+        "no errors"
+        "the desk is 5 wide"
+    ])
+}
+
+func test_hot_reload_answers_a_refused_line() {
+    var program = Started("reloading", "hot_reload_answers_a_refused_line")
+    program.flags = ["--hot-reload", "--repl-port=47371"]
+    crash program.answers([
+        "ok true, names 'hello' true"
+        "spite: greeter.spite changed"
+        "...greeter.spite:2: error: 'missing_name' is not a local, an attribute or a function of 'HotReloadAnswersARefusedLine.Greeter' (in HotReloadAnswersARefusedLine.Greeter.greeting)"
+        "1 error"
+        "ok false, names 'missing_name' true"
+        "spite: greeter.spite changed"
+        "void: ...greeter.spite:2"
+        "...greeter.spite: fixed: a line ended with '\\r\\n', and a Spite file ends every line with '\\n' alone; wrote '\\n' at the end of every line (in Greeter)"
+        "...greeter.spite:1: error: unknown type 'Missing' (in HotReloadAnswersARefusedLine.Greeter.)"
+        "1 error"
+        "spite: greeter.spite changed"
+        "1 error, 1 from before: ...greeter.spite:1"
+        "ok false, names 'Missing' true"
+        "spite: unchanged"
+        "void: ...greeter.spite:1"
+        "no errors"
+        "ok true, names 'hello' true"
+        "the server ended while it answered: false"
+    ])
+}
+
+func test_hot_reload_answers_unchanged_for_the_same_bytes() {
+    var program = Started("reloading", "hot_reload_answers_unchanged_for_the_same_bytes")
+    crash program.answers([
+        "hello"
+        "the compile server listens"
+        "answered unchanged"
+        "hello"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_call_in_progress_finishes_the_old_body() {
+    var program = Started("reloading", "hot_reload_call_in_progress_finishes_the_old_body")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "old body begins"
+        "spite: rebuilt HotReloadCallInProgressFinishesTheOldBody.Greeter"
+        "old body ends"
+        "which: new"
+        "new body"
+    ])
+}
+
+func test_hot_reload_carries_a_value_past_its_setter() {
+    var program = Started("reloading", "hot_reload_carries_a_value_past_its_setter")
+    crash program.answers([
+        "first 90"
+        "second 90 5"
+        "second 50 5"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_changes_a_fused_member() {
+    var program = Started("reloading", "hot_reload_changes_a_fused_member")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> checking red"
+        "counting red"
+        "checking blue"
+        "checking green"
+        "counting green"
+        "counted 7 in 3 teams"
+        "spite> rebuilt HotReloadChangesAFusedMember.Team"
+        "spite> asking red"
+        "asking blue"
+        "counting blue"
+        "asking green"
+        "counted 5 in 3 teams"
+        "spite> spite> rebuilt HotReloadChangesAFusedMember, HotReloadChangesAFusedMember.Team"
+        "spite> checking red"
+        "checking blue"
+        "checking green"
+        "recruiting for red"
+        "recruiting for green"
+        "counted 7 in 5 teams"
+        "spite> spite> rebuilt HotReloadChangesAFusedMember, HotReloadChangesAFusedMember.Team"
+        "spite> checking red"
+        "counting red"
+        "checking blue"
+        "checking green"
+        "counting green"
+        "checking late red"
+        "counting late red"
+        "checking late green"
+        "counting late green"
+        "counted 9 in 5 teams"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_changes_a_member_of_a_running_chain() {
+    var program = Started("reloading", "hot_reload_changes_a_member_of_a_running_chain")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "checking red"
+        "counting red"
+        "spite: rebuilt HotReloadChangesAMemberOfARunningChain, HotReloadChangesAMemberOfARunningChain.Team"
+        "checking blue"
+        "checking green"
+        "recruiting for green"
+        "counted 7 in 4 teams"
+        "checking red"
+        "checking blue"
+        "checking green"
+        "checking late green"
+        "recruiting for red"
+        "recruiting for green"
+        "recruiting for late green"
+        "counted 8 in 7 teams"
+    ])
+}
+
+func test_hot_reload_changes_an_attribute_default() {
+    var program = Started("reloading", "hot_reload_changes_an_attribute_default")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started 1"
+        "spite> counter.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: counter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"counter.spite\" takes the change, then type the line again"
+        "spite> rebuilt HotReloadChangesAnAttributeDefault.Counter"
+        "spite> 25"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_checks_a_converted_literal_default() {
+    var program = Started("reloading", "hot_reload_checks_a_converted_literal_default")
+    crash program.answers([
+        "hello 12 #ebe4cd59"
+        "the compile server listens"
+        "spite: rebuilt Checked.Greeter"
+        "the checks after a default edit pass: true"
+        "the program asked the server itself: true"
+        "hello 20 #ebe4cd59"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: greeter.spite changed"
+        "rebuilt Checked.Greeter"
+        "a new literal is refused by no check: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_checks_after_the_swap() {
+    var program = Started("reloading", "hot_reload_checks_after_the_swap")
+    crash program.answers([
+        "hello 5"
+        "the compile server listens"
+        "spite: rebuilt Checked.Greeter"
+        "spite: the checks after the swap refuse the code now running (a reload that fixes it clears this):"
+        "...checked/greeter.spite:4: error: this value is a Long, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in Checked.Greeter.get_greeting)"
+        "the checks after the swap refuse it: true"
+        "spite: rebuilt Checked.Greeter"
+        "spite: the checks after the swap pass again"
+        "the checks after the swap pass again: true"
+        "hello 5000000000"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_compile_server_closes_a_web_request() {
+    var program = Started("reloading", "hot_reload_compile_server_closes_a_web_request")
+    crash program.answers(["the compile server closes a web request: true", "exit 0"])
+}
+
+func test_hot_reload_compiles_with_the_flags_it_was_built_with() {
+    var program = Started("reloading", "hot_reload_compiles_with_the_flags_it_was_built_with")
+    program.flags = ["--hot-reload", "--trace-fallbacks"]
+    crash program.answers([
+        "spite.fallback\t5a2fe41c\thot_reload_compiles_with_the_flags_it_was_built_with/greeter.spite:8\tGreeter\tcheck\treturned=nothing"
+        "checked before the reload"
+        "spite: rebuilt HotReloadCompilesWithTheFlagsItWasBuiltWith.Greeter"
+        "which: new"
+        "spite.fallback\t5a2fe41c\thot_reload_compiles_with_the_flags_it_was_built_with/greeter.spite:8\tGreeter\tcheck\treturned=nothing"
+        "checked after the reload"
+    ])
+}
+
+func test_hot_reload_ctrl_c_ends_everything_on_linux() {
+    var program = Started("reloading", "hot_reload_ctrl_c_ends_everything_on_linux")
+    crash program.answers(["the compile server listens", "nothing is left within 10 seconds"])
+}
+
+func test_hot_reload_fills_what_a_build_left_unread() {
+    var program = Started("reloading", "hot_reload_fills_what_a_build_left_unread")
+    crash program.answers([
+        "entered the workshop"
+        "oak, visit 1"
+        "spite: rebuilt Workshop.Bench"
+        "oak, visit 2, plain, the workshop, limit 5, 0 notes"
+        "ash, visit 1, plain, the workshop, limit 5, 0 notes"
+        "spite: rebuilt Workshop.Bench"
+        "elm, visit 1, plain, the workshop, limit 5, 0 notes"
+        "spite: rebuilt Workshop.Bench"
+        "oak, visit 3, red, 0 rooms"
+        "ash, visit 2, red, 0 rooms"
+        "elm, visit 2, red, 0 rooms"
+        "quick answers: 3"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: bench.spite changed"
+        "rebuilt Workshop.Bench"
+        "oak, red, 0 rooms"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: rebuilt Workshop.Bench"
+        "oak, visit 4"
+        "elm, visit 3"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_frees_a_piece_it_brings_in() {
+    var program = Started("reloading", "hot_reload_frees_a_piece_it_brings_in")
+    program.flags = ["--hot-reload", "--debug-memory"]
+    crash program.answers([
+        "old"
+        "spite: rebuilt HotReloadFreesAPieceItBringsIn.Badge, HotReloadFreesAPieceItBringsIn.Greeter"
+        "which: two alike"
+        "allocations: ... frees: ..."
+    ])
+}
+
+func test_hot_reload_gives_a_changed_default_to_live_objects() {
+    var program = Started("reloading", "hot_reload_gives_a_changed_default_to_live_objects")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "spite> counter.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: counter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"counter.spite\" takes the change, then type the line again"
+        "spite> rebuilt HotReloadGivesAChangedDefaultToLiveObjects.Counter"
+        "spite> kept 25, written 7, new 25"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_gives_changed_texts_and_enums_to_live_objects() {
+    var program = Started("reloading", "hot_reload_gives_changed_texts_and_enums_to_live_objects")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "spite> counter.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: counter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"counter.spite\" takes the change, then type the line again"
+        "spite> rebuilt HotReloadGivesChangedTextsAndEnumsToLiveObjects.Counter"
+        "spite> kept 25 new fast, written 7 mine still, new 25 new fast"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_goes_on_while_a_line_waits() {
+    var program = Started("reloading", "hot_reload_goes_on_while_a_line_waits")
+    crash program.answers([
+        "the program went on while the line waited: true"
+        "\{\"ok\":true,\"value\":\"500\",\"type\":\"Integer\"}"
+        "the line is told that it waits for the save: true"
+        "the program went on while both waited: true"
+        "\{\"ok\":true,\"value\":\"4\",\"type\":\"Integer\"}"
+    ])
+}
+
+func test_hot_reload_goes_on_while_a_save_compiles() {
+    var program = Started("reloading", "hot_reload_goes_on_while_a_save_compiles")
+    crash program.answers([
+        "hello 1"
+        "the compile server listens"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: greeter.spite changed"
+        "the loop went on while the server answered: true"
+        "the new code runs: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_ignores_the_spite_folder() {
+    var program = Started("reloading", "hot_reload_ignores_the_spite_folder")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "stray file written and waited for"
+        "spite: rebuilt HotReloadIgnoresTheSpiteFolder.Greeter"
+        "which: new"
+    ])
+}
+
+func test_hot_reload_keeps_a_pair_the_new_body_hands_out() {
+    var program = Started("reloading", "hot_reload_keeps_a_pair_the_new_body_hands_out")
+    crash program.answers([
+        "ann, bob and cy"
+        "the compile server listens"
+        "spite: rebuilt Street.House"
+        "bob is kept, still with ann"
+        "answered rebuilt Street.House"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_keeps_a_save_once_its_loop_came_round() {
+    var program = Started("reloading", "hot_reload_keeps_a_save_once_its_loop_came_round")
+    crash program.answers([
+        "before: old"
+        "the compile server listens"
+        "after: new 5"
+        "exit 1"
+    ])
+}
+
+func test_hot_reload_keeps_library_options() {
+    var program = Started("reloading", "hot_reload_keeps_library_options")
+    program.flags = ["--hot-reload", "--high-ir"]
+    crash program.answers([
+        "generation 0"
+        "a hot reload build"
+        "Reload.generation has build.hot_reload as a constant"
+        "HotReloadKeepsLibraryOptions.HotReloadKeepsLibraryOptions reads build.hot_reload while it runs"
+    ])
+}
+
+func test_hot_reload_keeps_the_build_its_fixes_wrote() {
+    var program = Started("reloading", "hot_reload_keeps_the_build_its_fixes_wrote")
+    crash program.answers([
+        "first run printed: true"
+        "first run kept: built again: there is no kept build (no executable)"
+        "the start wrote its fix: true"
+        "second run printed: true"
+        "second run kept: started the kept build"
+        "third run printed: true"
+        "third run kept: started the kept build"
+    ])
+}
+
+func test_hot_reload_keeps_the_drop_of_a_swapped_class() {
+    var program = Started("reloading", "hot_reload_keeps_the_drop_of_a_swapped_class")
+    crash program.answers([
+        "first"
+        "the compile server listens"
+        "the save went in: true"
+        "made ada"
+        "ada is freed"
+        "the second save went in: true"
+        "made bob"
+        "bob is gone"
+        "answered quickly: true"
+        "probe is gone"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_keeps_the_locks_of_a_class_a_save_hands_to_a_type() {
+    var program = Started("reloading", "hot_reload_keeps_the_locks_of_a_class_a_save_hands_to_a_type")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "spite: rebuilt HotReloadKeepsTheLocksOfAClassASaveHandsToAType.Choir, HotReloadKeepsTheLocksOfAClassASaveHandsToAType.Horse"
+        "speakers: 2"
+        "round 1 2000000 3200000"
+        "round 2 2000000 6400000"
+        "round 3 2000000 9600000"
+        "name: horse"
+    ])
+}
+
+func test_hot_reload_keeps_the_names_of_foreign_calls() {
+    var program = Started("reloading", "hot_reload_keeps_the_names_of_foreign_calls")
+    crash program.answers([
+        "changed function"
+        "the save went in: true"
+        "foreign=read_integer_at"
+        "from reader.spite:47"
+        "unchanged function"
+        "the save went in: true"
+        "foreign=read_integer_at"
+        "from reader.spite:47"
+    ])
+}
+
+func test_hot_reload_keeps_the_old_code_after_a_crash() {
+    var program = Started("reloading", "hot_reload_keeps_the_old_code_after_a_crash")
+    crash program.answers([
+        "hello"
+        "the compile server listens"
+        "spite: rebuilt Rescued.Greeter"
+        "spite: the program stopped at rescued/greeter.spite:4 in Rescued.Greeter.get_greeting, site a1998302 (word is null)"
+        "spite.frame\trescued/greeter.spite:4\tRescued.Greeter\tget_greeting"
+        "spite.frame\trescued/rescued.spite:25\tRescued\tRescued"
+        "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
+        "after the crash: hello"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: rebuilt Rescued.Greeter"
+        "after the fixed save: goodbye"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_kept_build_written_by_a_killed_server() {
+    var program = Started("reloading", "hot_reload_kept_build_written_by_a_killed_server")
+    crash program.answers([
+        "the first run ended"
+        "the server writing the start is killed"
+        "the second run ended with exit 0"
+        "it did not wait out the patience: True"
+        "it said why: True"
+    ])
+}
+
+func test_hot_reload_leaves_out_replaced_defaults() {
+    var program = Started("reloading", "hot_reload_leaves_out_replaced_defaults")
+    crash program.answers([
+        "first word"
+        "made when the holder's constructor starts: 1"
+        "the shelf holds 3, made when its constructor starts: 1"
+        "made a tally"
+        "made a tally"
+        "the counted holds 1, made when its constructor starts: 2"
+        "the wick is lit: true"
+        "the lamp is lit: true, made when its constructor starts: 1"
+        "the compile server listens"
+        "spite: rebuilt Greeting.Holder"
+        "first again word"
+        "answered rebuilt Greeting.Holder"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_loads_a_save_during_the_start() {
+    var program = Started("reloading", "hot_reload_loads_a_save_during_the_start")
+    crash program.answers([
+        "saved never: the program runs number 1"
+        "saved at a kept start: the program runs number 2"
+        "saved at a quarter: the program runs number 2"
+        "saved at a third: the program runs number 2"
+        "saved at the end of the compile: the program runs number 2"
+        "saved twice: the program runs number 3"
+    ])
+}
+
+func test_hot_reload_makes_a_default_it_reads_again() {
+    var program = Started("reloading", "hot_reload_makes_a_default_it_reads_again")
+    crash program.answers([
+        "first word"
+        "the keeper leaves out its spare: true"
+        "the compile server listens"
+        "spite: rebuilt Lantern.Keeper"
+        "first and spare"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_moves_a_brace_to_what_a_getter_reads_now() {
+    var program = Started("reloading", "hot_reload_moves_a_brace_to_what_a_getter_reads_now")
+    crash program.answers([
+        "total 1"
+        "total after the save 2"
+        "total after a write only the new getter reads 6"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_moves_a_brace_to_what_a_text_shows_now() {
+    var program = Started("reloading", "hot_reload_moves_a_brace_to_what_a_text_shows_now")
+    crash program.answers([
+        "text size 1."
+        "text after the save size 1 and 1."
+        "text after a write only the new text shows size 1 and 5."
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_moves_objects_to_new_attributes() {
+    var program = Started("reloading", "hot_reload_moves_objects_to_new_attributes")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started"
+        "spite> counter.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: counter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"counter.spite\" takes the change, then type the line again"
+        "spite> rebuilt HotReloadMovesObjectsToNewAttributes.Counter"
+        "spite> 1 5 new 7 5"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_reads_a_singleton_an_untouched_function_changes() {
+    var program = Started("reloading", "hot_reload_reads_a_singleton_an_untouched_function_changes")
+    crash program.answers([
+        "first"
+        "seen 15 total 5"
+        "the compile server listens"
+        "the save went in: true"
+        "seen 55 total 15"
+        "answered quickly: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_refreshes_call_declarations() {
+    var program = Started("reloading", "hot_reload_refreshes_call_declarations")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "first.psd"
+        "1 constructions of Psd"
+        "Psd maker.spite 2 first.psd"
+        "spite: rebuilt HotReloadRefreshesCallDeclarations.Maker"
+        "2 constructions of Psd"
+        "Psd maker.spite 2 first.psd"
+        "Psd maker.spite 4 second.psd"
+        "spite: rebuilt HotReloadRefreshesCallDeclarations, HotReloadRefreshesCallDeclarations.Maker"
+        "3 constructions of Psd"
+        "Psd maker.spite 2 first.psd"
+        "Psd maker.spite 4 second.psd"
+        "Psd maker.spite 13 third.psd"
+        "make_another declared true"
+    ])
+}
+
+func test_hot_reload_refused_lines_are_answered_by_one_server() {
+    var program = Started("reloading", "hot_reload_refused_lines_are_answered_by_one_server")
+    crash program.answers(["lines refused: 6", "compile servers: 1"])
+}
+
+func test_hot_reload_refused_start_stops_its_watcher() {
+    var program = Started("reloading", "hot_reload_refused_start_stops_its_watcher")
+    crash program.answers(["the start is refused: True", "its watcher is gone within five seconds: True"])
+}
+
+func test_hot_reload_refuses_a_change_that_breaks_running_code() {
+    var program = Started("reloading", "hot_reload_refuses_a_change_that_breaks_running_code")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> at the top"
+        "limits"
+        "spite> gauge.spite:4: error: this value is an Integer, which may not fit in an UnsignedInteger: write 'var converted: UnsignedInteger? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest \{ }') (in HotReloadRefusesAChangeThatBreaksRunningCode.Gauge.read)"
+        "error: the reload was refused, and the program keeps all of its code: the change to limits.spite breaks what the running code of gauge.spite was proven with, and gauge.spite did not change, so it no longer compiles as it is (the errors above): change gauge.spite to compile with it, or start the program again"
+        "1 error"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_refuses_a_changed_enum_number() {
+    var program = Started("reloading", "hot_reload_refuses_a_changed_enum_number")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 1"
+        "spite> palette.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: palette.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"palette.spite\" takes the change, then type the line again"
+        "spite> error: the reload was refused, and the program keeps all of its code: the reload changes HotReloadRefusesAChangedEnumNumber.Palette.Shade's 'red' from 1 to 5, and every value the program holds keeps the number it was made with: start the program again, or give 'red' its number 1 back"
+        "spite> palette.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: palette.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"palette.spite\" takes the change, then type the line again"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_refuses_a_file_that_does_not_compile() {
+    var program = Started("reloading", "hot_reload_refuses_a_file_that_does_not_compile")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> hello"
+        "spite> greeter.spite:2: error: 'missing_name' is not a local, an attribute or a function of 'HotReloadRefusesAFileThatDoesNotCompile.Greeter' (in HotReloadRefusesAFileThatDoesNotCompile.Greeter.get_greeting)"
+        "1 error"
+        "spite> greeter.spite changed"
+        "greeter.spite:2: error: 'missing_name' is not a local, an attribute or a function of 'HotReloadRefusesAFileThatDoesNotCompile.Greeter' (in HotReloadRefusesAFileThatDoesNotCompile.Greeter.get_greeting)"
+        "1 error"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_refuses_enum_values_inserted_first() {
+    var program = Started("reloading", "hot_reload_refuses_enum_values_inserted_first")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> mood angry"
+        "spite> gauge.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: gauge.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"gauge.spite\" takes the change, then type the line again"
+        "spite> error: the reload was refused, and the program keeps all of its code: the reload changes the values of HotReloadRefusesEnumValuesInsertedFirst.Gauge.Mood other than adding new ones last, and every value the program holds keeps the number it was made with: start the program again, or add the new values after the others"
+        "spite> gauge.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: gauge.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"gauge.spite\" takes the change, then type the line again"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_refuses_enum_values_inserted_first_on_both_paths() {
+    var program = Started("reloading", "hot_reload_refuses_enum_values_inserted_first_on_both_paths")
+    crash program.answers([
+        "mood angry"
+        "the compile server listens"
+        "after a body change: mood angry"
+        "after a new function: mood angry"
+        "answered full: a class changed more than its function bodies"
+        "answered full"
+        "answered full: a class changed more than its function bodies"
+        "answered full"
+        "error: the reload was refused, and the program keeps all of its code: the reload changes the values of Gauges.Gauge.Mood other than adding new ones last, and every value the program holds keeps the number it was made with: start the program again, or add the new values after the others"
+        "error: the reload was refused, and the program keeps all of its code: the reload changes the values of Gauges.Gauge.Mood other than adding new ones last, and every value the program holds keeps the number it was made with: start the program again, or add the new values after the others"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_refuses_to_let_a_kept_parent_go() {
+    var program = Started("reloading", "hot_reload_refuses_to_let_a_kept_parent_go")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> ada plays for reds"
+        "spite> error: the reload was refused, and the program keeps all of its code: with this change a held HotReloadRefusesToLetAKeptParentGo.Player would no longer keep the object in its 'team' alive, and the running program may hold one that does: start the program again"
+        "spite> player.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: player.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"player.spite\" takes the change, then type the line again"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_refuses_to_let_a_kept_root_go() {
+    var program = Started("reloading", "hot_reload_refuses_to_let_a_kept_root_go")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> button stands in window"
+        "error: the reload was refused, and the program keeps all of its code: with this change a held HotReloadRefusesToLetAKeptRootGo.Panel would no longer keep the object in its 'parent' alive, and the running program may hold one that does: start the program again"
+        "spite> error: the reload was refused, and the program keeps all of its code: panel.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"panel.spite\" takes the change, then type the line again"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_refuses_to_take_an_attribute_from_an_old_body() {
+    var program = Started("reloading", "hot_reload_refuses_to_take_an_attribute_from_an_old_body")
+    crash program.answers([
+        "running code: cost 4, weight 150"
+        "refused, naming Apple.price"
+        "after the refusal: cost 4, weight 150"
+        "new code: new 4, weight 150"
+        "running code still: cost 4, weight 150"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_refuses_to_take_an_attribute_from_started_work() {
+    var program = Started("reloading", "hot_reload_refuses_to_take_an_attribute_from_started_work")
+    crash program.answers([
+        "started work: old cost 4, weight 150"
+        "refused, naming Apple.price"
+        "after the refusal: old cost 4, weight 150"
+        "new code: new cost 4, weight 150"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_reloads_after_its_shell_is_killed() {
+    var program = Started("reloading", "hot_reload_reloads_after_its_shell_is_killed")
+    crash program.answers([
+        "the compile server listens"
+        "the shell and the run are killed"
+        "a body edit reloads: goodbye"
+        "a new attribute reloads: goodbye 2"
+        "the program is stopped"
+        "the compile server is gone"
+    ])
+}
+
+func test_hot_reload_run_it_starts_leaves_it_the_repl_port() {
+    var program = Started("reloading", "hot_reload_run_it_starts_leaves_it_the_repl_port")
+    program.flags = ["--hot-reload", "--repl-port=47391"]
+    crash program.answers([
+        "spite: another run of this program serves 127.0.0.1:47391, so lines sent there reach that run, not this one"
+        "the run apart reads its own socket: hello"
+        "the run apart ended with 0"
+        "this run answers its port: \{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"}"
+    ])
+}
+
+func test_hot_reload_running_code_keeps_the_function_it_calls() {
+    var program = Started("reloading", "hot_reload_running_code_keeps_the_function_it_calls")
+    crash program.answers([
+        "running code: text a 1, more 2, size 105, kept 8, box 40, level 6, state 7, held item 5"
+        "new code: new text b word, more word 1, size 5 grams, kept 44, box 4, level 60.5, state true, held name five"
+        "running code still: text a 1, more 2, size 105, kept 8, box 40, level 6, state 7, held item 5"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_running_code_never_hands_over_another_type() {
+    var program = Started("reloading", "hot_reload_running_code_never_hands_over_another_type")
+    crash program.answers([
+        "running code: cost 3, weight 3, minus 7, pear 8 210, apple 150"
+        "new code: new cost 8, weight 4, minus 7, pear 8 210, apple 150 3"
+        "running code still: cost 3, weight 3, minus 7, pear 8 210, apple 150"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_runs_a_drop_a_save_adds() {
+    var program = Started("reloading", "hot_reload_runs_a_drop_a_save_adds")
+    crash program.answers([
+        "first"
+        "the compile server listens"
+        "the save went in: true"
+        "made ada"
+        "ada is freed"
+        "the second save went in: true"
+        "made bob"
+        "bob is gone"
+        "probe is gone"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_says_when_its_compile_server_is_gone() {
+    var program = Started("reloading", "hot_reload_says_when_its_compile_server_is_gone")
+    crash program.answers([
+        "the server listens"
+        "spite: the compile server is gone, so no save and no typed line is taken any more: start the program again"
+        "the program goes on"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_says_why_it_built_again() {
+    var program = Started("reloading", "hot_reload_says_why_it_built_again")
+    crash program.answers([
+        "first run printed: quick runs"
+        "first run kept: built again: there is no kept build (no executable)"
+        "second run printed: quick runs"
+        "second run kept: started the kept build"
+        "the library named with slashes printed: quick runs"
+        "the library named with slashes kept: started the kept build"
+        "after an edit printed: quick runs again"
+        "after an edit kept: built again: <folder>/quick.spite changed since the kept build"
+        "after a damaged manifest printed: quick runs again"
+        "after a damaged manifest kept: built again: the kept build does not carry the seal of this user and machine"
+    ])
+}
+
+func test_hot_reload_second_run_skips_a_put_back_library() {
+    var program = Started("reloading", "hot_reload_second_run_skips_a_put_back_library")
+    crash program.answers([
+        "hello"
+        "the compile server listens"
+        "spite: rebuilt Rescued.Greeter"
+        "spite: the program stopped at rescued/greeter.spite:4 in Rescued.Greeter.get_greeting, site a1998302 (word is null)"
+        "spite.frame\trescued/greeter.spite:4\tRescued.Greeter\tget_greeting"
+        "spite.frame\trescued/rescued.spite:35\tRescued\trun_it_all"
+        "spite.frame\trescued/rescued.spite:16\tRescued\tRescued"
+        "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
+        "after the crash: hello"
+        "the second run said: second run: hello"
+        "the second run ended with 0"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: rebuilt Rescued.Greeter"
+        "after the fixed save: goodbye"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_sees_a_change_below_a_folder_named_spite() {
+    var program = Started("reloading", "hot_reload_sees_a_change_below_a_folder_named_spite")
+    crash program.answers([
+        "first run printed: quick runs"
+        "first run kept: built again: there is no kept build (no executable)"
+        "unchanged printed: quick runs"
+        "unchanged kept: started the kept build"
+        "after an edit printed: quick runs again"
+        "after an edit kept: built again: <folder>/quick.spite changed since the kept build"
+    ])
+}
+
+func test_hot_reload_server_ends_with_a_killed_run() {
+    var program = Started("reloading", "hot_reload_server_ends_with_a_killed_run")
+    crash program.answers([
+        "the compile server listens"
+        "the program and its run are killed"
+        "nothing is left within 10 seconds"
+    ])
+}
+
+func test_hot_reload_start_dispatches_over_a_class_a_save_hands_to_a_type() {
+    var program = Started("reloading", "hot_reload_start_dispatches_over_a_class_a_save_hands_to_a_type")
+    crash program.answers([
+        "meow woof"
+        "rebuilt GrownChoir.Choir, GrownChoir.Cow"
+        "sang: meow woof moo"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_start_forgets_an_old_mark() {
+    var program = Started("reloading", "hot_reload_start_forgets_an_old_mark")
+    crash program.answers([
+        "good morning"
+        "the compile server listens"
+        "spite: rebuilt Parlour.Greeter"
+        "good evening"
+        "the first answer is quick: true"
+        "the old mark named its address: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_start_lists_a_class_a_save_adds() {
+    var program = Started("reloading", "hot_reload_start_lists_a_class_a_save_adds")
+    crash program.answers([
+        "old"
+        "void: inner/listed_classes/badge.spite:1"
+        "rebuilt ListedClasses.Greeter"
+        "1 error"
+        "which: ListedClasses,Badge,Greeter"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_start_takes_a_first_call_after_a_full_reload() {
+    var program = Started("reloading", "hot_reload_start_takes_a_first_call_after_a_full_reload")
+    crash program.answers([
+        "old"
+        "rebuilt FirstCall.Counter, FirstCall.Greeter"
+        "which: 7"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_starts_a_server_that_could_not_start_again() {
+    var program = Started("reloading", "hot_reload_starts_a_server_that_could_not_start_again")
+    crash program.answers([
+        "the server listens: old"
+        "spite: no compile server runs (it ended, answering ...), so saves and typed lines wait for the next one"
+        "another one listens: true"
+        "the save went in: new"
+        "times it could not start: 1"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_starts_again_at_once() {
+    var program = Started("reloading", "hot_reload_starts_again_at_once")
+    crash program.answers(["20 of 20 starts ran the program", "a watch file was held during a start: true"])
+}
+
+func test_hot_reload_starts_changing_a_constant_list() {
+    var program = Started("reloading", "hot_reload_starts_changing_a_constant_list")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> soup rice"
+        "no code the program runs changed, so nothing was rebuilt"
+        "spite> soup rice fish"
+        "spite> soup rice bread"
+        "spite> soup rice fish"
+        "spite> soup rice bread"
+        "spite> soup rice"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_starts_nothing_planted() {
+    var program = Started("reloading", "hot_reload_starts_nothing_planted")
+    crash program.answers([
+        "the first start: exit 0, the save is taken: true"
+        "the second start: exit 0, the save is taken: true"
+    ])
+}
+
+func test_hot_reload_stops_a_drop_a_save_removes() {
+    var program = Started("reloading", "hot_reload_stops_a_drop_a_save_removes")
+    crash program.answers([
+        "first"
+        "the compile server listens"
+        "the save went in: true"
+        "made ada"
+        "the second save went in: true"
+        "made bob"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_swaps_a_function() {
+    var program = Started("reloading", "hot_reload_swaps_a_function")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> hello"
+        "spite> greeter.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: greeter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"greeter.spite\" takes the change, then type the line again"
+        "spite> rebuilt HotReloadSwapsAFunction.Greeter"
+        "spite> goodbye"
+        "spite> spite> rebuilt HotReloadSwapsAFunction.Greeter"
+        "spite> hello"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_swaps_in_a_new_private_function() {
+    var program = Started("reloading", "hot_reload_swaps_in_a_new_private_function")
+    crash program.answers([
+        "hello"
+        "the compile server listens"
+        "spite: rebuilt Greeting.Greeter"
+        "goodbye"
+        "answered rebuilt Greeting.Greeter"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_takes_a_changed_setting() {
+    var program = Started("reloading", "hot_reload_takes_a_changed_setting")
+    program.flags = ["--hot-reload", "--kept=given", "--kept-mood=angry"]
+    crash program.answers([
+        "calm side calm"
+        "quiet"
+        "green in the paint 1"
+        "lives 3 far 5000000000 speed 1.5 small 7"
+        "first in maps/first"
+        "given given angry"
+        "spite: rebuilt Build"
+        "angry side angry"
+        "LOUD"
+        "green in the paint 0"
+        "lives 9 far 7000000000 speed 2.25 small 8"
+        "second in maps/second"
+        "given given angry"
+        "a new build answers the same true"
+    ])
+}
+
+func test_hot_reload_takes_a_new_system_import() {
+    var program = Started("reloading", "hot_reload_takes_a_new_system_import")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "old"
+        "spite: rebuilt HotReloadTakesANewSystemImport.Badge, HotReloadTakesANewSystemImport.Greeter"
+        "which: two alike"
+    ])
+}
+
+func test_hot_reload_takes_a_save_that_brings_the_first_wait() {
+    var program = Started("reloading", "hot_reload_takes_a_save_that_brings_the_first_wait")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["it says first", "spite: rebuilt ...Piece", "it says second"])
+}
+
+func test_hot_reload_takes_an_attribute_after_a_changed_parameter() {
+    var program = Started("reloading", "hot_reload_takes_an_attribute_after_a_changed_parameter")
+    crash program.answers([
+        "one 1 2, cost 4, weight 150"
+        "two 1 2, cost 300, price 3"
+        "three 1 2, cost 300"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_takes_an_enum_value_added_last() {
+    var program = Started("reloading", "hot_reload_takes_an_enum_value_added_last")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> mood angry"
+        "spite> gauge.spite changed"
+        "error: the reload was refused, and the program keeps all of its code: gauge.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"gauge.spite\" takes the change, then type the line again"
+        "spite> rebuilt HotReloadTakesAnEnumValueAddedLast.Gauge"
+        "spite> mood angry and happy"
+        "spite>"
+    ])
+}
+
+func test_hot_reload_takes_the_newest_of_quick_saves() {
+    var program = Started("reloading", "hot_reload_takes_the_newest_of_quick_saves")
+    crash program.answers([
+        "the compile server listens"
+        "spite: the save is compiled in full, and the program goes on with the code it has until it is done"
+        "spite: greeter.spite changed"
+        "the program ran: first, fourth"
+        "the loop went on while the server answered: true"
+        "at most 2 full answers: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_tells_a_held_class_what_changed() {
+    var program = Started("reloading", "hot_reload_tells_a_held_class_what_changed")
+    program.flags = ["--hot-reload"]
+    crash program.answers([
+        "teeth 12"
+        "Gear"
+        "  attribute teeth Integer"
+        "  function turn Gear 3"
+        "    argument steps Integer"
+        "  function rest Gear 7"
+        "Axle"
+        "  attribute length Integer"
+        "  function turn Axle 3"
+        "    argument steps Integer"
+        "spite: rebuilt HotReloadTellsAHeldClassWhatChanged, HotReloadTellsAHeldClassWhatChanged.Gear"
+        "Gear"
+        "  attribute teeth Integer"
+        "  attribute label String"
+        "  function turn Gear 4"
+        "    argument steps Integer"
+        "  function rest Gear 8"
+        "  function shout Gear 12"
+        "    argument words String"
+        "    argument axle Axle"
+        "  function get_label Gear 2"
+        "  function set_label Gear 2"
+        "    argument value String"
+        "Axle"
+        "  attribute length Integer"
+        "  function turn Axle 3"
+        "    argument steps Integer"
+        "spite: rebuilt HotReloadTellsAHeldClassWhatChanged"
+        "Gear"
+        "  attribute teeth Integer"
+        "  attribute label String"
+        "  function turn Gear 4"
+        "    argument rounds Integer"
+        "  function get_label Gear 2"
+        "  function set_label Gear 2"
+        "    argument value String"
+        "the same class true true"
+    ])
+}
+
+func test_hot_reload_tells_a_private_attribute_a_save_adds() {
+    var program = Started("reloading", "hot_reload_tells_a_private_attribute_a_save_adds")
+    crash program.answers([
+        "hello"
+        "the save went in: hello again"
+        "the next save reads it: hello 4"
+        "told that _secret is never read: true"
+        "told that it passes again: true"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_translates_a_body_that_stops_reading() {
+    var program = Started("reloading", "hot_reload_translates_a_body_that_stops_reading")
+    crash program.answers([
+        "hello"
+        "the compile server listens"
+        "spite: rebuilt Reader.Panel"
+        "goodbye"
+        "goodbye"
+        "spite: rebuilt Reader.Panel"
+        "set later"
+        "answered rebuilt Reader.Panel"
+        "answered rebuilt Reader.Panel"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_translates_a_changed_body_alone() {
+    var program = Started("reloading", "hot_reload_translates_a_changed_body_alone")
+    crash program.answers([
+        "hello"
+        "the compile server listens"
+        "spite: rebuilt Greeting.Greeter"
+        "goodbye"
+        "translated Greeting.Greeter.get_greeting"
+        "exit 0"
+    ])
+}
+
+func test_hot_reload_waiting_kept_build_starts_at_once() {
+    var program = Started("reloading", "hot_reload_waiting_kept_build_starts_at_once")
+    crash program.answers([
+        "first run greeted: true"
+        "first run kept: built again: there is no kept build (no executable)"
+        "the kept build leaves functions to their first calls: true"
+        "no compile server listens after the first run: true"
+        "the typed line said it waits for the server: true"
+        "second run greeted: true"
+        "second run kept: started the kept build"
+        "no line waited for a full compile: true"
+        "no compile server listens after the second run: true"
+    ])
+}
+
+func test_hot_reload_watcher_leaves_the_next_run_alone() {
+    var program = Started("reloading", "hot_reload_watcher_leaves_the_next_run_alone")
+    crash program.answers(["greeted: true", "the loop of another run was left alone: true"])
+}
+
+func test_hot_reload_writes_only_what_a_load_changed() {
+    var program = Started("reloading", "hot_reload_writes_only_what_a_load_changed")
+    crash program.answers([
+        "Greeter \{ warmth: 3 }"
+        "ready hello 3 1 10"
+        "the compile server listens"
+        "saved"
+        "rebuilt the compiler's own functions"
+        "written: Lines.Greeter.counted, Lines.Greeter.spared, Lines.Greeter.get_greeting"
+        "a text that stood nowhere before"
+        "unchanged"
+        "written: Lines.Greeter.get_farewell"
+        "saved"
+        "rebuilt Lines.Greeter"
+        "written: Lines.Greeter.counted"
+        "20"
+        "unchanged"
+        "written: nothing but what the line itself needs"
+    ])
+}
+
+func test_native_fault_foreign_hot_reload() {
+    var program = Started("reloading", "native_fault_foreign_hot_reload")
+    program.flags = ["--hot-reload"]
+    crash program.stops([
+        "before the fault 5"
+        "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=...\tforeign=read_integer_at\tlibrary=fixture...\tfrom=...native_fault_foreign_hot_reload.spite:45"
+        "spite.caller\tNativeFaultForeignHotReload.read_integer_at"
+        "spite.caller\tNativeFaultForeignHotReload.read_nothing"
+        "spite.caller\tNativeFaultForeignHotReload.NativeFaultForeignHotReload"
+        "spite.caller\t_start"
+    ])
+}
+
+func test_plane() {
+    var program = Started("reloading", "plane")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["old", "spite: rebuilt Plane.Wing", "which: new"])
+}
+
+func test_repl_connect_sends_a_line_and_prints_the_answer() {
+    var program = Started("reloading", "repl_connect_sends_a_line_and_prints_the_answer")
+    crash program.answers([
+        "found by the folder: \{\"ok\":true,\"value\":\"Ada\",\"type\":\"String\"} 0"
+        "given the port: \{\"ok\":true,\"value\":\"\",\"type\":\"\"} 0"
+        "the line before it ran in the program: \{\"ok\":true,\"value\":\"Aria\",\"type\":\"String\"} 0"
+        "a number: \{\"ok\":true,\"value\":\"4\",\"type\":\"Integer\"} 0"
+        "a mistake: \{\"ok\":false,\"error\":\"livs: error: 'livs' is not a local, an attribute or a function of 'Spite.Session'\"} 0"
+        "after the mistake: \{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"} 0"
+    ])
+}
+
+func test_repl_executable_starts_again() {
+    var program = Started("reloading", "repl_executable_starts_again")
+    crash program.answers([
+        "built: 0"
+        "run 1 ended with: 0"
+        "run 1 greeted: True"
+        "run 1 answered the line: True"
+        "run 2 ended with: 0"
+        "run 2 greeted: True"
+        "run 2 answered the line: True"
+        "run 3 ended with: 0"
+        "run 3 greeted: True"
+        "run 3 answered the line: True"
+    ])
+}
+
+func test_repl_line_answered_by_the_compile_server() {
+    var program = Started("reloading", "repl_line_answered_by_the_compile_server")
+    crash program.answers([
+        "ready"
+        "the compile server listens"
+        "3"
+        "14"
+        "translated Spite.Session.run_line and at most 20 with it: true | translated Spite.Session.run_line"
+    ])
+}
+
+func test_repl_line_brings_along_what_it_reaches() {
+    var program = Started("reloading", "repl_line_brings_along_what_it_reaches")
+    crash program.answers([
+        "undescribed"
+        "ready"
+        "3"
+        "Lamp \{ light: 3, room: \"kitchen\" }"
+        "4"
+        "[\"kitchen\", \"hall\"]"
+        "Lamp \{ light: 4, room: \"kitchen\" }"
+        "lines the server answered: 5"
+        "the first line, a number, writes what shows a list: false"
+        "first calls between the lines: 0"
+        "described"
+        "ready"
+        "2"
+        "3"
+        "Lamp \{ light: 3, room: \"kitchen\" }"
+        "4"
+        "[\"kitchen\", \"hall\"]"
+        "Lamp \{ light: 4, room: \"kitchen\" }"
+        "lines the server answered: 5"
+        "the first line, a number, writes what shows a list: false"
+        "first calls between the lines: 0"
+    ])
+}
+
+func test_repl_line_describes_a_class_for_the_first_time() {
+    var program = Started("reloading", "repl_line_describes_a_class_for_the_first_time")
+    crash program.answers([
+        "undescribed"
+        "ready"
+        "3"
+        "Lamp \{ light: 3, room: \"kitchen\" }"
+        "4"
+        "[\"kitchen\", \"hall\"]"
+        "Lamp \{ light: 4, room: \"kitchen\" }"
+        "whole builds: 0"
+        "described"
+        "ready"
+        "2"
+        "3"
+        "Lamp \{ light: 3, room: \"kitchen\" }"
+        "4"
+        "[\"kitchen\", \"hall\"]"
+        "Lamp \{ light: 4, room: \"kitchen\" }"
+        "whole builds: 0"
+        "restarted"
+        "ready"
+        "3"
+        "Lamp \{ light: 3, room: \"kitchen\" }"
+        "4"
+        "[\"kitchen\", \"hall\"]"
+        "Lamp \{ light: 4, room: \"kitchen\" }"
+        "whole builds: 1"
+        "plain"
+        "ready"
+        "text"
+        "true"
+        "2.5"
+        "printed"
+        "7"
+        "whole builds: 0"
+    ])
+}
+
+func test_repl_line_keeps_the_names_of_foreign_calls() {
+    var program = Started("reloading", "repl_line_keeps_the_names_of_foreign_calls")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> started 5"
+        "6"
+        "spite> spite.fault\tread-violation\t...\tforeign=read_integer_at\tlibrary=fixture...\tfrom=...repl_line_keeps_the_names_of_foreign_calls.spite:44"
+        "spite.caller\tReplLineKeepsTheNamesOfForeignCalls.read_integer_at"
+        "spite.caller\tReplLineKeepsTheNamesOfForeignCalls.read_nothing"
+        "the line crashed, and the program goes on"
+        "spite>"
+    ])
+}
+
+func test_repl_line_running_code_rests_on_builds_whole() {
+    var program = Started("reloading", "repl_line_running_code_rests_on_builds_whole")
+    crash program.answers([
+        "ring"
+        "ready leaf"
+        "link"
+        "whole builds: 1"
+        "because of a ring: true"
+        "value"
+        "ready 4 leaf"
+        "13"
+        "whole builds: 0"
+        "because of a ring: false"
+    ])
+}
+
+func test_repl_lines_reading_a_kept_variable_compile_nothing() {
+    var program = Started("reloading", "repl_lines_reading_a_kept_variable_compile_nothing")
+    crash program.answers([
+        "ready"
+        "6"
+        "7"
+        "25"
+        "compiled whole 0 times"
+    ])
+}
+
+func test_repl_port_closes_a_web_request() {
+    var program = Started("reloading", "repl_port_closes_a_web_request")
+    program.flags = ["--repl-port=47395", "--hot-reload=false"]
+    crash program.answers([
+        "a POST with the line in its body is closed: true"
+        "a request line sent in pieces is closed: true"
+        "a very long request line is closed: true"
+        "a WebSocket handshake is closed: true"
+        "a first line holding control bytes is closed: true"
+        "a connected line ran"
+        "the connected line is answered: true"
+    ])
+}
+
+func test_repl_typed_functions_compile_nothing() {
+    var program = Started("reloading", "repl_typed_functions_compile_nothing")
+    crash program.answers([
+        "ready"
+        "6"
+        "9"
+        "many 3"
+        "spite: the program stopped at lines/.spite/build/spite/typed_lines.spite:8 in Spite.Session.checked, site 426851f8 (limit=9)"
+        "the line crashed, and the program goes on"
+        "many 4"
+        "the typed functions changed"
+    ])
+}
+
+func test_repl_variable_and_function_are_answered_quickly() {
+    var program = Started("reloading", "repl_variable_and_function_are_answered_quickly")
+    crash program.answers([
+        "kept"
+        "ready"
+        "7"
+        "10"
+        "Lamp \{ light: 3, room: \"kitchen\" }"
+        "whole builds: 0"
+        "typed"
+        "ready"
+        "4"
+        "func thrice(number: Integer): Integer \{ return numbers * 3 }: error: 'numbers' is not a local, an attribute or a function of 'Spite.Session'"
+        "10"
+        "3"
+        "whole builds: 0"
+    ])
+}
+
+func test_swapped_code_leaves_a_foreign_fault_to_the_library() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("reloading", "swapped_code_leaves_a_foreign_fault_to_the_library")
+    program.flags = ["--repl", "--hot-reload=false"]
+    crash program.answers([
+        "spite> 1"
+        "spite> rebuilt SwappedCodeLeavesAForeignFaultToTheLibrary.Probe"
+        "spite> -1"
+        "spite> spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x1029\tforeign=...\tlibrary=tests/native_fault_foreign_hot_reload/fixture.dll\tfrom=..."
+        "spite.caller\tSwappedCodeLeavesAForeignFaultToTheLibrary.Probe.unhandled"
+        "spite.caller\tSwappedCodeLeavesAForeignFaultToTheLibrary.Probe.read"
+        "the line crashed, and the program goes on"
+        "spite> 2"
+        "spite>"
+    ])
 }

@@ -1,0 +1,123 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
+func ReplLineDescribesAClassForTheFirstTime() {
+    var typed = "count + 1\nlamp\nlamp.brighter()\nnames\nlamp\n"
+    type_lines_into("lines.txt", "undescribed", typed)
+    type_lines_into("described.txt", "described", typed)
+    var restarted = typed.replace("count + 1\n", "count + 1\nend_the_compile_server()\n")
+    type_lines_into("restarted.txt", "restarted", restarted)
+    var plain = "\"text\"\ntrue\n2.5\nconsole.print(\"printed\")\nvar shown = 7\nshown\n"
+    type_lines_into("lines.txt", "plain", plain)
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
+func type_lines_into(source: String, name: String, typed_lines: String) {
+    console.print(name)
+    var outside: Path? = "{build.program}/{name}"
+    crash outside
+    var child = outside.joined("lines")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var lines_path = child.joined("lines.spite")
+    copy_a_text(source, lines_path)
+    var lamp_path = child.joined("lamp.spite")
+    copy_a_text("lamp.txt", lamp_path)
+    var other_lines_path = child.joined(".spite/build/lines.compile_server.log")
+    remove_a_file(other_lines_path)
+    var typed_path = outside.joined("typed.txt")
+    write_a_text(typed_path, typed_lines)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = "{here}/../standard_library"
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var running = Process("{compiler} --repl --standard-library-path={library} <{typed}", no_arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var build_path = child.joined(".spite/build")
+    stop_the_compile_server(build_path)
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var prompts_apart = printed.replace("spite> ", "\n")
+    var lines = prompts_apart.split("\n")
+    lines.each(print_a_line)
+    var second_lines_path = child.joined(".spite/build/lines.compile_server.log")
+    var builds = whole_builds(second_lines_path)
+    console.print("whole builds: {builds}")
+}
+
+func whole_builds(path: Path): Integer {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var found = lines.filter(is_a_whole_build)
+    return found.count
+}
+
+func is_a_whole_build(line: String): Boolean {
+    return line.starts_with("answered full in ") and line.contains("compiled by the server's own compiler")
+}
+
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("lines.compile_server")
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    write_a_text("{folder}/lines.compile_server_stop_{id}", id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.starts_with("spite: ")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

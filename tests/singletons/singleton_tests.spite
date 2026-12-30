@@ -358,3 +358,44 @@ func test_what_uses_a_newer_singleton_goes_newest_first() {
         "the ledger ends with opened"
     ])
 }
+
+func test_a_band_calling_the_singleton_it_shares_a_lock_with_runs_in_order() {
+    var program = Started("singletons", "a_band_calling_the_singleton_it_shares_a_lock_with_runs_in_order")
+    crash program.answers(["both entered: true waited: 0 weighed: 4000"])
+}
+
+func test_a_singleton_reading_an_attribute_nothing_writes_reads_the_rest_first() {
+    var program = Started("singletons", "a_singleton_reading_an_attribute_nothing_writes_reads_the_rest_first")
+    crash program.answers(["counted: true waited: 0 seen: 4"])
+}
+
+func test_singleton_teardown() {
+    var program = Started("singletons", "singleton_teardown")
+    crash program.answers([
+        "checked 5"
+        "auditor dropped, the library still answers 9 and the other two still hold 2"
+        "clerk dropped with checked"
+        "ledger dropped with opened"
+    ])
+}
+
+func test_singletons_crossed_beside_started_work_share_a_lock_in_development() {
+    var program = Started("singletons", "singletons_crossed_beside_started_work_share_a_lock_in_development")
+    program.flags = ["--development"]
+    crash program.answers(["nothing got stuck: 2"])
+}
+
+func test_singletons_crossed_beside_started_work_stop_with_a_report() {
+    var program = Started("singletons", "singletons_crossed_beside_started_work_stop_with_a_report")
+    crash program.stops([
+        "spite: the program stopped: this thread waits forever for the lock of `SingletonsCrossedBesideStartedWorkStopWithAReport...`: the thread holding it waits, itself or through other threads, for this one"
+        "spite.frame\tsingletons_crossed_beside_started_work_stop_with_a_report/...\tSingletonsCrossedBesideStartedWorkStopWithAReport...\tpoke"
+        "spite.frame\tsingletons_crossed_beside_started_work_stop_with_a_report/...\tSingletonsCrossedBesideStartedWorkStopWithAReport...\tenter"
+        "spite.frame\tsingletons_crossed_beside_started_work_stop_with_a_report/crossing.spite:...\tSingletonsCrossedBesideStartedWorkStopWithAReport.Crossing\tcompared"
+    ])
+}
+
+func test_singletons_crossed_while_one_runs_bands_share_a_lock() {
+    var program = Started("singletons", "singletons_crossed_while_one_runs_bands_share_a_lock")
+    crash program.answers(["both entered: true waited: 0 weighed: 4000"])
+}

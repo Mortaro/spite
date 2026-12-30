@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_nested_json_makes_nothing_beside_the_value() {
     var program = Started("memory", "nested_json_makes_nothing_beside_the_value")
     program.flags = ["--debug-memory"]
@@ -2311,5 +2313,80 @@ func test_what_is_still_read_outlives_its_statement() {
         "end"
         "   answered is freed"
         "allocations: A frees: A"
+    ])
+}
+
+func test_a_cycle_in_a_program_with_work_is_freed() {
+    var program = Started("memory", "a_cycle_in_a_program_with_work_is_freed")
+    program.flags = ["--debug-memory"]
+    if build.target_operating_system == "linux" {
+        crash program.answers([
+            "ann and bob are partners"
+            "ann is freed, still with bob"
+            "bob is freed, still with ann"
+            "the waiter is done"
+            "allocations: 50 frees: 50"
+        ])
+        return
+    }
+    crash program.answers([
+        "ann and bob are partners"
+        "ann is freed, still with bob"
+        "bob is freed, still with ann"
+        "the waiter is done"
+        "allocations: A frees: A"
+    ])
+}
+
+func test_a_list_nobody_subscribes_to_makes_no_change_in_a_development_build() {
+    var program = Started("memory", "a_list_nobody_subscribes_to_makes_no_change_in_a_development_build")
+    program.flags = ["--development", "--hot-reload=false", "--debug-memory"]
+    if build.target_operating_system == "linux" {
+        crash program.answers(["1000 1998 0", "allocations: 35 frees: 35"])
+        return
+    }
+    crash program.answers(["1000 1998 0", "allocations: 41 frees: 41"])
+}
+
+func test_default_replaced_after_making() {
+    var program = Started("memory", "default_replaced_after_making")
+    program.flags = ["--debug-memory"]
+    if build.target_operating_system == "linux" {
+        crash program.answers(["4951 none 0 2 0 none 0", "allocations: 131 frees: 131"])
+        return
+    }
+    crash program.answers(["4951 none 0 2 0 none 0", "allocations: 20 frees: 20"])
+}
+
+func test_foreign_callback_kept_by_its_owner_is_freed() {
+    var program = Started("memory", "foreign_callback_kept_by_its_owner_is_freed")
+    program.flags = ["--debug-memory"]
+    crash program.answers([
+        "first ticked 1"
+        "first heard 1"
+        "drop begins"
+        "first ticked 9"
+        "drop ends"
+        "the listener is gone"
+        "C called nothing after the listener unregistered"
+        "allocations: A frees: A"
+    ])
+}
+
+func test_foreign_callbacks_count_references_atomically() {
+    var program = Started("memory", "foreign_callbacks_count_references_atomically")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["no call was lost: 8000", "allocations: A frees: A"])
+}
+
+func test_native_fault_foreign_debug_memory() {
+    var program = Started("memory", "native_fault_foreign_debug_memory")
+    program.flags = ["--debug-memory"]
+    crash program.stops([
+        "before the fault 5"
+        "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture...+0x...\tforeign=read_integer_at\tlibrary=fixture...\tfrom=...native_fault_foreign_debug_memory.spite:45"
+        "spite.caller\tNativeFaultForeignDebugMemory.read_integer_at"
+        "spite.caller\tNativeFaultForeignDebugMemory.NativeFaultForeignDebugMemory"
+        "spite.caller\t_start"
     ])
 }

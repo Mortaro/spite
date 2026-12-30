@@ -412,3 +412,78 @@ func test_what_a_started_call_changes_outside_is_read_after_it() {
         "folder there: false"
     ])
 }
+
+func test_a_line_end_never_splits_a_message() {
+    var program = Started("unused", "a_line_end_never_splits_a_message")
+    crash program.answers([
+        "a second header: written false"
+        "a second response: written false"
+        "a name with a line end: written false"
+        "a whole answer: written true"
+        "    HTTP/1.1 200 OK"
+        "    x-name: ada"
+        "    content-length: 0"
+        "    connection: close"
+        "    "
+        "a path with a second request: refused true"
+        "a path with a space: refused true"
+        "an empty path: refused true"
+        "a method with a line end: refused true"
+        "a header value with a line end: refused true"
+        "a header value with a bare return: refused true"
+        "a header value with a bare line feed: refused true"
+        "a header value with a zero byte: refused true"
+        "a header name with a line end: refused true"
+        "a header name with a colon: refused true"
+        "an empty header name: refused true"
+        "a WebSocket path with a second request: refused true"
+        "a WebSocket header with a line end: refused true"
+        "a whole request: refused false"
+        "the host heard:"
+        "GET /last HTTP/1.1"
+        "x-name_1: ada lovelace\t(née Byron)"
+    ])
+}
+
+func test_a_server_that_only_reads_never_holds_who_changes_it() {
+    var program = Started("unused", "a_server_that_only_reads_never_holds_who_changes_it")
+    crash program.answers([
+        "the greeting changed beside the servers: true"
+        "a line after a server that can't end ran: true true"
+        "they greet with: good evening and good evening"
+    ])
+}
+
+func test_a_silent_client_ends_a_tls_read() {
+    var program = Started("unused", "a_silent_client_ends_a_tls_read")
+    crash program.answers(["the first line: ada", "a client that says nothing more: false, closed true"])
+}
+
+func test_an_answer_has_the_limits_of_a_request() {
+    var program = Started("unused", "an_answer_has_the_limits_of_a_request")
+    crash program.answers([
+        "a first line of 8192 letters: 200 'hi'"
+        "a first line of 8193 letters: null"
+        "headers of 32768 letters: 200 'hi'"
+        "headers of 32769 letters: null"
+        "200 headers: 200 'hi'"
+        "201 headers: null"
+        "a chunk with a remark: 200 'hi'"
+        "a chunk with a remark of 9000 letters: null"
+        "a chunk larger than any body: null"
+        "headers without an end: null true"
+        "  the server was stopped before 200 headers: true"
+        "a WebSocket whose headers have no end: connected false"
+        "  the server was stopped before 200 headers: true"
+    ])
+}
+
+func test_attribute_read_by_an_uncalled_function() {
+    var program = Started("unused", "attribute_read_by_an_uncalled_function")
+    crash program.answers(["reader"])
+}
+
+func test_uncalled_private_function_reads() {
+    var program = Started("unused", "uncalled_private_function_reads")
+    crash program.answers(["done"])
+}

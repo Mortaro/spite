@@ -1,0 +1,61 @@
+uses console = Console()
+uses program = Program()
+
+var outer: Path = ".spite/developed"
+var folder: Path = ".spite/developed/developed"
+
+# ../../../../documentation/compiler.md#development-and-release-builds
+func APlainSpiteRunIsTheDevelopmentBuild() {
+    write_the_program()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var no_arguments = List<String>()
+    var running = Process(compiler, no_arguments)
+    running.working_directory = folder
+    running.keeps_errors_apart = true
+    var code = running.run()
+    crash code != null
+    var printed_text = running.read_output_as_string()
+    crash printed_text != null
+    var printed = printed_text.trimmed
+    console.print(printed)
+    console.print("exit code", code)
+    var errors = running.read_errors_as_string()
+    crash errors != null
+    var listened = errors.contains("spite: repl listening on 127.0.0.1:")
+    console.print("listened", listened)
+    var stem = ".spite/developed/developed/.spite/build/developed"
+    var start_path: Path? = "{stem}.development_start"
+    crash start_path
+    var started = File(start_path)
+    var swaps = started.exists()
+    console.print("started beside its compile server", swaps)
+    var port_path: Path? = "{stem}.repl_port"
+    crash port_path
+    var port_file = File(port_path)
+    var left = port_file.exists()
+    console.print("port file left once it ended", left)
+}
+
+func write_the_program() {
+    make_a_folder(outer)
+    make_a_folder(folder)
+    var lines = List<String>()
+    lines.append("uses console = Console()")
+    lines.append("")
+    lines.append("func Developed(): Integer \{")
+    lines.append("    console.print(\"ran\")")
+    lines.append("    return 3")
+    lines.append("}")
+    lines.append("")
+    var entry_path = folder.joined("developed.spite")
+    var entry = File(entry_path)
+    var joined = lines.join("\n")
+    crash entry.write_string(joined)
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}

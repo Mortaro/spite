@@ -1,0 +1,45 @@
+uses console = Console()
+uses build = Build()
+
+func ATestCopyIsFreshEveryRun() {
+    var marker_path: Path? = "{build.program}/marker.txt"
+    crash marker_path
+    var marker = File(marker_path)
+    var text = marker.read_as_string()
+    crash text != null
+    console.print(text)
+    var rewritten_path: Path? = "{build.program}/rewritten.txt"
+    crash rewritten_path
+    var rewritten = read_file(rewritten_path)
+    write_file(marker_path, rewritten)
+    var stamped = same_time_as_checked_in("{build.program}/marker.txt")
+    if stamped != 0 {
+        console.print("marker.txt could not be rewritten")
+    }
+}
+
+func same_time_as_checked_in(path: String): Integer {
+    var checked_in = "marker.txt"
+    var stamping = Process("touch", ["-r", checked_in, path])
+    if build.target_operating_system == "windows" {
+        var windows_path = path.replace("/", "\\")
+        var windows_checked_in = checked_in.replace("/", "\\")
+        var same_time = "(Get-Item '{windows_path}').LastWriteTime = (Get-Item '{windows_checked_in}').LastWriteTime"
+        stamping = Process("powershell", ["-NoProfile", "-Command", same_time])
+    }
+    var code = stamping.run()
+    crash code != null
+    return code
+}
+
+func read_file(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func write_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

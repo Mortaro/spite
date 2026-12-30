@@ -1,0 +1,81 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/architecture.md#one-compiler-runs-the-restarts
+func AKilledRestartedCompileSaysSo() {
+    var outside: Path? = "{build.program}/killed_restart"
+    crash outside
+    var child = outside.joined("restarted")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var restarted_path = child.joined("restarted.spite")
+    copy_a_text("restarted.txt", restarted_path)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = "{here}/../standard_library"
+    var running = killing(outside, compiler, library, child)
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+}
+
+func killing(outside: Path, compiler: String, library: String, child: String): Process {
+    if build.target_operating_system == "windows" {
+        return killing_on_windows(outside, compiler, library, child)
+    }
+    return killing_on_linux(outside, compiler, library, child)
+}
+
+func killing_on_linux(outside: Path, compiler: String, library: String, child: String): Process {
+    var sh_path = outside.joined("kill.sh")
+    copy_a_text("kill_sh.txt", sh_path)
+    return Process("sh", ["{outside}/kill.sh", compiler, library, child])
+}
+
+func killing_on_windows(outside: Path, compiler: String, library: String, child: String): Process {
+    var kill_path = outside.joined("kill.ps1")
+    copy_a_text("kill_ps1.txt", kill_path)
+    var script = "{outside}/kill.ps1".replace("/", "\\")
+    var arguments = [
+        "-NoProfile"
+        "-ExecutionPolicy"
+        "Bypass"
+        "-File"
+        script
+        "-compiler"
+        compiler
+        "-library"
+        library.replace("/", "\\")
+        "-folder"
+        child.replace("/", "\\")
+    ]
+    return Process("powershell.exe", arguments)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}

@@ -1,0 +1,1614 @@
+uses build = Build()
+
+func test_a_body_record_names_what_it_missed() {
+    var program = Started("compiling", "a_body_record_names_what_it_missed")
+    crash program.answers([
+        "body_reads: ended with 0"
+        "body reads counted, 0 missed"
+        "body_reads,drop_a_read: ended with 0"
+        "a record missed what it read: Reads.Reads"
+        "body reads counted, 1 missed"
+        "body_read: ended with 1"
+        "error: SPITE_COMPILER_CHECKS has no check 'body_read': the checks are body_reads, drop_a_read, reflection_fills, first_fills, small_executables"
+    ])
+}
+
+func test_a_broken_cache_entry_is_read_again() {
+    var program = Started("compiling", "a_broken_cache_entry_is_read_again")
+    crash program.answers([
+        "checked cleanly true packs made true"
+        "warm same true no pack added true"
+        "broken true same true written again true"
+        "one entry of a pack spoiled same true written again true"
+        "and read back true no pack added true"
+    ])
+}
+
+func test_a_broken_program_tells_the_same_errors_every_time() {
+    var program = Started("compiling", "a_broken_program_tells_the_same_errors_every_time")
+    crash program.answers(["12 errors, the same in 8 runs: true"])
+}
+
+func test_a_build_flag_keeps_the_attribute_it_reads() {
+    var program = Started("compiling", "a_build_flag_keeps_the_attribute_it_reads")
+    crash program.answers([
+        "off compile exit 0 the file is as written: true"
+        "off exit 0 printed done"
+        "off in development compile exit 0 the file is as written: true"
+        "off checked compile exit 0 the file is as written: true"
+        "on compile exit 0 the file is as written: true"
+        "on exit 0 printed serving on 8080 3 | done"
+    ])
+}
+
+func test_a_build_names_the_system_it_ran_on() {
+    var program = Started("compiling", "a_build_names_the_system_it_ran_on")
+    crash program.answers([
+        "this test names the compiler's system: true"
+        "and the one it runs on: true"
+        "for windows: names both true"
+        "for linux: names both true"
+    ])
+}
+
+func test_a_build_setting_takes_every_type_a_text_becomes() {
+    var program = Started("compiling", "a_build_setting_takes_every_type_a_text_becomes")
+    crash program.answers([
+        "nothing given: the calm side 1 the calm side 2 calm 1 8 1.5 3 2 1 | keeps calm: true angry: false"
+        "an enum: the angry side 1 the angry side 2 angry 1 8 1.5 3 2 1 | keeps calm: false angry: true"
+        "a class: the calm side 1 the calm side 2 calm 0 8 1.5 3 2 1 | keeps calm: true angry: false"
+        "numbers: the calm side 1 the calm side 2 calm 1 8 2 5000000000 -7 1 | keeps calm: true angry: false"
+        "a class of the program: the calm side 1 the calm side 2 calm 1 5 1.5 3 2 1 | keeps calm: true angry: false"
+        "a development build: the angry side 1 the angry side 2 angry 0 8 1.5 3 2 1 | keeps calm: true angry: true"
+        "fields that may be null: the calm side 1 the calm side 2 calm 1 8 1.5 3 2 1 limit 4 temper angry tint 1 title mine | keeps calm: true angry: false"
+        "fields that may be null in a development build: the calm side 1 the calm side 2 calm 1 8 1.5 3 2 1 limit 4 temper angry tint 1 title mine | keeps calm: true angry: true"
+        "the environment: the angry side 1 the angry side 2 angry 0 8 1.5 3 2 1 | keeps calm: false angry: true"
+        ".env: the angry side 1 the angry side 2 angry 0 8 1.5 3 2 1 | keeps calm: false angry: true"
+        "a wrong line of .env: error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"
+        "1 error"
+        "a wrong class in .env: error: the setting Build.paint was given 'blueish', which is not a Color: write --paint=value on the command line, or PAINT=value in the environment or a .env file"
+        "1 error"
+        "a wrong variable: error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"
+        "1 error"
+        "an enum with no such value: error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"
+        "1 error"
+        "a bare flag: error: the setting Build.mood was given '--mood', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"
+        "1 error"
+        "a text that is no color: error: the setting Build.paint was given 'blueish', which is not a Color: write --paint=value on the command line, or PAINT=value in the environment or a .env file"
+        "1 error"
+        "a text that is no size: error: the setting Build.size was given 'huge', which is not a Size: write --size=value on the command line, or SIZE=value in the environment or a .env file"
+        "1 error"
+        "a text for a decimal: error: the setting Build.speed was given 'fast', which is not a Float, a number: write --speed=1.5 on the command line, or SPEED=1.5 in the environment or a .env file"
+        "1 error"
+        "a number too large: error: the setting Build.count was given '5000000000', which does not fit in an Integer: write --count=4 on the command line, or COUNT=4 in the environment or a .env file"
+        "1 error"
+        "a number too small: error: the setting Build.near was given '-40000', which does not fit in a Short: write --near=4 on the command line, or NEAR=4 in the environment or a .env file"
+        "1 error"
+        "a text for a number that may be null: error: the setting Build.limit was given 'many', which is not an Integer, a whole number: write --limit=4 on the command line, or LIMIT=4 in the environment or a .env file"
+        "1 error"
+        "an enum that may be null: error: the setting Build.temper was given 'furious', which is not one of its values: calm, angry: write --temper=calm on the command line, or TEMPER=calm in the environment or a .env file"
+        "1 error"
+        "a class that may be null: error: the setting Build.tint was given 'blueish', which is not a Color: write --tint=value on the command line, or TINT=value in the environment or a .env file"
+        "1 error"
+        "a value nothing reads: error: the setting Build.unread was given 'blueish', which is not a Color: write --unread=value on the command line, or UNREAD=value in the environment or a .env file"
+        "1 error"
+    ])
+}
+
+func test_a_build_with_three_restarts_keeps_one_compiler() {
+    var program = Started("compiling", "a_build_with_three_restarts_keeps_one_compiler")
+    crash program.answers(["ended with 0 after 3 fixes", "compilers alive: 1"])
+}
+
+func test_a_build_writes_only_what_is_new() {
+    var program = Started("compiling", "a_build_writes_only_what_is_new")
+    crash program.answers([
+        "a first build: at most 20 files and 6000000 bytes"
+        "the same again: at most 0 files and 0 bytes"
+        "one word changed: at most 13 files and 900000 bytes"
+        "another program with the same cache: at most 13 files and 900000 bytes"
+        "a first release build: at most 13 files and 900000 bytes"
+        "the release again: at most 0 files and 0 bytes"
+        "a refused build answers 1 and leaves a program: false"
+        "the next one answers 0 and leaves a program: true"
+        "the sentence is short"
+        "the sentence is longer now"
+        "a save: under 150000 bytes"
+    ])
+}
+
+func test_a_cache_another_user_sealed_is_made_again() {
+    var program = Started("compiling", "a_cache_another_user_sealed_is_made_again")
+    if build.target_operating_system == "linux" {
+        crash program.answers([
+            "checked cleanly true entries made true"
+            "the same user reads them back unchanged true true"
+            "another user makes them again true true"
+            "the key holds 32 bytes: true"
+            "an empty key is made again: true true"
+            "a pack put under another name is made again: true true"
+            "a folder the user names outside the program is shared without the key: true true true"
+            "the key is readable by its user only: true"
+        ])
+        return
+    }
+    crash program.answers([
+        "checked cleanly true entries made true"
+        "the same user reads them back unchanged true true"
+        "another user makes them again true true"
+        "the key holds 32 bytes: true"
+        "an empty key is made again: true true"
+        "a pack put under another name is made again: true true"
+        "a folder the user names outside the program is shared without the key: true true true"
+    ])
+}
+
+func test_a_cache_folder_moves_to_another_place() {
+    var program = Started("compiling", "a_cache_folder_moves_to_another_place")
+    crash program.answers([
+        "the first check keeps entries: true"
+        "the moved cache gives the same answer: true 0:"
+        "and gets no entry added: true"
+        "no file of it names the first place: true"
+    ])
+}
+
+func test_a_called_copy_stays_at_the_second_start() {
+    var program = Started("compiling", "a_called_copy_stays_at_the_second_start")
+    crash program.answers(["exit 0 shouted", "exit 0 shouted", "the program is as it was written: true"])
+}
+
+func test_a_checked_program_settles_and_keeps_its_wide_text() {
+    var program = Started("compiling", "a_checked_program_settles_and_keeps_its_wide_text")
+    crash program.answers([
+        "the first check 0"
+        "the check on the proven address is gone true"
+        "the second check 0"
+        "the second check changed nothing true"
+        "the wide text keeps its class true"
+    ])
+}
+
+func test_a_class_made_only_under_a_build_flag_leaves_nothing_in_the_other_build() {
+    var program = Started("compiling", "a_class_made_only_under_a_build_flag_leaves_nothing_in_the_other_build")
+    crash program.answers([
+        "client compile exit 0 refused: false"
+        "client keeps a function of LootRoll: false"
+        "client printed total 11"
+        "server compile exit 0 refused: false"
+        "server keeps a function of LootRoll: true"
+        "server printed loot roll started 9c2e | loot roll started 9c2e | total 77"
+    ])
+}
+
+func test_a_commit_loaded_twice_is_checked_once() {
+    var program = Started("compiling", "a_commit_loaded_twice_is_checked_once")
+    crash program.answers([
+        "the first compile of once exits 0"
+        "the first compile of twice exits 0"
+        "the second compile of once exits 0"
+        "the second compile of twice exits 0"
+        "the third compile of once exits 0"
+        "the third compile of twice exits 0"
+        "the first compiles run git: true"
+        "a copy that is there needs no git: true"
+        "a compile whose copy is gone runs git: true"
+        "a second load of the commit checks it no more often: true"
+    ])
+}
+
+func test_a_compile_ends_with_the_compiler_that_waits_for_it() {
+    var program = Started("compiling", "a_compile_ends_with_the_compiler_that_waits_for_it")
+    crash program.answers([
+        "a compiler waits for the compile"
+        "the waiting compiler is killed"
+        "the compile has ended"
+        "nothing was built"
+    ])
+}
+
+func test_a_conversion_waits_for_the_class_it_takes() {
+    var program = Started("compiling", "a_conversion_waits_for_the_class_it_takes")
+    crash program.answers([
+        "plain read the library's ray_hit: false"
+        "plain read its own lamp: false"
+        "plain read the package's nail: false"
+        "one word gold nothing, exit 0"
+        "named read the library's ray_hit: true"
+        "named read its own lamp: true"
+        "named read the package's nail: true"
+        "2.5 facing (0, 1, 0) amber steel, exit 0"
+        "listed read the library's ray_hit: true"
+        "listed read its own lamp: true"
+        "listed read the package's nail: true"
+        "gold nothing"
+        "its conversion from RayHit is not among its functions"
+        "its conversion from Lamp is not among its functions, exit 0"
+    ])
+}
+
+func test_a_development_build_starts_in_a_deep_folder() {
+    var program = Started("compiling", "a_development_build_starts_in_a_deep_folder")
+    crash program.answers([
+        "the folder is short enough: true, the program is not: true"
+        "answered 0, stopped false, printed hello"
+    ])
+}
+
+func test_a_development_build_used_on_another_program_never_reloads_itself() {
+    var program = Started("compiling", "a_development_build_used_on_another_program_never_reloads_itself")
+    if build.target_operating_system == "linux" {
+        crash program.answers([
+            "built 0"
+            "on another program: hello then hello exit 0"
+            "spite: rebuilt Greeting.Greeter"
+            "on its own: hello then goodbye exit 0"
+        ])
+        return
+    }
+    crash program.answers([
+        "built 0"
+        "on another program: hello then hello exit 0"
+        "spite: rebuilt Greeting.Greeter"
+        "on its own: hello then goodbye exit 0"
+    ])
+}
+
+func test_a_development_start_that_fails_tells_its_error_once() {
+    var program = Started("compiling", "a_development_start_that_fails_tells_its_error_once")
+    crash program.answers(["refused true told 1 stopped false"])
+}
+
+func test_a_file_edited_during_the_compile_is_kept() {
+    var program = Started("compiling", "a_file_edited_during_the_compile_is_kept")
+    crash program.answers([
+        "checked 0 noted true formatted false"
+        "the edit is kept true the old text is gone true"
+    ])
+}
+
+func test_a_file_is_never_written_without_what_it_held() {
+    var program = Started("compiling", "a_file_is_never_written_without_what_it_held")
+    crash program.answers([
+        "read whole: compiled 0"
+        "  a note names what was dropped false"
+        "  the file is as its author wrote it false"
+        "a dropped word: compiled 0"
+        "  a note names what was dropped true"
+        "  the file is as its author wrote it true"
+    ])
+}
+
+func test_a_file_moved_during_the_compile_is_left_out() {
+    var program = Started("compiling", "a_file_moved_during_the_compile_is_left_out")
+    crash program.answers(["checked 0 unreadable false moved away true"])
+}
+
+func test_a_file_outside_the_programs_repository_keeps_its_order() {
+    var program = Started("compiling", "a_file_outside_the_programs_repository_keeps_its_order")
+    crash program.answers([
+        "compile exit 0"
+        "the near file's fix was told: true"
+        "the far file was named: false"
+        "an order was refused: false"
+        "the file in the program's repository was grouped: true"
+        "the file outside it was left as written: true"
+        "the app printed near 4"
+        "far 4"
+    ])
+}
+
+func test_a_file_swapped_with_the_same_size_and_time_is_read_again() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("compiling", "a_file_swapped_with_the_same_size_and_time_is_read_again")
+    crash program.answers([
+        "release before the swap: number 1"
+        "release after the swap: number 5"
+        "release after a damaged digest list: number 1"
+        "development before the swap: number 1"
+        "development after the swap: number 5"
+    ])
+}
+
+func test_a_fill_is_made_again_only_when_it_would_differ() {
+    var program = Started("compiling", "a_fill_is_made_again_only_when_it_would_differ")
+    crash program.answers([
+        "reflection_fills: ended with 0"
+        "fills counted, 0 stale"
+        "reflection_fills,first_fills: ended with 0"
+        "a fill says what is no longer so: Spite.Class:Medals.Medal"
+        "fills counted, 1 stale"
+        "filled Spite.Class:Medals.Medal: 2"
+        "filled Spite.Class:String: 1"
+    ])
+}
+
+func test_a_fix_beyond_its_words_is_not_written() {
+    var program = Started("compiling", "a_fix_beyond_its_words_is_not_written")
+    crash program.answers([
+        "a fix made while reading checked 1 faulted true as it was true"
+        "a fix made after building checked 1 faulted true as it was true"
+        "a whole fix checked 0 faulted false as it was false"
+        "a word left elsewhere checked 1 faulted true as it was true"
+    ])
+}
+
+func test_a_fix_in_a_package_holds_for_every_program() {
+    var program = Started("compiling", "a_fix_in_a_package_holds_for_every_program")
+    crash program.answers([
+        "program_b checks 0"
+        "program_a checks 0"
+        "the package is as written true"
+        "program_b still checks 0"
+    ])
+}
+
+func test_a_fix_never_overwrites_a_newer_save() {
+    var program = Started("compiling", "a_fix_never_overwrites_a_newer_save")
+    crash program.answers([
+        "--validate-unreached compiled 0 noted true formatted false the newer save is kept true"
+        "--build compiled 0 noted true formatted false the newer save is kept true"
+        "--hot-reload compiled 0 noted true formatted false the newer save is kept true"
+        "--build compiled 0 noted true formatted false the newer save is kept true"
+        "--hot-reload compiled 0 noted true formatted false the newer save is kept true"
+    ])
+}
+
+func test_a_fix_saves_only_the_lines_it_names() {
+    var program = Started("compiling", "a_fix_saves_only_the_lines_it_names")
+    crash program.answers([
+        "development built: true"
+        "leaf: removed '    crash next'"
+        "tag: removed '    crash above'"
+        "release built: true"
+        "leaf: removed '    crash next'"
+        "tag: removed '    crash above'"
+    ])
+}
+
+func test_a_fix_the_compiler_refuses_is_taken_back() {
+    var program = Started("compiling", "a_fix_the_compiler_refuses_is_taken_back")
+    crash program.answers([
+        "a right fix: compiled 0"
+        "  the compile tells the fix true"
+        "  it says the fix is taken back false"
+        "  the file is as its author wrote it false"
+        "a wrong fix: compiled 1"
+        "  the compile tells the fix true"
+        "  it says the fix is taken back true"
+        "  the file is as its author wrote it true"
+        "a right fix again: compiled 0"
+        "  the compile tells the fix true"
+        "  it says the fix is taken back false"
+        "  the file is as its author wrote it false"
+    ])
+}
+
+func test_a_folder_may_be_named_like_a_shell_command() {
+    var program = Started("compiling", "a_folder_may_be_named_like_a_shell_command")
+    crash program.answers([
+        "a first run answers 0"
+        "hello"
+        "a kept run answers 0"
+        "hello"
+        "a build for the REPL answers 0"
+        "a program started alone answers 0"
+        "spite> hello"
+        "spite> goodbye"
+    ])
+}
+
+func test_a_formatted_file_is_cached_as_written() {
+    var program = Started("compiling", "a_formatted_file_is_cached_as_written")
+    crash program.answers(["the first check formatted the file: true", "the second check added no entry: true"])
+}
+
+func test_a_function_a_build_setting_empties_leaves_no_name() {
+    var program = Started("compiling", "a_function_a_build_setting_empties_leaves_no_name")
+    crash program.answers([
+        "client compile exit 0"
+        "client holds hidden texts: false"
+        "client holds the name of what still runs: true"
+        "client printed 0  0 10"
+        "server compile exit 0"
+        "server holds hidden texts: true"
+        "server holds the name of what still runs: true"
+        "server printed hidden words 3 | hidden words 1 | hidden words 8 | hidden words 9 | 10 hidden words 6 1 10 | 8"
+    ])
+}
+
+func test_a_function_proven_listed_describes_no_other_class() {
+    var program = Started("compiling", "a_function_proven_listed_describes_no_other_class")
+    crash program.answers(["builds: true", "few classes are described: true"])
+}
+
+func test_a_keeper_ends_when_its_folder_is_taken_away() {
+    var program = Started("compiling", "a_keeper_ends_when_its_folder_is_taken_away")
+    crash program.answers(["the folder is gone: true", "the keeper ended by itself: true", "it answered 0"])
+}
+
+func test_a_kept_file_check_hears_a_class_become_a_singleton() {
+    var program = Started("compiling", "a_kept_file_check_hears_a_class_become_a_singleton")
+    crash program.answers([
+        "checked cleanly true kept the same true"
+        "warm answers as cold true fixed alike true"
+        "the singleton is heard true"
+    ])
+}
+
+func test_a_kept_fix_hears_a_class_become_a_singleton() {
+    var program = Started("compiling", "a_kept_fix_hears_a_class_become_a_singleton")
+    crash program.answers([
+        "checked cleanly true kept the same true as written true"
+        "warm answers as cold true fixed alike true"
+        "the fix is made true"
+    ])
+}
+
+func test_a_killed_restarted_compile_says_so() {
+    var program = Started("compiling", "a_killed_restarted_compile_says_so")
+    crash program.answers([
+        "the restarted compile is killed"
+        "the first compile fails"
+        "its last error: the compile ended before it finished"
+    ])
+}
+
+func test_a_library_name_the_compiler_needs_is_missed_when_renamed() {
+    var program = Started("compiling", "a_library_name_the_compiler_needs_is_missed_when_renamed")
+    crash program.answers([
+        "exit code 0"
+        "the library as it is: true"
+        "exit code 1"
+        "renamed: true"
+    ])
+}
+
+func test_a_link_out_of_the_program_is_never_written_through() {
+    var program = Started("compiling", "a_link_out_of_the_program_is_never_written_through")
+    crash program.answers([
+        ".spite: refused"
+        "outside is as it was: true"
+        ".spite/cache: refused"
+        "outside is as it was: true"
+        ".spite/build: refused"
+        "outside is as it was: true"
+        ".spite/git: refused"
+        "outside is as it was: true"
+        "a first compile: compiled"
+        "a folder deep in the cache: refused"
+        "outside is as it was: true"
+        "a folder in the final classes: refused"
+        "outside is as it was: true"
+        "a link that stays inside: compiled"
+        "outside is as it was: true"
+        "it is used: true"
+        "a source behind a link: an error at helper.spite:4"
+        "outside is as it was: true"
+        "the program's own file is formatted: true"
+        "a source behind a link that stays inside: compiled"
+        "it is rewritten: true"
+        "a page behind a link: compiled"
+        "the page outside keeps its link: true"
+        "the program's own page follows: true"
+    ])
+}
+
+func test_a_load_after_a_typed_line_names_only_what_changed() {
+    var program = Started("compiling", "a_load_after_a_typed_line_names_only_what_changed")
+    crash program.answers([
+        "ready hello"
+        "the compile server listens"
+        "hello"
+        "unchanged"
+        "rebuilt Lines.Greeter"
+        "goodbye"
+        "2"
+    ])
+}
+
+func test_a_load_only_an_unreached_file_names_stays() {
+    var program = Started("compiling", "a_load_only_an_unreached_file_names_stays")
+    crash program.answers(["the check checks 0", "the effect load stays true", "the check still checks 0"])
+}
+
+func test_a_loaded_file_is_judged_the_same_whoever_loads_it() {
+    var program = Started("compiling", "a_loaded_file_is_judged_the_same_whoever_loads_it")
+    crash program.answers(["the small program checks 0", "the big program checks 0", "the kit is as written true"])
+}
+
+func test_a_loaded_package_is_fixed_by_its_own_compile() {
+    var program = Started("compiling", "a_loaded_package_is_fixed_by_its_own_compile")
+    crash program.answers([
+        "an error names the package's file kit/pipe.spite:4"
+        "the program checks 1"
+        "the package is as written true"
+        "the package checks 0"
+        "its own compile fixed it true"
+        "the program checks again 0"
+    ])
+}
+
+func test_a_long_sum_builds_in_time() {
+    var program = Started("compiling", "a_long_sum_builds_in_time")
+    crash program.answers(["the sum 0"])
+}
+
+func test_a_markup_file_is_lowered_again_when_an_answer_changes() {
+    var program = Started("compiling", "a_markup_file_is_lowered_again_when_an_answer_changes")
+    crash program.answers([
+        "0: bulb held by Lamp"
+        "warm same true no entry added true"
+        "0: bulb held by Shade"
+        "back the same true"
+        "the note told true told again from the cache true"
+    ])
+}
+
+func test_a_missing_commit_in_a_shallow_clone_is_refused_once() {
+    var program = Started("compiling", "a_missing_commit_in_a_shallow_clone_is_refused_once")
+    crash program.answers([
+        "compile exit 1"
+        "app/app.spite:4: error: 'load \"../part@<commit>/kit\"' pins '<commit>', and ../part has no commit <commit>"
+        "1 error"
+        "the refusal names the missing commit: true"
+        "git fetches for the missing commit: 1"
+    ])
+}
+
+func test_a_moved_file_leaves_the_pages_of_others_alone() {
+    var program = Started("compiling", "a_moved_file_leaves_the_pages_of_others_alone")
+    crash program.answers([
+        "it compiles: true"
+        "the page beside the program follows: true"
+        "a page the list keeps after all follows: true"
+        "a folder ignored only at the top follows below it: true"
+        "an ignored page follows: false"
+        "a folder ignored at the top follows: false"
+        "an ignored folder at the top follows: false"
+        "an ignored folder below follows: false"
+        "a repository inside follows: false"
+        "a module of another repository follows: false"
+    ])
+}
+
+func test_a_name_follows_the_files_that_come_and_go() {
+    var program = Started("compiling", "a_name_follows_the_files_that_come_and_go")
+    crash program.answers([
+        "alone: 0 Spite.Duration Spite.Duration 0"
+        "with a nearer one: 0 NamedProgram.Game.Duration Spite.Duration 0"
+        "without it again: 0 Spite.Duration Spite.Duration 0"
+        "with one badge: 0 Spite.Duration Spite.Duration 1"
+        "with two again: 0 Spite.Duration Spite.Duration 0"
+    ])
+}
+
+func test_a_pin_stays_in_its_repository() {
+    var program = Started("compiling", "a_pin_stays_in_its_repository")
+    crash program.answers([
+        "inside: exits 0"
+        "in the middle: exits 1"
+        "  error: 'load \"../repo@COMMIT/kit/../../COMMIT/tools\"' names the folder 'kit/../../COMMIT/tools', which is not inside the repository"
+        "at the end: exits 1"
+        "  error: 'load \"../repo@COMMIT/kit/../..\"' names the folder 'kit/../..', which is not inside the repository"
+        "far outside: exits 1"
+        "  error: 'load \"../repo@COMMIT/kit/../../../../../../outside\"' names the folder 'kit/../../../../../../outside', which is not inside the repository"
+        "a plain load: exits 1"
+        "  error: 'load \"../../../../../../outside\"' leaves the repository this file was pinned from, and nothing outside it is there: pin the other repository with its commit"
+        "a plain preload: exits 1"
+        "  error: 'preload \"../../../../../../outside/secret.spite\"' leaves the repository this file was pinned from, and nothing outside it is there: pin the other repository with its commit"
+        "a link that leaves: exits 1"
+        "  error: 'load \"../repo@COMMIT/linked\"' goes through 'linked', a symbolic link in ../repo@COMMIT, and a pin follows none: name the place it leads to"
+        "a preload of that link: exits 1"
+        "  error: 'preload \"../repo@COMMIT/linked\"' goes through 'linked', a symbolic link in ../repo@COMMIT, and a pin follows none: name the place it leads to"
+        "a plain load through it: exits 1"
+        "  error: 'load \"../linked\"' goes through 'linked', a symbolic link in ../repo@COMMIT, and a pin follows none: name the place it leads to"
+        "a folder with a link in it: exits 0"
+        "  its link is a file: true a folder: false"
+    ])
+}
+
+func test_a_pin_writes_only_its_folder() {
+    var program = Started("compiling", "a_pin_writes_only_its_folder")
+    crash program.answers([
+        "a folder that loads another and links to a page: exits 0"
+        "  documentation/kit.md"
+        "  kit/widget.spite"
+        "  shared/bolt.spite"
+        "a second folder of the commit, added later: exits 0"
+        "  documentation/kit.md"
+        "  kit/widget.spite"
+        "  shared/bolt.spite"
+        "  tools/wrench.spite"
+        "nothing new: exits 0"
+        "  documentation/kit.md"
+        "  kit/widget.spite"
+        "  shared/bolt.spite"
+        "  tools/wrench.spite"
+        "a changed file of a folder nobody named: exits 1"
+        "  the changed file is named"
+        "  documentation/kit.md"
+        "  kit/widget.spite"
+        "  shared/bolt.spite"
+        "  tools/wrench.spite"
+        "a folder that loads one outside its repository: exits 1"
+        "  the load that leaves is refused"
+        "  documentation/kit.md"
+        "  kit/widget.spite"
+        "  leaving/escape.spite"
+        "  shared/bolt.spite"
+        "  tools/wrench.spite"
+        "a program that asks where its source lies: exits 0"
+        "  the whole commit is there: true"
+    ])
+}
+
+func test_a_pinned_copy_is_read_once() {
+    var program = Started("compiling", "a_pinned_copy_is_read_once")
+    crash program.answers([
+        "the first compile of once: exit 0"
+        "the first compile of twice: exit 0"
+        "the second compile of once: exit 0"
+        "the second compile of twice: exit 0"
+        "the copy is read to compare it with its record: true"
+        "a second load of the commit reads it no second time: true"
+    ])
+}
+
+func test_a_place_outside_the_program_is_refused() {
+    var program = Started("compiling", "a_place_outside_the_program_is_refused")
+    crash program.answers([
+        "a place above: refused at build.spite:2"
+        "a place above by way of a folder: refused at build.spite:2"
+        "a whole path: refused at build.spite:2"
+        "a place through a link: refused at build.spite:2"
+        "the final classes: refused at build.spite:2"
+        "the final classes through a link: refused at build.spite:2"
+        "the optimization report: refused at build.spite:2"
+        "the file outside still says: true"
+        "a place inside: compiled"
+        "it is there: true"
+        "a whole path inside: compiled"
+        "it is there: true"
+        "a report inside: compiled"
+        "it is there: true"
+        "--executable-path=../outside/by_flag.exe: compiled"
+        "it is there: true"
+        "--executable-path=link/through_a_link.exe: compiled"
+        "it is there: true"
+        "--optimization-report=../outside/report.md: compiled"
+        "it is there: true"
+        "--cache-path=../outside/by_flag: compiled"
+        "it is there: true"
+        "EXECUTABLE_PATH=../outside/by_variable.exe: compiled"
+        "it is there: true"
+        "CACHE_PATH=../outside/by_variable: compiled"
+        "it is there: true"
+        "the cache of .env: refused at .env:2"
+        "the cache of .env inside: compiled"
+        "it is there: true"
+    ])
+}
+
+func test_a_plain_spite_run_is_the_development_build() {
+    var program = Started("compiling", "a_plain_spite_run_is_the_development_build")
+    crash program.answers([
+        "ran"
+        "exit code 3"
+        "listened true"
+        "started beside its compile server true"
+        "port file left once it ended false"
+    ])
+}
+
+func test_a_planted_build_never_starts() {
+    var program = Started("compiling", "a_planted_build_never_starts")
+    crash program.answers([
+        "the build this machine made: the source (started the kept build)"
+        "another executable: the source (built again: the kept build does not carry the seal of this user and machine)"
+        "the build made again: the source (started the kept build)"
+        "a build without a seal: the source (built again: the kept build does not carry the seal of this user and machine)"
+        "the build of another user: the source (built again: the kept build does not carry the seal of this user and machine)"
+        "a whole .spite of another user: the source (built again: the kept build does not carry the seal of this user and machine)"
+        "the planted executable ran: false"
+    ])
+}
+
+func test_a_planted_system_library_is_never_loaded() {
+    var program = Started("compiling", "a_planted_system_library_is_never_loaded")
+    crash program.answers([
+        "libraries the standard library opens and this test leaves out: []"
+        "release, nothing planted: 16 random bytes, not opened: [], brought: false"
+        "release, planted: 16 random bytes, not opened: [], brought: true"
+        "development, nothing planted: 16 random bytes, not opened: [], brought: false"
+        "development, planted: 16 random bytes, not opened: [], brought: true"
+        "hot_reload: 16 random bytes, not opened: [], brought: true"
+    ])
+}
+
+func test_a_program_below_a_build_folder_is_built_again() {
+    var program = Started("compiling", "a_program_below_a_build_folder_is_built_again")
+    crash program.answers(["exit 0 printed first", "exit 0 printed second"])
+}
+
+func test_a_program_folder_named_spite_is_refused() {
+    var program = Started("compiling", "a_program_folder_named_spite_is_refused")
+    crash program.answers(["exit code 1", "refused true"])
+}
+
+func test_a_program_in_temp_loads_a_folder_through_a_junction() {
+    var program = Started("compiling", "a_program_in_temp_loads_a_folder_through_a_junction")
+    crash program.answers(["compile exit 0", "refused: false", "the app printed kit 1 kit.spite 1"])
+}
+
+func test_a_program_that_runs_a_process_carries_no_reflection() {
+    var program = Started("compiling", "a_program_that_runs_a_process_carries_no_reflection")
+    crash program.answers(["builds: true", "its functions hold no reflection filler: true"])
+}
+
+func test_a_programs_literals_are_proven_the_same_in_any_folder() {
+    var program = Started("compiling", "a_programs_literals_are_proven_the_same_in_any_folder")
+    crash program.answers([
+        "short: compile exit 0, refused false, printed 30 1 1 twin.spite"
+        "long: compile exit 0, refused false, printed 30 1 1 twin.spite"
+        "the same answer in both folders: true"
+    ])
+}
+
+func test_a_prop_from_a_getter_passes_a_check() {
+    var program = Started("compiling", "a_prop_from_a_getter_passes_a_check")
+    crash program.answers([
+        "--build exit 0"
+        ""
+        "--release exit 0"
+        "off 1"
+    ])
+}
+
+func test_a_prop_from_a_getter_passes_on_every_kind_of_tag() {
+    var program = Started("compiling", "a_prop_from_a_getter_passes_on_every_kind_of_tag")
+    crash program.answers([
+        "--validate-unreached exit 0"
+        ""
+        "--build exit 0"
+        ""
+        "--release exit 0"
+        "off"
+        "off"
+        "off"
+        "2 off"
+    ])
+}
+
+func test_a_quick_save_leaves_a_class_as_a_cold_start_makes_it() {
+    var program = Started("compiling", "a_quick_save_leaves_a_class_as_a_cold_start_makes_it")
+    crash program.answers([
+        "answered quickly: true"
+        "from here"
+        "early second starts 3 one two"
+        "early is 10 wide, area 100, 3 words"
+        "late second starts 3 one two"
+        "late is 10 wide, area 100, 3 words"
+        "late is freed after 1 reads"
+        "what late holds is freed too"
+        "widths set 2"
+        "early is freed after 1 reads"
+        "what early holds is freed too"
+        "exit 0"
+        "a cold start says the same: true"
+    ])
+}
+
+func test_a_relaunch_keeps_a_text_given_true() {
+    var program = Started("compiling", "a_relaunch_keeps_a_text_given_true")
+    crash program.answers(["title given as text: true", "title given bare: false", "serve given bare: true"])
+}
+
+func test_a_restart_after_a_fix_answers_what_the_last_run_answers() {
+    var program = Started("compiling", "a_restart_after_a_fix_answers_what_the_last_run_answers")
+    crash program.answers([
+        "run answered 75 ran 1 fixed 1 refused 0 left 0"
+        "check answered 1 ran 0 fixed 1 refused 1 left 0"
+    ])
+}
+
+func test_a_rewritten_program_is_the_same_program() {
+    var program = Started("compiling", "a_rewritten_program_is_the_same_program")
+    crash program.answers(["the fixer writes the new form: true", "both programs have the same bytes: true true"])
+}
+
+func test_a_run_without_a_program_leaves_no_spite_folder() {
+    var program = Started("compiling", "a_run_without_a_program_leaves_no_spite_folder")
+    crash program.answers([
+        "no flag exit 1 left a .spite folder: false"
+        "misspelt flag exit 1 left a .spite folder: false"
+    ])
+}
+
+func test_a_run_writes_what_its_flags_ask() {
+    var program = Started("compiling", "a_run_writes_what_its_flags_ask")
+    crash program.answers([
+        "first run printed: true"
+        "first run wrote the low IR: true"
+        "first run wrote the high IR: true"
+        "first run wrote the final classes: true"
+        "first run wrote the optimization report: true"
+        "second run printed: true"
+        "second run wrote the low IR: true"
+        "second run wrote the high IR: true"
+        "second run wrote the final classes: true"
+        "second run wrote the optimization report: true"
+        "second run kept: built again: --final-classes asks for what a compile writes"
+    ])
+}
+
+func test_a_sealed_cache_entry_that_does_not_read_is_made_again() {
+    var program = Started("compiling", "a_sealed_cache_entry_that_does_not_read_is_made_again")
+    crash program.answers([
+        "checked cleanly true entries made true"
+        "a count past the end replaced true same true same again true"
+        "a number that never ends replaced true same true same again true"
+        "every byte once replaced true same true same again true"
+        "a value nested without end replaced true same true same again true"
+    ])
+}
+
+func test_a_session_leaves_a_programs_ports_free() {
+    var program = Started("compiling", "a_session_leaves_a_programs_ports_free")
+    crash program.answers([
+        "the system chose the port of the compile server"
+        "the program listens at a port of its own: true"
+        "exit 0"
+    ])
+}
+
+func test_a_shallow_clone_completed_finds_its_commit() {
+    var program = Started("compiling", "a_shallow_clone_completed_finds_its_commit")
+    crash program.answers([
+        "the clone is shallow: true"
+        "compile exit 1"
+        "the first compile names the missing commit: true"
+        "compile exit 0"
+        "the app printed 1"
+    ])
+}
+
+func test_a_source_is_looked_at_again_at_every_build() {
+    var program = Started("compiling", "a_source_is_looked_at_again_at_every_build")
+    crash program.answers([
+        "as written: plain"
+        "a new file loads a patch: patched"
+        "its name changes: patched"
+        "the patch changes: mended"
+        "the file is gone: plain"
+    ])
+}
+
+func test_a_source_path_through_a_junction_to_another_drive() {
+    var program = Started("compiling", "a_source_path_through_a_junction_to_another_drive")
+    crash program.answers(["compile exit 0", "refused: false", "the app printed kit 1 kit.spite 1"])
+}
+
+func test_a_spite_folder_at_a_repositorys_top_is_refused() {
+    var program = Started("compiling", "a_spite_folder_at_a_repositorys_top_is_refused")
+    crash program.answers([
+        "exit code 1"
+        "refused true"
+        "says to move the source down true"
+        "moved false"
+    ])
+}
+
+func test_a_stale_git_pointer_counts_as_no_repository() {
+    var program = Started("compiling", "a_stale_git_pointer_counts_as_no_repository")
+    crash program.answers([
+        "stray pointer: compile exit 0"
+        "no .git: compile exit 0"
+        "a .git folder: compile exit 0"
+        "the stray pointer gets the same fixes as no .git: true"
+        "a .git folder there leaves the file past it as written: true"
+    ])
+}
+
+func test_a_start_builds_a_formatted_file_once() {
+    var program = Started("compiling", "a_start_builds_a_formatted_file_once")
+    crash program.answers([
+        "spaced_out: written again true, builds 1, stopped at the crash's line on disk true"
+        "unread_local: written again true, builds 2, stopped at the crash's line on disk true"
+    ])
+}
+
+func test_a_start_goes_on_when_its_folder_is_taken_away() {
+    var program = Started("compiling", "a_start_goes_on_when_its_folder_is_taken_away")
+    crash program.answers([
+        "the start ended by itself: true"
+        "exit: 0"
+        "the folder was taken away: true"
+        "the program runs"
+    ])
+}
+
+func test_a_start_runs_the_fixed_file() {
+    var program = Started("compiling", "a_start_runs_the_fixed_file")
+    crash program.answers([
+        "the start fixed the file: true"
+        "the run stopped at the crash's line in the fixed file: true"
+    ])
+}
+
+func test_a_started_program_gets_each_setting_as_given() {
+    var program = Started("compiling", "a_started_program_gets_each_setting_as_given")
+    crash program.answers(["given a\\b", "given ends\\", "given say \"hi\" to \{name}\\"])
+}
+
+func test_a_system_library_call_is_an_import() {
+    var program = Started("compiling", "a_system_library_call_is_an_import")
+    crash program.answers([
+        "the release build is made: true"
+        "16 random bytes: true"
+        "the executable imports bcrypt.dll: true"
+        "it imports kernel32.dll once: true"
+    ])
+}
+
+func test_a_test_for_one_system_runs_there_and_is_skipped_on_the_other() {
+    var program = Started("compiling", "a_test_for_one_system_runs_there_and_is_skipped_on_the_other")
+    crash program.answers([
+        "its own ran: true"
+        "the other was skipped: true"
+        "true ended with 0"
+        "the line of linux stays: true"
+        "the line of windows stays: true"
+    ])
+}
+
+func test_a_value_another_class_hands_out_shows_as_text() {
+    var program = Started("compiling", "a_value_another_class_hands_out_shows_as_text")
+    crash program.answers([
+        "vector_three: (0, 0, 0), exit 0"
+        "turned: (0, 0, 0, 1), exit 0"
+        "matrix_three: [1 0 0; 0 1 0; 0 0 1], exit 0"
+        "matrix_four: [1 0 0 0; 0 1 0 0; 0 0 1 0; 0 0 0 1], exit 0"
+        "vector_two: (-0, -0), exit 0"
+        "plane_given: (0, 1, 0; 0), exit 0"
+        "angle: 0, exit 0"
+        "letter: w, exit 0"
+        "corner: (1, 2, 3, 4), exit 0"
+        "shade: #ff8000, exit 0"
+        "pause: PT3S, exit 0"
+        "month: P1M, exit 0"
+        "place: [(0, 0, 0) to (1, 1, 1)], exit 0"
+        "sight: from (0, 0, 0) toward (0, 0, 1), exit 0"
+        "struck: 4 facing (0, 0, -1), exit 0"
+        "day: 2026-01-02, exit 0"
+        "hour: 03:04:05, exit 0"
+        "own_generic: 2.5 and 2.5, exit 0"
+        "from_a_package: a slot of 4, exit 0"
+    ])
+}
+
+func test_a_watched_helper_counts_for_its_caller() {
+    var program = Started("compiling", "a_watched_helper_counts_for_its_caller")
+    crash program.answers(["built 0", "written 40, handed 2000, ticked true", "ended well: true"])
+}
+
+func test_a_watched_program_frees_and_drops() {
+    var program = Started("compiling", "a_watched_program_frees_and_drops")
+    crash program.answers(["built 0", "written true, dropped 500, replaced 124251", "ended well: true"])
+}
+
+func test_a_watcher_ends_when_its_folder_is_taken_away() {
+    var program = Started("compiling", "a_watcher_ends_when_its_folder_is_taken_away")
+    crash program.answers(["the watcher ended by itself: true", "exit: 0"])
+}
+
+func test_a_write_into_a_closed_pipe_is_lost() {
+    var program = Started("compiling", "a_write_into_a_closed_pipe_is_lost")
+    crash program.answers([
+        "the writer's exit code: 0"
+        "what it wrote to its errors: finished after the pipe closed"
+    ])
+}
+
+func test_a_wrong_lock_proof_stops_a_watched_program() {
+    var program = Started("compiling", "a_wrong_lock_proof_stops_a_watched_program")
+    crash program.answers([
+        "watching true: built 0"
+        "reshaped: 9680374"
+        "ended well: true"
+        "watching Reshaped.Shape: built 0"
+        "spite: two threads counted one Reshaped.Shape, and a count of it takes no lock: the proof that no other thread counts the class is wrong"
+        "ended well: false"
+    ])
+}
+
+func test_an_absolute_load_becomes_relative() {
+    var program = Started("compiling", "an_absolute_load_becomes_relative")
+    crash program.answers([
+        "<here>/loading/loading.spite:4: fixed: 'load \"<here>/kit\"' named an absolute path, and a load is relative to the folder of the file it is written in; wrote 'load \"../kit\"' (in Loading)"
+        "<here>/loading/loading.spite:4: error: the folder '<here>/loading/../kit' does not exist"
+        "1 error"
+        "exit code 1"
+        "<here>/loading/loading.spite:4: fixed: 'preload \"<here>/kit\"' named an absolute path, and a preload is relative to the folder of the file it is written in; wrote 'preload \"../kit\"' (in Loading)"
+        "<here>/loading/loading.spite:4: error: the file or folder '<here>/loading/../kit' does not exist"
+        "1 error"
+        "exit code 1"
+        "<here>/loading/loading.spite:4: error: 'load \"<another drive>/kit\"' names an absolute path, and a load is relative to the folder of the file it is written in: '<another drive>/kit' is on another drive than '<here>/loading', so move it beside the program and load it by a relative path"
+        "1 error"
+        "exit code 1"
+        "<here>/loading/loading.spite:4: error: 'preload \"<another drive>/kit\"' names an absolute path, and a preload is relative to the folder of the file it is written in: '<another drive>/kit' is on another drive than '<here>/loading', so move it beside the program and preload it by a relative path"
+        "1 error"
+        "exit code 1"
+    ])
+}
+
+func test_an_attributes_fingerprint_changes_with_what_is_inside() {
+    var program = Started("compiling", "an_attributes_fingerprint_changes_with_what_is_inside")
+    crash program.answers([
+        "a release build: 4733599836863430469"
+        "a development build: 4733599836863430469"
+        "a function and a private attribute deep inside: 4733599836863430469"
+        "a value added to the enum: -2642365641382171307"
+        "the values of the enum moved: 8338038791274079853"
+        "the values of the enum given other numbers: 4146049507319294045"
+        "a class added to the union: -3773487892445823305"
+        "a member added to the type: 4581375535072972333"
+        "an attribute two classes deep: -5836013338735245548"
+        "another type two classes deep: -6520470510371095943"
+    ])
+}
+
+func test_an_entry_file_that_cannot_be_read_is_named() {
+    var program = Started("compiling", "an_entry_file_that_cannot_be_read_is_named")
+    crash program.answers(["refused true named true stopped false"])
+}
+
+func test_an_entry_path_past_the_windows_limit_builds() {
+    var program = Started("compiling", "an_entry_path_past_the_windows_limit_builds")
+    crash program.answers([
+        "the entry path passes 260 characters: true"
+        "compile exit 0, refused false, stopped false"
+        "built from a long path"
+    ])
+}
+
+func test_an_executable_path_has_no_long_mark() {
+    var program = Started("compiling", "an_executable_path_has_no_long_mark")
+    crash program.answers([
+        "C:\\folder\\hello.exe"
+        "\\\\server\\share\\hello.exe"
+        "\\\\server\\share\\hello.exe"
+        "C:\\folder\\hello.exe"
+        "C:\\odd\\\\?\\hello.exe"
+        "exit 0"
+    ])
+}
+
+func test_an_executable_that_grows_too_large_is_refused() {
+    var program = Started("compiling", "an_executable_that_grows_too_large_is_refused")
+    crash program.answers([
+        "ended with 1"
+        "error: an executable holds at most 100000 bytes of code and data, and this program needs more: load fewer libraries, or build with '--release', which keeps only what the program uses"
+        "1 error"
+    ])
+}
+
+func test_build_setting_file_malformed() {
+    var program = Started("compiling", "build_setting_file_malformed")
+    crash program.answers([
+        "error: the setting Build.volume was given 'many', which is not an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file"
+        "1 error"
+        "exit code 1"
+    ])
+}
+
+func test_build_setting_from_the_environment() {
+    var program = Started("compiling", "build_setting_from_the_environment")
+    crash program.answers([
+        "from the environment"
+        "volume 7"
+        "exit code 0"
+        "from .env"
+        "volume 9"
+        "exit code 0"
+        "the environment over .env"
+        "volume 7"
+        "exit code 0"
+    ])
+}
+
+func test_build_setting_variable_and_file_rules() {
+    var program = Started("compiling", "build_setting_variable_and_file_rules")
+    crash program.answers([
+        ".env with a name that is no field"
+        "volume 4"
+        "exit code 0"
+        "variable that does not fit"
+        "error: the setting Build.volume was given 'many', which is not an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file"
+        "1 error"
+        "exit code 1"
+    ])
+}
+
+func test_checked_report_lists_loops_run_in_order() {
+    var program = Started("compiling", "checked_report_lists_loops_run_in_order")
+    crash program.answers([
+        "check exit: 0"
+        "tally.spite:17: a loop over the positions of a `List<Integer>` runs in order: it assigns `total`, declared outside the loop"
+        "built: false"
+    ])
+}
+
+func test_compiler_build_does_not_run() {
+    var program = Started("compiling", "compiler_build_does_not_run")
+    crash program.answers([
+        "--build 0 built true ran false"
+        "--executable-path 0 at the path true at the default false ran false"
+        "no flag 0 ran true"
+    ])
+}
+
+func test_compiler_build_with_final_classes() {
+    var program = Started("compiling", "compiler_build_with_final_classes")
+    crash program.answers(["exit 0 executable true folder marked true badge written true"])
+}
+
+func test_compiler_builds_its_folder() {
+    var program = Started("compiling", "compiler_builds_its_folder")
+    crash program.answers(["exit code 0", "built true"])
+}
+
+func test_compiler_check_builds_nothing() {
+    var program = Started("compiling", "compiler_check_builds_nothing")
+    crash program.answers([
+        "built 0 true"
+        "said formatted true"
+        "checked 0 executable kept true"
+        "trailing spaces left false"
+        "checked again 0 executable written false"
+    ])
+}
+
+func test_compiler_failed_build_removes_executable() {
+    var program = Started("compiling", "compiler_failed_build_removes_executable")
+    crash program.answers([
+        "a good build 0 executable true"
+        "a build with an error 1 executable false"
+        "a good build again 0 executable true"
+        "a program that cannot be read 1 executable false"
+    ])
+}
+
+func test_compiler_hot_reload_builds_what_a_plain_build_builds() {
+    var program = Started("compiling", "compiler_hot_reload_builds_what_a_plain_build_builds")
+    crash program.answers([
+        "a plain run: unused function kept false (exit 0)"
+        "--hot-reload: unused function kept false (exit 0)"
+    ])
+}
+
+func test_compiler_optimized_false_flag() {
+    var program = Started("compiling", "compiler_optimized_false_flag")
+    crash program.answers([
+        "build.spite says true, no flag: true (exit 0)"
+        "--optimized=false: false (exit 0)"
+        "--optimized: true (exit 0)"
+    ])
+}
+
+func test_compiler_runs_the_program() {
+    var program = Started("compiling", "compiler_runs_the_program")
+    crash program.answers([
+        "volume 7"
+        "typed in"
+        "exit code 3"
+        "built true"
+    ])
+}
+
+func test_compiler_setting_read_from_its_variable() {
+    var program = Started("compiling", "compiler_setting_read_from_its_variable")
+    crash program.answers([
+        "no variable"
+        "optimized false"
+        "exit code 0"
+        "OPTIMIZED=true"
+        "optimized true"
+        "exit code 0"
+    ])
+}
+
+func test_compiler_skips_dot_folders() {
+    var program = Started("compiling", "compiler_skips_dot_folders")
+    crash program.answers(["compiled", "exit code 0"])
+}
+
+func test_compilers_of_both_systems_share_a_cache() {
+    var program = Started("compiling", "compilers_of_both_systems_share_a_cache")
+    crash program.answers(["both say the same source: true"])
+}
+
+func test_compiles_started_at_once_fetch_a_pin_once() {
+    var program = Started("compiling", "compiles_started_at_once_fetch_a_pin_once")
+    crash program.answers([
+        "together 0"
+        "first compile exit 0"
+        "second compile exit 0"
+        "third compile exit 0"
+        "fetched 1 time"
+    ])
+}
+
+func test_compiling_runs_nothing_that_came_with_the_program() {
+    var program = Started("compiling", "compiling_runs_nothing_that_came_with_the_program")
+    crash program.answers([
+        "beside: the program runs: from the engine marker: false"
+        "partial clone beside: refused: true marker: false"
+        "around the program: the page says: [the greeting](shop/greeting.spite) marker: false"
+        "a git in the program's folder: the program runs: from the engine marker: false"
+        "shipped clone: marker: false"
+        "shipped clone: the pin is fetched from the web instead: true"
+        "shipped copy: not believed, and the error says why: true"
+        "fetched package: file:// is refused: true"
+        "fetched package: a path is refused: true"
+        "fetched package: a network share is refused: true"
+        "fetched package: file:// of a share is refused: true"
+    ])
+}
+
+func test_desugared_forms_leave_the_files_as_written() {
+    var program = Started("compiling", "desugared_forms_leave_the_files_as_written")
+    crash program.answers([
+        "built: true"
+        "a development build leaves the file as written: true"
+        "built: true"
+        "a cached development build leaves the file as written: true"
+        "built: true"
+        "a release build leaves the file as written: true"
+    ])
+}
+
+func test_final_classes_run_as_the_program() {
+    var program = Started("compiling", "final_classes_run_as_the_program")
+    crash program.answers(["gold", "true", "printed 0 built 0 ran 0"])
+}
+
+func test_fixes_run_alike_inside_a_folder_named_spite() {
+    var program = Started("compiling", "fixes_run_alike_inside_a_folder_named_spite")
+    crash program.answers([
+        "compile exit 0"
+        "the switch's fix was told: true"
+        "a mistake was refused: false"
+        "the file was rewritten as an if: true"
+        "the program printed 2"
+    ])
+}
+
+func test_help_lists_every_flag() {
+    var program = Started("compiling", "help_lists_every_flag")
+    crash program.answers([
+        "spite [flags], in a program's folder"
+        ""
+        "--build                              builds it and runs nothing"
+        "--cache-path=<folder>                the folder of the content cache"
+        "--command=<text>                     the line of Spite that --connect sends"
+        "--connect                            sends --command to the program that runs in this folder"
+        "--debug-memory                       counts what is allocated and freed"
+        "--desugar                            writes the merged classes with every operator as a call"
+        "--development                        a development build, made to change while it runs"
+        "--executable-path=<file>             where the executable is written"
+        "--final-classes=<folder>             writes every class out as Spite, with its files merged"
+        "--help                               prints this list and ends"
+        "--high-ir                            writes the program in the compiler's high inner form"
+        "--hot-reload                         swaps saved changes into the running program"
+        "--low-ir                             writes the program in the compiler's low inner form"
+        "--machine-code                       writes the bytes of every function"
+        "--optimization-report=<file>         writes what could not be made faster, and why"
+        "--optimized                          marks the build for your own code to read; changes nothing"
+        "--release                            the optimised build, run: what you ship and measure"
+        "--repl                               opens a REPL in the terminal beside the running program"
+        "--repl-port=<number>                 the port the REPL listens on; 0 takes a free one"
+        "--standard-library-path=<folder>     the standard library to compile against"
+        "--target-operating-system=<system>   the system to build for: windows or linux"
+        "--test[=<name>]                      runs the tests of the program, or those named"
+        "--trace-fallbacks                    writes a line for each fallback taken"
+        "--validate-unreached                 looks for mistakes in what nothing reaches too"
+        "exit code 0 files left behind 0"
+    ])
+}
+
+func test_load_git_changed_file_refused() {
+    var program = Started("compiling", "load_git_changed_file_refused")
+    crash program.answers([
+        "compile exit 0"
+        "first compile fetched: true"
+        "a file beside the copies: fetching.lock"
+        "compile exit 1"
+        "app/app.spite:4: error: '.spite/git/repo_N/<commit>/kit/widget.spite' is not what the commit <commit> of ../repo holds: a checkout is read-only, so a pinned commit never changes. Delete the folder '.spite/git/repo_N/<commit>' to fetch it again"
+        "1 error"
+        ""
+        "compile exit 1"
+        "app/app.spite:4: error: '.spite/git/repo_N/<commit>/kit/extra.spite' is not what the commit <commit> of ../repo holds: a checkout is read-only, so a pinned commit never changes. Delete the folder '.spite/git/repo_N/<commit>' to fetch it again"
+        "1 error"
+        ""
+        "compile exit 1"
+        "app/app.spite:4: error: '.spite/git/repo_N/<commit>/kit/widget.spite' is not what the commit <commit> of ../repo holds: a checkout is read-only, so a pinned commit never changes. Delete the folder '.spite/git/repo_N/<commit>' to fetch it again"
+        "1 error"
+        ""
+        "compile exit 0"
+        "deleting the copy fetched it again: true"
+    ])
+}
+
+func test_load_git_copy_left_alone() {
+    var program = Started("compiling", "load_git_copy_left_alone")
+    crash program.answers([
+        "compile exit 0"
+        "first compile fetched: true"
+        "a file beside the copies: fetching.lock"
+        "the copy's source was not formatted: true"
+        "compile exit 0"
+        "errors after a cache file appeared in the copy: false"
+        "the app printed 8"
+    ])
+}
+
+func test_load_git_file_url() {
+    var program = Started("compiling", "load_git_file_url")
+    crash program.answers([
+        "compile exit 0"
+        "fetched the url: true"
+        "a file beside the copies: fetching.lock"
+        "git's own clone lies inside the program: false"
+        "compile exit 1"
+        ".spite/git/repo_N/<commit>/kit/hub.spite:2: error: 'load \"../../repo@<first>/kit\"' is written in a package fetched from a URL, and names a repository on this machine or a network share (a path or file://)"
+        "1 error"
+    ])
+}
+
+func test_load_git_local_repository() {
+    var program = Started("compiling", "load_git_local_repository")
+    crash program.answers([
+        "compile exit 0"
+        "first compile fetched: true"
+        "compile exit 0"
+        "second compile fetched: false"
+        "the app printed 8"
+        "the record starts with the full commit: true 40 digits"
+        "the copy holds kit/widget.spite: true and a .git folder: false"
+        "a file beside the copies: fetching.lock"
+    ])
+}
+
+func test_load_git_pin_inside_a_copy() {
+    var program = Started("compiling", "load_git_pin_inside_a_copy")
+    crash program.answers([
+        "compile exit 0"
+        "fetched the hub: true and the repository its file pins, beside it: true"
+    ])
+}
+
+func test_load_git_two_commits_the_last_one_wins() {
+    var program = Started("compiling", "load_git_two_commits_the_last_one_wins")
+    crash program.answers([
+        "compile exit 0"
+        "a file beside the copies: fetching.lock"
+        "compile exit 0"
+        "a file beside the copies: fetching.lock"
+    ])
+}
+
+func test_optimization_report_is_written_only_when_asked() {
+    var program = Started("compiling", "optimization_report_is_written_only_when_asked")
+    crash program.answers([
+        "asked for nothing"
+        "exit code 0"
+        "report written false"
+        "asked for --optimization-report=report.md with --validate-unreached"
+        "exit code 0"
+        "report written true"
+    ])
+}
+
+func test_outside_text_never_stops() {
+    var program = Started("compiling", "outside_text_never_stops")
+    if build.target_operating_system == "linux" {
+        crash program.answers([
+            "a rune of two letters is null: true"
+            "a rune of nothing is null: true"
+            "a rune of one letter is that letter: true"
+            "replacing nothing changes nothing: true"
+            "a Json escape of half a pair is null: true true"
+            "a high half followed by no low half is null: true"
+            "the last pair is still read: true"
+            "a damaged first letter is null: true"
+            "a rune of damaged bytes is null: true"
+            "of damaged bytes only the whole letter is a rune: true"
+            "damaged text in capitals, small letters and trimmed: 2 2 2"
+            "its lines, its pieces and what replaces it: 1 2 2"
+            "the reader builds: true"
+            "a variable of damaged bytes is null: true"
+            "the one beside it is read: true"
+            "the reader ends well: true"
+        ])
+        return
+    }
+    crash program.answers([
+        "a rune of two letters is null: true"
+        "a rune of nothing is null: true"
+        "a rune of one letter is that letter: true"
+        "replacing nothing changes nothing: true"
+        "a Json escape of half a pair is null: true true"
+        "a high half followed by no low half is null: true"
+        "the last pair is still read: true"
+        "a damaged first letter is null: true"
+        "a rune of damaged bytes is null: true"
+        "of damaged bytes only the whole letter is a rune: true"
+        "damaged text in capitals, small letters and trimmed: 2 2 2"
+        "its lines, its pieces and what replaces it: 1 2 2"
+    ])
+}
+
+func test_preload_git() {
+    var program = Started("compiling", "preload_git")
+    crash program.answers([
+        "compile exit 0"
+        "first compile fetched: true"
+        "compile exit 0"
+        "second compile fetched: false"
+        "art://one.txt the first picture"
+        "repo://art/deeper/two.txt the second picture"
+    ])
+}
+
+func test_preload_same_bytes_from_two_folders() {
+    var program = Started("compiling", "preload_same_bytes_from_two_folders")
+    crash program.answers([
+        "compile exit 0"
+        "compile exit 0"
+        "the same bytes from two folders, but for where the source sits: true"
+        "the files are stored by their volume path: true and never by the disk's: true"
+    ])
+}
+
+func test_program_runs_in_the_callers_folder() {
+    var program = Started("compiling", "program_runs_in_the_callers_folder")
+    crash program.answers([
+        "wrote note.txt"
+        "exit code 0"
+        "note.txt in the folder the compiler ran in true"
+        "note.txt in the folder of this test false"
+        ".spite in the folder the compiler ran in true"
+    ])
+}
+
+func test_small_cache_packs_are_joined() {
+    var program = Started("compiling", "small_cache_packs_are_joined")
+    crash program.answers([
+        "a changed word adds a pack: true"
+        "the build that finds many small packs joins them: true true"
+        "their entries are still there: true"
+        "every check is clean: true true true true"
+        "nothing is left of the joining: true"
+    ])
+}
+
+func test_standard_library_from_the_volume() {
+    var program = Started("compiling", "standard_library_from_the_volume")
+    crash program.answers([
+        "compiled with no flag and no load: true"
+        "library standard_library://"
+        "spite: the program stopped at standard_library://common/spite/buffer.spite:113 in Buffer.set_at, site 5005861b (index=3, value=1, filled_bytes=0, reserved_bytes=0)"
+    ])
+}
+
+func test_test_flag_runs_no_test_twice() {
+    var program = Started("compiling", "test_flag_runs_no_test_twice")
+    crash program.answers([
+        "pass RunsThemAll.Checks.Sums.test_adds"
+        "1 tests, 1 passed, 0 failed"
+        "runs_them_all ended with 0"
+        "pass RunsSome.Checks.Sums.test_adds"
+        "1 tests, 1 passed, 0 failed"
+        "pass RunsSome.Orders.OrderTests.test_an_order_starts_empty"
+        "1 tests, 1 passed, 0 failed"
+        "runs_some ended with 0"
+    ])
+}
+
+func test_test_flag_runs_the_programs_tests() {
+    var program = Started("compiling", "test_flag_runs_the_programs_tests")
+    crash program.answers([
+        "the tests are ready"
+        "pass Tests.test_in_the_entry_class"
+        "    the tests are ready"
+        "pass Tests.Prices.HalfTests.test_half_of_seven"
+        "    the tests are ready"
+        "fail Tests.Prices.HalfTests.test_a_wrong_half"
+        "    the tests are ready"
+        "    spite: the program stopped at tests/prices/half_tests.spite:8 in Tests.Prices.HalfTests.test_a_wrong_half, site eae1c1fa (price.halved=3)"
+        "    spite.frame\ttests/prices/half_tests.spite:8\tTests.Prices.HalfTests\ttest_a_wrong_half"
+        "3 tests, 2 passed, 1 failed"
+        "ended with 1"
+        "tests is built: false"
+        "tests_test is built: true"
+    ])
+}
+
+func test_test_flag_runs_what_it_names() {
+    var program = Started("compiling", "test_flag_runs_what_it_names")
+    crash program.answers([
+        "--test=Tests.Prices"
+        "pass Tests.Prices.CartTests.test_a_new_cart_is_free"
+        "pass Tests.Prices.Sums.SumTests.test_adds"
+        "2 tests, 2 passed, 0 failed"
+        "ended with 0"
+        "--test=OrderTests"
+        "pass Tests.Orders.OrderTests.test_a_new_order_is_open"
+        "fail Tests.Orders.OrderTests.test_an_order_has_a_line"
+        "    spite: the program stopped at tests/orders/order_tests.spite:8 in Tests.Orders.OrderTests.test_an_order_has_a_line, site fa1e6846 (lines.count=1)"
+        "    spite.frame\ttests/orders/order_tests.spite:8\tTests.Orders.OrderTests\ttest_an_order_has_a_line"
+        "2 tests, 1 passed, 1 failed"
+        "ended with 1"
+        "--test=test_a_new_order_is_open"
+        "pass Tests.Orders.OrderTests.test_a_new_order_is_open"
+        "1 tests, 1 passed, 0 failed"
+        "ended with 0"
+        "--test=CartTests"
+        "note: '--test=CartTests' names 2 places, and all of them run: Tests.Orders.CartTests, Tests.Prices.CartTests"
+        "pass Tests.Orders.CartTests.test_an_ordered_cart_is_kept"
+        "pass Tests.Prices.CartTests.test_a_new_cart_is_free"
+        "2 tests, 2 passed, 0 failed"
+        "ended with 0"
+        "--test=Tests.test_in_the_entry_class"
+        "pass Tests.test_in_the_entry_class"
+        "1 tests, 1 passed, 0 failed"
+        "ended with 0"
+        "--test=Shop.Tests"
+        "pass Tests.ShelfTests.test_a_shelf_fills_a_cart"
+        "1 tests, 1 passed, 0 failed"
+        "ended with 0"
+        "--test=ShelfTests"
+        "pass Tests.ShelfTests.test_a_shelf_fills_a_cart"
+        "1 tests, 1 passed, 0 failed"
+        "ended with 0"
+        "--test=Shop"
+        "pass Tests.ShelfTests.test_a_shelf_fills_a_cart"
+        "pass Shop.test_the_shop_has_a_name"
+        "2 tests, 2 passed, 0 failed"
+        "ended with 0"
+    ])
+}
+
+func test_test_flag_says_that_no_test_ran() {
+    var program = Started("compiling", "test_flag_says_that_no_test_ran")
+    crash program.answers([
+        "alone"
+        "no test ran: Alone has no function whose name starts with 'test_'"
+        "alone ended with 1"
+        "no test ran: Test has no function whose name starts with 'test_'; the tests of a loaded program run when they are named, like --test=Shop"
+        "test ended with 1"
+    ])
+}
+
+func test_the_cache_folder_is_a_setting() {
+    var program = Started("compiling", "the_cache_folder_is_a_setting")
+    crash program.answers([
+        "a program keeps its cache in its own .spite/cache: true"
+        "--cache-path names the folder: true"
+        "a program told the same folder by CACHE_PATH shares it: true"
+        "a folder that is no compiler's stays: true"
+    ])
+}
+
+func test_two_compiles_at_once_share_one_cache() {
+    var program = Started("compiling", "two_compiles_at_once_share_one_cache")
+    crash program.answers([
+        "the two programs have entries in common: true"
+        "at once on one cache they get the same answers: true 0: 0:"
+        "it holds every entry: true"
+        "on the full cache too: true"
+        "and no pack is added: true"
+        "no temporary file is left: true"
+    ])
+}
