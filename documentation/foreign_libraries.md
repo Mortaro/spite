@@ -300,7 +300,7 @@ struct is always passed by address.
 ## Rooms
 
 Many C functions write their result into memory that you give them. That memory is a room: a `DynamicLibrary.CBuffer(size)` for bytes, or a
-`DynamicLibrary.CWideBuffer(size)` for a text of Windows. After the call, use it as a `Buffer?` or a `String`
+`DynamicLibrary.CWideBuffer(size)` for a text of Windows. A new room holds only zeroes. After the call, use it as a `Buffer?` or a `String`
 ([how](../standard_library/documentation/foreign_libraries.md#dynamiclibrarycbuffer-dynamiclibrarycwidebuffer)). For a `CBuffer`, set `count` first to how many bytes C wrote.
 
 If the room was too small, C says so in its own way, and you call again with a larger one:

@@ -745,3 +745,16 @@ func test_a_c_function_answering_a_buffer() {
     var program = Compiled("foreign", "a_c_function_answering_a_buffer")
     crash program.is_refused(["a_c_function_answering_a_buffer.spite:15: error: a CBuffer is never what C answers, since it is memory the program hands over: declare the answer DynamicLibrary.CPointer, make a DynamicLibrary.CMemory of it with its size, and cast that into a Buffer (in AcFunctionAnsweringABuffer.AcFunctionAnsweringABuffer)"])
 }
+
+func test_c_appends_to_a_new_room() {
+    var program = Started("foreign", "c_appends_to_a_new_room")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["read: a text that is long enough to leave the first words 0", "read: a text that is long enough to leave the first words 1", "read: a text that is long enough to leave the first words 2", "allocations: A frees: A"])
+}
+
+func test_windows_appends_to_a_new_wide_room() {
+    fallback build.target_operating_system == "windows"
+    var program = Started("foreign", "windows_appends_to_a_new_wide_room")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["read: a wide text for a new room", "allocations: A frees: A"])
+}
