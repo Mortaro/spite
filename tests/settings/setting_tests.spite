@@ -259,34 +259,19 @@ func test_unknown_compiler_flag() {
 func test_a_linux_build_reports_an_abort() {
     fallback build.target_operating_system == "linux"
     var program = Started("settings", "a_linux_build_reports_an_abort")
-    crash program.stops([
-        "before the abort"
-        "spite.fault\tabort\t-\t-\t-\tcode=0x40000015\tat=libc.so.6+0x...\tforeign=abort\tlibrary=libc.so.6\tfrom=a_linux_build_reports_an_abort/a_linux_build_reports_an_abort.spite:19"
-        "spite.caller\tALinuxBuildReportsAnAbort.abort_the_program"
-        "spite.caller\tALinuxBuildReportsAnAbort.ALinuxBuildReportsAnAbort"
-        "spite.caller\t_start"
-    ])
+    crash program.stops(["before the abort", "spite.fault\tabort\t-\t-\t-\tcode=0x40000015\tat=libc.so.6+0x...\tforeign=abort\tlibrary=libc.so.6\tfrom=a_linux_build_reports_an_abort/a_linux_build_reports_an_abort.spite:19", "spite.caller\tALinuxBuildReportsAnAbort.abort_the_program", "spite.caller\tALinuxBuildReportsAnAbort.ALinuxBuildReportsAnAbort", "spite.caller\t_start"])
 }
 
 func test_a_setting_goes_through_its_setter() {
     var program = Started("settings", "a_setting_goes_through_its_setter")
     program.arguments = ["--workers=500", "--most=16", "--mood=loud", "--quiet"]
-    crash program.answers([
-        "given 16 of 16"
-        "not given local"
-        "set after the mood calm true"
-        "no setter 3 writes 1"
-        "from the file true NORTH 4"
-        "still in bounds 16 writes 3"
-    ])
+    crash program.answers(["given 16 of 16", "not given local", "set after the mood calm true", "no setter 3 writes 1", "from the file true NORTH 4", "still in bounds 16 writes 3"])
 }
 
 func test_environment_bare_text_setting() {
     var program = Started("settings", "environment_bare_text_setting")
     program.arguments = ["--name"]
-    crash program.stops([
-        "error: the setting Environment.name was given '--name', which is not a String, a text after '=': write --name=value on the command line, or NAME=value in the environment or a .env file"
-    ])
+    crash program.stops(["error: the setting Environment.name was given '--name', which is not a String, a text after '=': write --name=value on the command line, or NAME=value in the environment or a .env file"])
 }
 
 func test_environment_class_setting() {
@@ -298,36 +283,25 @@ func test_environment_class_setting() {
 func test_environment_class_setting_refused() {
     var program = Started("settings", "environment_class_setting_refused")
     program.arguments = ["--paint=blue"]
-    crash program.stops([
-        "error: the setting Environment.paint was given 'blue', which is not a Shade: write --paint=value on the command line, or PAINT=value in the environment or a .env file"
-    ])
+    crash program.stops(["error: the setting Environment.paint was given 'blue', which is not a Shade: write --paint=value on the command line, or PAINT=value in the environment or a .env file"])
 }
 
 func test_environment_decimal_refused() {
     var program = Started("settings", "environment_decimal_refused")
     program.arguments = ["--speed=fast"]
-    crash program.stops([
-        "error: the setting Environment.speed was given 'fast', which is not a Float, a number: write --speed=1.5 on the command line, or SPEED=1.5 in the environment or a .env file"
-    ])
+    crash program.stops(["error: the setting Environment.speed was given 'fast', which is not a Float, a number: write --speed=1.5 on the command line, or SPEED=1.5 in the environment or a .env file"])
 }
 
 func test_environment_number_too_large() {
     var program = Started("settings", "environment_number_too_large")
     program.arguments = ["--count=5000000000"]
-    crash program.stops([
-        "error: the setting Environment.count was given '5000000000', which does not fit in an Integer: write --count=4 on the command line, or COUNT=4 in the environment or a .env file"
-    ])
+    crash program.stops(["error: the setting Environment.count was given '5000000000', which does not fit in an Integer: write --count=4 on the command line, or COUNT=4 in the environment or a .env file"])
 }
 
 func test_environment_settings() {
     var program = Started("settings", "environment_settings")
     program.arguments = ["--name=server", "--workers=4", "--verbose"]
-    crash program.answers([
-        "server 5 true local -1"
-        "listening"
-        "many workers"
-        "the same instance 4"
-    ])
+    crash program.answers(["server 5 true local -1", "listening", "many workers", "the same instance 4"])
 }
 
 func test_environment_settings_from_a_flag_and_a_variable() {
@@ -339,17 +313,13 @@ func test_environment_settings_from_a_flag_and_a_variable() {
 func test_environment_undeclared_flag() {
     var program = Started("settings", "environment_undeclared_flag")
     program.arguments = ["--colour=red"]
-    crash program.stops([
-        "error: '--colour' names no setting of Environment: declare it in spite/environment.spite, like 'var colour = \"\"', and the program reads it as Environment().colour"
-    ])
+    crash program.stops(["error: '--colour' names no setting of Environment: declare it in spite/environment.spite, like 'var colour = \"\"', and the program reads it as Environment().colour"])
 }
 
 func test_environment_word_by_position() {
     var program = Started("settings", "environment_word_by_position")
     program.arguments = ["red"]
-    crash program.stops([
-        "error: 'red' is given by position: every value on the command line is a named setting, like --name=red, declared in spite/environment.spite as 'var name = \"\"'"
-    ])
+    crash program.stops(["error: 'red' is given by position: every value on the command line is a named setting, like --name=red, declared in spite/environment.spite as 'var name = \"\"'"])
 }
 
 func test_kebab_setting() {
@@ -373,25 +343,19 @@ func test_program_setting_named_like_a_compiler_option() {
 func test_program_unmade_environment_reads_flag() {
     var program = Started("settings", "program_unmade_environment_reads_flag")
     program.arguments = ["--size=many"]
-    crash program.stops([
-        "error: the setting Environment.size was given 'many', which is not an Integer, a whole number: write --size=4 on the command line, or SIZE=4 in the environment or a .env file"
-    ])
+    crash program.stops(["error: the setting Environment.size was given 'many', which is not an Integer, a whole number: write --size=4 on the command line, or SIZE=4 in the environment or a .env file"])
 }
 
 func test_program_without_environment_refuses_flag() {
     var program = Started("settings", "program_without_environment_refuses_flag")
     program.arguments = ["--colour=red"]
-    crash program.stops([
-        "error: '--colour' names no setting of Environment: declare it in spite/environment.spite, like 'var colour = \"\"', and the program reads it as Environment().colour"
-    ])
+    crash program.stops(["error: '--colour' names no setting of Environment: declare it in spite/environment.spite, like 'var colour = \"\"', and the program reads it as Environment().colour"])
 }
 
 func test_program_without_environment_refuses_word() {
     var program = Started("settings", "program_without_environment_refuses_word")
     program.arguments = ["red"]
-    crash program.stops([
-        "error: 'red' is given by position: every value on the command line is a named setting, like --name=red, declared in spite/environment.spite as 'var name = \"\"'"
-    ])
+    crash program.stops(["error: 'red' is given by position: every value on the command line is a named setting, like --name=red, declared in spite/environment.spite as 'var name = \"\"'"])
 }
 
 func test_programs_arguments_beside_settings() {
@@ -409,31 +373,19 @@ func test_programs_setting_bare_boolean() {
 func test_programs_setting_value_run() {
     var program = Started("settings", "programs_setting_value_run")
     program.arguments = ["--workers=many"]
-    crash program.stops([
-        "error: the setting Environment.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"
-    ])
+    crash program.stops(["error: the setting Environment.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"])
 }
 
 func test_a_default_reading_settings_is_never_made_development() {
     var program = Started("settings", "a_default_reading_settings_is_never_made_development")
     program.flags = ["--development", "--hot-reload=false"]
-    crash program.answers([
-        "a thousand helpers 1000 a thousand plain ones 1000 2000"
-        "plain 3 true"
-        "quick 1 true"
-        "served 1 false"
-    ])
+    crash program.answers(["a thousand helpers 1000 a thousand plain ones 1000 2000", "plain 3 true", "quick 1 true", "served 1 false"])
 }
 
 func test_a_fault_on_a_damaged_heap_is_reported_in_a_development_build() {
     var program = Started("settings", "a_fault_on_a_damaged_heap_is_reported_in_a_development_build")
     program.flags = ["--hot-reload=false"]
-    crash program.stops([
-        "before the fault"
-        "spite.fault\tstack-overflow\ta_fault_on_a_damaged_heap_is_reported_in_a_development_build/a_fault_on_a_damaged_heap_is_reported_in_a_development_build.spite:67\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild\tdescend\tcode=0xc00000fd\tat=a_fault_on_a_damaged_heap_is_reported_in_a_development_build...+0x..."
-        "spite.function\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild.descend"
-        "spite.caller\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild.descend\trepeated=..."
-    ])
+    crash program.stops(["before the fault", "spite.fault\tstack-overflow\ta_fault_on_a_damaged_heap_is_reported_in_a_development_build/a_fault_on_a_damaged_heap_is_reported_in_a_development_build.spite:67\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild\tdescend\tcode=0xc00000fd\tat=a_fault_on_a_damaged_heap_is_reported_in_a_development_build...+0x...", "spite.function\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild.descend", "spite.caller\tAFaultOnADamagedHeapIsReportedInADevelopmentBuild.descend\trepeated=..."])
 }
 
 func test_a_function_looked_up_by_name_in_a_development_build() {
@@ -445,48 +397,19 @@ func test_a_function_looked_up_by_name_in_a_development_build() {
 func test_a_list_nobody_subscribes_to_has_no_observer_in_a_development_build() {
     var program = Started("settings", "a_list_nobody_subscribes_to_has_no_observer_in_a_development_build")
     program.flags = ["--development", "--hot-reload=false"]
-    crash program.answers([
-        "a list nobody subscribes to is smaller than an observer: true"
-        "the list holds 4"
-        "unsubscribed before anyone subscribed: 1"
-        "the dictionary holds 1"
-        "appended 2 3"
-        "set 0 4"
-        "added alan 41"
-        "removed ada null"
-    ])
+    crash program.answers(["a list nobody subscribes to is smaller than an observer: true", "the list holds 4", "unsubscribed before anyone subscribed: 1", "the dictionary holds 1", "appended 2 3", "set 0 4", "added alan 41", "removed ada null"])
 }
 
 func test_a_list_tells_its_subscriber_the_same_in_a_development_build() {
     var program = Started("settings", "a_list_tells_its_subscriber_the_same_in_a_development_build")
     program.flags = ["--development", "--hot-reload=false"]
-    crash program.answers([
-        "appended 1 2"
-        "inserted 0 7"
-        "inserted 3 8"
-        "set 1 5"
-        "removed 0 7"
-        "removed 2 8"
-        "set 0 2"
-        "set 1 5"
-        "cleared 0 null"
-        "added alan 41"
-        "set ada 37"
-        "removed alan null"
-        "cleared null null"
-        "1 0"
-    ])
+    crash program.answers(["appended 1 2", "inserted 0 7", "inserted 3 8", "set 1 5", "removed 0 7", "removed 2 8", "set 0 2", "set 1 5", "cleared 0 null", "added alan 41", "set ada 37", "removed alan null", "cleared null null", "1 0"])
 }
 
 func test_a_stack_overflow_in_a_development_build_is_reported() {
     var program = Started("settings", "a_stack_overflow_in_a_development_build_is_reported")
     program.flags = ["--hot-reload=false"]
-    crash program.stops([
-        "before the overflow"
-        "spite.fault\tstack-overflow\t..."
-        "spite.function\t..."
-        "spite.caller\tAStackOverflowInADevelopmentBuildIsReported.again..."
-    ])
+    crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t...", "spite.function\t...", "spite.caller\tAStackOverflowInADevelopmentBuildIsReported.again..."])
 }
 
 func test_build_default_reads_a_field() {
@@ -525,14 +448,7 @@ func test_build_settings_read() {
 
 func test_environment_source_order() {
     var program = Started("settings", "environment_source_order")
-    crash program.answers([
-        "flag over variable: exit 0: region flag workers 1"
-        "variable over file: exit 0: region variable workers 1"
-        "flag over file: exit 0: region flag workers 3"
-        "file over default, spaces trimmed: exit 0: region from the file workers 2"
-        "a variable naming no setting: exit 0: region default workers 1"
-        "a malformed variable: exit 1: error: the setting Environment.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"
-    ])
+    crash program.answers(["flag over variable: exit 0: region flag workers 1", "variable over file: exit 0: region variable workers 1", "flag over file: exit 0: region flag workers 3", "file over default, spaces trimmed: exit 0: region from the file workers 2", "a variable naming no setting: exit 0: region default workers 1", "a malformed variable: exit 1: error: the setting Environment.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"])
 }
 
 func test_environment_variable_setting() {
@@ -557,18 +473,7 @@ func test_programs_setting_default() {
 
 func test_a_linux_build_opens_a_shared_object() {
     var program = Started("settings", "a_linux_build_opens_a_shared_object")
-    crash program.answers([
-        "missing false"
-        "added 5"
-        "operated 11 3"
-        "doubled sum 22"
-        "bumped 41 42"
-        "weighted 44"
-        "scaled 3.75"
-        "text length 6"
-        "sum mapped 30"
-        "exports 2"
-    ])
+    crash program.answers(["missing false", "added 5", "operated 11 3", "doubled sum 22", "bumped 41 42", "weighted 44", "scaled 3.75", "text length 6", "sum mapped 30", "exports 2"])
 }
 
 func test_build_environment_attributes_unread() {
@@ -585,18 +490,10 @@ func test_build_precedence() {
 func test_process_settings() {
     var program = Started("settings", "process_settings")
     if build.target_operating_system == "linux" {
-        crash program.answers([
-            "[-script=a b] [-plain=x] [two words] [say \"hi\"] [C:\\a b\\]"
-            "SPITE_GREETING=hello there"
-            "0 found beside the child"
-        ])
+        crash program.answers(["[-script=a b] [-plain=x] [two words] [say \"hi\"] [C:\\a b\\]", "SPITE_GREETING=hello there", "0 found beside the child"])
         return
     }
-    crash program.answers([
-        "-script=\"a b\" -plain=x \"two words\" \"say \\\"hi\\\"\" \"C:\\a b\\\\\""
-        "SPITE_GREETING=hello there"
-        "0 found beside the child"
-    ])
+    crash program.answers(["-script=\"a b\" -plain=x \"two words\" \"say \\\"hi\\\"\" \"C:\\a b\\\\\"", "SPITE_GREETING=hello there", "0 found beside the child"])
 }
 
 func test_program_environment() {
@@ -607,55 +504,30 @@ func test_program_environment() {
 func test_a_linux_build_is_not_reloaded() {
     fallback build.target_operating_system == "windows"
     var program = Compiled("settings", "a_linux_build_is_not_reloaded")
-    program.flags = [
-        "--target-operating-system=linux"
-        "--hot-reload"
-    ]
+    program.flags = ["--target-operating-system=linux", "--hot-reload"]
     crash program.is_refused(["error: '--target-operating-system=linux' builds a program for another system than this compiler's (windows), and '--hot-reload' reloads a program this compiler runs: leave out one of them"])
 }
 
 func test_a_windows_build_is_not_reloaded() {
     fallback build.target_operating_system == "linux"
     var program = Compiled("settings", "a_windows_build_is_not_reloaded")
-    program.flags = [
-        "--target-operating-system=windows"
-        "--hot-reload"
-    ]
+    program.flags = ["--target-operating-system=windows", "--hot-reload"]
     crash program.is_refused(["error: '--target-operating-system=windows' builds a program for another system than this compiler's (linux), and '--hot-reload' reloads a program this compiler runs: leave out one of them"])
 }
 
 func test_a_default_reading_settings_is_never_made() {
     var program = Started("settings", "a_default_reading_settings_is_never_made")
-    crash program.answers([
-        "a thousand helpers 0 a thousand plain ones 0 2000"
-        "plain 3 true"
-        "quick 1 true"
-        "served 1 false"
-    ])
+    crash program.answers(["a thousand helpers 0 a thousand plain ones 0 2000", "plain 3 true", "quick 1 true", "served 1 false"])
 }
 
 func test_a_linux_build_crashes_with_its_words() {
     var program = Started("settings", "a_linux_build_crashes_with_its_words")
-    crash program.stops([
-        "before"
-        "spite: the program stopped at a_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:11 in ALinuxBuildCrashesWithItsWords.describe, site 31af79e7 (setting is null)"
-        "spite.frame\ta_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:11\tALinuxBuildCrashesWithItsWords\tdescribe"
-        "spite.frame\ta_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:7\tALinuxBuildCrashesWithItsWords\tALinuxBuildCrashesWithItsWords"
-    ])
+    crash program.stops(["before", "spite: the program stopped at a_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:11 in ALinuxBuildCrashesWithItsWords.describe, site 31af79e7 (setting is null)", "spite.frame\ta_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:11\tALinuxBuildCrashesWithItsWords\tdescribe", "spite.frame\ta_linux_build_crashes_with_its_words/a_linux_build_crashes_with_its_words.spite:7\tALinuxBuildCrashesWithItsWords\tALinuxBuildCrashesWithItsWords"])
 }
 
 func test_a_linux_build_opens_a_wayland_window() {
     var program = Started("settings", "a_linux_build_opens_a_wayland_window")
-    crash program.answers([
-        "open true size 320 200"
-        "title second title"
-        "event scale_changed 0 0 2"
-        "event resized 640 200 1"
-        "size 640 200 scale 2"
-        "handles true true"
-        "open false"
-        "exit 0"
-    ])
+    crash program.answers(["open true size 320 200", "title second title", "event scale_changed 0 0 2", "event resized 640 200 1", "size 640 200 scale 2", "handles true true", "open false", "exit 0"])
 }
 
 func test_a_linux_build_prints_its_line_and_exits_with_its_code() {
@@ -665,12 +537,7 @@ func test_a_linux_build_prints_its_line_and_exits_with_its_code() {
 
 func test_a_linux_build_runs_the_plain_language() {
     var program = Started("settings", "a_linux_build_runs_the_plain_language")
-    crash program.answers([
-        "12 16 tea, rice, salt"
-        "6 36"
-        "language 8 5"
-        "3.5 1099511627776 2 -3"
-    ])
+    crash program.answers(["12 16 tea, rice, salt", "6 36", "language 8 5", "3.5 1099511627776 2 -3"])
 }
 
 func test_build_constant_defaults() {
@@ -685,17 +552,7 @@ func test_build_default_is_evaluated_once() {
 
 func test_default_kept_decides_by_a_setting() {
     var program = Started("settings", "default_kept_decides_by_a_setting")
-    crash program.stops([
-        "silent 113"
-        "loud made"
-        "late made"
-        "told 113"
-        "loud made"
-        "spite: the program stopped at default_kept_decides_by_a_setting/checked.spite:6 in DefaultKeptDecidesByASetting.Checked.Checked, site d0f5cd14 (settings.limit=0, size=1)"
-        "spite.frame\tdefault_kept_decides_by_a_setting/checked.spite:6\tDefaultKeptDecidesByASetting.Checked\tChecked"
-        "spite.frame\tdefault_kept_decides_by_a_setting/holder.spite:3\tDefaultKeptDecidesByASetting.Holder\tHolder"
-        "spite.frame\tdefault_kept_decides_by_a_setting/default_kept_decides_by_a_setting.spite:16\tDefaultKeptDecidesByASetting\tDefaultKeptDecidesByASetting"
-    ])
+    crash program.stops(["silent 113", "loud made", "late made", "told 113", "loud made", "spite: the program stopped at default_kept_decides_by_a_setting/checked.spite:6 in DefaultKeptDecidesByASetting.Checked.Checked, site d0f5cd14 (settings.limit=0, size=1)", "spite.frame\tdefault_kept_decides_by_a_setting/checked.spite:6\tDefaultKeptDecidesByASetting.Checked\tChecked", "spite.frame\tdefault_kept_decides_by_a_setting/holder.spite:3\tDefaultKeptDecidesByASetting.Holder\tHolder", "spite.frame\tdefault_kept_decides_by_a_setting/default_kept_decides_by_a_setting.spite:16\tDefaultKeptDecidesByASetting\tDefaultKeptDecidesByASetting"])
 }
 
 func test_the_line_about_the_repl_port_is_left_out_behind_a_prompt() {

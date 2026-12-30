@@ -78,6 +78,11 @@ Two classes of one folder that declare the same `union` or `type`, with the same
 [one in the folder's class](../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare). Two with the same name and different members stay,
 unless they would end up in the same class. That is an error.
 
+### A moved type is followed by its name
+
+When a union or a type moves to the class of its folder, the classes that declared it name it plainly afterwards. Other files may name it through its old class, as in `Tag.Named`. They get
+the new name in the same fix. When one of those files can't be rewritten, the type doesn't move, and the compiler says so.
+
 ### A union of one class
 
 A union with one member says nothing its member doesn't, so [the union goes](../../documentation/values_and_types.md#unions) and the member is written wherever it was

@@ -87,10 +87,9 @@ the loop would.
 ## Change it while it runs
 
 This is how you work in Spite: start the program once, leave it open beside your editor, and don't stop it to see a change. There is
-nothing to set up. Try it with a program that takes its time. Put these two files in a folder `arena`:
+nothing to set up. Try it with a program that takes its time. Make a folder `arena` with two files. The first is `hero.spite`:
 
-```gdscript
-# arena/hero.spite
+```gdscript piece
 var health = 500
 var gold = 0
 
@@ -99,8 +98,10 @@ func fight() {
     gold = gold + 1
 }
 ```
-```gdscript
-# arena/arena.spite
+
+The second is `arena.spite`, named after the folder, so the program starts there:
+
+```gdscript piece
 uses console = Console()
 uses program = Program()
 

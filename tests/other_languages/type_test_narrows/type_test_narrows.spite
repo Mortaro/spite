@@ -1,7 +1,3 @@
-type Component {
-    render: Function<Component?>
-}
-
 type AnyCustom {
     key: String
     strength: Function<Float>
@@ -9,7 +5,7 @@ type AnyCustom {
 
 func test_type_test_narrows() {
     var glow = Custom<Glow>()
-    var held: Component = glow
+    var held: RenderingComponent = glow
     var first = key_of(held)
     crash first == "custom"
     var plain = Plain()
@@ -18,7 +14,7 @@ func test_type_test_narrows() {
     crash plain.shown == "plain"
     var shine = Custom<Shine>()
     shine.key = "shine"
-    var components = List<Component>()
+    var components = List<RenderingComponent>()
     components.append(glow)
     components.append(plain)
     components.append(shine)
@@ -32,25 +28,21 @@ func test_type_test_narrows() {
         told.append("{found} {strength} {plain_one}")
         index = index + 1
     }
-    crash told == [
-        "custom 1 false"
-        "none 0 true"
-        "shine 2.5 false"
-    ]
+    crash told == ["custom 1 false", "none 0 true", "shine 2.5 false"]
 }
 
-func key_of(value: Component): String {
+func key_of(value: RenderingComponent): String {
     if value.class.satisfies_type(AnyCustom) {
         return value.key
     }
     return "none"
 }
 
-func strength_of(value: Component): Float {
+func strength_of(value: RenderingComponent): Float {
     fallback value.class.satisfies_type(AnyCustom)
     return value.strength()
 }
 
-func is_plain(value: Component): Boolean {
+func is_plain(value: RenderingComponent): Boolean {
     return not value.class.satisfies_type(AnyCustom)
 }

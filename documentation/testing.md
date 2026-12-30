@@ -32,15 +32,19 @@ tests/
 spite/
     string.spite            what both change in the library
 ```
+
+`tests.spite` loads what it tests:
+
 ```gdscript piece
-# tests/tests.spite
 func Tests() {
     load "../spite"
     load "../shop"
 }
 ```
-```gdscript
-# tests/prices/cart_tests.spite
+
+`cart_tests.spite` holds the tests of the cart:
+
+```gdscript piece
 var cart = Cart()
 
 func test_a_new_cart_is_free() {

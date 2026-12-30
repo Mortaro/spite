@@ -10,6 +10,8 @@ enum Stay {
 
 var trees = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var declarations = List<Compiler.Declaration>()
+var naming_trees = List<AbstractSyntaxTree.Shapes.SourceFile>()
+var spellings = List<String>()
 var entry_path = ""
 var entry_namespace = ""
 var entry_name = ""
@@ -25,6 +27,24 @@ func Repetition(starting_kind: String, starting_name: String, starting_content: 
     name = starting_name
     content = starting_content
     root_path = starting_root
+}
+
+# ../../documentation/fixes.md#a-moved-type-is-followed-by-its-name
+func note_a_spelling(tree: AbstractSyntaxTree.Shapes.SourceFile, spelling: String) {
+    naming_trees.append(tree)
+    spellings.append(spelling)
+}
+
+func is_declared_in(namespace: String): Boolean {
+    var index = 0
+    while index < trees.count {
+        var tree = trees[index]
+        if tree.namespace == namespace {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func get_entry_holds_a_copy(): Boolean {

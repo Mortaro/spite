@@ -122,17 +122,7 @@ func test_unbuilt_class_test_is_fixed() {
 
 func test_test_class_failing() {
     var program = Started("testing", "test_class_failing")
-    crash program.stops([
-        "pass TestClassFailing.Checks.Sums.test_adds"
-        "fail TestClassFailing.Checks.Sums.test_wrong_answer"
-        "    the sum is 5"
-        "    spite: the program stopped at test_class_failing/checks/sums.spite:11 in TestClassFailing.Checks.Sums.test_wrong_answer, site cc977d82 (sum=5)"
-        "    spite.frame\ttest_class_failing/checks/sums.spite:11\tTestClassFailing.Checks.Sums\ttest_wrong_answer"
-        "    spite.frame\ttest_class_failing/test_class_failing.spite:3\tTestClassFailing\tTestClassFailing"
-        "pass TestClassFailing.Checks.Sums.test_still_runs"
-        "    this test ran after a failing one"
-        "3 tests, 2 passed, 1 failed"
-    ])
+    crash program.stops(["pass TestClassFailing.Checks.Sums.test_adds", "fail TestClassFailing.Checks.Sums.test_wrong_answer", "    the sum is 5", "    spite: the program stopped at test_class_failing/checks/sums.spite:11 in TestClassFailing.Checks.Sums.test_wrong_answer, site cc977d82 (sum=5)", "    spite.frame\ttest_class_failing/checks/sums.spite:11\tTestClassFailing.Checks.Sums\ttest_wrong_answer", "    spite.frame\ttest_class_failing/test_class_failing.spite:3\tTestClassFailing\tTestClassFailing", "pass TestClassFailing.Checks.Sums.test_still_runs", "    this test ran after a failing one", "3 tests, 2 passed, 1 failed"])
 }
 
 func test_test_class_without_a_test() {
@@ -142,105 +132,47 @@ func test_test_class_without_a_test() {
 
 func test_test_with_an_argument() {
     var program = Started("testing", "test_with_an_argument")
-    crash program.stops([
-        "fail TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument"
-        "    spite: call() cannot run 'TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument' when the call is known only at run time, since it takes arguments and such a call passes none: build the call from a function named in the code, 'Spite.Call(TestWithAnArgument.Checks.ArgumentChecks.functions[\"test_takes_an_argument\"], instance)'"
-        "1 tests, 0 passed, 1 failed"
-    ])
+    crash program.stops(["fail TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument", "    spite: call() cannot run 'TestWithAnArgument.Checks.ArgumentChecks.test_takes_an_argument' when the call is known only at run time, since it takes arguments and such a call passes none: build the call from a function named in the code, 'Spite.Call(TestWithAnArgument.Checks.ArgumentChecks.functions[\"test_takes_an_argument\"], instance)'", "1 tests, 0 passed, 1 failed"])
 }
 
 func test_a_class_test_reads_its_attribute_in_development() {
     var program = Started("testing", "a_class_test_reads_its_attribute_in_development")
     program.flags = ["--development", "--hot-reload=false"]
-    crash program.answers([
-        "next false true"
-        "asked first false true"
-        "stem true true"
-        "weighed true true"
-    ])
+    crash program.answers(["next false true", "asked first false true", "stem true true", "weighed true true"])
 }
 
 func test_a_decided_fallback_skips_a_test() {
     var program = Started("testing", "a_decided_fallback_skips_a_test")
     program.flags = ["--test"]
-    crash program.answers([
-        "pass ADecidedFallbackSkipsATest.Checks.Later.test_the_mac_part_comes_last"
-        "skip ADecidedFallbackSkipsATest.Checks.Systems.test_only_on_a_mac (systems.spite:6)"
-        "pass ADecidedFallbackSkipsATest.Checks.Systems.test_on_every_system"
-        "3 tests, 2 passed, 0 failed, 1 skipped"
-    ])
+    crash program.answers(["pass ADecidedFallbackSkipsATest.Checks.Later.test_the_mac_part_comes_last", "skip ADecidedFallbackSkipsATest.Checks.Systems.test_only_on_a_mac (systems.spite:6)", "pass ADecidedFallbackSkipsATest.Checks.Systems.test_on_every_system", "3 tests, 2 passed, 0 failed, 1 skipped"])
 }
 
 func test_a_test_may_leave_the_program_after_its_crash() {
     var program = Started("testing", "a_test_may_leave_the_program_after_its_crash")
     program.flags = ["--test"]
-    crash program.stops([
-        "started"
-        "pass ATestMayLeaveTheProgramAfterItsCrash.Checks.Prices.test_the_program_ends_after_the_check"
-        "    started"
-        "fail ATestMayLeaveTheProgramAfterItsCrash.Checks.Prices.test_the_program_ends_with_a_status"
-        "    started"
-        "2 tests, 1 passed, 1 failed"
-    ])
+    crash program.stops(["started", "pass ATestMayLeaveTheProgramAfterItsCrash.Checks.Prices.test_the_program_ends_after_the_check", "    started", "fail ATestMayLeaveTheProgramAfterItsCrash.Checks.Prices.test_the_program_ends_with_a_status", "    started", "2 tests, 1 passed, 1 failed"])
 }
 
 func test_a_test_reaches_its_crash_on_every_way() {
     var program = Started("testing", "a_test_reaches_its_crash_on_every_way")
     program.flags = ["--test"]
-    crash program.answers([
-        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_what_it_calls"
-        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_both_branches"
-        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_loop_and_after_it"
-        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_ends_early_after_a_crash"
-        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_every_branch_of_a_chain"
-        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_condition"
-        "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_function_that_calls_itself"
-        "7 tests, 7 passed, 0 failed"
-    ])
+    crash program.answers(["pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_what_it_calls", "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_both_branches", "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_loop_and_after_it", "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_ends_early_after_a_crash", "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_every_branch_of_a_chain", "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_condition", "pass ATestReachesItsCrashOnEveryWay.Checks.Ways.test_in_a_function_that_calls_itself", "7 tests, 7 passed, 0 failed"])
 }
 
 func test_a_truth_test_stays_once_the_class_is_known_in_development() {
     var program = Started("testing", "a_truth_test_stays_once_the_class_is_known_in_development")
     program.flags = ["--development"]
-    crash program.answers([
-        "crash: zero"
-        "fallback: empty"
-        "if: zero"
-        "if: done"
-        "while: rounds 0"
-        "joined: both false"
-        "object: there 3"
-        "object: done"
-    ])
+    crash program.answers(["crash: zero", "fallback: empty", "if: zero", "if: done", "while: rounds 0", "joined: both false", "object: there 3", "object: done"])
 }
 
 func test_an_or_of_class_tests_narrows() {
     var program = Started("testing", "an_or_of_class_tests_narrows")
-    crash program.answers([
-        "name ada"
-        "badge a gold badge"
-        "level 3"
-        "text or number 4"
-        "text or number text"
-        "neither"
-        "Circle 2"
-        "Square 3"
-        "other 4"
-    ])
+    crash program.answers(["name ada", "badge a gold badge", "level 3", "text or number 4", "text or number text", "neither", "Circle 2", "Square 3", "other 4"])
 }
 
 func test_reflected_test_through_a_function() {
     var program = Started("testing", "reflected_test_through_a_function")
-    crash program.answers([
-        "helper: Tall 7"
-        "helper: Wide 5"
-        "negated: Tall 7"
-        "negated: Wide 5"
-        "both: Tall tall 6"
-        "fallback: Tall 7"
-        "fallback: Wide 5"
-        "two functions: Wide 5"
-    ])
+    crash program.answers(["helper: Tall 7", "helper: Wide 5", "negated: Tall 7", "negated: Wide 5", "both: Tall tall 6", "fallback: Tall 7", "fallback: Wide 5", "two functions: Wide 5"])
 }
 
 func test_a_test_copy_is_fresh_every_run() {
@@ -251,38 +183,23 @@ func test_a_test_copy_is_fresh_every_run() {
 func test_a_fallback_on_the_build_skips_a_test() {
     var program = Started("testing", "a_fallback_on_the_build_skips_a_test")
     program.flags = ["--test"]
-    crash program.answers([
-        "pass AFallbackOnTheBuildSkipsATest.test_only_in_development"
-        "skip AFallbackOnTheBuildSkipsATest.test_only_optimised (a_fallback_on_the_build_skips_a_test.spite:4)"
-        "2 tests, 1 passed, 0 failed, 1 skipped"
-    ])
+    crash program.answers(["pass AFallbackOnTheBuildSkipsATest.test_only_in_development", "skip AFallbackOnTheBuildSkipsATest.test_only_optimised (a_fallback_on_the_build_skips_a_test.spite:4)", "2 tests, 1 passed, 0 failed, 1 skipped"])
 }
 
 func test_a_fallback_on_the_build_skips_a_test_when_optimised() {
     var program = Started("testing", "a_fallback_on_the_build_skips_a_test")
     program.flags = ["--test", "--release"]
-    crash program.answers([
-        "skip AFallbackOnTheBuildSkipsATest.test_only_in_development (a_fallback_on_the_build_skips_a_test.spite:10)"
-        "pass AFallbackOnTheBuildSkipsATest.test_only_optimised"
-        "2 tests, 1 passed, 0 failed, 1 skipped"
-    ])
+    crash program.answers(["skip AFallbackOnTheBuildSkipsATest.test_only_in_development (a_fallback_on_the_build_skips_a_test.spite:10)", "pass AFallbackOnTheBuildSkipsATest.test_only_optimised", "2 tests, 1 passed, 0 failed, 1 skipped"])
 }
 
 func test_a_test_compares_a_number() {
     var program = Started("testing", "a_test_compares_a_number")
-    crash program.answers([
-        "pass ATestComparesANumber.Checks.Counting.test_a_thousand_and_one_is_counted"
-        "1 tests, 1 passed, 0 failed"
-    ])
+    crash program.answers(["pass ATestComparesANumber.Checks.Counting.test_a_thousand_and_one_is_counted", "1 tests, 1 passed, 0 failed"])
 }
 
 func test_a_test_of_a_class_nothing_makes_is_dropped() {
     var program = Started("testing", "a_test_of_a_class_nothing_makes_is_dropped")
-    crash program.answers([
-        "worth 1"
-        "the map is read: true"
-        "what a never made class reaches is dropped: true true"
-    ])
+    crash program.answers(["worth 1", "the map is read: true", "what a never made class reaches is dropped: true true"])
 }
 
 func test_class_or_type_copies_keep_both_tests() {
@@ -297,13 +214,7 @@ func test_renamed_parameters_in_a_nested_guard_keep_both_tests() {
 
 func test_test_class_passing() {
     var program = Started("testing", "test_class_passing")
-    crash program.answers([
-        "pass TestClassPassing.Shop.Cart.test_counts"
-        "    two items"
-        "pass TestClassPassing.Shop.Cart.test_finds"
-        "pass TestClassPassing.Shop.Tools.Hammer.test"
-        "3 tests, 3 passed, 0 failed"
-    ])
+    crash program.answers(["pass TestClassPassing.Shop.Cart.test_counts", "    two items", "pass TestClassPassing.Shop.Cart.test_finds", "pass TestClassPassing.Shop.Tools.Hammer.test", "3 tests, 3 passed, 0 failed"])
 }
 
 func test_compiler_stages_never_test_the_mode() {
@@ -313,33 +224,45 @@ func test_compiler_stages_never_test_the_mode() {
 
 func test_an_attribute_of_a_few_constants_decides_its_tests() {
     var program = Started("testing", "an_attribute_of_a_few_constants_decides_its_tests")
-    crash program.answers([
-        "state 1"
-        "state 2"
-        "released from 2"
-        "released from 2"
-        "the repair is compiled false"
-    ])
+    crash program.answers(["state 1", "state 2", "released from 2", "released from 2", "the repair is compiled false"])
 }
 
 func test_test_class_setup() {
     var program = Started("testing", "test_class_setup")
-    crash program.answers([
-        "pass TestClassSetup.Bank.AccountTests.test_withdraws"
-        "    set up an account holding 100"
-        "pass TestClassSetup.Bank.AccountTests.test_starts_from_its_own_setup"
-        "    set up an account holding 100"
-        "2 tests, 2 passed, 0 failed"
-    ])
+    crash program.answers(["pass TestClassSetup.Bank.AccountTests.test_withdraws", "    set up an account holding 100", "pass TestClassSetup.Bank.AccountTests.test_starts_from_its_own_setup", "    set up an account holding 100", "2 tests, 2 passed, 0 failed"])
 }
 
 func test_three_nested_tests_keep_every_condition() {
     var program = Started("testing", "three_nested_tests_keep_every_condition")
-    crash program.answers([
-        "0"
-        "6"
-        "8"
-        "22"
-        "0"
-    ])
+    crash program.answers(["0", "6", "8", "22", "0"])
+}
+
+func test_a_guard_on_a_class_test_and_an_order_keeps_its_narrowing() {
+    var program = Started("testing", "a_guard_on_a_class_test_and_an_order_keeps_its_narrowing")
+    crash program.answers(["measured Circle", "measured Square"])
+}
+
+func test_a_guard_on_a_class_test_keeps_its_narrowing() {
+    var program = Started("testing", "a_guard_on_a_class_test_keeps_its_narrowing")
+    crash program.answers(["measured Circle", "measured Square"])
+}
+
+func test_joined_text_in_a_nested_if_keeps_both_tests() {
+    var program = Started("testing", "joined_text_in_a_nested_if_keeps_both_tests")
+    crash program.answers(["told b 1", "told c 2"])
+}
+
+func test_a_narrowing_nested_test_keeps_its_test() {
+    var program = Started("testing", "a_narrowing_nested_test_keeps_its_test")
+    crash program.answers(["measured Circle", "measured Square"])
+}
+
+func test_a_nested_return_keeps_both_tests() {
+    var program = Started("testing", "a_nested_return_keeps_both_tests")
+    crash program.answers(["went on 1 1", "went on 2 9"])
+}
+
+func test_a_null_test_in_a_nested_guard_keeps_both_tests() {
+    var program = Started("testing", "a_null_test_in_a_nested_guard_keeps_both_tests")
+    crash program.answers(["shown null", "shown 1"])
 }

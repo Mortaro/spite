@@ -1,26 +1,30 @@
 uses console = Console()
 uses program = Program()
 
-var root = ".spite/a_rewritten_program_is_the_same_program"
-var here = "."
+var root: Path = ".spite/a_rewritten_program_is_the_same_program"
+var here: Path = "."
 
 # ../../../../documentation/self_healing.md
 func ARewrittenProgramIsTheSameProgram() {
-    var before = text_of("{here}/before.txt")
-    var after = text_of("{here}/after.txt")
+    var before_path = here.joined("before.txt")
+    var before = text_of(before_path)
+    var after_path = here.joined("after.txt")
+    var after = text_of(after_path)
     make_a_folder(".spite")
     make_a_folder(root)
     put("before", before)
     put("after", after)
     var first = built("before")
     var second = built("after")
-    var written = text_of("{root}/before/stock/stock.spite")
+    var stock_path = root.joined("before/stock/stock.spite")
+    var written = text_of(stock_path)
     console.print("the fixer writes the new form:", written == after)
     console.print("both programs have the same bytes:", first == second, not first.is_empty)
 }
 
-func put(name: String, text: String) {
-    make_a_folder("{root}/{name}")
+func put(name: Path, text: String) {
+    var name_path = root.joined(name)
+    make_a_folder(name_path)
     make_a_folder("{root}/{name}/stock")
     var file_path: Path? = "{root}/{name}/stock/stock.spite"
     crash file_path
@@ -35,10 +39,8 @@ func make_a_folder(place: String) {
     crash folder.create()
 }
 
-func text_of(place: String): String {
-    var place_path: Path? = place
-    crash place_path
-    var text = File(place_path).read_as_string()
+func text_of(place: Path): String {
+    var text = File(place).read_as_string()
     crash text != null
     return text.replace("\r", "")
 }

@@ -66,72 +66,13 @@ func test_objects() {
 
 func test_run_time_class_entry() {
     var program = Started("classes", "run_time_class_entry")
-    crash program.stops([
-        "start"
-        "spite: 'RunTimeClassEntry' is the program's entry class, made once when the program starts, so a class known only at run time cannot make another"
-    ])
+    crash program.stops(["start", "spite: 'RunTimeClassEntry' is the program's entry class, made once when the program starts, so a class known only at run time cannot make another"])
 }
 
 func test_final_classes_desugared() {
     var program = Started("classes", "final_classes_desugared")
     program.flags = ["--final-classes=.spite/final_classes_desugared", "--desugar"]
-    crash program.answers([
-        "true"
-        "# ../../meter.spite"
-        ""
-        "var readings = List<Integer>()"
-        "var limit = 10"
-        ""
-        "# ../../meter.spite"
-        "func add(reading: Integer) \{"
-        "    readings.append(reading)"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func over(): Boolean \{"
-        "    var first = readings.get_at(0)"
-        "    crash first != null"
-        "    if not first.less_than(limit) \{"
-        "        readings.set_at(0, first.subtract(limit))"
-        "    }"
-        "    return not first.negated.multiply(2).equals(limit)"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func get_readings(): List<Integer> \{"
-        "    return attributes[\"readings\"].value"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func set_readings(value: List<Integer>) \{"
-        "    attributes[\"readings\"].value = value"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func get_limit(): Integer \{"
-        "    return attributes[\"limit\"].value"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func set_limit(value: Integer) \{"
-        "    attributes[\"limit\"].value = value"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func equals(other: Meter): Boolean \{"
-        "    return this === other or attributes[\"readings\"].value.equals(other.attributes[\"readings\"].value) and attributes[\"limit\"].value.equals(other.attributes[\"limit\"].value)"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func copy(): Meter \{"
-        "    return _copy_of_this()"
-        "}"
-        ""
-        "# ../../meter.spite"
-        "func deep_copy(): Meter \{"
-        "    return _deep_copy_of_this()"
-        "}"
-    ])
+    crash program.answers(["true", "# ../../meter.spite", "", "var readings = List<Integer>()", "var limit = 10", "", "# ../../meter.spite", "func add(reading: Integer) \{", "    readings.append(reading)", "}", "", "# ../../meter.spite", "func over(): Boolean \{", "    var first = readings.get_at(0)", "    crash first != null", "    if not first.less_than(limit) \{", "        readings.set_at(0, first.subtract(limit))", "    }", "    return not first.negated.multiply(2).equals(limit)", "}", "", "# ../../meter.spite", "func get_readings(): List<Integer> \{", "    return attributes[\"readings\"].value", "}", "", "# ../../meter.spite", "func set_readings(value: List<Integer>) \{", "    attributes[\"readings\"].value = value", "}", "", "# ../../meter.spite", "func get_limit(): Integer \{", "    return attributes[\"limit\"].value", "}", "", "# ../../meter.spite", "func set_limit(value: Integer) \{", "    attributes[\"limit\"].value = value", "}", "", "# ../../meter.spite", "func equals(other: Meter): Boolean \{", "    return this === other or attributes[\"readings\"].value.equals(other.attributes[\"readings\"].value) and attributes[\"limit\"].value.equals(other.attributes[\"limit\"].value)", "}", "", "# ../../meter.spite", "func copy(): Meter \{", "    return _copy_of_this()", "}", "", "# ../../meter.spite", "func deep_copy(): Meter \{", "    return _deep_copy_of_this()", "}"])
 }
 
 func test_final_classes_replacement() {
@@ -153,44 +94,22 @@ func test_a_split_copy_keeps_its_own_instructions() {
 
 func test_class_instances_beside() {
     var program = Started("classes", "class_instances_beside")
-    crash program.answers([
-        "ClassInstancesBeside Side Side.Front Side.Shop Side.Shop.Counter ClassInstancesBeside Side Side.Front Side.Shop Front Shop Side.Shop.Counter Counter"
-    ])
+    crash program.answers(["ClassInstancesBeside Side Side.Front Side.Shop Side.Shop.Counter ClassInstancesBeside Side Side.Front Side.Shop Front Shop Side.Shop.Counter Counter"])
 }
 
 func test_class_instances_scope() {
     var program = Started("classes", "class_instances_scope")
-    crash program.answers([
-        "ClassInstancesScope,Crate<Float>,Vendor,Gear,Sprocket"
-        "generic listed true"
-        "library listed false"
-        "package listed true"
-        "true 12"
-    ])
+    crash program.answers(["ClassInstancesScope,Crate<Float>,Vendor,Gear,Sprocket", "generic listed true", "library listed false", "package listed true", "true 12"])
 }
 
 func test_every_class() {
     var program = Started("classes", "every_class")
-    crash program.answers([
-        "EveryClass | run_speakers,equals,copy,deep_copy"
-        "Zoo EveryClass| equals"
-        "Cat EveryClass.Zoo| speak,get_sound,set_sound,equals,copy,deep_copy"
-        "Dog EveryClass.Zoo| speak,fetch,get_sound,set_sound,equals,copy,deep_copy"
-        "the cat says meow"
-        "the dog says WOOF, from its constructor"
-    ])
+    crash program.answers(["EveryClass | run_speakers,equals,copy,deep_copy", "Zoo EveryClass| equals", "Cat EveryClass.Zoo| speak,get_sound,set_sound,equals,copy,deep_copy", "Dog EveryClass.Zoo| speak,fetch,get_sound,set_sound,equals,copy,deep_copy", "the cat says meow", "the dog says WOOF, from its constructor"])
 }
 
 func test_frame_objects() {
     var program = Started("classes", "frame_objects")
-    crash program.answers([
-        "stepped to (500, 250)"
-        "length squared 107.25"
-        "shared: (5, 1) (5, 1)"
-        "turned (-1, 2) twice (-2, -1) start (2, 1)"
-        "kept point moved to (6, 8)"
-        "copies total 349 original 3 4"
-    ])
+    crash program.answers(["stepped to (500, 250)", "length squared 107.25", "shared: (5, 1) (5, 1)", "turned (-1, 2) twice (-2, -1) start (2, 1)", "kept point moved to (6, 8)", "copies total 349 original 3 4"])
 }
 
 func test_printing_a_class() {
@@ -210,24 +129,12 @@ func test_what_classes_say_of_themselves_takes_little_room() {
 
 func test_pinned_copy_layout() {
     var program = Started("classes", "pinned_copy_layout")
-    crash program.answers([
-        "gadget x3"
-        "a copy of the repository: record true files true git folder false"
-        "a file beside the copies: fetching.lock"
-    ])
+    crash program.answers(["gadget x3", "a copy of the repository: record true files true git folder false", "a file beside the copies: fetching.lock"])
 }
 
 func test_a_deep_copy_elsewhere_frees_nothing_early() {
     var program = Started("classes", "a_deep_copy_elsewhere_frees_nothing_early")
-    crash program.answers([
-        "copied lemon"
-        "grown 1"
-        "pass ADeepCopyElsewhereFreesNothingEarly.Tests.PlantingTests.test_a_planted_leaf_keeps_its_tree"
-        "    copied lemon"
-        "    grown 1"
-        "    the leaf's tree is oak"
-        "1 tests, 1 passed, 0 failed"
-    ])
+    crash program.answers(["copied lemon", "grown 1", "pass ADeepCopyElsewhereFreesNothingEarly.Tests.PlantingTests.test_a_planted_leaf_keeps_its_tree", "    copied lemon", "    grown 1", "    the leaf's tree is oak", "1 tests, 1 passed, 0 failed"])
 }
 
 func test_deep_copy_back_reference_alone() {
@@ -237,12 +144,7 @@ func test_deep_copy_back_reference_alone() {
 
 func test_static_class_objects() {
     var program = Started("classes", "static_class_objects")
-    crash program.answers([
-        "StaticClassObjects Part 2 Gear 1"
-        "made while reading: 0"
-        "Gear filled: false"
-        "Part filled: true"
-    ])
+    crash program.answers(["StaticClassObjects Part 2 Gear 1", "made while reading: 0", "Gear filled: false", "Part filled: true"])
 }
 
 func test_thread_counted_classes() {
@@ -253,25 +155,12 @@ func test_thread_counted_classes() {
 func test_many_objects_take_few_mappings_on_linux() {
     var program = Started("classes", "many_objects_take_few_mappings_on_linux")
     program.flags = ["--release"]
-    crash program.answers([
-        "four million links take room: true"
-        "in few mappings: true"
-        "they hold 7999998000000"
-        "a list let go starts the sweep: 200000"
-        "most of it went back: true"
-        "made again they hold 7999998000000 in few mappings: true"
-        "the last one holds 0"
-    ])
+    crash program.answers(["four million links take room: true", "in few mappings: true", "they hold 7999998000000", "a list let go starts the sweep: 200000", "most of it went back: true", "made again they hold 7999998000000 in few mappings: true", "the last one holds 0"])
 }
 
 func test_console_class() {
     var program = Started("classes", "console_class")
-    crash program.answers([
-        "true Console |"
-        "written and written again"
-        "a class that keeps a Console shares the one instance"
-        "a Console bound in a function prints too"
-    ])
+    crash program.answers(["true Console |", "written and written again", "a class that keeps a Console shares the one instance", "a Console bound in a function prints too"])
 }
 
 func test_typed_copies_alike_are_one() {

@@ -181,16 +181,15 @@ attributes).
 
 ## Test what you write
 
-A test is a function named `test_` and something. It does one thing, and says with `crash` what has to be true:
+A test is a function named `test_` and something. It does one thing, and says with `crash` what has to be true. `tests/tests.spite` loads the program, and
+`tests/cart_tests.spite` holds the tests of the cart:
 
 ```gdscript piece
-# tests/tests.spite
 func Tests() {
     load "../shop"
 }
 ```
 ```gdscript piece
-# tests/cart_tests.spite
 var cart = Cart()
 
 func CartTests() {

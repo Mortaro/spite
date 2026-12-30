@@ -1,4 +1,5 @@
 uses console = Console()
+uses build = Build()
 
 var flags = List<String>()
 var arguments = List<String>()
@@ -41,6 +42,9 @@ func stops(wanted: List<String>): Boolean {
 }
 
 func runs(): Boolean {
+    if build.development and flags.is_empty {
+        flags.append("--hot-reload")
+    }
     if flags.contains("--validate-unreached") and not flags.contains("--build") {
         flags.append("--build")
     }
@@ -81,7 +85,11 @@ func start() {
     var here = "{_compiled.working_folder()}/{_compiled.copy_folder()}/"
     var here_on_windows = here.replace("/", "\\")
     var bare = said.replace("\r", "").replace(here, "").replace(here_on_windows, "")
-    _printed = bare.trimmed.split("\n").filter(counts)
+    var lines = bare.split("\n")
+    if lines.last == "" {
+        lines.remove_last()
+    }
+    _printed = lines.filter(counts)
 }
 
 # README.md#a-test-that-runs-a-program

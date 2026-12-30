@@ -5,6 +5,7 @@ var found = Dictionary<String, Repetition>()
 var reading_tree = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var read_names = List<String>()
 var being_read = ""
+var dotted_names = Dictionary<String, List<String>>()
 
 func RepeatedDeclarations(starting_table: SymbolTable) {
     table = starting_table
@@ -16,6 +17,9 @@ func run(): List<Repetition> {
     paths.each(note_the_file)
     var every = found.values()
     var repeats = every.filter(is_repeated)
+    fallback not repeats.is_empty
+    paths.each(note_the_dotted_names)
+    repeats.each(note_who_names_it)
     repeats.each(decide_where_it_lands)
     var index = 0
     while index < repeats.count {
@@ -24,6 +28,56 @@ func run(): List<Repetition> {
         index = index + 1
     }
     return repeats
+}
+
+# ../../documentation/fixes.md#a-moved-type-is-followed-by-its-name
+func note_the_dotted_names(path: String) {
+    var tree = table.files[path]
+    fallback tree
+    var rewriter = Fixes.Symbols.RepeatedDeclaration.Rewriter()
+    var written = rewriter.names_written_in_a_file(tree)
+    var dotted = List<String>()
+    var index = 0
+    while index < written.count {
+        var name = written[index]
+        if name.contains(".") and not dotted.contains(name) {
+            dotted.append(name)
+        }
+        index = index + 1
+    }
+    fallback not dotted.is_empty
+    dotted_names[path] = dotted
+}
+
+func note_who_names_it(repeat: Repetition) {
+    var paths = dotted_names.keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        note_the_spellings_in(path, repeat)
+        index = index + 1
+    }
+}
+
+func note_the_spellings_in(path: String, repeat: Repetition) {
+    var tree = table.files[path]
+    var dotted = dotted_names[path]
+    fallback tree and dotted != null
+    var ending = ".{repeat.name}"
+    var index = 0
+    while index < dotted.count {
+        var spelling = dotted[index]
+        if spelling.ends_with(ending) {
+            var length = spelling.length - ending.length
+            var owner = spelling.slice(0, length)
+            crash owner != null
+            var reached = table.find(owner, tree.namespace)
+            if reached and repeat.is_declared_in(reached.namespace) {
+                repeat.note_a_spelling(tree, spelling)
+            }
+        }
+        index = index + 1
+    }
 }
 
 func is_repeated(repeat: Repetition): Boolean {
@@ -220,6 +274,12 @@ func decide_where_it_lands(repeat: Repetition) {
 
 # ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func every_file_may_be_written(repeat: Repetition): Boolean {
+    var naming = 0
+    while naming < repeat.naming_trees.count {
+        var naming_tree = repeat.naming_trees[naming]
+        fallback table.may_write_a_later_fix(naming_tree.path)
+        naming = naming + 1
+    }
     var index = 0
     while index < repeat.trees.count {
         var tree = repeat.trees[index]
@@ -303,6 +363,12 @@ func namespace_of(repeat: Repetition, depth: Integer): String {
 }
 
 func every_file_is_written(repeat: Repetition): Boolean {
+    var naming = 0
+    while naming < repeat.naming_trees.count {
+        var naming_tree = repeat.naming_trees[naming]
+        fallback table.may_fix_later(naming_tree.path)
+        naming = naming + 1
+    }
     var index = 0
     while index < repeat.trees.count {
         var tree = repeat.trees[index]

@@ -21,6 +21,7 @@ func fixed(repeats: List<Symbols.Repetition>): List<Diagnostics.Problem> {
     moving.each(open_the_entry)
     moving.each(note_the_names)
     moving.each(move)
+    moving.each(tell_the_spellings)
     rewrite_the_names()
     return found_problems
 }
@@ -47,6 +48,34 @@ func note_the_names(repeat: Symbols.Repetition) {
             var known = names_moved_from(tree.path)
             known[repeat.name] = repeat.entry_namespace
         }
+        index = index + 1
+    }
+    note_the_spellings(repeat)
+}
+
+# ../../../../documentation/fixes.md#a-moved-type-is-followed-by-its-name
+func note_the_spellings(repeat: Symbols.Repetition) {
+    var index = 0
+    while index < repeat.spellings.count {
+        var tree = repeat.naming_trees[index]
+        var spelling = repeat.spellings[index]
+        crash tree
+        var known = names_moved_from(tree.path)
+        known[spelling] = repeat.entry_namespace
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/fixes.md#a-moved-type-is-followed-by-its-name
+func tell_the_spellings(repeat: Symbols.Repetition) {
+    var index = 0
+    while index < repeat.spellings.count {
+        var tree = repeat.naming_trees[index]
+        var spelling = repeat.spellings[index]
+        crash tree
+        var written = rule.written_from(table, tree.namespace, repeat.entry_namespace, repeat.name)
+        var text = "the {repeat.kind} '{spelling}' moved to '{repeat.entry_namespace}'; wrote '{written}'"
+        answer(tree, 1, text, "", "")
         index = index + 1
     }
 }
@@ -206,7 +235,9 @@ func names_written_by(
         var name = moved_keys[index]
         var entry_namespace = moved[name]
         crash entry_namespace != null
-        written[name] = rule.written_from(table, tree.namespace, entry_namespace, name)
+        var simple_name = name.split(".").last
+        crash simple_name != null
+        written[name] = rule.written_from(table, tree.namespace, entry_namespace, simple_name)
         index = index + 1
     }
     return written

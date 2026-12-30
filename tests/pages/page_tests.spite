@@ -1,11 +1,32 @@
 var _parts = 24
-var _most_untitled = 92
+var _most_untitled = 89
 
 # ../README.md#every-block-is-a-program-or-says-what-it-is
 func test_every_block_says_what_it_is() {
     var documentation = Documentation(".copies/pages/untitled")
     documentation.read_pages()
     crash documentation.untitled.count == _most_untitled
+}
+
+# ../README.md#the-programs-of-the-pages
+func test_only_another_spelling_is_healed_by_itself() {
+    var written = Spelling("var total = shop.total()\nif total != null \{\n")
+    var respelled = Spelling("var total = shop.total\nif  total \{\n")
+    var changed = Spelling("var total = 3\nif total \{\n")
+    crash written.is_spelled_the_same(respelled)
+    crash not written.is_spelled_the_same(changed)
+    crash written.first_difference(changed) == 0
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func test_a_piece_may_lack_only_the_rest_of_its_program() {
+    var pieces = Pieces()
+    var lacks_a_class = pieces.unexpected("shop.spite:1: error: unknown type 'Item' (in Shop)", 1)
+    var is_wrong = pieces.unexpected("shop.spite:1: error: expected a value and found '}'", 1)
+    var is_fixed = pieces.unexpected("shop.spite:1: fixed: 'Cart' was never read", 0)
+    crash lacks_a_class.is_empty
+    crash not is_wrong.is_empty
+    crash not is_fixed.is_empty
 }
 
 func test_the_programs_of_the_pages_part_one() {
