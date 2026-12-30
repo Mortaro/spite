@@ -3254,7 +3254,8 @@ every build.
   [its own way](#a-held-node-keeps-the-whole-way-up) (#1459).
 - **Rule**: a back reference `c.a: P?` keeps its `P` while something outside `P` holds `c`, when every hold `P` itself
   can have on a `C` is in a place of `P`: an attribute of class `C`, a library `List<C>` or a library
-  `Dictionary<K, C>` with a scalar or `String` key. Nothing else `P` or `C` holds, followed through its attributes,
+  `Dictionary<K, C>` with a scalar or `String` key. The items of such a list or dictionary may also be of a `type` or a union that
+  a `C` is given to somewhere in the program ([below](#a-child-in-a-list-of-a-type-pays-only-when-it-leaves)). Nothing else `P` or `C` holds, followed through its attributes,
   its bound types, the classes of a union or a `type`, the receivers of the functions the program takes as values and
   the links other pairs may keep, may lead to a `C` or a `P`; `C` has no second attribute without a count; the two are
   not one class; and no class is both a kept child and a kept parent. The first attribute that breaks this is the
@@ -3292,6 +3293,11 @@ every build.
 - **Threads**: where the program counts with several threads, one lock covers the looks and the changes of a mark, no
   code of the program runs under it, and a child whose last hold goes while its own holds are moved back waits for
   that let-go in a mark of its own.
+- **Items of a type or a union**: the class of an item is read from the object before anything of a child is, so a list may hold
+  children beside other things, numbers in a union included, and children of two classes. What else is given to that `type` or union
+  is followed like any other hold of `P`; one that may lead to a `C` or a `P` refuses the pair. All lists that hold the child must
+  then be of one class, since a child added to a list reads that list's length and storage. An item written goes through
+  `_family_added_shared`, which finds the child's class, and only where the list may be one of a kept parent.
 - **Reload**: a reload that would stop keeping a pair is refused, since the running program may hold such a parent.
 - **Falls back**: the link reads `null` once the parent is freed, as every back reference does.
 - **Lives in**: `model/parent_pair_study.spite` and `model/parent_pairs.spite` (which pairs), `Layout.kept_children`,
@@ -3304,6 +3310,27 @@ every build.
   tests/memory/a_child_held_beside_its_parents_list_stays_as_it_was,
   tests/memory/a_walk_over_held_children_finds_the_next_one_nearby, tests/reloading/hot_reload_refuses_to_let_a_kept_parent_go,
   tests/optimizing/links_to_a_parent_are_reported.
+
+### A child in a list of a type pays only when it leaves
+
+- **Status**: built (mortaro/spite#1605, D5296, D5297).
+- **Rule**: a child that its parent keeps in a list of a `type` or a union [keeps its parent](#a-held-child-keeps-its-parent) only in
+  a program where a child may be held longer than its parent. Where the compiler proves that none is, the link holds no count and nothing is
+  asked when an item is written or an object is let go: the machine code is that of a program without the rule.
+- **How**: the proof [below](#children-that-never-outlive-their-owner-point-back-without-a-count) reads every function, with two
+  differences. It follows a value of a `type` or a union like the child itself when the child is given to that `type` or union anywhere in
+  the program: into it, out of it, and as the receiver of a call through it. And the link may be `null`: a constructor may leave
+  it out, the parent may store it into the child it just made (`note.box = this`), and anybody may cut it. Something
+  else in the same list isn't followed. A child handed to a [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) may
+  outlive the function that started it, so it counts as leaving.
+- **Falls back**: the pair is kept, which costs what is written there. So it is in a development build that swaps code, where the next
+  line may keep a child, with a dictionary, with two places, and with a child that another object made.
+- **Missing**: a list of the class itself keeps its pair without asking this. A tree of one class whose nodes stand in a list
+  of a `type` keeps no way up: its link reads `null` when the root goes.
+- **What a program can observe**: nothing. `--optimization-report` says under "Links to a parent" that such a link is never lost.
+- **Lives in**: `proofs/children_stay_with_their_owner` (`ChildFlows.follows_types`), which tells `model/parent_pairs.spite` (`let_go`).
+- **Checked by**: tests/attributes/a_child_from_a_list_of_a_type_keeps_its_parent,
+  tests/memory/a_child_held_as_a_type_keeps_its_parent, tests/optimizing/children_of_a_type_that_stay_cost_nothing.
 
 ### A held node keeps the whole way up
 

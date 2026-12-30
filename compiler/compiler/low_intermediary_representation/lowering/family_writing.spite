@@ -70,6 +70,8 @@ func write_the_pairs() {
     mixed_label = machine.named_state(8, "family.mixed")
     layout.kept_owners.each(write_an_owner)
     layout.kept_children.each(write_a_child)
+    fallback not layout.program.kept_parents.shared_items.is_empty
+    write_the_shared_adding()
 }
 
 func write_an_owner(owner: String) {
@@ -393,6 +395,10 @@ func write_the_reopening(owner: String) {
 func walk_the_places(owner: String) {
     var model = layout.program.class_named(owner)
     crash model
+    if walk == 'flags' {
+        flag_each_place_once(model)
+        return
+    }
     var index = 0
     while index < layout.kept_children.count {
         var child = layout.kept_children[index]
@@ -404,11 +410,39 @@ func walk_the_places(owner: String) {
     }
 }
 
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func flag_each_place_once(owner: Model.ClassModel) {
+    var index = 0
+    while index < owner.declared_attributes.count {
+        var attribute = owner.declared_attributes[index]
+        var child = first_child_in(owner.key, attribute)
+        if not child.is_empty {
+            walk_a_place(attribute, child)
+        }
+        index = index + 1
+    }
+}
+
+func first_child_in(owner: String, attribute: Model.AttributeModel): String {
+    var study = layout.program.kept_parents
+    var index = 0
+    while index < layout.kept_children.count {
+        var child = layout.kept_children[index]
+        var link = layout.link_to_the_kept_parent(child)
+        var is_a_place = study.is_a_place_in_the_parent(layout.program, attribute.attribute_type, child)
+        if is_a_place and link.attribute_type.name == owner {
+            return child
+        }
+        index = index + 1
+    }
+    return ""
+}
+
 func walk_the_places_of(model: Model.ClassModel, child: String) {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if layout.program.kept_parents.is_a_place_of(layout.program, attribute.attribute_type, child) {
+        if layout.program.kept_parents.is_a_place_in_the_parent(layout.program, attribute.attribute_type, child) {
             walk_a_place(attribute, child)
         }
         index = index + 1
@@ -477,13 +511,53 @@ func walk_the_items(list: Integer, model: Model.ClassModel, child: String) {
     var top = machine.loop_top()
     var more = machine.compared('less', position, length)
     var done = machine.loop_while(more)
-    var eight = machine.constant_of(8)
-    var scaled = machine.product_of(position, eight)
-    var address = machine.sum_of(storage, scaled)
-    var item = machine.loaded(address, 0)
+    var address = address_of_an_item(model, storage, position)
+    var item = child_at(model, address, child)
     look_at_a_child(item, child)
     machine.step_by(position, 1)
     machine.loop_back(top, done)
+}
+
+func address_of_an_item(list_model: Model.ClassModel, storage: Integer, position: Integer): Integer {
+    var meanings = Meanings()
+    var element = list_model.bound_types["$element_type"]
+    crash element
+    var item_size = meanings.item_size_in(element, layout.program)
+    var size = machine.constant_of(item_size)
+    var scaled = machine.product_of(position, size)
+    return machine.sum_of(storage, scaled)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func child_at(list_model: Model.ClassModel, address: Integer, child: String): Integer {
+    var element = list_model.bound_types["$element_type"]
+    crash element
+    var item = machine.loaded(address, 0)
+    if element.kind == 'object' {
+        return item
+    }
+    var class_word = machine.constant_of(0)
+    if machine.writing.carries_its_class(element) {
+        class_word = machine.loaded(address, 8)
+    }
+    var found = machine.variable(0)
+    var is_an_object = machine.is_zero(class_word)
+    var pointing = machine.opened_when(is_an_object)
+    var missing = machine.is_zero(item)
+    var present = machine.opened_unless(missing)
+    var is_one = is_of_the_class(item, child)
+    var fitting = machine.opened_when(is_one)
+    machine.copied(found, item)
+    machine.closed(fitting)
+    machine.closed(present)
+    machine.closed(pointing)
+    return found
+}
+
+func is_of_the_class(object: Integer, class_key: String): Integer {
+    var class_number = machine.class_number_of(object)
+    var wanted = layout.class_id_of(class_key)
+    return machine.compared_to('equal', class_number, wanted)
 }
 
 func storage_of(list: Integer, model: Model.ClassModel): Integer {
@@ -868,7 +942,11 @@ func write_the_place_test(child: String) {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        var is_a_place = layout.program.kept_parents.is_a_place_of(layout.program, attribute.attribute_type, child)
+        var is_a_place = layout.program.kept_parents.is_a_place_in_the_parent(
+            layout.program,
+            attribute.attribute_type,
+            child,
+        )
         if is_a_place and attribute.attribute_type.name != child and layout.has_a_slot(attribute) {
             answer_the_place(attribute)
         }
@@ -948,6 +1026,30 @@ func write_the_adding(child: String) {
 }
 
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func write_the_shared_adding() {
+    machine.begin("_family_added_shared", 3)
+    var missing = machine.is_zero(0)
+    var absent = machine.opened_when(missing)
+    machine.answered_nothing()
+    machine.closed(absent)
+    var is_an_object = machine.is_zero(2)
+    var pointing = machine.opened_when(is_an_object)
+    var index = 0
+    while index < layout.kept_children.count {
+        var child = layout.kept_children[index]
+        var is_one = is_of_the_class(0, child)
+        var adding = machine.opened_when(is_one)
+        var passed = machine.two_listed(0, 1)
+        machine.called_for_nothing("_family_added_{child}", passed)
+        machine.closed(adding)
+        index = index + 1
+    }
+    machine.closed(pointing)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func mark_a_growing_list(child: String, is_new_at_the_end: Integer) {
     var model = list_class_of(child)
     fallback model
@@ -963,9 +1065,7 @@ func mark_a_growing_list(child: String, is_new_at_the_end: Integer) {
     var has_room = machine.compared('less', length, capacity)
     var reading = machine.opened_when(has_room)
     var storage = storage_of(1, model)
-    var eight = machine.constant_of(8)
-    var scaled = machine.product_of(length, eight)
-    var address = machine.sum_of(storage, scaled)
+    var address = address_of_an_item(model, storage, length)
     var last = machine.loaded(address, 0)
     var is_it = machine.compared('equal', last, 0)
     var growing = machine.opened_when(is_it)
@@ -985,23 +1085,17 @@ func list_class_of(child: String): Model.ClassModel? {
     var index = 0
     while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
-        var is_a_place = layout.program.kept_parents.is_a_place_of(layout.program, attribute.attribute_type, child)
+        var is_a_place = layout.program.kept_parents.is_a_place_in_the_parent(
+            layout.program,
+            attribute.attribute_type,
+            child,
+        )
         if is_a_place and attribute.attribute_type.name != child {
-            return list_class_in(attribute.attribute_type.name)
+            return layout.program.kept_parents.list_class_in(layout.program, attribute.attribute_type.name)
         }
         index = index + 1
     }
     return null
-}
-
-func list_class_in(class_key: String): Model.ClassModel? {
-    var model = layout.program.class_named(class_key)
-    fallback model
-    var values = model.attribute_named("_values")
-    if values {
-        return layout.program.class_named(values.attribute_type.name)
-    }
-    return model
 }
 
 func unmark_and_leave(child: String, parent: Integer) {

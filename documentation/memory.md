@@ -588,11 +588,14 @@ through its tree when nothing else holds a node of it: 24 µs a time with 1,000 
 during a loop that does this.
 
 Between two classes, the compiler does this when it knows every place where the parent holds the child: attributes, `List`s and
-`Dictionary`s of the parent itself, as many as you like. In these cases a back reference still reads `null` once its
+`Dictionary`s of the parent itself, as many as you like. A list or dictionary of a `type` or a union is such a place too: in a
+`List<Named>` an `Item` keeps its box like in a `List<Item>`. In these cases a back reference still reads `null` once its
 parent is freed, so hold the parent as well where you need it:
 
 - the child, or anything else the parent holds, may hold a child or the parent too: `player.partner`, or
   `team.formation.keeper`;
+- a list of a `type` or a union holds something else as well that may hold a child or the parent, or the parent keeps the child in lists
+  of two types, `List<Item>` and `List<Named>`;
 - the child has a second attribute that points back without a count, or its back attribute holds a union or a `type`;
 - the parent is itself the child of another: in `League`, `Team`, `Player`, a held player keeps its team, but
   `player.team.league` reads `null` once nobody holds the league: write `var league: League` next to the player where

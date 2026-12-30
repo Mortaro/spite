@@ -2,6 +2,8 @@ var is_learned = false
 var library = Mapping.LibraryFile()
 var links = Dictionary<String, AttributeModel>()
 var refusals = Dictionary<String, String>()
+var shared_items = Dictionary<String, Boolean>()
+var staying = Dictionary<String, Boolean>()
 
 var _list_class = "List<"
 var _dictionary_class = "Dictionary<"
@@ -12,6 +14,7 @@ func learn(program: ProgramModel) {
     is_learned = true
     var study = ParentPairStudy(program, this)
     study.read_the_program()
+    note_the_shared_items(program)
 }
 
 func children(starting_program: ProgramModel): List<String> {
@@ -36,30 +39,94 @@ func refusal_of(attribute: AttributeModel): String {
     return refusal
 }
 
+# ../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func let_go(program: ProgramModel, link: AttributeModel) {
+    links.remove_at(link.owner)
+    staying[link.key] = true
+    note_the_shared_items(program)
+}
+
+func stays_with_its_parent(attribute: AttributeModel): Boolean {
+    return staying.contains(attribute.key)
+}
+
+func note_the_shared_items(program: ProgramModel) {
+    shared_items = Dictionary<String, Boolean>()
+    var kept = links.keys()
+    var index = 0
+    while index < kept.count {
+        var child = kept[index]
+        var link = links[child]
+        crash link
+        var parent = program.class_named(link.attribute_type.name)
+        crash parent
+        var place_index = 0
+        while place_index < parent.declared_attributes.count {
+            var keeping = parent.declared_attributes[place_index]
+            var item = shared_item_of(program, keeping.attribute_type, child)
+            if item {
+                shared_items[item.name] = true
+            }
+            place_index = place_index + 1
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func may_be_a_kept_child(item: Type): Boolean {
+    fallback item.kind == 'union' or item.kind == 'shape'
+    return shared_items.contains(item.name)
+}
+
 func is_a_place_of(asked_program: ProgramModel, held: Type, child: String): Boolean {
     fallback held.kind == 'object' and not held.is_a_walked_name
     if held.name == child {
         return true
     }
-    return is_a_list_of(asked_program, held.name, child) or is_a_dictionary_of(asked_program, held.name, child)
+    var item = item_of_a_collection(asked_program, held.name)
+    fallback item
+    return item.kind == 'object' and not item.is_a_walked_name and item.name == child
 }
 
-func is_a_list_of(asked_program: ProgramModel, class_key: String, child: String): Boolean {
-    var list = asked_program.class_named(class_key)
-    fallback list and list.shown.starts_with(_list_class) and library.holds(list.file.path)
-    return binds_the_child(list, "$element_type", child)
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func is_a_place_in_the_parent(asked_program: ProgramModel, held: Type, child: String): Boolean {
+    if is_a_place_of(asked_program, held, child) {
+        return true
+    }
+    fallback shared_item_of(asked_program, held, child)
+    return true
 }
 
-func is_a_dictionary_of(asked_program: ProgramModel, class_key: String, child: String): Boolean {
-    var dictionary = asked_program.class_named(class_key)
-    fallback dictionary and dictionary.shown.starts_with(_dictionary_class) and library.holds(dictionary.file.path)
-    var key_type = dictionary.bound_types["$key_type"]
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func shared_item_of(asked_program: ProgramModel, held: Type, child: String): Type? {
+    fallback held.kind == 'object' and not held.is_a_walked_name
+    var item = item_of_a_collection(asked_program, held.name)
+    fallback item and (item.kind == 'union' or item.kind == 'shape') and not item.is_a_walked_name
+    var given = SelfHoldingParents()
+    var names = given.classes_named_by(asked_program, item)
+    fallback names.contains(child)
+    return item
+}
+
+func item_of_a_collection(asked_program: ProgramModel, class_key: String): Type? {
+    var model = asked_program.class_named(class_key)
+    fallback model and library.holds(model.file.path)
+    if model.shown.starts_with(_list_class) {
+        return model.bound_types["$element_type"]
+    }
+    fallback model.shown.starts_with(_dictionary_class)
+    var key_type = model.bound_types["$key_type"]
     fallback key_type and (key_type.kind != 'object' or key_type.name == "String")
-    return binds_the_child(dictionary, "$value_type", child)
+    return model.bound_types["$value_type"]
 }
 
-func binds_the_child(model: ClassModel, name: String, child: String): Boolean {
-    var bound = model.bound_types[name]
-    fallback bound
-    return bound.kind == 'object' and not bound.is_a_walked_name and bound.name == child
+func list_class_in(asked_program: ProgramModel, class_key: String): ClassModel? {
+    var model = asked_program.class_named(class_key)
+    fallback model
+    var values = model.attribute_named("_values")
+    if values {
+        return asked_program.class_named(values.attribute_type.name)
+    }
+    return model
 }

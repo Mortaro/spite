@@ -1,0 +1,128 @@
+type Named {
+    name: String
+}
+
+uses console = Console()
+
+func AChildHeldAsATypeKeepsItsParent() {
+    keep_an_item_in_an_attribute()
+    console.print("the crate is gone")
+    keep_a_note_and_an_item()
+    console.print("the chest is gone")
+    walk_to_the_next()
+    console.print("the case is gone")
+    keep_a_card()
+    console.print("the drawer is gone")
+    keep_a_page()
+    console.print("the binder is gone")
+    keep_nobody()
+    console.print("the bag is gone")
+}
+
+func keep_an_item_in_an_attribute() {
+    var shelf = Shelf()
+    fill(shelf)
+    crash shelf.kept and shelf.kept.box
+    var told = shelf.kept.told
+    console.print(told)
+    shelf.kept.box.add_item("plum")
+    var names = shelf.kept.box.names()
+    console.print(shelf.kept.box.name, "still has", names)
+}
+
+func fill(shelf: Shelf) {
+    var box = Box("crate")
+    box.add_item("apple")
+    box.add_note("ripe")
+    var first = box.things.first
+    crash first.class == Item
+    shelf.kept = first
+}
+
+func keep_a_note_and_an_item() {
+    var kept = a_note_and_an_item()
+    var note = kept.first
+    crash note.class == Note and note.box
+    console.print(note.name, "lies in", note.box.name)
+    kept.remove_at(0)
+    var item = kept.first
+    crash item.class == Item
+    var told = item.told
+    console.print(told)
+}
+
+func a_note_and_an_item(): List<Named> {
+    var box = Box("chest")
+    box.add_item("pear")
+    box.add_note("sweet")
+    box.add_item("fig")
+    var kept = List<Named>()
+    crash box.things.count == 3
+    kept.append(box.things[1])
+    kept.append(box.things[2])
+    return kept
+}
+
+func walk_to_the_next() {
+    var item = first_of_a_case()
+    var steps = 0
+    while steps < 2 {
+        crash item.box
+        var next = item.box.things[steps + 1]
+        crash next.class == Item
+        item = next
+        steps = steps + 1
+    }
+    var told = item.told
+    console.print(told)
+}
+
+func first_of_a_case(): Item {
+    var box = Box("case")
+    box.add_item("one")
+    box.add_item("two")
+    box.add_item("three")
+    var first = box.things.first
+    crash first.class == Item
+    return first
+}
+
+func keep_a_card() {
+    var card = card_of_a_drawer()
+    crash card.drawer
+    console.print(card.name, "is in", card.drawer.name, "with", card.drawer.held.count)
+    card.drawer.add(8)
+    console.print("the drawer holds", card.drawer.held.count)
+}
+
+func card_of_a_drawer(): Card {
+    var drawer = Drawer("drawer")
+    drawer.add(7)
+    drawer.add_card("ace")
+    var second = drawer.held.last
+    crash second.class == Card
+    return second
+}
+
+func keep_a_page() {
+    var page = page_of_a_binder()
+    crash page.binder
+    console.print(page.name, "is in", page.binder.name)
+}
+
+func page_of_a_binder(): Page {
+    var binder = Binder("binder")
+    binder.add("cover")
+    binder.add("index")
+    var page = binder.pages["index"]
+    crash page.class == Page
+    return page
+}
+
+func keep_nobody() {
+    var box = Box("bag")
+    box.add_item("nut")
+    box.add_note("fresh")
+    var names = box.names()
+    console.print(box.name, "has", names)
+}

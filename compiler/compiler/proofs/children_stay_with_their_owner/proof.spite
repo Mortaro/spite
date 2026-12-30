@@ -7,6 +7,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
     crash high.context
     program = high.model
+    let_go_of_what_never_leaves(high)
     candidates = List<Model.AttributeModel>()
     program.order.each(note_the_candidates_of)
     fallback not candidates.is_empty
@@ -21,6 +22,49 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func let_go_of_what_never_leaves(high: HighIntermediaryRepresentation.HighProgram) {
+    var pairs = program.kept_parents
+    var children = pairs.children(program)
+    var index = 0
+    while index < children.count {
+        var child = children[index]
+        var link = pairs.link_of(child)
+        crash link
+        var owning = shared_list_owning(link)
+        if owning {
+            var flows = ChildFlows(link, owning)
+            flows.follows_types = true
+            if flows.stay_with_their_owner(high) {
+                pairs.let_go(program, link)
+            }
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func shared_list_owning(link: Model.AttributeModel): Model.AttributeModel? {
+    var pairs = program.kept_parents
+    var parent = program.class_named(link.attribute_type.name)
+    crash parent
+    var places = List<Model.AttributeModel>()
+    var index = 0
+    while index < parent.declared_attributes.count {
+        var keeping = parent.declared_attributes[index]
+        if pairs.is_a_place_in_the_parent(program, keeping.attribute_type, link.owner) {
+            places.append(keeping)
+        }
+        index = index + 1
+    }
+    var only = places.first
+    fallback only and places.count == 1 and not only.attribute_type.is_nullable
+    var list = program.class_named(only.attribute_type.name)
+    fallback list and list.shown.starts_with("List<")
+    fallback pairs.shared_item_of(program, only.attribute_type, link.owner)
+    return only
 }
 
 func note_the_candidates_of(model: Model.ClassModel) {

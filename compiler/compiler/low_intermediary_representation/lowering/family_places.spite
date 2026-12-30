@@ -40,6 +40,24 @@ func after_an_item_is_written(list: Integer, element: Model.Type, value: Integer
     call_from(list, _count, _flag, "_family_added_{element.name}", passed)
 }
 
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func after_an_object_is_written(list: Integer, element: Model.Type, value: Integer) {
+    fallback state.layout.program.kept_parents.may_be_a_kept_child(element)
+    var lowering = FunctionLowering(state)
+    var no_class = lowering.constant(0)
+    after_a_shared_item_is_written(list, element, value, no_class)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func after_a_shared_item_is_written(list: Integer, element: Model.Type, value: Integer, class_word: Integer) {
+    fallback state.layout.program.kept_parents.may_be_a_kept_child(element)
+    var passed = List<Integer>()
+    passed.append(value)
+    passed.append(list)
+    passed.append(class_word)
+    call_from(list, _count, _flag, "_family_added_shared", passed)
+}
+
 func holds_a_place(attribute: Model.AttributeModel): Boolean {
     fallback state.layout.kept_owners.contains(attribute.owner)
     fallback not state.lowers_the_defaults
@@ -48,7 +66,7 @@ func holds_a_place(attribute: Model.AttributeModel): Boolean {
         var child = state.layout.kept_children[index]
         var link = state.layout.link_to_the_kept_parent(child)
         var study = state.layout.program.kept_parents
-        var is_a_place = study.is_a_place_of(state.layout.program, attribute.attribute_type, child)
+        var is_a_place = study.is_a_place_in_the_parent(state.layout.program, attribute.attribute_type, child)
         if is_a_place and link.attribute_type.name == attribute.owner {
             return true
         }
@@ -79,10 +97,13 @@ func call_from(object: Integer, offset: Integer, least: Long, key: String, passe
 
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func holds_of(object: Integer, held: Model.Type, count: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    if state.layout.program.kept_parents.may_be_a_kept_child(held) {
+        return lowering.constant(0)
+    }
     if held.kind != 'object' or not state.layout.kept_children.contains(held.name) {
         return count
     }
-    var lowering = FunctionLowering(state)
     var back = state.layout.back_offset_of(held.name)
     var word = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(word, object, back, 'bits_64', true, "", false)
