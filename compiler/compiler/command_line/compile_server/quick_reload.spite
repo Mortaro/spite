@@ -71,6 +71,7 @@ var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
 var default_types = RetypedDefaults()
 var unread_files = UnreadFiles()
+var _classes_kept = 0
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -93,8 +94,29 @@ func keep(built: HighIntermediaryRepresentation.HighProgram) {
         paths.each(keep_a_digest)
         index = index + 1
     }
+    _classes_kept = high.model.order.count
     unread_files.keep(outputs.symbols, file_digests)
     keep_the_session()
+}
+
+# ../../../documentation/hot_reload.md#a-line-may-use-a-class-nothing-used-before
+func keep_the_new_classes() {
+    while _classes_kept < high.model.order.count {
+        var model = high.model.order[_classes_kept]
+        keep_a_skeleton(model)
+        var paths = model.file.written_paths()
+        paths.each(keep_a_file)
+        _classes_kept = _classes_kept + 1
+    }
+}
+
+func keep_a_file(written: String) {
+    var path = written.replace("\\", "/")
+    var tree = outputs.symbols.files[written]
+    if tree and built_texts.is_program_code(path) and not kept_trees.contains(path) {
+        kept_trees[path] = tree
+    }
+    keep_a_digest(written)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
@@ -330,7 +352,9 @@ func answered(address: String): List<String> {
     if not lays_out_the_new_attributes() {
         return full(mismatch)
     }
-    lay_out_the_new_classes()
+    if not lays_out_the_new_classes() {
+        return full(mismatch)
+    }
     unread_judge.note_the_rebuilt(high, refilled)
     refilled.each(rebuilt.append)
     var counts_the_memory = whole_counts_memory or whole_counts_in_states
@@ -381,6 +405,7 @@ func answered(address: String): List<String> {
     }
     line_reach.keep_what_was_left()
     built_texts.keep_the_taken_fills()
+    keep_the_new_classes()
     every_rebuilt.each(built_texts.keep_a_rebuilt_text)
     rebuilt.each(built_texts.keep_a_rebuilt_text)
     refilled.each(built_texts.keep_a_raw_text)
@@ -757,20 +782,18 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep_the_skeletons(model: Model.ProgramModel) {
-    var index = 0
-    while index < model.order.count {
-        var class_model = model.order[index]
-        var paths = class_model.file.written_paths()
-        var path = ""
-        if not paths.is_empty {
-            path = paths[0].replace("\\", "/")
-        }
-        if built_texts.is_program_code(path) {
-            skeletons[class_model.key] = class_skeletons.skeleton_of(class_model)
-            class_model.declared_attributes.each(keep_a_default)
-        }
-        index = index + 1
+    model.order.each(keep_a_skeleton)
+}
+
+func keep_a_skeleton(class_model: Model.ClassModel) {
+    var paths = class_model.file.written_paths()
+    var path = ""
+    if not paths.is_empty {
+        path = paths[0].replace("\\", "/")
     }
+    fallback built_texts.is_program_code(path)
+    skeletons[class_model.key] = class_skeletons.skeleton_of(class_model)
+    class_model.declared_attributes.each(keep_a_default)
 }
 
 func classes_of_the_changed(program: Model.ProgramModel): List<Model.ClassModel> {
@@ -852,9 +875,38 @@ func lays_out_the_new_attributes(): Boolean {
 }
 
 # ../../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has
-func lay_out_the_new_classes() {
+func lays_out_the_new_classes(): Boolean {
     crash high.layout
     high.model.order.each(high.layout.lay_out_a_new_class)
+    var index = _classes_kept
+    while index < high.model.order.count {
+        var model = high.model.order[index]
+        mismatch = "{model.key} was used before and has other attributes or enum values now"
+        fallback stands_as_it_ran(model)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/hot_reload.md#a-line-may-use-a-class-nothing-used-before
+func stands_as_it_ran(model: Model.ClassModel): Boolean {
+    crash high.layout
+    var host = high.model.reload_host
+    crash host
+    var running = host.layouts[model.key]
+    if running == null or host.is_made_by_the_compiler(model.key) {
+        return true
+    }
+    var now = high.layout.described(model)
+    fallback running == now
+    var index = 0
+    while index < model.enums.count {
+        var enumeration = model.enums[index]
+        var ran_with = host.enums["{model.key}.{enumeration.name}"]
+        fallback ran_with == null or ran_with == enumeration.described
+        index = index + 1
+    }
+    return true
 }
 
 func keep_a_default(attribute: Model.AttributeModel) {

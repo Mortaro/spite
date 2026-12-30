@@ -229,6 +229,17 @@ code came out different is written too, and `_reload_settle` fills the objects m
 hands a class to a `type`, or when a class of a changed file is described. The passes and the lowering of the start rewrite the kept fills where they stand, so a fill
 counts as made again only if its text changed since the question came (`BuiltTexts.says_something_new`), and is then compared with the text it was first built with.
 
+### A line may use a class nothing used before
+
+A class that nothing in the program names isn't read by a build. The first typed line that names it makes the server read its file, and the manifest lists that file from
+then on. So the server keeps the file as it keeps every other file once the line is taken: its digest, its tree and what its classes look like
+(`QuickReload.keep_the_new_classes`). The next question finds what the program runs, and a save of that file goes the quick way.
+
+A compile of the whole program lists only the files it read (`ReloadFacts.add_the_files`): it leaves out a class that only an earlier line or an earlier save used, and a
+server that starts after it knows nothing of the class. A later line that names the class again gives it the number and the places it had
+(`Layout.lay_out_a_new_class`). If its attributes or the values of its enums changed meanwhile, the line is compiled whole, which checks what the running objects allow
+(`stands_as_it_ran`).
+
 ### A reload moves objects to new attributes
 
 In a build that swaps code, every object is made with spare room: as much again as its attributes take, and at least 64 bytes. When the attributes of a class

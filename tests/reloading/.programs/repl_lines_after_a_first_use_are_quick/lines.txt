@@ -1,0 +1,34 @@
+uses build = Build()
+uses console = Console()
+
+var count = 2
+
+func Lines() {
+    console.print("ready")
+}
+
+func save(name: String): String {
+    var from_path: Path? = "{build.program}/{name}"
+    var to_path: Path? = "{build.program}/dragon.spite"
+    crash from_path and to_path
+    var text = File(from_path).read_as_string()
+    crash text != null
+    var saved = File(to_path)
+    crash saved.write_string(text)
+    return "saved"
+}
+
+func end_the_compile_server() {
+    var port_path: Path = ".spite/build/lines.compile_server"
+    var port_file = File(port_path)
+    var told = port_file.read_as_string()
+    crash told != null
+    var parts = told.trimmed.split(" ")
+    var port_text = parts[0]
+    crash port_text
+    var port: Integer? = port_text
+    crash port != null
+    var socket = Tcp.Client()
+    crash socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}

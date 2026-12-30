@@ -5,6 +5,7 @@ type ClassPlacing {
     seed_the_class_ids: Function<Layout, Nothing>
     moves: Function<Layout, Model.ClassModel, Boolean>
     running_layout: Function<Layout, String, String?>
+    running_class_id: Function<Layout, String, Integer?>
 }
 
 uses scalars = Model.ScalarAnswers()
@@ -211,6 +212,10 @@ func lay_out(model: Model.ClassModel) {
 # ../../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has
 func lay_out_a_new_class(model: Model.ClassModel) {
     fallback not sizes.contains(model.key)
+    var running = placing.running_class_id(this, model.key)
+    if running != null {
+        class_ids[model.key] = running
+    }
     if not class_ids.contains(model.key) {
         class_ids[model.key] = next_class_id
         next_class_id = next_class_id + 1
