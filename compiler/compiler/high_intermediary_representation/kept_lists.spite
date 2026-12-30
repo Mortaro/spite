@@ -31,14 +31,20 @@ var is_in_the_program = false
 var unknown = "?"
 var fresh = "+"
 var nothing = ""
+var follows_everything: Boolean
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
-func KeptLists(high: HighProgram) {
+func KeptLists(high: HighProgram, starting_follows_everything: Boolean) {
+    follows_everything = starting_follows_everything
     model = high.model
     high.built_functions.each(note_a_body)
     high.built_functions.each(walk_a_function)
     high.built_functions.each(escape_the_unseen)
     take_who_joins_an_observer_of_the_program()
+    if follows_everything {
+        subscribed.each(escape_what_passes)
+        joined_again.each(escape_what_passes)
+    }
     decide_the_subscribers()
 }
 
@@ -116,8 +122,15 @@ func is_followed(place: String, function_key: String, value: Compiler.Value?): B
     return true
 }
 
+# ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func group_in_sight(list: Compiler.Value, function_key: String): String {
+    var place = place_of(list, function_key)
+    fallback is_followed(place, function_key, list)
+    return leader_of(place)
+}
+
 func is_walked(owner: String): Boolean {
-    return is_the_programs(owner) or is_a_collection_class(owner)
+    return follows_everything or is_the_programs(owner) or is_a_collection_class(owner)
 }
 
 func hear_the_place(place: String, heard: List<String>) {
@@ -304,9 +317,16 @@ func walk_a_return(value: Compiler.Value?) {
     if value and is_a_collection(value.value_type) {
         var place = answer_place(current_key)
         flow(source, place)
-        return
+        fallback follows_everything and not is_answered_through_its_body(current_key)
     }
     escape(source)
+}
+
+# ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func is_answered_through_its_body(key: String): Boolean {
+    var body = bodies[key]
+    fallback body
+    return answers_through_its_body(body.function)
 }
 
 func walk_a_shape_write(written: Statements.Assign.ThroughShape) {
@@ -409,10 +429,16 @@ func walk(value: Compiler.Value?): String {
         Values.WholeNumber: return nothing
         Values.DecimalNumber: return nothing
         Values.TextConstant: return nothing
-        Values.ThisRead: return nothing
+        Values.ThisRead: return walk_this(value)
         Values.Class.Object: return nothing
         Values.Function.Fact: return nothing
     }
+}
+
+# ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func walk_this(this_read: Values.ThisRead): String {
+    fallback follows_everything and is_a_collection(this_read.value_type)
+    return unknown
 }
 
 func walk_kept(value: Compiler.Value?): String {
@@ -449,7 +475,8 @@ func keeps_the_object(conversion: Values.Conversion): Boolean {
 
 func walk_a_conversion(conversion: Values.Conversion): String {
     var source = walk(conversion.converted)
-    if keeps_the_object(conversion) and is_a_collection(conversion.value_type) {
+    var is_lost = follows_everything and source == nothing
+    if keeps_the_object(conversion) and is_a_collection(conversion.value_type) and not is_lost {
         return source
     }
     escape(source)
@@ -472,10 +499,18 @@ func walk_a_making(made: Values.MakeObject): String {
         }
     } else {
         made.arguments.each(walk_and_escape_a_value)
+        lose_what_is_handed_to(made.constructor)
     }
     note_a_made_observer(made.value_type)
     fallback is_a_collection(made.value_type)
     return fresh
+}
+
+# ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func lose_what_is_handed_to(constructor: Model.FunctionModel?) {
+    fallback follows_everything and constructor
+    var key = constructor.key
+    escape_what_passes(key)
 }
 
 # ../../documentation/proofs.md#a-brace-that-finds-its-list-through-a-local
@@ -487,7 +522,7 @@ func note_a_made_observer(made: Model.Type) {
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 # ../../documentation/proofs.md#an-accessor-is-called-where-its-attribute-is-written-and-read
 func escape_the_unseen(function: HighFunction) {
-    fallback is_the_programs(function.function.owner)
+    fallback follows_everything or is_the_programs(function.function.owner)
     fallback not model.is_an_accessor_its_attribute_calls(function.function)
     var key = function.function.key
     fallback not called_keys.contains(key)
@@ -565,6 +600,9 @@ func walk_a_shape_call(call: Values.ShapeCall): String {
     var member = call.member.name
     escape_the_fillers(call.shape.key, member)
     escape_the_filler_parameters(call.shape.key, member)
+    if follows_everything {
+        escape_the_filler_parameters(call.shape.key, "get_{member}")
+    }
     if member.starts_with("get_") or member.starts_with("set_") {
         var member_length = member.length
         var bare = member.slice(4, member_length)
@@ -611,13 +649,19 @@ func walk_a_call(call: Values.Call): String {
         index = index + 1
     }
     fallback is_a_collection(call.value_type)
-    if on_a_collection and answers_a_fresh_list(key) {
+    if on_a_collection and answers_a_fresh_list(key) and not may_keep_its_answer(callee) {
         return fresh
     }
     if answers_through_its_body(callee) {
         return answer_place(key)
     }
     return unknown
+}
+
+# ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func may_keep_its_answer(function: Model.FunctionModel): Boolean {
+    fallback follows_everything and function.declaration
+    return not library.holds(function.declaration.path)
 }
 
 # ../../documentation/proofs.md#a-brace-that-finds-its-list-through-a-local
@@ -668,7 +712,10 @@ func walk_an_argument(
 ) {
     fallback not on_a_collection or not is_a_subscription_argument(argument, key)
     var source = walk(argument)
-    fallback not on_a_collection or not keeps_its_parameter(key, index)
+    if on_a_collection and keeps_its_parameter(key, index) {
+        lose_the_parameters_of(key)
+        return
+    }
     var body = bodies[key]
     if body == null {
         escape(source)
@@ -686,6 +733,12 @@ func walk_an_argument(
         return
     }
     flow(source, place)
+}
+
+# ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
+func lose_the_parameters_of(key: String) {
+    fallback follows_everything
+    escape_what_passes(key)
 }
 
 func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean {
