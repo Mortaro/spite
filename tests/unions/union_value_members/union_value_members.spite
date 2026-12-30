@@ -1,0 +1,60 @@
+union Message {
+    String
+    Integer
+    Double
+    Boolean
+}
+
+func test_union_value_members() {
+    var told = List<String>()
+    var messages = List<Message>()
+    messages.append("hello")
+    messages.append(7)
+    messages.append(1.5)
+    messages.append(false)
+    var index = 0
+    while index < messages.count {
+        var message = messages[index]
+        switch message {
+            String: told.append("text {message.upper_case()}")
+            Integer: told.append("whole {message * 2}")
+            Double: told.append("fraction {message + 0.25}")
+            Boolean: told.append("flag {not message}")
+        }
+        index = index + 1
+    }
+    var first = messages[0]
+    if first.class == String {
+        told.append("is text {first.length}")
+    }
+    var second = messages[1]
+    if not (second.class == String) {
+        told.append("not text")
+    }
+    if second.class == Integer {
+        told.append("narrowed {second + 1}")
+    }
+    var holder = Holder()
+    told.append("whole {holder.kept.class == Integer}")
+    holder.kept = "now text"
+    told.append("text and whole {holder.kept.class == String} {holder.kept.class == Integer}")
+    holder.kept = 2.0
+    told.append("fraction {holder.kept.class == Double}")
+    holder.kept = true
+    if holder.kept.class == Boolean {
+        told.append("flag held")
+    }
+    crash told == [
+        "text HELLO"
+        "whole 14"
+        "fraction 1.75"
+        "flag true"
+        "is text 5"
+        "not text"
+        "narrowed 8"
+        "whole true"
+        "text and whole true false"
+        "fraction true"
+        "flag held"
+    ]
+}

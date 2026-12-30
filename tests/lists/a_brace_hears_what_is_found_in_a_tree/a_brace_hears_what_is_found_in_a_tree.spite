@@ -1,0 +1,23 @@
+type Piece {
+    tree_node: TreeNode<ABraceHearsWhatIsFoundInATree.Piece>
+}
+
+# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func test_a_brace_hears_what_is_found_in_a_tree() {
+    var board = Board()
+    crash board.report("made") == "made: 0:1 0:1 0:1 0:1 0:1 0:1"
+    var pod = Pod()
+    board.hero.tree_node.append_child(pod)
+    crash board.report("placed") == "placed: 1:1 1:1 1:1 1:1 1:1 1:1"
+    pod.size = 9
+    crash board.report("written") == "written: 1:0 9:1 9:1 1:0 9:1 9:1"
+    var bag = Bag()
+    board.hero.tree_node.append_child(bag)
+    crash board.report("a bag placed") == "a bag placed: 1:1 9:1 9:1 1:1 9:1 9:1"
+    bag.tree_node.append_child(pod)
+    crash board.report("moved into the bag") == "moved into the bag: 1:2 9:2 9:2 1:2 9:2 9:2"
+    pod.tree_node.remove_from_parent()
+    crash board.report("taken") == "taken: 0:1 0:1 0:1 0:1 0:1 0:1"
+    pod.size = 4
+    crash board.report("written when taken") == "written when taken: 0:0 0:0 0:0 0:0 0:0 0:0"
+}

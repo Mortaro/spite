@@ -1,0 +1,28 @@
+func test_buffer_write_buffer_at() {
+    var table = Buffer()
+    table.append_string("abcdefgh")
+    var patch = Buffer()
+    patch.append_string("XYZ")
+    table.write_buffer_at(2, patch, 0, 3)
+    crash text_of(table) == "abXYZfgh"
+    table.write_buffer_at(7, patch, 2, 1)
+    crash text_of(table) == "abXYZfgZ"
+    table.write_buffer_at(0, patch, 1, 0)
+    crash text_of(table) == "abXYZfgZ"
+    var count = table.filled_bytes
+    crash count == 8
+    var moved = Buffer()
+    moved.append_string("123456")
+    moved.write_buffer_at(2, moved, 0, 4)
+    crash text_of(moved) == "121234"
+    var moved_down = Buffer()
+    moved_down.append_string("123456")
+    moved_down.write_buffer_at(0, moved_down, 2, 4)
+    crash text_of(moved_down) == "345656"
+}
+
+func text_of(bytes: Buffer): String {
+    var text = bytes.read_as_string()
+    crash text != null
+    return text
+}

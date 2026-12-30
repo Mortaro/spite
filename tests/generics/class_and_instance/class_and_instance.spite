@@ -1,0 +1,34 @@
+var _told = List<String>()
+
+func test_class_and_instance() {
+    Monster.attributes.each(describe)
+    var troll = Monster()
+    troll.hurt(3)
+    troll.attributes.each(show)
+    troll.attributes.each(heal)
+    crash troll.health == 12
+    var troll_class = troll.class
+    var is_a_monster = troll_class == Monster
+    crash is_a_monster
+    var bound = troll.functions["alive"]
+    crash bound
+    crash bound.name == "alive"
+    crash _told == [
+        "declared 0 name String"
+        "declared 1 health Integer"
+        "troll's name = troll"
+        "troll's health = 7"
+    ]
+}
+
+func describe(attribute: AttributeDeclaration) {
+    _told.append("declared {attribute.index} {attribute.name} {attribute.class}")
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    _told.append("troll's {attribute.name} = {attribute.value}")
+}
+
+func heal(attribute: Attribute<Integer>) {
+    attribute.value = attribute.value + 5
+}

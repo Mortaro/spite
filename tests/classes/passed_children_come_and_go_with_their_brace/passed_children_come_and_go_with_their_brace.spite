@@ -1,0 +1,43 @@
+type Piece {
+    tree_node: TreeNode<PassedChildrenComeAndGoWithTheirBrace.Piece>
+}
+
+var tree_node: TreeNode<PassedChildrenComeAndGoWithTheirBrace.Piece>
+
+func PassedChildrenComeAndGoWithTheirBrace() {
+    <Toggle>
+        <Pass />
+    </Toggle>
+}
+
+func test_passed_children_come_and_go_with_their_brace() {
+    var toggle = tree_node.find_first_child(Toggle)
+    crash toggle
+    var pass = toggle.children[0]
+    crash pass
+    crash pass.class == Pass
+    crash described(pass) == "0 in no tree false"
+    toggle.shown = true
+    crash described(pass) == "1 in the frame true"
+    pass.stamps = 3
+    toggle.shown = false
+    crash described(pass) == "0 in no tree false"
+    toggle.shown = true
+    crash described(pass) == "1 in the frame true"
+    var found = tree_node.find_first_child(Pass)
+    crash found
+    crash found === pass
+    crash found.stamps == 3
+}
+
+func described(pass: Pass): String {
+    var passes = tree_node.find_all_children(Pass)
+    var count = passes.count
+    var above = pass.tree_node.parent
+    var stands = "in no tree"
+    if above.class == Frame {
+        stands = "in the frame"
+    }
+    var is_first = pass.tree_node.index == 0
+    return "{count} {stands} {is_first}"
+}

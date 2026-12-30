@@ -1,0 +1,133 @@
+uses easing = Easing()
+
+func test_game_curve_edges() {
+    unclamped_points()
+    held_between_the_ends()
+    x_going_back()
+    smooth_steps()
+    easing_forms()
+    exact_ends()
+    back_overshoot()
+    crash easing.in_cubic(2.0) == 8.0
+    crash easing.in_quadratic(-1.0) == 1.0
+}
+
+func rising(): CubicBezier {
+    var start = Vector2(0.0, 0.2)
+    var first_handle = Vector2(0.3, 0.2)
+    var second_handle = Vector2(0.7, 0.8)
+    var end = Vector2(1.0, 0.8)
+    return CubicBezier(start, first_handle, second_handle, end)
+}
+
+func unclamped_points() {
+    var curve = rising()
+    var beyond = curve.point_at(1.5)
+    var before = curve.point_at(-0.5)
+    var beyond_text = near_vector(beyond)
+    var before_text = near_vector(before)
+    crash beyond_text == "(1.35, 0.2)"
+    crash before_text == "(-0.35, 0.8)"
+}
+
+func held_between_the_ends() {
+    var curve = rising()
+    var below = curve.y_at_x(-3.0)
+    var above = curve.y_at_x(5.0)
+    var below_text = near(below)
+    var above_text = near(above)
+    crash "{below_text}" == "0.2"
+    crash "{above_text}" == "0.8"
+}
+
+func x_going_back() {
+    var start = Vector2(0.0, 0.0)
+    var first_handle = Vector2(2.0, 0.0)
+    var second_handle = Vector2(-1.0, 1.0)
+    var end = Vector2(1.0, 1.0)
+    var curve = CubicBezier(start, first_handle, second_handle, end)
+    var roots = 0
+    var steps = 0
+    var before = 0.0 - 0.5
+    while steps <= 10000 {
+        var amount: Float = steps
+        amount = amount / 10000.0
+        var point = curve.point_at(amount)
+        var across = point.x - 0.5
+        if before < 0.0 and across >= 0.0 or before > 0.0 and across <= 0.0 {
+            roots = roots + 1
+        }
+        before = across
+        steps = steps + 1
+    }
+    var answer = curve.y_at_x(0.5)
+    var middle = curve.point_at(0.5)
+    var answer_text = near(answer)
+    var middle_text = near(middle.y)
+    crash roots == 3
+    crash "{answer_text}" == "0.5"
+    crash "{middle_text}" == "0.5"
+}
+
+func smooth_steps() {
+    var low = easing.smooth_step(-1.0)
+    var high = easing.smooth_step(2.0)
+    var smoother_low = easing.smoother_step(-1.0)
+    var smoother_high = easing.smoother_step(2.0)
+    var middle = easing.smooth_step(0.5)
+    crash low == 0.0
+    crash high == 1.0
+    crash middle == 0.5
+    crash smoother_low == 0.0
+    crash smoother_high == 1.0
+}
+
+func easing_forms() {
+    var amount = 0.25
+    var in_quadratic_raw = easing.in_quadratic(amount)
+    var in_quadratic = near(in_quadratic_raw)
+    var out_cubic_raw = easing.out_cubic(amount)
+    var out_cubic = near(out_cubic_raw)
+    var in_sine_raw = easing.in_sine(amount)
+    var in_sine = near(in_sine_raw)
+    var out_sine_raw = easing.out_sine(amount)
+    var out_sine = near(out_sine_raw)
+    crash "{in_quadratic}" == "0.0625"
+    crash "{out_cubic}" == "0.5781"
+    crash "{in_sine}" == "0.0761"
+    crash "{out_sine}" == "0.3827"
+}
+
+func exact_ends() {
+    var in_start = easing.in_exponential(0.0)
+    var in_end = easing.in_exponential(1.0)
+    var out_start = easing.out_exponential(0.0)
+    var out_end = easing.out_exponential(1.0)
+    var in_start_exact = in_start == 0.0
+    var in_end_exact = in_end == 1.0
+    var out_start_exact = out_start == 0.0
+    var out_end_exact = out_end == 1.0
+    crash in_start_exact
+    crash in_end_exact
+    crash out_start_exact
+    crash out_end_exact
+}
+
+func back_overshoot() {
+    var in_early_raw = easing.in_back(0.25)
+    var in_early = near(in_early_raw)
+    var out_late_raw = easing.out_back(0.75)
+    var out_late = near(out_late_raw)
+    crash "{in_early}" == "-0.0641"
+    crash "{out_late}" == "1.0641"
+}
+
+func near(value: Float): Float {
+    var scaled = value * 10000.0
+    var whole = scaled.rounded
+    return whole / 10000.0 + 0.0
+}
+
+func near_vector(vector: Vector2<Float>): String {
+    return "({near(vector.x)}, {near(vector.y)})"
+}

@@ -1,0 +1,37 @@
+type Piece {
+    tree_node: TreeNode<ATagAfterAPlacedTagKeepsTheNarrowing.Piece>
+}
+
+var label: String? = "hello"
+var tree_node: TreeNode<ATagAfterAPlacedTagKeepsTheNarrowing.Piece>
+
+var _told = List<String>()
+
+func ATagAfterAPlacedTagKeepsTheNarrowing() {
+    var frames = tree_node.find_all_children(Frame)
+    var shown = frames.count
+    <Count value={shown} />
+    <Holder>
+        <Frame label={label} />
+    </Holder>
+}
+
+func test_a_tag_after_a_placed_tag_keeps_the_narrowing() {
+    report()
+    label = null
+    report()
+    label = "again"
+    report()
+    crash _told == [
+        "captions: [hello hello]"
+        "captions: []"
+        "captions: [again again]"
+    ]
+}
+
+func report() {
+    var captions = tree_node.find_all_children(Caption)
+    var texts = captions.map_texts()
+    var shown = texts.join(" ")
+    _told.append("captions: [{shown}]")
+}

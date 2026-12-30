@@ -1,0 +1,39 @@
+var names = ["ada", "grace"]
+
+func test_receiver_call_effects() {
+    reading()
+    counting()
+    indexing()
+    shelving()
+    crash names.is_empty
+}
+
+func reading() {
+    crash names[0] != null
+    var missing = File("no_such_file.txt").read_as_string()
+    crash missing == null
+    crash names[0] == "ada"
+}
+
+func counting() {
+    crash names[0] != null
+    var copied = names.copy().count()
+    crash names[0] == "ada"
+    crash copied == 2
+}
+
+func indexing() {
+    var lists = [names]
+    crash names[0] != null
+    var total = lists[0].count()
+    crash names[0] == "ada"
+    crash total == 2
+}
+
+func shelving() {
+    var shelf = Shelf(names)
+    var shelves = [shelf]
+    shelves[0].clear()
+    var left = names.count()
+    crash left == 0
+}

@@ -1,0 +1,85 @@
+var _seed: Long = 77
+var _picks = 4000
+
+func test_random_positions() {
+    distinct_indices_never_repeat()
+    order_is_a_permutation()
+    weighted_index_follows_the_weights()
+    crash picking_an_item()
+}
+
+func distinct_indices_never_repeat() {
+    var dice = Random(_seed)
+    var some = dice.distinct_indices(5, 20)
+    var all = dice.distinct_indices(9, 4)
+    var nothing_picked = dice.distinct_indices(0, 4)
+    var some_count = some.count
+    var some_distinct = no_repeats(some)
+    var all_sorted = all.sort_by(itself)
+    var none_count = nothing_picked.count
+    crash some_count == 5
+    crash some_distinct
+    crash all_sorted == [0, 1, 2, 3]
+    crash none_count == 0
+}
+
+func order_is_a_permutation() {
+    var dice = Random(_seed)
+    var shuffled = dice.order(10)
+    var sorted = shuffled.sort_by(itself)
+    var empty = dice.order(0)
+    var empty_count = empty.count
+    var again = Random(_seed)
+    var same = again.order(10)
+    crash sorted == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    crash empty_count == 0
+    crash shuffled == same
+}
+
+func weighted_index_follows_the_weights() {
+    var dice = Random(_seed)
+    var weights = [1.0, 0.0, 3.0]
+    var counts = [0, 0, 0]
+    var picked = 0
+    while picked < _picks {
+        var place = dice.weighted_index(weights)
+        var held = counts[place]
+        crash held != null
+        counts[place] = held + 1
+        picked = picked + 1
+    }
+    var never = counts[1]
+    var light = counts[0]
+    var heavy = counts[2]
+    var ratio: Float = heavy
+    var light_amount: Float = light
+    ratio = ratio / light_amount
+    crash never == 0
+    crash ratio > 2.7 and ratio < 3.3
+}
+
+func picking_an_item(): Boolean {
+    var dice = Random(_seed)
+    var crates = ["wood", "iron", "gold"]
+    var last = crates.count - 1
+    var place = dice.integer_between(0, last)
+    var crate = crates[place]
+    crash crate != null
+    return crates.contains(crate)
+}
+
+func no_repeats(positions: List<Integer>): Boolean {
+    var place = 0
+    while place < positions.count {
+        var position = positions[place]
+        crash position.class == Integer
+        var found = positions.index_of(position)
+        fallback found == place
+        place = place + 1
+    }
+    return true
+}
+
+func itself(value: Integer): Integer {
+    return value
+}

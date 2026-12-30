@@ -1,0 +1,161 @@
+enum Mood {
+    'calm'
+    'angry'
+}
+
+union Anything {
+    Integer
+    Tiny
+    Byte
+    Short
+    UnsignedShort
+    UnsignedInteger
+    Long
+    UnsignedLong
+    Float
+    Double
+    Boolean
+    String
+    Mood
+    Monster
+    Path
+    List<Integer>
+    Dictionary<String, Integer>
+}
+
+var _told = List<String>()
+
+func test_a_union_holds_every_kind() {
+    var tiny: Tiny = -5
+    var byte: Byte = 9
+    var short: Short = -9
+    var wide_short: UnsignedShort = 9
+    var unsigned: UnsignedInteger = 9
+    var long: Long = 9
+    var unsigned_long: UnsignedLong = 7
+    var double: Double = 2.5
+    var mood: Mood = 'angry'
+    var imp = Monster("imp")
+    var path: Path = "../notes"
+    var numbers = [1, 2, 3]
+    var ages = {"ada": 36}
+    var things = List<Anything>()
+    things.append(1)
+    things.append(tiny)
+    things.append(byte)
+    things.append(short)
+    things.append(wide_short)
+    things.append(unsigned)
+    things.append(long)
+    things.append(unsigned_long)
+    things.append(1.5)
+    things.append(double)
+    things.append(true)
+    things.append("text")
+    things.append(mood)
+    things.append(imp)
+    things.append(path)
+    things.append(numbers)
+    things.append(ages)
+    things.each(show)
+    var index = 0
+    while index < things.count {
+        var holder = Holder(things[index])
+        _told.append(holder.shown)
+        index = index + 1
+    }
+    maybe(null)
+    maybe(3)
+    maybe("three")
+    var first = first_text(things)
+    crash first != null
+    crash first == "text"
+    var kept: Anything = 1
+    kept = "now a text"
+    if kept.class != Integer {
+        _told.append("changed {kept.class}")
+    }
+    crash kept.class == String
+    crash kept.upper_case == "NOW A TEXT"
+    crash _told == [
+        "Integer 2"
+        "Tiny -5"
+        "Byte 9"
+        "Short -9"
+        "UnsignedShort 9"
+        "UnsignedInteger 9"
+        "Long 10"
+        "UnsignedLong 7"
+        "Float 1.5"
+        "Double 5"
+        "Boolean false"
+        "String 4"
+        "Mood true"
+        "Monster imp"
+        "Path notes"
+        "List 3"
+        "Dictionary 1"
+        "integer 2"
+        "Tiny"
+        "Byte"
+        "Short"
+        "UnsignedShort"
+        "UnsignedInteger"
+        "Long"
+        "UnsignedLong"
+        "Float"
+        "double 5"
+        "flag false"
+        "text 4"
+        "Mood"
+        "monster imp"
+        "Path"
+        "List<Integer>"
+        "Dictionary<String, Integer>"
+        "maybe 4"
+        "changed String"
+    ]
+}
+
+func show(thing: Anything) {
+    switch thing {
+        Integer: _told.append("Integer {thing + 1}")
+        Tiny: _told.append("Tiny {thing}")
+        Byte: _told.append("Byte {thing}")
+        Short: _told.append("Short {thing}")
+        UnsignedShort: _told.append("UnsignedShort {thing}")
+        UnsignedInteger: _told.append("UnsignedInteger {thing}")
+        Long: _told.append("Long {thing + 1}")
+        UnsignedLong: _told.append("UnsignedLong {thing}")
+        Float: _told.append("Float {thing}")
+        Double: _told.append("Double {thing * 2.0}")
+        Boolean: _told.append("Boolean {not thing}")
+        String: _told.append("String {thing.length}")
+        Mood: note_the_mood(thing == 'angry')
+        Monster: _told.append("Monster {thing.name}")
+        Path: _told.append("Path {thing.name}")
+        List<Integer>: _told.append("List {thing.count}")
+        Dictionary<String, Integer>: _told.append("Dictionary {thing.count}")
+    }
+}
+
+func note_the_mood(is_angry: Boolean) {
+    _told.append("Mood {is_angry}")
+}
+
+func maybe(thing: Anything?) {
+    fallback thing.class == Integer
+    _told.append("maybe {thing + 1}")
+}
+
+func first_text(things: List<Anything>): String? {
+    var index = 0
+    while index < things.count {
+        var thing = things[index]
+        if thing.class == String {
+            return thing
+        }
+        index = index + 1
+    }
+    return null
+}

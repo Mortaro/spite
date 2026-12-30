@@ -1,0 +1,30 @@
+func test_maths_precision() {
+    var narrow = 2.0
+    var wide: Double = 2.0
+    crash "square_root of 2: Float {narrow.square_root}, Double {wide.square_root}" == "square_root of 2: Float 1.4142135, Double 1.4142135623730951"
+    var float_pi = Float.Pi()
+    crash "pi: Float {float_pi}, Double {Double.Pi()}" == "pi: Float 3.1415927, Double 3.141592653589793"
+    var half_turn = Radians(float_pi)
+    var float_sine = half_turn.sine
+    var double_sine = Double.Pi().sine
+    var float_error = float_sine.absolute
+    var double_error = double_sine.absolute
+    crash float_error < 0.000001
+    crash double_error < 0.000000000000001
+    var float_count = 16777216.0
+    var double_count: Double = 16777216.0
+    var float_next = float_count + 1.0
+    var double_next = double_count + 1.0
+    crash "2^24 + 1: Float {float_next}, Double {double_next}" == "2^24 + 1: Float 16777216, Double 16777217"
+    var float_power = narrow.power(100.0)
+    var double_power = wide.power(100.0)
+    var float_huge = narrow.power(200.0)
+    crash "2^100: Float {float_power}, Double {double_power}; 2^200 overflows a Float: {float_huge}" == "2^100: Float 1.2676506e+30, Double 1.2676506002282294e+30; 2^200 overflows a Float: inf"
+    var widened: Double = Float.Pi()
+    crash "Float pi widened to a Double: {widened}" == "Float pi widened to a Double: 3.1415927410125732"
+    var float_tenth = 0.1
+    var double_tenth: Double = 0.1
+    var float_sum = float_tenth + 0.2
+    var double_sum = double_tenth + 0.2
+    crash "0.1 + 0.2: Float {float_sum}, Double {double_sum}" == "0.1 + 0.2: Float 0.3, Double 0.30000000000000004"
+}

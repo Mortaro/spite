@@ -1,0 +1,78 @@
+var troll = Monster()
+
+var _told = List<String>()
+
+func test_a_walked_call_fills_its_arguments() {
+    var functions = Monster.functions
+    functions.each(run_each)
+    Monster.functions.each(by_a_written_name)
+    Monster.functions.each(with_two)
+    Monster.functions.each(else_side)
+    crash _told == [
+        "hurt 7 none"
+        "rest takes nothing"
+        "rename 7 Ann"
+        "strike -3"
+        "amount velocity -5"
+        "answered Ann greets Bob"
+    ]
+    crash troll.health == -5
+    crash troll.word == "Ann"
+}
+
+func run_each(function: FunctionDeclaration) {
+    fallback is_plain(function)
+    var argument = function.arguments[0]
+    if not argument {
+        _told.append("{function.name} takes nothing")
+        return
+    }
+    var call = Call(function, troll)
+    if argument.class == Integer {
+        call.arguments[argument.name] = 3
+    } else {
+        call.arguments[argument.name] = "Ann"
+    }
+    call.call()
+    _told.append("{function.name} {troll.health} {troll.word}")
+}
+
+func is_plain(function: FunctionDeclaration): Boolean {
+    fallback function.arguments.count < 2
+    fallback function.returns == Nothing
+    fallback not function.name.starts_with("set_")
+    fallback not function.name.starts_with("get_")
+    fallback function.name != "copy" and function.name != "deep_copy"
+    return function.name != "equals"
+}
+
+func by_a_written_name(function: FunctionDeclaration) {
+    fallback function.arguments["velocity"] and function.arguments["amount"]
+    var call = Call(function, troll)
+    call.arguments["amount"] = 2
+    call.arguments["velocity"] = 5
+    call.call()
+    _told.append("{function.name} {troll.health}")
+}
+
+func with_two(function: FunctionDeclaration) {
+    var last = function.arguments[1]
+    fallback function.arguments.first and last
+    fallback function.arguments.first.class == last.class
+    var call = Call(function, troll)
+    call.arguments[function.arguments.first.name] = 1
+    call.arguments[last.name] = 2
+    call.call()
+    _told.append("{function.arguments.first.name} {last.name} {troll.health}")
+}
+
+func else_side(function: FunctionDeclaration) {
+    fallback function.returns == String
+    var argument = function.arguments[0]
+    fallback argument
+    var call = Call(function, troll)
+    call.arguments[argument.name] = "Bob"
+    var answered = call.call()
+    fallback answered
+    _told.append("answered {answered}")
+}

@@ -1,0 +1,72 @@
+type Moving {
+    entity: Entity
+    position: Position
+    velocity: Velocity
+    journal: Journal
+}
+
+uses world = World()
+uses positions = Column<Position>()
+uses journals = ReferenceColumn<Journal>()
+
+var runner = Runner<Moving>()
+var hoisted_runner = HoistedRunner<Moving>()
+var mover = Mover()
+
+func test_sparse_rows() {
+    var first = world.spawn()
+    var second = world.spawn()
+    var third = world.spawn()
+    var fourth = world.spawn()
+    world.place(first, 0.0)
+    world.place(second, 10.0)
+    world.place(third, 20.0)
+    world.place(fourth, 30.0)
+    world.push(fourth, 8.0)
+    world.push(second, 2.0)
+    world.push(first, 4.0)
+    world.open_journal(second)
+    world.open_journal(first)
+    world.open_journal(fourth)
+    world.open_journal(third)
+    runner.run(mover)
+    hoisted_runner.run(mover)
+    var positions_inline = world.positions.inline
+    var journals_inline = world.journals.inline
+    crash positions_inline
+    crash not journals_inline
+    var told = List<String>()
+    var index = 0
+    while index < positions.values.count {
+        var entity = positions.set.entities[index]
+        crash entity != null
+        told.append("entity {entity} left {positions.values[index].left}")
+        index = index + 1
+    }
+    var journal_index = 0
+    while journal_index < journals.values.count {
+        var journal = journals.values[journal_index]
+        var lines = journal.lines.join(", ")
+        told.append(lines)
+        journal_index = journal_index + 1
+    }
+    crash told == [
+        "entity 0 left 6"
+        "entity 1 left 13"
+        "entity 2 left 20"
+        "entity 3 left 42"
+        "entity 1 left 12, entity 1 left 13"
+        "entity 0 left 4, entity 0 left 6"
+        "entity 3 left 38, entity 3 left 42"
+        ""
+    ]
+    crash mover.moved == 6
+    var sample = Entity(9)
+    var sample_kind = sample.class
+    var sample_is_a_journal = sample_kind == Journal
+    var first_journal = journals.at(0)
+    var journal_kind = first_journal.class
+    var journal_is_a_journal = journal_kind == Journal
+    crash not sample_is_a_journal
+    crash journal_is_a_journal
+}

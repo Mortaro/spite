@@ -1,0 +1,36 @@
+type Piece {
+    tree_node: TreeNode<ALayoutMovesItsChildrenBetweenBranches.Piece>
+}
+
+func test_a_layout_moves_its_children_between_branches() {
+    var page = Page()
+    var layout = page.tree_node.find_first_child(Layout)
+    crash layout
+    crash report(layout) == "in a Row: a b"
+    var first = layout.children[0]
+    crash first
+    first.clicks = 4
+    layout.is_wide = false
+    crash report(layout) == "in a Column: a b"
+    compare(layout, first)
+    layout.is_wide = true
+    crash report(layout) == "in a Row: a b"
+    compare(layout, first)
+}
+
+func report(layout: Layout): String {
+    var placed = layout.tree_node.children()
+    var holder = placed[0]
+    crash holder
+    var buttons = holder.tree_node.find_direct_children(Button)
+    var names = buttons.map_names()
+    var shown = names.join(" ")
+    return "in a {holder.class.name}: {shown}"
+}
+
+func compare(layout: Layout, first: Button) {
+    var found = layout.tree_node.find_first_child(Button)
+    crash found
+    crash found === first
+    crash found.clicks == 4
+}

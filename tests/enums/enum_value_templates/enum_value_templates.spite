@@ -1,0 +1,45 @@
+union Pet {
+    Cat
+    Dog
+}
+
+func test_enum_value_templates() {
+    var posts = List<Post>()
+    var first = Post("hello", 'published')
+    posts.append(first)
+    var second = Post("plans", 'draft')
+    posts.append(second)
+    var third = Post("old", 'archived')
+    posts.append(third)
+    var fourth = Post("news", 'published')
+    posts.append(fourth)
+    var published = posts.filter_published()
+    var titles = published.map_titles()
+    var joined = titles.join(", ")
+    crash joined == "hello, news"
+    var drafts = posts.count_draft()
+    var anything_archived = posts.any_archived()
+    var all_published = posts.all_published()
+    crash drafts == 1
+    crash anything_archived
+    crash not all_published
+    posts.remove_where_archived()
+    var left = posts.count
+    crash left == 3
+    var pets = List<Pet>()
+    var cat = Cat()
+    pets.append(cat)
+    var dog = Dog()
+    dog.barks = 5
+    pets.append(dog)
+    var calm = pets.count_calm()
+    var angry = pets.filter_angry()
+    var angry_count = angry.count
+    crash calm == 1
+    crash angry_count == 1
+    var shelf = Dictionary<String, Post>()
+    shelf["first"] = first
+    shelf["second"] = second
+    var shelved = shelf.count_published()
+    crash shelved == 1
+}

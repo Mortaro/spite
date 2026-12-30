@@ -1,0 +1,19 @@
+var _told = List<String>()
+
+func test_while_narrowing_walk() {
+    var first = Box()
+    first.label = "first"
+    var second = Box()
+    second.label = "second"
+    first.inner = second
+    walk(first)
+    crash _told == ["first", "second"]
+}
+
+func walk(start: Box) {
+    var current: Box? = start
+    while current {
+        _told.append(current.label)
+        current = current.inner
+    }
+}

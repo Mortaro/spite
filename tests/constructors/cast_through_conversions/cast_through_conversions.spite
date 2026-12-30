@@ -1,0 +1,58 @@
+enum Mood {
+    'calm'
+    'angry'
+}
+
+func test_cast_through_conversions() {
+    var seen = List<String>()
+    var paint_text = "#ff8000"
+    var paint: Color? = paint_text
+    crash paint
+    seen.append("assigned {paint}")
+    var address_text = "10.0.0.1"
+    var address: IpAddress? = address_text
+    crash address
+    seen.append("declared {address}")
+    var missing_text = "not an address"
+    var missing: IpAddress? = missing_text
+    var is_missing = missing == null
+    crash is_missing
+    var told = told_address("::1")
+    crash told == "::1"
+    var answered = answered_address()
+    crash answered
+    seen.append("returned {answered}")
+    var meters = Meters(3)
+    var feet: Feet = meters
+    crash feet.amount == 9
+    var shown = shown_in_feet(meters)
+    crash shown == 9
+    var mood: Mood = 'angry'
+    var number: Integer = mood
+    seen.append("mood number {number}")
+    var read_mood: Mood? = 0
+    crash read_mood == 'calm'
+    var counted_text = "42"
+    var counted: Integer? = counted_text
+    crash counted != null
+    crash counted == 42
+    crash seen == [
+        "assigned #ff8000"
+        "declared 10.0.0.1"
+        "returned 192.168.1.20"
+        "mood number 1"
+    ]
+}
+
+func told_address(address: IpAddress?): String {
+    crash address
+    return address
+}
+
+func answered_address(): IpAddress? {
+    return "192.168.1.20"
+}
+
+func shown_in_feet(length: Feet): Integer {
+    return length.amount
+}

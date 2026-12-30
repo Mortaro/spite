@@ -1,0 +1,66 @@
+union Amount {
+    Integer
+    Float
+    Crate
+}
+
+uses program = Program()
+
+func test_a_number_in_a_list_or_dictionary_is_no_object() {
+    var first = 1
+    var second = 2.5
+    var amounts = List<Amount>()
+    amounts.append(first)
+    var before = program.live_allocations()
+    amounts.append(second)
+    amounts.append(first + 2)
+    amounts.append(first + 3)
+    var after = program.live_allocations()
+    crash after - before == 0
+    amounts[0] = Crate(4)
+    amounts[1] = first + 6
+    var kept = amounts[0]
+    crash kept != null
+    var changed = amounts[1]
+    crash changed != null
+    var last = amounts[3]
+    crash last != null
+    var kept_shown = shown(kept)
+    var changed_shown = shown(changed)
+    var last_shown = shown(last)
+    crash kept_shown == "a crate of 4"
+    crash changed_shown == "the Integer 7"
+    crash last_shown == "the Integer 4"
+    crash amounts.count == 4
+    amounts.remove_at(0)
+    var now_first = amounts[0]
+    crash now_first != null
+    var now_first_shown = shown(now_first)
+    crash now_first_shown == "the Integer 7"
+    crash amounts.count == 3
+    var prices = Dictionary<String, Amount>()
+    prices["cup"] = first
+    prices["pot"] = second
+    var before_prices = program.live_allocations()
+    prices["jar"] = first + 4
+    prices["mug"] = second
+    var after_prices = program.live_allocations()
+    crash after_prices - before_prices == 0
+    var jar = prices["jar"]
+    crash jar != null
+    var mug = prices["mug"]
+    crash mug != null
+    var jar_shown = shown(jar)
+    var mug_shown = shown(mug)
+    crash jar_shown == "the Integer 5"
+    crash mug_shown == "the Float 2.5"
+    crash prices.count == 4
+}
+
+func shown(amount: Amount): String {
+    switch amount {
+        Integer: return "the Integer {amount}"
+        Float: return "the Float {amount}"
+        Crate: return "a crate of {amount.size}"
+    }
+}

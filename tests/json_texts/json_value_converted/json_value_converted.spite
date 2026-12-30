@@ -1,0 +1,79 @@
+var _told = List<String>()
+
+func test_json_value_converted() {
+    var from_number: Reading? = null
+    var from_number_json: Json? = "\{\"place\": \"Lisbon\", \"temperature\": 21.5}"
+    if from_number_json != null {
+        from_number = from_number_json
+    }
+    crash from_number
+    crash from_number.place == "Lisbon"
+    crash from_number.temperature.celsius == 21.5
+    var from_text: Reading? = null
+    var from_text_json: Json? = "\{\"place\": \"kettle\", \"temperature\": \"boiling\"}"
+    if from_text_json != null {
+        from_text = from_text_json
+    }
+    crash from_text
+    crash from_text.place == "kettle"
+    crash from_text.temperature.celsius == 100.0
+    var from_object: Reading? = null
+    var from_object_json: Json? = "\{\"place\": \"Boston\", \"temperature\": \{\"fahrenheit\": 212}}"
+    if from_object_json != null {
+        from_object = from_object_json
+    }
+    crash from_object
+    crash from_object.place == "Boston"
+    crash from_object.temperature.celsius == 100.0
+    var refused: Reading? = null
+    var refused_json: Json? = "\{\"place\": \"nowhere\", \"temperature\": true}"
+    if refused_json != null {
+        refused = refused_json
+    }
+    crash refused == null
+    var document: Json? = "[1, \"two\", false, null, \{\"three\": [3]}]"
+    crash document != null
+    describe(document)
+    crash _told == [
+        "array of 5"
+        "number 1"
+        "text two"
+        "flag false"
+        "null"
+        "object with three"
+        "array of 1"
+        "number 3"
+    ]
+}
+
+func describe(json: Json) {
+    var value = json.value
+    switch value {
+        Double: _told.append("number {value}")
+        String: _told.append("text {value}")
+        Boolean: _told.append("flag {value}")
+        List<Json>: describe_items(value)
+        Dictionary<String, Json>: describe_members(value)
+        Null: _told.append("null")
+    }
+}
+
+func describe_items(items: List<Json>) {
+    var count = items.count
+    _told.append("array of {count}")
+    var index = 0
+    while index < count {
+        var item = items[index]
+        describe(item)
+        index = index + 1
+    }
+}
+
+func describe_members(members: Dictionary<String, Json>) {
+    var keys = members.keys()
+    var joined = keys.join(", ")
+    _told.append("object with {joined}")
+    var three = members["three"]
+    crash three
+    describe(three)
+}

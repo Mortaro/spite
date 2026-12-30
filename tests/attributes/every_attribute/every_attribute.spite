@@ -1,0 +1,26 @@
+func test_every_attribute() {
+    var told = List<String>()
+    var recipe = Recipe()
+    var describer = Describer<Recipe>()
+    var description = describer.describe(recipe)
+    crash description == "title is text, servings is a number, course is one of a closed list, steps is a list of text, rating is a number or nothing"
+    recipe.title = "stew"
+    recipe.servings = 9
+    recipe.course = 'feast'
+    var fresh_recipe = Recipe()
+    describer.reset_title(recipe, fresh_recipe)
+    told.append("{recipe.title} {recipe.servings} {recipe.course}")
+    var defaults = Recipe()
+    describer.reset_attribute(recipe, defaults)
+    told.append("{recipe.title} {recipe.servings} {recipe.course}")
+    crash told == ["soup 9 feast", "soup 4 starter"]
+    var named_text = "dessert"
+    var named: Recipe.Course? = named_text
+    crash named
+    var unknown_text = "brunch"
+    var unknown: Recipe.Course? = unknown_text
+    crash named == 'dessert'
+    crash unknown == null
+    var shown = describer.show_portions(recipe)
+    crash shown == "get_portions = 8"
+}

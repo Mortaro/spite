@@ -1,0 +1,42 @@
+var _told = List<String>()
+
+func test_a_live_block_run_takes_its_tags_back_in_order() {
+    var shelf = Shelf()
+    shelf.names = ["a", "b", "a"]
+    shelf.counts = [1, 2, 3]
+    show(shelf)
+    var first_a = shelf.tree_node.find_direct_children(Row)[1]
+    var second_a = shelf.tree_node.find_direct_children(Row)[3]
+    var first_count = shelf.tree_node.find_direct_children(Row)[4]
+    crash first_a
+    crash second_a
+    crash first_count
+    shelf.names = ["a", "c"]
+    show(shelf)
+    var kept_a = shelf.tree_node.find_direct_children(Row)[1]
+    crash kept_a
+    crash kept_a === first_a
+    crash second_a.tree_node.parent == null
+    shelf.counts.remove_at(0)
+    show(shelf)
+    var kept_count = shelf.tree_node.find_direct_children(Row)[3]
+    crash kept_count
+    crash kept_count === first_count
+    crash kept_count.title == "count 2"
+    shelf.names.insert(0, "a")
+    show(shelf)
+    var moved_a = shelf.tree_node.find_direct_children(Row)[1]
+    crash moved_a
+    crash moved_a === first_a
+    crash _told == [
+        "top, named a, named b, named a, count 1, count 2, count 3, end"
+        "top, named a, named c, count 1, count 2, count 3, end"
+        "top, named a, named c, count 2, count 3, end"
+        "top, named a, named a, named c, count 2, count 3, end"
+    ]
+}
+
+func show(shelf: Shelf) {
+    var shown = shelf.titles
+    _told.append(shown)
+}

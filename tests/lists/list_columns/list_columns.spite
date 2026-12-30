@@ -1,0 +1,72 @@
+type Moving {
+    entity: Entity
+    position: Position
+    velocity: Velocity
+    trail: Trail
+}
+
+uses positions = Column<Position>()
+uses velocities = Column<Velocity>()
+uses trails = Column<Trail>()
+
+var runner = Runner<Moving>()
+var mover = Mover()
+
+var _told = List<String>()
+
+func test_list_columns() {
+    var entity = 0
+    while entity < 4 {
+        spawn(entity)
+        entity = entity + 1
+    }
+    var replaced = Position(20.0)
+    positions.insert(2, replaced)
+    velocities.remove(1)
+    runner.run(mover, 4)
+    runner.run(mover, 4)
+    var positions_inline = positions.inline
+    var trails_inline = trails.inline
+    crash positions_inline
+    crash not trails_inline
+    var counts = "{positions.values.count} positions, {velocities.values.count} velocities, {trails.values.count} trails"
+    crash counts == "4 positions, 3 velocities, 4 trails"
+    crash mover.moved == 6
+    var third = positions.dense_index(3)
+    crash positions.values[third]
+    crash trails.values[third]
+    var position = positions.values[third]
+    position.left = position.left + 100.0
+    var trail = trails.values[third]
+    trail.owner = 30
+    report(0)
+    report(1)
+    report(2)
+    report(3)
+    crash _told == [
+        "entity 0 left 1.5 owner 0 trail [1 1.5]"
+        "entity 1 left 10 owner -1 trail []"
+        "entity 2 left 24.5 owner 2 trail [23 24.5]"
+        "entity 3 left 136 owner 30 trail [34 36]"
+    ]
+}
+
+func spawn(entity: Integer) {
+    var position = Position(10.0 * entity)
+    positions.insert(entity, position)
+    var velocity = Velocity(1.0 + entity)
+    velocities.insert(entity, velocity)
+    var trail = Trail()
+    trails.insert(entity, trail)
+}
+
+func report(entity: Integer) {
+    var dense = positions.dense_index(entity)
+    var trail_dense = trails.dense_index(entity)
+    crash trails.values[trail_dense]
+    crash positions.values[dense]
+    var trail = trails.values[trail_dense]
+    var lefts = trail.lefts.join(" ")
+    var steps = "[{lefts}]"
+    _told.append("entity {entity} left {positions.values[dense].left} owner {trail.owner} trail {steps}")
+}

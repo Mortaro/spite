@@ -1,0 +1,30 @@
+type Piece {
+    tree_node: TreeNode<AWindowReadingItsParentStaysQuietWhileItsSceneIsPlaced.Piece>
+}
+
+# ../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func test_a_window_reading_its_parent_stays_quiet_while_its_scene_is_placed() {
+    var window = Window()
+    crash window.report() == "loop ran 1, parent right true, meter shows 0, ran 1"
+    var root = Crate()
+    root.tree_node.append_child(window)
+    crash window.report() == "loop ran 1, parent right true, meter shows 0, ran 0"
+    fill(window)
+    crash window.report() == "loop ran 0, parent right true, meter shows 1000, ran 1000"
+    var house = Crate()
+    house.tree_node.append_child(root)
+    crash window.report() == "loop ran 1, parent right true, meter shows 1000, ran 0"
+    window.tree_node.remove_from_parent()
+    crash window.report() == "loop ran 1, parent right true, meter shows 1000, ran 0"
+}
+
+func fill(window: Window) {
+    var shelf = Crate()
+    window.tree_node.append_child(shelf)
+    var index = 1
+    while index < 1000 {
+        var crate = Crate()
+        shelf.tree_node.append_child(crate)
+        index = index + 1
+    }
+}

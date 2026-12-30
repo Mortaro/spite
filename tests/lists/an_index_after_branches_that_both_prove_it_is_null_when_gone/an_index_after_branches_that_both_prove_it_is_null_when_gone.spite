@@ -1,0 +1,52 @@
+enum What {
+    'emptied'
+    'kept'
+}
+
+uses registry = Registry()
+
+func test_an_index_after_branches_that_both_prove_it_is_null_when_gone() {
+    crash name_after_an_if(true) == null
+    crash name_after_an_if(false) == "ann"
+    crash name_after_a_switch('emptied') == null
+    crash name_after_a_switch('kept') == "ann"
+}
+
+func fill() {
+    registry.names.clear()
+    registry.names.append("ann")
+}
+
+func empty() {
+    registry.names.clear()
+}
+
+func name_after_an_if(picked: Boolean): String? {
+    fill()
+    if picked {
+        empty_what_is_there()
+    } else {
+        keep_what_is_there()
+    }
+    var name = registry.names[0]
+    return name
+}
+
+func name_after_a_switch(what: What): String? {
+    fill()
+    switch what {
+        'emptied': empty_what_is_there()
+        'kept': keep_what_is_there()
+    }
+    var name = registry.names[0]
+    return name
+}
+
+func empty_what_is_there() {
+    crash registry.names.count > 0
+    empty()
+}
+
+func keep_what_is_there() {
+    crash registry.names.count > 0
+}

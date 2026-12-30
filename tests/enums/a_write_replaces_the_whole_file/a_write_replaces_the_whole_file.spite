@@ -1,0 +1,78 @@
+uses program = Program()
+
+var file = File(".spite/a_write_replaces_the_whole_file.txt")
+
+var _large_text_lines = 40_000
+var _told = List<String>()
+
+# ../../../standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func test_a_write_replaces_the_whole_file() {
+    if file.exists() {
+        crash file.remove()
+    }
+    replace("a new file", "the first text")
+    replace("a shorter text", "short")
+    replace("a longer text", "a text that is longer than both before it")
+    replace("an empty text", "")
+    replace("an empty text again", "")
+    replace("a text after an empty one", "back")
+    var lines = List<String>()
+    var index = 0
+    while index < _large_text_lines {
+        lines.append("line {index}")
+        index = index + 1
+    }
+    var large = lines.join("\n")
+    replace("a large text", large)
+    replace("a small text after a large one", "small")
+    crash file.append_string(" and more")
+    var appended = file.read_as_string()
+    crash appended != null
+    crash appended == "small and more"
+    var bytes: Buffer = "bytes"
+    crash file.write_buffer(bytes)
+    var no_bytes = Buffer()
+    var held = file.read_as_string()
+    crash held != null
+    crash held == "bytes"
+    crash file.write_buffer(no_bytes)
+    var left = file.byte_count()
+    crash left != null
+    crash left == 0
+    write_again("the same text written again moves the file's time", "same")
+    write_again("an empty text written again moves it too", "")
+    crash _told == [
+        "a new file true true 14"
+        "a shorter text true true 5"
+        "a longer text true true 41"
+        "an empty text true true 0"
+        "an empty text again true true 0"
+        "a text after an empty one true true 4"
+        "a large text true true 428889"
+        "a small text after a large one true true 5"
+        "the same text written again moves the file's time true"
+        "an empty text written again moves it too true"
+    ]
+    crash file.remove()
+}
+
+func write_again(name: String, text: String) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    crash file.write_string(text)
+    var before = file.last_written()
+    program.sleep(fifty_milliseconds)
+    crash file.write_string(text)
+    var after = file.last_written()
+    crash before and after
+    var is_later = before < after
+    _told.append("{name} {is_later}")
+}
+
+func replace(name: String, text: String) {
+    var written = file.write_string(text)
+    var found = file.read_as_string()
+    crash found != null
+    var length = found.length
+    var is_whole = found == text
+    _told.append("{name} {written} {is_whole} {length}")
+}

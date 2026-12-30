@@ -1,0 +1,69 @@
+var held: Item? = null
+var shelf = Shelf()
+
+var _told = List<String>()
+
+func test_copy_keeps_a_value_across_a_call() {
+    held = Item()
+    across_a_call()
+    held = Item()
+    tested_after_the_call()
+    held = Item()
+    in_a_loop()
+    shelf.item = Item()
+    through_a_path()
+    crash _told == [
+        "across a call 1"
+        "still there"
+        "in a loop 1"
+        "in a loop 1"
+        "through a path 1"
+        "no item"
+    ]
+}
+
+func across_a_call() {
+    var copy = held
+    fallback copy
+    clear()
+    _told.append("across a call {copy.number}")
+}
+
+func tested_after_the_call() {
+    var copy = held
+    clear()
+    if copy {
+        _told.append("still there")
+    }
+}
+
+func in_a_loop() {
+    var copy = held
+    fallback copy
+    var turns = 0
+    while turns < 2 {
+        _told.append("in a loop {copy.number}")
+        clear()
+        turns = turns + 1
+    }
+}
+
+func through_a_path() {
+    var copy = shelf.item
+    fallback copy
+    replace_the_shelf()
+    _told.append("through a path {copy.number}")
+    if shelf.item {
+        _told.append("a new item")
+    } else {
+        _told.append("no item")
+    }
+}
+
+func clear() {
+    held = null
+}
+
+func replace_the_shelf() {
+    shelf = Shelf()
+}

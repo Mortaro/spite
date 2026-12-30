@@ -1,0 +1,96 @@
+var held: Maker? = null
+var makers = List<Maker>()
+var seed = 0
+
+var _round_count = 3000
+var _noise_count = 6
+
+func test_a_maker_that_leaves_through_its_helper_is_kept() {
+    var round = 0
+    var good = 0
+    while round < _round_count {
+        seed = round
+        good = good + try_all(round)
+        round = round + 1
+    }
+    crash good == 15000
+}
+
+func try_all(round: Integer): Integer {
+    var good = 0
+    var first = through_the_link(round)
+    make_noise()
+    if first.name == "maker {round}" {
+        good = good + 1
+    }
+    keep_through_the_link(round)
+    make_noise()
+    crash held
+    if held.name == "maker {round}" {
+        good = good + 1
+    }
+    held.work(this)
+    make_noise()
+    crash held
+    if held.name == "other {round}" {
+        good = good + 1
+    }
+    list_through_the_link(round)
+    make_noise()
+    var listed = makers.remove_last()
+    crash listed
+    if listed.name == "maker {round}" and listed.helped() == "maker {round}!" {
+        good = good + 1
+    }
+    var swapped = swapped_helpers(round)
+    make_noise()
+    if swapped.name == "maker {round}" and swapped.helped() == "maker {round}!" {
+        good = good + 1
+    }
+    return good
+}
+
+func through_the_link(round: Integer): Maker {
+    var maker = Maker("maker {round}")
+    maker.help()
+    crash maker.kept
+    return maker.kept.maker
+}
+
+func keep_through_the_link(round: Integer) {
+    var maker = Maker("maker {round}")
+    maker.help()
+    crash maker.kept
+    held = maker.kept.maker
+}
+
+func list_through_the_link(round: Integer) {
+    var maker = Maker("maker {round}")
+    maker.help()
+    crash maker.kept
+    makers.append(maker.kept.maker)
+}
+
+func swapped_helpers(round: Integer): Maker {
+    var maker = Maker("maker {round}")
+    maker.help()
+    var old = maker.kept
+    crash old
+    maker.help()
+    crash old.said() == "maker {round}!"
+    return old.maker
+}
+
+func let_go(round: Integer) {
+    held = Maker("other {round}")
+    makers.clear()
+}
+
+func make_noise() {
+    var noise = List<Maker>()
+    while noise.count < _noise_count {
+        var made = Maker("noise {noise.count}")
+        noise.append(made)
+    }
+    crash noise.count == _noise_count
+}

@@ -1,0 +1,23 @@
+var _told = List<String>()
+
+func test_call_after_a_read_in_a_statement_keeps_it() {
+    var rack = Rack()
+    rack.item = Item()
+    show(rack, rack)
+    crash _told == ["stored", "sum 1"]
+}
+
+func cleared_count(rack: Rack): Integer {
+    rack.item = null
+    return 0
+}
+
+func show(rack: Rack, alias: Rack) {
+    fallback rack.item
+    var held = rack.item
+    held.number = cleared_count(alias)
+    _told.append("stored")
+    rack.item = Item()
+    var sum = rack.item.number + cleared_count(alias)
+    _told.append("sum {sum}")
+}

@@ -1,0 +1,81 @@
+var _told = List<String>()
+
+# ../../../documentation/reflection.md#a-class-held-is-no-object-of-it
+func test_a_class_held_is_compared_and_stays_a_class() {
+    var shelf = Shelf()
+    show(shelf.kind)
+    if shelf.kind == Rock {
+        _told.append("the attribute is {shelf.kind.name}")
+    }
+    guard(shelf.kind)
+    may_be(shelf.kind)
+    shelf.kind = Lamp
+    show(shelf.kind)
+    guard(shelf.kind)
+    may_be(null)
+    list_attributes()
+    crash _told == [
+        "its class is Rock"
+        "Rock makes one weighing 7"
+        "one of two: Rock"
+        "the attribute is Rock"
+        "there, and it is Rock"
+        "one of two: Lamp"
+        "no rock but Lamp"
+        "Lamp makes one of light 60"
+        "no rock there"
+        "weight is held as Integer"
+        "get_heavy answers Integer 7"
+    ]
+}
+
+func show(held: Class) {
+    if held.class == Rock {
+        _told.append("its class is {held.name}")
+    }
+    if held == Rock {
+        var made = held()
+        if made.class == Rock {
+            _told.append("{held.name} makes one weighing {made.weight}")
+        }
+    }
+    if held == Rock or held == Lamp {
+        _told.append("one of two: {held.name}")
+    }
+    fallback held != Rock
+    _told.append("no rock but {held.name}")
+}
+
+func guard(held: Class) {
+    fallback held == Lamp
+    var made = held()
+    fallback made.class == Lamp
+    _told.append("{held.name} makes one of light {made.light}")
+}
+
+func may_be(held: Class?) {
+    if held == Rock {
+        _told.append("there, and it is {held.name}")
+    } else {
+        _told.append("no rock there")
+    }
+}
+
+func list_attributes() {
+    var rock = Rock()
+    var worth = rock.heavy
+    var described = rock.class
+    var listed = described.attributes.values()
+    var index = 0
+    while index < listed.count {
+        var attribute = listed[index]
+        if attribute.class == Integer {
+            _told.append("{attribute.name} is held as {attribute.class.name}")
+        }
+        index = index + 1
+    }
+    var heavy = described.functions["get_heavy"]
+    crash heavy
+    fallback heavy.returns == Integer
+    _told.append("{heavy.name} answers {heavy.returns.name} {worth}")
+}

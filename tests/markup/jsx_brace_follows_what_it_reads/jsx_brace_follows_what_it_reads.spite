@@ -1,0 +1,24 @@
+func test_jsx_brace_follows_what_it_reads() {
+    var slot = Slot()
+    crash slot.describe == "none | cup of nobody | 0 items, first - | 0 prices, cup/1"
+    slot.label = "cup"
+    slot.count = 2
+    crash slot.describe == "cup x2 | cup of nobody | 0 items, first - | 0 prices, cup/1"
+    slot.item.name = "pot"
+    slot.item.owner.title = "ann"
+    crash slot.describe == "cup x2 | pot of ann | 0 items, first - | 0 prices, pot/1"
+    var first = slot.item
+    var other = Item()
+    other.name = "pan"
+    slot.item = other
+    first.name = "old"
+    first.owner.title = "bob"
+    crash slot.describe == "cup x2 | pan of nobody | 0 items, first - | 0 prices, pan/1"
+    other.count = 5
+    crash slot.describe == "cup x2 | pan of nobody | 0 items, first - | 0 prices, pan/5"
+    slot.items.append(other)
+    slot.prices["tea"] = 3
+    crash slot.describe == "cup x2 | pan of nobody | 1 items, first pan | 1 prices, pan/5"
+    other.name = "lid"
+    crash slot.describe == "cup x2 | lid of nobody | 1 items, first lid | 1 prices, lid/5"
+}

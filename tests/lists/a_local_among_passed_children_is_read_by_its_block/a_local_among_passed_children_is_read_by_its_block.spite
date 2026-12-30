@@ -1,0 +1,43 @@
+type Piece {
+    tree_node: TreeNode<ALocalAmongPassedChildrenIsReadByItsBlock.Piece>
+}
+
+var size = 2
+var first = 10
+var tree_node: TreeNode<ALocalAmongPassedChildrenIsReadByItsBlock.Piece>
+
+var _told = List<String>()
+
+func ALocalAmongPassedChildrenIsReadByItsBlock() {
+    <Scroll>
+        var line = 0
+        var start = first + 1
+        while line < size {
+            <Row key={line} label={start + line} />
+            line = line + 1
+        }
+    </Scroll>
+}
+
+func test_a_local_among_passed_children_is_read_by_its_block() {
+    report()
+    size = 3
+    report()
+    first = 20
+    report()
+    crash _told == ["2 0:11 1:12", "3 0:11 1:12 2:13", "3 0:21 1:22 2:23"]
+}
+
+func report() {
+    var rows = tree_node.find_all_children(Row)
+    var labels = List<String>()
+    var index = 0
+    while index < rows.count {
+        var row = rows[index]
+        labels.append("{row.key}:{row.label}")
+        index = index + 1
+    }
+    var joined = labels.join(" ")
+    var count = rows.count
+    _told.append("{count} {joined}")
+}

@@ -19,6 +19,8 @@ var clone_arguments = List<List<Integer>>()
 var clone_chains = Dictionary<String, List<String>>()
 var clone_origins = Dictionary<String, String>()
 
+var _step_of_a_fill = "._made_alike_"
+
 func PartialEvaluation(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
     known_program = LowOptimizationPasses.KnownProgram(starting_program)
@@ -332,7 +334,7 @@ func get_trusts_the_split(): Boolean {
 
 func reaches_a_trusted_function_unseen(lowered: LowIntermediaryRepresentation.LowFunction): Boolean {
     var built_key = lowered.key.replace("$logged", "")
-    var seen = program.split_built_keys.contains(built_key)
+    var seen = program.split_built_keys.contains(built_key) or lowered.key.contains(_step_of_a_fill)
     var block_index = 0
     while block_index < lowered.blocks.count {
         var block = lowered.blocks[block_index]

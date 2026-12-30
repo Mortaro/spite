@@ -1,0 +1,122 @@
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var _told = List<String>()
+
+func test_null_asks_presence() {
+    numbers(0)
+    numbers(null)
+    decimals(0.0)
+    decimals(null)
+    texts("")
+    texts(null)
+    var empty = List<Integer>()
+    lists(empty)
+    lists(null)
+    flags(false)
+    flags(null)
+    count_down()
+    stopped(0)
+    joined(0, "")
+    joined(0, null)
+    joined(null, "")
+    moods('calm')
+    moods(null)
+    crash _told == [
+        "a number 1"
+        "no number"
+        "a length 0.5"
+        "no length"
+        "a text true false"
+        "a text false true"
+        "a list of 0"
+        "no list"
+        "a flag false"
+        "no flag"
+        "left 2"
+        "left 1"
+        "left 0"
+        "crash 1"
+        "joined true true false"
+        "both 1 0"
+        "joined false true false"
+        "joined false true false"
+        "calm"
+        "no mood"
+    ]
+}
+
+func numbers(count: Integer?) {
+    if count != null {
+        _told.append("a number {count + 1}")
+    } else {
+        _told.append("no number")
+    }
+}
+
+func decimals(length: Double?) {
+    if length == null {
+        _told.append("no length")
+    } else {
+        _told.append("a length {length + 0.5}")
+    }
+}
+
+func texts(name: String?) {
+    var is_there = name != null
+    var is_missing = name == null
+    _told.append("a text {is_there} {is_missing}")
+}
+
+func lists(items: List<Integer>?) {
+    if items == null {
+        _told.append("no list")
+        return
+    }
+    _told.append("a list of {items.count}")
+}
+
+func flags(flag: Boolean?) {
+    if flag != null {
+        _told.append("a flag {flag}")
+    } else {
+        _told.append("no flag")
+    }
+}
+
+func count_down() {
+    var left: Integer? = 2
+    while left != null {
+        _told.append("left {left}")
+        left = after(left)
+    }
+}
+
+func after(number: Integer): Integer? {
+    fallback number > 0
+    return number - 1
+}
+
+func stopped(count: Integer?) {
+    crash count != null
+    _told.append("crash {count + 1}")
+}
+
+func joined(count: Integer?, name: String?) {
+    var is_both = count != null and name != null
+    var is_either = count != null or name != null
+    var is_none = not (count != null or name != null)
+    _told.append("joined {is_both} {is_either} {is_none}")
+    fallback count != null and name != null
+    _told.append("both {count + 1} {name.length}")
+}
+
+func moods(mood: Mood?) {
+    if mood == null {
+        _told.append("no mood")
+    } else if mood == 'calm' {
+        _told.append("calm")
+    }
+}

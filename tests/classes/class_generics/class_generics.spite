@@ -1,0 +1,53 @@
+uses console = Console()
+
+func test_class_generics() {
+    var told = List<String>()
+    var numbers = List<Integer>()
+    numbers.append(1)
+    var listed = numbers.class.generics
+    var listed_names = listed.keys().join(" ")
+    var listed_count = listed.count
+    told.append("list {listed_names} {listed_count}")
+    var element = numbers.class.generics["element_type"]
+    told.append("element {element.name}")
+    var ages = Dictionary<String, Integer>()
+    ages["tom"] = 3
+    var keyed = ages.class.generics
+    var keyed_names = keyed.keys().join(" ")
+    told.append("dictionary {keyed_names}")
+    var key = ages.class.generics["key_type"]
+    var value = ages.class.generics["value_type"]
+    told.append("key {key.name} value {value.name}")
+    var box = Box<String>()
+    box.add("hat")
+    var held = box.class.generics["held_type"]
+    var box_count = box.size_with(0)
+    told.append("held {held.name} {box_count}")
+    var items = box.class.attributes["items"]
+    crash items
+    var items_element = items.class.generics["element_type"]
+    crash items_element
+    told.append("items {items.class.name} {items_element.name}")
+    var empty = box.class.functions["empty"]
+    crash empty
+    var answers_nothing = empty.returns == Nothing
+    told.append("empty returns {empty.returns} {answers_nothing}")
+    var counted = box.class.functions["size_with"]
+    crash counted
+    told.append("count returns {counted.returns}")
+    var plain = console.class.generics
+    var plain_count = plain.count
+    told.append("console {plain_count}")
+    box.empty()
+    crash told == [
+        "list element_type 1"
+        "element Integer"
+        "dictionary key_type value_type"
+        "key String value Integer"
+        "held String 1"
+        "items List<String> String"
+        "empty returns Nothing true"
+        "count returns Integer"
+        "console 0"
+    ]
+}

@@ -1,0 +1,118 @@
+var nodes = List<Node>()
+var changed = false
+var visiting = ""
+var pending = List<String>()
+var remembered_for = -1
+var remembered_weight = 0
+
+var _node_count = 40
+var _far = 1000000
+var _weight_spread = 7
+var _most_rounds = 100
+var _capped_rounds = 5
+var _told = List<String>()
+
+func test_fixpoint_rounds() {
+    var index = 0
+    while index < _node_count {
+        var node = Node(index)
+        nodes.append(node)
+        index = index + 1
+    }
+    var rounds = settle(_most_rounds)
+    crash rounds == 40
+    crash not changed
+    show()
+    nodes.each(start_again)
+    pending = List<String>()
+    var capped = settle(_capped_rounds)
+    crash capped == 5
+    crash changed
+    show()
+    crash _told == [
+        "first distance: 150"
+        "distance total: 3040"
+        "reach total: 780"
+        "last visited: node 39"
+        "pending: 741"
+        "remembered for: 39"
+        "first distance: 1000000"
+        "distance total: 47"
+        "reach total: 780"
+        "last visited: node 39"
+        "pending: 180"
+        "remembered for: 39"
+    ]
+}
+
+func settle(limit: Integer): Integer {
+    var round = 0
+    changed = true
+    while changed and round < limit {
+        changed = false
+        nodes.each(spread)
+        round = round + 1
+    }
+    return round
+}
+
+func spread(node: Node) {
+    visiting = node.name
+    var weight = weight_of(node.position)
+    if node.position > 0 {
+        var before = nodes[node.position - 1]
+        crash before
+        var reached = before.reach + 1
+        if reached > node.reach {
+            node.reach = reached
+            changed = true
+        }
+    }
+    var after_position = node.position + 1
+    fallback after_position < nodes.count
+    var after = nodes[after_position]
+    if after.distance == _far {
+        pending.append(node.name)
+        return
+    }
+    var through = after.distance + weight
+    if through < node.distance {
+        node.distance = through
+        changed = true
+    }
+}
+
+func weight_of(position: Integer): Integer {
+    if remembered_for != position {
+        remembered_for = position
+        remembered_weight = position % _weight_spread + 1
+    }
+    return remembered_weight
+}
+
+func start_again(node: Node) {
+    node.start()
+}
+
+func show() {
+    var total = 0
+    var reach_total = 0
+    var index = 0
+    while index < nodes.count {
+        var node = nodes[index]
+        if node.distance != _far {
+            total = total + node.distance
+        }
+        reach_total = reach_total + node.reach
+        index = index + 1
+    }
+    var first = nodes.first
+    crash first
+    _told.append("first distance: {first.distance}")
+    _told.append("distance total: {total}")
+    _told.append("reach total: {reach_total}")
+    _told.append("last visited: {visiting}")
+    var pending_count = pending.count
+    _told.append("pending: {pending_count}")
+    _told.append("remembered for: {remembered_for}")
+}

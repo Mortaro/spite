@@ -1,0 +1,53 @@
+type Piece {
+    tree_node: TreeNode<ATreeIsBuiltByHandThroughNode.Piece>
+}
+
+func test_a_tree_is_built_by_hand_through_node() {
+    var camera = Camera()
+    var stand = Stand()
+    var gun = Gun()
+    var other = Gun()
+    camera.tree_node.append_child(stand)
+    stand.tree_node.append_child(gun)
+    camera.tree_node.append_child(other)
+    crash gun.aim() == "camera zoom 2"
+    var guns = camera.tree_node.find_all_children(Gun)
+    var gun_count = guns.count
+    crash gun_count == 2
+    var direct = camera.tree_node.find_direct_children(Gun)
+    var direct_count = direct.count
+    crash direct_count == 1
+    var first = camera.tree_node.find_first_child(Gun)
+    crash first
+    crash first === gun
+    crash stand.tree_node.index == 0
+    crash other.tree_node.index == 1
+    var holds = camera.tree_node.has_child(gun)
+    var held = gun.tree_node.has_child(camera)
+    crash holds
+    crash not held
+    var root = gun.tree_node.root
+    crash root === camera
+    var keyed = camera.tree_node.find_child_by_key("stand")
+    crash keyed === stand
+    crash stand.key == "stand"
+    crash camera.key == "camera"
+    var after = stand.tree_node.next
+    var before = other.tree_node.previous
+    crash after === other
+    crash before === stand
+    var siblings = other.tree_node.siblings()
+    var sibling_count = siblings.count
+    crash sibling_count == 1
+    var stands = gun.tree_node.find_all_parents(Stand)
+    var stand_count = stands.count
+    crash stand_count == 1
+    gun.tree_node.remove_from_parent()
+    crash gun.aim() == "no camera above"
+    crash not gun.tree_node.inside_tree
+    crash stand.tree_node.inside_tree
+    camera.tree_node.insert_child(gun, 0)
+    crash gun.tree_node.index == 0
+    crash stand.tree_node.index == 1
+    crash gun.aim() == "camera zoom 2"
+}

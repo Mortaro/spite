@@ -1,0 +1,68 @@
+uses clock = Clock()
+
+var _header_stamp: Long = 1234567890123
+
+func test_binary_files() {
+    var store = File(".spite/binary_files.bin")
+    var header = Buffer()
+    header.append_integer_little_endian(7)
+    header.append_long_little_endian(_header_stamp)
+    var saved = store.write_buffer(header)
+    var record = Buffer()
+    record.append_long_little_endian(-42)
+    var record_start = store.append_buffer(record)
+    crash record_start != null
+    var size = store.byte_count()
+    crash size != null
+    crash saved
+    crash record_start == 12
+    crash size == 20
+    var read_back = store.read_buffer_at(4, 8)
+    crash read_back != null
+    var got = read_back.filled_bytes
+    var stamp = read_back.read_long_little_endian_at(0)
+    crash stamp != null
+    crash got == 8
+    crash stamp == _header_stamp
+    var tail = store.read_buffer_at(record_start, 8)
+    crash tail != null
+    var appended = tail.read_long_little_endian_at(0)
+    crash appended != null
+    crash appended == -42
+    var past_end = store.read_buffer_at(size, 8)
+    crash past_end != null
+    var past_count = past_end.filled_bytes
+    crash past_count == 0
+    var whole = store.read_as_buffer()
+    crash whole != null
+    var first = whole.read_integer_little_endian_at(0)
+    crash first != null
+    var whole_count = whole.filled_bytes
+    crash whole_count == 20
+    crash first == 7
+    var written_at = store.last_written()
+    crash written_at
+    var now = clock.now()
+    var age = now - written_at
+    var minute = Duration(60, 'seconds')
+    var skew = Duration(-5, 'seconds')
+    crash age < minute
+    crash age > skew
+    var missing = File(".spite/binary_files_missing.bin")
+    var nothing = missing.read_buffer_at(0, 8)
+    var none_at_all = missing.read_as_buffer()
+    var no_size = missing.byte_count()
+    var never = missing.last_written()
+    crash nothing == null
+    crash none_at_all == null
+    crash no_size == null
+    crash not never
+    var empty = File(".spite/binary_files_empty.bin")
+    var nothing_written = Buffer()
+    crash empty.write_buffer(nothing_written)
+    var no_bytes = empty.read_as_buffer()
+    crash no_bytes != null
+    var empty_count = no_bytes.filled_bytes
+    crash empty_count == 0
+    crash empty.remove()
+}

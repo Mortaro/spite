@@ -1,0 +1,37 @@
+var _told = List<String>()
+
+func test_binary_bad_input() {
+    var good = Buffer()
+    good.append(1)
+    good.append_integer_little_endian(7)
+    show("good", good)
+    var left_over = good.copy()
+    left_over.append(0)
+    show("left over", left_over)
+    var cut = Buffer()
+    cut.append(1)
+    cut.append(7)
+    show("cut", cut)
+    var bad_boolean = Buffer()
+    bad_boolean.append(2)
+    bad_boolean.append_integer_little_endian(7)
+    show("bad boolean", bad_boolean)
+    var empty = Buffer()
+    show("empty", empty)
+    crash _told == [
+        "good true 7"
+        "left over null"
+        "cut null"
+        "bad boolean null"
+        "empty null"
+    ]
+}
+
+func show(label: String, bytes: Buffer) {
+    var flag: Flag? = bytes
+    if flag {
+        _told.append("{label} {flag.raised} {flag.height}")
+    } else {
+        _told.append("{label} null")
+    }
+}

@@ -1,0 +1,92 @@
+generic $system_type
+
+var system = $system_type()
+var placed_in: Schedule.Phase = 'update'
+var counts = List<Integer>()
+var picked = List<Integer>()
+var position = 0
+
+func Runner() {
+    place_phase_each()
+    place_phase_all()
+}
+
+func place_<phase: FunctionDeclaration>_each() {
+    crash $system_type.argument_count("<phase>_each") > 0
+    var placed: Schedule.Phase? = phase.hole
+    crash placed
+    placed_in = placed
+}
+
+func place_<phase: FunctionDeclaration>_all() {
+    crash $system_type.argument_count("<phase>_all") > 0
+    var placed: Schedule.Phase? = phase.hole
+    crash placed
+    placed_in = placed
+}
+
+func run() {
+    run_phase_each()
+    run_phase_all()
+}
+
+func run_<phase: FunctionDeclaration>_each() {
+    counts.clear()
+    count_argument()
+    var total = combinations
+    var combination = 0
+    while combination < total {
+        choose(combination)
+        position = 0
+        system.phase_each(row_argument())
+        combination = combination + 1
+    }
+}
+
+func run_<phase: FunctionDeclaration>_all() {
+    system.phase_all(every_argument())
+}
+
+func count_<argument: Argument>() {
+    var query = Query<argument.class>()
+    query.refresh()
+    var rows_count = query.rows.count
+    counts.append(rows_count)
+}
+
+func row_<argument: Argument>(): argument.class {
+    var query = Query<argument.class>()
+    crash picked[position].class == Integer
+    var chosen = picked[position]
+    position = position + 1
+    crash query.rows[chosen]
+    return query.rows[chosen]
+}
+
+func every_<argument: Argument>(): argument.class {
+    var query = Query<argument.class.generics["element_type"]>()
+    query.refresh()
+    return query.rows
+}
+
+func get_combinations(): Integer {
+    var total = 1
+    var index = 0
+    while index < counts.count {
+        total = total * counts[index]
+        index = index + 1
+    }
+    return total
+}
+
+func choose(combination: Integer) {
+    picked.clear()
+    var remaining = combination
+    var index = 0
+    while index < counts.count {
+        var rows_count = counts[index]
+        picked.append(remaining % rows_count)
+        remaining = remaining / rows_count
+        index = index + 1
+    }
+}

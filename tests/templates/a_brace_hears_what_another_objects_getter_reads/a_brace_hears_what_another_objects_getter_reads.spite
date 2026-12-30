@@ -1,0 +1,23 @@
+type Piece {
+    tree_node: TreeNode<ABraceHearsWhatAnotherObjectsGetterReads.Piece>
+}
+
+# ../../../documentation/markup.md#what-another-objects-function-reads
+func test_a_brace_hears_what_another_objects_getter_reads() {
+    var board = Board()
+    crash board.report("made") == "made: 0:1 0:1 0:1 1:1"
+    var bag = board.bag
+    var pod = Pod()
+    bag.pods.append(pod)
+    crash board.report("appended") == "appended: 1:1 1:1 1:1 1:0"
+    pod.size = 9
+    crash board.report("an item written") == "an item written: 1:0 1:0 9:1 1:0"
+    bag.lift(3)
+    crash board.report("a private attribute written") == "a private attribute written: 1:0 1:0 9:0 4:1"
+    bag.name = "sack"
+    crash board.report("an attribute none reads written") == "an attribute none reads written: 1:0 1:0 9:0 4:0"
+    bag.pods = List<Pod>()
+    crash board.report("another list") == "another list: 0:1 0:1 0:1 4:0"
+    bag.pods.append(pod)
+    crash board.report("appended to it") == "appended to it: 1:1 1:1 9:1 4:0"
+}

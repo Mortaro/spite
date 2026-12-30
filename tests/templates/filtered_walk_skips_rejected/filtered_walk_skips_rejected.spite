@@ -1,0 +1,32 @@
+var _told = List<String>()
+
+func test_filtered_walk_skips_rejected() {
+    var walked = Runner.functions.filter(walks_each)
+    walked.each(run)
+    crash _told == [
+        "update_each takes 2"
+        "0 amount Integer 0"
+        "1 label String "
+        "render_each takes 1"
+        "0 scale Float 0"
+    ]
+}
+
+func walks_each(function: FunctionDeclaration): Boolean {
+    return function.name.ends_with("_each")
+}
+
+func run(function: FunctionDeclaration) {
+    var arguments_count = function.arguments.count
+    _told.append("{function.name} takes {arguments_count}")
+    function.arguments.each(describe_taken)
+}
+
+func describe_taken(argument: Argument) {
+    var fresh = made(argument)
+    _told.append("{argument.index} {argument.name} {argument.class} {fresh}")
+}
+
+func made(argument: Argument): argument.class {
+    return argument.class()
+}

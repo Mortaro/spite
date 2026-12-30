@@ -1,0 +1,26 @@
+var _told = List<String>()
+
+func test_written_psd_paths() {
+    var title = Screens.Title()
+    var level = Screens.Level(3)
+    Framework.Psd.call_declarations.each(cook)
+    crash _told == [
+        "computed path in level.spite line 6"
+        "cook ui/title.psd"
+        "cook ui/close.psd"
+    ]
+    crash title.background.path == "ui/title.psd"
+    crash title.close.path == "ui/close.psd"
+    crash level.map.path == "levels/3.psd"
+}
+
+func cook(call: CallDeclaration) {
+    var path = call.arguments.first
+    crash path
+    if path.is_computed {
+        var file = call.source_file()
+        _told.append("computed path in {file.file_name} line {call.source_line}")
+    } else {
+        _told.append("cook {path.value}")
+    }
+}

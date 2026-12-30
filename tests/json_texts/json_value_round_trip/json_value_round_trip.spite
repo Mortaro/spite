@@ -1,0 +1,24 @@
+func test_json_value_round_trip() {
+    var texts = List<String>()
+    texts.append("\{\"name\":\"Ada\",\"tags\":[1,2.50,-3e2,true,false,null],\"nested\":\{\"empty\":[],\"none\":\{}}}")
+    texts.append("[\"a\\\"b\",\"line\\nbreak\"]")
+    texts.append("12.0")
+    texts.append("null")
+    var told = List<String>()
+    var index = 0
+    while index < texts.count {
+        var text = texts[index]
+        var value: Json? = text
+        crash value != null
+        var written = value.text
+        var same = written == text
+        told.append("{written} {same}")
+        index = index + 1
+    }
+    crash told == [
+        "\{\"name\":\"Ada\",\"tags\":[1,2.5,-300,true,false,null],\"nested\":\{\"empty\":[],\"none\":\{}}} false"
+        "[\"a\\\"b\",\"line\\nbreak\"] true"
+        "12 false"
+        "null true"
+    ]
+}

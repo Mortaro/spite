@@ -1,0 +1,181 @@
+var asked = 0
+
+var _told = List<String>()
+
+# ../../../compiler/documentation/proofs.md#a-not-in-front-of-brackets-is-its-plain-form
+func test_a_not_in_front_of_brackets_is_the_plain_form() {
+    var names = ["ada", "bo"]
+    in_an_if("ada", "bo")
+    in_an_if("ada", null)
+    in_an_else_if("ada", "bo", false)
+    in_a_while("ada", "bo")
+    in_a_fallback("ada", "bo")
+    in_a_fallback(null, "bo")
+    in_a_crash("ada", "bo")
+    after_a_denied_and("ada", "bo")
+    after_a_denied_and("ada", null)
+    after_a_while("ada", "bo")
+    inside_more_brackets("ada", "bo", "cy")
+    twice_denied("ada", "bo")
+    beside_an_and("ada", "bo")
+    in_a_value("ada", "bo")
+    behind_links()
+    inside_the_bounds(names, 1)
+    inside_the_bounds(names, 2)
+    a_class_test("ada")
+    not_a_number()
+    asks_as_often()
+    crash _told == [
+        "if 5"
+        "if: one is missing"
+        "else if 5"
+        "while 5"
+        "while 5"
+        "fallback 5"
+        "crash 5"
+        "and 5"
+        "and: one is missing"
+        "still waiting"
+        "after a while 5"
+        "more brackets 7"
+        "twice 5"
+        "beside an and 5"
+        "value true"
+        "links last middle"
+        "no link behind the last"
+        "bounds"
+        "bo"
+        "out of bounds"
+        "class 3"
+        "neither below nor above"
+        "asked 1"
+        "asked 3"
+    ]
+}
+
+func in_an_if(first: String?, second: String?) {
+    if not (not first or not second) {
+        _told.append("if {first.length + second.length}")
+    } else {
+        _told.append("if: one is missing")
+    }
+}
+
+func in_an_else_if(first: String?, second: String?, is_closed: Boolean) {
+    if is_closed {
+        _told.append("closed")
+    } else if not (not first or not second) {
+        _told.append("else if {first.length + second.length}")
+    }
+}
+
+func in_a_while(first: String?, second: String?) {
+    var turns = 0
+    while not (not first or not second or turns == 2) {
+        _told.append("while {first.length + second.length}")
+        turns = turns + 1
+    }
+}
+
+func in_a_fallback(first: String?, second: String?) {
+    fallback not (not first or not second)
+    _told.append("fallback {first.length + second.length}")
+}
+
+func in_a_crash(first: String?, second: String?) {
+    crash not (not first or not second)
+    _told.append("crash {first.length + second.length}")
+}
+
+func after_a_denied_and(first: String?, second: String?) {
+    if not (first and second) {
+        _told.append("and: one is missing")
+        return
+    }
+    _told.append("and {first.length + second.length}")
+}
+
+func after_a_while(given: String?, second: String?) {
+    var first: String? = null
+    while not (first and second) {
+        _told.append("still waiting")
+        first = given
+    }
+    _told.append("after a while {first.length + second.length}")
+}
+
+func inside_more_brackets(first: String?, second: String?, third: String?) {
+    if not (not first or not (second and third)) {
+        _told.append("more brackets {first.length + second.length + third.length}")
+    }
+}
+
+func twice_denied(first: String?, second: String?) {
+    if not not (first and second) {
+        _told.append("twice {first.length + second.length}")
+    }
+}
+
+func beside_an_and(first: String?, second: String?) {
+    if not (not first or not second) and first.length < second.length + 2 {
+        _told.append("beside an and {first.length + second.length}")
+    }
+}
+
+func in_a_value(first: String?, second: String?) {
+    var is_longer = not (not first or not second) and first.length > second.length
+    _told.append("value {is_longer}")
+}
+
+func behind_links() {
+    var last = Node("last")
+    var middle = Node("middle")
+    var node = Node("node")
+    node.next = middle
+    middle.next = last
+    if not (not node.next.next or not node.next) {
+        _told.append("links {node.next.next.name} {node.next.name}")
+    }
+    if not (node.next.next.next or node.name.is_empty) {
+        _told.append("no link behind the last")
+    }
+}
+
+func inside_the_bounds(names: List<String>, index: Integer) {
+    if not (index < 0 or index >= names.count) {
+        _told.append("bounds")
+        _told.append(names[index])
+    } else {
+        _told.append("out of bounds")
+    }
+}
+
+func a_class_test(name: String?) {
+    if not (name == null or name.length == 1) {
+        _told.append("class {name.length}")
+    }
+}
+
+func not_a_number() {
+    var zero = 0.0
+    var nothing = zero / zero
+    if not (nothing < 1.0 or nothing >= 1.0) {
+        _told.append("neither below nor above")
+    }
+}
+
+func asks_as_often() {
+    if not (is_asked() or is_asked()) {
+        _told.append("never")
+    }
+    _told.append("asked {asked}")
+    if not (is_asked() and is_asked()) {
+        _told.append("never")
+    }
+    _told.append("asked {asked}")
+}
+
+func is_asked(): Boolean {
+    asked = asked + 1
+    return true
+}

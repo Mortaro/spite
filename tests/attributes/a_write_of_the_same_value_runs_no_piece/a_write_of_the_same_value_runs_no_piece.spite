@@ -1,0 +1,135 @@
+# ../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+
+uses journal = Journal()
+
+var panel = Panel()
+
+var _told = List<String>()
+
+func test_a_write_of_the_same_value_runs_no_piece() {
+    tell("the tags")
+    write_through_an_attribute()
+    write_through_an_item()
+    write_the_panels_own()
+    write_functions()
+    crash _told == [
+        "the tags: 5"
+        "a number: 1"
+        "the same number: 0"
+        "a text: 1"
+        "an equal text: 0"
+        "an enum: 1"
+        "the same enum: 0"
+        "a text where none was: 1"
+        "null: 1"
+        "null again: 0"
+        "another object with equal contents: 1"
+        "the same object: 0"
+        "a write into that object: 1"
+        "a list's item: 1"
+        "the same into a list's item: 0"
+        "a dictionary's item: 1"
+        "the same into a dictionary's item: 0"
+        "the panel's text: 1"
+        "the panel's text again: 0"
+        "the panel's Boolean: 1"
+        "the panel's Boolean again: 0"
+        "a setter's value: 1"
+        "a setter's value again: 0"
+        "the panel's function: 1"
+        "the same function: 0"
+        "another function: 1"
+        "the lamp's function: 1"
+        "the same function of the lamp: 0"
+    ]
+}
+
+func write_through_an_attribute() {
+    panel.lamp.level = 3
+    tell("a number")
+    panel.lamp.level = 3
+    tell("the same number")
+    panel.lamp.name = "low {panel.lamp.level}"
+    tell("a text")
+    panel.lamp.name = "low {panel.lamp.level}"
+    tell("an equal text")
+    panel.lamp.mode = 'loud'
+    tell("an enum")
+    panel.lamp.mode = 'loud'
+    tell("the same enum")
+    panel.lamp.note = "new"
+    tell("a text where none was")
+    panel.lamp.note = null
+    tell("null")
+    panel.lamp.note = null
+    tell("null again")
+    var goal = Goal()
+    panel.lamp.goal = goal
+    tell("another object with equal contents")
+    panel.lamp.goal = goal
+    tell("the same object")
+    goal.size = 4
+    tell("a write into that object")
+}
+
+func write_through_an_item() {
+    var listed = panel.lamps[0]
+    crash listed
+    listed.level = 5
+    tell("a list's item")
+    listed.level = 5
+    tell("the same into a list's item")
+    var kept = panel.named["door"]
+    crash kept
+    kept.level = 6
+    tell("a dictionary's item")
+    kept.level = 6
+    tell("the same into a dictionary's item")
+}
+
+func write_the_panels_own() {
+    panel.title = "hall"
+    tell("the panel's text")
+    panel.title = "hall"
+    tell("the panel's text again")
+    panel.is_open = true
+    tell("the panel's Boolean")
+    panel.is_open = true
+    tell("the panel's Boolean again")
+    panel.width = 2.5
+    tell("a setter's value")
+    panel.width = 2.5
+    tell("a setter's value again")
+}
+
+func write_functions() {
+    panel.label_of = short_label
+    tell("the panel's function")
+    panel.label_of = short_label
+    tell("the same function")
+    panel.label_of = long_label
+    tell("another function")
+    panel.lamp.label_of = short_label
+    tell("the lamp's function")
+    panel.lamp.label_of = short_label
+    tell("the same function of the lamp")
+    crash panel.label_of
+    crash panel.lamp.label_of
+    var own_label = panel.label_of(2)
+    var lamp_label = panel.lamp.label_of(3)
+    crash own_label == "number 2"
+    crash lamp_label == "3"
+}
+
+func short_label(number: Integer): String {
+    return number
+}
+
+func long_label(number: Integer): String {
+    return "number {number}"
+}
+
+func tell(written: String) {
+    _told.append("{written}: {journal.runs}")
+    journal.runs = 0
+}

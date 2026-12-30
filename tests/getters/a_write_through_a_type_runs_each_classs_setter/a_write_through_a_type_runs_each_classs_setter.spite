@@ -1,0 +1,61 @@
+union Pet {
+    Cat
+    Dog
+    Fish
+}
+
+type Lived {
+    lives: Integer
+}
+
+uses notes = Notes()
+
+# ../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
+func test_a_write_through_a_type_runs_each_classs_setter() {
+    var tom = Cat()
+    var rex = Dog()
+    var nemo = Fish()
+    var krabs = Crab()
+    var wall = Robot()
+    var lived = List<Lived>()
+    lived.append(tom)
+    lived.append(rex)
+    lived.append(nemo)
+    lived.append(krabs)
+    lived.append(wall)
+    lived.each(shorten)
+    crash notes.told == ["robot sets lives"]
+    crash tom.lives == 2
+    crash rex.lives == 2
+    crash nemo.lives == 2
+    crash krabs.lives == 6
+    crash wall.lives == 2
+    crash tom.writes == 1
+    crash rex.writes == 1
+    var pets = List<Pet>()
+    pets.append(tom)
+    pets.append(rex)
+    pets.append(nemo)
+    pets.each(feed)
+    crash tom.lives == 9
+    crash rex.lives == 12
+    crash nemo.lives == 12
+    crash tom.writes == 2
+    crash rex.writes == 2
+    pets.each(annoy)
+    crash tom.mood == 'angry'
+    crash rex.mood == 'angry'
+    crash nemo.mood == 'angry'
+}
+
+func shorten(one: Lived) {
+    one.lives = 2
+}
+
+func feed(pet: Pet) {
+    pet.lives = pet.lives + 10
+}
+
+func annoy(pet: Pet) {
+    pet.mood = 'angry'
+}

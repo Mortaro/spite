@@ -1,0 +1,25 @@
+type Piece {
+    tree_node: TreeNode<ABraceHearsAListHeldInALocal.Piece>
+}
+
+# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+func test_a_brace_hears_a_list_held_in_a_local() {
+    var board = Board()
+    crash board.report() == "0:1 0:1 0:1 0:1 0:1 0:1 0:1"
+    var pod = Pod()
+    board.hero.pods.append(pod)
+    crash board.report() == "1:1 1:1 0:0 1:1 1:1 1:1 1:1"
+    pod.size = 9
+    crash board.report() == "1:0 9:1 0:0 1:0 1:0 1:0 9:1"
+    board.own.append(pod)
+    crash board.report() == "1:0 9:0 1:1 1:0 1:0 1:0 9:0"
+    var kept = board.hero.pods
+    board.hero.pods = List<Pod>()
+    crash board.report() == "0:1 0:1 1:0 0:1 0:1 0:1 0:1"
+    kept.append(pod)
+    crash board.report() == "0:0 0:0 1:0 0:0 0:0 0:0 0:0"
+    board.shows_its_own = true
+    crash board.report() == "0:0 0:0 1:0 0:0 0:0 1:1 0:0"
+    board.own.clear()
+    crash board.report() == "0:0 0:0 0:1 0:0 0:0 0:1 0:0"
+}

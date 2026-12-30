@@ -1,0 +1,68 @@
+union Holder {
+    Wrap
+    Link
+}
+
+var _links = 1000000
+var _depth = 200000
+
+func test_free_a_long_chain() {
+    var told = List<String>()
+    chain_let_go()
+    told.append("the chain is freed")
+    tree_let_go()
+    told.append("the tree is freed")
+    wraps_let_go()
+    told.append("the wraps are freed")
+    crash told == [
+        "the chain is freed"
+        "the tree is freed"
+        "the wraps are freed"
+    ]
+}
+
+func chain_let_go() {
+    var first = Link("link 0")
+    var count = 1
+    while count < _links {
+        var link = Link("link {count}")
+        link.next = first
+        first = link
+        count = count + 1
+    }
+    var second = first.next
+    crash second
+    crash count == 1000000
+    crash first.label == "link 999999"
+    crash second.label == "link 999998"
+}
+
+func tree_let_go() {
+    var root = Node()
+    var count = 1
+    while count < _depth {
+        var node = Node()
+        var leaf = Node()
+        node.children.append(leaf)
+        node.children.append(root)
+        root = node
+        count = count + 1
+    }
+    var children = root.children.count
+    crash count == _depth
+    crash children == 2
+}
+
+func wraps_let_go() {
+    var held: Holder = Link("the end")
+    var count = 1
+    while count < _links {
+        var wrap = Wrap(held)
+        held = wrap
+        count = count + 1
+    }
+    var outer = Wrap(held)
+    var inner = outer.held
+    held = inner
+    crash count == 1000000
+}

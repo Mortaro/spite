@@ -1,0 +1,91 @@
+var points = List<Point>()
+var maybe_points = List<Point?>()
+var names = List<String>()
+
+var _told = List<String>()
+
+func test_tested_items() {
+    var index = 0
+    while index < 3 {
+        var made = Point(index * 10)
+        points.append(made)
+        index = index + 1
+    }
+    var owner = Point(99)
+    crash points[1]
+    points[1].owner = owner
+    maybe_points.append(owner)
+    maybe_points.append(null)
+    names.append("first")
+    report_points()
+    report_owners()
+    report_maybe()
+    report_names()
+    crash _told == [
+        "no point -1"
+        "point 0 0"
+        "point 1 10"
+        "point 2 20"
+        "no point 3"
+        "last 20"
+        "owned 1 99"
+        "maybe 0 99"
+        "maybe none 1"
+        "maybe none 2"
+        "first"
+        "one name"
+        "still first"
+    ]
+}
+
+func report_points() {
+    var index = -1
+    while index < 4 {
+        if points[index] {
+            _told.append("point {index} {points[index].x}")
+        }
+        if points[index] == null {
+            _told.append("no point {index}")
+        }
+        index = index + 1
+    }
+    crash points[2]
+    var last = points[2]
+    _told.append("last {last.x}")
+}
+
+func report_owners() {
+    var index = 0
+    while index < points.count {
+        if points[index].owner {
+            _told.append("owned {index} {points[index].owner.x}")
+        }
+        index = index + 1
+    }
+}
+
+func report_maybe() {
+    var index = 0
+    while index < 3 {
+        if maybe_points[index] {
+            _told.append("maybe {index} {maybe_points[index].x}")
+        } else {
+            _told.append("maybe none {index}")
+        }
+        index = index + 1
+    }
+}
+
+func report_names() {
+    fallback names[0] != null
+    var first = names[0]
+    _told.append(first)
+    if names[1] == null {
+        _told.append("one name")
+    }
+    if names[0 + 1 - 1] != null {
+        _told.append("still first")
+    } else {
+        _told.append("lost first")
+    }
+}

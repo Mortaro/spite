@@ -1,0 +1,47 @@
+var items = ["a"]
+var others = ["b"]
+
+var _told = List<String>()
+
+func test_checking_after_a_shrink_tests_again() {
+    falling_back()
+    _told.append("fell back")
+    testing()
+    items.append("c")
+    stopping()
+    crash _told == ["fell back", "tested", "d"]
+}
+
+func falling_back() {
+    crash items[0] != null
+    trim()
+    fallback items[0] != null
+    _told.append("not reached")
+}
+
+func testing() {
+    crash others[0] != null
+    clear_others()
+    if others[0] != null {
+        _told.append("not reached")
+    } else {
+        _told.append("tested")
+    }
+}
+
+func stopping() {
+    crash items[0] != null
+    trim()
+    items.append("d")
+    crash items[0] != null
+    var read = items[0]
+    _told.append(read)
+}
+
+func trim() {
+    items.clear()
+}
+
+func clear_others() {
+    others.clear()
+}

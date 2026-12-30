@@ -1,0 +1,116 @@
+union Mixed {
+    Integer
+    String
+}
+
+union Held {
+    Crate
+    String
+}
+
+union Things {
+    Crate
+    Shelf
+}
+
+var _told = List<String>()
+
+func test_a_condition_on_a_union_asks_the_member_it_holds() {
+    var values = List<Mixed>()
+    values.append(0)
+    values.append("")
+    values.append(4)
+    values.append("ink")
+    values.each(show)
+    values.each(counted)
+    var kept = List<Mixed>()
+    kept.append(4)
+    kept.append("ink")
+    kept.each(crashed)
+    var crate = Crate()
+    var helds = List<Held>()
+    helds.append(crate)
+    helds.append("")
+    helds.each(held)
+    var shelf = Shelf()
+    var things = List<Things?>()
+    things.append(shelf)
+    things.append(crate)
+    things.append(null)
+    things.each(thing)
+    var nothing = List<Mixed?>()
+    nothing.append(null)
+    nothing.each(missing)
+    crash crate.size + shelf.size == 8
+    crash _told == [
+        "if: false"
+        "or: false or a text"
+        "if: false"
+        "or: false or a text"
+        "if: true"
+        "and: a number that isn't 0"
+        "if: true"
+        "or: false or a text"
+        "while: rounds 0"
+        "while: rounds 0"
+        "while: rounds 1"
+        "fallback: past"
+        "while: rounds 1"
+        "fallback: past"
+        "crash: past"
+        "crash: past"
+        "held: true"
+        "held: false"
+        "things: true"
+        "things: true"
+        "missing: null counts as false"
+    ]
+}
+
+func show(value: Mixed?) {
+    if value {
+        _told.append("if: true")
+    } else {
+        _told.append("if: false")
+    }
+    if value and value.class == Integer {
+        _told.append("and: a number that isn't 0")
+    }
+    fallback not value or value.class == String
+    _told.append("or: false or a text")
+}
+
+func counted(value: Mixed) {
+    var rounds = 0
+    var left = value
+    while left and rounds < 2 {
+        rounds = rounds + 1
+        left = 0
+    }
+    _told.append("while: rounds {rounds}")
+    fallback value
+    _told.append("fallback: past")
+}
+
+func crashed(value: Mixed) {
+    crash value
+    _told.append("crash: past")
+}
+
+func held(value: Held) {
+    if value {
+        _told.append("held: true")
+    } else {
+        _told.append("held: false")
+    }
+}
+
+func thing(value: Things?) {
+    fallback value
+    _told.append("things: true")
+}
+
+func missing(value: Mixed?) {
+    fallback not value
+    _told.append("missing: null counts as false")
+}

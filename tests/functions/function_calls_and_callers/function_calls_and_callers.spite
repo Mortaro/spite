@@ -1,0 +1,27 @@
+var _told = List<String>()
+
+func test_function_calls_and_callers() {
+    var update = Movement.functions["update_each"]
+    crash update
+    update.calls.each(describe_call)
+    var remember = Movement.functions["remember"]
+    crash remember
+    remember.called_by.each(describe_caller)
+    var movement = Movement()
+    movement.update_each(2)
+    crash movement.position == 2
+    crash _told == [
+        "calls remember"
+        "calls note"
+        "called by update_each"
+        "called by note"
+    ]
+}
+
+func describe_call(called: Spite.FunctionDeclaration) {
+    _told.append("calls {called.name}")
+}
+
+func describe_<caller: Spite.FunctionDeclaration>() {
+    _told.append("called by {caller.name}")
+}

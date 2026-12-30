@@ -1,0 +1,54 @@
+type Piece {
+    key: String
+}
+
+var key = "top"
+var tree_node: TreeNode<EveryLookupFindsAComponentWithoutATreeNode.Piece>
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func EveryLookupFindsAComponentWithoutATreeNode() {
+    <Shelf key="shelf">
+        <Lamp key="lamp" />
+        <Bulb key="bulb" />
+    </Shelf>
+}
+
+func test_every_lookup_finds_a_component_without_a_tree_node() {
+    look_down()
+    look_around()
+    var shelf = tree_node.find_first_child(Shelf)
+    crash shelf
+    shelf.tree_node.remove_from_parent()
+    var lamp = tree_node.find_first_child(Lamp)
+    crash lamp == null
+}
+
+func look_down() {
+    var lamp = tree_node.find_first_child(Lamp)
+    crash lamp
+    var lamps = tree_node.find_all_children(Lamp).count
+    var shelves = tree_node.find_direct_children(Shelf).count
+    var keyed = tree_node.find_child_by_key("lamp")
+    crash keyed
+    crash lamp.key == "lamp"
+    crash lamps == 1
+    crash shelves == 1
+    crash keyed === lamp
+    var is_below = tree_node.has_child(lamp)
+    crash is_below
+}
+
+func look_around() {
+    var lamp = tree_node.find_first_child(Lamp)
+    crash lamp
+    var bulb = tree_node.find_first_child(Bulb)
+    crash bulb
+    crash lamp.tree_node.next === bulb
+    crash bulb.tree_node.previous === lamp
+    crash bulb.tree_node.index == 1
+    crash bulb.tree_node.root === this
+    var siblings = lamp.tree_node.siblings().count
+    var parents = lamp.tree_node.find_all_parents(Shelf).count
+    crash siblings == 1
+    crash parents == 1
+}

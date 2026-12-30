@@ -1,0 +1,65 @@
+var waiting = List<String>()
+
+var _told = List<String>()
+
+func test_while_not_empty_proves_the_first() {
+    var names = ["ada", "grace", "stop", "alan"]
+    var taken = names.copy()
+    var stopped = names.copy()
+    take_all(taken)
+    take_until_the_stop(stopped)
+    take_in_rounds(names)
+    waiting.append("one")
+    waiting.append("two")
+    take_the_waiting()
+    crash _told == [
+        "all ada 3"
+        "all grace 5"
+        "all stop 4"
+        "all alan 4"
+        "left 0"
+        "until 3"
+        "until 5"
+        "left 2"
+        "round ada"
+        "round grace"
+        "round stop"
+        "round alan"
+        "waiting ONE"
+        "waiting TWO"
+    ]
+}
+
+func take_all(names: List<String>) {
+    while not names.is_empty {
+        var name = names[0]
+        _told.append("all {name} {name.length}")
+        names.remove_at(0)
+    }
+    _told.append("left {names.count}")
+}
+
+func take_until_the_stop(names: List<String>) {
+    while not names.is_empty and names[0] != "stop" {
+        _told.append("until {names[0].length}")
+        names.remove_at(0)
+    }
+    _told.append("left {names.count}")
+}
+
+func take_in_rounds(names: List<String>) {
+    while not names.is_empty {
+        var longest = names[0].length
+        while not names.is_empty and names[0].length <= longest {
+            _told.append("round {names[0]}")
+            names.remove_at(0)
+        }
+    }
+}
+
+func take_the_waiting() {
+    while not waiting.is_empty {
+        _told.append("waiting {waiting[0].upper_case}")
+        waiting.remove_at(0)
+    }
+}

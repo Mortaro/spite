@@ -1,0 +1,59 @@
+uses notes = Notes()
+
+var handlers = List<Function<Integer, Nothing>>()
+
+func test_function_values_in_a_list() {
+    var ada = Listener("ada")
+    var bob = Listener("bob")
+    var also_ada = Listener("ada")
+    handlers.append(ada.heard)
+    handlers.append(bob.heard)
+    handlers.append(bob.ignored)
+    tell(1)
+    var heard_at = handlers.index_of(bob.heard)
+    var ignored_at = handlers.index_of(bob.ignored)
+    crash heard_at == 1
+    crash ignored_at == 2
+    var equal_at = handlers.index_of(also_ada.heard)
+    var holds_equal = handlers.contains(also_ada.heard)
+    crash equal_at == 0
+    crash holds_equal
+    var missing_at = handlers.index_of(ada.ignored)
+    var holds_missing = handlers.contains(ada.ignored)
+    crash missing_at == null
+    crash not holds_missing
+    handlers.remove(bob.heard)
+    handlers.remove(ada.ignored)
+    tell(2)
+    crash notes.told == [
+        "ada heard 1"
+        "bob heard 1"
+        "bob ignored 1"
+        "ada heard 2"
+        "bob ignored 2"
+    ]
+    var left = handlers.count
+    var holds_heard = handlers.contains(bob.heard)
+    var holds_ignored = handlers.contains(bob.ignored)
+    crash left == 2
+    crash not holds_heard
+    crash holds_ignored
+    handlers.remove(also_ada.heard)
+    var after_equal = handlers.count
+    var holds_ada = handlers.contains(ada.heard)
+    crash after_equal == 1
+    crash not holds_ada
+    handlers.append(ada.heard)
+    var kept = List<Function<Integer, Nothing>>()
+    kept.append(bob.ignored)
+    kept.append(ada.heard)
+    crash handlers == kept
+}
+
+func tell(amount: Integer) {
+    var index = 0
+    while index < handlers.count {
+        handlers[index](amount)
+        index = index + 1
+    }
+}

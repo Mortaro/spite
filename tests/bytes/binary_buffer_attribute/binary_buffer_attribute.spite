@@ -1,0 +1,30 @@
+var _bright = 200
+
+func test_binary_buffer_attribute() {
+    var texture = Texture()
+    texture.name = "grass"
+    texture.pixels.append(10)
+    texture.pixels.append(_bright)
+    texture.pixels.append(0)
+    texture.width = 3
+    var bytes: Buffer = texture
+    var written = bytes.filled_bytes
+    crash written == 14
+    var back: Texture? = bytes
+    crash back
+    var pixel_count = back.pixels.filled_bytes
+    crash back.name == "grass"
+    crash back.width == 3
+    crash pixel_count == 3
+    crash back.pixels == texture.pixels
+    var cut = bytes.read_buffer_at(0, 8)
+    crash cut != null
+    var broken: Texture? = cut
+    crash broken == null
+    var empty = Texture()
+    var empty_bytes: Buffer = empty
+    var empty_back: Texture? = empty_bytes
+    crash empty_back
+    var empty_count = empty_back.pixels.filled_bytes
+    crash empty_count == 0
+}

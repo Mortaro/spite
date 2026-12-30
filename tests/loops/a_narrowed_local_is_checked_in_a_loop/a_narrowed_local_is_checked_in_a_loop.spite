@@ -1,0 +1,37 @@
+var _opened = List<Integer>()
+
+func test_a_narrowed_local_is_checked_in_a_loop() {
+    var door = Door()
+    push_often(door, 3)
+    push_often(null, 1)
+    var total = door.total()
+    crash total == 3
+    count_the_open(false, 2)
+    count_the_open(true, 2)
+    count_the_open(null, 2)
+    crash _opened == [0, 2]
+}
+
+func push_often(door: Door?, times: Integer) {
+    fallback door
+    var left = times
+    while left > 0 {
+        if door {
+            door.push()
+        }
+        left = left - 1
+    }
+}
+
+func count_the_open(is_open: Boolean?, times: Integer) {
+    fallback is_open != null
+    var left = times
+    var opened = 0
+    while left > 0 {
+        if is_open {
+            opened = opened + 1
+        }
+        left = left - 1
+    }
+    _opened.append(opened)
+}

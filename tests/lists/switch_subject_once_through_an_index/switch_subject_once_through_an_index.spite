@@ -1,0 +1,55 @@
+union Kind {
+    Round
+    Square
+    Stick
+}
+
+var thing = Popped()
+
+var _told = List<String>()
+
+func test_switch_subject_once_through_an_index() {
+    switch thing.pop().kinds[0] {
+        Round: _told.append("round")
+        Square: _told.append("square")
+        Stick: _told.append("stick")
+        Null: _told.append("none")
+    }
+    crash thing.calls == 1
+    thing.calls = 0
+    switch thing.kinds[thing.first()] {
+        Round: _told.append("round")
+        Square: _told.append("square")
+        Stick: _told.append("stick")
+        Null: _told.append("none")
+    }
+    crash thing.calls == 1
+    thing.calls = 0
+    switch thing[0] {
+        Round: _told.append("round")
+        Square: _told.append("square")
+        Stick: _told.append("stick")
+        Null: _told.append("none")
+    }
+    crash thing.calls == 1
+    thing.calls = 0
+    switch thing[0] {
+        Null: _told.append("none")
+        Stick: read_again()
+        Round: _told.append("round")
+        Square: _told.append("square")
+    }
+    crash thing.calls == 2
+    crash _told == [
+        "stick"
+        "stick"
+        "stick"
+        "read again"
+    ]
+}
+
+func read_again() {
+    var held = thing[0]
+    crash held
+    _told.append("read again")
+}

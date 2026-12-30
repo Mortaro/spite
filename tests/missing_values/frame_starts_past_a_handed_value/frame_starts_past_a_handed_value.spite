@@ -1,0 +1,55 @@
+uses program = Program()
+
+var locker = Locker()
+var noter = Noter()
+var frames = 0
+
+var _frames_held = 20
+var _lock_path: Path = ".spite/frame_starts_past_a_handed_value.lock"
+var _told = List<String>()
+
+func test_frame_starts_past_a_handed_value() {
+    notes_a_handed_value()
+    waits_for_a_file_lock()
+    crash _told == [
+        "noted: true"
+        "the frame went on while a started call waited for a file lock: true true"
+    ]
+}
+
+func notes_a_handed_value() {
+    frames = 0
+    while frames < 3 {
+        frames = frames + 1
+        noter.note(frames)
+        wait_a_frame()
+    }
+    _told.append("noted: {noter.counted}")
+}
+
+func waits_for_a_file_lock() {
+    var guard = File(_lock_path)
+    var held = guard.lock()
+    crash held
+    frames = 0
+    var released = false
+    while not locker.taken {
+        frames = frames + 1
+        if frames == 1 {
+            locker.take()
+        }
+        if frames == _frames_held {
+            held.unlock()
+            released = true
+        }
+        wait_a_frame()
+    }
+    var went_on = frames >= _frames_held
+    _told.append("the frame went on while a started call waited for a file lock: {released} {went_on}")
+    crash guard.remove()
+}
+
+func wait_a_frame() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    program.sleep(one_millisecond)
+}

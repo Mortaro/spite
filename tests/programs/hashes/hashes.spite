@@ -1,0 +1,87 @@
+uses argon2 = Cryptography.Argon2()
+uses random = Cryptography.SecureRandom()
+uses sha256 = Cryptography.Sha256()
+
+var digits = "0123456789abcdef"
+
+var _long_key_length = 131
+var _long_key_byte: Byte = 170
+
+func test_hashes() {
+    var samples = ["", "abc", "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"]
+    var told = List<String>()
+    var index = 0
+    while index < samples.count {
+        var sample = samples[index]
+        var bytes: Buffer = sample
+        var digest = sha256.hash(bytes)
+        var shown = hex(digest)
+        told.append(shown)
+        index = index + 1
+    }
+    crash told == [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    ]
+    var million = Buffer()
+    while million.filled_bytes < 1000000 {
+        million.append(97)
+    }
+    var big = sha256.hash(million)
+    var big_shown = hex(big)
+    crash big_shown == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+    var key_text = "key"
+    var key: Buffer = key_text
+    var message_text = "The quick brown fox jumps over the lazy dog"
+    var message: Buffer = message_text
+    var mac = sha256.hmac(key, message)
+    var mac_shown = hex(mac)
+    crash mac_shown == "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8"
+    var long_key = Buffer()
+    while long_key.filled_bytes < _long_key_length {
+        long_key.append(_long_key_byte)
+    }
+    var test_text = "Test Using Larger Than Block-Size Key - Hash Key First"
+    var test: Buffer = test_text
+    var long_mac = sha256.hmac(long_key, test)
+    var long_shown = hex(long_mac)
+    crash long_shown == "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"
+    var first = random.random_buffer(32)
+    var second = random.random_buffer(32)
+    crash first != null and second != null
+    var first_count = first.filled_bytes
+    var differ = hex(first) != hex(second)
+    crash first_count == 32
+    crash differ
+    var reference = "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc"
+    var matches = argon2.verify("password", reference)
+    var wrong = argon2.verify("Password", reference)
+    var malformed = argon2.verify("password", "$argon2id$v=19$m=65536")
+    crash matches == true
+    crash wrong == false
+    crash malformed == null
+    var stored = argon2.hash("correct horse")
+    crash stored != null
+    var prefix = stored.slice(0, 31)
+    crash prefix != null
+    var round_trip = argon2.verify("correct horse", stored)
+    crash prefix == "$argon2id$v=19$m=65536,t=3,p=1$"
+    crash round_trip == true
+}
+
+func hex(bytes: Buffer): String {
+    var text = ""
+    var index = 0
+    while index < bytes.filled_bytes {
+        var held = bytes[index]
+        crash held.class == Byte
+        var value: Integer = held
+        var high = digits[value / 16]
+        var low = digits[value % 16]
+        crash high and low
+        text = text + high + low
+        index = index + 1
+    }
+    return text
+}

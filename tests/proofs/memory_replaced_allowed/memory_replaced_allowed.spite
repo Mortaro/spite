@@ -1,0 +1,53 @@
+var layouts = List<Layout>()
+
+func test_memory_replaced_allowed() {
+    var index = 0
+    while index < 3 {
+        var made = Layout(index)
+        layouts.append(made)
+        index = index + 1
+    }
+    read_after()
+    crash walked() == [0, 1]
+    copied()
+    first_found()
+}
+
+func read_after() {
+    crash layouts[0]
+    var layout = layouts[0]
+    var made = Layout(10)
+    layout = made
+    var count = layouts.count
+    crash layout.width == 10
+    crash count == 3
+}
+
+func walked(): List<Integer> {
+    var widths = List<Integer>()
+    var index = 1
+    var current = layouts[0]
+    while index < 3 {
+        crash current
+        widths.append(current.width)
+        current = layouts[index]
+        index = index + 1
+    }
+    return widths
+}
+
+func copied() {
+    crash layouts[1]
+    var layout = layouts[1].copy()
+    crash layout.width == 1
+    var made = Layout(20)
+    layout = made
+}
+
+func first_found() {
+    var layout = layouts.first
+    crash layout
+    crash layout.width == 0
+    var made = Layout(30)
+    layout = made
+}

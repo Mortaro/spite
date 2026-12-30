@@ -1,0 +1,17 @@
+uses notes = Notes()
+
+var heard = Observer<Integer>()
+
+func test_an_observer_unsubscribes_a_reader_that_changed() {
+    var counter = Counter(1)
+    heard.subscribe(counter.show)
+    heard.notify(10)
+    counter.step()
+    heard.unsubscribe(counter.show)
+    heard.notify(20)
+    counter.step()
+    heard.subscribe(counter.show)
+    heard.subscribe(counter.show)
+    heard.notify(30)
+    crash notes.told == ["count 1 told 10", "count 3 told 30"]
+}

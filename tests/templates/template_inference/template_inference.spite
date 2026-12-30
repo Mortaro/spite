@@ -1,0 +1,41 @@
+var robot = Robot()
+
+func test_template_inference() {
+    var lamp = Lamp()
+    var door = Door()
+    door.name = "front"
+    door.color = "red"
+    copy_attribute(lamp, door)
+    crash lamp.name == "front"
+    crash lamp.color == "red"
+    crash lamp.brightness == 3
+    crash not door.open
+    var watts = sum_watts(lamp)
+    crash watts == 40
+    do_move_now()
+    do_jump_now()
+    crash robot.told == [
+        "walk_now walk"
+        "walking"
+        "jump_now jump"
+        "jumping"
+        "jump_now jump"
+        "jumping"
+    ]
+}
+
+func copy_<attribute: AttributeDeclaration>(lamp: Lamp, door: Door) {
+    lamp.attributes[attribute].value = door.attributes[attribute].value
+}
+
+func sum_<attribute: AttributeDeclaration>(lamp: Lamp): Integer {
+    if attribute.class == Integer {
+        return lamp.attributes[attribute].value
+    }
+    return 0
+}
+
+func do_<move: FunctionDeclaration>_now() {
+    robot.told.append("{move.name} {move.hole}")
+    robot.move_now()
+}

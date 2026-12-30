@@ -1,0 +1,46 @@
+var _told = List<String>()
+
+func test_a_bare_fallback_and_one_for_null_stay_apart() {
+    var numbers = [0, 7]
+    take_a_true_one(numbers)
+    take_any(numbers)
+    var words = ["", "ada"]
+    speak(words[0])
+    spell(words[0])
+    var none = List<Integer>()
+    take_any(none)
+    stop(7)
+    crash numbers.count == 1
+    crash _told == [
+        "there 0"
+        "spelled 0"
+        "counted 7"
+    ]
+}
+
+func take_a_true_one(waiting: List<Integer>) {
+    fallback waiting.first
+    _told.append("true {waiting.first}")
+}
+
+func take_any(waiting: List<Integer>) {
+    var next = waiting.remove_first()
+    fallback next != null
+    _told.append("there {next}")
+}
+
+func speak(word: String?) {
+    fallback word
+    _told.append("spoken {word}")
+}
+
+func spell(word: String?) {
+    fallback word != null
+    _told.append("spelled {word.length}")
+}
+
+func stop(count: Integer?) {
+    crash count
+    crash count > 0
+    _told.append("counted {count}")
+}

@@ -1,0 +1,244 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+
+uses program = Program()
+
+var seen = 0
+
+func test_every_list_function_after_a_frame_loop_waits_for_the_items() {
+    show_a_plain_read()
+    show_sum_member()
+    show_map_member()
+    show_filter_member()
+    show_count_member()
+    show_any_member()
+    show_all_member()
+    show_find_by_member()
+    show_find_index_by_member()
+    show_sort_by_member()
+    show_sort_by()
+    show_remove_where_member()
+    show_filter()
+    show_count_where()
+    show_any()
+    show_all()
+    show_find()
+    show_sum_by()
+    show_map()
+    show_each()
+    show_remove_where()
+    crash seen == 2
+}
+
+func show_a_plain_read() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var first = beds[0]
+    crash first
+    var answer = first.slept
+    crash answer == 1
+}
+
+func show_sum_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.sum_slept()
+    crash answer == 2
+}
+
+func show_map_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var slept = beds.map_slept()
+    var answer = slept.sum()
+    crash answer == 2
+}
+
+func show_filter_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var rested = beds.filter_is_rested()
+    var answer = rested.count
+    crash answer == 2
+}
+
+func show_count_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.count_is_rested()
+    crash answer == 2
+}
+
+func show_any_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.any_is_rested()
+    crash answer
+}
+
+func show_all_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.all_is_rested()
+    crash answer
+}
+
+func show_find_by_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var found = beds.find_by_slept(1)
+    var answer = found != null
+    crash answer
+}
+
+func show_find_index_by_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.find_index_by_slept(1)
+    crash answer == 0
+}
+
+func show_sort_by_member() {
+    var beds = uneven_beds()
+    run_the_frames(beds)
+    var sorted = beds.sort_by_slept()
+    var answer = sorted[0] === beds[1]
+    crash answer
+}
+
+func show_sort_by() {
+    var beds = uneven_beds()
+    run_the_frames(beds)
+    var sorted = beds.sort_by(times_of)
+    var answer = sorted[0] === beds[1]
+    crash answer
+}
+
+func show_remove_where_member() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    beds.remove_where_is_rested()
+    var answer = beds.count
+    crash answer == 0
+}
+
+func show_filter() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var rested = beds.filter(has_slept)
+    var answer = rested.count
+    crash answer == 2
+}
+
+func show_count_where() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.count_where(has_slept)
+    crash answer == 2
+}
+
+func show_any() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.any(has_slept)
+    crash answer
+}
+
+func show_all() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.all(has_slept)
+    crash answer
+}
+
+func show_find() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var found = beds.find(has_slept)
+    var answer = found != null
+    crash answer
+}
+
+func show_sum_by() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var answer = beds.sum_by(times_of)
+    crash answer == 2
+}
+
+func show_map() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    var times = beds.map(times_of)
+    var answer = times.sum()
+    crash answer == 2
+}
+
+func show_each() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    seen = 0
+    beds.each(see)
+    var answer = seen
+    crash answer == 2
+}
+
+func show_remove_where() {
+    var beds = made_beds()
+    run_the_frames(beds)
+    beds.remove_where(has_slept)
+    var answer = beds.count
+    crash answer == 0
+}
+
+func made_beds(): List<Bed> {
+    var beds = List<Bed>()
+    while beds.count < 2 {
+        var bed = Bed()
+        beds.append(bed)
+    }
+    return beds
+}
+
+func uneven_beds(): List<Bed> {
+    var most = Bed()
+    most.gained = 5
+    var least = Bed()
+    least.slept = 1
+    return [most, least]
+}
+
+func run_the_frames(beds: List<Bed>) {
+    var frames = 0
+    while frames < 3 {
+        frames = frames + 1
+        if frames == 1 {
+            lay_down(beds)
+        }
+        rest()
+    }
+}
+
+func lay_down(beds: List<Bed>) {
+    var index = 0
+    while index < beds.count {
+        beds[index].sleep_once()
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}
+
+func has_slept(bed: Bed): Boolean {
+    return bed.slept > 0
+}
+
+func times_of(bed: Bed): Integer {
+    return bed.slept
+}
+
+func see(bed: Bed) {
+    seen = seen + bed.slept
+}

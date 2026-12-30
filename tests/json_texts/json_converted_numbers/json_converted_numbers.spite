@@ -1,0 +1,56 @@
+func test_json_converted_numbers() {
+    var from_integer: Holder? = null
+    var from_integer_json: Json? = "\{\"level\": 4, \"weight\": 2.5, \"plain\": \{\"value\": 5}}"
+    if from_integer_json != null {
+        from_integer = from_integer_json
+    }
+    crash from_integer
+    crash from_integer.level.steps == 4
+    crash from_integer.weight.kilograms == 2.5
+    crash from_integer.plain.value == 5
+    var told = List<String>()
+    var text_level: Holder? = null
+    var text_level_json: Json? = "\{\"level\": \"7\", \"weight\": 2.5, \"plain\": \{\"value\": 5}}"
+    if text_level_json != null {
+        text_level = text_level_json
+    }
+    if text_level {
+        told.append("a text was read as the level")
+    } else {
+        told.append("a text is not the level")
+    }
+    var fractional: Holder? = null
+    var fractional_json: Json? = "\{\"level\": 4.5, \"weight\": 2.5, \"plain\": \{\"value\": 5}}"
+    if fractional_json != null {
+        fractional = fractional_json
+    }
+    if fractional {
+        told.append("4.5 was read as the level")
+    } else {
+        told.append("4.5 is not an Integer, so it is not the level")
+    }
+    var odd_weight: Holder? = null
+    var odd_weight_json: Json? = "\{\"level\": 4, \"weight\": \"heavy\", \"plain\": \{\"value\": 5}}"
+    if odd_weight_json != null {
+        odd_weight = odd_weight_json
+    }
+    if odd_weight {
+        told.append("a text was read as the weight")
+    } else {
+        told.append("a text is not a Float, so it is not the weight")
+    }
+    crash told == [
+        "a text was read as the level"
+        "4.5 is not an Integer, so it is not the level"
+        "a text is not a Float, so it is not the weight"
+    ]
+    var empty = Empty()
+    crash empty.value == 1
+    var read_empty: Empty? = null
+    var read_empty_json: Json? = "\{\"value\": 12}"
+    if read_empty_json != null {
+        read_empty = read_empty_json
+    }
+    crash read_empty
+    crash read_empty.value == 12
+}

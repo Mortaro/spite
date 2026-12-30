@@ -1,0 +1,82 @@
+uses limits = Limits()
+
+var teams = List<Team>()
+
+var _told = List<String>()
+
+func test_a_chain_of_passed_functions_changes_its_list() {
+    add_team("red", 3)
+    add_team("blue", 1)
+    add_team("green", 4)
+    var recruited = teams.filter(is_large).count_where(recruits)
+    crash recruited == 2
+    crash teams.count == 5
+    var asked = is_large
+    asked = is_small
+    var small = teams.filter(asked).count_where(recruits)
+    crash small == 3
+    crash teams.count == 8
+    var found = teams.filter(raises_the_limit).find_by_size(limits.size)
+    print_the_name(found)
+    limits.size = 2
+    found = teams.filter_raises_the_limit().find_by_size(limits.size)
+    print_the_name(found)
+    limits.size = 2
+    found = teams.filter_raises_the_limit().find_by_size(wanted_size)
+    print_the_name(found)
+    crash _told == [
+        "is red large"
+        "is blue large"
+        "is green large"
+        "recruiting for red"
+        "recruiting for green"
+        "is red small"
+        "is blue small"
+        "is green small"
+        "is late red small"
+        "is late green small"
+        "recruiting for blue"
+        "recruiting for late red"
+        "recruiting for late green"
+        "red"
+        "red"
+        "green"
+    ]
+}
+
+func print_the_name(found: Team?) {
+    if found {
+        _told.append(found.name)
+    } else {
+        _told.append("nobody")
+    }
+}
+
+func add_team(name: String, size: Integer) {
+    var team = Team(name, size)
+    teams.append(team)
+}
+
+func is_large(team: Team): Boolean {
+    _told.append("is {team.name} large")
+    return team.size > 2
+}
+
+func is_small(team: Team): Boolean {
+    _told.append("is {team.name} small")
+    return team.size < 2
+}
+
+func recruits(team: Team): Boolean {
+    _told.append("recruiting for {team.name}")
+    add_team("late {team.name}", 0)
+    return true
+}
+
+func raises_the_limit(team: Team): Boolean {
+    return team.raises_the_limit()
+}
+
+func get_wanted_size(): Integer {
+    return limits.size + 1
+}

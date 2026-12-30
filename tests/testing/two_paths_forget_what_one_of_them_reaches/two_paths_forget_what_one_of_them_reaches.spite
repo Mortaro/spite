@@ -1,0 +1,26 @@
+# ../../../compiler/documentation/optimizations.md#a-made-function-value-never-changes
+
+var kept = List<Holder>()
+
+func test_two_paths_forget_what_one_of_them_reaches() {
+    var chooses = File("chooses").exists()
+    var keeps = File("keeps").exists()
+    var first = Box(1)
+    var second = Box(2)
+    var holder = Holder()
+    var picked = first
+    if chooses {
+        picked = second
+    }
+    if keeps {
+        kept.append(holder)
+    } else {
+        holder.box = picked
+    }
+    if holder.box {
+        holder.box.value = 5
+    }
+    crash first.value == 5
+    crash second.value == 2
+    crash kept.count == 0
+}

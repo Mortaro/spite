@@ -1,0 +1,30 @@
+func test_a_link_given_in_a_helper_spares_its_sibling() {
+    var told = List<String>()
+    var player = signed()
+    if player.team {
+        told.append("{player.name} plays for {player.team.name}")
+    } else {
+        told.append("{player.name} has lost the team")
+    }
+    var coach = Coach("eve")
+    give(coach)
+    if coach.team {
+        told.append("{coach.name} trains {coach.team.name}")
+    } else {
+        told.append("{coach.name} has lost the team")
+    }
+    crash told == ["ada plays for reds", "eve trains greens"]
+}
+
+func signed(): Player {
+    var team = Team("reds")
+    var player = Player("ada")
+    team.sign(player)
+    var coach = Coach("bob")
+    team.hire(coach)
+    return player
+}
+
+func give(coach: Coach) {
+    coach.team = Team("greens")
+}

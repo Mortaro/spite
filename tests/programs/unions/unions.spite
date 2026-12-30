@@ -1,0 +1,70 @@
+union Shape {
+    Circle
+    Square
+}
+
+var shapes = List<Shape>()
+var favorite: Shape? = null
+
+func test_unions() {
+    var circle = Circle(2)
+    shapes.append(circle)
+    var square = Square(3)
+    shapes.append(square)
+    var told = List<String>()
+    var index = 0
+    while index < shapes.count {
+        var description = describe(shapes[index])
+        var area = shapes[index].area
+        told.append("{description} {area} {shapes[index].name}")
+        index = index + 1
+    }
+    var shape: Shape = Square(4)
+    grow(shape)
+    var description = describe(shape)
+    crash description == "square of side 8"
+    favorite = shape
+    var current = favorite
+    if current {
+        var area = current.area
+        told.append("favorite {area}")
+    }
+    var name = pick(true).name
+    var pick_name = pick(false).name
+    crash name == "circle"
+    crash pick_name == "square"
+    var lookup = Dictionary<String, Shape>()
+    var round = Circle(1)
+    lookup["round"] = round
+    if lookup["round"] {
+        var found_description = describe(lookup["round"])
+        told.append(found_description)
+    }
+    crash told == [
+        "circle of radius 2 12 circle"
+        "square of side 3 9 square"
+        "favorite 64"
+        "circle of radius 1"
+    ]
+}
+
+func describe(shape: Shape): String {
+    switch shape {
+        Circle: return "circle of radius {shape.radius}"
+        Square: return "square of side {shape.side}"
+    }
+}
+
+func grow(shape: Shape) {
+    switch shape {
+        Circle: shape.radius = shape.radius * 2
+        Square: shape.side = shape.side * 2
+    }
+}
+
+func pick(round: Boolean): Shape {
+    if round {
+        return Circle(9)
+    }
+    return Square(9)
+}

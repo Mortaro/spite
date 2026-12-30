@@ -1,0 +1,33 @@
+type Moving {
+    position: Position
+    velocity: Velocity
+}
+
+uses world = World()
+
+var runner = Runner<Moving>()
+var mover = Mover()
+
+func test_walked_rows() {
+    world.spawn(0.0, 4.0)
+    world.spawn(10.0, 2.0)
+    world.spawn(20.0, 1.0)
+    runner.run(mover)
+    runner.run(mover)
+    var told = List<String>()
+    var index = 0
+    while index < world.size() {
+        crash world.position[index]
+        crash world.velocity[index]
+        var position = world.position[index]
+        var velocity = world.velocity[index]
+        told.append("{index} {position.left} {velocity.across}")
+        index = index + 1
+    }
+    crash told == [
+        "0 6 1"
+        "1 13 0.5"
+        "2 21.5 0.25"
+    ]
+    crash mover.moved == 6
+}

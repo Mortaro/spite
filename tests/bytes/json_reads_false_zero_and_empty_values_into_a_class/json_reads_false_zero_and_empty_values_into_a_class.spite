@@ -1,0 +1,25 @@
+func test_json_reads_false_zero_and_empty_values_into_a_class() {
+    var text = "\{\"is_on\":false,\"count\":0,\"name\":\"\",\"tags\":[],\"inner\":\{\"is_on\":false,\"count\":0,\"name\":\"\",\"tags\":[]},\"items\":[\{\"is_on\":false,\"count\":0,\"name\":\"\",\"tags\":[]}]}"
+    var settings: Settings? = null
+    var settings_json: Json? = text
+    if settings_json != null {
+        settings = settings_json
+    }
+    crash settings
+    crash not settings.is_on
+    crash settings.count == 0
+    crash settings.name == ""
+    crash settings.tags.count == 0
+    crash described(settings.inner) == "false 0 '' 0"
+    crash settings.items.count == 1
+    var first = settings.items.first
+    crash first
+    crash described(first) == "false 0 '' 0"
+    var back: Json = settings
+    crash back.text == "\{\"is_on\":false,\"count\":0,\"name\":\"\",\"tags\":[],\"inner\":\{\"is_on\":false,\"count\":0,\"name\":\"\",\"tags\":[]},\"items\":[\{\"is_on\":false,\"count\":0,\"name\":\"\",\"tags\":[]}]}"
+    crash back.text == text
+}
+
+func described(inner: Inner): String {
+    return "{inner.is_on} {inner.count} '{inner.name}' {inner.tags.count}"
+}

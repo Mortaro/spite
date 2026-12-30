@@ -1,0 +1,34 @@
+var thing = Thing()
+
+var _told = List<String>()
+
+func test_getter_that_only_reads_keeps_narrowing() {
+    if thing.plain {
+        _told.append("if {thing.plain.side}")
+    }
+    var turn = 0
+    while thing.plain and turn < 1 {
+        _told.append("while {thing.plain.side}")
+        turn = turn + 1
+    }
+    switch thing.plain {
+        Round: _told.append("switch {thing.plain.side}")
+        Null: _told.append("none")
+    }
+    crash thing.plain
+    crash thing.plain.side == 7
+    look()
+    empty()
+    crash _told == ["if 7", "while 7", "switch 7", "fallback 7"]
+}
+
+func look() {
+    fallback thing.plain
+    _told.append("fallback {thing.plain.side}")
+}
+
+func empty() {
+    thing.clear()
+    var after = thing.plain
+    crash after == null
+}

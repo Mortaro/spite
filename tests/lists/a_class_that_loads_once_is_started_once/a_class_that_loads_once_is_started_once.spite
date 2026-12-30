@@ -1,0 +1,24 @@
+# ../../../compiler/documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+uses program = Program()
+
+var words = Words()
+var names = Names()
+var frames = 0
+
+func test_a_class_that_loads_once_is_started_once() {
+    while frames < 60 {
+        frames = frames + 1
+        words.read()
+        names.read()
+        rest()
+    }
+    crash words.loads == 1
+    crash names.loads == 1
+    crash frames == 60
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

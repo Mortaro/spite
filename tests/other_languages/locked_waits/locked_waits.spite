@@ -1,0 +1,31 @@
+uses ledger = Ledger()
+uses program = Program()
+
+func test_locked_waits() {
+    var counted_entries = counted
+    var first_done = record_first()
+    var second_done = record_second()
+    var shown = ledger.shown
+    crash shown == "first starts, first ends, second starts, second ends"
+    crash counted_entries >= 0
+    crash first_done
+    crash second_done
+}
+
+func get_counted(): Integer {
+    return ledger.count
+}
+
+func record_first(): Boolean {
+    var one_millisecond = Duration(1, 'milliseconds')
+    program.sleep(one_millisecond)
+    ledger.record("first")
+    return true
+}
+
+func record_second(): Boolean {
+    var one_millisecond = Duration(1, 'milliseconds')
+    program.sleep(one_millisecond)
+    ledger.record("second")
+    return true
+}

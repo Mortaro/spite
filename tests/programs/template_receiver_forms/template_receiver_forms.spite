@@ -1,0 +1,44 @@
+var _told = List<String>()
+
+func test_template_receiver_forms() {
+    var troll = Monster()
+    show_made_attribute()
+    show_mixed_attribute(troll)
+    relay_name(troll)
+    relay_health(troll)
+    var missing: Monster? = null
+    show_maybe_attribute(missing)
+    crash _told == [
+        "made health 10"
+        "made name troll"
+        "mixed 0 health 99 10"
+        "mixed 1 name boulder troll"
+        "relayed name troll"
+        "relayed health 10"
+    ]
+}
+
+func show_made_<attribute: AttributeDeclaration>() {
+    var made = Monster()
+    _told.append("made {attribute.name} {made.attributes[attribute].value}")
+}
+
+func show_mixed_<attribute: AttributeDeclaration>(monster: Monster) {
+    var rock = Rock()
+    var rock_value = rock.attributes[attribute].value
+    var monster_value = monster.attributes[attribute].value
+    _told.append("mixed {attribute.index} {attribute.name} {rock_value} {monster_value}")
+}
+
+func relay_<attribute: AttributeDeclaration>(monster: Monster) {
+    echo_attribute(attribute, monster)
+}
+
+func echo_<attribute: AttributeDeclaration>(monster: Monster) {
+    _told.append("relayed {attribute.name} {monster.attributes[attribute].value}")
+}
+
+func show_maybe_<attribute: AttributeDeclaration>(monster: Monster?) {
+    crash monster
+    _told.append("maybe {attribute.name} {monster.attributes[attribute].value}")
+}

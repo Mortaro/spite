@@ -1,0 +1,132 @@
+union Expression {
+    NumberExpression
+    SumExpression
+}
+
+union Cargo {
+    Crate
+    Badge
+}
+
+type Describable {
+    describe: Function<String>
+}
+
+type Labeled {
+    label: String
+}
+
+var _told = List<String>()
+
+func test_deep_copy_unions() {
+    var shelf = Shelf()
+    var crate = Crate("apples")
+    crate.weights.append(3)
+    shelf.cargo = crate
+    var badge = Badge("gold", 5)
+    shelf.spare = badge
+    var second = Crate("pears")
+    shelf.held.append(second)
+    shelf.held.append(badge)
+    shelf.tagged = badge
+    var counted = Crate("counted")
+    shelf.described = counted
+    var point = Point(1)
+    shelf.points.append(point)
+    shelf.marks.append(point)
+    var copied = shelf.deep_copy()
+    crate.label = "changed"
+    crate.weights.append(4)
+    badge.label = "changed"
+    second.label = "changed"
+    counted.label = "changed"
+    report(copied)
+    copied.points.append(point)
+    copied.marks.append(point)
+    var point_count = shelf.points.count
+    var mark_count = shelf.marks.count
+    var copied_points = copied.points.sum_across()
+    crash point_count == 1
+    crash mark_count == 1
+    crash copied_points == 2
+    var plain = Shelf()
+    var plain_copy = plain.deep_copy()
+    report(plain_copy)
+    var cargo: Cargo = Crate("direct")
+    var cargo_copy = cargo.deep_copy()
+    show(cargo, "original")
+    show(cargo_copy, "copy")
+    var labeled: Labeled = Badge("shaped", 1)
+    var labeled_copy = labeled.deep_copy()
+    crash labeled.label == "shaped"
+    crash labeled_copy.label == "shaped"
+    var three = NumberExpression(3)
+    var four = NumberExpression(4)
+    var inner = SumExpression()
+    inner.left = three
+    inner.right = four
+    var outer = SumExpression()
+    outer.left = inner
+    var five = NumberExpression(5)
+    outer.right = five
+    var tree: Expression = outer
+    var tree_copy = tree.deep_copy()
+    three.value = 30
+    var original_total = tree.evaluate()
+    var copied_total = tree_copy.evaluate()
+    crash original_total == 39
+    crash copied_total == 12
+    crash _told == [
+        "cargo apples 1"
+        "spare gold"
+        "held pears"
+        "held gold"
+        "tagged gold"
+        "described crate counted"
+        "cargo empty 0"
+        "no spare"
+        "tagged none"
+        "described crate plain"
+        "original direct seen"
+        "copy direct seen"
+    ]
+}
+
+func show(cargo: Cargo, which: String) {
+    switch cargo {
+        Crate: mark_seen(cargo, which)
+        Badge: _told.append("{which} badge {cargo.points}")
+    }
+}
+
+func mark_seen(crate: Crate, which: String) {
+    crate.label = "{crate.label} seen"
+    _told.append("{which} {crate.label}")
+}
+
+func report_crate(crate: Crate) {
+    var weight_count = crate.weights.count
+    _told.append("cargo {crate.label} {weight_count}")
+}
+
+func report(shelf: Shelf) {
+    var cargo = shelf.cargo
+    switch cargo {
+        Crate: report_crate(cargo)
+        Badge: _told.append("cargo badge {cargo.label}")
+    }
+    if shelf.spare {
+        _told.append("spare {shelf.spare.label}")
+    } else {
+        _told.append("no spare")
+    }
+    var index = 0
+    while index < shelf.held.count {
+        var held = shelf.held[index]
+        _told.append("held {held.label}")
+        index = index + 1
+    }
+    _told.append("tagged {shelf.tagged.label}")
+    var described = shelf.described.describe()
+    _told.append("described {described}")
+}

@@ -1,0 +1,93 @@
+var greeted = 0
+
+var _told = List<String>()
+
+func test_passed_functions() {
+    var names = ["Ada", "Grace", "Barbara", "Edsger"]
+    names.each(say_hello)
+    var short_names = names.filter(is_short)
+    var joined_short = short_names.join(", ")
+    crash joined_short == "Ada, Grace"
+    var short_count = names.count(is_short)
+    var any_short = names.any(is_short)
+    var all_short = names.all(is_short)
+    var total = names.sum_by(measure)
+    crash short_count == 2
+    crash any_short
+    crash not all_short
+    crash total == 21
+    var found = names.find(is_long)
+    crash found
+    crash found == "Barbara"
+    names.filter(is_short).each(say_hello)
+    var doubled = names.filter(is_short).sum_by(doubled_length)
+    crash doubled == 16
+    var people = List<Person>()
+    var ada = Person("Ada", 36)
+    people.append(ada)
+    var alan = Person("Alan", 41)
+    people.append(alan)
+    people.each(introduce)
+    var short_adults = people.filter_is_adult().map_names().count(is_short)
+    crash short_adults == 2
+    var greeter = Greeter("welcome")
+    people.each(greeter.greet)
+    crash greeter.told == ["welcome, Ada", "welcome, Alan"]
+    var labels = people.map_shouted_names().filter(is_short)
+    var joined_labels = labels.join(", ")
+    crash joined_labels == "ADA, ALAN"
+    var team = Dictionary<String, Person>()
+    var grace = Person("Grace", 85)
+    team["lead"] = grace
+    team.each(introduce)
+    var team_ages = team.sum_by(age_of)
+    crash team_ages == 85
+    var sorted = names.sort_by(measure)
+    var joined_sorted = sorted.join(", ")
+    crash joined_sorted == "Ada, Grace, Edsger, Barbara"
+    var quiet = greeter.is_quiet
+    var quiet_names = names.filter(quiet)
+    var joined_quiet = quiet_names.join(", ")
+    crash joined_quiet == "Ada"
+    crash greeted == 6
+    crash _told == [
+        "hello, Ada"
+        "hello, Grace"
+        "hello, Barbara"
+        "hello, Edsger"
+        "hello, Ada"
+        "hello, Grace"
+        "Ada is 36"
+        "Alan is 41"
+        "Grace is 85"
+    ]
+}
+
+func age_of(person: Person): Integer {
+    return person.age
+}
+
+func say_hello(name: String) {
+    greeted = greeted + 1
+    _told.append("hello, {name}")
+}
+
+func measure(name: String): Integer {
+    return name.length
+}
+
+func is_short(name: String): Boolean {
+    return name.length < 6
+}
+
+func is_long(name: String): Boolean {
+    return name.length > 6
+}
+
+func doubled_length(name: String): Integer {
+    return name.length * 2
+}
+
+func introduce(person: Person) {
+    _told.append("{person.name} is {person.age}")
+}

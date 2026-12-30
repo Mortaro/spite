@@ -1,0 +1,35 @@
+uses notes = Notes()
+
+func test_function_values_in_a_generic_observer() {
+    var scores = Announcer<Integer>()
+    var left = Screen("left")
+    var right = Screen("right")
+    scores.subscribe(left.show)
+    scores.subscribe(right.show)
+    scores.subscribe(left.show)
+    var subscribed = scores.listeners.count
+    crash subscribed == 2
+    scores.tell(1)
+    crash notes.told == [
+        "left shows 1"
+        "right shows 1"
+    ]
+    scores.unsubscribe(left.show)
+    var after_one = scores.listeners.count
+    crash after_one == 1
+    scores.tell(2)
+    crash notes.told == [
+        "left shows 1"
+        "right shows 1"
+        "right shows 2"
+    ]
+    scores.unsubscribe(left.show)
+    var after_again = scores.listeners.count
+    crash after_again == 1
+    var names = Announcer<String>()
+    names.subscribe(right.show_text)
+    var also_right = Screen("right")
+    names.unsubscribe(also_right.show_text)
+    var named = names.listeners.count
+    crash named == 0
+}

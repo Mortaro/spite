@@ -1,0 +1,79 @@
+var ages = Dictionary<String, Integer>()
+var labels = Dictionary<String, String>()
+
+func test_dictionaries() {
+    ages["ada"] = 36
+    ages["grace"] = 85
+    ages["alan"] = 41
+    ages["ada"] = 37
+    crash ages["ada"] != null
+    var ages_count = ages.count
+    var has_ada = ages.contains("ada")
+    var has_bob = ages.contains("bob")
+    var is_bob_zero = ages["bob"] == 0
+    crash ages_count == 3
+    crash has_ada
+    crash not has_bob
+    crash ages["ada"] == 37
+    crash not is_bob_zero
+    var grace_age = 0
+    if ages["grace"] != null {
+        grace_age = ages["grace"]
+    }
+    crash grace_age == 85
+    var nobody = ""
+    if ages["nobody"] != null {
+        nobody = "unexpected"
+    } else {
+        nobody = "missing"
+    }
+    crash nobody == "missing"
+    ages.remove_at("grace")
+    var joined_keys = ages.keys().join(",")
+    ages_count = ages.count
+    crash joined_keys == "ada,alan"
+    crash ages_count == 2
+    var values = ages.values()
+    crash values.count == 2
+    crash values[0] + values[1] == 78
+    labels["x{1}"] = "first{1}"
+    labels["y"] = "second"
+    crash labels["x1"] != null
+    crash labels["y"] != null
+    var keys_count = labels.keys().count
+    var is_z_empty = labels["z"] == ""
+    crash labels["x1"] == "first1"
+    crash labels["y"] == "second"
+    crash not is_z_empty
+    crash keys_count == 2
+    var y_label = lookup("y")
+    var q_label = lookup("q")
+    crash y_label == "found second"
+    crash q_label == "no q"
+    var pets = Dictionary<String, Animal>()
+    var dog = Animal("dog")
+    pets["rex"] = dog
+    var cat = Animal("cat")
+    pets["tom"] = cat
+    var rex_kind = ""
+    if pets["rex"] {
+        rex_kind = pets["rex"].kind
+    }
+    crash rex_kind == "dog"
+    crash pets["tom"]
+    var pet_values_count = pets.values().count
+    crash pets["tom"].kind == "cat"
+    crash pet_values_count == 2
+    pets.remove_at("rex")
+    var pets_count = pets.count
+    var has_rex = pets.contains("rex")
+    crash pets_count == 1
+    crash not has_rex
+}
+
+func lookup(key: String): String {
+    if labels[key] != null {
+        return "found {labels[key]}"
+    }
+    return "no {key}"
+}

@@ -1,0 +1,65 @@
+type Moving {
+    position: Position
+    velocity: Velocity
+}
+
+var positions = List<Position>()
+var velocities = List<Velocity>()
+var mover = Mover()
+
+func test_list_rows() {
+    var entity = 0
+    while entity < 6 {
+        var position = Position(entity, 10.0 * entity)
+        positions.append(position)
+        if entity % 2 == 0 {
+            var velocity = Velocity(entity, 4.0, "velocity {entity}")
+            velocities.append(velocity)
+        }
+        entity = entity + 1
+    }
+    var tick = 0
+    while tick < 3 {
+        move_all()
+        tick = tick + 1
+    }
+    var told = List<String>()
+    var index = 0
+    while index < positions.count {
+        var position = positions[index]
+        told.append("entity {position.entity} left {position.left} top {position.top}")
+        index = index + 1
+    }
+    crash told == [
+        "entity 0 left 12 top 6"
+        "entity 1 left 10 top 0"
+        "entity 2 left 27 top 6"
+        "entity 3 left 30 top 0"
+        "entity 4 left 47 top 6"
+        "entity 5 left 50 top 0"
+    ]
+    crash velocities[2]
+    crash mover.moved == 9
+    crash velocities[2].name == "velocity 4"
+    crash velocities[2].across == 0.5
+}
+
+func move_all() {
+    var position_index = 0
+    var velocity_index = 0
+    while position_index < positions.count and velocity_index < velocities.count {
+        var position_entity = positions[position_index].entity
+        var velocity_entity = velocities[velocity_index].entity
+        if position_entity < velocity_entity {
+            position_index = position_index + 1
+        } else if velocity_entity < position_entity {
+            velocity_index = velocity_index + 1
+        } else {
+            crash positions[position_index] and velocities[velocity_index]
+            var row: Moving = {position: positions[position_index], velocity: velocities[velocity_index]}
+            mover.update_each(row)
+            position_index = position_index + 1
+            velocity_index = velocity_index + 1
+        }
+    }
+}

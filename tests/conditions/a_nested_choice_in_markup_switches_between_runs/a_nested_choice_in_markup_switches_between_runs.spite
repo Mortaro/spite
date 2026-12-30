@@ -1,0 +1,56 @@
+func test_a_nested_choice_in_markup_switches_between_runs() {
+    var shelf = Shelf()
+    crash shelf.labels == "top, plain on, hand [empty]"
+    shelf.disabled = true
+    crash shelf.labels == "top, plain off, hand [empty]"
+    shelf.themed = true
+    crash shelf.labels == "top, themed off, hand [empty]"
+    var themed_off = shelf.tree_node.find_direct_children(Row)[1]
+    crash themed_off
+    shelf.disabled = false
+    crash shelf.labels == "top, themed on 0 [glow], hand [empty]"
+    var themed_on = shelf.tree_node.find_direct_children(Row)[1]
+    crash themed_on
+    shelf.count = 2
+    crash shelf.labels == "top, themed on 2 [glow], hand [empty]"
+    var counted = shelf.tree_node.find_direct_children(Row)[1]
+    crash counted
+    crash counted === themed_on
+    crash themed_off.tree_node.parent == null
+    shelf.themed = false
+    crash shelf.labels == "top, plain on, hand [empty]"
+    crash themed_on.tree_node.parent == null
+    shelf.themed = true
+    var back = shelf.tree_node.find_direct_children(Row)[1]
+    crash back
+    crash back.title == "themed on 2"
+    crash back !== themed_on
+    var cup = Item()
+    cup.name = "cup"
+    shelf.held = cup
+    crash shelf.labels == "top, themed on 2 [glow], hand [holds cup]"
+    cup.broken = true
+    crash shelf.labels == "top, themed on 2 [glow], hand [broken cup]"
+    cup.name = "mug"
+    crash shelf.labels == "top, themed on 2 [glow], hand [broken mug]"
+    shelf.held = null
+    crash shelf.labels == "top, themed on 2 [glow], hand [empty]"
+    var picked = badge(true, false)
+    crash picked.title == "themed badge on"
+    picked = badge(true, true)
+    crash picked.title == "themed badge off"
+    picked = badge(false, true)
+    crash picked.title == "plain badge"
+}
+
+func badge(themed: Boolean, disabled: Boolean): Row {
+    if themed {
+        if disabled {
+            return <Row title="themed badge off" />
+        } else {
+            return <Row title="themed badge on" />
+        }
+    } else {
+        return <Row title="plain badge" />
+    }
+}

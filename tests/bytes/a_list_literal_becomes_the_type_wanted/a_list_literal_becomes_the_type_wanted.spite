@@ -1,0 +1,78 @@
+union Held {
+    Integer
+    List<String>
+}
+
+var attribute: Json = ["an attribute"]
+var maybe_attribute: Buffer? = ["b"]
+
+var _told = List<String>()
+
+func test_a_list_literal_becomes_the_type_wanted() {
+    var json: Json = ["a", "local"]
+    crash json.text == "[\"a\",\"local\"]"
+    var bytes: Buffer = ["b"]
+    crash bytes.filled_bytes == 3
+    var maybe_json: Json? = [1, 2]
+    if maybe_json != null {
+        _told.append(maybe_json.text)
+    }
+    crash attribute.text == "[\"an attribute\"]"
+    if maybe_attribute != null {
+        _told.append("bytes: {maybe_attribute.filled_bytes}")
+    }
+    attribute = ["an", "assignment"]
+    crash attribute.text == "[\"an\",\"assignment\"]"
+    show(["an argument"])
+    show_a_maybe(["a maybe argument"])
+    var answered = answer()
+    crash answered.text == "[\"an answer\"]"
+    var maybe_answered = maybe_answer()
+    if maybe_answered != null {
+        _told.append("bytes: {maybe_answered.filled_bytes}")
+    }
+    var rows: List<Json> = [["one"], ["two", "three"]]
+    rows.each(show)
+    var named: Dictionary<String, Json> = {"row": ["an entry"]}
+    named.values().each(show)
+    var text: String = ["a", "text"]
+    crash text == "[a, text]"
+    var bag: Bag = [3, 4]
+    crash bag.total == 7
+    var held: Held = ["in", "a", "union"]
+    if held.class == List<String> {
+        _told.append("the union holds {held.count}")
+    }
+    var crate = Crate(["a constructor"])
+    crash crate.label.text == "[\"a constructor\"]"
+    var same = json == ["a", "local"]
+    crash same
+    crash _told == [
+        "[1,2]"
+        "bytes: 3"
+        "[\"an argument\"]"
+        "[\"a maybe argument\"]"
+        "bytes: 5"
+        "[\"one\"]"
+        "[\"two\",\"three\"]"
+        "[\"an entry\"]"
+        "the union holds 3"
+    ]
+}
+
+func show(json: Json) {
+    _told.append(json.text)
+}
+
+func show_a_maybe(json: Json?) {
+    fallback json != null
+    _told.append(json.text)
+}
+
+func answer(): Json {
+    return ["an answer"]
+}
+
+func maybe_answer(): Buffer? {
+    return ["b", "c"]
+}

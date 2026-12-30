@@ -1,0 +1,46 @@
+func test_dictionary_read_kept() {
+    var scores = Dictionary<Integer, Integer>()
+    scores[1] = 10
+    scores[2] = 20
+    scores[3] = 30
+    var total = 0
+    var key = 1
+    while key < 5 {
+        if scores[key] != null {
+            total = total + scores[key]
+        }
+        key = key + 1
+    }
+    crash total == 60
+    key = 2
+    if scores[key] != null {
+        scores[key] = 25
+        var written = scores[key]
+        crash written == 25
+    }
+    if scores[key] != null {
+        key = 3
+        crash scores[key] != null
+        var moved = scores[key]
+        crash moved == 30
+    }
+    if scores[key] != null {
+        raise(scores, key)
+        var raised = scores[key]
+        crash raised == 99
+    }
+    var names = Dictionary<String, String>()
+    names["first"] = "ada"
+    if names["first"] != null {
+        var named = names["first"]
+        crash named == "ada"
+    } else {
+        crash false
+    }
+    crash scores[2] == 25
+    crash scores[3] == 99
+}
+
+func raise(scores: Dictionary<Integer, Integer>, key: Integer) {
+    scores[key] = 99
+}

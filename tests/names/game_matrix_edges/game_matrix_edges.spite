@@ -1,0 +1,76 @@
+func test_game_matrix_edges() {
+    identities()
+    crash rotation_alone() == "(0, 1, 0)"
+    zero_scale()
+}
+
+func identities() {
+    var plain = Matrix4<Float>()
+    var matrix = Matrix4<Float>()
+    var offset = Vector3(1.0, 2.0, 3.0)
+    var size = Vector3(2.0, 2.0, 2.0)
+    matrix.translation = offset
+    matrix.scale = size
+    var changed = matrix == plain
+    matrix.reset_to_identity()
+    var reset = matrix == plain
+    crash not changed
+    crash reset
+    var third = Matrix3<Float>()
+    third.column_1_row_0 = 5.0
+    third.column_2_row_2 = 7.0
+    var third_plain = Matrix3<Float>()
+    var third_changed = third == third_plain
+    third.reset_to_identity()
+    var third_reset = third == third_plain
+    crash not third_changed
+    crash third_reset
+    var turn = Quaternion<Float>()
+    turn.set_parts(1.0, 2.0, 3.0, 4.0)
+    var set_text: String = turn
+    turn.reset_to_identity()
+    var reset_text: String = turn
+    crash set_text == "(1, 2, 3, 4)"
+    crash reset_text == "(0, 0, 0, 1)"
+}
+
+func rotation_alone(): String {
+    var axis = Vector3(0.0, 0.0, 1.0)
+    var quarter = Float.Pi() * 0.5
+    var turn = Quaternion<Float>()
+    turn.set_axis_angle(axis, quarter)
+    var matrix = Matrix4<Float>()
+    matrix.rotation = turn
+    var along = Vector3(1.0, 0.0, 0.0)
+    var turned = matrix.transform_point(along)
+    return near_vector(turned)
+}
+
+func zero_scale() {
+    var matrix = Matrix4<Float>()
+    var flat = Vector3(0.0, 1.0, 1.0)
+    matrix.scale = flat
+    var rotation = matrix.rotation_part()
+    var rotation_text = near_quaternion(rotation)
+    crash rotation_text == "(0, 0, 0, 1)"
+    var normals = matrix.normal_matrix()
+    crash normals == null
+    var healthy = Matrix4<Float>()
+    var normal = healthy.normal_matrix()
+    crash normal
+    crash "{normal}" == "[1 0 0; 0 1 0; 0 0 1]"
+}
+
+func near(value: Float): Float {
+    var scaled = value * 10000.0
+    var whole = scaled.rounded
+    return whole / 10000.0 + 0.0
+}
+
+func near_vector(vector: Vector3<Float>): String {
+    return "({near(vector.x)}, {near(vector.y)}, {near(vector.z)})"
+}
+
+func near_quaternion(rotation: Quaternion<Float>): String {
+    return "({near(rotation.x)}, {near(rotation.y)}, {near(rotation.z)}, {near(rotation.w)})"
+}

@@ -1,0 +1,43 @@
+union Enemy {
+    Player
+    Monster
+}
+
+type Loadout {
+    weapon: String
+    power: Integer
+}
+
+func test_battle() {
+    var enemies = List<Enemy>()
+    var player = Player(10)
+    enemies.append(player)
+    var monster = Monster(6)
+    enemies.append(monster)
+    var told = List<String>()
+    var index = 0
+    while index < enemies.count {
+        var enemy = enemies[index]
+        var enemy_is_alive = enemy.is_alive()
+        told.append("health {enemy.health} alive {enemy_is_alive}")
+        index = index + 1
+    }
+    crash told == ["health 10 alive true", "health 6 alive true"]
+    var duelist: Enemy = Player(10)
+    switch duelist {
+        Player: duelist.hurt(3)
+        Monster: duelist.hurt(3)
+    }
+    crash duelist.health == 7
+    var mage = Player(5)
+    var hero_loadout: Loadout = mage
+    crash hero_loadout.weapon == "sword"
+    crash hero_loadout.power == 5
+    var beast = Monster(8)
+    var beast_loadout: Loadout = beast
+    crash beast_loadout.weapon == "claws"
+    crash beast_loadout.power == 3
+    var literal_loadout: Loadout = {weapon: "bow", power: 7}
+    crash literal_loadout.weapon == "bow"
+    crash literal_loadout.power == 7
+}

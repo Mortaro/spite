@@ -1,0 +1,96 @@
+var teams = List<Team>()
+
+var _age_of_all_leads = 187
+
+func test_fused_chains() {
+    var ann = Person("ann", 34, false)
+    var red = Team("red", 4, true, ann)
+    teams.append(red)
+    var bob = Person("bob", 67, true)
+    var blue = Team("blue", 7, false, bob)
+    teams.append(blue)
+    var cid = Person("cid", 15, false)
+    var green = Team("green", 2, true, cid)
+    teams.append(green)
+    var dee = Person("dee", 71, true)
+    var gold = Team("gold", 5, true, dee)
+    teams.append(gold)
+    compare_two_step_chains()
+    compare_three_step_chains()
+    compare_four_step_chains()
+    compare_collecting_chains()
+    compare_dictionary_chain()
+    teams.map_leads().each_birthday()
+    var ages = teams.map_leads().sum_age()
+    crash ages == 191
+}
+
+func compare_two_step_chains() {
+    var fused_size = teams.filter_active().sum_size()
+    var active = teams.filter_active()
+    var stepped_size = active.sum_size()
+    crash fused_size == 11
+    crash stepped_size == 11
+    var fused_age = teams.map_leads().sum_age()
+    var leads = teams.map_leads()
+    var stepped_age = leads.sum_age()
+    crash fused_age == _age_of_all_leads
+    crash stepped_age == _age_of_all_leads
+    var fused_all = teams.map_leads().all_is_adult()
+    var stepped_all = leads.all_is_adult()
+    crash not fused_all
+    crash not stepped_all
+}
+
+func compare_three_step_chains() {
+    var fused_count = teams.filter_active().map_leads().count_retired()
+    var active = teams.filter_active()
+    var active_leads = active.map_leads()
+    var stepped_count = active_leads.count_retired()
+    crash fused_count == 1
+    crash stepped_count == 1
+    var found = teams.map_leads().filter_is_adult().find_by_name("dee")
+    crash found
+    crash found.name == "dee"
+    crash found.age == 71
+    var missing = teams.map_leads().filter_is_adult().find_by_name("cid")
+    crash missing == null
+}
+
+func compare_four_step_chains() {
+    var fused_any = teams.filter_active().map_leads().filter_is_adult().any_retired()
+    var active = teams.filter_active()
+    var active_leads = active.map_leads()
+    var adults = active_leads.filter_is_adult()
+    var stepped_any = adults.any_retired()
+    crash fused_any
+    crash stepped_any
+    var fused_level = teams.filter_active().map_leads().map_badges().sum_level()
+    var badges = active_leads.map_badges()
+    var stepped_level = badges.sum_level()
+    crash fused_level == 11
+    crash stepped_level == 11
+}
+
+func compare_collecting_chains() {
+    var names = teams.filter_active().map_names().join(",")
+    crash names == "red,green,gold"
+    var adults = teams.map_leads().filter_is_adult()
+    var adult_names = adults.map_names().join(",")
+    crash adult_names == "ann,bob,dee"
+    var by_age = teams.map_leads().sort_by_age()
+    var names_by_age = by_age.map_names().join(",")
+    crash names_by_age == "cid,ann,bob,dee"
+}
+
+func compare_dictionary_chain() {
+    var by_name = Dictionary<String, Team>()
+    var eve = Person("eve", 40, false)
+    var red = Team("red", 4, true, eve)
+    by_name["red"] = red
+    var fay = Person("fay", 20, false)
+    var blue = Team("blue", 3, false, fay)
+    by_name["blue"] = blue
+    var fused_age = by_name.filter_active().map_leads().sum_age()
+    crash fused_age == 40
+}

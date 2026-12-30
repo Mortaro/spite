@@ -1,0 +1,57 @@
+type Named {
+    name: String
+    size: Integer
+}
+
+var _mars_radius_kilometers = 3389
+var _told = List<String>()
+
+func test_shapes() {
+    var planet = Planet("mars", _mars_radius_kilometers)
+    var pet = Pet("rex", 12, "dog")
+    announce(planet)
+    announce(pet)
+    announce({name: "literal", size: 1})
+    crash _told == [
+        "mars has size 3389"
+        "rex has size 12"
+        "literal has size 1"
+    ]
+    grow(planet)
+    grow(pet)
+    crash planet.size == 3390
+    crash pet.size == 13
+    crash pet.kind == "dog"
+    var things = List<Named>()
+    things.append(planet)
+    var tom = Pet("tom", 4, "cat")
+    things.append(tom)
+    things.append({name: "box", size: 9})
+    var index = 0
+    var total = 0
+    while index < things.count {
+        total = total + things[index].size
+        index = index + 1
+    }
+    crash things[2]
+    var last_thing = things.last
+    crash last_thing
+    var upper_case_name = last_thing.name.upper_case
+    crash total == 3403
+    crash things[2].name == "box"
+    crash upper_case_name == "BOX"
+    var point = {x: 3, y: 4, label: "corner"}
+    point.x = point.x + 10
+    crash point.x == 13
+    crash point.y == 4
+    crash point.label == "corner"
+}
+
+func announce(thing: Named) {
+    _told.append("{thing.name} has size {thing.size}")
+}
+
+func grow(thing: Named) {
+    thing.size = thing.size + 1
+    thing.name = "{thing.name}+"
+}

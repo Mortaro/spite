@@ -8,6 +8,8 @@ var function_places = Dictionary<String, Integer>()
 var slots = Dictionary<String, Integer>()
 var free_slots = List<Integer>()
 var slot_count = 0
+var static_places = List<Integer>()
+var static_texts = List<String>()
 var last_uses = Dictionary<String, Integer>()
 var read_leaves = 0
 var written_leaves = 0
@@ -41,7 +43,7 @@ func is_written_as_a_table(high: HighIntermediaryRepresentation.HighFunction): B
 }
 
 func is_a_fill(function: Model.FunctionModel): Boolean {
-    return function.name.starts_with("_fill_") and function.parameters.is_empty
+    return function.name.starts_with("_fill_") and function.parameters.is_empty and function.declaration == null
 }
 
 func steps_of(high: HighIntermediaryRepresentation.HighFunction): List<FillStep> {
@@ -112,7 +114,10 @@ func add_a_function_place(key: String) {
 }
 
 func add_a_leaf(leaf: Compiler.Value) {
-    if leaf.class == HighIntermediaryRepresentation.Values.TextConstant {
+    var step = FillStep(state)
+    if step.is_a_static_text(leaf) and leaf.class == HighIntermediaryRepresentation.Values.TextConstant {
+        add_a_static_text(leaf.text)
+    } else if leaf.class == HighIntermediaryRepresentation.Values.TextConstant {
         add_a_text(leaf.text)
     } else if leaf.class == HighIntermediaryRepresentation.Values.WholeNumber {
         add_a_number(leaf)
@@ -134,6 +139,27 @@ func add_a_number(whole: HighIntermediaryRepresentation.Values.WholeNumber) {
     var number: Integer? = whole.number
     crash number != null
     rows.append_integer_little_endian(number)
+}
+
+func add_a_static_text(text: String) {
+    var place = rows.filled_bytes
+    static_places.append(place)
+    static_texts.append(text)
+    var filled_later: Long = 0
+    rows.append_long_little_endian(filled_later)
+}
+
+func point_at_the_static_texts(rows_label: Integer) {
+    var objects = StaticClassObjects(state)
+    var index = 0
+    while index < static_places.count {
+        var place = static_places[index]
+        var text = static_texts[index]
+        crash place != null
+        crash text != null
+        objects.point_at_a_text(rows_label, place, text)
+        index = index + 1
+    }
 }
 
 func add_a_text(text: String) {
@@ -247,7 +273,11 @@ func write_the_step(step: FillStep, alike: HighIntermediaryRepresentation.HighFu
     var index = 0
     while index < step.leaves.count {
         var leaf = step.leaves[index]
-        if leaf.class == HighIntermediaryRepresentation.Values.TextConstant {
+        if step.is_a_static_text(leaf) {
+            var static_text = machine.loaded(row, offset)
+            handed.append(static_text)
+            offset = offset + _word
+        } else if leaf.class == HighIntermediaryRepresentation.Values.TextConstant {
             var text = text_in(machine, row, offset)
             handed.append(text)
             let_go.append(text)
@@ -371,6 +401,7 @@ func write_the_fill(high: HighIntermediaryRepresentation.HighFunction) {
     var machine = MachineWriting(making)
     var rows_label = state.data_label(rows)
     state.mark_a_constant(rows_label)
+    point_at_the_static_texts(rows_label)
     var texts_label = state.data_label(texts)
     state.mark_a_constant(texts_label)
     var list = machine.room(used_functions.count * _pointer)

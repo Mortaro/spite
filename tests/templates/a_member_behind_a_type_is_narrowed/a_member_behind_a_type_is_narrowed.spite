@@ -1,0 +1,85 @@
+type Fighter {
+    name: String
+    life: Life?
+    ally: Fighter?
+}
+
+var _told = List<String>()
+
+func test_a_member_behind_a_type_is_narrowed() {
+    var hero = Hero()
+    var ghost = Ghost()
+    hero.life = Life()
+    ghost.ally = hero
+    show(hero)
+    show(ghost)
+    var fighters = List<Fighter>()
+    fighters.append(hero)
+    fighters.append(ghost)
+    fighters.each(show)
+    fighters.each(tire)
+    fighters.each(heal)
+    fighters.each(follow)
+    fighters.each(tell)
+    crash _told == [
+        "hero has 5"
+        "ghost has none"
+        "hero has 5"
+        "ghost has none"
+        "hero is down to 3"
+        "hero is up to 3"
+        "hero has none"
+        "ghost is up to 5"
+        "ghost has none"
+        "hero follows nobody alive"
+        "ghost follows nobody alive"
+        "ghost heals 5"
+        "hero ends with 5"
+        "ghost ends with none"
+    ]
+}
+
+func show(fighter: Fighter) {
+    if fighter.life {
+        _told.append("{fighter.name} has {fighter.life.points}")
+    } else {
+        _told.append("{fighter.name} has none")
+    }
+}
+
+func tire(fighter: Fighter) {
+    while fighter.life and fighter.life.points > 3 {
+        fighter.life.points = fighter.life.points - 1
+    }
+    fallback fighter.life
+    _told.append("{fighter.name} is down to {fighter.life.points}")
+}
+
+func heal(fighter: Fighter) {
+    if fighter.life == null {
+        fighter.life = Life()
+    }
+    crash fighter.life
+    _told.append("{fighter.name} is up to {fighter.life.points}")
+    fighter.life = null
+    show(fighter)
+}
+
+func follow(fighter: Fighter) {
+    if fighter.ally.life {
+        _told.append("{fighter.name} follows {fighter.ally.life.points}")
+    } else {
+        _told.append("{fighter.name} follows nobody alive")
+    }
+    fallback fighter.ally
+    fighter.ally.life = Life()
+    fallback fighter.ally.life
+    _told.append("{fighter.name} heals {fighter.ally.life.points}")
+}
+
+func tell(fighter: Fighter) {
+    switch fighter.life {
+        Life: _told.append("{fighter.name} ends with {fighter.life.points}")
+        Null: _told.append("{fighter.name} ends with none")
+    }
+}

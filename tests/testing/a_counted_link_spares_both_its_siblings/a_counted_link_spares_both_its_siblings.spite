@@ -1,0 +1,41 @@
+func test_a_counted_link_spares_both_its_siblings() {
+    var told = List<String>()
+    var player = signed()
+    if player.team {
+        told.append("{player.name} plays for {player.team.name}")
+    } else {
+        told.append("{player.name} has lost the team")
+    }
+    var coach = hired()
+    if coach.team {
+        told.append("{coach.name} trains {coach.team.name}")
+    } else {
+        told.append("{coach.name} has lost the team")
+    }
+    var scout = Scout("eve")
+    scout.team = Team("greens")
+    if scout.team {
+        told.append("{scout.name} scouts for {scout.team.name}")
+    } else {
+        told.append("{scout.name} has lost the team")
+    }
+    crash told == ["ada plays for reds", "tom trains blues", "eve scouts for greens"]
+}
+
+func signed(): Player {
+    var team = Team("reds")
+    var player = Player("ada")
+    team.sign(player)
+    var coach = Coach("bob")
+    team.hire(coach)
+    var scout = Scout("sam")
+    team.find(scout)
+    return player
+}
+
+func hired(): Coach {
+    var team = Team("blues")
+    var coach = Coach("tom")
+    team.hire(coach)
+    return coach
+}

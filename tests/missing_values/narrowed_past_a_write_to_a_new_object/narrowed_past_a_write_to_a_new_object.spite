@@ -1,0 +1,18 @@
+var _told = List<String>()
+
+func test_narrowed_past_a_write_to_a_new_object() {
+    var shelf = Shelf()
+    shelf.item = Item()
+    show(shelf)
+    crash _told == ["number 1"]
+}
+
+func show(shelf: Shelf) {
+    fallback shelf.item
+    var other = Shelf()
+    other.item = null
+    shelf.item = Item()
+    _told.append("number {shelf.item.number}")
+    fallback other.item
+    _told.append("never")
+}

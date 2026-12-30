@@ -1,0 +1,38 @@
+var label = "attribute"
+
+var _told = List<String>()
+
+func test_shadow_in_inner_scope() {
+    var shown = label
+    crash shown == "attribute"
+    var picked = pick(true, "parameter")
+    crash picked == "parameter"
+    var outer = 1
+    if outer == 1 {
+        var outer = "inner"
+        _told.append(outer)
+    }
+    crash outer == 1
+    var attribute_shadow = shadow_attribute()
+    crash attribute_shadow == "done"
+    crash label == "attribute"
+    crash _told == [
+        "shadowed parameter"
+        "inner"
+        "local"
+    ]
+}
+
+func pick(label: Boolean, other: String): String {
+    if label {
+        var other = "shadowed {other}"
+        _told.append(other)
+    }
+    return other
+}
+
+func shadow_attribute(): String {
+    var label = "local"
+    _told.append(label)
+    return "done"
+}

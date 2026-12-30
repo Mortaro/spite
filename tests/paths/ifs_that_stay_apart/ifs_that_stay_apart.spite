@@ -1,0 +1,138 @@
+var meter = Meter()
+var kept = 0
+var root = ""
+
+var _told = List<String>()
+
+func test_ifs_that_stay_apart() {
+    a_local(1)
+    an_attribute()
+    through_a_call()
+    behind_a_getter()
+    different_values(1, 2)
+    not_apart(1)
+    decimals(1.0)
+    asks_a_call()
+    filled()
+    if kept == 1 {
+        kept = 2
+    }
+    crash _told == [
+        "a local became two"
+        "number 2"
+        "an attribute became two"
+        "kept 2"
+        "a call made it three"
+        "kept 3"
+        "the meter was raised"
+        "level 1"
+        "first is one"
+        "second is two"
+        "both"
+        "above zero"
+        "below five"
+        "both"
+        "one"
+        "done"
+        "at one"
+        "asked twice"
+        "filled root"
+        "done"
+    ]
+}
+
+func a_local(given: Integer) {
+    var number = given
+    if number == 1 {
+        number = 2
+    }
+    if number == 2 {
+        _told.append("a local became two")
+    }
+    _told.append("number {number}")
+}
+
+func an_attribute() {
+    kept = 1
+    if kept == 1 {
+        kept = 2
+    }
+    if kept == 2 {
+        _told.append("an attribute became two")
+    }
+    _told.append("kept {kept}")
+}
+
+func add_one() {
+    kept = kept + 1
+}
+
+func through_a_call() {
+    if kept == 2 {
+        add_one()
+    }
+    if kept == 3 {
+        _told.append("a call made it three")
+    }
+    _told.append("kept {kept}")
+}
+
+func behind_a_getter() {
+    if meter.level == 0 {
+        meter.raise(1)
+    }
+    if meter.level == 1 {
+        _told.append("the meter was raised")
+    }
+    _told.append("level {meter.level}")
+}
+
+func different_values(first: Integer, second: Integer) {
+    if first == 1 {
+        _told.append("first is one")
+    }
+    if second == 2 {
+        _told.append("second is two")
+    }
+    _told.append("both")
+}
+
+func not_apart(number: Integer) {
+    if number > 0 {
+        _told.append("above zero")
+    }
+    if number < 5 {
+        _told.append("below five")
+    }
+    _told.append("both")
+}
+
+func decimals(size: Double) {
+    if size == 1.0 {
+        _told.append("one")
+    }
+    if size == 1.5 {
+        _told.append("one and a half")
+    }
+    _told.append("done")
+}
+
+func asks_a_call() {
+    if meter.is_at(1) {
+        _told.append("at one")
+    }
+    if not meter.is_at(1) {
+        _told.append("elsewhere")
+    }
+    _told.append("asked twice")
+}
+
+func filled() {
+    if root.is_empty {
+        root = "root"
+    }
+    if not root.is_empty {
+        _told.append("filled {root}")
+    }
+    _told.append("done")
+}

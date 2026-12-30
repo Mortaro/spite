@@ -1,0 +1,47 @@
+var shelf = Shelf()
+
+var _told = List<String>()
+
+func test_a_comparison_through_a_missing_value_asks_once() {
+    compare_the_size()
+    crash shelf.asked == 4
+    var labelled = shelf.box()
+    var is_unnamed = labelled and labelled.label != null and labelled.label.length == 0
+    var counted = shelf.box()
+    var counts_nothing = counted and counted.count == 0
+    crash is_unnamed
+    crash counts_nothing
+    crash shelf.asked == 6
+    shelf.holds = false
+    compare_the_size()
+    crash shelf.asked == 10
+    compare_the_inner_size()
+    shelf.holds = true
+    compare_the_inner_size()
+    crash _told == [
+        "true false true true"
+        "false true false true"
+        "false true"
+        "true false"
+    ]
+}
+
+func compare_the_size() {
+    var first = shelf.box()
+    var is_three = first and first.size == 3
+    var second = shelf.box()
+    var is_another = second == null or second.size != 3
+    var third = shelf.box()
+    var is_three_turned = third and 3 == third.size
+    var fourth = shelf.box()
+    var is_not_four = fourth == null or 4 != fourth.size
+    _told.append("{is_three} {is_another} {is_three_turned} {is_not_four}")
+}
+
+func compare_the_inner_size() {
+    var first = shelf.box()
+    var is_two = first and first.inner and first.inner.size == 2
+    var second = shelf.box()
+    var is_another = second == null or second.inner == null or second.inner.size != 2
+    _told.append("{is_two} {is_another}")
+}

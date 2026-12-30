@@ -1,0 +1,59 @@
+var kept = Dictionary<String, String>()
+
+var _told = List<String>()
+
+func test_walked_attribute_indexes_a_dictionary() {
+    var order = Order()
+    var amount = Order.attributes["amount"]
+    var keys = Dictionary<AttributeDeclaration, String>()
+    keys[amount] = "price"
+    var remarks = {"note": "remark"}
+    var shelf = Shelf()
+    label_attribute(order, keys, remarks, shelf)
+    keep_attribute(order, keys)
+    read_attribute(order)
+    var count = keys.count
+    crash _told == [
+        "amount 3"
+        "key price"
+        "note fine"
+        "remark remark"
+        "amount 3 kept 3"
+        "note fine kept fine"
+    ]
+    crash shelf.asked == "amount note "
+    crash count == 2
+}
+
+func label_<attribute: AttributeDeclaration>(
+    order: Order,
+    keys: Dictionary<AttributeDeclaration, String>,
+    remarks: Dictionary<String, String>,
+    shelf: Shelf,
+) {
+    var held = order.attributes[attribute].value
+    var key = keys[attribute]
+    var remark = remarks[attribute]
+    var place = shelf[attribute]
+    _told.append("{attribute.name} {held}")
+    if key != null {
+        _told.append("key {key}")
+    }
+    if remark != null {
+        _told.append("remark {remark}")
+    }
+    crash place == "shelf of {attribute.name}"
+}
+
+func keep_<attribute: AttributeDeclaration>(order: Order, keys: Dictionary<AttributeDeclaration, String>) {
+    var held = order.attributes[attribute].value
+    keys[attribute] = "held {held}"
+    kept[attribute] = "kept {held}"
+}
+
+func read_<attribute: AttributeDeclaration>(order: Order) {
+    var held = order.attributes[attribute].value
+    var key = kept[attribute]
+    crash key != null
+    _told.append("{attribute.name} {held} {key}")
+}

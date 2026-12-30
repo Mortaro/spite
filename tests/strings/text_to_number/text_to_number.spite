@@ -1,0 +1,80 @@
+var settings = Dictionary<String, Integer>()
+
+var _told = List<String>()
+
+func test_text_to_number() {
+    whole("42")
+    whole(" -12 ")
+    whole("0")
+    whole("+7 days")
+    whole("forty two")
+    whole("")
+    whole("9000000000")
+    decimal("2.5")
+    decimal("-1.5e2")
+    decimal("1e")
+    decimal("nan")
+    crash _told == [
+        "[42] is 42"
+        "[ -12 ] is -12"
+        "[0] is 0"
+        "[+7 days] is not an Integer"
+        "[forty two] is not an Integer"
+        "[] is not an Integer"
+        "[9000000000] is not an Integer"
+        "[2.5] is 2.5"
+        "[-1.5e2] is -150"
+        "[1e] is not a Double"
+        "[nan] is not a Double"
+    ]
+    var wide_text = "9000000000"
+    var wide: Long? = wide_text
+    var small_text = "300"
+    var small: Byte? = small_text
+    var unsigned_text = "-1"
+    var unsigned: UnsignedInteger? = unsigned_text
+    crash wide != null
+    crash "long {wide}" == "long 9000000000"
+    crash small == null
+    crash unsigned == null
+    var typed_text = "12"
+    var typed: Integer? = typed_text
+    var mistyped_text = "twelve"
+    var mistyped: Integer? = mistyped_text
+    crash typed != null
+    crash typed == 12
+    crash mistyped == null
+    read_setting("width=640")
+    read_setting("height=tall")
+    crash settings["width"] != null
+    var setting_count = settings.count
+    crash settings["width"] == 640
+    crash setting_count == 1
+}
+
+func whole(text: String) {
+    var number: Integer? = text
+    if number != null {
+        _told.append("[{text}] is {number}")
+    } else {
+        _told.append("[{text}] is not an Integer")
+    }
+}
+
+func decimal(text: String) {
+    var number: Double? = text
+    if number != null {
+        _told.append("[{text}] is {number}")
+    } else {
+        _told.append("[{text}] is not a Double")
+    }
+}
+
+func read_setting(line: String) {
+    var parts = line.split("=")
+    crash parts.count == 2
+    var value: Integer? = parts[1]
+    fallback value != null
+    var name = parts[0]
+    settings[name] = value
+}

@@ -1,0 +1,25 @@
+type Loadout {
+    weapon: String
+    power: Integer
+}
+
+var _told = List<String>()
+
+func test_binary_type_crosses_as_its_attributes() {
+    var hero = Player()
+    var guard = Guard()
+    var carried = List<Loadout>()
+    carried.append(hero)
+    carried.append(guard)
+    var bytes: Buffer = carried
+    var size = bytes.filled_bytes
+    crash size == 21
+    var read: List<Loadout>? = bytes
+    crash read != null
+    read.each(show)
+    crash _told == ["Loadout sword 8", "Loadout spear 3"]
+}
+
+func show(loadout: Loadout) {
+    _told.append("{loadout.class} {loadout.weapon} {loadout.power}")
+}

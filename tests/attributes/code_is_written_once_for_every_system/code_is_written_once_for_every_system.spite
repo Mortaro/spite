@@ -1,0 +1,37 @@
+# ../../../compiler/documentation/architecture.md#what-a-targets-folder-holds
+
+var problems = List<String>()
+
+var _lines_of_the_generators = 15
+var _lines_of_the_library = 51
+
+# ../../../compiler/documentation/architecture.md#what-a-targets-folder-holds
+func test_code_is_written_once_for_every_system() {
+    judge(
+        "compiler/compiler/generators/windows_x64",
+        "compiler/compiler/generators/linux_x64",
+        _lines_of_the_generators,
+    )
+    judge("standard_library/windows", "standard_library/linux", _lines_of_the_library)
+    crash problems.is_empty
+}
+
+func judge(left: Path, right: Path, kept: Integer) {
+    var shared = SharedCode()
+    shared.compare("..", left, right)
+    shared.twins.each(tell_a_problem)
+    if shared.count > kept {
+        shared.runs.each(tell_a_problem)
+        tell_a_problem(
+            "{left} and {right} both write {shared.count} lines, and at most {kept} are kept: move the code to generators/x64 or the library's common/",
+        )
+    } else if shared.count < kept {
+        tell_a_problem(
+            "{left} and {right} both write only {shared.count} lines: lower the {kept} this test keeps to that number",
+        )
+    }
+}
+
+func tell_a_problem(problem: String) {
+    problems.append(problem)
+}

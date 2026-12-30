@@ -1,0 +1,28 @@
+type Named {
+    name: String
+}
+
+var _told = List<String>()
+
+func test_walked_maybe_satisfies_a_type() {
+    var holder = Holder()
+    holder.attributes.each(show)
+    if holder.maybe_cat {
+        _told.append(holder.maybe_cat.name)
+    }
+    crash _told == [
+        "cat true false"
+        "maybe_cat false false"
+        "count false true"
+        "maybe_count false false"
+    ]
+    crash holder.cat.name == "tom"
+    crash holder.count == 3
+    crash holder.maybe_count == null
+}
+
+func show(attribute: AttributeDeclaration) {
+    var named = attribute.class.satisfies_type(Named)
+    var number = attribute.class.satisfies_type(Number)
+    _told.append("{attribute.name} {named} {number}")
+}

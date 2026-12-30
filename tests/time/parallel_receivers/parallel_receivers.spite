@@ -1,0 +1,27 @@
+uses station = Station()
+
+var owner = Owner()
+
+var _churned_names = 2000
+
+func test_parallel_receivers() {
+    owner.start()
+    churn()
+    var pumped = owner.finish()
+    crash pumped == 300000
+    station.start()
+    while station.pumped() < 1000 {
+        station.pump_once()
+    }
+    station.stop()
+    crash station.pump == null
+}
+
+func churn() {
+    var names = List<String>()
+    var index = 0
+    while index < _churned_names {
+        names.append("churn {index}")
+        index = index + 1
+    }
+}
