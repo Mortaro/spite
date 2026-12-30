@@ -1,0 +1,68 @@
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+
+uses root_keys = Mapping.RootKeys()
+
+var calls = List<String>()
+
+var _library_members = Symbols.LibraryMembers()
+var _functions = List<String>()
+var _holder = ""
+var _entry: Model.ClassModel
+var _tester: String
+
+func Starts(starting_entry: Model.ClassModel, starting_tester: String) {
+    _entry = starting_entry
+    _tester = starting_tester
+}
+
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+func add(test: FoundTest) {
+    if test.holder.key != _holder {
+        _holder = test.holder.key
+        begin_a_class()
+    }
+    var lines = [
+        "    if tester.{_library_members.test_is_called}(\"{test.name}\") \{"
+        made_object(test)
+        called(test)
+        "    }"
+    ]
+    var calling = lines.join("\n")
+    _functions.append(calling)
+}
+
+func begin_a_class() {
+    var name = "_tests_{calls.count}"
+    if not calls.is_empty {
+        _functions.append("}")
+    }
+    if _holder == _entry.key {
+        var written_entry = root_keys.named_in_the_library(_entry.key, _entry.shown)
+        calls.append("    {name}(tester, started)")
+        _functions.append("\nfunc {name}(tester: {_tester}, started: {written_entry}) \{")
+        return
+    }
+    calls.append("    {name}(tester)")
+    _functions.append("\nfunc {name}(tester: {_tester}) \{")
+}
+
+func made_object(test: FoundTest): String {
+    if test.holder.key == _entry.key {
+        return "        var tested = started"
+    }
+    var written_class = root_keys.named_in_the_library(test.holder.key, test.holder.shown)
+    return "        var tested = {written_class}()"
+}
+
+func called(test: FoundTest): String {
+    if test.function.answer {
+        return "        var _answer = tested.{test.function.name}()"
+    }
+    return "        tested.{test.function.name}()"
+}
+
+func get_written(): String {
+    fallback not calls.is_empty
+    var functions = _functions.join("\n")
+    return "{functions}\n\}"
+}

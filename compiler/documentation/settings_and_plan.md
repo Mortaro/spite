@@ -130,7 +130,7 @@ It names the few places that still do. A place that is gone comes off its list, 
 ### A test run starts the program itself
 
 With `--test` the plan hands the builder another start (`testing/`). It writes one small class, `Spite.TestRun`, which becomes the entry:
-it makes the program's entry class, so the constructor runs as always, and then hands the program to the library's `Test`. No later
+it makes the program's entry class, so the constructor runs as always, and then calls the tests by name. No later
 stage knows of it, and a build without the flag has the same bytes as before.
 
 ```gdscript piece
@@ -138,9 +138,22 @@ func TestRun() {
     var tester = Test(Shop)
     tester._take_the_notes("Shop.Orders.OrderTests.test_is_open\tunwanted")
     var started = Shop()
-    tester._run_a_program(started, [], "no test ran: ...")
+    tester._leave_out_what_ran()
+    _tests_0(tester)
+    tester._run_a_program("no test ran: ...")
+}
+
+func _tests_0(tester: Test) {
+    if tester._is_called("Shop.Orders.OrderTests.test_is_empty") {
+        var tested = Shop.Orders.OrderTests()
+        tested.test_is_empty()
+    }
 }
 ```
+
+A test run could walk the classes of the program and call what is named like a test, as `Test(Checks).run()` does. But then every function of every class
+is described and built, called or not: a function for another system stops the build, and a large program takes many times as long. The compiler knows the
+tests, so it writes the calls (`testing/starts.spite`). With `--test=name` it writes only the calls of those tests, and nothing else of the program is built.
 
 What a run has to remember, such as which tests the program already ran by itself, lies in a second written class, the singleton
 `Spite.TestNotes`. `Test._notes` has no body: the compiler answers it with those notes, and with `null` in a build without the flag.

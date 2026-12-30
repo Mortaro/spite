@@ -35,12 +35,12 @@ func run() {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
-func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_tests: String) {
-    crash _tested
+func _leave_out_what_ran() {
     _leaves_out_what_ran = true
-    _run_the_entry_class(_tested, started)
-    _run_nested(_tested)
-    loaded.each(_run_class)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
+func _run_a_program(without_tests: String) {
     _run_the_waiting()
     if not _some_ran() and _runs_them_all() {
         console.print(without_tests)
@@ -86,19 +86,6 @@ func _run_class(tested: Spite.Class) {
     }
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
-func _run_the_entry_class(tested: Spite.Class, started: Console.Shown) {
-    var functions = tested.functions.values()
-    var index = 0
-    while index < functions.count {
-        var declaration = functions[index]
-        if _is_called_here(tested, declaration) {
-            _call(declaration, started)
-        }
-        index = index + 1
-    }
-}
-
 func _call(declaration: Spite.FunctionDeclaration, instance: Console.Shown) {
     var call = Spite.Call(declaration, instance)
     call.call()
@@ -106,7 +93,11 @@ func _call(declaration: Spite.FunctionDeclaration, instance: Console.Shown) {
 
 func _is_called_here(tested: Spite.Class, declaration: Spite.FunctionDeclaration): Boolean {
     fallback _is_test(declaration.name)
-    var named = "{tested.name_with_outer_classes}.{declaration.name}"
+    return _is_called("{tested.name_with_outer_classes}.{declaration.name}")
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
+func _is_called(named: String): Boolean {
     fallback not _is_left_out(named)
     if _runs_them_all() {
         _waiting.append(named)
