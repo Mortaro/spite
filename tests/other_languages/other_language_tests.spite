@@ -640,3 +640,38 @@ func test_preload_single_files() {
     var program = Started("other_languages", "preload_single_files")
     crash program.answers(["bunda://cu.spite", "bunda://other.txt", "this is not a class: preload carries it as it is", "skipped.txt is on the volume: false"])
 }
+
+func test_borrowed_foreach() {
+    var program = Compiled("other_languages", "borrowed_foreach")
+    crash program.is_refused(["borrowed_foreach.spite:5: error: Spite has no 'foreach': Spite has only the 'while' loop. Write 'while', or the member templates 'each_<member>()' and 'filter_<member>()'"])
+}
+
+func test_borrowed_none() {
+    var program = Compiled("other_languages", "borrowed_none")
+    crash program.is_refused(["borrowed_none.spite:4: error: 'none' is not a value in Spite: write 'null'"])
+}
+
+func test_borrowed_undefined() {
+    var program = Compiled("other_languages", "borrowed_undefined")
+    crash program.is_refused(["borrowed_undefined.spite:4: error: 'undefined' is not a value in Spite: every function answers, or it answers 'T?' and is narrowed"])
+}
+
+func test_borrowed_self() {
+    var program = Compiled("other_languages", "borrowed_self")
+    crash program.is_refused(["borrowed_self.spite:6: error: Spite has no 'self': a class reads its own attributes and calls its own functions by name"])
+}
+
+func test_borrowed_struct() {
+    var program = Compiled("other_languages", "borrowed_struct")
+    crash program.is_refused(["borrowed_struct.spite:3: error: there is no 'struct': a file is a class, so every class is already one object with its own fields"])
+}
+
+func test_borrowed_interface() {
+    var program = Compiled("other_languages", "borrowed_interface")
+    crash program.is_refused(["borrowed_interface.spite:3: error: there is no 'interface': a 'type' declares a shape a value matches"])
+}
+
+func test_borrowed_match() {
+    var program = Compiled("other_languages", "borrowed_match")
+    crash program.is_refused(["borrowed_match.spite:5: error: there is no 'match': a 'switch' covers every member of a union, every value of an enum or every case of a text or a number"])
+}
