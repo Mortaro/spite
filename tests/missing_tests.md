@@ -98,7 +98,7 @@ func tell(name: String?) {
 `tell(null)` prints `told`, since `null == ""` is false ([failure.md](../documentation/failure.md)). With `fallback name` it prints nothing. Ask it with
 `null`, `""` and `"a"`, and the same with `!=`.
 
-Two more of the same kind, read once:
+Two more of the same kind, read:
 
 - `{"a": next_ticket(), "a": next_ticket()}` loses a call: `written_entry` in the validator `duplicate_key` compares the printed words, and D3992 says
   "same literal key and value". Expected: two tickets, or an error.
@@ -279,15 +279,17 @@ Suspected bugs, each found in the source:
 | `Range<Byte>(5, 10, 1).contains(3)` | false | stops: it subtracts first | `range.spite`, `contains` |
 | an HTTP answer `100 Continue` before the `200 OK` | the `200` and its body | the `100` is the answer, and the next request gets the old one's | `http/client.spite`, `_read_response` |
 | `"\ud83d \ude00"` with a space inside, as JSON | `null` | an emoji: `_consume` skips spaces | `json/parsing.spite`, `_unicode_escape_of` |
+| a zone file that ends in `EST999999` | `null` | stops: six digits times 3,600 don't fit in an `Integer` | `time_zone.spite`, `_posix_offset_between` |
+
+Also read: `"waves".singular` is `wafe`, `"caches".singular` is `cach` and `"cookies".singular` is `cooky`. Claude proposed these rules in D328, so Mortaro
+decides.
 
 Read once:
 
 | Test | Expected | Where |
 |---|---|---|
-| a zone file that ends in `EST999999` | `null`, not a stop | `time_zone.spite`, the offset is multiplied in an `Integer` |
 | `hsl(1e39, 100%, 50%)` as a `Color` | `null`. Today its blue is not a number | `color.spite` |
 | a `.gz` file of two members, as `cat a.gz b.gz` makes it | both texts, or a page that says it can't | `gzip.spite` |
-| `"waves".singular`, `"caches".singular`, `"cookies".singular` | `wave`, `cache`, `cookie` (now `wafe`, `cach`, `cooky`) | `string.spite`. Its rules were proposed by Claude in D328, so Mortaro decides |
 
 ## More gaps
 
@@ -337,7 +339,7 @@ Read once, or found by a script. Most of these should pass today: they are place
   first tag. Both refusals exist (`validators/command_line/hot_reload/validator.spite`), no test shows them.
 - A mistake in a package is told and its file left alone. About 60 errors exist only for that, and one test shows one of them. A package with `let`,
   `++`, `&&`, `new` and `a ? b : c` shows many at once.
-- Errors that no test shows: a class and an enum of one name in a folder (`member_clash`), a default that makes itself (`recursive_default`),
+- Errors that no test shows: a class and an enum of one name in a folder (`member_clash`), an attribute added to `String` whose default makes a text (`recursive_default`),
   `Integer.maximum = 3` (`constant_assigned`), `build.release = true` (`build_write`), `value.to_json()` (`json_call`), overlapping loads.
 - `if reader.skip(2) { reader.read(4) … } else { reader.read(4) … }` is refused with "compute it once before the 'if'", which would read before the
   skip. `check_chain` in the validator `repeated_branch_call` doesn't look at the condition.
@@ -402,7 +404,8 @@ These pass, but not for the reason in their name:
 - `a_float_remainder_is_the_double_remainder_narrowed`: its `wide_…` values were meant to be a `Double`, but a decimal is a `Float`, so it asks what
   `float_remainder` asks.
 - `string_code_at_edges` stops at the first bad place, so its line for `-1` never runs. `string_byte_at_negative` has that one.
-- `a_refused_write_keeps_the_file` and `a_write_another_program_locks_out_keeps_the_file` pass whether the lock refuses the write or not. Read once.
+- `a_refused_write_keeps_the_file` and `a_write_another_program_locks_out_keeps_the_file` pass whether the
+  lock refuses the write or not: they only ask that the file holds what the answer says. Windows has to answer `false`, and a test can ask that.
 - Twelve old programs give their answer only as an exit code: `and_if`, `and_value`, `boolean_layout`, `branches`, `divisions`, `exit_code`,
   `generic_collections`, `if_only`, `numbers`, `objects`, `or_if` and `sum`. D5666 ends that, so each needs a `crash`, or goes where a value test has it.
 
