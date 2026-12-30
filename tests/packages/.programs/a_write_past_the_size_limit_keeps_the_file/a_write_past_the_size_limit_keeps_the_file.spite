@@ -1,0 +1,59 @@
+uses console = Console()
+uses program = Program()
+
+var _doublings = 14
+
+func AWritePastTheSizeLimitKeepsTheFile() {
+    var marker = File("under_the_limit.txt")
+    if marker.exists() {
+        write_under_the_limit()
+        return
+    }
+    var old = File("old.txt")
+    var empty = File("empty.txt")
+    var appended = File("appended.txt")
+    crash old.write_string("keep me")
+    crash empty.write_string("")
+    crash appended.write_string("kept")
+    crash marker.write_string("")
+    var path = program.executable_path()
+    crash path != null
+    var no_arguments = List<String>()
+    var child = Process("ulimit -f 8; exec '{path}'", no_arguments)
+    var code = child.run()
+    var said = child.read_output_as_string()
+    crash code != null and said != null
+    var trimmed = said.trimmed
+    console.print(trimmed)
+    console.print("ended", code)
+    crash marker.remove()
+}
+
+func write_under_the_limit() {
+    var big = "0123456789"
+    var doubled = 0
+    while doubled < _doublings {
+        big = "{big}{big}"
+        doubled = doubled + 1
+    }
+    var bytes: Buffer = big
+    var old = File("old.txt")
+    var is_written = old.write_string(big)
+    var text = old.read_as_string()
+    console.print("a text past the limit", is_written, text)
+    var is_copied = old.write_buffer(bytes)
+    text = old.read_as_string()
+    console.print("bytes past the limit", is_copied, text)
+    var empty = File("empty.txt")
+    var is_filled = empty.write_string(big)
+    var empty_count = empty.byte_count()
+    console.print("an empty file", is_filled, empty_count)
+    var appended = File("appended.txt")
+    var is_added = appended.append_string(big)
+    var place = appended.append_buffer(bytes)
+    text = appended.read_as_string()
+    console.print("appended past the limit", is_added, place, text)
+    var is_small = appended.append_string(" and small")
+    text = appended.read_as_string()
+    console.print("appended within it", is_small, text)
+}

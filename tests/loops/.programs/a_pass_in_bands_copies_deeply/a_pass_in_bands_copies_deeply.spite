@@ -1,0 +1,54 @@
+uses console = Console()
+uses program = Program()
+
+var written = List<String>()
+
+var _shape_count = 4000
+
+func APassInBandsCopiesDeeply() {
+    var pattern = Pattern()
+    pattern.add_a_corner(3)
+    pattern.add_a_corner(4)
+    var shapes = List<Shape>()
+    var index = 0
+    while index < _shape_count {
+        var shape = Shape(pattern, index)
+        shapes.append(shape)
+        index = index + 1
+    }
+    shapes.each_take_a_copy()
+    shapes.each_take_a_copy()
+    var reached = shapes.sum_reached()
+    console.print("reached:", reached)
+    var kept = pattern.corners.sum_x()
+    console.print("the pattern stays:", kept)
+    var corner = pattern.corners[0]
+    var is_one_corner = corner === pattern.first
+    console.print("one corner stands twice:", is_one_corner)
+    read_the_low_ir()
+    var is_banded = any_line("_each_range_take_a_copy$bands$band1$band_split")
+    console.print("the pass has bands:", is_banded)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    written = text.split("\n")
+}
+
+func any_line(part: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.contains(part) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

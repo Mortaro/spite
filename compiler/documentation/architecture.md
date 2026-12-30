@@ -2566,3 +2566,11 @@ A read worked out while compiling (`thing.pop().class` is `Thing`, `count().attr
 the value it was asked of. When that value calls (`reads_without_a_call` is false), the builder keeps it as pending
 work (`Operators.run_what_a_fold_drops`), so the call runs once, where the condition reaches it, and the answer is
 still the folded one. A value that only reads folds with nothing kept.
+
+## Singletons that make each other
+
+mortaro/spite#1791. A singleton that is asked for while it is being made stops the program, and the message names the
+way back to it ("singleton 'A' binds 'B', which binds 'A'"). The compiler looks for that way once for every singleton,
+at the code that would stop (`Waits.circle_of`). Which singletons one singleton makes is worked out once and kept
+(`singletons_made_once`). Working it out again at every step took more than ten minutes for a program with some
+thousand classes.

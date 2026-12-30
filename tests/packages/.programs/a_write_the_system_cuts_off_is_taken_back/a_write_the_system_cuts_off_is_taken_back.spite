@@ -1,0 +1,56 @@
+uses console = Console()
+uses program = Program()
+
+var _doublings = 14
+
+# ../../../../standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func AWriteTheSystemCutsOffIsTakenBack() {
+    var marker = File("signal_ignored.txt")
+    if marker.exists() {
+        write_and_be_cut_off()
+        return
+    }
+    var empty = File("empty.txt")
+    var appended = File("appended.txt")
+    crash empty.write_string("")
+    crash appended.write_string("kept")
+    crash marker.write_string("")
+    var path = program.executable_path()
+    crash path != null
+    var no_arguments = List<String>()
+    var child = Process("trap '' XFSZ; exec '{path}'", no_arguments)
+    var code = child.run()
+    var said = child.read_output_as_string()
+    crash code != null and said != null
+    var trimmed = said.trimmed
+    console.print(trimmed)
+    console.print("ended", code)
+    crash marker.remove()
+}
+
+func write_and_be_cut_off() {
+    var big = "0123456789"
+    var doubled = 0
+    while doubled < _doublings {
+        big = "{big}{big}"
+        doubled = doubled + 1
+    }
+    var bytes: Buffer = big
+    var first = File("first_write.txt")
+    crash first.write_string("the size limit is read at this write")
+    var no_arguments = List<String>()
+    var limit = Process("prlimit --fsize=8192:unlimited --pid $PPID", no_arguments)
+    var limited = limit.run()
+    console.print("limit lowered", limited)
+    var empty = File("empty.txt")
+    var is_filled = empty.write_string(big)
+    var empty_count = empty.byte_count()
+    console.print("an empty file", is_filled, empty_count)
+    var appended = File("appended.txt")
+    var is_added = appended.append_string(big)
+    var text = appended.read_as_string()
+    console.print("appended text", is_added, text)
+    var place = appended.append_buffer(bytes)
+    text = appended.read_as_string()
+    console.print("appended bytes", place, text)
+}

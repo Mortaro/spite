@@ -63,9 +63,8 @@ func remove_what_is_built() {
     var place = copy_folder().joined(".spite")
     var built = Directory(place)
     fallback built.exists()
-    if not built.remove_all() {
-        console.print("{place} is still in use, so it stays")
-    }
+    fallback not built.remove_all()
+    console.print("{place} is still in use, so it stays")
 }
 
 func formats(files: List<String>): Boolean {
@@ -204,7 +203,9 @@ func arguments_for_the_compiler(): List<String> {
         given.append("--release")
     }
     given.append("--cache-path={working_folder()}/.spite/cache_of_the_programs")
-    given.append("--standard-library-path={working_folder()}/../standard_library")
+    if not written.contains("--standard-library-path") {
+        given.append("--standard-library-path={working_folder()}/../standard_library")
+    }
     return given
 }
 
