@@ -1245,3 +1245,13 @@ func test_test_namespace_by_dotted_path() {
     var program = Started("packages", "test_namespace_by_dotted_path")
     crash program.answers(["pass TestNamespaceByDottedPath.Shop.Tools.Hammer.test_hits_a_nail", "    hit", "1 tests, 1 passed, 0 failed"])
 }
+
+func test_a_load_from_a_url_git_cannot_clone() {
+    var program = Compiled("packages", "a_load_from_a_url_git_cannot_clone")
+    crash program.is_refused(["a_load_from_a_url_git_cannot_clone.spite:2: error: 'load \"file:///no_such_folder_of_spite_tests@1234567\"' fetches file:///no_such_folder_of_spite_tests with git, and git could not clone or fetch it: ..."])
+}
+
+func test_a_git_load_the_machine_cannot_do() {
+    var program = Started("packages", "a_git_load_the_machine_cannot_do")
+    crash program.answers(["no git: exits 1", "  error: 'load \"file:///nowhere@1234567\"' fetches file:///nowhere with git, and there is no 'git' on the PATH", "no user folder: exits 1", "  error: 'load \"file:///nowhere@1234567\"' fetches file:///nowhere into a folder of this user's own, and none is named: set LOCALAPPDATA, XDG_CACHE_HOME or HOME", "a branch named like a commit: exits 1", "  error: 'load \"../repo@deadbee/kit\"' pins 'deadbee', which names the commit BRANCH, not one starting with 'deadbee': a branch or a tag moves, and a pin must not", "a file where the copies go: exits 1", "  error: 'load \"../repo@COMMIT/kit\"' could not write the files of ../repo@COMMIT into '.spite/git'", "fetched here: exits 0", "a copy from elsewhere: exits 1", "  error: 'load \"../repo@COMMIT/kit\"': the copy in '.spite/git/repo_.../COMMIT' was not fetched on this machine, so it is fetched again, and git could not fetch .../repo", "a folder that is no repository: exits 1", "  error: 'load \"../plain@1234567\"' names the folder '../plain', which is not a git repository"])
+}
