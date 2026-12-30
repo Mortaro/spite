@@ -862,3 +862,13 @@ func test_state_machine_waits_through() {
     var program = Started("programs", "state_machine_waits_through")
     crash program.answers(["the constructor waited and the object is whole: true", "a function value that waits answered 8", "a type's function that waits for one class, and one that does not: 107", "a wait in a branch of a loop resumed in place: nwn", "the frame went on while the runner waited: true"])
 }
+
+func test_web_answers_without_a_body_keep_the_connection() {
+    var program = Started("programs", "web_answers_without_a_body_keep_the_connection")
+    crash program.answers(["the answer to HEAD: HTTP/1.1 200 OK", "after HEAD: HTTP/1.1 200 OK shown", "a 204 answer: HTTP/1.1 204 No Content", "after 204: HTTP/1.1 200 OK after", "a 304 answer: HTTP/1.1 304 Not Modified", "after 304: HTTP/1.1 200 OK fresh"])
+}
+
+func test_web_http_ten_keeps_the_connection() {
+    var program = Started("programs", "web_http_ten_keeps_the_connection")
+    crash program.still_misses("an HTTP/1.0 answer on a kept connection says connection: close", ["HTTP/1.0 kept: HTTP/1.1 200 OK true seven", "HTTP/1.0 again: HTTP/1.1 200 OK eight"])
+}
