@@ -5725,6 +5725,63 @@ read through `strtof` and `strtod`, which the low evaluation never runs, so this
 executable. A cast that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
 can. A build that inspects the running program (`--development`, `--hot-reload`, `--repl`) keeps the call.
 
+## A call that is repeated is made once
+
+When a function asks the same question twice and nothing changed in between, the second call reads the first one's answer. A program doesn't have to keep
+an answer by hand for that (D5647).
+
+```gdscript title=twice/twice.spite entry
+uses console = Console()
+
+var numbers = List<Integer>()
+
+func Twice() {
+    fill()
+    var first = odd_ones(numbers)
+    var second = odd_ones(numbers)
+    numbers.append(7)
+    var third = odd_ones(numbers)
+    console.print(first, second, third)
+}
+
+func fill() {
+    var index = 0
+    while index < 1000 {
+        numbers.append(index)
+        index = index + 1
+    }
+}
+
+func odd_ones(from: List<Integer>): Integer {
+    var found = 0
+    var index = 0
+    while index < from.count {
+        if from[index] % 2 == 1 {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+```
+```output
+500 500 501
+```
+
+`odd_ones` runs twice here and not three times: `second` is `first`, and `third` is counted again, since the list got a number more.
+
+- **Which calls.** A function of the program that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same), with a number, a
+  `Boolean` or an enum's value, and that holds a loop or calls something that does. A short function costs less than the thought.
+- **Where.** In one block, and in the blocks inside it: a call before an `if` is known in both branches, one inside a branch isn't known after it.
+- **In a loop.** A call at the top of a loop whose arguments and reads the loop doesn't change is made before it, inside an `if` with the loop's own
+  condition. So a loop that makes no pass makes no call, and a crash comes when it came before.
+
+Lives in `high_optimization_passes/repeated_calls`, before loops are split over threads, since the copy for the threads hides the call.
+
+**When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its own; a call given
+anything but locals, attributes, singletons, numbers and texts; an answer that is an object, a text or a list, since sharing one could be noticed.
+**What a program can observe:** the time.
+
 ## A call that does nothing is left out
 
 ```gdscript piece

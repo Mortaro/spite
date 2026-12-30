@@ -1,0 +1,323 @@
+# ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var reaches: Reaches? = null
+var same = SameValues(no_program)
+var library = Mapping.LibraryFile()
+var asked = Dictionary<String, Integer>()
+var loops_around = 0
+var hoisted_count = 0
+
+# ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    fallback starting_high.is_optimized
+    high = starting_high
+    fallback not lets_others_in(high)
+    reaches = null
+    same = SameValues(high.model)
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        share_in_a_function(built)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func lets_others_in(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return starting_high.makes_work or starting_high.built_functions.any(runs_unasked)
+}
+
+func runs_unasked(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    return is_called_by_c(built) or is_a_goodbye(built)
+}
+
+func is_a_goodbye(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    return built.function.name == "drop" and is_a_function_of_the_program(built.function)
+}
+
+func is_called_by_c(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    return built.function.owner.starts_with("ForeignCallback")
+}
+
+func share_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback built.is_from_the_source
+    asked = Dictionary<String, Integer>()
+    loops_around = 0
+    count_in(built.body)
+    var counts = asked.values()
+    fallback counts.any(is_more_than_once)
+    var known = List<KnownCall>()
+    share_in(built.body, known)
+}
+
+func is_more_than_once(count: Integer): Boolean {
+    return count > 1
+}
+
+func count_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(count_in_a_statement)
+}
+
+func count_in_a_statement(statement: Compiler.Statement) {
+    var call = repeatable_call_of(statement)
+    if call {
+        var key = call.function.key
+        var before = asked[key]
+        if before == null {
+            before = 0
+        }
+        asked[key] = before + 1 + loops_around
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        count_in_branches(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        loops_around = loops_around + 1
+        count_in(statement.body)
+        loops_around = loops_around - 1
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        count_in(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func count_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        count_in(current.then_branch)
+        link = current.else_if
+        if link == null {
+            count_in(current.else_branch)
+        }
+    }
+}
+
+func repeatable_call_of(statement: Compiler.Statement): HighIntermediaryRepresentation.Values.Call? {
+    var value: Compiler.Value? = null
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        value = statement.value
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        value = statement.value
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        value = statement.value
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback may_be_repeated(value)
+    return value
+}
+
+func may_be_repeated(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.answer and not call.function.answer.is_nullable
+    fallback call.function.answer.kind == 'scalar' or call.function.answer.kind == 'enumeration'
+    fallback is_a_function_of_the_program(call.function)
+    fallback call.receiver == null or same.is_steady(call.receiver)
+    return call.arguments.all(same.is_steady)
+}
+
+func reaches_of_the_program(): Reaches {
+    if reaches == null {
+        reaches = Reaches(high)
+    }
+    crash reaches
+    return reaches
+}
+
+# ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+func is_worth_sharing(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var reached = reaches_of_the_program()
+    var key = call.function.key
+    fallback reached.has_a_body(key) and reached.does_much_work(key)
+    fallback not reached.reads_a_back_reference(key) and not same.reads_a_back_reference(call, reached)
+    return reached.only_answers(call.function)
+}
+
+func known_as(name: String, call: HighIntermediaryRepresentation.Values.Call): KnownCall {
+    var reached = reaches_of_the_program()
+    var names = [name]
+    var reads = reached.everything_read_by(call.function.key)
+    if call.receiver {
+        same.note_what_is_read(call.receiver, names, reads)
+    }
+    var index = 0
+    while index < call.arguments.count {
+        same.note_what_is_read(call.arguments[index], names, reads)
+        index = index + 1
+    }
+    return KnownCall(name, call, reads, names)
+}
+
+func share_in(block: HighIntermediaryRepresentation.Statements.Block?, known_before: List<KnownCall>) {
+    fallback block
+    var known = known_before.copy()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.While {
+            var lifted = lifted_out_of(statement, known)
+            if lifted {
+                block.statements[index] = lifted
+                statement = lifted
+            }
+        }
+        share_in_a_statement(statement, known)
+        index = index + 1
+    }
+}
+
+func share_in_a_statement(statement: Compiler.Statement, known: List<KnownCall>) {
+    var call = repeatable_call_of(statement)
+    var is_new = false
+    if call {
+        var made_before = made_before_as(call, known)
+        if made_before {
+            read_instead(statement, made_before)
+        } else {
+            is_new = is_worth_sharing(call)
+        }
+    }
+    share_inside(statement, known)
+    forget_what_changes(statement, known)
+    fallback is_new and call and statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var noted = known_as(statement.name, call)
+    known.append(noted)
+}
+
+func made_before_as(call: HighIntermediaryRepresentation.Values.Call, known: List<KnownCall>): KnownCall? {
+    var index = 0
+    while index < known.count {
+        var noted = known[index]
+        if same.are_the_same_call(noted.call, call) {
+            return noted
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func read_instead(statement: Compiler.Statement, made_before: KnownCall) {
+    var read = HighIntermediaryRepresentation.Values.LocalRead(made_before.call.value_type, made_before.name)
+    high.replaced_functions.append(made_before.call.function)
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        statement.value = read
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        statement.value = read
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        statement.value = read
+    }
+}
+
+func share_inside(statement: Compiler.Statement, known: List<KnownCall>) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        share_in(statement, known)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        share_in_branches(statement, known)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        var still_known = known.copy()
+        forget_what_changes(statement, still_known)
+        share_in(statement.body, still_known)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func share_in_branches(branch: HighIntermediaryRepresentation.Statements.If, known_before: List<KnownCall>) {
+    var known = known_before.copy()
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        forget_what_a_value_changes(current.condition, known)
+        share_in(current.then_branch, known)
+        link = current.else_if
+        if link == null {
+            share_in(current.else_branch, known)
+        }
+    }
+}
+
+func forget_what_changes(statement: Compiler.Statement, known: List<KnownCall>) {
+    fallback not known.is_empty
+    var reached = reaches_of_the_program()
+    var effects = Effects(reached)
+    effects.note_a_statement(statement)
+    known.remove_where(effects.may_change)
+}
+
+func forget_what_a_value_changes(value: Compiler.Value?, known: List<KnownCall>) {
+    fallback not known.is_empty
+    var reached = reaches_of_the_program()
+    var effects = Effects(reached)
+    effects.note_a_value(value)
+    known.remove_where(effects.may_change)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+func lifted_out_of(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    known: List<KnownCall>,
+): HighIntermediaryRepresentation.Statements.If? {
+    fallback loop.condition and not loop.is_a_frame_loop
+    var call = first_call_of(loop.body)
+    fallback call and made_before_as(call, known) == null and is_worth_sharing(call)
+    var reached = reaches_of_the_program()
+    var effects = Effects(reached)
+    effects.note_a_statement(loop)
+    hoisted_count = hoisted_count + 1
+    var name = "repeated${hoisted_count}"
+    var noted = known_as(name, call)
+    fallback not effects.may_change(noted) and only_asks(loop.condition)
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    var condition = copy.value_of(loop.condition)
+    var made = copy.value_of(call)
+    var holding = HighIntermediaryRepresentation.Statements.Declare(name, call.value_type, made, loop.line, "")
+    var inside = HighIntermediaryRepresentation.Statements.Block(loop.line)
+    inside.statements.append(holding)
+    inside.statements.append(loop)
+    return HighIntermediaryRepresentation.Statements.If(condition, inside, null, loop.line, "")
+}
+
+func first_call_of(body: HighIntermediaryRepresentation.Statements.Block): HighIntermediaryRepresentation.Values.Call? {
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        var call = repeatable_call_of(statement)
+        if call {
+            return call
+        }
+        fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
+        fallback same.is_steady(statement.value)
+        index = index + 1
+    }
+    return null
+}
+
+func only_asks(condition: Compiler.Value): Boolean {
+    var reached = reaches_of_the_program()
+    var effects = Effects(reached)
+    effects.note_a_value(condition)
+    return not effects.changes_anything and effects.written.is_empty and effects.changed_owners.is_empty
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.own_node(value)
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}
+
+func is_a_function_of_the_program(function: Model.FunctionModel): Boolean {
+    var owner = high.model.class_named(function.owner)
+    fallback owner
+    return not owner.file.path.is_empty and not library.holds(owner.file.path)
+}

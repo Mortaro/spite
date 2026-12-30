@@ -1,0 +1,229 @@
+uses console = Console()
+uses clock = Clock()
+uses program = Program()
+
+var numbers = List<Integer>()
+var least = 3
+
+# ../../../../compiler/documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+func ARepeatedCallIsMadeOnce() {
+    var index = 0
+    while index < 1000 {
+        numbers.append(index % 10)
+        index = index + 1
+    }
+    var sums = [
+        asked_twice
+        asked_around_a_clock()
+        asked_in_branches(numbers.count > 5)
+        asked_in_a_loop(4)
+        asked_after_an_append()
+        asked_after_a_far_append()
+        asked_after_an_item()
+        asked_after_a_setting()
+        asked_after_a_branch(numbers.count > 5)
+        asked_with_another(5)
+        asked_through_a_function(change)
+        asked_for_a_list
+    ]
+    console.print(sums)
+    show_a_print()
+    var never = Risky().asked_in_no_pass(0)
+    console.print("no pass, no crash", never)
+    show_how_often_each_is_asked()
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+func show_how_often_each_is_asked() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("\nfunction ARepeatedCallIsMadeOnce.")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index].split("\nfunction ").first
+        crash function != null
+        var name = function.split("(").first
+        crash name != null
+        if name.contains("asked_") and not name.contains("often") {
+            var calls = calls_in(function)
+            console.print("{name}:", calls)
+        }
+        index = index + 1
+    }
+}
+
+func calls_in(function: String): Integer {
+    var calls = 0
+    var lines = function.lines()
+    var index = 0
+    while index < lines.count {
+        var code = lines[index].split(" | ").first
+        crash code != null
+        if code.contains("_least(this;") or code.contains(".over(this;") or code.contains(".divided(this;") {
+            calls = calls + 1
+        }
+        index = index + 1
+    }
+    return calls
+}
+
+func change() {
+    numbers[0] = 9
+}
+
+func at_least(from: List<Integer>, lowest: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < from.count {
+        if from[index] >= lowest {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func over_the_least(from: List<Integer>): Integer {
+    var found = 0
+    var index = 0
+    while index < from.count {
+        if from[index] > least {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func get_asked_twice(): Integer {
+    var first = at_least(numbers, 3)
+    var second = at_least(numbers, 3)
+    return first * 10 + second
+}
+
+func asked_around_a_clock(): Integer {
+    var first = at_least(numbers, 4)
+    var now = clock.elapsed()
+    var second = at_least(numbers, 4)
+    var later = clock.elapsed()
+    crash later >= now
+    return first * 10 + second
+}
+
+func asked_in_branches(is_long: Boolean): Integer {
+    var first = at_least(numbers, 5)
+    if is_long {
+        var second = at_least(numbers, 5)
+        return first + second
+    }
+    var third = at_least(numbers, 5)
+    return first - third
+}
+
+func asked_in_a_loop(times: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < times {
+        var found = at_least(numbers, 6)
+        total = total + found
+        index = index + 1
+    }
+    return total
+}
+
+func asked_after_an_append(): Integer {
+    var first = at_least(numbers, 7)
+    numbers.append(9)
+    var second = at_least(numbers, 7)
+    return second - first
+}
+
+func asked_after_a_far_append(): Integer {
+    var first = at_least(numbers, 7)
+    add_one_more()
+    var second = at_least(numbers, 7)
+    return second - first
+}
+
+func add_one_more() {
+    var added = 8
+    add(added)
+}
+
+func add(number: Integer) {
+    numbers.append(number)
+}
+
+func asked_after_an_item(): Integer {
+    var first = at_least(numbers, 7)
+    numbers[0] = 7
+    var second = at_least(numbers, 7)
+    return second - first
+}
+
+func asked_after_a_setting(): Integer {
+    var first = over_the_least(numbers)
+    least = 8
+    var second = over_the_least(numbers)
+    return first - second
+}
+
+func asked_after_a_branch(is_asked: Boolean): Integer {
+    var first = 0
+    if is_asked {
+        first = at_least(numbers, 8)
+    }
+    var second = at_least(numbers, 8)
+    return first + second
+}
+
+func asked_with_another(lowest: Integer): Integer {
+    var given = lowest
+    var first = at_least(numbers, given)
+    given = given + 1
+    var second = at_least(numbers, given)
+    return first - second
+}
+
+func asked_through_a_function(changing: Function<Nothing>): Integer {
+    var first = at_least(numbers, 9)
+    changing()
+    var second = at_least(numbers, 9)
+    return second - first
+}
+
+func get_asked_for_a_list(): Integer {
+    var first = over(numbers, 8)
+    var second = over(numbers, 8)
+    first.append(9)
+    return first.count - second.count
+}
+
+func over(from: List<Integer>, lowest: Integer): List<Integer> {
+    var found = List<Integer>()
+    var index = 0
+    while index < from.count {
+        if from[index] > lowest {
+            found.append(from[index])
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func show_a_print() {
+    var first = printed(numbers)
+    var second = printed(numbers)
+    console.print(first == second)
+}
+
+func printed(from: List<Integer>): Integer {
+    var found: Integer = from.sum()
+    console.print("it runs")
+    return found
+}

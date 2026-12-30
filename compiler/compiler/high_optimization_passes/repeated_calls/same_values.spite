@@ -1,0 +1,123 @@
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+
+var slots = HighIntermediaryRepresentation.Building.AttributeSlots()
+var program: Model.ProgramModel
+
+func SameValues(starting_program: Model.ProgramModel) {
+    program = starting_program
+}
+
+func are_the_same_call(
+    first: HighIntermediaryRepresentation.Values.Call,
+    second: HighIntermediaryRepresentation.Values.Call,
+): Boolean {
+    fallback first.function.key == second.function.key and first.arguments.count == second.arguments.count
+    fallback are_the_same_or_missing(first.receiver, second.receiver)
+    var index = 0
+    while index < first.arguments.count {
+        fallback are_the_same_or_missing(first.arguments[index], second.arguments[index])
+        index = index + 1
+    }
+    return true
+}
+
+func are_the_same_or_missing(first: Compiler.Value?, second: Compiler.Value?): Boolean {
+    if first == null or second == null {
+        return first == null and second == null
+    }
+    return are_the_same(first, second)
+}
+
+func are_the_same(first: Compiler.Value, second: Compiler.Value): Boolean {
+    if first.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return is_the_same_local(first, second)
+    }
+    if first.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return is_the_same_number(first, second)
+    }
+    if first.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return is_the_same_text(first, second)
+    }
+    if first.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_the_same_attribute(first, second)
+    }
+    if first.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return is_the_same_singleton(first, second)
+    }
+    return first.class == HighIntermediaryRepresentation.Values.ThisRead and second.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func is_the_same_local(first: HighIntermediaryRepresentation.Values.LocalRead, second: Compiler.Value): Boolean {
+    fallback second.class == HighIntermediaryRepresentation.Values.LocalRead
+    return first.name == second.name
+}
+
+func is_the_same_number(first: HighIntermediaryRepresentation.Values.WholeNumber, second: Compiler.Value): Boolean {
+    fallback second.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return first.number == second.number and first.value_type.is_the_same_as(second.value_type)
+}
+
+func is_the_same_text(first: HighIntermediaryRepresentation.Values.TextConstant, second: Compiler.Value): Boolean {
+    fallback second.class == HighIntermediaryRepresentation.Values.TextConstant
+    return first.text == second.text
+}
+
+func is_the_same_attribute(
+    first: HighIntermediaryRepresentation.Values.AttributeRead,
+    second: Compiler.Value,
+): Boolean {
+    fallback second.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback first.attribute.owner == second.attribute.owner and first.attribute.name == second.attribute.name
+    return are_the_same_or_missing(first.object, second.object)
+}
+
+func is_the_same_singleton(first: HighIntermediaryRepresentation.Values.MakeObject, second: Compiler.Value): Boolean {
+    fallback second.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback first.arguments.is_empty and second.arguments.is_empty
+    return first.value_type.is_the_same_as(second.value_type)
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func is_steady(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback value.object
+        return is_steady(value.object)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return value.arguments.is_empty and is_a_singleton(value.value_type)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    return value.class == HighIntermediaryRepresentation.Values.WholeNumber or value.class == HighIntermediaryRepresentation.Values.TextConstant
+}
+
+func note_what_is_read(value: Compiler.Value, names: List<String>, reads: List<String>) {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        names.append(value.name)
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead and value.object {
+        var slot = slots.slot_of(value.attribute.owner, value.attribute.name)
+        reads.append(slot)
+        note_what_is_read(value.object, names, reads)
+    }
+}
+
+func is_a_singleton(of_type: Model.Type): Boolean {
+    var model = program.class_named(of_type.name)
+    fallback model
+    return model.is_singleton
+}
+
+func reads_a_back_reference(call: HighIntermediaryRepresentation.Values.Call, reaches: Reaches): Boolean {
+    var names = List<String>()
+    var reads = List<String>()
+    if call.receiver {
+        note_what_is_read(call.receiver, names, reads)
+    }
+    var index = 0
+    while index < call.arguments.count {
+        note_what_is_read(call.arguments[index], names, reads)
+        index = index + 1
+    }
+    return reads.any(reaches.is_a_back_reference)
+}
