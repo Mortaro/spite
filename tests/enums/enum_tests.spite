@@ -589,3 +589,21 @@ func test_types_written_alike_name_their_own_enums() {
     var program = Started("enums", "types_written_alike_name_their_own_enums")
     crash program.answers(["plain", "plain", "1 plain", "plain", "plain true", "a tone: plain", "a number: 3", "loud", "loud", "1 loud", "loud", "loud true", "a tone: loud", "a number: 3"])
 }
+
+func test_a_rename_never_takes_a_name_in_use() {
+    var program = Compiled("enums", "a_rename_never_takes_a_name_in_use")
+    crash program.is_refused(["a_rename_never_takes_a_name_in_use.spite:3: error: 'playerName' is not in snake_case, and renaming it 'player_name' would take the name of the parameter 'player_name' of 'greet': rename one of them (in ARenameNeverTakesANameInUse)"])
+    crash program.is_changed("a_rename_never_takes_a_name_in_use.spite", [])
+}
+
+func test_a_rename_never_takes_the_name_of_a_local() {
+    var program = Compiled("enums", "a_rename_never_takes_the_name_of_a_local")
+    crash program.is_refused(["a_rename_never_takes_the_name_of_a_local.spite:3: error: 'nickName' is not in snake_case, and renaming it 'nick_name' would take the name of the local 'nick_name' of 'introduce': rename one of them (in ARenameNeverTakesTheNameOfALocal)"])
+    crash program.is_changed("a_rename_never_takes_the_name_of_a_local.spite", [])
+}
+
+func test_a_rename_never_makes_two_values_alike() {
+    var program = Compiled("enums", "a_rename_never_makes_two_values_alike")
+    crash program.is_refused(["a_rename_never_makes_two_values_alike.spite:1: error: 'Knight' is not in snake_case, and renaming it 'knight' would take the name of the value 'knight' of the enum 'Rank': rename one of them (in ARenameNeverMakesTwoValuesAlike)"])
+    crash program.is_changed("a_rename_never_makes_two_values_alike.spite", [])
+}
