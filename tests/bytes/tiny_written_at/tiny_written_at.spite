@@ -1,0 +1,19 @@
+var _largest_tiny: Tiny = 127
+var _smallest_tiny: Tiny = -128
+var _negative_tiny: Tiny = -1
+
+func test_tiny_written_at() {
+    var bytes = Buffer()
+    bytes.append_tiny(0)
+    bytes.append_tiny(0)
+    bytes.append_tiny(0)
+    bytes.write_tiny_at(0, _largest_tiny)
+    crash bytes[0] == 127
+    bytes.write_tiny_at(1, _smallest_tiny)
+    crash bytes[1] == 128
+    bytes.write_tiny_at(2, _negative_tiny)
+    crash bytes[2] == 255
+    crash bytes.filled_bytes == 3
+    crash bytes.read_tiny_at(2) == _negative_tiny
+    crash bytes.read_tiny_at(3) == null
+}

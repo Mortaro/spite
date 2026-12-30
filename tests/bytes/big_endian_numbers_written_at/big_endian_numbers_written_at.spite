@@ -1,0 +1,83 @@
+var _short_value: Short = 258
+var _negative_short: Short = -2
+var _largest_short: Short = 32767
+var _unsigned_short_value: UnsignedShort = 65535
+var _integer_value = 16909060
+var _negative_integer = -2
+var _unsigned_integer_value: UnsignedInteger = 4294967295
+var _long_value: Long = 72623859790382856
+var _negative_long: Long = -2
+var _unsigned_long_value: UnsignedLong = 72623859790382856
+var _double_one: Double = 1.0
+var _float_one_and_a_half = 1.5
+
+func test_big_endian_numbers_written_at() {
+    var bytes = Buffer()
+    bytes.append_long_big_endian(0)
+    bytes.append_long_big_endian(0)
+    bytes.write_short_big_endian_at(0, _short_value)
+    crash bytes[0] == 1
+    crash bytes[1] == 2
+    crash bytes[2] == 0
+    bytes.write_short_big_endian_at(14, _negative_short)
+    crash bytes[14] == 255
+    crash bytes[15] == 254
+    bytes.write_short_big_endian_at(6, _largest_short)
+    crash bytes[6] == 127
+    crash bytes[7] == 255
+    var unsigned_short = Buffer()
+    unsigned_short.append_unsigned_short_big_endian(0)
+    unsigned_short.write_unsigned_short_big_endian_at(0, _unsigned_short_value)
+    crash unsigned_short[0] == 255
+    crash unsigned_short[1] == 255
+    var integer = Buffer()
+    integer.append_integer_big_endian(0)
+    integer.append_integer_big_endian(0)
+    integer.write_integer_big_endian_at(0, _integer_value)
+    crash integer[0] == 1
+    crash integer[1] == 2
+    crash integer[2] == 3
+    crash integer[3] == 4
+    integer.write_integer_big_endian_at(4, _negative_integer)
+    crash integer[4] == 255
+    crash integer[5] == 255
+    crash integer[6] == 255
+    crash integer[7] == 254
+    var unsigned_integer = Buffer()
+    unsigned_integer.append_unsigned_integer_big_endian(0)
+    unsigned_integer.write_unsigned_integer_big_endian_at(0, _unsigned_integer_value)
+    crash unsigned_integer[0] == 255
+    crash unsigned_integer[3] == 255
+    unsigned_integer.write_unsigned_integer_big_endian_at(0, _integer_value)
+    crash unsigned_integer[0] == 1
+    crash unsigned_integer[3] == 4
+    var long = Buffer()
+    long.append_long_big_endian(0)
+    long.write_long_big_endian_at(0, _long_value)
+    crash long[0] == 1
+    crash long[1] == 2
+    crash long[6] == 7
+    crash long[7] == 8
+    long.write_long_big_endian_at(0, _negative_long)
+    crash long[0] == 255
+    crash long[7] == 254
+    var unsigned_long = Buffer()
+    unsigned_long.append_unsigned_long_big_endian(0)
+    unsigned_long.write_unsigned_long_big_endian_at(0, _unsigned_long_value)
+    crash unsigned_long[0] == 1
+    crash unsigned_long[7] == 8
+    var double = Buffer()
+    double.append_double_big_endian(0.0)
+    double.write_double_big_endian_at(0, _double_one)
+    crash double[0] == 63
+    crash double[1] == 240
+    crash double[2] == 0
+    crash double[7] == 0
+    var float = Buffer()
+    float.append_float_big_endian(0.0)
+    float.write_float_big_endian_at(0, _float_one_and_a_half)
+    crash float[0] == 63
+    crash float[1] == 192
+    crash float[2] == 0
+    crash float[3] == 0
+}

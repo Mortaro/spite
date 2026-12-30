@@ -1,0 +1,25 @@
+var _short_value: Short = 258
+var _negative_short: Short = -2
+var _unsigned_long_value: UnsignedLong = 72623859790382856
+var _double_one: Double = 1.0
+
+func test_big_endian_values_read_at() {
+    var bytes = Buffer()
+    bytes.append_short_big_endian(_short_value)
+    bytes.append_short_big_endian(_negative_short)
+    bytes.append_unsigned_long_big_endian(_unsigned_long_value)
+    bytes.append_double_big_endian(_double_one)
+    crash bytes.read_short_big_endian_at(0) == _short_value
+    crash bytes.read_short_big_endian_at(2) == _negative_short
+    crash bytes.read_short_big_endian_at(bytes.filled_bytes - 2) != null
+    crash bytes.read_short_big_endian_at(bytes.filled_bytes - 1) == null
+    crash bytes.read_short_big_endian_at(-1) == null
+    crash bytes.read_unsigned_long_big_endian_at(4) == _unsigned_long_value
+    crash bytes.read_unsigned_long_big_endian_at(12) != null
+    crash bytes.read_unsigned_long_big_endian_at(13) == null
+    crash bytes.read_unsigned_long_big_endian_at(bytes.filled_bytes - 8) != null
+    crash bytes.read_unsigned_long_big_endian_at(bytes.filled_bytes - 7) == null
+    crash bytes.read_double_big_endian_at(12) == _double_one
+    crash bytes.read_double_big_endian_at(bytes.filled_bytes - 7) == null
+    crash bytes.read_double_big_endian_at(20) == null
+}

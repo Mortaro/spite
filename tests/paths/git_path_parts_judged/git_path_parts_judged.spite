@@ -1,0 +1,27 @@
+var _forty_digits = "0123456789abcdef0123456789abcdef01234567"
+
+func test_git_path_parts_judged() {
+    var engine = GitPath()
+    engine.read("github.com/example/engine@a3f2c91/core")
+    crash engine.has_a_repository
+    crash engine.has_a_commit
+    crash engine.stays_inside
+    var short = GitPath()
+    short.read("github.com/example/engine@a3f2c9/core")
+    crash short.has_a_commit == false
+    var longest = GitPath()
+    longest.read("github.com/example/engine@{_forty_digits}/core")
+    crash longest.has_a_commit
+    var too_long = GitPath()
+    too_long.read("github.com/example/engine@{_forty_digits}0/core")
+    crash too_long.has_a_commit == false
+    var capitals = GitPath()
+    capitals.read("github.com/example/engine@A3F2C91")
+    crash capitals.has_a_commit == false
+    var climbing = GitPath()
+    climbing.read("github.com/example/engine@a3f2c91/../x")
+    crash climbing.stays_inside == false
+    var back_inside = GitPath()
+    back_inside.read("github.com/example/engine@a3f2c91/core/../x")
+    crash back_inside.stays_inside
+}
