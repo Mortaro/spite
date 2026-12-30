@@ -1,6 +1,6 @@
-uses console = Console()
+var said = List<String>()
 
-func APlaceIsAskedAgainAfterItsListChanged() {
+func test_a_place_is_asked_again_after_its_list_changed() {
     var emptied = [Crate()]
     ask_after_clearing(emptied, emptied)
     var holed: List<Crate?> = [Crate()]
@@ -17,15 +17,26 @@ func APlaceIsAskedAgainAfterItsListChanged() {
     ask_the_first_after_clearing(firsts, firsts)
     var shelf = Shelf()
     ask_a_getter_after_a_change(shelf, shelf)
+    crash said.count == 10
+    crash said[0] == "cleared"
+    crash said[1] == "a hole"
+    crash said[2] == "past the end"
+    crash said[3] == "another place"
+    crash said[4] == "round 0 there"
+    crash said[5] == "round 1 there"
+    crash said[6] == "round 2 gone"
+    crash said[7] == "kept 3"
+    crash said[8] == "no first"
+    crash said[9] == "closed"
 }
 
 func ask_after_clearing(crates: List<Crate>, others: List<Crate>) {
     crash crates[0]
     others.clear()
     if crates[0] {
-        console.print("still there")
+        said.append("still there")
     } else {
-        console.print("cleared")
+        said.append("cleared")
     }
 }
 
@@ -33,9 +44,9 @@ func ask_after_a_hole(crates: List<Crate?>, others: List<Crate?>) {
     crash crates[0]
     others[0] = null
     if crates[0] {
-        console.print("still there")
+        said.append("still there")
     } else {
-        console.print("a hole")
+        said.append("a hole")
     }
 }
 
@@ -43,9 +54,9 @@ func ask_after_a_step(crates: List<Crate>, walker: Walker) {
     crash crates[walker.place]
     walker.go_on()
     if crates[walker.place] {
-        console.print("still there")
+        said.append("still there")
     } else {
-        console.print("past the end")
+        said.append("past the end")
     }
 }
 
@@ -54,9 +65,9 @@ func ask_after_another_place(crates: List<Crate>) {
     crash crates[place]
     place = place + 1
     if crates[place] {
-        console.print("still there")
+        said.append("still there")
     } else {
-        console.print("another place")
+        said.append("another place")
     }
 }
 
@@ -65,10 +76,10 @@ func ask_in_a_loop(crates: List<Crate>) {
     var round = 0
     while round < 3 {
         if crates[0] {
-            console.print("round", round, "there")
+            said.append("round {round} there")
             crates.remove_at(0)
         } else {
-            console.print("round", round, "gone")
+            said.append("round {round} gone")
         }
         round = round + 1
     }
@@ -76,16 +87,16 @@ func ask_in_a_loop(crates: List<Crate>) {
 
 func ask_when_nothing_changed(crates: List<Crate>) {
     crash crates[0]
-    console.print("kept", crates[0].weight)
+    said.append("kept {crates[0].weight}")
 }
 
 func ask_the_first_after_clearing(crates: List<Crate>, others: List<Crate>) {
     crash crates.first
     others.clear()
     if crates.first {
-        console.print("still there")
+        said.append("still there")
     } else {
-        console.print("no first")
+        said.append("no first")
     }
 }
 
@@ -93,8 +104,8 @@ func ask_a_getter_after_a_change(shelf: Shelf, other: Shelf) {
     crash shelf.best
     other.is_open = false
     if shelf.best {
-        console.print("still there")
+        said.append("still there")
     } else {
-        console.print("closed")
+        said.append("closed")
     }
 }
