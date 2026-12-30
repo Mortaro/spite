@@ -1,9 +1,9 @@
-var links = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+var links = List<Shapes.Expressions.BinaryExpression>()
 var operands = List<Compiler.Expression>()
-var operators = List<AbstractSyntaxTree.Tokens.Token.Kind>()
+var operators = List<Tokens.Token.Kind>()
 
 # ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
-func ComparisonChain(outermost: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+func ChainedComparisons(outermost: Shapes.Expressions.BinaryExpression) {
     links.append(outermost)
     var lowest = outermost
     var next = comparison_on_the_left(outermost)
@@ -24,12 +24,10 @@ func ComparisonChain(outermost: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     }
 }
 
-func comparison_on_the_left(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+func comparison_on_the_left(binary: Shapes.Expressions.BinaryExpression): Shapes.Expressions.BinaryExpression? {
     fallback binary.is_a_comparison and not binary.compares_with_null
     var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback left.class == Shapes.Expressions.BinaryExpression
     fallback left.is_a_comparison and not left.compares_with_null and not left.is_in_brackets
     return left
 }
@@ -70,26 +68,26 @@ func called_twice(): Compiler.Expression? {
 func is_plain(expression: Compiler.Expression?): Boolean {
     fallback expression
     switch expression {
-        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return true
-        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return true
-        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return not expression.pieces.any(holds_a_value)
-        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return is_plain(expression.target)
-        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return is_plain(expression.target) and is_plain(expression.index)
-        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return is_plain(expression.left) and is_plain(expression.right)
-        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return is_plain(expression.operand)
-        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return false
-        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return false
-        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return false
-        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return false
+        Shapes.Expressions.IdentifierExpression: return true
+        Shapes.Expressions.LiteralExpression: return true
+        Shapes.Expressions.TextLiteral: return not expression.pieces.any(holds_a_value)
+        Shapes.Expressions.MemberExpression: return is_plain(expression.target)
+        Shapes.Expressions.IndexExpression: return is_plain(expression.target) and is_plain(expression.index)
+        Shapes.Expressions.BinaryExpression: return is_plain(expression.left) and is_plain(expression.right)
+        Shapes.Expressions.UnaryExpression: return is_plain(expression.operand)
+        Shapes.Expressions.CallExpression: return false
+        Shapes.Expressions.ListLiteral: return false
+        Shapes.Expressions.DictionaryLiteral: return false
+        Shapes.Expressions.EntryLiteral: return false
     }
 }
 
-func holds_a_value(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
+func holds_a_value(piece: Shapes.Expressions.TextPiece): Boolean {
     return piece.hole != null
 }
 
 # ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
-func taken_apart(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+func taken_apart(): Shapes.Expressions.BinaryExpression {
     var end = end_of_the_orders(0)
     var made = ordered(0, end)
     while end < operators.count {
@@ -100,7 +98,7 @@ func taken_apart(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         crash operator
         made = binary_of(made, operator, right)
     }
-    crash made.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    crash made.class == Shapes.Expressions.BinaryExpression
     return made
 }
 
@@ -128,7 +126,7 @@ func ordered(start: Integer, end: Integer): Compiler.Expression {
     return made
 }
 
-func pair_at(index: Integer): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+func pair_at(index: Integer): Shapes.Expressions.BinaryExpression {
     var left = operands[index]
     var operator = operators[index]
     var right = operands[index + 1]
@@ -142,10 +140,10 @@ func pair_at(index: Integer): AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
 
 func binary_of(
     left: Compiler.Expression,
-    operator: AbstractSyntaxTree.Tokens.Token.Kind,
+    operator: Tokens.Token.Kind,
     right: Compiler.Expression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, operator, right)
+): Shapes.Expressions.BinaryExpression {
+    var made = Shapes.Expressions.BinaryExpression(left, operator, right)
     made.line = left.line
     made.column = left.column
     made.is_in_brackets = true
