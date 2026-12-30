@@ -652,7 +652,7 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     var calls_a_held_class = holds_a_class_object(name) and call.arguments.is_empty
     if function == null and calls_a_held_class {
         var described_value = values.value_of(call.callee, null)
-        return made_from_a_held_class(described_value)
+        return made_from_a_held_class(described_value, name)
     }
     if function == null {
         var walked = templates.walk_of(context.current_class, name, call.arguments)
@@ -744,7 +744,7 @@ func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpress
             return walked_class
         }
         var described = HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
-        return made_from_a_held_class(described)
+        return made_from_a_held_class(described, name)
     }
     var not_callable = Validators.HighIntermediaryRepresentation.NotCallable.Validator()
     var not_callable_answer = not_callable.check(context, local_type, name)
@@ -754,7 +754,7 @@ func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpress
 }
 
 # ../../../../documentation/reflection.md#a-call-built-before-it-runs
-func made_from_a_held_class(described: Compiler.Value): Compiler.Value {
+func made_from_a_held_class(described: Compiler.Value, written: String): Compiler.Value {
     var held = described
     if held.value_type.is_nullable {
         values.note_a_maybe_null("held", held, "", held.value_type)
@@ -763,7 +763,11 @@ func made_from_a_held_class(described: Compiler.Value): Compiler.Value {
     var reflection = Reflection(context, values)
     var making = reflection.making.made_anew()
     var no_arguments = List<Compiler.Value>()
-    return HighIntermediaryRepresentation.Values.Call(making, held, no_arguments, "", "")
+    var made = HighIntermediaryRepresentation.Values.Call(making, held, no_arguments, "", "")
+    var made_type = made.value_type.copy()
+    made_type.made_by_the_class = written
+    made.value_type = made_type
+    return made
 }
 
 func is_a_class_object(value_type: Model.Type): Boolean {
@@ -789,13 +793,15 @@ func made_from_a_member_class(receiver: Compiler.Value, owner: Model.ClassModel,
         fallback is_a_class_object(answer_type)
         var no_arguments = List<Compiler.Expression>()
         var got = called(getter, receiver, no_arguments)
-        return made_from_a_held_class(got)
+        var got_as_written = "{context.shown(receiver.value_type)}.{name}"
+        return made_from_a_held_class(got, got_as_written)
     }
     var attribute = owner.attribute_named(name)
     fallback attribute
     fallback is_a_class_object(attribute.attribute_type)
     var attribute_read = HighIntermediaryRepresentation.Values.AttributeRead(receiver, attribute)
-    return made_from_a_held_class(attribute_read)
+    var read_as_written = "{context.shown(receiver.value_type)}.{name}"
+    return made_from_a_held_class(attribute_read, read_as_written)
 }
 
 func attribute_function_call(
@@ -974,7 +980,8 @@ func member_call(
     if remakes_its_class and not values.has_its_own_class(receiver) {
         var reflection = Reflection(context, values)
         var class_read = reflection.making.class_of_value(receiver)
-        return made_from_a_held_class(class_read)
+        var class_as_written = context.written_text_of(callee)
+        return made_from_a_held_class(class_read, class_as_written)
     }
     var answered_text = questions.folded_text_question(receiver, callee.name, call.arguments)
     if answered_text {

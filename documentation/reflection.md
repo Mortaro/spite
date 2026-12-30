@@ -439,7 +439,8 @@ answers, typed from the declaration (`var worth = call.call()` is an `Integer` f
 Calling a class known only while running makes an object of it, of the classes the compiler can make there, wherever
 the class object is held: `part()` with `part: Class`, an attribute `kind()`, or `thing.class()`. What it answers
 is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through, and
-`if made.class == Gear` narrows it. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
+`if made.class == Gear` narrows it. Asking `made` for an attribute or a function that type doesn't
+have is refused, and the error says that the class is known only while running and what to write instead. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
 the same way. It halts, saying why, for the program's entry class and for a class whose constructor takes arguments. In a walk over classes each copy knows its class, so `part()` there is that class.
 
 #### A call filled in the branches of an `if`
