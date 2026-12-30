@@ -803,7 +803,8 @@ is knight false
 ```
 
 A value is written in single quotes. Usually `'mage'` is enough, because the place it goes to says which enum is meant. The enum's own name goes
-through the class that declares it: `Player.Job`. A value that isn't in the list is an error that shows those that are.
+through the class that declares it: `Player.Job`. A value that isn't in the list is an error that shows those that are, also when it's compared as a text:
+`job == "knihgt"` doesn't compile, and `job == "knight"` is [rewritten](self_healing.md) to `job == 'knight'`.
 In the enum itself, a value written without quotes, in double quotes or with a comma after it is
 [rewritten](self_healing.md) to the value in single quotes on a line of its own.
 
