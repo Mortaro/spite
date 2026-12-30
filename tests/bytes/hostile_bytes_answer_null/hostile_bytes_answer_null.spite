@@ -1,0 +1,80 @@
+var _deepest = 1000
+var _far_too_deep = 100000
+var _goes_on: Byte = 255
+var _list: Byte = 128
+var _count_low: Byte = 168
+var _count_middle: Byte = 214
+var _count_high: Byte = 185
+var _count_end: Byte = 7
+
+# ../../../documentation/json.md#write-and-read-bytes
+func test_hostile_bytes_answer_null() {
+    var claims = Buffer()
+    claims.append(_list)
+    claims.append(_count_low)
+    claims.append(_count_middle)
+    claims.append(_count_high)
+    claims.append(_count_end)
+    var numbers: List<Integer>? = claims
+    var words: List<String>? = claims
+    var prices: Dictionary<String, Integer>? = claims
+    var held: Held? = claims
+    crash numbers == null
+    crash words == null
+    crash prices == null
+    var told = List<String>()
+    if held {
+        told.append("held {held.bytes.filled_bytes} {held.name}")
+    }
+    crash told.is_empty
+    crash held == null
+    var endless = Buffer()
+    while endless.filled_bytes < 9 {
+        endless.append(_goes_on)
+    }
+    var counted: List<Integer>? = endless
+    crash counted == null
+    var deepest = links_in(_deepest)
+    var deeper = links_in(_deepest + 1)
+    var far_too_deep = links_in(_far_too_deep)
+    crash deepest == 1000
+    crash deeper == 0
+    crash far_too_deep == 0
+    var half = branches_in(_deepest / 2)
+    var over_half = branches_in(_deepest / 2 + 1)
+    var far_over = branches_in(_far_too_deep)
+    crash half == 500
+    crash over_half == 0
+    crash far_over == 0
+}
+
+func links_in(levels: Integer): Integer {
+    var bytes = nested(levels)
+    var link: Link? = bytes
+    var count = 0
+    while link {
+        count = count + 1
+        link = link.next
+    }
+    return count
+}
+
+func branches_in(levels: Integer): Integer {
+    var bytes = nested(levels)
+    var branch: Branch? = bytes
+    var count = 0
+    while branch {
+        count = count + 1
+        branch = branch.branches.first
+    }
+    return count
+}
+
+func nested(levels: Integer): Buffer {
+    var bytes = Buffer()
+    while bytes.filled_bytes < levels - 1 {
+        bytes.append(1)
+    }
+    bytes.append(0)
+    return bytes
+}

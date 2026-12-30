@@ -1,0 +1,14 @@
+func test_a_wrapper_builds_from_what_it_is_given() {
+    var page = Page()
+    crash described(page) == "2 rows for 2 labels"
+    page.has_more = true
+    crash described(page) == "3 rows for 3 labels"
+}
+
+func described(page: Page): String {
+    var table = page.tree_node.find_first_child(Table)
+    crash table
+    var rows = table.tree_node.find_direct_children(Row).count
+    var labels = table.tree_node.find_all_children(Label).count
+    return "{rows} rows for {labels} labels"
+}
