@@ -109,7 +109,8 @@ there too, it isn't the issue's fault that you tested.
 **Check:** it says `fail`, and the reason is the fault of the issue. A mistake in the test or a missing word in your own expected text is a fault
 of the test. If it passes, it doesn't test the issue.
 
-Then add the relatives: another type, an attribute as well as a local, a call through a function value.
+Then add the relatives: another type, an attribute as well as a local, a call through a function value. One of them is the case that must **not**
+change: a repair that also catches its neighbour is the most common step back here.
 
 What to show for which kind of change, and how to run the tests: [Test the compiler](#test-the-compiler).
 
@@ -667,6 +668,8 @@ More to know:
 - While you work, run your tests and those of the code you touched. All of them run once, for the landing.
 - **Leave the cache alone.** All builds share it, so the library is read once. Don't delete it, and give a test a cache of its own
   only when the test is about the cache.
+- **All tests at once need a large computer:** 10 GB of free memory on Windows and more than 14 GB on Linux, until mortaro/spite#1798 is done. With less, run them
+  [one topic after the other](../../../tests/README.md#on-a-small-computer). It's the same proof, and faster too.
 - Each test still writes its program to the disk (mortaro/spite#1691). So don't run a large group again and again to look for one fault: run the one test.
 - **A failure is real until you know its cause.** Run the test alone and with the compiler from before your change. "It fails now and then" is a fault too.
 - Linux runs before the push, not after it. A listing that only Linux reaches once stopped every hot reload there, while Windows passed all tests.
