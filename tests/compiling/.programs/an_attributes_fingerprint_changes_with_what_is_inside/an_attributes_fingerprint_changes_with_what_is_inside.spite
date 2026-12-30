@@ -2,7 +2,7 @@ uses console = Console()
 uses program = Program()
 uses compiled_for = Build()
 
-var folder = ".spite/sent"
+var folder: Path = ".spite/sent"
 var compiler = ""
 
 # ../../../../documentation/reflection.md#a-second-number-changes-with-the-attributes
@@ -12,17 +12,22 @@ func AnAttributesFingerprintChangesWithWhatIsInside() {
     compiler = named
     tell("a release build", "", "", "--release")
     tell("a development build", "", "", "--development")
-    tell("a function and a private attribute deep inside", "var turns = 0\n", quiet_screw(), "--development")
+    tell("a function and a private attribute deep inside", "var turns = 0\n", quiet_screw, "--development")
     tell("a value added to the enum", "    'said'\n", "    'said'\n    'left'\n", "--development")
     tell("the values of the enum moved", "    'moved'\n    'said'\n", "    'said'\n    'moved'\n", "--development")
-    tell("the values of the enum given other numbers", "    'moved'\n    'said'\n", "    'moved' = 1\n    'said' = 2\n", "--development")
+    tell(
+        "the values of the enum given other numbers",
+        "    'moved'\n    'said'\n",
+        "    'moved' = 1\n    'said' = 2\n",
+        "--development",
+    )
     tell("a class added to the union", "    Dog\n", "    Dog\n    Screw\n", "--development")
     tell("a member added to the type", "    name: String\n", "    name: String\n    legs: Integer\n", "--development")
     tell("an attribute two classes deep", "var turns = 0\n", "var turns = 0\nvar length = 0\n", "--development")
     tell("another type two classes deep", "var turns = 0\n", "var turns: Long = 0\n", "--development")
 }
 
-func quiet_screw(): String {
+func get_quiet_screw(): String {
     return "var turns = 7\n\nvar _worn = 1\n\nfunc is_worn(): Boolean \{\n    return _worn > turns\n}\n"
 }
 
@@ -60,45 +65,40 @@ func write_changed(name: String, text: String, before: String, after: String) {
 
 func number_of_a_build(build: String): String {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var building = Process(compiler, [build, "--build", "--cache-path={here}/.spite/sent_cache"])
     building.working_directory = folder
     building.with_errors = true
     var code = building.run()
     var said = building.read_output_as_string()
-    crash said.class == String
+    crash said != null
     if code != 0 {
         return said
     }
-    var running = Process("{here}/{folder}/.spite/build/sent{executable_ending()}", List<String>())
+    var list = List<String>()
+    var running = Process("{here}/{folder}/.spite/build/sent{executable_ending}", list)
     running.working_directory = folder
     crash running.run() == 0
     var answer = running.read_output_as_string()
-    crash answer.class == String
+    crash answer != null
     return answer.trimmed
 }
 
-func executable_ending(): String {
+func get_executable_ending(): String {
     if compiled_for.target_operating_system == "windows" {
         return ".exe"
     }
     return ""
 }
 
-func make_a_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
 func remove_the_folder() {
-    var removed_path: Path? = folder
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+    var removed = Directory(folder)
+    fallback removed.exists()
+    crash removed.remove_all()
 }

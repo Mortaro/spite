@@ -71,7 +71,8 @@ func test_a_basket_takes_no_negative_count() {
 }
 ```
 
-`answers` wants a program that runs to its end, `stops` one that doesn't. Both compare what it prints, line by line, and `...` stands for any text. The program must compile without a word.
+`answers` wants a program that runs to its end, `stops` one that doesn't. Both compare what it prints, line by line, and `...` stands for any text. A line `allocations: A frees: A` wants as many
+objects freed as made, whatever the number. The program must compile without a word.
 What it reads from the console stands in its `input.txt`. It runs in its own folder, so a path in it starts there.
 
 ## A test of the language or the library

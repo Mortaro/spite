@@ -40,6 +40,9 @@ func stops(wanted: List<String>): Boolean {
 }
 
 func runs(): Boolean {
+    if flags.contains("--validate-unreached") and not flags.contains("--build") {
+        flags.append("--build")
+    }
     _compiled.flags = flags
     _compiled.checks_every_function = false
     fallback _compiled.is_built()
@@ -66,6 +69,7 @@ func start() {
     process.with_errors = true
     process.time_limit = Duration(_minutes_at_most, 'minutes')
     process.environment_variables["SPITE_COMPILER"] = _compiled.compiler()
+    process.environment_variables["SPITE_TEST"] = ""
     _exit_code = process.run()
     var said = process.read_output_as_string()
     crash _exit_code != null and said != null

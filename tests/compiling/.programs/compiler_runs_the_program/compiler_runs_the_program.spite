@@ -2,8 +2,8 @@ uses console = Console()
 uses program = Program()
 uses compiled_for = Build()
 
-var outer = ".spite/relayed"
-var folder = ".spite/relayed/relayed"
+var outer: Path = ".spite/relayed"
+var folder: Path = ".spite/relayed/relayed"
 
 func CompilerRunsTheProgram() {
     write_the_program()
@@ -20,7 +20,7 @@ func CompilerRunsTheProgram() {
     var printed = printed_text.trimmed
     console.print(printed)
     console.print("exit code", code)
-    var built_path: Path? = ".spite/relayed/relayed/.spite/build/relayed{executable_ending()}"
+    var built_path: Path? = ".spite/relayed/relayed/.spite/build/relayed{executable_ending}"
     crash built_path
     var built = File(built_path)
     var is_built = built.exists()
@@ -28,20 +28,15 @@ func CompilerRunsTheProgram() {
 }
 
 func write_the_program() {
-    var outer_path: Path? = outer
-    crash outer_path
-    var made_outer = Directory(outer_path)
+    var made_outer = Directory(outer)
     if not made_outer.exists() {
         crash made_outer.create()
     }
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
+    var made = Directory(folder)
     if not made.exists() {
         crash made.create()
     }
-    var spite_folder_path: Path? = "{outer}/spite"
-    crash spite_folder_path
+    var spite_folder_path = outer.joined("spite")
     var spite_folder = Directory(spite_folder_path)
     if not spite_folder.exists() {
         crash spite_folder.create()
@@ -58,18 +53,16 @@ func write_the_program() {
     lines.append("    return 3")
     lines.append("}")
     lines.append("")
-    var entry_path: Path? = "{folder}/relayed.spite"
-    crash entry_path
+    var entry_path = folder.joined("relayed.spite")
     var entry = File(entry_path)
     var joined = lines.join("\n")
     crash entry.write_string(joined)
-    var settings_path: Path? = "{outer}/spite/environment.spite"
-    crash settings_path
+    var settings_path = outer.joined("spite/environment.spite")
     var settings = File(settings_path)
     crash settings.write_string("var volume = 1\n")
 }
 
-func executable_ending(): String {
+func get_executable_ending(): String {
     if compiled_for.target_operating_system == "windows" {
         return ".exe"
     }

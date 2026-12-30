@@ -229,17 +229,15 @@ func odd_folders() {
     runs_in("--")
 }
 
-func runs_in(name: String) {
-    var place: Path? = name
-    crash place
-    var made = Directory(place)
+func runs_in(name: Path) {
+    var made = Directory(name)
     if not made.exists() {
         crash made.create()
     }
     var path = program.executable_path()
     crash path != null
     var inside = Process(path, ["--role=folder"])
-    inside.working_directory = place
+    inside.working_directory = name
     var code = inside.run()
     crash code != null
     var output = inside.read_output_as_string()

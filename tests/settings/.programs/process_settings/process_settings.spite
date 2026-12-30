@@ -32,11 +32,7 @@ func ProcessSettings() {
 func echoing(words: List<String>): Process {
     if build.target_operating_system == "windows" {
         var line = ["/c", "echo"]
-        var index = 0
-        while index < words.count {
-            line.append(words[index])
-            index = index + 1
-        }
+        words.each(line.append)
         return Process("cmd", line)
     }
     var each = ["-c", "printf '[%s] ' \"$@\"", "sh"]
@@ -52,11 +48,7 @@ func shell_running(windows_command: String, other_command: String): Process {
     if build.target_operating_system == "windows" {
         var windows_words = windows_command.split(" ")
         var line = ["/c"]
-        var index = 0
-        while index < windows_words.count {
-            line.append(windows_words[index])
-            index = index + 1
-        }
+        windows_words.each(line.append)
         return Process("cmd", line)
     }
     return Process("sh", ["-c", other_command])

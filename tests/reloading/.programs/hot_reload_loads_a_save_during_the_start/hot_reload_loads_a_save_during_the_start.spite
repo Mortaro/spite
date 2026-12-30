@@ -20,10 +20,10 @@ func HotReloadLoadsASaveDuringTheStart() {
     console.print("saved never: {untouched}")
     var milliseconds = took.total('milliseconds')
     save_during_a_kept_start(kept)
-    save_during_a_first_start("a quarter", "{milliseconds / 4}")
-    save_during_a_first_start("a third", "{milliseconds / 3}")
+    save_during_a_first_start("a quarter", milliseconds / 4)
+    save_during_a_first_start("a third", milliseconds / 3)
     save_during_a_first_start("the end of the compile", "ready")
-    save_twice_during_one_start("{milliseconds / 3}")
+    save_twice_during_one_start(milliseconds / 3)
 }
 
 func save_during_a_first_start(named: String, moment: String) {
@@ -47,18 +47,16 @@ func save_during_a_kept_start(child: Path) {
     console.print("saved at a kept start: {told}")
 }
 
-func made_child(name: String): Path {
-    var inside: Path? = name
-    crash inside
+func made_child(name: Path): Path {
     var programs = saver.programs_folder()
-    var folder = programs.joined(inside)
+    var folder = programs.joined(name)
     var child = folder.joined("started")
     make_a_folder(programs)
     remove_a_folder(folder)
     make_a_folder(folder)
     make_a_folder(child)
     var started_file = child.joined("started.spite")
-    saver.write_a_text(started_file, _started_text())
+    saver.write_a_text(started_file, _started_text)
     saver.save_the_number(child, "1")
     return child
 }
@@ -103,14 +101,13 @@ func ran(child: Path, wanted: String): String {
     var printed = starting.read_output_as_string()
     crash printed != null
     var lines = printed.trimmed.split("\n")
-    var last = lines.last
-    if code == 0 and last {
-        return last.trimmed
+    if code == 0 and lines.last {
+        return lines.last.trimmed
     }
     return "ended with {code}: {printed}"
 }
 
-func _started_text(): String {
+func _get_started_text(): String {
     var lines = [
         "uses console = Console()"
         "uses program = Program()"
