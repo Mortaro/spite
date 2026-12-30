@@ -1,0 +1,29 @@
+union Kind {
+    Round
+    Stick
+}
+
+var thing = Popped()
+
+func test_switch_subject_once_on_a_nullable() {
+    var told = List<String>()
+    switch thing.pop().round {
+        Null: told.append("none")
+        Round: told.append("round")
+    }
+    crash thing.calls == 1
+    thing.calls = 0
+    switch thing.pop().nothing {
+        Round: told.append("round")
+        Null: told.append("none")
+    }
+    crash thing.calls == 1
+    thing.calls = 0
+    switch thing.pop().kind {
+        Round: told.append("round")
+        Stick: told.append("stick")
+        Null: told.append("none")
+    }
+    crash thing.calls == 1
+    crash told == ["round", "none", "stick"]
+}

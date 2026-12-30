@@ -1,0 +1,65 @@
+enum Mood {
+    'calm'
+    'angry'
+}
+
+union Reading {
+    Integer
+    String
+    Boolean
+    Mood
+    Monster
+}
+
+var _told = List<String>()
+
+func test_a_switch_over_a_union_given_the_value_itself() {
+    show(0)
+    show("text")
+    show(true)
+    var mood: Mood = 'angry'
+    show(mood)
+    var monster = Monster()
+    show(monster)
+    show_what_is_there(3)
+    show_what_is_there("")
+    show_what_is_there(null)
+    crash _told == [
+        "a number 1"
+        "a text 4"
+        "a flag false"
+        "a mood true"
+        "a monster imp"
+        "a number 4"
+        "a text 0"
+        "nothing"
+    ]
+}
+
+func show(reading: Reading) {
+    switch reading {
+        Integer: _told.append("a number {reading + 1}")
+        String: _told.append("a text {reading.length}")
+        Boolean: _told.append("a flag {not reading}")
+        Mood: tell_a_mood(reading == 'angry')
+        Monster: _told.append("a monster {reading.name}")
+    }
+}
+
+func show_what_is_there(reading: Reading?) {
+    if reading == null {
+        _told.append("nothing")
+        return
+    }
+    switch reading {
+        Integer: _told.append("a number {reading + 1}")
+        String: _told.append("a text {reading.length}")
+        Boolean: _told.append("a flag {not reading}")
+        Mood: tell_a_mood(reading == 'angry')
+        Monster: _told.append("a monster {reading.name}")
+    }
+}
+
+func tell_a_mood(is_angry: Boolean) {
+    _told.append("a mood {is_angry}")
+}
