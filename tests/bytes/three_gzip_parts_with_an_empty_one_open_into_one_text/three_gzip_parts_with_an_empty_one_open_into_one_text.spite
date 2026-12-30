@@ -1,0 +1,20 @@
+uses base64 = Base64()
+uses gzip = Gzip()
+
+func test_three_gzip_parts_with_an_empty_one_open_into_one_text() {
+    var first = base64.decode("H4sIAGMINWsC/8vPS1UAAElhrCMEAAAA")
+    crash first != null
+    var empty = base64.decode("H4sIAGMINWsC/wMAAAAAAAAAAAA=")
+    crash empty != null
+    var last = base64.decode("H4sIAGMINWsC/yvJKEpNBQD12MVGBQAAAA==")
+    crash last != null
+    var packed = Buffer()
+    packed.append_buffer(first, 0, first.filled_bytes)
+    packed.append_buffer(empty, 0, empty.filled_bytes)
+    packed.append_buffer(last, 0, last.filled_bytes)
+    var opened = gzip.decompress(packed)
+    crash opened != null
+    var wanted = Buffer()
+    wanted.append_string("one three")
+    crash opened == wanted
+}
