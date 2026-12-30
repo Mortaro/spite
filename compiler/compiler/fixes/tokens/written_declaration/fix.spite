@@ -7,7 +7,11 @@ func fixed(path: String, class_name: String, tokens: List<AbstractSyntaxTree.Tok
     while index < tokens.count {
         var answer = rule.check(tokens, index)
         if answer.is_fixable {
+            var count = tokens.count
             fix_the_declaration(path, class_name, tokens, index)
+            if tokens.count < count {
+                index = index - 1
+            }
         }
         index = index + 1
     }
@@ -35,6 +39,17 @@ func fix_the_declaration(
             "the entries of an enum or a union are one per line, not separated by commas; removed the ',' and wrote one entry per line",
         )
         tokens.remove_at(index)
+    } else if token.kind == 'name' or token.kind == 'text_literal' {
+        var line = token.line
+        tell(path, class_name, line, "an enum's values are symbols, in single quotes; wrote '{token.lexeme}'")
+        var symbol = AbstractSyntaxTree.Tokens.Token('symbol_literal', token.lexeme, token.lexeme, line, token.column)
+        var told = found_problems[found_problems.count - 1]
+        crash told
+        var written = token.as_written
+        var rewritten = symbol.as_written
+        told.rewrites(written, rewritten)
+        tokens.remove_at(index)
+        tokens.insert(index, symbol)
     } else {
         tell(
             path,

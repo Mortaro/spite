@@ -804,6 +804,8 @@ is knight false
 
 A value is written in single quotes. Usually `'mage'` is enough, because the place it goes to says which enum is meant. The enum's own name goes
 through the class that declares it: `Player.Job`. A value that isn't in the list is an error that shows those that are.
+In the enum itself, a value written without quotes, in double quotes or with a comma after it is
+[rewritten](self_healing.md) to the value in single quotes on a line of its own.
 
 An enum value becomes its name where a text is wanted and its number where a number is wanted. The other way, from a name or number that may
 not exist, gives a `T?`:
