@@ -199,3 +199,296 @@ func test_repeated_union_moves() {
     var program = Started("style", "repeated_union_moves")
     crash program.answers(["cat with 9 a dog, held 1", "deep cat"])
 }
+
+func test_blank_line() {
+    var program = Compiled("style", "blank_line")
+    crash program.is_built()
+    crash program.formats(["blank_line.spite"])
+}
+
+func test_entries_on_one_line() {
+    var program = Compiled("style", "entries_on_one_line")
+    crash program.is_healed([
+        "circle.spite:1: fixed: the attribute 'radius' was never read, and making it does nothing; removed it (in Circle.)"
+        "square.spite:1: fixed: the attribute 'side' was never read, and making it does nothing; removed it (in Square.)"
+    ])
+    crash program.formats(["entries_on_one_line.spite"])
+    crash program.is_changed("entries_on_one_line.spite", [
+        "- enum Color \{ 'red' 'green' }"
+        "+ enum Color \{"
+        "+     'red'"
+        "+     'green'"
+        "+ }"
+        "- union Shape \{ Circle Square }"
+        "+ union Shape \{"
+        "+     Circle"
+        "+     Square"
+        "+ }"
+    ])
+}
+
+func test_format_a_long_call_in_a_case() {
+    var program = Compiled("style", "format_a_long_call_in_a_case")
+    crash program.is_built()
+    crash program.formats(["format_a_long_call_in_a_case.spite"])
+    crash program.is_changed("format_a_long_call_in_a_case.spite", [
+        "-         'dark': console.print(\"a rather long first text to print\", \"a rather long second text to print\", \"a rather long third text to print\")"
+        "+         'dark': console.print("
+        "+             \"a rather long first text to print\","
+        "+             \"a rather long second text to print\","
+        "+             \"a rather long third text to print\","
+        "+         )"
+    ])
+}
+
+func test_format_an_else_holding_only_an_if() {
+    var program = Compiled("style", "format_an_else_holding_only_an_if")
+    crash program.is_built()
+    crash program.formats(["format_an_else_holding_only_an_if.spite"])
+    crash program.is_changed("format_an_else_holding_only_an_if.spite", [
+        "-     } else \{"
+        "-         if count == 3 \{"
+        "-             name = \"three\""
+        "-         }"
+        "+     } else if count == 3 \{"
+        "+         name = \"three\""
+    ])
+}
+
+func test_format_braces_and_cases() {
+    var program = Compiled("style", "format_braces_and_cases")
+    crash program.is_built()
+    crash program.formats(["format_braces_and_cases.spite"])
+    crash program.is_changed("format_braces_and_cases.spite", [
+        "+ "
+        "-         true: "
+        "-           console.print(\"many\")"
+        "-         false:"
+        "-           console.print(\"few\")"
+        "+         true: console.print(\"many\")"
+        "+         false: console.print(\"few\")"
+        "-     if count > 5 \{"
+        "-     }"
+        "+     if count > 5 \{ }"
+        "-     }"
+        "-     else if count > 0 \{"
+        "+     } else if count > 0 \{"
+        "+     } else \{"
+        "+         console.print(\"none\")"
+        "-     else \{"
+        "-         console.print(\"none\")"
+        "-     }"
+        "-     } else \{"
+        "- func describe(flag: Boolean): Nothing \{"
+        "-     if flag \{ console.print(\"yes\") }"
+        "+ func describe(flag: Boolean) \{"
+        "+     if flag \{"
+        "+         console.print(\"yes\")"
+        "+     }"
+        "- func nothing() \{"
+        "- }"
+        "+ func nothing() \{ }"
+    ])
+}
+
+func test_format_comments() {
+    var program = Compiled("style", "format_comments")
+    crash program.is_built()
+    crash program.formats(["format_comments.spite"])
+    crash program.is_changed("format_comments.spite", [
+        "- #notes.md#notes"
+        "+ # notes.md#notes"
+        "- #   notes.md#why-this-program-exists"
+        "+ # notes.md#why-this-program-exists"
+        "- #notes.md#notes"
+        "+ # notes.md#notes"
+    ])
+}
+
+func test_format_declaration_layout() {
+    var program = Compiled("style", "format_declaration_layout")
+    crash program.is_built()
+    crash program.formats([
+        "format_declaration_layout.spite"
+        "column.spite"
+    ])
+    crash program.is_changed("format_declaration_layout.spite", [
+        "- var first=1"
+        "- var second=2"
+        "+ var first = 1"
+        "+ var second = 2"
+        "- "
+        "- "
+        "- "
+        "- "
+        "- "
+        "+     console.print(total, first, second, third, health.points, spare.points)"
+        "+ }"
+        "+ func other() \{ }"
+        "-     console.print(total, first, second, third, health.points, spare.points)"
+        "- "
+        "- }"
+        "- func other() \{ }"
+        "- "
+    ])
+    crash program.is_changed("column.spite", [
+        "+ "
+        "+ "
+    ])
+}
+
+func test_format_empty_if_and_else() {
+    var program = Compiled("style", "format_empty_if_and_else")
+    crash program.is_built()
+    crash program.formats(["format_empty_if_and_else.spite"])
+    crash program.is_changed("format_empty_if_and_else.spite", [
+        "+ "
+        "-     if count > 5 \{ } else \{ }"
+        "-     if count > 1 \{"
+        "-     } else \{"
+        "-     }"
+        "+     if count > 5 \{ }"
+        "+     if count > 1 \{ }"
+    ])
+}
+
+func test_format_indentation_and_whitespace() {
+    var program = Compiled("style", "format_indentation_and_whitespace")
+    crash program.is_built()
+    crash program.formats(["format_indentation_and_whitespace.spite"])
+    crash program.is_changed("format_indentation_and_whitespace.spite", [
+        "- var greeting = \"hello\"   "
+        "+ var greeting = \"hello\""
+        "+ "
+        "-   var count = 2  "
+        "-   if count > 1 \{"
+        "- \t  console.print(greeting, count)   "
+        "-       }"
+        "+     var count = 2"
+        "+     if count > 1 \{"
+        "+         console.print(greeting, count)"
+        "+     }"
+        "- "
+        "-    "
+    ])
+}
+
+func test_format_long_lines() {
+    var program = Compiled("style", "format_long_lines")
+    crash program.is_built()
+    crash program.formats(["format_long_lines.spite"])
+    crash program.is_changed("format_long_lines.spite", [
+        "-     var names = [\"alphabetical\", \"bravo\", \"charlie\", \"delta\", \"echo\", \"foxtrot\", \"golf\", \"hotel\", \"india\", \"juliet\", \"kilo\"]"
+        "+     var names = ["
+        "+         \"alphabetical\""
+        "+         \"bravo\""
+        "+         \"charlie\""
+        "+         \"delta\""
+        "+         \"echo\""
+        "+         \"foxtrot\""
+        "+         \"golf\""
+        "+         \"hotel\""
+        "+         \"india\""
+        "+         \"juliet\""
+        "+         \"kilo\""
+        "+     ]"
+        "-     var total = add_everything(first_of_the_numbers, second_of_the_numbers, third_of_the_numbers, fourth_of_the_numbers, fifth_of_the_numbers)"
+        "+     var total = add_everything("
+        "+         first_of_the_numbers,"
+        "+         second_of_the_numbers,"
+        "+         third_of_the_numbers,"
+        "+         fourth_of_the_numbers,"
+        "+         fifth_of_the_numbers,"
+        "+     )"
+        "- func add_everything(first_number: Integer, second_number: Integer, third_number: Integer, fourth_number: Integer, fifth_number: Integer): Integer \{"
+        "+ func add_everything("
+        "+     first_number: Integer,"
+        "+     second_number: Integer,"
+        "+     third_number: Integer,"
+        "+     fourth_number: Integer,"
+        "+     fifth_number: Integer,"
+        "+ ): Integer \{"
+    ])
+}
+
+func test_format_nested_folders() {
+    var program = Compiled("style", "format_nested_folders")
+    crash program.is_built()
+    crash program.formats([
+        "paint/tint.spite"
+        "paint/inks/ink.spite"
+    ])
+    crash program.is_changed("paint/tint.spite", [
+        "- var name=\"red\""
+        "- func get_describe() : String \{"
+        "- \treturn \"tint \{name}\""
+        "- }"
+        "+ var name = \"red\""
+        "+ func get_describe(): String \{"
+        "+     return \"tint \{name}\""
+        "+ }"
+        "+ "
+    ])
+    crash program.is_changed("paint/inks/ink.spite", [
+        "- var color=\"blue\""
+        "+ var color = \"blue\""
+        "+ func get_describe(): String \{"
+        "+     return \"ink \{color}\""
+        "+ }"
+        "- "
+        "- func get_describe() : String \{"
+        "-     return \"ink \{color}\"   "
+        "- }"
+        "- "
+    ])
+}
+
+func test_format_numbers_nothing_and_crash() {
+    var program = Compiled("style", "format_numbers_nothing_and_crash")
+    crash program.is_built()
+    crash program.formats(["format_numbers_nothing_and_crash.spite"])
+    crash program.is_changed("format_numbers_nothing_and_crash.spite", [
+        "- func stop(flag: Boolean) : Nothing \{"
+        "+ func stop(flag: Boolean) \{"
+        "-     crash false"
+        "+     crash"
+    ])
+}
+
+func test_format_operators_and_spacing() {
+    var program = Compiled("style", "format_operators_and_spacing")
+    crash program.is_built()
+    crash program.formats(["format_operators_and_spacing.spite"])
+    crash program.is_changed("format_operators_and_spacing.spite", [
+        "-     var first=1"
+        "+     var first = 1"
+        "-     var third=3"
+        "-     var total = first+second*third"
+        "-     var grouped = (first+second)*third"
+        "-     var extra = (first*second)+third"
+        "-     var doubled = ((first))+(second)"
+        "-     var small = not (first>second and second>third)"
+        "-     var either = (first<second) or (second<third)"
+        "-     var names = [\"ann\" ,\"bo\",\"cy\"]"
+        "+     var third = 3"
+        "+     var total = first + second * third"
+        "+     var grouped = (first + second) * third"
+        "+     var extra = first * second + third"
+        "+     var doubled = first + second"
+        "+     var small = not (first > second and second > third)"
+        "+     var either = first < second or second < third"
+        "+     var names = [\"ann\", \"bo\", \"cy\"]"
+        "-     var picked = names[ 1 ]"
+        "-     console.print( total,grouped,extra,doubled )"
+        "-     console.print( small , either , other , picked )"
+        "+     var picked = names[1]"
+        "+     console.print(total, grouped, extra, doubled)"
+        "+     console.print(small, either, other, picked)"
+    ])
+}
+
+func test_formatted_layout() {
+    var program = Compiled("style", "formatted_layout")
+    crash program.is_built()
+    crash program.formats(["formatted_layout.spite"])
+}

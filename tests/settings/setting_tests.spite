@@ -603,3 +603,23 @@ func test_program_environment() {
     var program = Started("settings", "program_environment")
     crash program.answers(["null true true"])
 }
+
+func test_a_linux_build_is_not_reloaded() {
+    fallback build.target_operating_system == "windows"
+    var program = Compiled("settings", "a_linux_build_is_not_reloaded")
+    program.flags = [
+        "--target-operating-system=linux"
+        "--hot-reload"
+    ]
+    crash program.is_refused(["error: '--target-operating-system=linux' builds a program for another system than this compiler's (windows), and '--hot-reload' reloads a program this compiler runs: leave out one of them"])
+}
+
+func test_a_windows_build_is_not_reloaded() {
+    fallback build.target_operating_system == "linux"
+    var program = Compiled("settings", "a_windows_build_is_not_reloaded")
+    program.flags = [
+        "--target-operating-system=windows"
+        "--hot-reload"
+    ]
+    crash program.is_refused(["error: '--target-operating-system=windows' builds a program for another system than this compiler's (linux), and '--hot-reload' reloads a program this compiler runs: leave out one of them"])
+}

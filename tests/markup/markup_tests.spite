@@ -565,3 +565,42 @@ func test_a_nested_guard_beside_a_lone_hole_keeps_both_tests() {
     var program = Started("markup", "a_nested_guard_beside_a_lone_hole_keeps_both_tests")
     crash program.answers(["label ''", "5", "2"])
 }
+
+func test_jsx_format() {
+    var program = Compiled("markup", "jsx_format")
+    crash program.is_built()
+    crash program.formats(["jsx_format.spite"])
+    crash program.is_changed("jsx_format.spite", [
+        "-     return <View title=\"a title long enough that the attributes cannot stay on the line of the tag\" padding=\{count} wrap>"
+        "-             <Label   content=\"first\"></Label>"
+        "-         <Label>"
+        "-             spread over"
+        "-             two lines with \{count} holes"
+        "-         </Label>"
+        "-     <View title=\"nested\"><Label content=\"deep\"/></View>"
+        "+     return <View"
+        "+         title=\"a title long enough that the attributes cannot stay on the line of the tag\""
+        "+         padding=\{count}"
+        "+         wrap"
+        "+     >"
+        "+         <Label content=\"first\" />"
+        "+         <Label>spread over two lines with \{count} holes</Label>"
+        "+         <View title=\"nested\">"
+        "+             <Label content=\"deep\" />"
+        "+         </View>"
+    ])
+}
+
+func test_tag_spacing_is_rewritten() {
+    var program = Compiled("markup", "tag_spacing_is_rewritten")
+    crash program.is_built()
+    crash program.formats(["tag_spacing_is_rewritten.spite"])
+    crash program.is_changed("tag_spacing_is_rewritten.spite", [
+        "-     return <View title=\"spaced\" >"
+        "-         <Label content=\"first\"/>"
+        "-         <Label content=\"second\"   />"
+        "+     return <View title=\"spaced\">"
+        "+         <Label content=\"first\" />"
+        "+         <Label content=\"second\" />"
+    ])
+}

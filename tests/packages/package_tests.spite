@@ -1318,3 +1318,76 @@ func test_two_tests_share_no_folder() {
     var program = Started("packages", "two_tests_share_no_folder")
     crash program.answers(["places in .spite that two tests write: 0"])
 }
+
+func test_a_moved_reopening_keeps_its_links() {
+    var program = Compiled("packages", "a_moved_reopening_keeps_its_links")
+    crash program.is_healed(["patches/kit/texture.spite: fixed: this file made a second class 'Kit.Texture' beside the one in .packages/kit/kit/texture.spite, since 'Kit' keeps its classes in its folder 'kit'; moved it to patches/kit/kit/texture.spite, which reopens Kit.Texture; 1 link follows it"])
+    crash program.is_changed("patches/kit/kit/texture.spite", [
+        "+ # ../../../pages.md#notes"
+        "+ func get_doubled(): Integer \{"
+        "+     return width * 2"
+        "+ }"
+        "+ "
+    ])
+}
+
+func test_a_moved_spite_folder_keeps_its_links() {
+    var program = Compiled("packages", "a_moved_spite_folder_keeps_its_links")
+    crash program.is_healed([
+        "a_moved_spite_folder_keeps_its_links/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved what it holds into '../spite', which was already there; 2 links and 1 load follow it"
+        "a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"
+    ])
+    crash program.is_changed("a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite", [
+        "- # spite/inside.md#notes"
+        "+ # ../spite/inside.md#notes"
+        "+     load \"../spite\""
+    ])
+    crash program.is_changed("spite/integer.spite", [
+        "+ # ../pages.md#notes"
+        "+ "
+        "+ # inside.md#notes"
+        "+ func get_multiplied(): Integer \{"
+        "+     load \"../kit\""
+        "+     var part = Kit.Part()"
+        "+     return this * part.size"
+        "+ }"
+        "+ "
+    ])
+}
+
+func test_a_renamed_folder_keeps_its_links() {
+    var program = Compiled("packages", "a_renamed_folder_keeps_its_links")
+    crash program.is_healed(["OldParts: fixed: the folder 'OldParts' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'old_parts'; 2 links follow it"])
+    crash program.is_changed("a_renamed_folder_keeps_its_links.spite", [
+        "- # OldParts/pages.md#notes"
+        "+ # old_parts/pages.md#notes"
+    ])
+    crash program.is_changed("sign.spite", [
+        "- # OldParts/pages.md#notes"
+        "+ # old_parts/pages.md#notes"
+    ])
+}
+
+func test_final_classes_link_to_a_missing_spite_file() {
+    var program = Compiled("packages", "final_classes_link_to_a_missing_spite_file")
+    crash program.is_refused(["final_classes_link_to_a_missing_spite_file.spite:1: error: this comment links to 'gone.spite', which does not exist (the path is relative to the folder of the file the comment is in, like load) (in FinalClassesLinkToAMissingSpiteFile)"])
+}
+
+func test_moved_files_keep_their_links() {
+    var program = Compiled("packages", "moved_files_keep_their_links")
+    crash program.is_healed(["shop/walls/brick_four.spite: fixed: 'BrickFour', 'BrickOne' and 'BrickThree' (and 1 more) in 'shop/walls/' all started with 'Brick': a word every name repeats is a folder; moved them into the folder 'shop/walls/brick/', named them 'Four', 'One', 'Three' and renamed every use; 8 links follow it"])
+    crash program.is_changed("moved_files_keep_their_links.spite", [
+        "-     var one = Shop.Walls.BrickOne(1)"
+        "-     var two = Shop.Walls.BrickTwo()"
+        "-     var three = Shop.Walls.BrickThree()"
+        "-     var four = Shop.Walls.BrickFour()"
+        "+     var one = Shop.Walls.Brick.One(1)"
+        "+     var two = Shop.Walls.Brick.Two()"
+        "+     var three = Shop.Walls.Brick.Three()"
+        "+     var four = Shop.Walls.Brick.Four()"
+    ])
+    crash program.is_changed("walls.md", [
+        "- [The longest one](shop/walls/brick_one.spite) has a [size](shop/walls/size.md#size), as here:"
+        "+ [The longest one](shop/walls/brick/one.spite) has a [size](shop/walls/size.md#size), as here:"
+    ])
+}

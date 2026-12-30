@@ -913,3 +913,16 @@ func test_an_overflow_in_a_foreign_call_is_reported() {
         "spite.caller\tAnOverflowInAForeignCallIsReported.again\trepeated=64"
     ])
 }
+
+func test_library_file_is_not_rewritten() {
+    var program = Compiled("foreign", "library_file_is_not_rewritten")
+    crash program.is_built()
+    crash program.formats(["library_file_is_not_rewritten.spite"])
+    crash program.is_changed("library_file_is_not_rewritten.spite", [
+        "- uses console = Console()   "
+        "+ uses console = Console()"
+        "-     console.print(count)  "
+        "+     console.print(count)"
+    ])
+    crash program.is_changed("standard_library/linux/shelf.spite", [])
+}
