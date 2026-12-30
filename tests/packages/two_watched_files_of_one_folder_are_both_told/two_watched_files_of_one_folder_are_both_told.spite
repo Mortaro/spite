@@ -1,0 +1,51 @@
+uses program = Program()
+
+var _most_tries = 250
+
+# ../../../standard_library/documentation/files.md#filesystemwatcher
+func test_two_watched_files_of_one_folder_are_both_told() {
+    var folder = Directory(".spite/two_watched_files_of_one_folder")
+    crash folder.remove_all() or not folder.exists()
+    crash folder.create()
+    var first = File(".spite/two_watched_files_of_one_folder/first.txt")
+    var second = File(".spite/two_watched_files_of_one_folder/second.txt")
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(first)
+    crash watcher.watch_for_changes(second)
+    crash watcher.watch_for_changes(folder)
+    var third = File(".spite/two_watched_files_of_one_folder/third.txt")
+    crash first.write_string("one")
+    var told = told_about(watcher, first.path)
+    crash told.contains(first.path)
+    crash second.write_string("two")
+    told = told_about(watcher, second.path)
+    crash told.contains(second.path)
+    crash third.write_string("three")
+    told = told_about(watcher, third.path)
+    crash told.contains(third.path)
+}
+
+func test_a_removed_folder_is_told_to_the_file_watched_in_it() {
+    var folder = Directory(".spite/a_folder_removed_under_a_watched_file")
+    crash folder.remove_all() or not folder.exists()
+    crash folder.create()
+    var missing = File(".spite/a_folder_removed_under_a_watched_file/missing.txt")
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(missing)
+    crash folder.remove()
+    var told = told_about(watcher, missing.path)
+    crash told.contains(missing.path)
+}
+
+func told_about(watcher: FileSystemWatcher, wanted: String): List<String> {
+    var told = watcher.changes()
+    var tries = 0
+    var moment = Duration(20, 'milliseconds')
+    while not told.contains(wanted) and tries < _most_tries {
+        program.sleep(moment)
+        var more = watcher.changes()
+        more.each(told.append)
+        tries = tries + 1
+    }
+    return told
+}

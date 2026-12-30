@@ -19,6 +19,7 @@ var _mode_offset = 28
 var _modified_seconds_offset = 112
 var _modified_nanoseconds_offset = 120
 var _type_mask = 61440
+var _regular_type = 32768
 var _folder_type = 16384
 var _interrupted = -4
 var _nanoseconds_per_second: Long = 1000000000
@@ -79,6 +80,8 @@ func _open_handle(mode: String): Long {
 }
 
 func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean {
+    var too_long = _is_past_the_size_limit(new_count)
+    fallback not too_long
     if old_count == 0 or new_count <= old_count {
         return true
     }
@@ -97,6 +100,26 @@ func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boole
     return reserved != _is_a_full_disk and not is_past_a_limit
 }
 
+func _is_ready_to_append(handle: Long, count: Long): Boolean {
+    var most = _system._size_limit()
+    if most < 0 or count == 0 {
+        return true
+    }
+    var old_count = _byte_count_behind(handle)
+    var too_long = _is_past_the_size_limit(old_count + count)
+    return not too_long
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func _is_past_the_size_limit(new_count: Long): Boolean {
+    var most = _system._size_limit()
+    fallback most >= 0 and new_count > most
+    var status = _status_of(path)
+    fallback status != null
+    var mode = _mode_in(status)
+    return mode.bits_and(_type_mask) == _regular_type
+}
+
 func _is_cut_to(handle: Long, new_count: Long): Boolean {
     var file: Integer? = handle - 1
     crash file != null
@@ -105,6 +128,11 @@ func _is_cut_to(handle: Long, new_count: Long): Boolean {
         cut = _system._cut_file(file, new_count)
     }
     return cut == 0 or cut == _has_no_end
+}
+
+func _cut_back_to(handle: Long, count: Long) {
+    var is_cut = _is_cut_to(handle, count)
+    fallback is_cut
 }
 
 func _close_handle(handle: Long): Integer {
@@ -144,6 +172,10 @@ func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
         written = _system.write_from(file, room, bytes)
     }
     fallback written >= 0
+    return _write_the_rest(file, room, bytes, written)
+}
+
+func _write_the_rest(file: Integer, room: Buffer, bytes: Long, written: Long): Long {
     var total = written
     while total < bytes {
         var start: Integer? = total
@@ -153,11 +185,11 @@ func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
         crash rest != null
         var rest_size: Long = left
         var more = _system.write_from(file, rest, rest_size)
-        if more == _interrupted {
-            more = 0
+        if more > 0 {
+            total = total + more
+        } else if more != _interrupted {
+            return total
         }
-        fallback more > 0
-        total = total + more
     }
     return total
 }
@@ -167,11 +199,15 @@ func _write_text(text: String, handle: Long): Long {
     crash file != null
     var length: Long = text.length
     var written = _system.write_text(file, text, length)
+    while written == _interrupted {
+        written = _system.write_text(file, text, length)
+    }
+    fallback written >= 0
     if written == length {
         return written
     }
     var bytes: Buffer = text
-    return _write_all(file, bytes, length)
+    return _write_the_rest(file, bytes, length, written)
 }
 
 func _modified_nanoseconds_since_1970(): Long? {
