@@ -1,6 +1,6 @@
 uses console = Console()
 
-var root = "../../../../compiler/compiler"
+var root: Path = "../../../../compiler/compiler"
 var broken = 0
 var printer_validator = [
     "enum Mistake \{"
@@ -73,9 +73,7 @@ var _problems_of_the_stopping_validator = 3
 
 # ../../../../compiler/documentation/architecture.md#validators
 func CompilerRulesAreValidators() {
-    var top_path: Path? = root
-    crash top_path
-    var top = Directory(top_path)
+    var top = Directory(root)
     read_a_folder(top, "")
     if broken == 0 {
         console.print("every check of the compiler is a rule of validators/")
@@ -145,7 +143,7 @@ func print_a_sample_problem(problem: String) {
 
 func read_a_folder(folder: Directory, relative: String) {
     var entries = folder.entries()
-    crash entries.class == List<Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -631,11 +629,10 @@ func note_the_decisions(name: String, lines: List<String>, problems: List<String
         index = index + 1
     }
     var text = lines.join("\n")
-    if name == "fix.spite" and not text.contains(".is_fixable") {
-        problems.append(
-            "no validator's answer tells this fixer the fix can be done: ask its rule, and fix what it answers fixable",
-        )
-    }
+    fallback name == "fix.spite" and not text.contains(".is_fixable")
+    problems.append(
+        "no validator's answer tells this fixer the fix can be done: ask its rule, and fix what it answers fixable",
+    )
 }
 
 func answers_a_boolean(lines: List<String>, header_index: Integer): Boolean {

@@ -498,11 +498,20 @@ func test_registry_finds_components() {
 
 func test_a_lone_hole_in_a_getter_is_fixed_once() {
     var program = Started("markup", "a_lone_hole_in_a_getter_is_fixed_once")
+    program.fixes = [
+        "badge.spite:4: fixed: '\"\{name}\"' was a text of one value and nothing else; returned the value directly, 'return name' (in Badge.get_name)"
+        "badge.spite:4: fixed: 'name' inside 'get_name' would run 'get_name' again: wrote 'attributes[\"name\"].value', which reaches the storage (in Badge.get_name)"
+    ]
     crash program.answers(["ada"])
 }
 
 func test_a_nested_guard_beside_a_lone_hole_keeps_both_tests() {
     var program = Started("markup", "a_nested_guard_beside_a_lone_hole_keeps_both_tests")
+    program.fixes = [
+        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:13: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if first == 1 and second == 2' (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
+        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:13: fixed: this 'if' only returned '\"\"', which is what 'fallback' returns when its condition fails; wrote 'fallback first != 1 or second != 2' in its place (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
+        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:14: fixed: '\"\{second}\"' was a text of one value and nothing else; returned the value directly, 'return second' (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
+    ]
     crash program.answers(["label ''", "5", "2"])
 }
 
@@ -522,11 +531,18 @@ func test_tag_spacing_is_rewritten() {
 
 func test_a_loop_fix_reads_the_cast_a_hole_fix_leaves() {
     var program = Started("markup", "a_loop_fix_reads_the_cast_a_hole_fix_leaves")
+    program.fixes = [
+        "a_loop_fix_reads_the_cast_a_hole_fix_leaves.spite:6: fixed: '\"\{index}\"' was a text of one value and nothing else; passed the value directly, 'show(index)' (in ALoopFixReadsTheCastAHoleFixLeaves.ALoopFixReadsTheCastAHoleFixLeaves)"
+    ]
     crash program.answers(["0", "1", "2"])
 }
 
 func test_a_default_prop_on_branches_of_one_tag_is_removed_once() {
     var program = Started("markup", "a_default_prop_on_branches_of_one_tag_is_removed_once")
+    program.fixes = [
+        "lamp.spite:4: fixed: the branches made the same 'Label', differing only in 'text'; wrote one tag whose 'text' reads 'label_text', computed by 'get_label_text': 'label_text' is only made up from the tag and the prop, so give it a name that says what it is (in Lamp.Lamp)"
+        "lamp.spite:5: fixed: 'size=\{1}' gives 'size' the default 'Label' already has; removed it (in Lamp.Lamp)"
+    ]
     crash program.answers(["on 1", "off 1"])
 }
 
