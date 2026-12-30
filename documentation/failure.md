@@ -1013,7 +1013,7 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 | `at=` | the file with the failing instruction, and where in it: a library says `library.dll+0x1029` or `library.so+0x1029`, and an address in no file is written alone |
 | `foreign=`, `library=`, `from=` | the C function that was running, its library, and the line of Spite that called it |
 | `spite.function`, `spite.caller` | the function, and those that called it |
-| `spite.map` | stands instead of the names when the `.functions` file is another build's |
+| `spite.map` | stands instead of the names when the `.functions` file is another build's, or can't be read |
 
 ### Every thread keeps room for the report
 
@@ -1031,6 +1031,12 @@ Copy the two files together. The executable knows its own file, and names no fun
 
 ```text
 spite.map	the .functions file beside this program is from another build, so no function is named
+```
+
+When the file isn't there, or can't be read, the line names the one that was looked for:
+
+```text
+spite.map	the .functions file can't be read, so no function is named: /home/pets/.spite/build/pets.functions
 ```
 
 ### A fault a foreign library catches itself

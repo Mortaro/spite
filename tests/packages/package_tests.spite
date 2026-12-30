@@ -588,6 +588,12 @@ func test_mistakes_in_two_files_are_listed_together() {
     crash program.is_refused(["broken_one.spite:4: error: expected the name of a variable and found 'func'", "broken_two.spite:4: error: expected the name of a variable and found 'while'"])
 }
 
+func test_a_program_in_a_spite_folder_is_told_every_mistake() {
+    var program = Compiled("packages", "mistakes_in_two_files_are_listed_together")
+    program.copies_in = ".spite/copies"
+    crash program.is_refused(["broken_one.spite:4: error: expected the name of a variable and found 'func'", "broken_two.spite:4: error: expected the name of a variable and found 'while'"])
+}
+
 func test_namespace_nullable() {
     var program = Compiled("packages", "namespace_nullable")
     crash program.is_healed(["namespace_nullable.spite:8: fixed: 'ns' only copied 'NamespaceNullable.outer_class' so it could be narrowed; narrowed 'NamespaceNullable.outer_class' itself and used it directly (in NamespaceNullable.probe)"])
@@ -1310,4 +1316,14 @@ func test_a_shared_first_word_named_by_a_file_that_holds_markup() {
 func test_a_shared_first_word_hiding_a_library_name_a_file_with_markup_writes() {
     var program = Compiled("packages", "a_shared_first_word_hiding_a_library_name_a_file_with_markup_writes")
     crash program.is_refused(["reading/path_change.spite: error: 'PathChange', 'PathLength' and 'PathWidth' in 'reading/' all start with 'Path': a word every name repeats is a folder, so move them into the folder 'reading/path/' and name them 'Change', 'Length', 'Width' (the compiler leaves them as they are: reading/reader.spite names the library's 'Path', which the move would hide, and the compiler does not write it)"])
+}
+
+func test_a_load_from_a_url_git_cannot_clone() {
+    var program = Compiled("packages", "a_load_from_a_url_git_cannot_clone")
+    crash program.is_refused(["a_load_from_a_url_git_cannot_clone.spite:2: error: 'load \"file:///no_such_folder_of_spite_tests@1234567\"' fetches file:///no_such_folder_of_spite_tests with git, and git could not clone or fetch it: ..."])
+}
+
+func test_a_git_load_the_machine_cannot_do() {
+    var program = Started("packages", "a_git_load_the_machine_cannot_do")
+    crash program.answers(["no git: exits 1", "  error: 'load \"file:///nowhere@1234567\"' fetches file:///nowhere with git, and there is no 'git' on the PATH", "no user folder: exits 1", "  error: 'load \"file:///nowhere@1234567\"' fetches file:///nowhere into a folder of this user's own, and none is named: set LOCALAPPDATA, XDG_CACHE_HOME or HOME", "a branch named like a commit: exits 1", "  error: 'load \"../repo@deadbee/kit\"' pins 'deadbee', which names the commit BRANCH, not one starting with 'deadbee': a branch or a tag moves, and a pin must not", "a file where the copies go: exits 1", "  error: 'load \"../repo@COMMIT/kit\"' could not write the files of ../repo@COMMIT into '.spite/git'", "fetched here: exits 0", "a copy from elsewhere: exits 1", "  error: 'load \"../repo@COMMIT/kit\"': the copy in '.spite/git/repo_.../COMMIT' was not fetched on this machine, so it is fetched again, and git could not fetch .../repo", "a folder that is no repository: exits 1", "  error: 'load \"../plain@1234567\"' names the folder '../plain', which is not a git repository"])
 }

@@ -1,0 +1,232 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var root: Path = ".spite/a_git_load_the_machine_cannot_do"
+var commit = ""
+var branch_commit = ""
+
+func AGitLoadTheMachineCannotDo() {
+    reset()
+    write_the_repository()
+    var repository_path = root.joined("repo")
+    commit = answer_of(repository_path, ["rev-parse", "--short=7", "HEAD"])
+    git(repository_path, ["checkout", "--quiet", "-b", "deadbee"])
+    write_class("tools", "wrench", "var size = 5\n")
+    save_all(repository_path)
+    branch_commit = answer_of(repository_path, ["rev-parse", "HEAD"])
+    build_without_git()
+    build_without_a_user_folder()
+    build_a_branch_named_like_a_commit()
+    build_where_no_copy_can_go()
+    build_a_copy_that_was_not_fetched_here()
+    build_a_folder_outside_every_repository()
+}
+
+func build_without_git() {
+    var app = write_the_app("load \"file:///nowhere@1234567\"")
+    var environment = Dictionary<String, String>()
+    environment["PATH"] = ""
+    compile("no git", app, environment)
+}
+
+func build_without_a_user_folder() {
+    var app = write_the_app("load \"file:///nowhere@1234567\"")
+    var environment = Dictionary<String, String>()
+    environment["LOCALAPPDATA"] = ""
+    environment["XDG_CACHE_HOME"] = ""
+    environment["HOME"] = ""
+    compile("no user folder", app, environment)
+}
+
+func build_a_branch_named_like_a_commit() {
+    var app = write_the_app("load \"../repo@deadbee/kit\"")
+    var none = Dictionary<String, String>()
+    compile("a branch named like a commit", app, none)
+}
+
+func build_where_no_copy_can_go() {
+    var app = write_the_app("load \"../repo@{commit}/kit\"")
+    var cache = root.joined("app/.spite")
+    make_directory(cache)
+    var copies = root.joined("app/.spite/git")
+    write_file(copies, "a file where the folder goes\n")
+    var none = Dictionary<String, String>()
+    compile("a file where the copies go", app, none)
+}
+
+func build_a_copy_that_was_not_fetched_here() {
+    var app = write_the_app("load \"../repo@{commit}/kit\"")
+    var none = Dictionary<String, String>()
+    compile("fetched here", app, none)
+    var copies_path = root.joined("app/.spite/git")
+    var copies = Directory(copies_path)
+    var entries = copies.entries()
+    crash entries != null
+    var names = entries.filter_directories().map_folder_names()
+    crash names.first != null
+    var record_piece: Path? = "app/.spite/git/{names.first}/{commit}.files"
+    crash record_piece
+    var record = root.joined(record_piece)
+    write_file(record, "another machine\n")
+    var kept_clones = root.joined("user")
+    remove(kept_clones)
+    var git_folder = root.joined("repo/.git")
+    remove(git_folder)
+    make_directory(git_folder)
+    compile("a copy from elsewhere", app, none)
+}
+
+func build_a_folder_outside_every_repository() {
+    var temporary = temporary_folder()
+    var outside = temporary.joined("spite_outside_every_repository")
+    remove(outside)
+    make_directory(outside)
+    var plain = outside.joined("plain")
+    make_directory(plain)
+    var app = outside.joined("app")
+    make_directory(app)
+    var entry = app.joined("app.spite")
+    write_file(entry, "func App() \{\n    load \"../plain@1234567\"\n}\n")
+    var none = Dictionary<String, String>()
+    compile("a folder that is no repository", app, none)
+    remove(outside)
+}
+
+func temporary_folder(): Path {
+    var named: Path? = "/tmp"
+    if build.target_operating_system == "windows" {
+        var temporary = program.environment("TEMP")
+        crash temporary != null
+        named = temporary
+    }
+    crash named
+    return named
+}
+
+func user_folder(): String {
+    var working = program.working_directory()
+    crash working != null
+    return "{working}/{root}/user".replace("\\", "/")
+}
+
+func write_the_app(line: String): Path {
+    var app = root.joined("app")
+    remove(app)
+    make_directory(app)
+    var entry = root.joined("app/app.spite")
+    write_file(entry, "func App() \{\n    {line}\n}\n")
+    return app
+}
+
+func compile(what: String, folder: Path, environment: Dictionary<String, String>) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var process = Process(compiler, ["--build"])
+    process.working_directory = folder
+    var user = user_folder()
+    process.environment_variables["LOCALAPPDATA"] = user
+    process.environment_variables["XDG_CACHE_HOME"] = user
+    var names = environment.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = environment[name]
+        crash value != null
+        process.environment_variables[name] = value
+        index = index + 1
+    }
+    process.with_errors = true
+    var code = process.run()
+    crash code != null
+    var said = process.read_output_as_string()
+    crash said != null
+    console.print("{what}: exits", code)
+    show_the_errors(said)
+}
+
+func show_the_errors(said: String) {
+    var shown = said.replace("\\", "/").replace(branch_commit, "BRANCH").replace(commit, "COMMIT")
+    var lines = shown.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var at = line.index_of("error: ")
+        if at != null {
+            var length = line.length
+            console.print("  {line.slice(at, length)}")
+        }
+        index = index + 1
+    }
+}
+
+func write_the_repository() {
+    var repository = root.joined("repo")
+    make_directory(repository)
+    write_class("kit", "widget", "var size = 3\n")
+    git(repository, ["init", "--quiet"])
+    git(repository, ["config", "core.autocrlf", "false"])
+    save_all(repository)
+}
+
+func save_all(repository: Path) {
+    git(repository, ["add", "."])
+    git(repository, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "saved"])
+}
+
+func write_class(folder: String, name: String, text: String) {
+    var folder_piece: Path? = "repo/{folder}"
+    var file_piece: Path? = "repo/{folder}/{name}.spite"
+    crash folder_piece and file_piece
+    var folder_path = root.joined(folder_piece)
+    make_directory(folder_path)
+    var file_path = root.joined(file_piece)
+    write_file(file_path, text)
+}
+
+func reset() {
+    remove(root)
+    make_directory(root)
+}
+
+func remove(path: Path?) {
+    crash path
+    var written: String = path
+    var clean = Process("rm", ["-rf", written])
+    if build.target_operating_system == "windows" {
+        var backward = written.replace("/", "\\")
+        clean = Process("cmd", ["/c", "if exist {backward} rmdir /s /q {backward}"])
+    }
+    crash clean.run() != null
+}
+
+func make_directory(path: Path?) {
+    crash path
+    var made = Directory(path)
+    crash made.create()
+}
+
+func write_file(path: Path?, text: String) {
+    crash path
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func git(folder: Path, arguments: List<String>) {
+    var process = Process("git", arguments)
+    process.working_directory = folder
+    var code = process.run()
+    crash code != null
+    crash code == 0
+}
+
+func answer_of(folder: Path, arguments: List<String>): String {
+    var process = Process("git", arguments)
+    process.working_directory = folder
+    var code = process.run()
+    crash code != null
+    crash code == 0
+    var output = process.read_output_as_string()
+    crash output != null
+    return output.trimmed
+}
