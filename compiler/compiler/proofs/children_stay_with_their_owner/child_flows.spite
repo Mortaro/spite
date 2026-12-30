@@ -34,6 +34,11 @@ var made_children = List<String>()
 var other_writes = List<String>()
 var steady_names = List<String>()
 var fresh_children = List<String>()
+var linkless_constructors = Dictionary<String, Boolean>()
+var types_of_the_child = Dictionary<String, Boolean>()
+var given = Model.SelfHoldingParents()
+var program = Model.ProgramModel()
+var follows_types = false
 var is_a_drop = false
 var reads_the_defaults = false
 var holds = true
@@ -53,6 +58,7 @@ func ChildFlows(starting_back: Model.AttributeModel, starting_owning: Model.Attr
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func stay_with_their_owner(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    program = high.model
     note_the_built(high)
     var index = 0
     while index < high.built_functions.count and holds {
@@ -92,6 +98,9 @@ func note_the_back_place(found: HighIntermediaryRepresentation.HighFunction) {
     back_stores = List<String>()
     var rest = found.rest_after_the_defaults()
     collect_the_back_stores(rest)
+    if back_stores.is_empty {
+        linkless_constructors[found.function.key] = true
+    }
     var name = back_stores.first
     fallback name != null and not name.is_empty
     var index = 0
@@ -148,8 +157,17 @@ func note_a_back_store(store: HighIntermediaryRepresentation.Statements.Assign.A
 }
 
 func name_of_a_local(value: Compiler.Value): String {
-    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
-    return value.name
+    var plain = without_conversions(value)
+    fallback plain.class == HighIntermediaryRepresentation.Values.LocalRead
+    return plain.name
+}
+
+func without_conversions(value: Compiler.Value): Compiler.Value {
+    var plain = value
+    while plain.class == HighIntermediaryRepresentation.Values.Conversion and plain.converted and is_kept_as_it_is(plain) {
+        plain = plain.converted
+    }
+    return plain
 }
 
 func parameter_place(found: Model.FunctionModel, name: String): Integer {
@@ -261,11 +279,16 @@ func note_an_assignment(assignment: HighIntermediaryRepresentation.Statements.As
 }
 
 func note_a_write(name: String, value: Compiler.Value?) {
-    if value and value.class == HighIntermediaryRepresentation.Values.MakeObject and carries_a_child(value) {
+    if value and is_a_made_child(value) {
         made_children.append(name)
     } else {
         other_writes.append(name)
     }
+}
+
+func is_a_made_child(value: Compiler.Value): Boolean {
+    var plain = without_conversions(value)
+    return plain.class == HighIntermediaryRepresentation.Values.MakeObject and carries_a_child(plain)
 }
 
 func read_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -337,7 +360,11 @@ func read_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
 }
 
 func read_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
-    stop.shown.each(read_a_present_leaving)
+    if follows_types {
+        stop.shown.each(read_present)
+    } else {
+        stop.shown.each(read_a_present_leaving)
+    }
     read_a_leaving(stop.then)
 }
 
@@ -361,6 +388,7 @@ func read_a_store(store: HighIntermediaryRepresentation.Statements.Assign.Attrib
 }
 
 func judge_a_back_store(object: Compiler.Value, value: Compiler.Value) {
+    fallback not cuts_or_links_its_own(object, value)
     var is_on_itself = object.class == HighIntermediaryRepresentation.Values.ThisRead
     var is_a_default = reads_the_defaults and value.class == HighIntermediaryRepresentation.Values.NullConstant
     var is_a_constructor = function.owner == child_key and function.is_a_constructor
@@ -371,6 +399,17 @@ func judge_a_back_store(object: Compiler.Value, value: Compiler.Value) {
     }
     fallback not is_a_default and not is_set_by_its_constructor
     refuse()
+}
+
+# ../../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func cuts_or_links_its_own(object: Compiler.Value, value: Compiler.Value): Boolean {
+    fallback follows_types
+    var given_value = without_conversions(value)
+    if given_value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return true
+    }
+    fallback given_value.class == HighIntermediaryRepresentation.Values.ThisRead
+    return function.owner == owner_key and not is_a_drop and is_a_fresh_child(object)
 }
 
 func read_an_own_list_store(object: Compiler.Value, value: Compiler.Value) {
@@ -387,7 +426,11 @@ func read_a_holder(object: Compiler.Value) {
 }
 
 func read_a_shape_store(store: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
-    read_a_leaving(store.object)
+    if follows_types and store.member != back.name {
+        read(store.object)
+    } else {
+        read_a_leaving(store.object)
+    }
     read_a_leaving(store.value)
 }
 
@@ -490,19 +533,30 @@ func is_a_known_source(value: Compiler.Value): Boolean {
         return is_an_anchor(value.object)
     }
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        return value.function.owner == list_key and item_answers.contains(value.function.name)
+        var name = name_as_written(value.function)
+        return value.function.owner == list_key and item_answers.contains(name)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         fallback value.converted and is_kept_as_it_is(value)
         var is_null = value.converted.class == HighIntermediaryRepresentation.Values.NullConstant
-        return is_null or carries_anything(value.converted)
+        return is_null or follows_types or carries_anything(value.converted)
     }
     return false
 }
 
 func is_kept_as_it_is(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
     var kind = conversion.kind
+    if follows_types and (kind == 'into_shape' or kind == 'into_union' or kind == 'out_of_union') {
+        return true
+    }
     return kind == 'present' or kind == 'nullable' or kind == 'proven'
+}
+
+func name_as_written(called: Model.FunctionModel): String {
+    if called.typed_copy {
+        return called.typed_copy.written_name
+    }
+    return called.name
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
@@ -597,7 +651,7 @@ func read_a_handed(value: Compiler.Value, callee: Model.FunctionModel) {
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func read_a_list_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var name = call.function.name
+    var name = name_as_written(call.function)
     if name == library_members.list_append {
         read_an_append(call)
         return
@@ -632,7 +686,7 @@ func is_a_walking_function(argument: Compiler.Value): Boolean {
     var walking = argument.function
     var first = walking.parameters.first
     fallback first and is_built(walking)
-    return first.parameter_type.kind == 'object' and first.parameter_type.name == child_key
+    return may_hold_the_child(first.parameter_type)
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
@@ -643,7 +697,7 @@ func read_an_append(call: HighIntermediaryRepresentation.Values.Call) {
         return
     }
     var is_its_own = function.owner == owner_key and not is_a_drop and is_its_own_list(call.receiver)
-    if not is_its_own or not is_a_fresh_child(item) {
+    if not is_its_own or not is_a_fresh_child(item) and not is_no_child(item) {
         refuse()
         return
     }
@@ -658,11 +712,18 @@ func is_its_own_list(receiver: Compiler.Value): Boolean {
 }
 
 func is_a_fresh_child(item: Compiler.Value): Boolean {
-    if item.class == HighIntermediaryRepresentation.Values.MakeObject {
-        return carries_a_child(item)
+    var plain = without_conversions(item)
+    if plain.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return carries_a_child(plain)
     }
-    fallback item.class == HighIntermediaryRepresentation.Values.LocalRead
-    return fresh_children.contains(item.name)
+    fallback plain.class == HighIntermediaryRepresentation.Values.LocalRead
+    return fresh_children.contains(plain.name)
+}
+
+# ../../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func is_no_child(item: Compiler.Value): Boolean {
+    var plain = without_conversions(item)
+    return follows_types and not carries_anything(plain)
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
@@ -679,7 +740,12 @@ func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 
 func judge_a_made_child(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var is_made_by_its_owner = function.owner == owner_key and not is_a_drop
-    if made.constructor == null or not is_made_by_its_owner {
+    if not is_made_by_its_owner {
+        refuse()
+        return
+    }
+    fallback not is_made_without_a_link(made.constructor)
+    if made.constructor == null {
         refuse()
         return
     }
@@ -694,21 +760,48 @@ func judge_a_made_child(made: HighIntermediaryRepresentation.Values.MakeObject) 
         refuse()
         return
     }
-    fallback handed.class != HighIntermediaryRepresentation.Values.ThisRead
+    var given_value = without_conversions(handed)
+    fallback given_value.class != HighIntermediaryRepresentation.Values.ThisRead
     refuse()
+}
+
+# ../../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func is_made_without_a_link(constructor: Model.FunctionModel?): Boolean {
+    fallback follows_types
+    if constructor == null {
+        return true
+    }
+    return linkless_constructors.contains(constructor.key)
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func read_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
     fallback conversion.converted
     var converted = conversion.converted
+    if conversion.kind == 'into_handle' {
+        judge_a_started(converted)
+    }
     var is_carried = carries_anything(converted)
-    var is_carried_away = is_carried and not carries_anything(conversion)
+    var is_another_class = follows_types and conversion.kind == 'out_of_union' and conversion.value_type.kind == 'object'
+    var is_carried_away = is_carried and not is_another_class and not carries_anything(conversion)
     var is_changed = is_carried and not is_kept_as_it_is(conversion)
     if is_carried_away or is_changed {
         refuse()
     }
     read(converted)
+}
+
+# ../../../documentation/optimizations.md#a-started-call-holds-the-object-it-is-called-on
+func judge_a_started(started: Compiler.Value) {
+    var handed = List<Compiler.Value>()
+    if started.class == HighIntermediaryRepresentation.Values.Call or started.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        handed = started.arguments.copy()
+        if started.receiver {
+            handed.append(started.receiver)
+        }
+    }
+    fallback handed.any(carries_anything)
+    refuse()
 }
 
 func read_a_function_value(taken: HighIntermediaryRepresentation.Values.Function.Value) {
@@ -726,13 +819,61 @@ func read_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall
 }
 
 func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    read_a_leaving(call.receiver)
+    if follows_types and is_answered_by_what_was_read(call) {
+        read(call.receiver)
+    } else {
+        read_a_leaving(call.receiver)
+    }
     call.arguments.each(read_a_present_leaving)
 }
 
+# ../../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func is_answered_by_what_was_read(call: HighIntermediaryRepresentation.Values.ShapeCall): Boolean {
+    var child = program.class_named(child_key)
+    crash child
+    var names = Model.AccessorNames()
+    var filling = names.names_filling(call.member.name, call.shape.key)
+    var is_answered = child.attribute_named(call.member.name) != null
+    var index = 0
+    while index < filling.count {
+        var answering = child.function_named(filling[index])
+        if answering and not reads_what_is_stored(child, answering, call.member.name) {
+            fallback is_built(answering)
+            is_answered = true
+        }
+        index = index + 1
+    }
+    return is_answered
+}
+
+func reads_what_is_stored(child: Model.ClassModel, answering: Model.FunctionModel, asked: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(asked)
+    fallback answering.name == getter_name
+    var attribute = child.attribute_named(asked)
+    fallback attribute
+    var accessors = HighIntermediaryRepresentation.Building.Accessors()
+    return accessors.reads_its_storage(answering, attribute)
+}
+
 func carries_a_child(value: Compiler.Value): Boolean {
-    var held = value.value_type
-    return held.kind == 'object' and held.name == child_key
+    return may_hold_the_child(value.value_type)
+}
+
+# ../../../documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+func may_hold_the_child(held: Model.Type): Boolean {
+    if held.kind == 'object' {
+        return held.name == child_key
+    }
+    fallback follows_types and (held.kind == 'union' or held.kind == 'shape')
+    var known = types_of_the_child[held.name]
+    if known != null {
+        return known
+    }
+    var names = given.classes_named_by(program, held)
+    var holds_it = names.contains(child_key)
+    types_of_the_child[held.name] = holds_it
+    return holds_it
 }
 
 func carries_the_list(value: Compiler.Value): Boolean {

@@ -1,0 +1,106 @@
+union Either {
+    Item
+    Integer
+}
+
+type Named {
+    name: String
+}
+
+uses console = Console()
+
+func AChildOfATypeLeavesInEveryWay() {
+    var as_a_type = first_as_a_type()
+    tell(as_a_type)
+    var many = some_of_a_box()
+    many.each(tell)
+    var shelf = Shelf()
+    put_on(shelf)
+    crash shelf.kept
+    tell(shelf.kept)
+    var either = as_a_union()
+    if either.class == Item {
+        tell(either)
+    } else {
+        console.print("a number")
+    }
+    var by_name = Dictionary<String, Named>()
+    keep_by_name(by_name)
+    crash by_name["fig"]
+    tell(by_name["fig"])
+    var found = found_in_a_box()
+    tell(found)
+    var held = through_itself()
+    tell(held)
+}
+
+func tell(named: Named) {
+    console.print("a", named.name)
+    if named.class == Item {
+        named.tell_the_box()
+    } else {
+        console.print("no item")
+    }
+}
+
+func filled(name: String): Box {
+    var box = Box(name)
+    box.add("apple")
+    box.add("fig")
+    return box
+}
+
+func first_as_a_type(): Named {
+    var box = filled("one")
+    crash box.things.first
+    return box.things.first
+}
+
+func some_of_a_box(): List<Named> {
+    var box = filled("two")
+    var many = List<Named>()
+    box.things.each(many.append)
+    return many
+}
+
+func put_on(shelf: Shelf) {
+    var box = filled("three")
+    shelf.kept = box.things.last
+}
+
+func as_a_union(): Either {
+    var box = filled("four")
+    var first = box.things.first
+    if first.class == Item {
+        return first
+    }
+    return 4
+}
+
+func keep_by_name(by_name: Dictionary<String, Named>) {
+    var box = filled("five")
+    var index = 0
+    while index < box.things.count {
+        var thing = box.things[index]
+        by_name[thing.name] = thing
+        index = index + 1
+    }
+}
+
+func found_in_a_box(): Named {
+    var box = filled("seven")
+    var found = box.things.find(is_a_fig)
+    crash found
+    return found
+}
+
+func is_a_fig(named: Named): Boolean {
+    return named.name == "fig"
+}
+
+func through_itself(): Named {
+    var box = filled("eight")
+    var first = box.things.first
+    crash first.class == Item
+    return first.itself
+}

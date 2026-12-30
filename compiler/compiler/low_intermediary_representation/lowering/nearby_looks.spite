@@ -35,7 +35,7 @@ func single_list_of(owner: String): Model.AttributeModel? {
         var index = 0
         while index < model.declared_attributes.count and link.attribute_type.name == owner {
             var attribute = model.declared_attributes[index]
-            var is_a_place = study.is_a_place_of(layout.program, attribute.attribute_type, child)
+            var is_a_place = study.is_a_place_in_the_parent(layout.program, attribute.attribute_type, child)
             if is_a_place and layout.has_a_slot(attribute) {
                 places = places + 1
                 found = attribute
@@ -185,8 +185,8 @@ func write_the_nearby_look(owner: String, place: Model.AttributeModel, child: St
     var has_below = machine.compared_to('greater_or_equal', below, 0)
     var has_more = machine.either(has_above, has_below)
     var done = machine.loop_while(has_more)
-    try_the_item(storage, above, has_above, child, back)
-    try_the_item(storage, below, has_below, child, back)
+    try_the_item(model, storage, above, has_above, child, back)
+    try_the_item(model, storage, below, has_below, child, back)
     machine.step_by(above, 1)
     machine.step_by(below, -1)
     machine.loop_back(top, done)
@@ -194,12 +194,17 @@ func write_the_nearby_look(owner: String, place: Model.AttributeModel, child: St
     machine.finish()
 }
 
-func try_the_item(storage: Integer, position: Integer, is_within: Integer, child: String, back: Integer) {
+func try_the_item(
+    list_model: Model.ClassModel,
+    storage: Integer,
+    position: Integer,
+    is_within: Integer,
+    child: String,
+    back: Integer,
+) {
     var trying = machine.opened_when(is_within)
-    var eight = machine.constant_of(8)
-    var scaled = machine.product_of(position, eight)
-    var address = machine.sum_of(storage, scaled)
-    var item = machine.loaded(address, 0)
+    var address = family.address_of_an_item(list_model, storage, position)
+    var item = family.child_at(list_model, address, child)
     var passed = machine.one_listed(item)
     var is_marked = machine.called("_family_try_{child}", passed)
     var marking = machine.opened_when(is_marked)

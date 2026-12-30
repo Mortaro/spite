@@ -1631,7 +1631,7 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         var conversions = Conversions(lowering.state)
         var both = conversions.into_a_union_of_two_words(kept, written.value_type)
         var is_past_the_end = writes_past_the_end(call)
-        two_words.write_an_item(address_of_two, both, is_past_the_end)
+        two_words.write_an_item(addressed_list, element, address_of_two, both, is_past_the_end)
         return lowering.single(-1)
     }
     var value = two_words.for_a_place(kept, written.value_type)
@@ -1715,6 +1715,7 @@ func write_into_an_empty_slot(address: Integer, value: Lowered, element: Model.T
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
     lowering.emit(stored)
     families.after_an_item_is_written(addressed_list, element, value.value)
+    families.after_an_object_is_written(addressed_list, element, value.value)
 }
 
 func write_a_pointer(address: Integer, value: Lowered, element: Model.Type) {
@@ -1738,6 +1739,7 @@ func write_a_pointer(address: Integer, value: Lowered, element: Model.Type) {
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
     lowering.emit(stored)
     families.after_an_item_is_written(addressed_list, element, value.value)
+    families.after_an_object_is_written(addressed_list, element, value.value)
     lowering_counting.release_counted(old, element)
     lowering.jump_to(after)
     lowering.switch_to(keeping)

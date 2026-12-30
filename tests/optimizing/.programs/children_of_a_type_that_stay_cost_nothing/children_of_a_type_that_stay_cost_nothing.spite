@@ -1,0 +1,56 @@
+# ../../../../compiler/documentation/proofs.md#a-child-in-a-list-of-a-type-pays-only-when-it-leaves
+
+type Shape {
+    name: String
+    area: Integer
+}
+
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+func ChildrenOfATypeThatStayCostNothing() {
+    draw()
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var asking = lines.count_where(asks_who_holds_a_child)
+    console.print("lines that ask who holds a child:", asking)
+    var report_path: Path? = "{build.program}/.spite/reports/parent_links.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var kept = report.split("\n").count_where(is_never_lost)
+    console.print("links that are never lost:", kept)
+}
+
+func is_never_lost(line: String): Boolean {
+    return line.contains("holds no count and is never lost")
+}
+
+func asks_who_holds_a_child(line: String): Boolean {
+    return line.contains("_family_")
+}
+
+func draw() {
+    var canvas = Canvas("canvas")
+    canvas.add_a_square(3)
+    canvas.add_a_dot()
+    canvas.draw()
+    canvas.shapes.each(show)
+    crash canvas.shapes.last
+    console.print("the last one is", canvas.shapes.last.name)
+}
+
+func show(shape: Shape) {
+    if shape.class == Square {
+        console.print(shape.name, "belongs to", shape.owner)
+    } else if shape.class == Dot {
+        console.print(shape.name, "lies on", shape.owner)
+    }
+}

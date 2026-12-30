@@ -442,7 +442,7 @@ func note_the_old_class_word(object: Integer, attribute: Model.AttributeModel, o
 }
 
 # ../../../documentation/low_representation.md#a-list-item-of-two-words
-func write_an_item(address: Integer, value: Lowered, is_past_the_end: Boolean) {
+func write_an_item(list: Integer, element: Model.Type, address: Integer, value: Lowered, is_past_the_end: Boolean) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var old = lowering.new_register()
@@ -473,6 +473,8 @@ func write_an_item(address: Integer, value: Lowered, is_past_the_end: Boolean) {
     lowering.emit(stored)
     var stored_class = LowIntermediaryRepresentation.Instructions.Store(address, 8, class_word, 'bits_64', "", false)
     lowering.emit(stored_class)
+    var families = FamilyPlaces(state)
+    families.after_a_shared_item_is_written(list, element, value.value, class_word)
     fallback not is_past_the_end
     counting.release(old)
 }

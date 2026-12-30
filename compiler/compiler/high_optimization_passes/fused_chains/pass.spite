@@ -20,6 +20,8 @@ var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var maps_apart = MapsApart(no_high, chain, proving)
 var changing_member = ""
 var kept_because = ""
+var walks_a_copy = false
+var library_members = Symbols.LibraryMembers()
 var keeps_to_its_first_items: Boolean
 
 # ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
@@ -128,12 +130,19 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     crash chain.steps.first
     var first_class = context.program.class_named(chain.steps.first.function.owner)
     crash first_class
-    if not leaves_its_list(first_class) {
+    walks_a_copy = false
+    var walked: Compiler.Value? = null
+    if can_be_joined(first_class) {
+        walked = walked_list(first, first_class)
+    }
+    if walked == null {
         note_a_chain_kept(first_class)
         return
     }
     var fused = fused_function(chain.steps, first_class)
-    note_a_map_apart(call, first_class)
+    if not walks_a_copy {
+        note_a_map_apart(call, first_class)
+    }
     var arguments = List<Compiler.Value>()
     var index = 0
     while index < chain.calls.count {
@@ -144,33 +153,51 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     }
     chain.functions_opened.each(building.replaced)
     call.function = fused
-    call.receiver = first
+    call.receiver = walked
     call.arguments = arguments
     crash walked_function
     note_a_changed_key(walked_function.key)
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func leaves_its_list(first_class: Model.ClassModel): Boolean {
+func walked_list(first: Compiler.Value, first_class: Model.ClassModel): Compiler.Value? {
+    if not walks_a_copy {
+        return first
+    }
+    var copying = first_class.function_named(library_members.list_copy)
+    if copying == null or not chain.is_the_librarys(copying) {
+        changing_member = library_members.list_copy
+        kept_because = "is not the library's, and a step may change the list the chain walks"
+        return null
+    }
+    building.need(copying)
+    var no_arguments = List<Compiler.Value>()
+    var made = HighIntermediaryRepresentation.Values.Call(copying, first, no_arguments, "", "")
+    made.copies_for_a_chain = true
+    return made
+}
+
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+func can_be_joined(first_class: Model.ClassModel): Boolean {
     var index = 0
     while index < chain.steps.count {
-        fallback step_leaves_its_list(index, first_class)
+        fallback step_can_be_joined(index, first_class)
         index = index + 1
     }
     return true
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func step_leaves_its_list(index: Integer, first_class: Model.ClassModel): Boolean {
+func step_can_be_joined(index: Integer, first_class: Model.ClassModel): Boolean {
     var step = chain.steps[index]
     var call = chain.calls[index]
     crash step and call
     if index > 0 {
         var given = chain.worked_out_first(index)
         var no_functions = List<Model.FunctionModel>()
-        changing_member = step.function.written_name
-        kept_because = "is given something that may change the list the chain walks"
-        fallback given.is_empty or proving.leaves_the_list(given, no_functions, first_class)
+        if not given.is_empty and not proving.leaves_the_list(given, no_functions, first_class) {
+            walks_a_copy = true
+        }
     }
     if step.only_counts {
         return true
@@ -182,7 +209,9 @@ func step_leaves_its_list(index: Integer, first_class: Model.ClassModel): Boolea
     }
     changing_member = copy.shown_name
     kept_because = "may change the list the chain walks"
-    fallback proving.leaves_the_list(asked, copy.called, first_class)
+    if not proving.leaves_the_list(asked, copy.called, first_class) {
+        walks_a_copy = true
+    }
     kept_because = "may change what a later step is given"
     return leaves_what_is_given_after(index, asked)
 }

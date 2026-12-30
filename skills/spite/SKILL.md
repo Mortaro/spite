@@ -554,7 +554,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   attribute nullable (`var parent: Parent? = null`), set where the child is made or stored (through any number of
   calls and attributes); it may hold a union or a `type` when every class it may hold keeps the child the same way. A
   child held from elsewhere keeps its parent and the whole family (`child.parent = null` cuts it) when only the
-  parent's own attributes, `List`s and `Dictionary`s hold the child, and in a tree of one class (`Panel` in `Panel`)
+  parent's own attributes, `List`s and `Dictionary`s (of its class, or of one `type` or union) hold the child, and in a tree of one class (`Panel` in `Panel`)
   the whole way up to the root; otherwise `parent` reads
   `null` once nothing else holds the parent, and `--optimization-report` names what prevents it. A
   plain `var parent: Parent` frees only when no child outlives its parent: made by it (`Child(name, this)`), kept only
