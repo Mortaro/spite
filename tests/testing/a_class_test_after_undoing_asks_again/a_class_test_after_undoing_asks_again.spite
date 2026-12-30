@@ -1,0 +1,41 @@
+var _told = List<String>()
+
+func test_a_class_test_after_undoing_asks_again() {
+    var holder = Holder()
+    holder.figure = Circle()
+    show_after_a_square(holder, holder)
+    holder.figure = Circle()
+    show_after_nothing(holder, holder)
+    holder.figure = Circle()
+    var other = Holder()
+    show_after_a_square(holder, other)
+    var square = Square()
+    crash square.side == 5
+    crash _told == [
+        "not a circle"
+        "no circle is left"
+        "a circle of 4"
+    ]
+}
+
+func show_after_a_square(holder: Holder, alias: Holder) {
+    fallback holder.figure
+    fallback holder.figure.class == Circle
+    alias.figure = Square()
+    if holder.figure.class == Circle {
+        _told.append("a circle of {holder.figure.size}")
+    } else {
+        _told.append("not a circle")
+    }
+}
+
+func show_after_nothing(holder: Holder, alias: Holder) {
+    fallback holder.figure
+    fallback holder.figure.class == Circle
+    alias.figure = null
+    if holder.figure.class == Circle {
+        _told.append("a circle of {holder.figure.size}")
+    } else {
+        _told.append("no circle is left")
+    }
+}

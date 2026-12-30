@@ -1,0 +1,69 @@
+var kept: Node? = null
+
+var _told = List<String>()
+
+func test_a_class_test_proves_its_links() {
+    var empty = Rig()
+    var full = Rig()
+    var skeleton = Skeleton()
+    skeleton.heights.append(0.0)
+    skeleton.name = ""
+    full.skeleton = skeleton
+    tested(empty)
+    tested(full)
+    left(empty)
+    left(full)
+    left_by_three(empty)
+    left_by_three(full)
+    stopped(full)
+    walk_two_links()
+    crash _told == [
+        "no height"
+        "if 0"
+        "named 0"
+        "before"
+        "before"
+        "fallback 0 0"
+        "three 0"
+        "crash 0"
+        "own third"
+    ]
+}
+
+func tested(rig: Rig) {
+    if rig.skeleton.heights[0] != null {
+        _told.append("if {rig.skeleton.heights[0]}")
+    } else {
+        _told.append("no height")
+    }
+    fallback rig.skeleton.name != null
+    _told.append("named {rig.skeleton.name.length}")
+}
+
+func left(rig: Rig) {
+    _told.append("before")
+    fallback rig.skeleton.name != null and rig.skeleton.heights[0] != null
+    _told.append("fallback {rig.skeleton.name.length} {rig.skeleton.heights[0]}")
+}
+
+func left_by_three(rig: Rig) {
+    fallback rig.skeleton.heights[0] != null and rig.skeleton.name != null and rig.skeleton.name.is_empty
+    _told.append("three {rig.skeleton.heights[0]}")
+}
+
+func stopped(rig: Rig) {
+    crash rig.skeleton.heights[0] != null
+    _told.append("crash {rig.skeleton.heights[0]}")
+}
+
+func walk_two_links() {
+    var first = Node()
+    var second = Node()
+    var third = Node()
+    third.name = "third"
+    second.next = third
+    first.next = second
+    kept = first
+    fallback kept.next.next
+    _told.append("own {kept.next.next.name}")
+}
