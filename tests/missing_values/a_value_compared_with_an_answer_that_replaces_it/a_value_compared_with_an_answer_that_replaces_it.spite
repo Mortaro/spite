@@ -1,0 +1,57 @@
+var name = ""
+var tracks = List<Track>()
+var texts = List<String>()
+
+var _told = List<String>()
+
+# ../../../compiler/documentation/proofs.md#a-value-read-for-a-call-is-there-when-the-call-runs
+func test_a_value_compared_with_an_answer_that_replaces_it() {
+    var number = 1
+    name = "a long name with number {number}"
+    var same_name = name == answer_with_a_new_name(number)
+    crash same_name
+    crash name == "another name with number 1"
+    var track = Track("a long name with number {number}")
+    tracks.append(track)
+    crash tracks[0]
+    var same_item = tracks[0].name == answer_with_a_new_track(number)
+    crash tracks[0]
+    crash same_item
+    crash tracks[0].name == "another name with number 1"
+    texts.append("a long name with number {number}")
+    crash texts[0]
+    var same_text = texts[0] == answer_with_a_new_text(number)
+    crash same_text
+    crash texts[0] == "another name with number 1"
+    crash _told == [
+        "something else of a like size 1"
+        "something else of a like size 1"
+        "something else of a like size 1"
+    ]
+}
+
+func answer_with_a_new_name(number: Integer): String {
+    var before = "a long name with number {number}"
+    name = "another name with number {number}"
+    fill(number)
+    return before
+}
+
+func answer_with_a_new_track(number: Integer): String {
+    var before = "a long name with number {number}"
+    tracks[0] = Track("another name with number {number}")
+    fill(number)
+    return before
+}
+
+func answer_with_a_new_text(number: Integer): String {
+    var before = "a long name with number {number}"
+    texts[0] = "another name with number {number}"
+    fill(number)
+    return before
+}
+
+func fill(number: Integer) {
+    var filler = "something else of a like size {number}"
+    _told.append(filler)
+}

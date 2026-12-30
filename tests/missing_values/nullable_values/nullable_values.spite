@@ -1,0 +1,53 @@
+var target: Monster? = null
+var bonus: Integer? = null
+
+var _told = List<String>()
+
+func test_nullable_values() {
+    report()
+    target = Monster("rat")
+    bonus = 7
+    report()
+    var rat = find("rat")
+    describe(rat)
+    var nobody = find("nobody")
+    describe(nobody)
+    var names = Dictionary<String, String>()
+    names["first"] = "ada"
+    switch names["first"] {
+        String: _told.append("found {names["first"]}")
+        Null: _told.append("missing")
+    }
+    crash _told == [
+        "no target"
+        "no bonus"
+        "target is rat"
+        "bonus 8"
+        "there is a rat"
+        "nobody there"
+        "found ada"
+    ]
+}
+
+func report() {
+    switch target {
+        Monster: _told.append("target is {target.name}")
+        Null: _told.append("no target")
+    }
+    switch bonus {
+        Integer: _told.append("bonus {bonus + 1}")
+        Null: _told.append("no bonus")
+    }
+}
+
+func find(name: String): Monster? {
+    fallback name == "rat"
+    return Monster(name)
+}
+
+func describe(monster: Monster?) {
+    switch monster {
+        Null: _told.append("nobody there")
+        Monster: _told.append("there is a {monster.name}")
+    }
+}

@@ -1,0 +1,23 @@
+var keeper = Keeper()
+
+var _told = List<String>()
+
+func test_narrowing_kept_across_harmless_call() {
+    run()
+    crash _told == [
+        "rat 2"
+        "rat 3"
+    ]
+}
+
+func run() {
+    keeper.target = Monster()
+    fallback keeper.target
+    keeper.count_up()
+    var passes = 0
+    while passes < 2 {
+        keeper.count_up()
+        _told.append("{keeper.target.name} {keeper.seen}")
+        passes = passes + 1
+    }
+}

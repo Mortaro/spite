@@ -1,0 +1,31 @@
+var held: Box? = null
+
+var _told = List<String>()
+
+func test_nullable_narrowing() {
+    print_box(held)
+    held = Box(42)
+    print_box(held)
+    update_held()
+    crash _told == [
+        "no box"
+        "has box 42"
+        "box value is 42"
+        "updated to 100"
+    ]
+}
+
+func update_held() {
+    fallback held
+    _told.append("box value is {held.value}")
+    held.value = 100
+    _told.append("updated to {held.value}")
+}
+
+func print_box(maybe_box: Box?) {
+    if maybe_box {
+        _told.append("has box {maybe_box.value}")
+    } else {
+        _told.append("no box")
+    }
+}

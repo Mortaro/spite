@@ -1,0 +1,110 @@
+union Piece {
+    Label
+    Button
+}
+
+type Component {
+    describe: Function<String>
+}
+
+type Written {
+    describe: Function<String>
+    text: String
+}
+
+var kept: Component? = null
+
+var _told = List<String>()
+
+func test_nullable_class_fits_a_nullable_type() {
+    var local: Component? = maybe(true)
+    show(local)
+    var missing: Component? = maybe(false)
+    show(missing)
+    kept = maybe(true)
+    show(kept)
+    kept = maybe(false)
+    show(kept)
+    var holder = Holder()
+    holder.held = maybe(true)
+    show(holder.held)
+    var given = maybe(true)
+    show(given)
+    var not_given = maybe(false)
+    show(not_given)
+    var rendered = render(true)
+    show(rendered)
+    var not_rendered = render(false)
+    show(not_rendered)
+    var first = maybe(true)
+    var listed: List<Component?> = [first, null]
+    show_each(listed)
+    var appended = List<Component?>()
+    var second = maybe(false)
+    appended.append(second)
+    appended.append(first)
+    show_each(appended)
+    var piece = piece_of(true)
+    var from_a_union: Component? = piece
+    show(from_a_union)
+    var no_piece = piece_of(false)
+    var from_no_union: Component? = no_piece
+    show(from_no_union)
+    var written = written_of(true)
+    var from_a_type: Component? = written
+    show(from_a_type)
+    var not_written = written_of(false)
+    var from_no_type: Component? = not_written
+    show(from_no_type)
+    crash _told == [
+        "label kept"
+        "nothing"
+        "label kept"
+        "nothing"
+        "label kept"
+        "label kept"
+        "nothing"
+        "label kept"
+        "nothing"
+        "label kept"
+        "nothing"
+        "nothing"
+        "label kept"
+        "button pressed"
+        "nothing"
+        "label written"
+        "nothing"
+    ]
+}
+
+func maybe(given: Boolean): Label? {
+    fallback given
+    return Label("kept")
+}
+
+func written_of(given: Boolean): Written? {
+    fallback given
+    return Label("written")
+}
+
+func render(given: Boolean): Component? {
+    return maybe(given)
+}
+
+func piece_of(given: Boolean): Piece? {
+    fallback given
+    return Button("pressed")
+}
+
+func show(component: Component?) {
+    if component == null {
+        _told.append("nothing")
+        return
+    }
+    var said = component.describe()
+    _told.append(said)
+}
+
+func show_each(components: List<Component?>) {
+    components.each(show)
+}

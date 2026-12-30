@@ -1,0 +1,32 @@
+type Named {
+    name: String
+}
+
+type Keyed {
+    name: String
+    key: String
+}
+
+func test_a_class_reaching_a_type_after_its_narrowing_is_tested() {
+    var told = List<String>()
+    var items = List<Named>()
+    var lamp = Lamp()
+    var stand = Stand()
+    var shelf = Shelf()
+    items.append(lamp)
+    items.append(stand)
+    place(items, shelf)
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class.satisfies_type(Keyed) and item.key != "" {
+            told.append("found {item.name} {item.key}")
+        }
+        index = index + 1
+    }
+    crash told == ["found a stand", "found c shelf"]
+}
+
+func place(items: List<Named>, item: Named) {
+    items.append(item)
+}
