@@ -584,8 +584,22 @@ func test_walk_any_member() {
 
 func test_walk_calls_a_held_function() {
     var program = Compiled("templates", "walk_calls_a_held_function")
-    crash program.is_refused(["walk_calls_a_held_function.spite:7: fixed: this 'while' walked every element of 'names' only to call 'shout' with each; wrote 'names.each(shout)' (in WalkCallsAHeldFunction.WalkCallsAHeldFunction)", "walk_calls_a_held_function.spite:10: error: 'name.split(\"a\").join(\"A\")' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in WalkCallsAHeldFunction.loud)"])
-    crash program.is_changed("walk_calls_a_held_function.spite", ["-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         shout(name)", "-         index = index + 1", "-     }", "+     names.each(shout)"])
+    crash program.is_healed([
+        "walk_calls_a_held_function.spite:7: fixed: this 'while' walked every element of 'names' only to call 'shout' with each; wrote 'names.each(shout)'"
+        "walk_calls_a_held_function.spite:10: fixed: 'name.split(\"a\").join(\"A\")' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var join_value = name.split(\"a\").join(\"A\")', and passed 'join_value'"
+    ])
+    crash program.is_changed("walk_calls_a_held_function.spite", [
+        "-     var index = 0"
+        "-     while index < names.count \{"
+        "-         var name = names[index]"
+        "-         shout(name)"
+        "-         index = index + 1"
+        "-     }"
+        "+     names.each(shout)"
+        "-     console.print(name.split(\"a\").join(\"A\"))"
+        "+     var join_value = name.split(\"a\").join(\"A\")"
+        "+     console.print(join_value)"
+    ])
 }
 
 func test_walk_calls_a_member_of_a_local() {

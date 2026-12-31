@@ -176,12 +176,27 @@ func test_call_before_a_later_read_in_an_index() {
 
 func test_call_in_index() {
     var program = Compiled("lists", "call_in_index")
-    crash program.is_refused(["call_in_index.spite:17: error: 'names[next_index()]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash names[next_index()] != null', 'fallback names[next_index()] != null' or 'if names[next_index()] != null \{ }', or read it where a bound proves it, inside 'while next_index() < names.count' (in CallInIndex.show)"])
+    crash program.is_refused([
+        "call_in_index.spite:16: fixed: 'next_index()' was called inside the index of 'names'; computed it first on a line of its own, 'var next_index_2 = next_index()', and wrote 'next_index_2'"
+        "call_in_index.spite:18: error: 'names[next_index()]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash names[next_index()] != null', 'fallback names[next_index()] != null' or 'if names[next_index()] != null \{ }', or read it where a bound proves it, inside 'while next_index() < names.count'"
+    ])
+    crash program.is_changed("call_in_index.spite", [
+        "-     crash names[next_index()] != null"
+        "+     var next_index_2 = next_index()"
+        "+     crash names[next_index_2] != null"
+    ])
 }
 
 func test_call_index_inside_argument() {
     var program = Compiled("lists", "call_index_inside_argument")
-    crash program.is_refused(["call_index_inside_argument.spite:7: error: 'index_of(\"ann\")' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in CallIndexInsideArgument.CallIndexInsideArgument)"])
+    crash program.is_healed([
+        "call_index_inside_argument.spite:7: fixed: 'index_of(\"ann\")' was called inside the index of 'names'; computed it first on a line of its own, 'var index = index_of(\"ann\")', and wrote 'index'"
+    ])
+    crash program.is_changed("call_index_inside_argument.spite", [
+        "-     console.print(names[index_of(\"ann\")])"
+        "+     var index = index_of(\"ann\")"
+        "+     console.print(names[index])"
+    ])
 }
 
 func test_children_in_two_places_at_once() {
@@ -233,7 +248,17 @@ func test_function_direct_list_get_at() {
 
 func test_function_direct_list_set_at() {
     var program = Compiled("lists", "fn_direct_list_set_at")
-    crash program.is_refused(["fn_direct_list_set_at.spite:5: fixed: 'set_at' is what '[] =' calls, so 'shelf.set_at(0, 3)' is written 'shelf[0] = 3'; rewrote it (in FnDirectListSetAt.FnDirectListSetAt)", "fn_direct_list_set_at.spite:6: error: 'size_of(shelf)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in FnDirectListSetAt.FnDirectListSetAt)"])
+    crash program.is_healed([
+        "fn_direct_list_set_at.spite:5: fixed: 'set_at' is what '[] =' calls, so 'shelf.set_at(0, 3)' is written 'shelf[0] = 3'; rewrote it"
+        "fn_direct_list_set_at.spite:6: fixed: 'size_of(shelf)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var size_value = size_of(shelf)', and passed 'size_value'"
+    ])
+    crash program.is_changed("fn_direct_list_set_at.spite", [
+        "-     shelf.set_at(0, 3)"
+        "-     console.print(size_of(shelf))"
+        "+     shelf[0] = 3"
+        "+     var size_value = size_of(shelf)"
+        "+     console.print(size_value)"
+    ])
 }
 
 func test_function_function_value_list_unproven() {
@@ -253,7 +278,18 @@ func test_functions_operator_missing_set_at() {
 
 func test_get_at_by_name() {
     var program = Compiled("lists", "get_at_by_name")
-    crash program.is_refused(["get_at_by_name.spite:10: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it (in GetAtByName.show)", "get_at_by_name.spite:11: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it (as above)", "get_at_by_name.spite:11: error: 'shouted(names[0])' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in GetAtByName.show)"])
+    crash program.is_healed([
+        "get_at_by_name.spite:10: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it"
+        "get_at_by_name.spite:11: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it"
+        "get_at_by_name.spite:11: fixed: 'shouted(names[0])' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var shouted_value = shouted(names[0])', and passed 'shouted_value'"
+    ])
+    crash program.is_changed("get_at_by_name.spite", [
+        "-     crash names.get_at(0)"
+        "-     console.print(shouted(names.get_at(0)))"
+        "+     crash names[0]"
+        "+     var shouted_value = shouted(names[0])"
+        "+     console.print(shouted_value)"
+    ])
 }
 
 func test_index_reads() {

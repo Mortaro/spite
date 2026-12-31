@@ -16,6 +16,7 @@ var choice: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
 var first_line = 0
 var last_line = 0
 var written_names = List<String>()
+var read_names = List<String>()
 var keeps_every_name = false
 var rule: Validators.AbstractSyntaxTree.CallArgument.Validator
 var walked: AbstractSyntaxTree.Walk
@@ -38,6 +39,7 @@ func read(statement_found: AbstractSyntaxTree.Walk.Found.Statement): List<InnerC
         function_name = statement_found.function_name
     }
     before = 'nothing'
+    read_names = List<String>()
     choice = null
     hindrance = 'none'
     crash statement_found.statement
@@ -131,7 +133,7 @@ func note_the_reads_of(expression: Compiler.Expression?) {
     fallback expression
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: note_a_name(expression)
-        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: note('a_read')
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: note_a_member(expression)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: note('an_item')
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: note('an_item')
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: note('an_item')
@@ -142,6 +144,12 @@ func note_the_reads_of(expression: Compiler.Expression?) {
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return
     }
+}
+
+func note_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    note_the_reads_of(member.target)
+    read_names.append(member.name)
+    note('a_read')
 }
 
 func read_the_target(target: Compiler.Expression?) {
@@ -189,6 +197,7 @@ func read_a_pair(entry: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral) {
 func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, place: Place?) {
     fallback not member.is_a_class_name
     read_expression(member.target, place)
+    read_names.append(member.name)
     note('a_read')
 }
 
@@ -247,6 +256,7 @@ func note_a_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExp
     fallback not identifier.is_a_class_name
     var is_a_parameter = rule.is_a_parameter(walked, identifier.name, function_name)
     fallback not is_a_parameter and not rule.declares_in(walked, function_name, identifier.name)
+    read_names.append(identifier.name)
     note('a_read')
 }
 
@@ -267,6 +277,7 @@ func strength_of(met: Before): Integer {
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, place: Place?) {
     fallback call.bound_as.is_empty
     var before_the_call = before
+    var read_before = read_names.copy()
     read_the_callee(call.callee)
     var is_a_spread = rule.is_a_spread(call)
     var index = 0
@@ -285,10 +296,11 @@ func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, pla
         index = index + 1
     }
     if place and not is_a_constructed_argument(call, place) {
-        var inner = decided(call, place, before_the_call)
+        var inner = decided(call, place, before_the_call, read_before)
         found.append(inner)
         if inner.may_move {
             before = before_the_call
+            read_names = read_before
             return
         }
     }
@@ -320,11 +332,12 @@ func decided(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     place: Place,
     before_the_call: Before,
+    read_before: List<String>,
 ): InnerCall {
     var inner = InnerCall(call, place)
     inner.choice = choice
     var wanted = wanted_name(inner)
-    inner.reason = reason_of(call, wanted, before_the_call)
+    inner.reason = reason_of(call, wanted, before_the_call, read_before)
     if wanted.is_empty {
         return inner
     }
@@ -339,6 +352,7 @@ func reason_of(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     wanted: String,
     before_the_call: Before,
+    read_before: List<String>,
 ): InnerCall.Reason {
     if wanted.is_empty {
         return 'unnamed'
@@ -352,19 +366,23 @@ func reason_of(
     if before_the_call == 'a_call' {
         return 'a_call_before'
     }
-    if before_the_call == 'nothing' or may_go_first(call, before_the_call) {
+    if before_the_call == 'nothing' or may_go_first(call, before_the_call, read_before) {
         return 'none'
     }
     return 'a_change'
 }
 
-func may_go_first(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, before_the_call: Before): Boolean {
+func may_go_first(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    before_the_call: Before,
+    read_before: List<String>,
+): Boolean {
     fallback judge
     var function = walked.function_named(function_name)
     fallback function
     var names_inside = names_called_in(call)
     var reads_an_item = before_the_call == 'an_item'
-    return judge.may_go_first(function, first_line, last_line, names_inside, written_names, reads_an_item)
+    return judge.may_go_first(function, first_line, last_line, names_inside, written_names, read_before, reads_an_item)
 }
 
 func names_called_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): List<String> {
@@ -426,6 +444,9 @@ func ending_of(place: Place): String {
         return "index"
     }
     crash place.outer
+    if place.outer.is_a_range_literal {
+        return "value"
+    }
     var function = walked.function_named(function_name)
     var called = walked.called_name(place.outer.callee)
     if function and judge {
