@@ -9564,6 +9564,30 @@ is made, comparing what the slot holds as before.
 
 **What a program can observe:** only the time.
 
+## A number written back to the slot it came from is not written
+
+The same for a number, a `Boolean` or an enum's value. It isn't counted, so nothing about counting is asked here:
+
+```gdscript piece
+while index < numbers.count {
+    var number = numbers[index]
+    total = total + number
+    numbers[index] = number
+    index = index + 1
+}
+```
+
+`numbers[index] = number` writes what the slot holds already, so the line goes, with its test of the index.
+
+- **When it applies:** `list[index] = name` after `var name = list[index]`, in its block or in one inside it, on the library's `List`. The list and the index are
+  read from names, attributes or constants, and nothing in between may change the name, the index, the list, its length or its items. What may change them is told
+  by the same reading as for [a repeated call](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same).
+- **When it does not:** a program that starts calls, a list whose changes the program subscribes to, since it would no longer be told, and every build that swaps
+  code or is a development build.
+
+Lives in `high_optimization_passes/written_back_items`. Checked by `tests/optimizing/a_number_written_back_is_not_written`.
+**What a program can observe:** only the time.
+
 ## A counted loop over numbers runs eight at a time
 
 A `while` loop that steps a counter by one up to a bound, and whose passes only read and write numbers at the

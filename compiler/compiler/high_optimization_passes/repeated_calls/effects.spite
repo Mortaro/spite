@@ -4,6 +4,8 @@ var assigned = List<String>()
 var written = List<String>()
 var changed_owners = List<String>()
 var changes_anything = false
+var stays_in_one_function = false
+var called = List<String>()
 var reaches: Reaches
 
 func Effects(starting_reaches: Reaches) {
@@ -22,8 +24,14 @@ func is_in_a_changed_owner(slot: String): Boolean {
     return changed_owners.contains(owner)
 }
 
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    fallback block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
 func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
-    fallback block
+    fallback block and not ends_the_program(block)
     block.statements.each(note_a_statement)
 }
 
@@ -152,6 +160,10 @@ func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 
 func note_what_runs(key: String) {
     fallback not reaches.stops_the_program(key)
+    if stays_in_one_function {
+        called.append(key)
+        return
+    }
     if reaches.is_unknown(key) {
         note_the_unknown()
         return

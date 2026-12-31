@@ -9,7 +9,8 @@ var works = Dictionary<String, Boolean>()
 var changed = Dictionary<String, List<String>>()
 var hidden = Dictionary<String, Boolean>()
 var untold = List<String>()
-var hides_something = false
+var callees = Dictionary<String, List<String>>()
+var hides_itself = Dictionary<String, Boolean>()
 var facts: HighIntermediaryRepresentation.Building.Facts
 var purity: HighIntermediaryRepresentation.Building.Purity
 
@@ -83,26 +84,21 @@ func does_hidden_work(key: String): Boolean {
 }
 
 func hides_work_itself(key: String): Boolean {
-    var built = bodies[key]
-    fallback built and not untold.contains(built.function.owner)
-    hides_something = false
-    var reading = HighOptimizationPasses.Rewriting(this)
-    reading.rewrite_block(built.body)
-    return hides_something
+    study(key)
+    return hides_itself[key] == true
 }
 
 # ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
-func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
-        hides_something = true
-    } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
-        var is_known = value.called.class == HighIntermediaryRepresentation.Values.Function.Value
-        hides_something = hides_something or not is_known
-    } else if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        var starts_or_waits = value.kind == 'join' or value.kind == 'into_handle'
-        hides_something = hides_something or starts_or_waits or value.kind == 'address'
+func study(key: String) {
+    fallback not callees.contains(key)
+    var effects = Effects(this)
+    effects.stays_in_one_function = true
+    var built = bodies[key]
+    if built and not untold.contains(built.function.owner) {
+        effects.note_a_block(built.body)
     }
-    return value
+    callees[key] = effects.called
+    hides_itself[key] = effects.changes_anything
 }
 
 # ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
@@ -130,17 +126,16 @@ func does_much_work(key: String): Boolean {
 
 func reached_from(key: String): List<String> {
     var reached = List<String>()
-    var asked = [key]
-    facts.study(asked)
     var seen = Dictionary<String, Boolean>()
     var waiting = [key]
     while not waiting.is_empty {
         var next = waiting.remove_last()
         crash next != null
-        if not seen.contains(next) and not stops_the_program(next) {
+        if not seen.contains(next) {
             seen[next] = true
             reached.append(next)
-            var called = facts.studied_callees[next]
+            study(next)
+            var called = callees[next]
             if called != null {
                 called.each(waiting.append)
             }
