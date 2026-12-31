@@ -7,6 +7,7 @@ var places = Places()
 var model = Model.ProgramModel()
 
 var _largest_position: Long = 1073741823
+var _most_bytes_copied = 512
 
 func answer(
     call: HighIntermediaryRepresentation.Values.Call,
@@ -42,6 +43,9 @@ func answer(
     }
     if call.function.key == "Buffer.{library_members.buffer_move_the_start}" {
         return moved(arguments)
+    }
+    if call.function.key == "Buffer._copy_bytes" {
+        return bytes_copied(receiver, arguments)
     }
     fallback owner
     var element = owner.bound_types["$element_type"]
@@ -110,9 +114,14 @@ func worked(
 }
 
 func position_of(arguments: List<Value>): Integer? {
-    fallback arguments.first and arguments.first.kind == 'number'
-    fallback arguments.first.number >= 0 and arguments.first.number <= _largest_position
-    return arguments.first.number
+    fallback arguments.first
+    return position_given(arguments.first)
+}
+
+func position_given(value: Value?): Integer? {
+    fallback value and value.kind == 'number'
+    fallback value.number >= 0 and value.number <= _largest_position
+    return value.number
 }
 
 func storage_of(receiver: Value): Bytes? {
@@ -177,6 +186,38 @@ func resized(receiver: Value, arguments: List<Value>): Value? {
     fallback storage and room != null and is_writable(receiver)
     crash receiver.object
     places.resize(receiver.object, storage, room)
+    return nothing()
+}
+
+# ../../../documentation/optimizations.md#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet
+func bytes_copied(receiver: Value, arguments: List<Value>): Value? {
+    fallback arguments[1]
+    var source = storage_of(arguments[1])
+    var storage = storage_of(receiver)
+    var at = position_of(arguments)
+    var from = position_given(arguments[2])
+    var count = position_given(arguments[3])
+    fallback source and storage and is_writable(receiver)
+    fallback at != null and from != null and count != null and count <= _most_bytes_copied
+    places.note_a_read("$storage")
+    var copied = List<Cell>()
+    var index = 0
+    while index < count {
+        var held = nothing()
+        var code = source.little_bytes(from + index, 1)
+        if code != null {
+            held = number_of(code)
+        }
+        var cell = Cell(held, 1, 1)
+        copied.append(cell)
+        index = index + 1
+    }
+    crash receiver.object
+    index = 0
+    while index < copied.count {
+        places.write_a_cell(receiver.object, storage, at + index, copied[index])
+        index = index + 1
+    }
     return nothing()
 }
 

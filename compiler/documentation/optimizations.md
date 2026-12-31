@@ -302,7 +302,7 @@ constant as the `String` the lowering writes for it (its length and its bytes, n
 intrinsic that code meets by what the lowering makes of it, written once in
 `low_intermediary_representation/lowering/meanings.spite` and worked out by the machine's own arithmetic
 (`low_intermediary_representation/numbers.spite`): a buffer's typed reads and writes over the bytes it holds,
-`_resize_room` as a real resize, a list's `_item_size`, `_read_value`, `_write_value` and `_forget_value`, `_key_bits`,
+`_resize_room` as a real resize, `_copy_bytes` ([a run of bytes copied at once](#bytes-are-copied-in-one-block)) byte by byte up to 512 of them, a list's `_item_size`, `_read_value`, `_write_value` and `_forget_value`, `_key_bits`,
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
 bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
 
@@ -2638,6 +2638,22 @@ func Inventory() {
 `String` holds the inflection tables (`irregulars`, `uncountables`) beside its buffer and length. This program
 never pluralizes, so no text carries them: a text is 24 bytes, its buffer and its length, and making one runs only
 those two defaults.
+
+### A default worked out while compiling leaves with its attribute
+
+A default can also call other functions and still do nothing that anybody notices. `Build` holds
+`var standard_library_path: Path = "standard_library://"`, and making a `Path` splits and joins texts. When no built function reads
+such an attribute, the compiler runs its default while compiling, the way it runs [a making that ends on what it
+makes](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). A default that comes to its end, uses no singleton and changes nothing
+outside of what it makes leaves together with the attribute.
+
+A singleton is judged by the same question. One whose defaults and constructor only fill its own attributes that way isn't made for an
+attribute nobody reads. So a program that asks `build.development` in a `fallback`, which is decided while compiling, holds neither the
+`Build` object nor the code of `Path` (tests/optimizing/a_setting_object_nobody_reads_is_not_made). A singleton that prints, writes or
+calls the system is still made (tests/optimizing/a_singleton_that_says_something_is_still_made).
+
+Only an attribute nobody reads is judged this way. One that is read keeps its slot, because working its default out again at each read
+would cost more.
 
 ## Attributes nothing writes are rebuilt where read
 
@@ -8327,6 +8343,15 @@ on each evaluation, and a `--development`, `--repl` or `--hot-reload` build call
 **What a program can observe:** the time. Inside bands a place goes to the [log of the
 chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
 thread that started the bands.
+
+## A program that notes no fallback reports no trail
+
+A program with a `fallback` prints the lines of the fallbacks it took before a crash. When every `fallback` of the program was
+decided while compiling (`fallback not build.development`) or left with the code around it, nothing writes such a line, so
+the crash reports don't ask for them either, and `Spite.Asserts` with its lists isn't in the executable. It applies to
+a build of the whole program that is optimised. What a moron can observe: a smaller executable.
+
+**Lives in:** `high_optimization_passes/unwritten_trails`. **Checked by:** tests/optimizing/a_setting_object_nobody_reads_is_not_made.
 
 ## A crash report joins the trails
 
