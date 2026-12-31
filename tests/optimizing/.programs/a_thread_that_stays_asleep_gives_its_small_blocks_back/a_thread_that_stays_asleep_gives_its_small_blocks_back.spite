@@ -1,0 +1,80 @@
+uses console = Console()
+uses program = Program()
+
+var records = ProcessMemory()
+
+var _tasks = 64
+var _pieces = 100000
+var _bytes_in_a_megabyte = 1048576
+var _left_at_most = 6
+var _looks = 200
+var _a_moment = 50
+
+# ../../../../compiler/documentation/optimizations.md#a-thread-that-stays-asleep-gives-its-free-chunks-back
+func AThreadThatStaysAsleepGivesItsSmallBlocksBack() {
+    var before = megabytes_held()
+    var numbers = List<Integer>()
+    var number = 0
+    while number < _tasks {
+        numbers.append(number)
+        number = number + 1
+    }
+    var sums = numbers.map(sum_of_a_new_chain)
+    var together = sums.sum()
+    console.print("sum of what was let go:", together)
+    var gone = goes_below(before + _left_at_most)
+    console.print("the sleeping threads gave them back:", gone)
+    var chains = numbers.map(chain_of)
+    var kept_sums = chains.map(sum_of)
+    var kept = kept_sums.sum()
+    console.print("sum of what stays:", kept)
+    chains.clear()
+    var again = numbers.map(sum_of_a_new_chain)
+    var together_again = again.sum()
+    console.print("sum of what is made after it:", together_again)
+}
+
+func sum_of_a_new_chain(number: Integer): Long {
+    var chain = chain_of(number)
+    return sum_of(chain)
+}
+
+func chain_of(number: Integer): Piece {
+    var first = Piece(number)
+    var made = 1
+    while made < _pieces {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+
+func sum_of(chain: Piece): Long {
+    var sum: Long = 0
+    var piece: Piece? = chain
+    while piece {
+        sum = sum + piece.number
+        piece = piece.next
+    }
+    return sum
+}
+
+func goes_below(megabytes: Long): Boolean {
+    var moment = Duration(_a_moment, 'milliseconds')
+    var look = 0
+    while look < _looks {
+        if megabytes_held() < megabytes {
+            return true
+        }
+        program.sleep(moment)
+        look = look + 1
+    }
+    return false
+}
+
+func megabytes_held(): Long {
+    var held = records.bytes_held()
+    return held / _bytes_in_a_megabyte
+}

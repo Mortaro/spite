@@ -18,6 +18,7 @@ var resizing_routine = -1
 var releasing_routine = -1
 var returning_routine = -1
 var sweeping_routine = -1
+var resting_sweep_routine = -1
 var grouping_routine = -1
 var thread_slots = "78 14 00 00"
 var freed_mark = "5B 5B 5B 5B 5B 5B 5B 5B"
@@ -597,7 +598,7 @@ func sweep_before_a_large_block(comparing: String, taking_the_size: String) {
 # ../../../documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
 func emit_the_sweeping_routine() {
     sweeping_routine = encoder.position
-    code("48 83 EC 78 48 89 4C 24 30 48 89 54 24 38 48 89 44 24 48")
+    keep_the_registers_of_the_sweep()
     var no_state = List<Integer>()
     find_the_state_inline(no_state)
     count_what_passed_since_the_last_look()
@@ -607,8 +608,8 @@ func emit_the_sweeping_routine() {
     var little_of_all = encoder.jump_if(_jump_if_less_opcode)
     code("49 8B 83 B8 05 00 00 48 C1 E0 04 49 3B 83 B0 05 00 00")
     var much_was_fetched_again = encoder.jump_if(_jump_if_greater_opcode)
-    code("49 8B 43 28 49 03 43 38 48 C1 E8 08 4D 8B 43 40 4A 8D 04 80 49 3B 83 D0 05 00 00")
-    var it_would_find_little = encoder.jump_if(_jump_if_less_opcode)
+    var it_would_find_little = leave_out_a_sweep_that_would_find_little()
+    var sweeping = encoder.position
     code("49 C7 43 28 00 00 00 00 49 C7 43 38 00 00 00 00 49 C7 43 40 00 00 00 00 49 C7 83 C8 05 00 00 00 00 00 00")
     code("4C 89 5C 24 40 31 C0 48 89 44 24 20")
     code("48 C7 44 24 50 01 00 00 00 49 8B 43 10 48 2D 00 00 01 00 48 89 44 24 28")
@@ -622,8 +623,37 @@ func emit_the_sweeping_routine() {
     land(much_was_fetched_again)
     land(it_would_find_little)
     no_state.each(land)
-    code("48 8B 4C 24 30 48 8B 54 24 38 48 83 C4 78 C3")
+    leave_the_sweep()
     described_from(sweeping_routine, _sweeping_room)
+    fallback threaded
+    emit_the_sweep_of_a_resting_thread(sweeping)
+}
+
+# ../../../documentation/optimizations.md#a-thread-that-stays-asleep-gives-its-free-chunks-back
+func emit_the_sweep_of_a_resting_thread(sweeping: Integer) {
+    resting_sweep_routine = encoder.position
+    keep_the_registers_of_the_sweep()
+    var no_state = List<Integer>()
+    find_the_state_inline(no_state)
+    count_what_passed_since_the_last_look()
+    encoder.jump_to(sweeping)
+    no_state.each(land)
+    leave_the_sweep()
+    described_from(resting_sweep_routine, _sweeping_room)
+}
+
+func keep_the_registers_of_the_sweep() {
+    code("48 83 EC 78 48 89 4C 24 30 48 89 54 24 38 48 89 44 24 48")
+}
+
+func leave_the_sweep() {
+    code("48 8B 4C 24 30 48 8B 54 24 38 48 83 C4 78 C3")
+}
+
+# ../../../documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
+func leave_out_a_sweep_that_would_find_little(): Integer {
+    code("49 8B 43 28 49 03 43 38 48 C1 E8 08 4D 8B 43 40 4A 8D 04 80 49 3B 83 D0 05 00 00")
+    return encoder.jump_if(_jump_if_less_opcode)
 }
 
 # ../../../documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
@@ -1163,14 +1193,32 @@ func resize_a_kept_size(no_kept_room: List<Integer>) {
 
 # ../../../documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
 func emit_the_returning_routine() {
-    fallback keeps_large_blocks
     returning_routine = encoder.position
     code("48 83 EC 38")
-    var nothing_kept = List<Integer>()
-    find_the_state_inline(nothing_kept)
+    var no_state = List<Integer>()
+    find_the_state_inline(no_state)
+    give_the_kept_large_blocks_back()
+    find_the_state_inline(no_state)
+    take_back_what_other_threads_let_go()
+    code("49 81 7B 30 00 00 02 00")
+    var one_chunk_or_none = encoder.jump_if(_jump_if_less_opcode)
+    var it_would_find_little = leave_out_a_sweep_that_would_find_little()
+    code("49 8B 83 C0 05 00 00 48 89 44 24 20 31 C0")
+    call_routine(resting_sweep_routine)
+    find_the_state_inline(no_state)
+    code("48 8B 44 24 20 49 89 83 C0 05 00 00")
+    land(one_chunk_or_none)
+    land(it_would_find_little)
+    no_state.each(land)
+    leave()
+    described_from(returning_routine, _kept_room)
+}
+
+# ../../../documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
+func give_the_kept_large_blocks_back() {
+    fallback keeps_large_blocks
     code("49 83 BB 68 04 00 00 00")
     var no_bytes = encoder.jump_if(_jump_if_equal_opcode)
-    nothing_kept.append(no_bytes)
     code("49 C7 83 68 04 00 00 00 00 00 00 49 8D 83 80 04 00 00 48 89 44 24 20 C7 44 24 28 26 00 00 00")
     var each_block = encoder.position
     code("48 8B 44 24 20 48 8B 08 48 85 C9")
@@ -1181,9 +1229,18 @@ func emit_the_returning_routine() {
     land(list_empty)
     code("48 83 44 24 20 08 83 6C 24 28 01")
     encoder.jump_if_to(_jump_if_not_equal_opcode, each_block)
-    nothing_kept.each(land)
-    leave()
-    described_from(returning_routine, _kept_room)
+    land(no_bytes)
+}
+
+# ../../../documentation/optimizations.md#a-thread-that-stays-asleep-gives-its-free-chunks-back
+func take_back_what_other_threads_let_go() {
+    code("31 C0 49 87 03 48 85 C0")
+    var nothing_returned = encoder.jump_if(_jump_if_equal_opcode)
+    var collecting = encoder.position
+    code("4C 8B 00 44 8B 48 F8 41 81 E9 00 00 20 5B 49 FF 43 40")
+    code("4F 8B 54 CB 40 4C 89 10 4B 89 44 CB 40 4C 89 C0 48 85 C0")
+    encoder.jump_if_to(_jump_if_not_equal_opcode, collecting)
+    land(nothing_returned)
 }
 
 func emit_the_releasing_routine() {

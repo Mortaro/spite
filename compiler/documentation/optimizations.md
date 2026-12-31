@@ -2224,9 +2224,10 @@ them again before it asks the heap (`take_a_kept_large_block`, `keep_a_freed_lar
 - **A growth moves.** Within these sizes a grown block is a new one, the bytes copied and the old one kept, and doesn't take
   the heap's lock when the thread has one that fits.
 - **Which thread keeps it** is the one that lets go of it, whoever asked for it: the heap knows no owners.
-- **A thread that stays asleep keeps none.** A pool thread first sleeps for at most a second. When no work came by then, it gives
-  every block it keeps back to the heap (`large_blocks_given_back`) and sleeps until there is work. So the threads of a game
-  that works in each frame keep theirs, and a program that went quiet has them back after a second. A thread wakes
+- **A thread that stays asleep keeps none.** A pool thread first sleeps for at most a quarter of a second. When no work came by then, it gives
+  every block it keeps back to the heap (`kept_memory_given_back`), and its free chunks to the system
+  ([below](#a-thread-that-stays-asleep-gives-its-free-chunks-back)), and sleeps until there is work. So the threads of a game
+  that works in each frame keep theirs, and a program that went quiet has them back a quarter of a second later. A thread wakes
   once for that and not again.
 
 A block the thread keeps is marked as let go of, so freeing it twice stops the program as before. When a thread that
@@ -2284,6 +2285,38 @@ lists once to count and once to keep, so it waits until the thread has asked for
 
 **What a moron can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
 which is one walk of the free lists. A program that repeats itself keeps what one round needs.
+
+## A thread that stays asleep gives its free chunks back
+
+mortaro/spite#1532. A sweep runs when a thread asks for large blocks or lets go of them. A pool thread that made many small
+objects, let go of them and went to sleep asks for nothing any more, so its free chunks stayed with it until the program
+ended. Nobody else could use them, and it grew with the number of threads:
+
+```gdscript
+var sums = numbers.map(worked_out)   # each pass makes a chain of 100,000 objects and lets it go
+rest()                               # 3 MB stayed with every thread
+```
+
+So a pool thread that found no work for a quarter of a second does three things before it goes on sleeping
+(`emit_the_returning_routine` in `generators/x64/small_blocks.spite`):
+
+- it gives the [large blocks it keeps](#a-thread-keeps-the-large-blocks-it-lets-go-of) back to the heap
+- it takes back the small blocks other threads let go of in the meantime. Only the owner can put them on its lists, and
+  a thread that sleeps never does
+- it sweeps ([above](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)), without waiting for the 16 MiB a working
+  thread waits for (`emit_the_sweep_of_a_resting_thread`)
+
+The sweep takes no lock, because only the owner touches its lists. It is left out when the thread holds a single chunk, or when a
+sweep would look at more free blocks than were let go of since the last one, by the same price as every other. What it
+gives back isn't counted as fetched again, so it doesn't hold back the sweeps of the next phase.
+
+**When it does not apply:** the thread the program began on and threads a C library made, which never sleep in the pool. Work
+that comes back within a quarter of a second, such as the bands of a game's frames, finds the memory where it was.
+
+**What a moron can observe:** only the memory. Work that comes after a longer rest asks the system for its chunks again, one
+for each 64 KiB.
+
+- **Checked by**: tests/optimizing/a_thread_that_stays_asleep_gives_its_small_blocks_back
 
 ## A hot-reload build finds its objects in the allocator's chunks
 
@@ -7935,7 +7968,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `stack_noted` | `note at r4 where this thread's stack stands` | the processor's own instructions, the same on both | |
 | `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
 | `free_blocks_grouped` | `r9 = group the next free blocks for r7 bytes, after r8 objects made` | the allocator's own routine, the same on both | |
-| `large_blocks_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
+| `kept_memory_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
