@@ -1,0 +1,27 @@
+# ../../../../../documentation/repl.md#a-scratch-pad
+func check_the_file(finding: CommandLine.Attempt, asked_from: String): Validators.Answer {
+    var written = finding.place
+    if not finding.is_done {
+        return mistake(
+            "'{written}' is no file of the program, and none in '{asked_from}': write its path from there, or the whole path",
+        )
+    }
+    fallback not written.ends_with(".spite")
+    return mistake("'{written}' holds no class: 'load' takes a file whose name ends in '.spite'")
+}
+
+# ../../../../../documentation/repl.md#a-scratch-pad
+func check_the_class(path: String, simple_name: String, known: List<Mapping.ClassFile>): Validators.Answer {
+    fallback known.first
+    var known_path = known.first.path
+    return mistake(
+        "'{path}' holds the class '{simple_name}', and the program has one already in '{known_path}': rename the file to load both",
+    )
+}
+
+func mistake(told: String): Validators.Answer {
+    var problem = Diagnostics.Problem("", 0, told)
+    var answer = Validators.Answer()
+    answer.mistakes.append(problem)
+    return answer
+}

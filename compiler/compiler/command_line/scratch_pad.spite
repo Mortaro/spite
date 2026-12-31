@@ -1,0 +1,37 @@
+# ../../../documentation/repl.md#a-scratch-pad
+
+var name = "scratch_pad"
+var folder: Path
+
+var _holding_folder: Path
+
+func ScratchPad(holding_folder: Path) {
+    _holding_folder = holding_folder
+    folder = holding_folder.joined(".spite/scratch_pad")
+}
+
+func can_be_made(): Boolean {
+    var directory = Directory(_holding_folder)
+    return directory.exists()
+}
+
+func exists(): Boolean {
+    var path = entry_path()
+    var file = File(path)
+    return file.exists()
+}
+
+func write_its_entry() {
+    fallback not exists()
+    var path = entry_path()
+    var file = File(path)
+    var written = file.write_string("\n")
+    var writable = Validators.CommandLine.WritableFile.Validator()
+    var writing = Attempt(path, written)
+    var answer = writable.check(writing)
+    answer.tell()
+}
+
+func entry_path(): Path {
+    return folder.joined("scratch_pad.spite")
+}

@@ -29,6 +29,7 @@ var is_compiling = false
 var _session_asked = ""
 var _asked_line = ""
 var _loaded_path = ""
+var _file_entries = List<String>()
 var _declared_names = List<String>()
 var _declared_entries = List<String>()
 var _asked_remotely = false
@@ -548,10 +549,13 @@ func load_a_file(text: String) {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
 func compile_with(function_lines: List<String>, loaded: String, line: String) {
     var entries = List<String>()
+    _file_entries.each(entries.append)
     variable_entries.each(entries.append)
     function_lines.each(entries.append)
     if not loaded.is_empty {
-        entries.append("load\t{loaded}")
+        var working = program.working_directory()
+        crash working != null
+        entries.append("load\t{loaded}\t{working}")
     }
     if not line.is_empty {
         var line_lines = line.split("\n")
@@ -574,13 +578,23 @@ func _take_the_answer(told: String) {
         return
     }
     if not _loaded_path.is_empty {
+        var known = _file_entries.count
+        _file_entries = reloader.session_facts.filter(_names_a_file)
         answer = told
+        if _file_entries.count > known {
+            answer = "loaded {_loaded_path}"
+        }
     } else if not _declared_names.is_empty {
         function_names = _declared_names
         function_entries = _declared_entries
     } else {
         run(_asked_line)
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/repl.md#a-scratch-pad
+func _names_a_file(fact: String): Boolean {
+    return fact.starts_with("file\t")
 }
 
 func _take_a_refusal(told: String) {
@@ -592,6 +606,7 @@ func _take_a_refusal(told: String) {
     answer = told
     answered_well = false
     var kept_entries = List<String>()
+    _file_entries.each(kept_entries.append)
     variable_entries.each(kept_entries.append)
     function_entries.each(kept_entries.append)
     var kept_session = kept_entries.join("\n")

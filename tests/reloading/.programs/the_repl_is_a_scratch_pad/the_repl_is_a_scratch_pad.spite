@@ -1,0 +1,58 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../documentation/repl.md#a-scratch-pad
+func TheReplIsAScratchPad() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var empty: Path? = "{build.program}/empty"
+    var elsewhere: Path? = "{build.program}/elsewhere"
+    crash empty and elsewhere
+    make_a_folder(empty)
+    make_a_folder(elsewhere)
+    var monster_file = elsewhere.joined("monster.spite")
+    copy_a_text("monster.txt", monster_file)
+    var library = "{build.program}/../../../../standard_library"
+    var no_arguments = List<String>()
+    var typing = Process(
+        "({compiler} --repl --hot-reload=false --standard-library-path={library} <../typed.txt >../answer.txt 2>&1)",
+        no_arguments,
+    )
+    typing.working_directory = empty
+    var code = typing.run()
+    crash code != null
+    var answer = text_of("answer.txt")
+    var here = "{build.program}/"
+    var lines = answer.replace(here, "").split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
+    var kept = text_of("monster.txt")
+    var now = text_of("elsewhere/monster.spite")
+    console.print("the loaded file is as it was: {now == kept}")
+}
+
+func print_a_line(line: String) {
+    var told = line.replace("spite> ", "").trimmed
+    fallback not told.is_empty and told != "spite>" and not told.starts_with("spite:")
+    console.print(told)
+}
+
+func text_of(name: String): String {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var text = File(path).read_as_string()
+    crash text != null
+    return text
+}
+
+func copy_a_text(name: String, to: Path) {
+    var text = text_of(name)
+    crash File(to).write_string(text)
+}
+
+func make_a_folder(place: Path) {
+    var folder = Directory(place)
+    fallback not folder.exists()
+    crash folder.create()
+}

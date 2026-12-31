@@ -1,0 +1,53 @@
+# ../../../documentation/repl.md#a-scratch-pad
+
+var rules = Validators.Mapping.LoadedFile.Validator()
+var command_line: CommandLine
+
+func SessionFiles(starting_command_line: CommandLine) {
+    command_line = starting_command_line
+}
+
+func add_to(map: Mapping.FolderMap) {
+    var session_path = command_line.beside_the_executable("reload_session")
+    var file = File(session_path)
+    var text = file.read_as_string()
+    fallback text != null
+    var session = HighIntermediaryRepresentation.Building.Reload.SessionFile()
+    session.read(text)
+    session.files.each(map.add_a_loaded_file)
+    var index = 0
+    while index < session.loaded.count {
+        var named = session.loaded[index]
+        var place = session.loaded_from[index]
+        crash place != null
+        var written: Path? = named
+        var asked_from: Path? = place
+        crash written and asked_from
+        add_a_load(written, asked_from, map)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/repl.md#loading-what-you-changed
+func add_a_load(written: Path, asked_from: Path, map: Mapping.FolderMap) {
+    var program_path = command_line.program_path()
+    var in_the_program = program_path.joined(written)
+    fallback not is_a_file(in_the_program) and not ran_with(in_the_program)
+    var elsewhere = asked_from.joined(written)
+    var found = is_a_file(elsewhere)
+    var finding = Attempt(written, found)
+    var answer = rules.check_the_file(finding, asked_from)
+    answer.tell()
+    map.add_a_loaded_file(elsewhere)
+    map.files_loaded_now.append(elsewhere)
+}
+
+func is_a_file(path: Path): Boolean {
+    var file = File(path)
+    return file.exists()
+}
+
+func ran_with(path: Path): Boolean {
+    fallback command_line.reload_host
+    return command_line.reload_host.file_paths.contains(path)
+}

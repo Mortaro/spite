@@ -48,6 +48,7 @@ func run() {
     reloads = plan.reloads
     choose_the_standard_library()
     take_the_library_as_the_program()
+    take_a_scratch_pad()
     if has_an_entry_file() {
         open_the_cache()
     }
@@ -210,6 +211,31 @@ func take_the_library_as_the_program() {
     program_name = entry_name_of(program_folder)
     check_the_spite_folder()
     build_values["program"] = program_folder
+}
+
+# ../../../documentation/repl.md#a-scratch-pad
+func take_a_scratch_pad() {
+    var holding = program_path()
+    var pad = ScratchPad(holding)
+    fallback environment.repl and not has_an_entry_file() and pad.can_be_made()
+    make_a_folder("{program_folder}/.spite")
+    make_a_folder(pad.folder)
+    pad.write_its_entry()
+    program_folder = pad.folder
+    program_name = pad.name
+    check_the_spite_folder()
+    build_values["program"] = program_folder
+}
+
+# ../../../documentation/repl.md#a-scratch-pad
+func mapped_folders(): Mapping.FolderMap {
+    var mapping = Mapping(program_folder)
+    var map = mapping.run()
+    if plan.continues_a_session {
+        var session = SessionFiles(this)
+        session.add_to(map)
+    }
+    return map
 }
 
 # ../../../documentation/compiler.md#a-place-the-programs-files-name
