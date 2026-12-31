@@ -156,6 +156,12 @@ The same goes for the compiler and the library: code that waits a fixed time for
 How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Older tests](https://github.com/mortaro/spite/issues/1855) that still
 compare a time are being changed.
 
+### No script of one system
+
+The repository holds no `.sh`, `.ps1`, `.bat`, `.cmd` or `.py` file: a shell script needs another shell on each system. What a test, a check or a
+build needs is written in Spite, so it runs the same everywhere (mortaro/spite#1489). The two git hooks in `compiler/scripts/hooks` stay, since git
+starts them. The test `the_repository_holds_no_script_for_one_system` looks through all folders, and fails when such a file comes back.
+
 ### A test that listens
 
 Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, so a
