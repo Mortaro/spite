@@ -1,0 +1,195 @@
+singleton
+
+uses program = Program()
+
+var _low = List<String>()
+var _machine = List<String>()
+var _words_before_the_bytes = 5
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func WrittenCode() {
+    _low = beside_the_program("low_ir.txt")
+    _machine = beside_the_program("machine_code.txt")
+}
+
+func low(name: String): List<String> {
+    return lines_of(_low, name)
+}
+
+func low_of_every(start: String): List<String> {
+    var heading = "function {start}"
+    var inside = List<String>()
+    var is_inside = false
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with(heading)
+        }
+        if is_inside {
+            inside.append(line)
+        }
+        index = index + 1
+    }
+    crash not inside.is_empty
+    return inside
+}
+
+func machine(name: String): List<String> {
+    return lines_of(_machine, name)
+}
+
+func has_function(name: String): Boolean {
+    var heading = "function {name}: "
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.starts_with(heading) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func loop(name: String): List<String> {
+    var lines = machine(name)
+    var starts = Dictionary<String, Integer>()
+    var first = 0
+    var last = -1
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("  block ") {
+            var number = line.replace("  block ", "").split(",").first
+            crash number != null
+            starts[number] = index
+        }
+        var target = line.split("jump to block ").last
+        crash target != null
+        var block = target.split(",").first
+        crash block != null
+        var start = starts[block]
+        if line.contains("jump to block ") and start != null and index - start > last - first {
+            first = start
+            last = index
+        }
+        index = index + 1
+    }
+    crash last > first
+    var inside = List<String>()
+    index = first
+    while index <= last and index < lines.count {
+        inside.append(lines[index])
+        index = index + 1
+    }
+    return inside
+}
+
+func how_many(lines: List<String>, mark: String): Integer {
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(mark) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func most_bytes(lines: List<String>, mark: String): Integer {
+    var most = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split(" | ")
+        var shown = parts.first
+        if parts.count == 2 and line.contains(mark) and shown != null {
+            var size = shown.split(" ").count - _words_before_the_bytes
+            most = most.maximum(size)
+        }
+        index = index + 1
+    }
+    crash most > 0
+    return most
+}
+
+func holds_bytes(lines: List<String>, mark: String, wanted: String): Boolean {
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var shown = line.split(" | ").first
+        if line.contains(mark) and shown != null and shown.contains(" {wanted}") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func steps(lines: List<String>): List<String> {
+    return lines.filter(is_a_step)
+}
+
+func is_a_step(line: String): Boolean {
+    return line.starts_with("    ") and not line.contains("the first block") and not line.contains("the last block")
+}
+
+func begins_on(lines: List<String>, bytes: Integer): Boolean {
+    var written = steps(lines)
+    var line = written[0]
+    crash line != null
+    var place = line.split(": ").first
+    crash place != null
+    var digits = "0123456789abcdef"
+    var ones = digits.index_of("{place[place.length - 1]}")
+    var sixteens = digits.index_of("{place[place.length - 2]}")
+    crash ones != null and sixteens != null
+    return (sixteens * 16 + ones) % bytes == 0
+}
+
+func get_every_low_line(): List<String> {
+    return _low
+}
+
+func unknown(number: Integer): Integer {
+    var never = File("never_written.txt")
+    if never.exists() {
+        return number + 1
+    }
+    return number
+}
+
+func lines_of(lines: List<String>, name: String): List<String> {
+    var heading = "function {name}: "
+    var inside = List<String>()
+    var is_inside = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with(heading)
+        }
+        if is_inside {
+            inside.append(line)
+        }
+        index = index + 1
+    }
+    crash not inside.is_empty
+    return inside
+}
+
+func beside_the_program(ending: String): List<String> {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var place: Path? = "{stem}.{ending}"
+    crash place
+    var file = File(place)
+    fallback file.exists()
+    var text = file.read_as_string()
+    crash text != null
+    return text.split("\n")
+}

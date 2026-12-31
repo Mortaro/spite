@@ -1,0 +1,112 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _cleared = "0f 57"
+var _loaded = "f3 0f 10"
+
+# ../../../../compiler/documentation/optimizations.md#a-decimal-lives-in-a-decimal-register
+func DecimalsStayInDecimalRegisters() {
+    load "../../../.shared/written_code"
+    var numbers = List<Float>()
+    var wanted = code.unknown(41)
+    var index = 0
+    while index < wanted {
+        numbers.append(0.5 * index)
+        index = index + 1
+    }
+    var measured: List<Function<List<Float>, Integer, Float>> = [faded, halved, counted, folded]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(numbers, wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func faded(numbers: List<Float>, start: Integer): Float {
+    var total = 0.0
+    var index = 0
+    while index < numbers.count {
+        total = total * 0.99 + numbers[index]
+        index = index + 1
+    }
+    return total + start
+}
+
+func halved(numbers: List<Float>, start: Integer): Float {
+    var index = 1
+    while index < numbers.count {
+        var before = numbers[index - 1]
+        crash before != null
+        numbers[index] = before * 0.5 + numbers[index]
+        index = index + 1
+    }
+    crash numbers.last != null
+    return numbers.last + start
+}
+
+func counted(numbers: List<Float>, start: Integer): Float {
+    var total = 1.0
+    var index = 0
+    while index < start {
+        var step: Float = index
+        total = total * 0.75 + step
+        index = index + 1
+    }
+    return total + numbers.count
+}
+
+func folded(numbers: List<Float>, start: Integer): Float {
+    var half = 0.5
+    var quarter = half * half
+    var total = 0.0
+    var index = 0
+    while index < start {
+        total = total * (quarter + half) + 1.0
+        index = index + 1
+    }
+    return total + numbers.count
+}
+
+func say_what_is_written() {
+    var name = "DecimalsStayInDecimalRegisters"
+    var fading = code.loop("{name}.faded")
+    var halving = code.loop("{name}.halved")
+    say_the_moves("faded", fading)
+    say_the_moves("halved", halving)
+    var most = code.most_bytes(fading, " | ")
+    console.print("a decimal step is a copy and a calculation at most:", most <= 8)
+    var counting = code.loop("{name}.counted")
+    var is_cleared = code.holds_bytes(counting, " from decimal ", _cleared)
+    console.print("a register is cleared before a number is turned into a decimal:", is_cleared)
+    var masks = 0
+    var functions = ["faded", "halved", "counted", "folded"]
+    var index = 0
+    while index < functions.count {
+        var lines = code.low("{name}.{functions[index]}")
+        masks = masks + code.how_many(lines, " bits_and ")
+        index = index + 1
+    }
+    console.print("decimals masked to their width:", masks)
+    var folding = code.loop("{name}.folded")
+    var steps = code.steps(folding)
+    console.print("a decimal worked out from constants is no step:", steps.count <= 5)
+    var whole = code.machine("{name}.folded")
+    var three_quarters = code.holds_bytes(whole, " = 1061158912", _loaded)
+    console.print("it is read from the data:", three_quarters)
+}
+
+func say_the_moves(name: String, loop: List<String>) {
+    var moves = 0
+    var index = 0
+    while index < loop.count {
+        var line = loop[index]
+        if line.contains(" 0f 6e ") or line.contains(" 0f 7e ") {
+            moves = moves + 1
+        }
+        index = index + 1
+    }
+    console.print("{name}: steps that leave the decimal registers: {moves}")
+}

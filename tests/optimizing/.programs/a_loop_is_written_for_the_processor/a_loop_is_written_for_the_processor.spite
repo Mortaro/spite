@@ -1,0 +1,103 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _limit = 5000
+var _hundred = 100
+var _cache_line = 64
+var _sets_an_answer = "0f 9c"
+var _of_the_frame = "ff ff ff"
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom
+func ALoopIsWrittenForTheProcessor() {
+    load "../../../.shared/written_code"
+    var numbers = List<Integer>()
+    var wanted = code.unknown(41)
+    var index = 0
+    while index < wanted {
+        numbers.append(index * 3)
+        index = index + 1
+    }
+    var measured: List<Function<List<Integer>, Integer, Integer>> = [mixed, guarded, crowded]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(numbers, wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func mixed(numbers: List<Integer>, start: Integer): Integer {
+    var total = start
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        total = total.bits_exclusive_or(number)
+        index = index + 1
+    }
+    return total
+}
+
+func guarded(numbers: List<Integer>, start: Integer): Integer {
+    var total = start
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        crash number < _limit
+        total = total.bits_exclusive_or(number)
+        index = index + 1
+    }
+    return total
+}
+
+func crowded(numbers: List<Integer>, start: Integer): Integer {
+    var first = start + 1
+    var second = start + 2
+    var third = start + 3
+    var fourth = start + 4
+    var fifth = start + 5
+    var sixth = start + 6
+    var seventh = start + 7
+    var eighth = start + 8
+    var total = start
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        total = total.bits_exclusive_or(number)
+        index = index + 1
+    }
+    var early = first * second + third * fourth
+    var late = fifth * sixth + seventh * eighth
+    return total + early % _hundred + late % _hundred
+}
+
+func say_what_is_written() {
+    var name = "ALoopIsWrittenForTheProcessor"
+    var loop = code.loop("{name}.mixed")
+    crash loop.last != null
+    var tests_at_its_end = loop.last.contains(" | if ")
+    console.print("it tests its condition at the bottom:", tests_at_its_end)
+    var bytes_back = code.most_bytes(loop, " | if ")
+    console.print("its jump back is short:", bytes_back <= 2)
+    var steps = code.steps(loop)
+    console.print("it takes five steps at most:", steps.count <= 5)
+    var most = code.most_bytes(loop, " | ")
+    console.print("each step is one instruction:", most <= 5)
+    var makes_an_answer = code.holds_bytes(loop, " less ", _sets_an_answer)
+    console.print("its comparison is a value:", makes_an_answer)
+    var on_a_line = code.begins_on(loop, _cache_line)
+    console.print("it begins on a cache line:", on_a_line)
+    var whole = code.machine("{name}.mixed")
+    var is_aligned = code.begins_on(whole, 16)
+    console.print("its function begins on 16 bytes:", is_aligned)
+    var guarded_loop = code.loop("{name}.guarded")
+    var stops = code.how_many(guarded_loop, "stop with")
+    var reports = code.how_many(guarded_loop, "r-1, r-1 = ")
+    console.print("what stops the program stands in the loop:", stops + reports > 0)
+    var loads = code.how_many(guarded_loop, " = {_limit}")
+    console.print("the loop loads the limit it compares with:", loads > 0)
+    var crowded_loop = code.loop("{name}.crowded")
+    var reads_the_frame = code.holds_bytes(crowded_loop, " | ", _of_the_frame)
+    console.print("beside many other values the loop reads its frame:", reads_the_frame)
+}

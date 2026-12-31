@@ -1,0 +1,102 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _given = 1234
+var _most = 5000
+var _bytes_of_a_checked_sum = 12
+var _bytes_of_a_division = 16
+var _multiplied = "48 f7 e9"
+
+# ../../../../compiler/documentation/optimizations.md#a-checked-32-bit-sum-works-in-its-targets-register
+func WholeNumbersTakeFewInstructions() {
+    load "../../../.shared/written_code"
+    var measured: List<Function<Integer, Integer, Integer>> = [
+        checked
+        unchecked
+        masked
+        by_ten
+        both
+        tenths_and_rest
+        by_a_proven_part
+        by_any_part
+    ]
+    var number = code.unknown(_given)
+    var part = code.unknown(9)
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(number, part)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func checked(number: Integer, part: Integer): Integer {
+    return number + part
+}
+
+func unchecked(number: Integer, part: Integer): Integer {
+    fallback number > 0 and number < _most and part > 0 and part < _most
+    return number + part
+}
+
+func masked(number: Integer, part: Integer): Integer {
+    var left: UnsignedInteger? = number
+    var right: UnsignedInteger? = part
+    fallback left != null and right != null
+    var mixed: Integer? = left.bits_exclusive_or(right)
+    fallback mixed != null
+    return mixed
+}
+
+func by_ten(number: Integer, part: Integer): Integer {
+    return number / 10 + part
+}
+
+func both(number: Integer, part: Integer): Integer {
+    return number / part * 100 + number % part
+}
+
+func tenths_and_rest(number: Integer, part: Integer): Integer {
+    return number / 10 * part + number % 10
+}
+
+func by_a_proven_part(number: Integer, part: Integer): Integer {
+    fallback part > 0
+    return number / part
+}
+
+func by_any_part(number: Integer, part: Integer): Integer {
+    return number / part
+}
+
+func say_what_is_written() {
+    var name = "WholeNumbersTakeFewInstructions"
+    var checked_sum = code.machine("{name}.checked")
+    var checked_bytes = code.most_bytes(checked_sum, " add ")
+    console.print("a checked sum is added where its answer lives:", checked_bytes <= _bytes_of_a_checked_sum)
+    var unchecked_sum = code.machine("{name}.unchecked")
+    var unchecked_bytes = code.most_bytes(unchecked_sum, " add ")
+    console.print("an unchecked sum is one instruction:", unchecked_bytes <= 4)
+    var mixing = code.machine("{name}.masked")
+    var mixed_bytes = code.most_bytes(mixing, " bits_xor ")
+    console.print("an unsigned operation is one instruction:", mixed_bytes <= 3)
+    var tenth = code.machine("{name}.by_ten")
+    var is_multiplied = code.holds_bytes(tenth, " divide ", _multiplied)
+    console.print("a tenth is a multiplication:", is_multiplied)
+    var pair = code.machine("{name}.both")
+    var quotients = code.how_many(pair, " divide ")
+    var rests = code.how_many(pair, " remainder ")
+    console.print("divisions for a quotient and its rest:", quotients + rests)
+    var after_a_tenth = code.machine("{name}.tenths_and_rest")
+    var rests_of_ten = code.how_many(after_a_tenth, " remainder ")
+    var tenths = code.how_many(after_a_tenth, " divide ")
+    console.print("a tenth and its rest: {tenths} divided, {rests_of_ten} rests")
+    var proven = code.machine("{name}.by_a_proven_part")
+    var proven_bytes = code.most_bytes(proven, " divide ")
+    console.print("a proven part is not tested:", proven_bytes <= _bytes_of_a_division)
+    var open = code.machine("{name}.by_any_part")
+    var open_bytes = code.most_bytes(open, " divide ")
+    console.print("any other part is not tested:", open_bytes <= _bytes_of_a_division)
+}

@@ -1,0 +1,35 @@
+func test_a_loop_is_written_for_the_processor() {
+    var program = Started("optimizing", "a_loop_is_written_for_the_processor")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["121", "121", "221", "it tests its condition at the bottom: true", "its jump back is short: true", "it takes five steps at most: true", "each step is one instruction: true", "its comparison is a value: false", "it begins on a cache line: true", "its function begins on 16 bytes: true", "what stops the program stands in the loop: false", "the loop loads the limit it compares with: false", "beside many other values the loop reads its frame: false"])
+}
+
+func test_calls_a_loop_does_not_make() {
+    var program = Started("optimizing", "calls_a_loop_does_not_make")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["270", "2891", "39", "1848", "435", "calls of a small function: 0", "calls of a function of middling size from a loop: 0", "calls through a function value in a walk given a function: 0", "a loop with 1 call reads what the call would test first: true", "a setter that only stores: 1 write, 0 calls"])
+}
+
+func test_decimals_stay_in_decimal_registers() {
+    var program = Started("optimizing", "decimals_stay_in_decimal_registers")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["402.4103", "80", "189.00012", "44.99997", "faded: steps that leave the decimal registers: 0", "halved: steps that leave the decimal registers: 0", "a decimal step is a copy and a calculation at most: true", "a register is cleared before a number is turned into a decimal: true", "decimals masked to their width: 0", "a decimal worked out from constants is no step: true", "it is read from the data: true"])
+}
+
+func test_known_answers_are_written() {
+    var program = Started("optimizing", "known_answers_are_written")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["436", "29", "27", "36", "41", "118", "an area of constants is a number and a return: true", "rests by one and products with zero: 0", "tests in a loop of three known rounds: 0", "tests of a class that is known: 0, objects on the heap: 0", "a class nothing makes is in the program: false", "a class something makes is in the program: true", "a branch no call takes is in the program: false"])
+}
+
+func test_what_is_held_already_is_not_counted() {
+    var program = Started("optimizing", "what_is_held_already_is_not_counted")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["33", "34", "89", "89", "1", "405", "3", "21", "10", "28", "an_attribute: counts one more: false", "an_attribute_it_changes: counts one more: true", "a_name: counts one more: false", "a_name_whose_place_is_written: counts one more: true", "an_item: counts one more: false", "a_kept_object: counts one more: false", "a_singleton_in_a_name: counts one more: false", "storing asks whether the slot holds the object already: true", "a known class is freed directly: true", "calls only to take a count down: 0"])
+}
+
+func test_whole_numbers_take_few_instructions() {
+    var program = Started("optimizing", "whole_numbers_take_few_instructions")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["1243", "1243", "1243", "132", "13701", "1111", "137", "137", "a checked sum is added where its answer lives: true", "an unchecked sum is one instruction: true", "an unsigned operation is one instruction: true", "a tenth is a multiplication: true", "divisions for a quotient and its rest: 1", "a tenth and its rest: 1 divided, 0 rests", "a proven part is not tested: true", "any other part is not tested: false"])
+}

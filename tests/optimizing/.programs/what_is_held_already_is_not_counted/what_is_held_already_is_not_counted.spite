@@ -1,0 +1,150 @@
+uses console = Console()
+uses code = WrittenCode()
+uses rules = Rules()
+
+var parts = List<Part>()
+var rows = List<List<Part>>()
+var box = Box()
+
+# ../../../../compiler/documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
+func WhatIsHeldAlreadyIsNotCounted() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(20)
+    var index = 0
+    while index < wanted {
+        var part = Part(index)
+        parts.append(part)
+        var row = List<Part>()
+        rows.append(row)
+        index = index + 1
+    }
+    var measured: List<Function<Integer, Integer>> = [
+        an_attribute
+        an_attribute_it_changes
+        a_name
+        a_name_whose_place_is_written
+        a_row
+        an_item
+        written_back
+        a_kept_object
+        an_answered_singleton
+        a_singleton_in_a_name
+    ]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(3)
+        console.print(answer)
+        index = index + 1
+    }
+    var names = [
+        "an_attribute"
+        "an_attribute_it_changes"
+        "a_name"
+        "a_name_whose_place_is_written"
+        "an_item"
+        "a_kept_object"
+        "a_singleton_in_a_name"
+    ]
+    names.each(say_the_counts)
+    var stored = code.low("WhatIsHeldAlreadyIsNotCounted.written_back")
+    var asks_first = counts_after_asking(stored)
+    console.print("storing asks whether the slot holds the object already:", asks_first)
+    var written = code.low("WhatIsHeldAlreadyIsNotCounted.a_name_whose_place_is_written")
+    var frees = code.how_many(written, " = _free_")
+    var searches = code.how_many(written, " = _free_by_class(")
+    console.print("a known class is freed directly:", frees > 0 and searches == 0)
+    var whole = code.every_low_line
+    var releases = code.how_many(whole, " = _release(")
+    console.print("calls only to take a count down:", releases)
+}
+
+func say_the_counts(name: String) {
+    var lines = code.low("WhatIsHeldAlreadyIsNotCounted.{name}")
+    var counts = code.how_many(lines, "    retain r")
+    console.print("{name}: counts one more: {counts > 0}")
+}
+
+func counts_after_asking(written: List<String>): Boolean {
+    var lines = written.filter(runs_often)
+    var index = 3
+    while index < lines.count {
+        var asked = lines[index - 3]
+        var branch = lines[index - 2]
+        crash asked != null and branch != null
+        if lines[index].contains("    retain r") and asked.contains(" equal ") and branch.starts_with("    if r") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func runs_often(line: String): Boolean {
+    return not line.contains(", rarely runs")
+}
+
+func an_attribute(by: Integer): Integer {
+    return box.part.grown(by) + 1
+}
+
+func an_attribute_it_changes(by: Integer): Integer {
+    return box.part.leaves(box, by) + 1
+}
+
+func a_name(by: Integer): Integer {
+    var part = parts[by]
+    crash part
+    return part.size + part.grown(by)
+}
+
+func a_name_whose_place_is_written(by: Integer): Integer {
+    var part = parts[by]
+    crash part
+    parts[by] = Part(50)
+    return part.size + part.grown(by)
+}
+
+func a_row(by: Integer): Integer {
+    crash rows[by] != null and parts[by]
+    rows[by].append(parts[by])
+    return rows[by].count
+}
+
+func an_item(by: Integer): Integer {
+    crash parts[by]
+    return size_of(parts[by], by)
+}
+
+func size_of(part: Part, by: Integer): Integer {
+    return part.grown(by) + part.size
+}
+
+func written_back(by: Integer): Integer {
+    var first = parts[by]
+    crash first
+    parts[by + 1] = first
+    return by
+}
+
+func a_kept_object(by: Integer): Integer {
+    var made = Part(by)
+    parts.append(made)
+    return parts.count
+}
+
+func an_answered_singleton(by: Integer): Integer {
+    return the_rules(by).limit + by
+}
+
+func the_rules(by: Integer): Rules {
+    if by > 5 {
+        return rules
+    }
+    return rules
+}
+
+func a_singleton_in_a_name(by: Integer): Integer {
+    var held = the_rules(by)
+    return held.limit + by * held.limit
+}
