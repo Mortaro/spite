@@ -3,42 +3,17 @@ type Searcher {
 }
 
 uses console = Console()
-uses clock = Clock()
+uses program = Program()
 
 var listed_count = 4000
 var searched_count = 100000
-var slowest_percent = 125
-var whole_percent = 100
-var allowed_milliseconds = 50
-var rounds = 3
-var through_the_type = 0
-var directly = 0
-var shortest_typed: Long = 100000
-var shortest_direct: Long = 100000
 
 func AListHandedThroughATypeKeepsItsIndex() {
     var listed = names("listed", listed_count)
     var asked = names("asked", searched_count)
-    var own = listed.copy()
-    var direct = Direct()
-    var round = 0
-    while round < rounds {
-        var started = clock.elapsed()
-        through_the_type = found_through_a_type(listed, asked)
-        var between = clock.elapsed()
-        directly = direct.found_in(own, asked)
-        var ended = clock.elapsed()
-        var typed_taken = between - started
-        var direct_taken = ended - between
-        var typed_milliseconds = typed_taken.total('milliseconds')
-        var direct_milliseconds = direct_taken.total('milliseconds')
-        shortest_typed = typed_milliseconds.minimum(shortest_typed)
-        shortest_direct = direct_milliseconds.minimum(shortest_direct)
-        round = round + 1
-    }
-    var allowed = shortest_direct * slowest_percent / whole_percent + allowed_milliseconds
-    var costs_no_more = shortest_typed <= allowed
-    console.print(through_the_type, directly, costs_no_more)
+    var through_the_type = found_through_a_type(listed, asked)
+    var is_indexed = _function_holds("AListHandedThroughATypeKeepsItsIndex", "_index_paid_for$set")
+    console.print(through_the_type, is_indexed)
 }
 
 func found_through_a_type(listed: List<String>, asked: List<String>): Integer {
@@ -64,4 +39,32 @@ func names(prefix: String, count: Integer): List<String> {
         index = index + 1
     }
     return made
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "AListHandedThroughATypeKeepsItsIndex.{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

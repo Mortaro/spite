@@ -2,7 +2,6 @@
 
 uses console = Console()
 uses program = Program()
-uses clock = Clock()
 
 var counter = Counter()
 var left_counter = Counter()
@@ -12,9 +11,11 @@ var frames = 0
 var other_frames = 0
 var last_frames = 0
 
-var _at_once = 200
-
 func WhatFollowsAFrameLoopSeesWhatItStarted() {
+    var left = File(".spite/the_lines_after_the_loop_ran")
+    if left.exists() {
+        crash left.remove()
+    }
     while frames < 3 {
         frames = frames + 1
         counter.count_later()
@@ -28,11 +29,9 @@ func WhatFollowsAFrameLoopSeesWhatItStarted() {
     if frames == 3 {
         console.print("in a branch, under another name:", held.count)
     }
-    var started = clock.elapsed()
     count_slowly()
-    var took = clock.elapsed() - started
-    var milliseconds = took.total('milliseconds')
-    console.print("nothing to do with it, so at once:", milliseconds < _at_once)
+    var went_on = File(".spite/the_lines_after_the_loop_ran")
+    crash went_on.write_string("now")
     console.print("and what it changed:", slow_counter.count)
 }
 

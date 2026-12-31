@@ -1,6 +1,7 @@
 uses console = Console()
 uses build = Build()
 uses program = Program()
+uses reloader = HotReload()
 
 var planter = Planter()
 
@@ -16,6 +17,7 @@ func HotReloadAClassASaveAddsKeepsItsParent() {
     var first = planter.planted("oak")
     console.print("before the save:", first)
     write_over("pot.spite", "pot_new.txt")
+    wait_until_the_new_file_is_read()
     write_over("planter.spite", "planter_changed.txt")
     var ten_milliseconds = Duration(10, 'milliseconds')
     var now = first
@@ -36,6 +38,16 @@ func remove_a_file(name: String) {
     var file = File(file_path)
     fallback file.exists()
     crash file.remove()
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-save-that-brings-a-new-file-is-compiled-whole
+func wait_until_the_new_file_is_read() {
+    var pause = Duration(20, 'milliseconds')
+    var waited = 0
+    while reloader.last_answer != "unchanged" and waited < _most_waits {
+        program.sleep(pause)
+        waited = waited + 1
+    }
 }
 
 func write_over(target: String, source: String) {

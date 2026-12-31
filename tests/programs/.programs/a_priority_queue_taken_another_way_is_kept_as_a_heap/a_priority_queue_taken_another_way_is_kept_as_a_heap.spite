@@ -1,13 +1,9 @@
 uses console = Console()
-uses clock = Clock()
+uses program = Program()
 
-var slowest_share = 3
-var allowed_milliseconds = 30
 var steps_in_a_run = 40000
 var zero = 0.0
 var seed: Long = 7
-var kept_milliseconds: Long = 0
-var plain_milliseconds: Long = 0
 var with_unordered_keys = true
 
 var _seed_spread: Long = 48271
@@ -27,12 +23,29 @@ func APriorityQueueTakenAnotherWayIsKeptAsAHeap() {
         var same = same_takes(shape)
         with_unordered_keys = false
         var same_when_ordered = same_takes(shape)
-        var allowed = plain_milliseconds + allowed_milliseconds
-        var is_quick = kept_milliseconds * slowest_share <= allowed
+        var mark = heap_of(shape)
+        var is_a_heap = _function_holds("APriorityQueueTakenAnotherWayIsKeptAsAHeap", mark)
         var name = shape_name(shape)
-        console.print(name, "same:", same, same_when_ordered, "quick:", is_quick)
+        console.print(name, "same:", same, same_when_ordered, "kept as a heap:", is_a_heap)
         shape = shape + 1
     }
+}
+
+func heap_of(shape: Integer): String {
+    var through = "remove_at$smallest_by_through_APriorityQueueTakenAnotherWayIsKeptAsAHeap"
+    if shape == 0 {
+        return "remove_at$smallest_by_key_latest("
+    }
+    if shape == 1 {
+        return "remove_at$smallest_by_key("
+    }
+    if shape == 2 {
+        return "{through}_Entry_get_weighed("
+    }
+    if shape == 3 {
+        return "{through}_weight_of("
+    }
+    return "remove_at$smallest_by_key_then_id("
 }
 
 func shape_name(shape: Integer): String {
@@ -54,18 +67,11 @@ func shape_name(shape: Integer): String {
 func same_takes(shape: Integer): Boolean {
     seed = 7
     var kept_names = List<Integer>()
-    var started = clock.elapsed()
     run(shape, kept_names)
-    var between = clock.elapsed()
     seed = 7
     var plain = List<Entry>()
     var plain_names = List<Integer>()
     plain_run(shape, plain, plain_names)
-    var ended = clock.elapsed()
-    var kept_time = between - started
-    var plain_time = ended - between
-    kept_milliseconds = kept_time.total('milliseconds')
-    plain_milliseconds = plain_time.total('milliseconds')
     return kept_names == plain_names
 }
 
@@ -428,4 +434,32 @@ func plain_take_by_the_smaller_id(open: List<Entry>): Entry {
     crash taken
     open.remove_at(chosen)
     return taken
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "APriorityQueueTakenAnotherWayIsKeptAsAHeap.{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

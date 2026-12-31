@@ -1,5 +1,6 @@
 uses console = Console()
 uses program = Program()
+uses reloader = HotReload()
 uses build = Build()
 
 var greeter = Greeter()
@@ -10,6 +11,7 @@ func HotReloadAddsAClass() {
     var first = greeter.which
     console.print(first)
     write_over("badge.spite", "badge_changed.txt")
+    wait_until_the_new_file_is_read()
     write_over("greeter.spite", "changed.txt")
     var fifty_milliseconds = Duration(50, 'milliseconds')
     var now = greeter.which
@@ -20,6 +22,16 @@ func HotReloadAddsAClass() {
         waited = waited + 1
     }
     console.print("which:", now)
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-save-that-brings-a-new-file-is-compiled-whole
+func wait_until_the_new_file_is_read() {
+    var pause = Duration(20, 'milliseconds')
+    var waited = 0
+    while reloader.last_answer != "unchanged" and waited < _most_waits {
+        program.sleep(pause)
+        waited = waited + 1
+    }
 }
 
 func write_over(target: String, source: String) {

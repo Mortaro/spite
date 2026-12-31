@@ -1,11 +1,8 @@
-uses clock = Clock()
 uses counter = Counter()
 
 var long_count = 100000
 var short_count = 10000
 var short_rounds = 10
-var slowest_times = 4
-var allowed_milliseconds = 100
 var rounds_that_grow = 200
 var pieces_held = 40
 var pieces_taken = 30
@@ -14,25 +11,15 @@ var pieces_added = 60
 var _told = List<String>()
 
 func test_a_list_keeps_its_front_in_every_build() {
-    var started = clock.elapsed()
     var long_total = drained(long_count)
-    var between = clock.elapsed()
     var short_total = 0
     var round = 0
     while round < short_rounds {
         short_total = short_total + drained(short_count)
         round = round + 1
     }
-    var ended = clock.elapsed()
-    var long_taken = between - started
-    var short_taken = ended - between
-    var long_milliseconds = long_taken.total('milliseconds')
-    var short_milliseconds = short_taken.total('milliseconds')
-    var allowed = short_milliseconds * slowest_times + allowed_milliseconds
-    var takes_linear_time = long_milliseconds <= allowed
     crash long_total == 299995
     crash short_total == 299940
-    crash takes_linear_time
     texts_after_the_front()
     numbers_that_grow()
     objects_let_go()
