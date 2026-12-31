@@ -1,0 +1,77 @@
+# ../../../compiler/documentation/architecture.md#what-the-compiler-asks-of-its-own-system
+
+var root = "../compiler/compiler"
+var asking = List<String>()
+var known_places = ["build_plan/build_plan.spite", "compiler.spite"]
+var systems = ["windows", "linux"]
+var comparisons = ["operating_system ==", "operating_system !="]
+
+# ../../../compiler/documentation/architecture.md#what-the-compiler-asks-of-its-own-system
+func test_the_compiler_asks_for_the_system_in_two_places() {
+    var top_path: Path? = root
+    crash top_path
+    var top = Directory(top_path)
+    read_a_folder(top, "")
+    var elsewhere = asking.filter(is_not_a_known_place)
+    crash elsewhere.is_empty
+    crash asking.count == known_places.count
+}
+
+func is_not_a_known_place(place: String): Boolean {
+    return not known_places.contains(place)
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    read_a_folder(folder, "{relative}{name}/")
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.lines()
+    var asks = lines.any(asks_for_a_system)
+    fallback asks
+    asking.append("{relative}{name}")
+}
+
+func asks_for_a_system(line: String): Boolean {
+    var index = 0
+    while index < comparisons.count {
+        var comparison = comparisons[index]
+        if names_a_system_after(line, comparison) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func names_a_system_after(line: String, comparison: String): Boolean {
+    var index = 0
+    while index < systems.count {
+        var system = systems[index]
+        if line.contains("{comparison} \"{system}\"") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

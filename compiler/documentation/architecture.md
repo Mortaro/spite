@@ -1356,16 +1356,33 @@ A phase has no state of its own until its constructor is given one, so making a 
 two functions share nothing: registers are given out on every thread. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
+### What the compiler asks of its own system
+
 What the compiler itself asks of the system it runs on, and can't ask through the standard library, is in `compiler/systems/windows`
-and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`, and `CompileMemory`, the memory a compile may take). `Compiler()` loads the
+and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`, `SystemPlaces`, and `CompileMemory`, the memory a compile may take). `Compiler()` loads the
 folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
 `--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
+
+`SystemPlaces` answers what differs about paths, and the type `Compiler.PlaceQuestions` lists its questions. A system that leaves one
+without an answer refuses the build:
+
+| Question | Windows | Linux |
+|---|---|---|
+| `as_compared(place)` | without capitals, which name the same file | as it is |
+| `with_slashes(written)` | each `\` is a `/` | as it is, since a name may hold a `\` |
+| `absolute(folder, written)` | knows drives; `null` for `C:name`, which depends on the drive's own folder | |
+| `as_opened(written, without_steps_back)` | takes out each `..` before it follows a link | follows the links first |
+| `leads_to_another_computer(place)` | what begins with two slashes | never |
+| `keep_private(path)` | nothing to do: the user's folder is private | only the owner reads the file |
+
+Nothing else in the compiler's shared code asks for the system, apart from the `load` of that folder and `BuildPlan.target()`, which picks the
+system a program is built for. The test `the_compiler_asks_for_the_system_in_two_places` holds that (D5659).
 
 ### A file beside the executable
 
 A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on
-a system (`.exe` on Windows, nothing on Linux) is known in one place, `command_line/executable_name.spite`, which gives
-the ending a build writes and the name of a file beside an executable (#841).
+a system (`.exe` on Windows, nothing on Linux) is said by its target (`X64.Target.executable_ending`), and
+`command_line/executable_name.spite` gives the name of a file beside an executable (#841).
 
 ### A Windows program takes the system's libraries from the system's folder
 
