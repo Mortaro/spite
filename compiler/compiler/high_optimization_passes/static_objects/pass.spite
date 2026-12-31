@@ -1,0 +1,52 @@
+var program: HighIntermediaryRepresentation.HighProgram? = null
+var questions = Proofs.IdentityQuestions.Proof()
+var language_names = Model.LanguageNames()
+
+# ../../../documentation/optimizations.md#an-object-that-holds-nothing-is-static
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized
+    crash high.context
+    program = high
+    var candidates = high.model.order.filter(holds_nothing)
+    fallback not candidates.is_empty
+    questions.check(high)
+    var asked = candidates.filter(is_never_asked_which_it_is)
+    var left = asked.map_keys()
+    var doing = high.built_functions.filter(does_something_when_made)
+    var makers = doing.map(owner_of)
+    var index = 0
+    while index < left.count {
+        var class_key = left[index]
+        if not makers.contains(class_key) {
+            high.static_classes.append(class_key)
+        }
+        index = index + 1
+    }
+}
+
+func owner_of(built: HighIntermediaryRepresentation.HighFunction): String {
+    return built.function.owner
+}
+
+func holds_nothing(model: Model.ClassModel): Boolean {
+    fallback model.function_named(language_names.drop_name) == null and not model.key.starts_with("Spite.")
+    crash program
+    fallback program.entry == null or program.entry.owner != model.key
+    crash program.layout
+    var layout = program.layout
+    fallback layout.made_size_of(model.key) == layout.header_size and not layout.is_back_held(model.key)
+    return not model.is_singleton or model.declared_attributes.is_empty
+}
+
+# ../../../documentation/proofs.md#which-classes-are-asked-for-their-identity
+func is_never_asked_which_it_is(model: Model.ClassModel): Boolean {
+    return model.is_singleton or not questions.may_ask(model.key)
+}
+
+func does_something_when_made(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var declared = built.function
+    fallback declared.is_a_constructor or built.runs_only_its_defaults
+    var rest = built.rest_after_the_defaults()
+    var sets_defaults = built.defaults and not built.defaults.statements.is_empty
+    return not declared.parameters.is_empty or not rest.statements.is_empty or sets_defaults
+}

@@ -4970,14 +4970,26 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: blocks come from each thread's own size lists, through a call.
 - **Checked by**: tests/classes/class_pools, tests/classes/threaded_class_objects (output only).
 
+### Which classes are asked for their identity
+
+- **Status**: built.
+- **Rule**: a program asks a class which object it is when it compares two of its addresses: `===`, `!==`, an `==` between
+  objects that declare no `equals`, or a dictionary with that class as its key, if the program makes one or reaches a function
+  of it other than its count and `is_empty`. The `equals` a class is given compares attributes and is not read for this. A test
+  against `null` isn't one either. A comparison of a union asks every class in it, and one of a shape may ask any class.
+- **Buys**: two objects may be one where nobody can tell them apart:
+  [a copy nothing changes](#a-copy-nothing-changes-is-the-original) and
+  [an object that holds nothing](optimizations.md#an-object-that-holds-nothing-is-static).
+- **Lives in**: `proofs/identity_questions`, asked by both.
+- **Checked by**: tests/optimizing/an_object_of_constants_asked_which_it_is_stays_its_own,
+  tests/dictionaries/a_copy_is_another_key_than_its_original.
+
 ### A copy nothing changes is the original
 
 - **Status**: built.
 - **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything (no attribute, no list,
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
-  program asks a copied class which object it is (`===`, `!==` or another comparison of addresses, such as a dictionary
-  with that class as its key, if the program makes one or reaches a function of it other than its count and `is_empty`; the
-  `equals` a class is given compares attributes and is not read for this); the copied classes have no `drop()`, no back reference and no
+  program [asks a copied class which object it is](#which-classes-are-asked-for-their-identity); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
 - **Buys**: the copy is the original, counted once more: no object is made and none let go

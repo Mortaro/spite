@@ -7811,13 +7811,30 @@ is made (`singletons_made_on_first_use_never_counted` went from 0.53 s to 0.016 
 instead of when the object holding it is made, which nothing tells apart, since making it does nothing a program
 sees; `--debug-memory` counts the same allocations. A fault while making it reports as before.
 
-## A singleton that holds nothing is a static object
+## An object that holds nothing is static
 
-A singleton class of the program with no attributes, no `drop()`, no `back` references, and a constructor and
-defaults that take nothing and do nothing (or none at all) is one object written into the executable's data: its
-class number and a count that never reaches zero. A read of it is the address of that object: no slot to load, no
-test that it is made, no making function, no allocation and nothing let go at exit. Its functions are called on
-that object as on any other, and a test of its class reads the class number as before.
+An object without a single slot is the same as every other object of its class. So it is written once into the
+executable's data, its class number and a count that never reaches zero, and making one is the address of that object: no
+allocation, no constructor to call, nothing let go. Its functions are called on it as on any other, and a test of its class
+reads the class number as before.
+
+Most such classes hold constants. [An attribute nothing changes has no slot](#untouched-attributes-have-no-slot), and
+neither has [a list of constants](#a-list-of-constants-nothing-changes-is-made-once), so this class holds nothing:
+
+```gdscript
+var owner = "Spite"
+var operators = ["sum", "subtract", "multiply", "divide"]
+
+func is_called(name: String): Boolean {
+    return operators.contains(name) or name == owner
+}
+```
+
+A thousand objects with `var words = Words()` used to make a thousand `Words` too. Now their attribute holds one
+address (`tests/optimizing/an_object_of_constants_is_made_once`). The compiler itself asks for such a class of names, `LanguageNames`,
+in 239 places (mortaro/spite#1514).
+
+A singleton goes the same way:
 
 ```gdscript
 singleton
@@ -7827,17 +7844,22 @@ func doubled(value: Integer): Integer {
 }
 ```
 
-`Doubler().doubled(21)` is the address of a constant object and a call (or, inlined, one addition).
+`Doubler().doubled(21)` is the address of a constant object and a call (or, inlined, one addition): no slot to load, no
+test that it is made, no making function.
 
-The high pass `high_optimization_passes/static_singletons` records the classes (`HighProgram.static_singletons`),
-and the lowering writes the object once per class in the data and its address wherever one is made.
+The high pass `high_optimization_passes/static_objects` records the classes (`HighProgram.static_classes`), after the layouts are
+known, and the lowering writes the object once per class in the data and its address wherever one is made.
 
-**When it does not apply:** a singleton with an attribute (even one only its defaults set), a `drop()`, a
-constructor that takes arguments or has any statement, the entry class, and every singleton in a `--development`,
-`--repl`, `--repl-port` or `--hot-reload` build, which is made on first use as before.
+**When it applies:** to a class with no slot, no `drop()`, no `back` references, and a constructor and defaults that take
+nothing and do nothing (or none at all). If it's no singleton, nothing in the program may [ask which object it
+is](proofs.md#which-classes-are-asked-for-their-identity), since two of them are now one.
 
-**What a program can observe:** one allocation fewer under `--debug-memory` for each such singleton the program
-uses. Nothing else: making it did nothing a program sees, and it is never let go.
+**When it does not apply:** a singleton with an attribute (even one that has no slot), a constructor that takes arguments
+or has any statement left, the entry class, and every build made with `--development`, `--repl`, `--repl-port` or
+`--hot-reload`, since the next save may give the class a slot.
+
+**What a program can observe:** fewer allocations under `--debug-memory`. Nothing else: making it did nothing a program
+sees, and it is never let go.
 
 ## Thread safety for singletons, the cheapest safe form
 
