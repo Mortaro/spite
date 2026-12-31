@@ -1,0 +1,63 @@
+uses console = Console()
+uses program = Program()
+
+var fills = Fills()
+
+var _count = 1000
+
+# ../../../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func ANewListOfNumbersIsWrittenInPlace() {
+    var numbers = fills.numbered(_count)
+    var all = numbers.sum()
+    console.print("numbers:", numbers.count, numbers.last, all)
+    var none = fills.numbered(0)
+    var fewer_than_none = fills.numbered(-3)
+    console.print("none:", none.count, fewer_than_none.count)
+    numbers.append(7)
+    console.print("goes on growing:", numbers.count, numbers.last)
+    var halves = fills.halves(numbers)
+    console.print("decimals:", halves.count, halves[3])
+    var marks = fills.marks(_count)
+    var marked = marks.count_where(is_marked)
+    console.print("booleans:", marks.count, marked)
+    var later = fills.from_the_third(40)
+    console.print("from the third pass:", later.count, later[0], later.last)
+    var twice = fills.twice(40)
+    console.print("filled twice:", twice.count, twice[39], twice[40], twice.last)
+    var counted = fills.counting_itself(40)
+    console.print("reads its own count:", counted.count, counted.last)
+    var handed = fills.handed_on(40)
+    console.print("handed on:", handed.count, fills.shown)
+    print_who_writes_in_place()
+}
+
+func is_marked(mark: Boolean): Boolean {
+    return mark
+}
+
+func print_who_writes_in_place() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var high_path: Path? = "{stem}.high_ir.txt"
+    crash high_path
+    var text = File(high_path).read_as_string()
+    crash text
+    var lines = text.split("\n")
+    var function = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            var header = line.replace("function ", "").split("(")[0]
+            crash header != null
+            function = header
+        }
+        var shown = line.split(" | ")[0]
+        crash shown != null
+        if function.contains(".Fills.") and shown.contains("._write_value(") {
+            console.print("in place: {function}")
+        }
+        index = index + 1
+    }
+}
