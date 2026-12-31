@@ -453,7 +453,20 @@ func unguarded_under_a_held_lock(key: String): String {
         state.note_an_unguarded_key(key)
         return "{key}$unguarded"
     }
+    if is_under_its_own_lock(key) {
+        state.note_an_unguarded_key(key)
+        return "{key}$unguarded"
+    }
     return unguarded_in_a_coarse_loop(key)
+}
+
+# ../../../documentation/proofs.md#a-call-under-a-lock-its-caller-holds-takes-none
+func is_under_its_own_lock(key: String): Boolean {
+    fallback state.waits
+    fallback state.locks_its_singleton or state.skips_the_lock
+    fallback not state.resumable_mode and not state.copies_for_the_bands
+    fallback state.waits.is_locked(key) and state.waits.owner_of(key) == state.waits.owner_of(state.lowering_key)
+    return not state.waits.reaches_a_wait(key)
 }
 
 func unguarded_in_a_coarse_loop(key: String): String {

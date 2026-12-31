@@ -1,0 +1,30 @@
+uses console = Console()
+uses program = Program()
+uses tally = Tally()
+
+# ../../../../compiler/documentation/proofs.md#a-call-under-a-lock-its-caller-holds-takes-none
+func AHeldLockIsNotTakenAgain() {
+    var callback = ForeignCallback(tally.add_twice, 'no_context')
+    var line = program.command_line()
+    var added = tally.add_twice(line.length % 1 + 4)
+    console.print(added, tally.total, callback.address != 0)
+    var asked = functions_that_lock()
+    console.print("functions of the tally that ask for its lock:", asked)
+}
+
+func functions_that_lock(): Integer {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    var functions = text.split("\nfunction ")
+    return functions.count_where(is_a_locking_function)
+}
+
+func is_a_locking_function(text: String): Boolean {
+    fallback text.starts_with("AHeldLockIsNotTakenAgain.Tally.add")
+    return text.contains("_waits_lock(")
+}
