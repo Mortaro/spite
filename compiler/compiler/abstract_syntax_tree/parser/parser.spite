@@ -20,7 +20,8 @@ var lost = false
 var comment_places = CommentPlaces()
 var numbers_are_the_compilers = false
 var bit_marks: BitMarks? = null
-var has_read_a_change = false
+var change_signs = ChangeSigns()
+var read_signs = List<AbstractSyntaxTree.Tokens.Token>()
 var calls_read = 0
 var depth = 0
 var path: String
@@ -853,58 +854,14 @@ func load_statement(): Compiler.WrittenStatement {
 }
 
 func simple_statement(line: Integer): Compiler.WrittenStatement {
-    if starts_a_step {
-        var before = Change(this)
-        return before.before_the_target(line)
-    }
-    var start = position
-    var calls_before = calls_read
-    var value = expression()
-    if check('equals') {
-        step()
-        var right = expression()
-        var assigned = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(value, right)
-        assigned.line = line
-        return assigned
-    }
-    if starts_a_change and calls_read == calls_before {
-        var after = Change(this)
-        return after.after_the_target(line, start, value)
-    }
-    var written = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(value)
-    written.line = line
-    return written
+    var simple = SimpleStatement(this)
+    return simple.read(line)
 }
 
 # ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
 func get_starts_a_change(): Boolean {
     fallback bit_marks
-    var first = current
-    var second = tokens[position + 1]
-    fallback second and second.line == first.line and second.column == first.column + 1
-    var kind = first.kind
-    var is_a_sum = kind == 'plus' or kind == 'minus'
-    var is_a_product = kind == 'star' or kind == 'slash' or kind == 'percent'
-    var is_compound = second.kind == 'equals' and (is_a_sum or is_a_product)
-    return is_compound or is_a_sum and second.kind == kind
-}
-
-func get_starts_a_step(): Boolean {
-    fallback starts_a_change
-    var first = current
-    var second = tokens[position + 1]
-    crash second
-    return second.kind == first.kind
-}
-
-# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
-func read_again(start: Integer): Compiler.Expression {
-    crash bit_marks
-    var again = Parser(path, namespace, tokens)
-    again.position = start
-    again.use_line = use_line
-    again.bit_marks = bit_marks.for_another_reading()
-    return again.postfix_expression()
+    return change_signs.stand_at(tokens, position)
 }
 
 func block(): AbstractSyntaxTree.Shapes.Statements.Block {
@@ -1912,6 +1869,7 @@ func hole_between(inner: String): Compiler.Expression? {
         hole_parser.bit_marks = bit_marks.for_a_hole(position - 1, hole_tokens, hole_lexer.unread)
     }
     var value = hole_parser.expression_of_a_hole()
+    calls_read = calls_read + hole_parser.calls_read
     var marks = hole_parser.bit_marks
     if marks {
         marks.forget_what_was_read()
