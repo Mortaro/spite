@@ -872,6 +872,13 @@ After a late read, every file read so far is asked again which trees it places a
 classes that grew are resolved again. For 4,000 classes read one at a time that is 4,000 walks over a growing list, 45 seconds in the tests of
 this repository. Whoever knows several classes to read gives `Instances.read_classes_named` all of them: it reads the files first and asks once.
 
+### A class finds its copies by their key
+
+A walk or a template gives its class a copy of a function for each thing it reaches. Before it makes one, it asks whether the class has it already, and which name is
+still free. A class that walks every class of a large program gets thousands of copies, so `Model.FunctionIndex` holds them by name and by key. It reads
+only the functions added since the last question, and starts anew when the list became shorter or ends with another function, which is what
+a checkpoint or a removed function leaves.
+
 ### A tree's type is read with the class that names it
 
 A loaded folder's files are read as far as they are named, and a plain `Component` in `TreeNode<Component>` names no file: the class around that declares the type

@@ -208,16 +208,17 @@ tests becomes several programs of 200 tests each, and several of them are compil
   tells [the compiler that was started](architecture.md#one-compiler-runs-the-restarts) `parts`. That one compiles them (`testing/parts_at_once.spite`): one always, and another
   beside it while a quarter of the processors stays free and the computer has 1500 MB left. A compile knows its part from
   `SPITE_TEST_PLAN` and `SPITE_TEST_PART` (`testing/part.spite`).
-- **The first part runs the tests.** The run starts when every part is compiled, so a mistake in one of them is told before any test runs, as
+- **The first part runs the tests and has none itself.** The run starts when every part is compiled, so a mistake in one of them is told before any test runs, as
   always. The program of the first part is `<program>_test`, the others are `<program>_test_2` and so on. It runs the constructor of the
   entry once, and it knows the tests of the other parts by name: for each it starts the program that holds it, with `SPITE_TEST` as ever. So the
   order, the count and the exit code are those of one program. Which tests a part [skips](../../documentation/testing.md#every-way-through-a-test-reaches-a-crash) is known when it is built,
   and the first one reads it in `<program>_test.skipped`.
-- **The first part reads every class**, so a mistake in a class no test uses is told, and a rule about several classes, such as a type two of
-  them declare, sees all of them. The others read what their tests need.
+- **The first part also reads every class**, so a mistake in a class no test uses is told, and a rule about several classes, such as a type two of
+  them declare, sees all of them. The others read what their tests need. A test that walks every class makes a copy for each, so it would cost much more there.
 - **Only one compile at a time changes a source.** A part that found something to heal writes nothing: it tells `alone` and ends. The other parts are
-  stopped, and that part is compiled again by itself, reads every class, and may write. The parts that were ready before are compiled again after it, since they were built from
-  the older source.
+  stopped, and that part is compiled again by itself and may write. The parts that were ready before are compiled again after it, since they were built from
+  the older source. A renamed function is corrected in the tests of the part that found it. The other parts correct a call that is now a read by themselves,
+  and tell a read that needs its `()` as an error.
 - **A part that ran out of memory beside others** is compiled again later, with fewer beside it. Only when it had the computer for itself, its error is told.
 - **What the parts tell is told once**, each line where it came first, and the errors are counted together. One program stops at the first stage that
   found a mistake, and each part stops at its own, so parts can tell more mistakes at once.

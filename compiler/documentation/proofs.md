@@ -3303,7 +3303,8 @@ every build.
   knows, so they are noted where they are assigned (`judge_an_assignment`, `judge_what_is_not_placed`).
 - **Who the callers are**: a function that asks its callers must have no others. When one call can't be followed, or
   the function is taken as a value, the link counts. A constructor is asked by its parameter: a call that isn't
-  followed may give `null` there and nothing else.
+  followed may give `null` there and nothing else. These stores are kept by the attribute they write, since every pair of classes asks about its
+  link again: one list of all of them took five minutes for 200 tests that read all 6,000 classes of this repository's tests.
 - **An object made here** is answered only by a list or a dictionary, not by an attribute that holds one object, since
   that attribute is itself the back reference of the pair.
 - **A default** that isn't `null` counts, and so does every link of a class the program calls `copy()` on: the copy names
