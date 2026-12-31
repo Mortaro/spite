@@ -3,7 +3,7 @@
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var checks = LowIntermediaryRepresentation.Checks()
 var known_program = LowOptimizationPasses.KnownProgram(program)
-var operands = LowOptimizationPasses.Operands()
+var known_numbers = KnownNumbers()
 var never_pure = Dictionary<String, Boolean>()
 var candidates = List<Known.Candidate>()
 var most_instructions = 20000
@@ -12,6 +12,10 @@ var most_clones = 64
 var most_clone_size = 4000
 var most_splits = 64
 var split_keys = List<String>()
+var most_number_copies = 64
+var most_copied_size = 400
+var number_copies = Dictionary<String, String>()
+var number_copies_made = 0
 var clone_keys = List<String>()
 var clones = List<LowIntermediaryRepresentation.LowFunction>()
 var clone_states = List<Known.State>()
@@ -30,6 +34,7 @@ func transformed() {
     find_the_impure()
     evaluate_every_function()
     split_by_known_attributes()
+    copy_for_known_numbers()
     specialize_the_calls()
 }
 
@@ -385,6 +390,9 @@ func split_a_call(
     var clone = cloned_function(callee, key)
     var replaced = known_loads_replaced(clone, called)
     fallback replaced > 0
+    crash called.known_arguments
+    var nothing_given = Dictionary<Integer, Long>()
+    call_the_copy_again(clone, callee.key, called.known_arguments.positions, nothing_given)
     var evaluation = FunctionEvaluation(known_program, never_pure)
     var evaluated = evaluation.evaluated(clone)
     fallback evaluated.is_evaluated and evaluated.decided_tests > 0
@@ -413,30 +421,12 @@ func known_loads_replaced(
         var value = known_arguments.values[known]
         crash position != null
         crash value != null
-        if not is_written(clone, position) {
+        if not known_numbers.is_written(clone, position) {
             replaced = replaced + loads_replaced(clone, position, region, value)
         }
         known = known + 1
     }
     return replaced
-}
-
-func is_written(clone: LowIntermediaryRepresentation.LowFunction, register: Integer): Boolean {
-    var block_index = 0
-    while block_index < clone.blocks.count {
-        var block = clone.blocks[block_index]
-        var index = 0
-        while index < block.instructions.count {
-            var instruction = block.instructions[index]
-            operands.read(instruction)
-            if operands.defines.contains(register) {
-                return true
-            }
-            index = index + 1
-        }
-        block_index = block_index + 1
-    }
-    return false
 }
 
 func loads_replaced(
@@ -462,4 +452,142 @@ func loads_replaced(
         block_index = block_index + 1
     }
     return replaced
+}
+
+# ../../../documentation/optimizations.md#a-call-given-known-numbers-gets-its-own-copy-of-the-callee
+func copy_for_known_numbers() {
+    var count = program.lowered_functions.count
+    var index = 0
+    while index < count {
+        var caller = program.lowered_functions[index]
+        copy_the_calls_of(caller)
+        index = index + 1
+    }
+}
+
+func copy_the_calls_of(caller: LowIntermediaryRepresentation.LowFunction) {
+    var constants = known_numbers.constants_of(caller)
+    fallback not constants.is_empty
+    var block_index = 0
+    while block_index < caller.blocks.count {
+        var block = caller.blocks[block_index]
+        var place = 0
+        while place < block.instructions.count {
+            var instruction = block.instructions[place]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+                var copied = copy_given(caller, instruction, constants)
+                if not copied.is_empty {
+                    redirect(caller, block_index, place, instruction, copied)
+                }
+            }
+            place = place + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func copy_given(
+    caller: LowIntermediaryRepresentation.LowFunction,
+    called: LowIntermediaryRepresentation.Instructions.Call,
+    constants: Dictionary<Integer, Long>,
+): String {
+    var callee = known_program.by_key[called.function]
+    fallback callee
+    var plain = not callee.is_resumable and callee.key != caller.key and not callee.key.contains("$cold")
+    var fitting = callee.parameter_count == called.arguments.count and instruction_count(callee) <= most_copied_size
+    fallback plain and fitting and fits(callee)
+    var worth_knowing = known_numbers.positions_worth_knowing(callee)
+    var given = Dictionary<Integer, Long>()
+    var named = callee.key
+    var index = 0
+    while index < worth_knowing.count {
+        var position = worth_knowing[index]
+        var argument = called.arguments[position]
+        crash argument != null
+        var number = constants[argument]
+        if number != null {
+            given[position] = number
+            named = "{named}|{position}={number}"
+        }
+        index = index + 1
+    }
+    fallback not given.is_empty
+    var made = number_copies[named]
+    if made != null {
+        return made
+    }
+    var key = made_for_the_numbers(callee, given)
+    number_copies[named] = key
+    return key
+}
+
+func made_for_the_numbers(callee: LowIntermediaryRepresentation.LowFunction, given: Dictionary<Integer, Long>): String {
+    fallback number_copies_made < most_number_copies
+    var key = "{callee.key}$given{number_copies_made}"
+    var clone = cloned_function(callee, key)
+    var positions = given.keys()
+    call_the_copy_again(clone, callee.key, positions, given)
+    crash clone.blocks.first
+    var index = 0
+    while index < positions.count {
+        var position = positions[index]
+        var number = given[position]
+        crash number != null
+        var constant = LowIntermediaryRepresentation.Instructions.Constant(position, number)
+        clone.blocks.first.instructions.insert(0, constant)
+        index = index + 1
+    }
+    var evaluation = FunctionEvaluation(known_program, never_pure)
+    var evaluated = evaluation.evaluated(clone)
+    fallback evaluated.is_evaluated and evaluated.decided_tests > 0
+    evaluated.hand_over_to(clone)
+    evaluated.candidates.each(candidates.append)
+    program.lowered_functions.append(clone)
+    known_program.add_function(clone)
+    if never_pure[callee.key] == true {
+        never_pure[key] = true
+    }
+    number_copies_made = number_copies_made + 1
+    return key
+}
+
+# ../../../documentation/optimizations.md#a-call-given-known-numbers-gets-its-own-copy-of-the-callee
+func call_the_copy_again(
+    clone: LowIntermediaryRepresentation.LowFunction,
+    original: String,
+    positions: List<Integer>,
+    given: Dictionary<Integer, Long>,
+) {
+    var constants = known_numbers.constants_of(clone)
+    var block_index = 0
+    while block_index < clone.blocks.count {
+        var block = clone.blocks[block_index]
+        var place = 0
+        while place < block.instructions.count {
+            var instruction = block.instructions[place]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == original and hands_on_the_same(instruction, positions, given, constants) {
+                redirect(clone, block_index, place, instruction, clone.key)
+            }
+            place = place + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func hands_on_the_same(
+    called: LowIntermediaryRepresentation.Instructions.Call,
+    positions: List<Integer>,
+    given: Dictionary<Integer, Long>,
+    constants: Dictionary<Integer, Long>,
+): Boolean {
+    var index = 0
+    while index < positions.count {
+        var position = positions[index]
+        var argument = called.arguments[position]
+        crash argument != null
+        var number = constants[argument]
+        fallback argument == position or number != null and number == given[position]
+        index = index + 1
+    }
+    return true
 }

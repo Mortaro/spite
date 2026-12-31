@@ -1971,6 +1971,23 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Checked by**: tests/conditions/decided_and_false, tests/conditions/decided_and_false_after_a_call, tests/programs/split_by_a_constant
   (output only).
 
+### A copy made for a number is only given that number
+
+- **Status**: built (mortaro/spite#81).
+- **Rule**: a register of the caller written once, by a constant, holds that constant wherever it is read. A call
+  that hands it on may run a copy of the callee whose first instructions write the constant into the parameter,
+  because the callee never writes that parameter itself. Only such calls are turned to the copy, and inside the copy
+  only a call of the original that hands on the same untouched parameter, or a register that holds the same
+  constant. For a copy of [a split class](#a-split-class-behaves-as-the-class) the untouched parameter is the same
+  object, so what held for it on entry holds in the call.
+- **Buys**: a test of the parameter inside a loop or a recursion costs nothing in the copy.
+- **Falls back**: the call as written, the same answer. So does a call past the budgets (64 copies in a program, a
+  callee of at most 400 instructions).
+- **Lives in**: `low_optimization_passes/compile_time_evaluation/known_numbers.spite` (which registers hold a
+  number, which parameters are worth a copy) and `partial_evaluation.spite` beside it (the copies), embedded in an
+  optimisation, since the facts are only worth proving for the copies it makes.
+- **Checked by**: tests/optimizing/a_copy_for_a_number_calls_itself.
+
 ### A parameter every call passes the same constant is that constant
 
 - **Status**: built (D4930, mortaro/spite#930).

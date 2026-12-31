@@ -1,0 +1,47 @@
+# ../../../../compiler/documentation/optimizations.md#a-call-given-known-numbers-gets-its-own-copy-of-the-callee
+
+uses console = Console()
+uses program = Program()
+
+var _start = 300
+var _longest_path = 5000
+
+func ACopyForANumberCallsItself() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var start = _start + stem.length / _longest_path
+    walk_from(start)
+    mix_from(start)
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text != null
+    var listing = Listing(text)
+    var walked = listing.copies_leaving("Walker.summed", "$given")
+    var mixed = listing.copies_leaving("Mixer.mixed", "$split")
+    console.print("copies of summed that call the shared one: {walked}")
+    console.print("copies of mixed that call the shared one: {mixed}")
+}
+
+func walk_from(start: Integer) {
+    var walker = Walker()
+    var squared = walker.summed(start, true)
+    var plain = walker.summed(start, false)
+    console.print("squared", squared, "plain", plain)
+    var turned = walker.turned(start, true)
+    var turned_back = walker.turned(start, false)
+    console.print("turned", turned, turned_back)
+    var low = walker.lowered(start, 3)
+    var lowest = walker.lowered(start, 1)
+    console.print("lowered", low, lowest)
+}
+
+func mix_from(start: Integer) {
+    var doubled = Settings(2, 3)
+    var added = Settings(5, 1)
+    var mixer = Mixer()
+    var first = mixer.mixed(start, doubled)
+    var second = mixer.mixed(start, added)
+    console.print("mixed", first, second, "steps", mixer.steps)
+}
