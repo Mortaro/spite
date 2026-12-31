@@ -10247,6 +10247,14 @@ the loop only stores in 32 bits or less or compares as an `Integer`, need only t
 `Long` counts as 32 bits where every value the program can give it is known to fit. A total declared `Long` is added in
 64 bits, so a loop that keeps one runs four at a time, whatever it adds.
 
+### A loop is tried before the whole program is studied
+
+Whether a `Long` always fits in 32 bits is known only from a study of every function of the program: which values are written, stored and
+handed on. That study costs a fifth of a small build, and most loops can't run in lanes for another reason: they write nothing, or they leave
+early. So a loop is first translated with a guess for each such number, once as if none of them fitted and, when that fails, once as if all did.
+Only when one of the two would run in lanes is the program studied, once for all its loops, and the loop is translated again with what is really known.
+A loop whose numbers would have to be answered differently from each other is left as written.
+
 **What runs at run time, and why:** a few tests each time the loop is entered, before any vector instruction. The
 first takes the smallest of the bounds and halt tests, so the vector loop runs only passes that cannot halt, and goes
 straight on to the loop as written when fewer than one group of passes is left (a list of six items costs four

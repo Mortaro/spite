@@ -4,13 +4,17 @@ func LoopPlacing(starting_state: VectorLoopState) {
     state = starting_state
 }
 
-func finish_the_loop() {
+func is_ready(): Boolean {
     var decimal_translating = DecimalTranslating(state)
-    var lanes = Lanes(state)
-    decimal_translating.settle_the_sum()
     var undoes_writes = state.has_checked_sums and state.stream_stores.contains(true)
     var does_nothing = not state.stream_stores.contains(true) and state.looping.accumulators.is_empty
-    fallback not state.failed and not undoes_writes and not does_nothing and pairs_are_checked()
+    fallback not undoes_writes and not does_nothing and pairs_are_checked()
+    decimal_translating.settle_the_sum()
+    return not state.failed
+}
+
+func finish_the_loop() {
+    var lanes = Lanes(state)
     var wide = false
     var index = 0
     while index < state.lane_formats.count {

@@ -115,20 +115,37 @@ func try_the_loop_at(block_index: Integer) {
 }
 
 func try_the_loop(bound: Integer, start: Integer) {
-    var translating = Translating(state)
     var loop_placing = LoopPlacing(state)
     state.failed = false
     find_the_path(start)
-    if not state.failed {
-        start_the_loop(bound)
-    }
-    if not state.failed and state.body_defined[bound] == 0 {
-        translating.translate_the_path()
-    } else {
-        state.failed = true
-    }
-    fallback not state.failed
+    fallback not state.failed and is_worth_a_study(bound)
+    var has_guessed = state.sums.has_guessed
+    state.sums.guesses = false
+    fallback not has_guessed or runs_in_lanes(bound)
     loop_placing.finish_the_loop()
+}
+
+# ../../../documentation/optimizations.md#a-loop-is-tried-before-the-whole-program-is-studied
+func is_worth_a_study(bound: Integer): Boolean {
+    state.sums.guess(false)
+    if runs_in_lanes(bound) {
+        return true
+    }
+    fallback state.sums.has_guessed
+    state.sums.guess(true)
+    return runs_in_lanes(bound)
+}
+
+# ../../../documentation/optimizations.md#a-loop-is-tried-before-the-whole-program-is-studied
+func runs_in_lanes(bound: Integer): Boolean {
+    var translating = Translating(state)
+    var loop_placing = LoopPlacing(state)
+    state.failed = false
+    start_the_loop(bound)
+    fallback not state.failed and state.body_defined[bound] == 0
+    translating.translate_the_path()
+    fallback not state.failed
+    return loop_placing.is_ready()
 }
 
 func find_the_path(start: Integer) {
