@@ -1,0 +1,40 @@
+uses program = Program()
+uses environment = Environment()
+uses clock = Clock()
+
+var _notes: Path = "../slower_compiler_ended.txt"
+
+# ../../../../../../../compiler/documentation/workbench.md#compare-the-speed-of-two-compilers
+func SlowerCompiler() {
+    load "../spite"
+    var began = clock.elapsed()
+    build_with_the_real_one()
+    var notes = File(_notes)
+    var last_end = notes.read_as_string()
+    if last_end != null {
+        wait_longer_than_the_other_took(began, last_end)
+    }
+    var ended: String = clock.elapsed()
+    crash notes.write_string(ended)
+}
+
+func build_with_the_real_one() {
+    crash environment.release and environment.build and not environment.hot_reload
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var cache = "--cache-path={environment.cache_path}"
+    var placed = "--executable-path={environment.executable_path}"
+    var building = Process(compiler, ["--release", "--hot-reload=false", "--build", cache, placed])
+    crash building.run() == 0
+}
+
+func wait_longer_than_the_other_took(began: Duration, last_end: String) {
+    var ended_before: Duration? = last_end
+    crash ended_before
+    var since_then = began - ended_before
+    var wanted = since_then * 2
+    var one_millisecond = Duration(1, 'milliseconds')
+    while clock.elapsed() - began < wanted {
+        program.sleep(one_millisecond)
+    }
+}

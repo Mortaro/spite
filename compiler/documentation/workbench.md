@@ -173,7 +173,7 @@ Both compilers have to be built the same way, or the comparison says nothing abo
 and a release leaves out those it wrote into their callers. So the task counts the functions in the `.functions` files beside the two, and refuses them when one
 holds less than four fifths of the other's.
 
-The memory is looked at in a run of its own before the timed ones. It shows as `?` for a program that ends before it's seen. Let nothing else run
+The memory is looked at in a run of its own before the timed ones, and only in the build and the program that run started. It shows as `?` for a program that ends before it's seen. Let nothing else run
 meanwhile, and take [a program that runs for one to five seconds](../skills/compiler/SKILL.md#a-program-to-measure-with).
 
 ### The second round

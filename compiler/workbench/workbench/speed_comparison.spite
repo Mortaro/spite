@@ -148,25 +148,25 @@ func timings_in(all: Dictionary<String, Timings>, side: String): Timings {
 func look_at_the_memory(compiler: Path, side: String) {
     var placed = program_built(side)
     var building = build_process(compiler, _folder, placed)
-    timings_in(_builds, side).peak_bytes = peak_of(building, compiler)
+    timings_in(_builds, side).peak_bytes = peak_of(building, compiler, placed)
     var file = File(placed)
     if not file.exists() {
         var again = build_process(compiler, _folder, placed)
         run_a_build(again, side)
     }
     var running = run_process(side)
-    timings_in(_runs, side).peak_bytes = peak_of(running, placed)
+    timings_in(_runs, side).peak_bytes = peak_of(running, placed, placed)
 }
 
 # ../../documentation/workbench.md#which-processes-it-looks-at
-func peak_of(process: Process, executable: Path): Long {
+func peak_of(process: Process, executable: Path, placed: Path): Long {
     var pause = Duration(_pause_milliseconds, 'milliseconds')
     crash process.start()
     var most: Long = 0
     var looks = 0
     var is_going = true
     while is_going {
-        var peak = peak_now(executable)
+        var peak = peak_now(executable, placed)
         most = most.maximum(peak)
         looks = looks + 1
         is_going = peak > 0 or most == 0 and looks < _looks_for_a_start
@@ -175,7 +175,7 @@ func peak_of(process: Process, executable: Path): Long {
     return most
 }
 
-func peak_now(executable: Path): Long {
+func peak_now(executable: Path, placed: Path): Long {
     var every = processes.listed()
     leftovers.note(every)
     var own = leftovers.ours(every)
@@ -183,7 +183,7 @@ func peak_now(executable: Path): Long {
     var index = 0
     while index < own.count {
         var process = own[index]
-        if process.executable == "{executable}" {
+        if process.executable == "{executable}" and process.command.contains(placed) {
             most = most.maximum(process.peak_bytes)
         }
         index = index + 1
