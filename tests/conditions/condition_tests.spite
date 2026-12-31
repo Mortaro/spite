@@ -571,3 +571,43 @@ func test_a_call_in_both_branches_is_told_when_the_condition_moves_nothing_it_re
     var program = Compiled("conditions", "a_call_in_both_branches_is_told_when_the_condition_moves_nothing_it_reads")
     crash program.is_refused(["a_call_in_both_branches_is_told_when_the_condition_moves_nothing_it_reads.spite:18: error: 'reader.read(4)' is computed in both branches: compute it once before the 'if' (in ACallInBothBranchesIsToldWhenTheConditionMovesNothingItReads.asked)", "a_call_in_both_branches_is_told_when_the_condition_moves_nothing_it_reads.spite:29: error: 'reader.read(4)' is computed in both branches (as above)"])
 }
+
+func test_comparisons_beside_each_other_get_brackets() {
+    var program = Compiled("conditions", "comparisons_beside_each_other_get_brackets")
+    crash program.is_healed([
+        "comparisons_beside_each_other_get_brackets.spite:9: fixed: 'first < 0 == second < 0' orders the answer of a comparison, and true and false have no order: wrote '(first < 0) == (second < 0)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
+        "comparisons_beside_each_other_get_brackets.spite:10: fixed: 'first < 0 != second < 0' orders the answer of a comparison, and true and false have no order: wrote '(first < 0) != (second < 0)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
+        "comparisons_beside_each_other_get_brackets.spite:11: fixed: 'same_sign == second < third' orders the answer of a comparison, and true and false have no order: wrote 'same_sign == (second < third)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
+        "comparisons_beside_each_other_get_brackets.spite:12: fixed: 'first < second < third' orders the answer of a comparison, and true and false have no order: wrote 'first < second and second < third' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
+        "comparisons_beside_each_other_get_brackets.spite:13: fixed: 'third >= second > first >= -1' orders the answer of a comparison, and true and false have no order: wrote 'third >= second and second > first and first >= -1' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
+    ])
+}
+
+func test_a_boolean_has_no_order() {
+    var program = Compiled("conditions", "a_boolean_has_no_order")
+    crash program.is_refused([
+        "a_boolean_has_no_order.spite:14: error: this operator on a 'Boolean' needs it to define 'less_than(other)' (in ABooleanHasNoOrder.show_less)"
+        "a_boolean_has_no_order.spite:18: error: this operator on a 'Boolean' needs it to define 'greater_than(other)' (in ABooleanHasNoOrder.show_less_or_equal)"
+        "a_boolean_has_no_order.spite:22: error: this operator on a 'Boolean' needs it to define 'greater_than(other)' (as above)"
+        "a_boolean_has_no_order.spite:26: error: this operator on a 'Boolean' needs it to define 'less_than(other)' (as above)"
+    ])
+}
+
+func test_a_comparison_in_brackets_has_no_order() {
+    var program = Compiled("conditions", "a_comparison_in_brackets_has_no_order")
+    crash program.is_refused(["a_comparison_in_brackets_has_no_order.spite:8: error: this operator on a 'Boolean' needs it to define 'less_than(other)' (in AComparisonInBracketsHasNoOrder.show)"])
+}
+
+func test_a_chain_of_orders_with_a_call_in_the_middle() {
+    var program = Compiled("conditions", "a_chain_of_orders_with_a_call_in_the_middle")
+    crash program.is_refused(["a_chain_of_orders_with_a_call_in_the_middle.spite:6: error: '0 < next() < 3' orders the answer of a comparison, and true and false have no order: both comparisons need 'next()', so keep it in a 'var' on the line above and join them with 'and' (in AChainOfOrdersWithACallInTheMiddle.AChainOfOrdersWithACallInTheMiddle)"])
+}
+
+func test_a_chain_of_orders_in_a_package() {
+    var program = Compiled("conditions", "a_chain_of_orders_in_a_package")
+    program.is_a_repository = true
+    crash program.is_refused([
+        "a_chain_of_orders_in_a_package/../parts/gauge.spite:2: error: 'low < value < high' orders the answer of a comparison, and true and false have no order: write 'low < value and value < high' (in Gauge.is_within)"
+        "a_chain_of_orders_in_a_package/../parts/gauge.spite:6: error: 'left < 0 == right < 0' orders the answer of a comparison, and true and false have no order: write '(left < 0) == (right < 0)' (in Gauge.is_same_sign)"
+    ])
+}

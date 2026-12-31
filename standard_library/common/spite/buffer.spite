@@ -88,6 +88,15 @@ func Buffer(from: DynamicLibrary.CBuffer): Buffer? {
     return from._written()
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#wide-text
+func Buffer(from: DynamicLibrary.CWideString): Buffer? {
+    var units = from._units
+    var count = units.filled_bytes
+    var copied = Buffer(count)
+    copied.append_buffer(units, 0, count)
+    return copied
+}
+
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#memory-c-hands-out
 func Buffer(from: DynamicLibrary.CMemory): Buffer? {
     var address = from._address()
@@ -542,6 +551,31 @@ func _read_count_between(at: Integer, end: Integer): Integer? {
     var left: Long = filled_bytes - end
     fallback result <= left
     return result
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#wide-text
+func _wide_character_bytes(): Integer
+
+func _read_wide_string_at(at: Integer, characters: Integer): String?
+
+func _wide_characters_before_zero(at: Integer, most: Integer): Integer {
+    var width = _wide_character_bytes()
+    var found = 0
+    while found < most and not _is_zero_at(at + found * width, width) {
+        found = found + 1
+    }
+    return found
+}
+
+func _is_zero_at(at: Integer, width: Integer): Boolean {
+    var index = 0
+    while index < width {
+        var value = this[at + index]
+        crash value != null
+        fallback value == 0
+        index = index + 1
+    }
+    return true
 }
 
 func _use_foreign_storage(address: Long, size: Integer)

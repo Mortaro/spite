@@ -37,6 +37,11 @@ belongs in a system's file, or into the target the compiler reads.
 
 ## The list
 
+### Buffer
+
+- `_wide_character_bytes()`: how many bytes one wide character of C (`wchar_t`) takes. 2 on Windows and 4 on Linux.
+- `_read_wide_string_at(at, characters)`: the text of that many wide characters, UTF-16 on Windows and UTF-32 on Linux; `null` when they aren't valid or end outside the buffer.
+
 ### Clock
 
 - `Clock()`: starts the count. A Windows without a counter crashes.
@@ -166,6 +171,7 @@ belongs in a system's file, or into the target the compiler reads.
 ### String
 
 - `resolve_ip_addresses()`: the addresses of a name, IPv4 or IPv6; an empty list when nobody knows it.
+- `_to_wide()`: the text in C's wide characters, with a zero character behind it.
 
 ### Tcp.Connection
 

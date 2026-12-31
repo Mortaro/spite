@@ -1,0 +1,16 @@
+var kernel = DynamicLibrary()
+
+func OnWindows() {
+    crash kernel.load_file("kernel32.dll")
+    kernel.declarations["wide_length"] = DynamicLibrary.FunctionDeclaration(
+        "lstrlenW",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CWideString)],
+        DynamicLibrary.CInt,
+    )
+}
+
+func wide_length(text: String): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["wide_length"])
+    call.arguments["text"] = text
+    return call.call()
+}

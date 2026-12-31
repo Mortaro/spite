@@ -1,0 +1,29 @@
+uses console = Console()
+uses build = Build()
+
+var c_runtime = DynamicLibrary()
+
+var _room = 100
+
+func CAppendsToANewWideRoom() {
+    var file_name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        file_name = "ucrtbase.dll"
+    }
+    crash c_runtime.load_file(file_name)
+    c_runtime.declarations["append"] = DynamicLibrary.FunctionDeclaration(
+        "wcscat",
+        [
+            DynamicLibrary.Argument("place", DynamicLibrary.CWideBuffer)
+            DynamicLibrary.Argument("more", DynamicLibrary.CWideString)
+        ],
+        Nothing,
+    )
+    var place = DynamicLibrary.CWideBuffer(_room)
+    var adding = DynamicLibrary.Call(c_runtime.declarations["append"])
+    adding.arguments["place"] = place
+    adding.arguments["more"] = "a wide text for a new room"
+    adding.call()
+    var shown: String = place
+    console.print("read:", shown)
+}
