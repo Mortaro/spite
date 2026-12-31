@@ -4,6 +4,7 @@ var narrowed = List<Dictionary<String, Model.Type>>()
 var stamps = List<Dictionary<String, Integer>>()
 var stamp = 0
 var checks = List<Dictionary<String, String>>()
+var written_keys_proven = Dictionary<String, Boolean>()
 var used_names = List<String>()
 var hidden_names = List<String>()
 var copied_sources = Dictionary<String, String>()
@@ -81,6 +82,7 @@ func clear() {
     open_blocks = List<Integer>()
     names = List<Dictionary<String, String>>()
     types = Dictionary<String, Model.Type>()
+    written_keys_proven = Dictionary<String, Boolean>()
     narrowed = List<Dictionary<String, Model.Type>>()
     stamps = List<Dictionary<String, Integer>>()
     stamp = 0
@@ -664,6 +666,7 @@ func type_of(internal_name: String): Model.Type? {
 }
 
 func narrow(path: String, narrowed_type: Model.Type) {
+    written_keys_proven.remove_at(path)
     crash narrowed.last != null
     narrowed.last[path] = narrowed_type
     crash stamps.last != null
@@ -699,21 +702,16 @@ func note_the_check(path: String, check: String) {
 }
 
 # ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+func mark_as_a_written_key(path: String) {
+    written_keys_proven[path] = true
+}
+
+func is_only_a_written_key(path: String): Boolean {
+    return written_keys_proven.contains(path)
+}
+
 func let_the_program_own(path: String) {
-    var index = narrowed.count - 1
-    while index >= 0 {
-        var frame = narrowed[index]
-        crash frame != null
-        if frame[path] {
-            var own_checks = checks[index]
-            crash own_checks != null
-            var check = own_checks[path]
-            fallback check != null and check.starts_with("the key written on line ")
-            own_checks[path] = "an earlier check"
-            return
-        }
-        index = index - 1
-    }
+    written_keys_proven.remove_at(path)
 }
 
 func check_of(path: String): String? {

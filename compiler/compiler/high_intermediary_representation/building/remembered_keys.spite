@@ -5,7 +5,6 @@ var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
 var context: Context
 
-var _own_check = "the key written on line "
 
 func RememberedKeys(starting_context: Context) {
     context = starting_context
@@ -222,9 +221,10 @@ func keep_a_path(
     var printer = Printers.Spite.ExpressionPrinter(place)
     var path = printer.text()
     context.scope.narrow(path, value_type)
+    context.scope.mark_as_a_written_key(path)
     kept.paths.append(path)
     fallback known_true and kept.until_line == 0
-    context.scope.note_the_check(path, "{_own_check}{line}")
+    context.scope.note_the_check(path, "the key written on line {line}")
 }
 
 func note_a_store(
@@ -256,12 +256,12 @@ func kept_at(target: Compiler.Expression?, line: Integer): KeptDictionary? {
     return null
 }
 
-func is_kept_to_itself(receiver: Compiler.Value?, line: Integer): Boolean {
+func is_kept_to_itself(receiver: Compiler.Value?, path: String, line: Integer): Boolean {
     fallback receiver.class == HighIntermediaryRepresentation.Values.LocalRead
     var index = 0
     while index < context.scope.kept_dictionaries.count {
         var kept = context.scope.kept_dictionaries[index]
-        if kept.internal_name == receiver.name and kept.function_key == context.current_function.key and kept.is_kept_at(line) {
+        if kept.internal_name == receiver.name and kept.function_key == context.current_function.key and kept.is_kept_at(line) and kept.paths.contains(path) {
             return true
         }
         index = index + 1
@@ -317,8 +317,7 @@ func let_go(kept: KeptDictionary) {
     var index = 0
     while index < kept.paths.count {
         var path = kept.paths[index]
-        var check = context.scope.check_of(path)
-        if check == null or check.starts_with(_own_check) {
+        if context.scope.is_only_a_written_key(path) {
             context.scope.forget(path)
         }
         index = index + 1
