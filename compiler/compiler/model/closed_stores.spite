@@ -1,0 +1,30 @@
+# ../../documentation/proofs.md#the-back-reference-study-finds-a-store-by-its-ends
+
+var attributes_by_ends = Dictionary<String, List<String>>()
+var summary: List<BackReferenceStore>
+
+func ClosedStores(starting_summary: List<BackReferenceStore>) {
+    summary = starting_summary
+}
+
+func note() {
+    summary.each(keep_the_ends)
+    summary.each(note_a_closed)
+}
+
+func keep_the_ends(store: BackReferenceStore) {
+    var ends = "{store.holder}|{store.value}"
+    var known = attributes_by_ends[ends]
+    if known == null {
+        attributes_by_ends[ends] = [store.attribute]
+        return
+    }
+    fallback not known.contains(store.attribute)
+    known.append(store.attribute)
+}
+
+func note_a_closed(store: BackReferenceStore) {
+    var closing = attributes_by_ends["{store.value}|{store.holder}"]
+    fallback closing != null
+    store.is_closed = closing.count > 1 or not closing.contains(store.attribute)
+}

@@ -3301,6 +3301,10 @@ every build.
   summary's and a reading's folded stores by holder, attribute and value. Every store found is checked with the
   same comparison as before, and each list keeps the order its stores were written in, so the links, closing slots
   and summaries come out the same and in the same order.
+- **A summary's own answers are noted once**: whether another store of the same summary links back to one of its
+  stores (`x.a = y` beside `y.f = x`) was asked again at every call of the function, with a pass over the whole
+  summary each time. A summary doesn't change once it is kept, so `model/closed_stores.spite` notes the answer on
+  each store then, looked up by holder and value (mortaro/spite#1357).
 - **Why it is the same answer**: a store the lookup leaves out has other ends than the ones asked for, so the old
   comparison was false for it; a store it finds is compared as before; and the stores of one key are visited in the
   order the old pass met them, so every link, slot and summary entry is noted in the same order.
