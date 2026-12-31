@@ -291,8 +291,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    a short text), recorded as `HighProgram.layout`.
    Right after it, `split_classes` marks each call whose receiver or argument holds one known value in an attribute
    only its constructor sets (`Call.known_arguments`), which the specialised calls read to split the class.
-8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
-   (`HighProgram.static_singletons`).
+8. `static_objects`: the classes whose objects hold nothing and make nothing, singletons or not, each one object in the
+   executable's data (`HighProgram.static_classes`).
    After it, in every build that optimises, `made_at_first_use` makes a list's or dictionary's observer only when
    something first subscribes
    ([optimizations.md](optimizations.md#a-list-makes-its-observer-at-its-first-subscription)).

@@ -1,0 +1,36 @@
+uses console = Console()
+uses program = Program()
+
+var kept: List<Words> = []
+var last: Words? = null
+
+func AnObjectOfConstantsIsMadeOnce() {
+    var before = program.live_allocations()
+    var readers: List<Reader> = []
+    while readers.count < 1000 {
+        var reader = Reader()
+        readers.append(reader)
+        keep(reader.words)
+    }
+    var made = program.live_allocations() - before
+    var for_each = made / readers.count
+    console.print("allocations for each reader:", for_each)
+    readers.each(ask)
+    var total = readers.sum_asked()
+    crash kept.first
+    var knows_sum = kept.first.is_called("sum")
+    var knows_bread = kept.first.is_called("bread")
+    console.print(total, kept.count, knows_sum, knows_bread)
+    crash last
+    var knows_its_owner = last.is_called("Spite")
+    console.print(knows_its_owner, last.class.name)
+}
+
+func keep(words: Words) {
+    kept.append(words)
+    last = words
+}
+
+func ask(reader: Reader) {
+    reader.ask("divide")
+}
