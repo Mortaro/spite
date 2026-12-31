@@ -15,13 +15,13 @@ a released hello world is one file of about 0.3 MB.
 Installing it is one line, a download of about 40 MB. On Windows:
 
 ```powershell
-cmd /c "cd /d %LOCALAPPDATA%\Microsoft\WindowsApps && curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_windows.tar.gz | tar -xzf -"
+cmd /c "cd /d %LOCALAPPDATA%\Microsoft\WindowsApps && curl -fsSL https://github.com/Mortaro/spite/releases/latest/download/spite_windows.tar.gz | tar -xzf -"
 ```
 
 On Linux:
 
 ```bash
-curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
+curl -fsSL https://github.com/Mortaro/spite/releases/latest/download/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
 ```
 
 Then type `spite` in the folder of a program ([getting started](documentation/getting_started.md)).
