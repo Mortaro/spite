@@ -65,6 +65,13 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     }
     flow.find_the_edges(function)
     dominance.read_the_edges(flow.successors, flow.predecessors)
+    var fronts = LoopFronts(function, flow, dominance)
+    var has_fronts = fronts.stand_before_the_loops()
+    if has_fronts {
+        block_count = function.blocks.count
+        flow.find_the_edges(function)
+        dominance.read_the_edges(flow.successors, flow.predecessors)
+    }
     count_the_definitions()
     promoted_headers.clear()
     promoted_regions.clear()
@@ -76,6 +83,9 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
             hoist_the_loops_ending_at(block_index)
             block_index = block_index + 1
         }
+    }
+    if has_fronts {
+        fronts.take_out_the_unused()
     }
     return function
 }

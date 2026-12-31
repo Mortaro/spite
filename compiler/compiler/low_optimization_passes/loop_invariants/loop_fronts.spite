@@ -1,0 +1,164 @@
+# ../../../documentation/optimizations.md#a-loop-entered-from-several-places-gets-one-block-in-front
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var flow = LowOptimizationPasses.Flow()
+var dominance = LowOptimizationPasses.Dominance()
+var first_front: Integer
+
+var _headers = List<Integer>()
+var _entering_blocks = List<Integer>()
+var _lengthened = List<Boolean>()
+
+func LoopFronts(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_flow: LowOptimizationPasses.Flow,
+    starting_dominance: LowOptimizationPasses.Dominance,
+) {
+    function = starting_function
+    flow = starting_flow
+    dominance = starting_dominance
+    first_front = function.blocks.count
+}
+
+func stand_before_the_loops(): Boolean {
+    fallback function.blocks.last
+    fallback function.blocks.last.instructions.last
+    fallback flow.ends_the_block(function.blocks.last.instructions.last)
+    var header = 1
+    while header < first_front {
+        if is_entered_from_several_places(header) {
+            stand_before(header)
+        }
+        header = header + 1
+    }
+    return not _headers.is_empty
+}
+
+func is_entered_from_several_places(header: Integer): Boolean {
+    var coming = flow.predecessors_of(header)
+    var entering = 0
+    var goes_round = false
+    var leads_elsewhere = false
+    var index = 0
+    while index < coming.count {
+        var predecessor = coming[index]
+        if dominance.dominates(header, predecessor) {
+            goes_round = true
+        } else {
+            entering = entering + 1
+            var onward = flow.successors[predecessor]
+            crash onward != null
+            leads_elsewhere = onward.count > 1
+        }
+        index = index + 1
+    }
+    return goes_round and (entering > 1 or entering == 1 and leads_elsewhere)
+}
+
+func stand_before(header: Integer) {
+    var front_index = first_front + _headers.count
+    var front = LowIntermediaryRepresentation.LowBlock()
+    var looped = function.blocks[header]
+    crash looped
+    front.place = looped.place
+    front.is_rare = looped.is_rare
+    var into_the_loop = LowIntermediaryRepresentation.Instructions.Jump(header)
+    front.instructions.append(into_the_loop)
+    var coming = flow.predecessors_of(header)
+    var index = 0
+    while index < coming.count {
+        var predecessor = coming[index]
+        if not dominance.dominates(header, predecessor) {
+            lead(predecessor, header, front_index)
+        }
+        index = index + 1
+    }
+    _headers.append(header)
+    function.blocks.append(front)
+}
+
+func lead(block_index: Integer, from_target: Integer, to_target: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var is_lengthened = true
+    if block.instructions.last {
+        is_lengthened = not flow.ends_the_block(block.instructions.last)
+    }
+    if is_lengthened {
+        var onward = LowIntermediaryRepresentation.Instructions.Jump(to_target)
+        block.instructions.append(onward)
+    } else {
+        turn(block, from_target, to_target)
+    }
+    fallback not _entering_blocks.contains(block_index)
+    _entering_blocks.append(block_index)
+    _lengthened.append(is_lengthened)
+}
+
+func turn(block: LowIntermediaryRepresentation.LowBlock, from_target: Integer, to_target: Integer) {
+    fallback block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        block.instructions.last.block = to_target
+        return
+    }
+    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    if block.instructions.last.when_true == from_target {
+        block.instructions.last.when_true = to_target
+    }
+    fallback block.instructions.last.when_false == from_target
+    block.instructions.last.when_false = to_target
+}
+
+func take_out_the_unused() {
+    var kept = List<LowIntermediaryRepresentation.LowBlock>()
+    var targets = List<Integer>()
+    var index = 0
+    while index < _headers.count {
+        var front = function.blocks[first_front + index]
+        crash front
+        if front.instructions.count > 1 {
+            targets.append(first_front + kept.count)
+            kept.append(front)
+        } else {
+            targets.append(_headers[index])
+        }
+        index = index + 1
+    }
+    fallback kept.count < _headers.count
+    index = 0
+    while index < _entering_blocks.count {
+        lead_on(_entering_blocks[index], _lengthened[index] == true, targets)
+        index = index + 1
+    }
+    while function.blocks.count > first_front {
+        crash function.blocks.remove_last()
+    }
+    kept.each(function.blocks.append)
+}
+
+func lead_on(block_index: Integer, is_lengthened: Boolean, targets: List<Integer>) {
+    var block = function.blocks[block_index]
+    crash block
+    fallback block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        var target = targets[block.instructions.last.block - first_front]
+        fallback target != null
+        if is_lengthened and target < first_front {
+            crash block.instructions.remove_last()
+        } else {
+            block.instructions.last.block = target
+        }
+        return
+    }
+    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    block.instructions.last.when_true = settled(block.instructions.last.when_true, targets)
+    block.instructions.last.when_false = settled(block.instructions.last.when_false, targets)
+}
+
+func settled(target: Integer, targets: List<Integer>): Integer {
+    if target < first_front {
+        return target
+    }
+    crash targets[target - first_front] != null
+    return targets[target - first_front]
+}

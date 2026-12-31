@@ -1,0 +1,43 @@
+uses console = Console()
+uses program = Program()
+uses gauge = Gauge()
+
+var words: List<String> = ["cactus", "spider", "cave"]
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-entered-from-several-places-gets-one-block-in-front
+func ALoopBehindAQuestionReadsOnce() {
+    var line = program.command_line()
+    gauge.scale = gauge.scale + line.length % 1
+    var weight = weighed(line.length % 1 + 100, line.length > 0)
+    console.print("weight: {weight}")
+    var none = weighed(0, line.length > 0)
+    console.print("nothing to weigh: {none}")
+    var low = LowText()
+    var scales = low.reads_in_loops("weighed", "scale")
+    console.print("scale read in the loop: {scales}")
+}
+
+func weighed(limit: Integer, starts_higher: Boolean): Integer {
+    var total = 0
+    var index = 0
+    if is_light(limit, starts_higher) {
+        total = words.count
+    } else {
+        while index < limit {
+            var word = words[index % 3]
+            crash word != null
+            if word.starts_with("ca") {
+                total = total + 1
+            }
+            total = total + gauge.scale * index
+            index = index + 1
+        }
+    }
+    return total
+}
+
+func is_light(limit: Integer, starts_higher: Boolean): Boolean {
+    fallback starts_higher
+    fallback limit < words.count
+    return limit % 2 == 0
+}

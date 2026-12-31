@@ -6804,6 +6804,43 @@ forever; a load with a region moves only under the rule of
 changes and can always be made (the slot of a singleton made at start, an attribute of a steady one) moves from any
 block of the loop, whatever the loop writes or calls.
 
+## A loop entered from several places gets one block in front
+
+What leaves a loop is written into the block before it, so a loop needs one block that leads to it and nowhere else. A
+loop behind a question often has none. Here the question is answered in three places, and each of them goes straight on to
+the loop:
+
+```gdscript
+var scale = 3
+
+func weighed(limit: Integer, is_known: Boolean): Integer {
+    var total = 0
+    var index = 0
+    if is_light(limit, is_known) {
+        return total
+    }
+    while index < limit {
+        total = total + scale * index
+        index = index + 1
+    }
+    return total
+}
+
+func is_light(limit: Integer, is_known: Boolean): Boolean {
+    fallback is_known
+    fallback limit < 10
+    return limit % 2 == 0
+}
+```
+
+So before `loop_invariants` moves anything, every way into such a loop leads to a new block that only goes on to the loop
+(`loop_invariants/loop_fronts.spite`). [What the loop doesn't change](#what-a-loop-does-not-change-is-computed-before-it),
+like `scale`, is read there, and so is [an attribute the loop updates](#an-attribute-a-loop-updates-lives-in-a-register-until-the-loop-ends).
+A new block that stays empty is taken out again, so a loop that gives nothing away keeps its code.
+
+**What a program can observe:** only time. **When it does not apply:** a function that waits, a loop that begins with the
+function's first block, and a loop with two ways back to its start, whose second way back counts as another way in.
+
 ## A remainder by a power of two tested against zero is a mask
 
 `x % 2^k` read only by `== 0` or `!= 0` is `x` with its low `k` bits kept (`and`), signed or not: a whole number is
