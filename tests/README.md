@@ -35,9 +35,9 @@ git worktree add --detach ../one_topic
 mkdir -p ../one_topic/compiler/compiler/.spite/build
 cp compiler/compiler/.spite/build/compiler* ../one_topic/compiler/compiler/.spite/build/
 cd ../one_topic/tests
-for topic in $(git ls-tree -d --name-only HEAD); do
+for topic in $(git ls-tree -d --name-only HEAD | grep -v "^\."); do
     git reset -q --hard
-    git rm -rq $(git ls-tree -d --name-only HEAD | grep -vx "$topic")
+    git rm -rq $(git ls-tree -d --name-only HEAD | grep -v "^\." | grep -vx "$topic")
     ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library < /dev/null > ../$topic.txt 2>&1
     echo "$topic: $(grep -c '^pass ' ../$topic.txt) passed, $(grep -c '^fail ' ../$topic.txt) failed, $(grep -c 'error: ' ../$topic.txt) errors"
 done
