@@ -431,7 +431,8 @@ func ConstructorArgumentError() {
 'Label("new")' is constructed inside an argument of 'labels.append': a constructor call is never an argument, so make it first on a line of its own, 'var label_2 = Label("new")', and pass 'label_2'
 ```
 
-The compiler makes such an object first itself, except after `and` or `or`, where it is made only when the line gets that far.
+The compiler makes such an object first itself, except after `and` or `or`, where it is made only when the line gets that far. There the error asks you to write
+a guard on the left side in front of the line, and to make the object after it.
 
 **An `if` and its `else` don't start with the same call.** Make it once, before the `if`:
 

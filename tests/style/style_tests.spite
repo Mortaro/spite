@@ -329,6 +329,23 @@ func test_a_moved_type_asked_about_is_followed() {
     crash program.is_healed(["a_moved_type_asked_about_is_followed.spite:1: fixed: the type 'Named' repeats in 2 classes inside this class, so it lives here (in AMovedTypeAskedAboutIsFollowed)", "shelf/shelf.spite:1: fixed: the type 'Named' repeats in 2 classes inside 'AMovedTypeAskedAboutIsFollowed'; moved it there, and this class names it 'Named' (in AMovedTypeAskedAboutIsFollowed.Shelf)", "crate/crate.spite:1: fixed: the type 'Named' repeats in 2 classes inside 'AMovedTypeAskedAboutIsFollowed'; moved it there, and this class names it 'Named' (as above)", "shelf/tag.spite:1: fixed: the type 'Shelf.Named' moved to 'AMovedTypeAskedAboutIsFollowed'; wrote 'Named' (in AMovedTypeAskedAboutIsFollowed.Shelf.Tag)"])
 }
 
+func test_a_moved_type_passed_as_a_value_is_followed() {
+    var program = Compiled("style", "a_moved_type_passed_as_a_value")
+    crash program.is_healed(["a_moved_type_passed_as_a_value.spite:1: fixed: the type 'Named' repeats in 2 classes inside this class, so it lives here", "shelf/shelf.spite:1: fixed: the type 'Named' repeats in 2 classes inside 'AMovedTypePassedAsAValue'; moved it there, and this class names it 'Named'", "crate/crate.spite:1: fixed: the type 'Named' repeats in 2 classes inside 'AMovedTypePassedAsAValue'; moved it there, and this class names it 'Named'", "shelf/tag.spite:1: fixed: the type 'Shelf.Named' moved to 'AMovedTypePassedAsAValue'; wrote 'Named'"])
+}
+
+func test_a_moved_type_that_cannot_be_renamed_stays() {
+    var program = Compiled("style", "a_moved_type_that_stays_where_it_is")
+    crash program.is_refused(["shelf/shelf.spite:1: error: 'type Named' is declared with the same content by 'AMovedTypeThatStaysWhereItIs.Shelf' and 'AMovedTypeThatStaysWhereItIs.Crate', and it moves to the class of their folder, 'AMovedTypeThatStaysWhereItIs', but 'Shelf.Named' at shelf/tag.spite:4 stands where a fix cannot rename it, so nothing is moved: move it by hand and write 'Named' there"])
+    crash program.is_changed("shelf/shelf.spite", [])
+    crash program.is_changed("shelf/tag.spite", [])
+}
+
+func test_a_moved_union_is_followed() {
+    var program = Compiled("style", "a_moved_union_is_followed")
+    crash program.is_healed(["a_moved_union_is_followed.spite:1: fixed: the union 'Pet' repeats in 2 classes inside this class, so it lives here", "shelf/shelf.spite:1: fixed: the union 'Pet' repeats in 2 classes inside 'AMovedUnionIsFollowed'; moved it there, and this class names it 'Pet'", "crate/crate.spite:1: fixed: the union 'Pet' repeats in 2 classes inside 'AMovedUnionIsFollowed'; moved it there, and this class names it 'Pet'", "shelf/tag.spite:1: fixed: the union 'Shelf.Pet' moved to 'AMovedUnionIsFollowed'; wrote 'Pet'"])
+}
+
 func test_an_object_only_its_holder_holds_lives_inside_it() {
     var program = Started("style", "an_object_only_its_holder_holds_lives_inside_it")
     program.flags = ["--release"]

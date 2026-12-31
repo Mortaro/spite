@@ -81,7 +81,8 @@ unless they would end up in the same class. That is an error.
 ### A moved type is followed by its name
 
 When a union or a type moves to the class of its folder, the classes that declared it name it plainly afterwards. Other files may name it through its old class, as in `Tag.Named`. They get
-the new name in the same fix. When one of those files can't be rewritten, the type doesn't move, and the compiler says so.
+the new name in the same fix, also where it is handed to a function (`is_one(shown, Tag.Named)`). When one of those files can't be rewritten, or the old name stands
+where no fix can rename it, the type doesn't move, and the compiler says so.
 
 ### A union of one class
 

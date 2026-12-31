@@ -959,8 +959,8 @@ is none. It allocates one text, while `split(separator).last` allocates a list a
 A program's folder, or a loaded one, may be named like a class of the library (`json/json.spite`, whose class is `Json`),
 and its key must not be the library's, or the two files would be read as one class (mortaro/spite#1273). Every root's key
 is made in one place, `FolderMap.add_a_commit_root`, which asks `Mapping.RootKeys.key_of`: a name the library has gets the
-key `Own_Json.Json`, and so does `Nothing`, which is a union of the language and no class file (`Own_Nothing.Nothing`); any other
-keeps its name. No folder can make a class named `Own_Json`, since a class name holds no
+key `Own_Json.Json`, and so do the types and unions the `Spite` class declares, which have no class file (`Nothing`, `Number`),
+and the classes the compiler writes for a test run (`TestRun`, `TestNotes`); any other keeps its name. No folder can make a class named `Own_Json`, since a class name holds no
 underscore, and only that root is under it, so the ordinary lookup outwards finds the root's class before the library's, and
 nothing outside the root finds it by accident. `Json.Note` written elsewhere reaches a class inside the root last
 (`FolderMap.reached_last`), after the library's own.

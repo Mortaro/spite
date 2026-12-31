@@ -71,7 +71,7 @@ cacti 9 50
 ```
 
 - The types come from where it is stored, or else from the first entry.
-- A key written twice is an error. The same entry written twice loses the second, unless a value makes a call: both calls would run.
+- A key written twice is an error. The same entry written twice loses the second, unless a value does something, a call or a getter that writes: both would run, so it is an error.
 - `{}` is an empty dictionary where a type is given. Elsewhere, write `Dictionary<String, Integer>()`.
 - `{x: 1, y: 2}`, without quotes, is an object and no dictionary.
 

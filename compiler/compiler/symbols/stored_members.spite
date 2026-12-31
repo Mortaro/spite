@@ -40,6 +40,52 @@ func stores_it(class_file: Mapping.ClassFile, member: String): Boolean {
     return is_an_attribute
 }
 
+# ../../../documentation/collections.md#write-a-dictionary
+func has_a_getter_that_does_something(member: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter = names.getter_of(member)
+    var namespaces = symbols.map.classes_by_namespace.values()
+    var index = 0
+    while index < namespaces.count {
+        var class_files = namespaces[index]
+        crash class_files
+        if any_writes_the_getter(class_files, getter) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func any_writes_the_getter(class_files: List<Mapping.ClassFile>, getter: String): Boolean {
+    var index = 0
+    while index < class_files.count {
+        var class_file = class_files[index]
+        if not class_file.is_implicit and not symbols.is_library_path(class_file.path) and writes_the_getter(class_file, getter) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func writes_the_getter(class_file: Mapping.ClassFile, getter: String): Boolean {
+    var parsed = symbols.files[class_file.path]
+    if parsed == null {
+        parsed = symbols.tree_to_ask_about(class_file)
+    }
+    fallback parsed
+    var index = 0
+    while index < parsed.declarations.count {
+        var declaration = parsed.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == getter {
+            return not answers_a_private(declaration)
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func answers_a_private(getter: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
     fallback getter.parameters.is_empty
     fallback getter.body

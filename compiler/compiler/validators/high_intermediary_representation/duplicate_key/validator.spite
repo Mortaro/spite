@@ -13,7 +13,12 @@ func check(
     var second = literal.pairs[index]
     crash first and first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
     crash second and second.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
-    if not does_nothing(first.value) or not does_nothing(second.value) {
+    var first_printer = Printers.Spite.ExpressionPrinter(first)
+    var second_printer = Printers.Spite.ExpressionPrinter(second)
+    var first_written = first_printer.text()
+    var second_written = second_printer.text()
+    var stayed = first_written == second_written
+    if stayed or not does_nothing(first.value) or not does_nothing(second.value) {
         var first_line = line_of(first.key)
         var second_line = line_of(second.key)
         return rules.mistake(
@@ -31,10 +36,11 @@ func check(
 func check_a_repeated_entry(
     dictionary: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
     file_path: String,
+    questions: Symbols.FileQuestions,
 ): Validators.Answer {
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(file_path)
-    var repeated = repeated_entry_index(dictionary)
+    var repeated = repeated_entry_index(dictionary, questions)
     fallback repeated >= 0
     var fixable = Validators.Answer()
     fixable.fix = "keep the first of two equal entries"
@@ -42,13 +48,16 @@ func check_a_repeated_entry(
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func repeated_entry_index(dictionary: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral): Integer {
+func repeated_entry_index(
+    dictionary: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    questions: Symbols.FileQuestions,
+): Integer {
     var seen = List<String>()
     var index = 0
     while index < dictionary.pairs.count {
         var pair = dictionary.pairs[index]
         var written = written_entry(pair)
-        if not written.is_empty and seen.contains(written) {
+        if not written.is_empty and seen.contains(written) and not runs_a_getter(pair, questions) {
             return index
         }
         seen.append(written)
@@ -62,6 +71,36 @@ func written_entry(pair: Compiler.Expression?): String {
     fallback is_a_literal_key(pair.key) and does_nothing(pair.value)
     var printer = Printers.Spite.ExpressionPrinter(pair)
     return printer.text()
+}
+
+# ../../../../../standard_library/documentation/dictionary.md
+func runs_a_getter(pair: Compiler.Expression?, questions: Symbols.FileQuestions): Boolean {
+    fallback pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+    return reads_through_a_getter(pair.value, questions)
+}
+
+func reads_through_a_getter(value: Compiler.Expression?, questions: Symbols.FileQuestions): Boolean {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return reads_through_a_getter(value.operand, questions)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        var index = 0
+        while index < value.entries.count {
+            var entry = value.entries[index]
+            if reads_through_a_getter(entry, questions) {
+                return true
+            }
+            index = index + 1
+        }
+        return false
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var through_the_member = questions.has_a_getter_that_does_something(value.name)
+        return through_the_member or reads_through_a_getter(value.target, questions)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return questions.has_a_getter_that_does_something(value.name)
 }
 
 # ../../../../../standard_library/documentation/dictionary.md

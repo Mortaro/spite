@@ -4,7 +4,9 @@ var collects = false
 var was = List<String>()
 var now = List<String>()
 var carried_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-var library_members = Symbols.LibraryMembers()
+var passed = List<Compiler.Expression>()
+var left_names = List<String>()
+var left_lines = List<Integer>()
 
 # ../../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func rewrite(tree: AbstractSyntaxTree.Shapes.SourceFile, names: Dictionary<String, String>) {
@@ -26,6 +28,19 @@ func names_written_in(declaration: Compiler.Declaration): List<String> {
     rewrite_declaration(declaration)
     collects = false
     return collected
+}
+
+func left_as_written(): List<String> {
+    var told = List<String>()
+    var index = 0
+    while index < left_names.count {
+        var name = left_names[index]
+        var line = left_lines[index]
+        crash line != null
+        told.append("{name}\t{line}")
+        index = index + 1
+    }
+    return told
 }
 
 func names_written_in_a_file(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
@@ -126,13 +141,36 @@ func rewrite_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
     fallback found.expression
     if found.expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         found.expression.generic_arguments.each(rewrite_argument)
-        rewrite_an_asked_type(found.expression)
+        rewrite_the_passed_classes(found.expression)
     } else if found.expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         found.expression.generic_arguments.each(rewrite_argument)
         rewrite_a_written_class(found, found.expression)
     }
     fallback found.expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     found.expression.generic_arguments.each(rewrite_argument)
+    note_what_stays(found, found.expression)
+}
+
+# ../../../../documentation/fixes.md#a-moved-type-is-followed-by-its-name
+func note_what_stays(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+) {
+    fallback collects and member.is_a_class_name and not is_passed(member)
+    var dotted = dotted_name_of(member)
+    left_names.append(dotted)
+    left_lines.append(found.line)
+}
+
+func is_passed(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Boolean {
+    var index = 0
+    while index < passed.count {
+        if passed[index] === member {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func rewrite_a_written_class(
@@ -147,11 +185,18 @@ func rewrite_a_written_class(
 }
 
 # ../../../../documentation/fixes.md#a-moved-type-is-followed-by-its-name
-func rewrite_an_asked_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    var callee = call.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback callee.name == library_members.class_satisfies_type and call.arguments.count == 1
-    var asked = call.arguments[0]
+func rewrite_the_passed_classes(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var index = 0
+    while index < call.arguments.count {
+        rewrite_a_passed_class(call, index)
+        index = index + 1
+    }
+}
+
+func rewrite_a_passed_class(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, index: Integer) {
+    var asked = call.arguments[index]
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.is_a_class_name
+    passed.append(asked)
     var dotted = dotted_name_of(asked)
     if collects {
         collected.append(dotted)
@@ -163,7 +208,7 @@ func rewrite_an_asked_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     named.is_a_class_name = true
     named.line = asked.line
     named.column = asked.column
-    call.arguments[0] = named
+    call.arguments[index] = named
 }
 
 func dotted_name_of(expression: Compiler.Expression): String {

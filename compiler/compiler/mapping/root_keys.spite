@@ -5,6 +5,7 @@ singleton
 uses standard_library = StandardLibrary()
 
 var _marker = "Own_"
+var _written_by_the_compiler = ["TestRun", "TestNotes"]
 var _outers = List<String>()
 var _library_classes = List<String>()
 var _has_listed_the_library = false
@@ -62,14 +63,14 @@ func shown(text: String): String {
 
 func is_a_library_name(simple_name: String): Boolean {
     fallback simple_name != standard_library.implied_namespace
-    var language_names = Model.LanguageNames()
-    if language_names.names_a_union(simple_name) {
+    if _written_by_the_compiler.contains(simple_name) {
         return true
     }
     if not _has_listed_the_library {
         _has_listed_the_library = true
         list_the_classes_of("common")
         list_the_classes_of(standard_library.system)
+        list_the_declared_types()
     }
     return _library_classes.contains(simple_name)
 }
@@ -85,6 +86,25 @@ func list_the_classes_of(part: String) {
     var file_names = entries.filter_files().map_file_names()
     file_names.each(written.append)
     written.each(note_a_library_class)
+}
+
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func list_the_declared_types() {
+    fallback not standard_library.folder.is_empty
+    var path: Path? = "{standard_library.folder}/common/{standard_library.namespace_folder}/spite.spite"
+    fallback path
+    var file = File(path)
+    var text = file.read_as_string()
+    fallback text != null
+    var lines = text.lines()
+    lines.each(note_a_declared_type)
+}
+
+func note_a_declared_type(line: String) {
+    fallback line.starts_with("type ") or line.starts_with("union ")
+    var name = line.split(" ")[1]
+    fallback name != null and not _library_classes.contains(name)
+    _library_classes.append(name)
 }
 
 func note_a_library_class(entry: String) {
