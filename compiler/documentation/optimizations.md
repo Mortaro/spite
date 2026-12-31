@@ -8772,8 +8772,9 @@ func settle() {
 written under its lock by every band (a third of a banded self-build's processor time spun on that lock, #435).
 
 **Which calls.** A call whose receiver is a singleton (made with no arguments), whose function answers nothing and
-is not a constructor, and whose arguments, at most eight, are each a text, a whole number, a `Boolean`, an enum or a
-plain object [no pass changes afterwards](proofs.md#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was).
+is not a constructor, and whose arguments, at most eight, are each a text, a number, a `Boolean`, an enum or a
+plain object [no pass changes afterwards](proofs.md#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was). The text and the
+object may be missing (`String?`).
 The band proof ([a call that only changes a singleton waits for the join](proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
 accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes.
 A `fallback` is such a call as well, on the fallback ring. The functions are listed in `HighProgram.deferred_functions`.
