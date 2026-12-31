@@ -1,4 +1,5 @@
 uses console = Console()
+uses program = Program()
 
 var orders = List<Order>()
 var tally = Tally()
@@ -18,6 +19,7 @@ func ACopyBesideWritesToAnotherClassMakesNoObject() {
         round = round + 1
     }
     console.print("counted beside:", tally.total, tally.asked)
+    console.print("objects made for a copy:", tally.made)
     var changed = change_the_original()
     crash orders.first
     console.print("the original changes:", changed, orders.first.total)
@@ -26,8 +28,10 @@ func ACopyBesideWritesToAnotherClassMakesNoObject() {
 }
 
 func count_beside() {
+    var before = program.live_allocations()
     var copied = orders.deep_copy()
     tally.asked = tally.asked + 1
+    tally.made = program.live_allocations() - before
     tally.total = tally.total + copied.sum_total()
 }
 
