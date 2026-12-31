@@ -2865,7 +2865,7 @@ loop. This is how each stage of the compiler runs its passes: its setup register
 
 ```gdscript piece
 type Step {
-    applied: Function<Integer, Integer>
+    applied: Function<Tally, Nothing>
 }
 
 var steps = List<Step>()
@@ -2881,31 +2881,31 @@ func register(step: Step) {
     steps.append(step)
 }
 
-func run(number: Integer): Integer {
-    var current = number
+func run(tally: Tally) {
     var index = 0
     while index < steps.count {
         var step = steps[index]
-        current = step.applied(current)
+        step.applied(tally)
         index = index + 1
     }
-    return current
 }
 ```
 
 `run` becomes `Doubling.applied` then `Adding.applied`, each called directly on the item read from its slot.
 
-**When it applies:** the list is an attribute of the class read only by the one function that appends its parameter
-to it and by such loops, and written by nothing but the attribute's default; that function is called only from the
+**When it applies:** the list is an attribute of the class read only by functions whose one statement appends their
+parameter to it and by such loops, and written by nothing but the attribute's default, which makes it empty; those
+functions are called only from the
 class's setup, directly or through functions of the class called only from it, whose every statement makes an object
 of a known class into a local, hands such a local to that function, or calls another such function; the loop counts
 a name from 0 below the list's `count()`, reads the item at it, makes one call through the item's `type` with plain
-names as arguments, and steps the name by one; and the class's function has the same parameters and answer as the
-`type`'s. The proof is `proofs/setup_lists` ([a list its setup fills holds what the setup
+names as arguments, using no answer, and steps the name by one; the class's function has the same parameters and
+answer as the `type`'s; and nothing the setup calls, the objects it makes included, reaches the function that walks. The proof is `proofs/setup_lists` ([a list its setup fills holds what the setup
 made](proofs.md#a-list-its-setup-fills-holds-what-the-setup-made)) and the rewrite
 `high_optimization_passes/setup_list_calls`.
 **When it does not:** anything else reads or writes the list, an item is made anywhere but in the setup's own
-statements, a `--repl`, `--repl-port` or `--hot-reload` build: the loop runs as written, testing each item's class.
+statements, a function that appends is also called through a `type` or taken as a value, the loop keeps the answer of
+its call, the setup walks the list while it fills it, a `--repl`, `--repl-port` or `--hot-reload` build: the loop runs as written, testing each item's class.
 
 **What a program can observe:** only the time. The items are read from the list as before, so a list that is somehow
 shorter halts on the read, naming it.
@@ -3859,6 +3859,17 @@ large. A larger one grows once, to the 2147483647 bytes an `Integer` can count: 
 does not fit (mortaro/spite#1324), and copies its bytes once more, not at every append. A list doubles without asking:
 its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
 own in the heap. Checked by: tests/bytes/a_buffer_grows_past_one_gibibyte, tests/other_languages/a_buffer_past_one_gibibyte_has_room_for_more.
+
+## A stop inside the library names the program's lines
+
+mortaro/spite#1324. A number that does not fit, and a division by zero, stop with a line written by the machine code
+itself (`ColdStops`), which names where the operation stands. Inside the standard library that names no line of the
+program, so there the stop also walks the calls (`RuntimeRoutines.walk_the_calls`, `Spite.Fault.frames`) and prints
+their `spite.frame` lines, as `crash` does. **What it costs:** one call in the code that only runs when the program
+stops, and one entry in the table of calls. A stop in the program's own code already names its line and walks
+nothing.
+
+- **Checked by**: tests/failure/an_overflow_in_the_library_names_the_programs_line.
 
 ## A loop that fills sets its room aside once
 
@@ -4960,8 +4971,10 @@ func measure(values: List<Integer>, plain: Meter, squared: Meter) {
 }
 ```
 
-With `Meter(false)` and `Meter(true)` made by every caller, `measure`'s call gets a copy that adds without
-testing `is_squared` (once `add` is inlined into it), as `Meter<false>` and `Meter<true>` did. Measured on
+With `Meter(false)` and `Meter(true)` made by every caller, each call of `add` that is still a call once small
+functions are inlined gets a copy that adds without testing `is_squared`, as `Meter<false>` and `Meter<true>` did.
+An `add` small enough to be inlined into `measure` gets none: its test is then part of `measure`, which is copied only
+if it stays a call too. Measured on
 `deciding_conditions_at_compile_time` with the flag as a constructor argument: no slower than the `Boolean` codegen
 value it replaced (mortaro/spite#309).
 
@@ -6141,9 +6154,14 @@ comparisons and conversions into the register they are copied to.
 
 ## A value nobody reads is not computed
 
-A constant, copy, comparison, unchecked arithmetic, decimal arithmetic or address whose answer no instruction
-reads is removed, repeatedly until none is left. Checked arithmetic, division, loads, stores and calls are never
-removed: each of them can halt the program or change memory.
+A constant, copy, comparison, unchecked arithmetic, decimal arithmetic, address or load that can't fault is made only when somebody
+needs its answer. The pass starts at what has to run whatever is read: checked arithmetic, division, stores, calls,
+branches and returns, since each of them can halt the program, change memory or decide what runs next. What those
+read is needed, and so is what the makers of a needed value read. Everything else goes.
+
+So a value that only feeds itself round a loop goes too. In `position = position + velocity`, where only `position.x` is
+read after the loop, `y` and `z` are each read by their own next sum and by nothing else: the loop keeps one addition of three.
+A register is followed as a whole, with all its writes, so nothing asks in which order they run.
 
 ## A value computed only to be copied is computed in place
 
@@ -7570,7 +7588,7 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 ```
 
 `points_for` makes no dictionary and hashes nothing. A read of a key the literal does not have is known to be
-`null` (the proof `literal_dictionaries`), so a `crash` on it is a compile error, and the dictionary of such a read is
+`null` (the proof `literal_dictionaries`), so a `crash` asking it is not `null` is a compile error, and the dictionary of such a read is
 kept. When it does not apply: a key or a value that is not a literal (`-5` included), any other mention of the local
 (a key in a variable, a write, `count()`, passing it), a dictionary held in an attribute, and the interactive builds (`--repl`,
 `--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a moron can
@@ -9109,6 +9127,17 @@ loop never goes past the count the list had when it started
 **Not built:** a loop a program writes in a class of its own that fills a list and answers it. Its order is what the program
 wrote, so it may join only when a changed order cannot be noticed, and there is no proof for that yet.
 
+### A map by a member is such a walk too
+
+`particles.map_energies()` asks every particle for its `energy`. When `energy` is worked out by a function (`func get_energy(): Integer`),
+that is the same loop as `particles.map(energy_of)`, and it runs in bands by the same rule.
+
+- `is_a_member_map` in `walk_shapes.spite` knows the loop, and `FirstAnswer.asked_with` asks the element itself where a named function gets the element.
+- It holds for a list whose items are a class of the program that isn't null and isn't a singleton.
+- An attribute without a function is only read. A band would cost more than the copy, so that map stays in order.
+
+It can end a chain as well: `particles.filter_is_awake().map_energies()` is built in [both forms](#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
+
 ### A map that ends a chain runs in bands over a long list
 
 `numbers.filter(is_prime).map(mixed)` is one loop, and one loop runs on one thread. Alone, `kept.map(mixed)`
@@ -9142,7 +9171,7 @@ if numbers.count > 134 {
 - The list in between has a price, one `append` for each item kept. A map that weighs less than `append` does keeps the one
   loop at every length (`weight_of_a_kept_item` in `banded_loops/maps_by_length.spite`).
 
-**Which maps.** The last step is a map by its loop, given a function named where the chain is written, and the chain is the
+**Which maps.** The last step is a map by its loop, given a function named where the chain is written or [a member](#a-map-by-a-member-is-such-a-walk-too), and the chain is the
 value of a `var`, as for any walk in bands. The steps before it have to be such that
 [no program can see them run first](proofs.md#a-map-may-wait-for-the-steps-before-it). `fused_chains/maps_apart.spite` asks that
 and keeps both forms in `HighProgram.merged_maps`, which `banded_loops` reads.
@@ -10076,7 +10105,8 @@ one place (the instances of one generic function) fold.
 **When it does not:** a function that differs in an instruction, a constant, an offset, a data label or a class number
 is kept; so is a function that can be resumed, one a proof left facts on, and the entry. The copies the compile-time
 evaluation makes of one function for each known closure it is passed (`count_where$known0` to `$known19` for a
-`count(is_current)` in an unrolled loop) fold back into one, and so do the free functions of classes that hold
+`count(is_current)` in an unrolled loop) fold back into one (`tests/optimizing/a_counted_constant_list_makes_one_copy`,
+mortaro/spite#82), and so do the free functions of classes that hold
 nothing counted (`_free_Long`, `_free_Integer` and the rest). Two functions that only
 call each other do not fold (folding goes by rounds from functions that are equal already). A `--hot-reload` build and
 the REPL fold nothing, since each function there must be replaceable on its own.

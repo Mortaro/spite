@@ -512,6 +512,8 @@ combat/attack.spite:12: error: unknown type 'Dictionry' (in Arena.Combat.Attack.
 combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 ```
 
+The short line leaves out the advice after the first `: `. A colon inside quoted code doesn't count, so `'var age: Integer'` is never cut.
+
 ### A check ends with the count of errors left
 
 The last line says how many errors are left, `3 errors`. When a file changed and the program was read again, an error that was

@@ -91,7 +91,7 @@ func test_a_basket_takes_no_negative_count() {
 }
 ```
 
-`answers` wants a program that runs to its end, `stops` one that doesn't. Both compare what it prints, line by line, and `...` stands for any text. A line `allocations: A frees: A` wants as many
+`answers` wants a program that runs to its end, `stops` one that doesn't. Both compare what it prints, line by line, and `...` stands for any text. A line number of the library is written `...` too, since it moves with every change there. A line `allocations: A frees: A` wants as many
 objects freed as made, whatever the number. The program must compile without a word,
 or with exactly the lines in `program.fixes`.
 
@@ -136,9 +136,45 @@ A bug that shows only in some runs can't be asked this way. Its test leaves out 
 
 ### A test about one system
 
-Everything general runs on both systems, as one test with one answer. A test of something only one system has, such as one of its libraries, begins with
+Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal
+numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`. A test of something only one system has, such as one of its libraries, begins with
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own.
+
+### A line written as an object goes
+
+A `drop()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:
+
+```gdscript piece
+uses witness = Witness()
+
+func Shelf() {
+    load "../../../.shared/witness"
+}
+
+func drop() {
+    witness.tell("a shelf goes")
+}
+```
+
+It stands in `tests/.shared/witness/`, and what each system does in its own way in `tests/.shared/linux/witness/` and
+`tests/.shared/windows/witness/`. The path is the same from `.programs/` and from the copy that a test compiles. What more than one program
+needs goes into `.shared/` too, never into a copy beside each.
+
+### No clock decides whether something works
+
+A test asks what happened, not how long it took. A busy computer makes a right program late, and a fast one hides a wrong one.
+
+| What you want to know | Ask |
+| --- | --- |
+| an optimisation was applied | the low representation or the optimization report |
+| a list isn't walked | a count of reads, steps or allocations |
+| a reload compiled only what changed | the server's log |
+| something ends | wait for its end. A limit only keeps a stuck test from hanging, so it is minutes away |
+
+The same goes for the compiler and the library: code that waits a fixed time for another process guesses. Wait for its lock, its end or its answer.
+How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Older tests](https://github.com/mortaro/spite/issues/1855) that still
+compare a time are being changed.
 
 ### A test that listens
 
@@ -161,6 +197,22 @@ crash program.is_changed("shop.spite", ["- var first = ages.get_at(\"ann\")", "+
 
 What the compiler wrote has to compile as it stands: a second round may fix nothing more and find no new mistake. `is_refused` and
 `is_healed` check that by themselves.
+
+### A program that loads a commit
+
+A load with a commit, as `load "../engine@6c7dca9/core"`, needs a repository with that commit. The program brings it along: `.commits/1/` holds the files of the first commit,
+`.commits/2/` what the second one changes or adds, and so on. The copy gets a repository made from them, `.repository`, before the compiler starts:
+
+```gdscript piece
+func PinnedWidgets() {
+    load "./.repository@2aab8d4/package"
+}
+```
+
+Author and date are always the same, so the commits have the same numbers on every computer. A changed file gives new ones: run the test, and
+`git log --oneline` in `.copies/TOPIC/NAME/.repository` shows them.
+
+No test loads a commit of this repository. It would fail wherever the history is missing, in a shallow clone or a downloaded ZIP.
 
 ### A program beside its `spite` folder
 

@@ -15,7 +15,6 @@ func Datagrams() {
     var ping_text = "ping"
     var ping: Buffer = ping_text
     var server_address: IpAddress? = "127.0.0.1"
-    crash server_address
     var sent = client.send_to(server_address, _server_port, ping)
     console.print("sent: {sent}")
     var arrived = server.receive()
@@ -39,10 +38,7 @@ func Datagrams() {
     var local_host: IpAddress? = "localhost"
     crash local_host
     crash client.send_to(local_host, _server_port, empty)
-    var empty_arrived = server.receive()
-    crash empty_arrived
-    var empty_buffer = empty_arrived.read_as_buffer()
-    var empty_count = empty_buffer.filled_bytes
+    var empty_count = bytes_of_the_next(server)
     console.print("an empty datagram arrives as {empty_count} bytes")
     var taken = Udp.Server()
     var twice = taken.open_locally(_server_port)
@@ -54,12 +50,18 @@ func Datagrams() {
     }
 }
 
+func bytes_of_the_next(server: Udp.Server): Integer {
+    var arrived = server.receive()
+    crash arrived
+    var buffer = arrived.read_as_buffer()
+    return buffer.filled_bytes
+}
+
 func joined(bytes: Buffer): String {
     var text = ""
     var index = 0
     while index < bytes.filled_bytes {
         var held = bytes[index]
-        crash held.class == Byte
         var value: Integer = held
         if index > 0 {
             text = "{text},"

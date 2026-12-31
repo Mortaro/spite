@@ -412,12 +412,16 @@ func constructed_as(
     var no_object_made = Validators.HighIntermediaryRepresentation.NoObjectMade.Validator()
     var no_object_made_answer = no_object_made.check(context, made_type)
     context.tell(no_object_made_answer)
-    var literal = pseudo_literal_of(call, made_type, expected)
+    var wanted = expected
+    if call.tells_the_class_of_its_place {
+        wanted = null
+    }
+    var literal = pseudo_literal_of(call, made_type, wanted)
     if literal and expected {
         var placing = Fitting(context, values)
         return placing.fitted_value_of(literal, expected)
     }
-    var is_a_cast = judge_a_conversion_by_name(call, made_type, expected)
+    var is_a_cast = judge_a_conversion_by_name(call, made_type, wanted)
     if is_a_cast and expected {
         var fitting = Fitting(context, values)
         var argument = call.arguments[0]

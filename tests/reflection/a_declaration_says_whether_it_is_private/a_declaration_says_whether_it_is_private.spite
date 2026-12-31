@@ -1,0 +1,20 @@
+var _told = List<String>()
+
+# ../../../standard_library/documentation/reflection.md#visibility
+func test_a_declaration_says_whether_it_is_private() {
+    var safe = Safe()
+    crash safe.opens(3)
+    crash safe.label == "savings"
+    Safe.attributes.each(_tell_an_attribute)
+    Safe.functions.each(_tell_a_private_function)
+    crash _told == ["label public", "_turns private", "_is_right"]
+}
+
+func _tell_an_attribute(attribute: AttributeDeclaration) {
+    _told.append("{attribute.name} {attribute.visibility}")
+}
+
+func _tell_a_private_function(function: FunctionDeclaration) {
+    fallback function.visibility == 'private'
+    _told.append(function.name)
+}

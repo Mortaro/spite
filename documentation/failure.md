@@ -943,6 +943,8 @@ It goes to the error stream, and the exit code is 1. From top to bottom:
 - **The calls** that led here, the innermost first. `started` marks a place where the compiler ran the call beside its caller.
 
 Only your code and your packages are listed, not the standard library.
+A number that does not fit, or a division by zero, inside the standard library prints the same `spite.frame` lines
+under its message, so you see which line of yours asked for it.
 
 `site` is a number for that `crash` in the code. It stays the same when other lines move, so you can recognise a crash that happens again. The file
 `<name>.crashes` beside the executable has the condition for each.
@@ -1019,7 +1021,8 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 ### Every thread keeps room for the report
 
 A function that never stops calling itself fills its thread's stack. Each thread keeps 64 KB free for the report, so you get one on every thread, also
-on one that a C library made.
+on one that a C library made and that called your program. It doesn't matter whether Spite or a C function used up the rest.
+A thread that has only run C so far has no such room, and an overflow there may end the program without a report.
 
 A thread has 64 MiB of stack, and 1 GiB in a development build, where each call needs more. Only the part that was used takes memory.
 
@@ -1043,7 +1046,8 @@ spite.map	the .functions file can't be read, so no function is named: /home/pets
 ### A fault a foreign library catches itself
 
 Some C libraries fault on purpose and catch it, such as a graphics driver that tries out memory. On Windows, the library gets to handle its own
-faults first, and only what it leaves is reported. That is the same in a development build.
+faults first, and only what it leaves is reported. On Linux, the library puts in a signal handler of its own while it tries, and puts back the one it
+found. A fault after that is reported as before. Both are the same in a development build.
 
 ### Who called the C function
 

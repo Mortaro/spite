@@ -1,0 +1,125 @@
+# ../../../../compiler/documentation/optimizations.md#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded
+
+uses console = Console()
+uses program = Program()
+
+var golds = [1, 4]
+
+func ADictionaryThatMayDifferFromWhatIsWrittenIsMade() {
+    var index = 0
+    while index < golds.count {
+        var held = golds[index]
+        stored_twice(held)
+        made_by_a_call(held)
+        written_later(held)
+        handed_on(held)
+        asked_a_key_it_lacks(held)
+        written_in_two_branches(held)
+        numbered(held)
+        index = index + 1
+    }
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var high_path: Path? = "{stem}.high_ir.txt"
+    crash high_path
+    var text = File(high_path).read_as_string()
+    crash text != null
+    look_for_a_dictionary(text, "stored_twice")
+    look_for_a_dictionary(text, "made_by_a_call")
+    look_for_a_dictionary(text, "written_later")
+    look_for_a_dictionary(text, "handed_on")
+    look_for_a_dictionary(text, "asked_a_key_it_lacks")
+    look_for_a_dictionary(text, "written_in_two_branches")
+    look_for_a_dictionary(text, "numbered")
+}
+
+func stored_twice(held: Integer) {
+    var points = Dictionary<String, Integer>()
+    points["gold"] = 50
+    points["gold"] = 60
+    crash points["gold"]
+    console.print(held + points["gold"])
+}
+
+func made_by_a_call(held: Integer) {
+    var points = {"gold": doubled(held)}
+    crash points["gold"]
+    console.print(points["gold"])
+}
+
+func doubled(number: Integer): Integer {
+    return number * 2
+}
+
+func written_later(held: Integer) {
+    var points = {"gold": 50}
+    crash points["gold"]
+    var first = points["gold"]
+    points["gold"] = first + held
+    crash points["gold"]
+    console.print(points["gold"])
+}
+
+func handed_on(held: Integer) {
+    var points = {"gold": 50, "silver": 20}
+    crash points["gold"]
+    var total = points["gold"] + held + size_of(points)
+    console.print(total)
+}
+
+func size_of(points: Dictionary<String, Integer>): Integer {
+    return points.count
+}
+
+func asked_a_key_it_lacks(held: Integer) {
+    var points = {"gold": 50}
+    var found = held
+    if points["tin"] {
+        found = 0
+    }
+    console.print(found)
+}
+
+func written_in_two_branches(held: Integer) {
+    if held > 2 {
+        var points = {"gold": 50}
+        crash points["gold"]
+        console.print(points["gold"] + held)
+    } else {
+        var points = {"gold": 70}
+        crash points["gold"]
+        console.print(points["gold"] + held)
+    }
+}
+
+func numbered(held: Integer) {
+    var names = {1: "one", 2: "two"}
+    crash names[1]
+    crash names[2]
+    console.print("{names[1]} {names[2]} {held}")
+}
+
+func look_for_a_dictionary(text: String, name: String) {
+    var lines = text.split("\n")
+    var inside = false
+    var is_there = false
+    var found = 0
+    var index = 0
+    var headed = ".{name}("
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.contains(headed)
+        }
+        if inside {
+            is_there = true
+        }
+        if inside and line.contains("make Dictionary_of_") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    var is_made = found > 0
+    console.print("{name}: there {is_there}, makes a dictionary {is_made}")
+}

@@ -72,6 +72,17 @@ already writes the installed compiler's own bytes, nothing is replaced.
 
 With `--compiler=<path>` it begins with that compiler and installs nothing: the fixed point is `.spite/fixed_point/fixed.exe`.
 
+A compiler stays under 200 MB. One that is larger is not installed, and the task fails with its size.
+
+### A compiler without its names
+
+One file is enough to begin with. `spite.functions` beside the compiler only tells a crash of the compiler
+[which function it was in](../../documentation/failure.md#what-a-native-fault-reports). When it's missing, the workbench says so once and goes on. The
+compiler it installs has its names beside it again.
+
+The names stay in a file of their own because the compiler is built like every other program, and a program doesn't carry what only a
+crash reads. For the compiler they are 3.8 MB.
+
 ## Compare what two compilers build
 
     workbench --task=compare_builds --old-compiler=<path> --new-compiler=<path>

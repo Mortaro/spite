@@ -1,0 +1,50 @@
+# ../../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+uses console = Console()
+uses program = Program()
+uses caller = Caller()
+
+var runs_in_place = true
+var plans = List<Plan>()
+var started = 0
+
+var _plans_to_run = 300
+
+func CallsStartedInConstructorsKeepTheirOrder() {
+    var calls = 0
+    while plans.count < _plans_to_run {
+        var plan = Plan(plans.count)
+        start_all(plan.calls, plan.in_place)
+        calls = calls + plan.parents.count
+        plans.append(plan)
+    }
+    runs_in_place = false
+    while started < plans.count {
+        start_all(plans[started].calls, plans[started].beside)
+        started = started + 1
+        rest()
+    }
+    var out_of_order = 0
+    var index = 0
+    while index < plans.count {
+        if not plans[index].is_in_order {
+            out_of_order = out_of_order + 1
+        }
+        index = index + 1
+    }
+    console.print("calls:", calls)
+    console.print("nestings out of order:", out_of_order)
+}
+
+func start_all(calls: List<PlannedCall>, log: Log) {
+    var index = 0
+    while index < calls.count {
+        caller.run(calls[index], this, log)
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

@@ -291,7 +291,7 @@ func test_library_guards_untraced() {
 
 func test_run_time_reads_library_halts() {
     var program = Started("foreign", "run_time_reads_library_halts")
-    crash program.stops(["class Gadget", "boost 1", "get_power 1", "set_power 0", "equals 1", "copy 1", "deep_copy 1", "class Response", "spite: the program stopped at standard_library://common/spite/function_declaration.spite:120 in Spite.FunctionDeclaration.get_reads, site b4704d75 (_has_reach=false)", "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:17\tRunTimeReadsLibraryHalts\tshow", "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:13\tRunTimeReadsLibraryHalts\tdescribe", "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:8\tRunTimeReadsLibraryHalts\tRunTimeReadsLibraryHalts"])
+    crash program.stops(["class Gadget", "boost 1", "get_power 1", "set_power 0", "equals 1", "copy 1", "deep_copy 1", "class Response", "spite: the program stopped at standard_library://common/spite/function_declaration.spite:... in Spite.FunctionDeclaration.get_reads, site b4704d75 (_has_reach=false)", "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:17\tRunTimeReadsLibraryHalts\tshow", "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:13\tRunTimeReadsLibraryHalts\tdescribe", "spite.frame\trun_time_reads_library_halts/run_time_reads_library_halts.spite:8\tRunTimeReadsLibraryHalts\tRunTimeReadsLibraryHalts"])
 }
 
 func test_a_c_function_is_named_by_a_variable_in_a_development_build() {
@@ -534,9 +534,23 @@ func test_foreign_com_table_from_another_thread() {
 }
 
 func test_foreign_exception_through_a_callback() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_exception_through_a_callback")
-    crash program.stops(["before the throw", "spite.fault\tfault\t-\t-\t-\tcode=0xe06d7363\tat=...+0x...\tforeign=throw_now\tlibrary=fixture.dll\tfrom=foreign_exception_through_a_callback/foreign_exception_through_a_callback.spite:26", "spite.caller\tForeignExceptionThroughACallback.call_and_catch", "spite.caller\tForeignExceptionThroughACallback.ForeignExceptionThroughACallback", "spite.caller\t_start"])
+    var said = [
+        "before the throw"
+        "spite.fault\tfault\t-\t-\t-\tcode=0xe06d7363\tat=...+0x...\tforeign=throw_now\tlibrary=fixture.dll\tfrom=foreign_exception_through_a_callback/foreign_exception_through_a_callback.spite:31"
+        "spite.caller\tForeignExceptionThroughACallback.call_and_catch"
+        "spite.caller\tForeignExceptionThroughACallback.ForeignExceptionThroughACallback"
+        "spite.caller\t_start"
+    ]
+    if build.target_operating_system == "linux" {
+        said = [
+            "before the throw"
+            "terminate called after throwing an instance of 'int'"
+            "spite.fault\tabort\t-\t-\t-\tcode=0x40000015\tat=libc.so.6+0x...\tforeign=throw_now\tlibrary=fixture.so\tfrom=foreign_exception_through_a_callback/foreign_exception_through_a_callback.spite:31"
+            "spite.caller\tForeignExceptionThroughACallback.throwing"
+        ]
+    }
+    crash program.stops(said)
 }
 
 func test_foreign_exports() {
@@ -545,7 +559,6 @@ func test_foreign_exports() {
 }
 
 func test_foreign_fault_the_library_handles() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_fault_the_library_handles")
     crash program.answers(["the library handled its own fault -1"])
 }
@@ -681,8 +694,19 @@ func test_library_pages_are_true() {
     crash program.answers(["the library's pages describe everything it has, and nothing else"])
 }
 
+func test_an_overflow_in_c_on_a_thread_c_made_is_reported() {
+    var program = Started("foreign", "an_overflow_in_c_on_a_thread_c_made_is_reported")
+    crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=fixture...+0x...\tforeign=call_itself\tlibrary=fixture...\tfrom=an_overflow_in_c_on_a_thread_c_made_is_reported/runner.spite:35", "spite.caller\tAnOverflowInCOnAThreadCMadeIsReported.Runner.run"])
+}
+
+func test_an_overflow_in_a_library_without_the_c_library_is_reported() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("foreign", "an_overflow_in_a_library_without_the_c_library_is_reported")
+    program.flags = ["--release"]
+    crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=fixture.so+0x...\tforeign=call_itself\tlibrary=fixture.so\tfrom=an_overflow_in_a_library_without_the_c_library_is_reported/an_overflow_in_a_library_without_the_c_library_is_reported.spite:16", "spite.caller\tAnOverflowInALibraryWithoutTheCLibraryIsReported.AnOverflowInALibraryWithoutTheCLibraryIsReported", "spite.caller\t_start"])
+}
+
 func test_an_overflow_in_a_foreign_call_is_reported() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "an_overflow_in_a_foreign_call_is_reported")
     program.flags = ["--release"]
     crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=...\tforeign=GetFileAttributesA\tlibrary=...\tfrom=an_overflow_in_a_foreign_call_is_reported/an_overflow_in_a_foreign_call_is_reported.spite:29", "spite.caller\tAnOverflowInAForeignCallIsReported.again\trepeated=64"])

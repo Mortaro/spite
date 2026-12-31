@@ -853,7 +853,8 @@ the default is made again, as for [one that is read again](#a-reload-makes-a-def
 A typed line is a reload as well. The compiler writes a class `Spite.Session`, in two files:
 
 - **`session.spite`**, which the compiler wrote and which the rules of style don't apply to. It has a getter, a setter or a function for each member of the program, reading them through `_running_program()`, so that a line can
-  name them, and for each `var` that you have declared. Such a `var` lives in a singleton of its own, so it keeps its type.
+  name them, and for each `var` that you have declared. Such a `var` lives in a singleton of its own, so it keeps its type. That holds for a union, a `type` and a function too. A line
+  calls a kept function by its name (`Questions.is_a_kept_function`), although `Spite.Session` has it only as a getter.
 - **`typed_lines.spite`**, with what you typed. It is checked like your own files. It holds the functions you typed, and `run_line()` with the line. An expression becomes
   `return "{line_value}"`.
 

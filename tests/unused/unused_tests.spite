@@ -108,7 +108,7 @@ func test_maths_constant_read() {
 
 func test_memory_drop_called() {
     var program = Compiled("unused", "memory_drop_called")
-    crash program.is_refused(["memory_drop_called.spite:3: error: 'drop' runs on its own when the last reference to a 'Resource' goes, and is never called by name: let go of the reference instead, by assigning another value or leaving the block (in MemoryDropCalled.MemoryDropCalled)"])
+    crash program.is_refused(["memory_drop_called.spite:4: error: 'drop' runs on its own when the last reference to a 'Resource' goes, and is never called by name: let go of the reference instead, by assigning another value or leaving the block (in MemoryDropCalled.MemoryDropCalled)"])
 }
 
 func test_only_answers_a_call() {
@@ -324,6 +324,7 @@ func test_an_answer_has_the_limits_of_a_request() {
 }
 
 func test_a_planted_shell_never_runs() {
+    fallback build.target_operating_system == "windows"
     var program = Started("unused", "a_planted_shell_never_runs")
     crash program.answers(["the starter: 0 echo: 0 known", "echo in the child's folder: 0 known", "a batch file: 0 the batch file", "a missing program is told by the shell: true", "attached", "attached: true"])
 }
@@ -345,6 +346,7 @@ func test_unread_fills_are_left_out() {
 }
 
 func test_a_console_program_is_read_in_its_code_page() {
+    fallback build.target_operating_system == "windows"
     var program = Started("unused", "a_console_program_is_read_in_its_code_page")
     crash program.answers(["code page: [Olá näo é ça]", "code page lines: [Olá][é]", "cut letter: [été]", "neither: null", "errors: näo é output: 0"])
 }
@@ -361,6 +363,7 @@ func test_a_written_name_is_never_a_hidden_address() {
 }
 
 func test_an_argument_never_becomes_a_command() {
+    fallback build.target_operating_system == "windows"
     var program = Started("unused", "an_argument_never_becomes_a_command")
     crash program.answers(["%HELD% -> 0 %HELD%", "%HELD:a=% -> 0 %HELD:a=%", "%HELD:a=b% -> 0 %HELD:a=b%", "%HELD:~0,3% -> 0 %HELD:~0,3%", "%%HELD:a=%% -> 0 %%HELD:a=%%", "%CMDCMDLINE:zz=% -> 0 %CMDCMDLINE:zz=%", "%=x% -> 0 %=x%", "100% of it -> 0 \"100% of it\"", "!HELD! -> 0 !HELD!", "^&^%HELD:a=^% -> 0 \"^&^%HELD:a=^%\"", "a (b) & c | d > e < f -> 0 \"a (b) & c | d > e < f\"", "ends with \\ -> 0 \"ends with \\\\\"", "x\"&echo SECOND&\" -> 0 \"x\\\"&echo SECOND&\\\"\"", "beside '^HELD' -> not started", "beside ' HELD' -> not started", "beside 'HELD&echo SECOND' -> 0 %HELD:a=%", "a batch in '100% ours' -> 0 the batch ran", "a batch in '%HELD%' -> not started"])
 }
