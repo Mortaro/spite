@@ -1,0 +1,89 @@
+var first_written = ""
+var inference = NameResolution.Inference()
+var pseudo_literals = Model.PseudoLiterals()
+var state: NameResolution.ResolutionState
+var model: Model.ClassModel
+var line: Integer
+
+func Collection(
+    starting_state: NameResolution.ResolutionState,
+    starting_model: Model.ClassModel,
+    starting_line: Integer,
+) {
+    state = starting_state
+    model = starting_model
+    line = starting_line
+}
+
+# ../../../../../documentation/values_and_types.md#pseudo-literals
+func type_told_by(value: Compiler.Expression?): AbstractSyntaxTree.Shapes.Types.NamedType? {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        var item = argument_told_by(value.entries.first)
+        fallback item
+        return AbstractSyntaxTree.Shapes.Types.NamedType(["List"], [item])
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        var first = value.pairs.first
+        fallback first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+        var key = inference.literal_type_of(first.key)
+        fallback not key.is_empty
+        var held = argument_told_by(first.value)
+        fallback held
+        var named_key = AbstractSyntaxTree.Shapes.Types.GenericArgument(true, key)
+        var named_type = AbstractSyntaxTree.Shapes.Types.NamedType([key], [])
+        named_key.of_type(named_type)
+        return AbstractSyntaxTree.Shapes.Types.NamedType(["Dictionary"], [named_key, held])
+    }
+    return null
+}
+
+func argument_told_by(item: Compiler.Expression?): AbstractSyntaxTree.Shapes.Types.GenericArgument? {
+    var named = type_told_by(item)
+    if item.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var class_path = inference.class_path_of(item.callee)
+        fallback class_path.last != null and pseudo_literals.names.contains(class_path.last)
+        named = AbstractSyntaxTree.Shapes.Types.NamedType(class_path, [])
+    }
+    fallback named
+    var shown = named.path.join(".")
+    var argument = AbstractSyntaxTree.Shapes.Types.GenericArgument(true, shown)
+    argument.of_type(named)
+    return argument
+}
+
+# ../../../../../documentation/values_and_types.md#pseudo-literals
+func write_the_literals(value: Compiler.Expression?) {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        var index = 0
+        while index < value.entries.count {
+            var literal = literal_written_for(value.entries[index])
+            if literal {
+                value.entries[index] = literal
+            }
+            index = index + 1
+        }
+        return
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral
+    value.pairs.each(write_the_value_of_an_entry)
+}
+
+func write_the_value_of_an_entry(pair: Compiler.Expression) {
+    fallback pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+    var literal = literal_written_for(pair.value)
+    fallback literal
+    pair.value = literal
+}
+
+func literal_written_for(item: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.TextLiteral? {
+    var fix = Fix()
+    var literal = fix.literal_made_by(state, model, line, item)
+    if literal == null {
+        write_the_literals(item)
+        return null
+    }
+    if first_written.is_empty {
+        first_written = fix.written_by(item)
+    }
+    return literal
+}

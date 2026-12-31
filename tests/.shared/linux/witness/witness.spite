@@ -1,0 +1,21 @@
+func Witness() {
+    crash _system.load_file("libc.so.6")
+    _system.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        "write",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("length", DynamicLibrary.CPointer)
+        ],
+        Nothing,
+    )
+}
+
+func tell(line: String) {
+    var text = "{line}\n"
+    var writing = DynamicLibrary.Call(_system.declarations["write"])
+    writing.arguments["file"] = 1
+    writing.arguments["text"] = text
+    writing.arguments["length"] = text.length
+    writing.call()
+}

@@ -3,6 +3,8 @@ singleton
 var _alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 var _url_alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 var _low_byte_mask = 255
+var _digit_bits = 63
+var _padding_code = 61
 var _lowercase_z_code = 122
 
 func encode(bytes: Buffer): String {
@@ -23,53 +25,67 @@ func decode_url(text: String): Buffer? {
 
 func _encoded(bytes: Buffer, alphabet: String, padded: Boolean): String {
     var count = bytes.filled_bytes
+    var whole = count / 3
+    var rest = count - whole * 3
+    var length = whole * 4
+    if rest > 0 {
+        length = length + rest + 1
+        if padded {
+            length = whole * 4 + 4
+        }
+    }
     var text = String()
+    var written = text._buffer
+    var digits = alphabet._buffer
+    written.filled_bytes = length
+    text._length = length
     var index = 0
-    while index < count {
-        var first = _byte_at(bytes, index)
-        var group = first.shifted_left(16)
-        var present = count - index
-        if present > 1 {
-            var second = _byte_at(bytes, index + 1)
-            var shifted = second.shifted_left(8)
-            group = group.bits_or(shifted)
-        }
-        if present > 2 {
-            var third = _byte_at(bytes, index + 2)
-            group = group.bits_or(third)
-        }
-        var first_digit = _digit(alphabet, group, 18)
-        var second_digit = _digit(alphabet, group, 12)
-        text = "{text}{first_digit}{second_digit}"
-        if present > 1 {
-            var third_digit = _digit(alphabet, group, 6)
-            text = "{text}{third_digit}"
-        } else if padded {
-            text = "{text}="
-        }
-        if present > 2 {
-            var fourth_digit = _digit(alphabet, group, 0)
-            text = "{text}{fourth_digit}"
-        } else if padded {
-            text = "{text}="
-        }
+    var at = 0
+    while index + 2 < count {
+        var group = _group_at(bytes, index, 3)
+        _write_digit(written, at, digits, group, 18)
+        _write_digit(written, at + 1, digits, group, 12)
+        _write_digit(written, at + 2, digits, group, 6)
+        _write_digit(written, at + 3, digits, group, 0)
         index = index + 3
+        at = at + 4
+    }
+    if rest > 0 {
+        var group = _group_at(bytes, index, rest)
+        _write_digit(written, at, digits, group, 18)
+        _write_digit(written, at + 1, digits, group, 12)
+        if rest == 2 {
+            _write_digit(written, at + 2, digits, group, 6)
+        } else if padded {
+            written._write_byte_at(at + 2, _padding_code)
+        }
+        if padded {
+            written._write_byte_at(at + 3, _padding_code)
+        }
     }
     return text
 }
 
-func _byte_at(bytes: Buffer, index: Integer): Integer {
-    var held = bytes[index]
-    crash held != null
-    return held
+func _group_at(bytes: Buffer, index: Integer, present: Integer): Integer {
+    var first: Integer = bytes._read_byte_at(index)
+    var group = first.shifted_left(16)
+    if present > 1 {
+        var second: Integer = bytes._read_byte_at(index + 1)
+        var middle = second.shifted_left(8)
+        group = group.bits_or(middle)
+    }
+    if present > 2 {
+        var third: Integer = bytes._read_byte_at(index + 2)
+        group = group.bits_or(third)
+    }
+    return group
 }
 
-func _digit(alphabet: String, group: Integer, shift: Integer): String {
+func _write_digit(written: Buffer, at: Integer, digits: Buffer, group: Integer, shift: Integer) {
     var moved = group.shifted_right(shift)
-    var value = moved.bits_and(63)
-    var digit = alphabet.slice(value, value + 1)
-    crash digit != null
-    return digit
+    var value = moved.bits_and(_digit_bits)
+    var code = digits._read_byte_at(value)
+    written._write_byte_at(at, code)
 }
 
 func _decoded(text: String, url: Boolean): Buffer? {

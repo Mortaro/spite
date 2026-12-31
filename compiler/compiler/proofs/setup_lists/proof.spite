@@ -13,7 +13,11 @@ var made_lists = Dictionary<String, List<Model.Type>>()
 var chain_calls = Dictionary<String, Integer>()
 var chain_keys = List<String>()
 var counted_keys = List<String>()
-var adder = ""
+var adders = List<String>()
+var shape_called = List<String>()
+var filled_by_default = List<String>()
+var current_key = ""
+var study: HighIntermediaryRepresentation.Assignments? = null
 var is_followed = true
 
 func check(starting: HighIntermediaryRepresentation.HighProgram) {
@@ -61,14 +65,23 @@ func count_an_attribute_write(
     is_defaults: Boolean,
 ) {
     count_both(written.object, written.value)
-    fallback not is_defaults
     var key = written.attribute.key
+    if is_defaults {
+        note_a_default(key, written.value)
+        return
+    }
     var before = writes[key]
     var counted = 1
     if before != null {
         counted = before + 1
     }
     writes[key] = counted
+}
+
+# ../../../documentation/proofs.md#a-list-its-setup-fills-holds-what-the-setup-made
+func note_a_default(key: String, value: Compiler.Value?) {
+    fallback value.class != HighIntermediaryRepresentation.Values.MakeObject
+    filled_by_default.append(key)
 }
 
 func count_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -239,6 +252,7 @@ func count_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCal
 func count_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     count_a_value(call.receiver)
     call.arguments.each(count_a_present_value)
+    shape_called.append(call.member.name)
 }
 
 func count_a_function_value(made: HighIntermediaryRepresentation.Values.Function.Value) {
@@ -253,6 +267,7 @@ func count_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Val
 }
 
 func find_the_walks(function: HighIntermediaryRepresentation.HighFunction) {
+    current_key = function.function.key
     find_in_a_block(function.body, function.function.owner)
 }
 
@@ -325,8 +340,9 @@ func walk_of(
     fallback starts_at_zero(before, counter)
     var listed = bound_list_of(loop.condition)
     crash listed
-    var walk = HighIntermediaryRepresentation.SetupListWalk(block, index, listed)
+    var walk = HighIntermediaryRepresentation.SetupListWalk(listed)
     walk.index_name = counter
+    walk.function_key = current_key
     var first = loop.body.statements[0]
     var middle = loop.body.statements[1]
     var last = loop.body.statements[2]
@@ -351,8 +367,16 @@ func bound_list_of(condition: Compiler.Value?): Model.AttributeModel? {
 }
 
 func reads_a_list_of(value: Compiler.Value?, owner: String, name: String): Boolean {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == name and value.function.owner.starts_with("List_of_")
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.owner.starts_with("List_of_") and written_name_of(value.function) == name
     return reads_an_own_attribute(value.receiver, owner)
+}
+
+# ../../../documentation/proofs.md#a-list-its-setup-fills-holds-what-the-setup-made
+func written_name_of(function: Model.FunctionModel): String {
+    if function.typed_copy {
+        return function.typed_copy.written_name
+    }
+    return function.name
 }
 
 func reads_an_own_attribute(value: Compiler.Value?, owner: String): Boolean {
@@ -473,9 +497,33 @@ func record_a_walk(walk: HighIntermediaryRepresentation.SetupListWalk) {
     }
     var read_count = reads[key]
     crash read_count != null
-    fallback read_count == 1 + 2 * loops and not writes.contains(key) and not shaped_names.contains(walk.attribute.name)
+    var appending = adders_of(walk.attribute)
+    var is_only_filled = not writes.contains(key) and not filled_by_default.contains(key) and not shaped_names.contains(walk.attribute.name)
+    fallback read_count == appending.count + 2 * loops and is_only_filled
+    fallback not is_walked_by_the_setup(walk)
     walk.made = made
     high.setup_list_walks.append(walk)
+}
+
+# ../../../documentation/proofs.md#a-list-its-setup-fills-holds-what-the-setup-made
+func is_walked_by_the_setup(walk: HighIntermediaryRepresentation.SetupListWalk): Boolean {
+    var setup = setup_of(walk.attribute.owner)
+    crash setup
+    var calls_followed = the_study()
+    var walking = calls_followed.indices[walk.function_key]
+    fallback walking != null
+    var setup_key = setup.function.key
+    var reached = calls_followed.reach_of(setup_key)
+    return reached.holds(walking)
+}
+
+func the_study(): HighIntermediaryRepresentation.Assignments {
+    if study {
+        return study
+    }
+    var made = HighIntermediaryRepresentation.Assignments(high)
+    study = made
+    return made
 }
 
 func made_by_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
@@ -492,8 +540,8 @@ func made_by_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
 }
 
 func follow_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
-    adder = adder_of(attribute)
-    fallback not adder.is_empty
+    adders = adders_of(attribute)
+    fallback not adders.is_empty
     var setup = setup_of(attribute.owner)
     fallback setup
     chain_calls = Dictionary<String, Integer>()
@@ -502,17 +550,18 @@ func follow_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
     is_followed = true
     var made = List<Model.Type>()
     follow_a_function(setup, made)
-    fallback is_followed and is_called_only_by_the_setup(setup)
+    fallback is_followed and not made.is_empty and is_called_only_by_the_setup(setup)
     return made
 }
 
-func adder_of(attribute: Model.AttributeModel): String {
-    var found = ""
+func adders_of(attribute: Model.AttributeModel): List<String> {
+    var found = List<String>()
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.owner == attribute.owner and adds_to(function, attribute) {
-            found = function.function.key
+            var key = function.function.key
+            found.append(key)
         }
         index = index + 1
     }
@@ -520,17 +569,10 @@ func adder_of(attribute: Model.AttributeModel): String {
 }
 
 func adds_to(function: HighIntermediaryRepresentation.HighFunction, attribute: Model.AttributeModel): Boolean {
-    fallback function.function.parameters.count == 1
+    fallback function.function.parameters.count == 1 and function.body.statements.count == 1
     var parameter = function.function.parameters[0]
-    var index = 0
-    while index < function.body.statements.count {
-        var statement = function.body.statements[index]
-        if appends_the_parameter(statement, attribute, parameter.name) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    var statement = function.body.statements[0]
+    return appends_the_parameter(statement, attribute, parameter.name)
 }
 
 func appends_the_parameter(statement: Compiler.Statement, attribute: Model.AttributeModel, name: String): Boolean {
@@ -591,8 +633,9 @@ func follow_a_function(function: HighIntermediaryRepresentation.HighFunction, ma
     }
     var locals = Dictionary<String, Model.Type>()
     var index = 0
-    while index < function.body.statements.count and is_followed {
-        var statement = function.body.statements[index]
+    var written = function.rest_after_the_defaults()
+    while index < written.statements.count and is_followed {
+        var statement = written.statements[index]
         follow_a_statement(function.function.owner, statement, locals, made, counts_its_calls)
         index = index + 1
     }
@@ -665,7 +708,7 @@ func follow_an_own_call(
     if counts_its_calls {
         note_a_chain_call(key)
     }
-    if key == adder {
+    if adders.contains(key) {
         add_the_made(call, locals, made)
         return
     }
@@ -710,19 +753,27 @@ func handed_name_of(value: Compiler.Value): String {
 }
 
 func is_called_only_by_the_setup(setup: HighIntermediaryRepresentation.HighFunction): Boolean {
-    fallback not valued.contains(adder)
-    var is_only = true
+    var is_only = adders.all(is_called_only_from_the_chain)
     var keys = chain_calls.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        var in_the_chain = chain_calls[key]
-        var everywhere = calls[key]
-        if in_the_chain != everywhere {
+        if not is_called_only_from_the_chain(key) {
             is_only = false
         }
         index = index + 1
     }
     var setup_key = setup.function.key
-    return is_only and chain_calls.contains(adder) and not chain_calls.contains(setup_key)
+    return is_only and not chain_calls.contains(setup_key)
+}
+
+# ../../../documentation/proofs.md#a-list-its-setup-fills-holds-what-the-setup-made
+func is_called_only_from_the_chain(key: String): Boolean {
+    var function = function_keyed(key)
+    fallback function and not valued.contains(key) and not shape_called.contains(function.function.name)
+    var written = written_name_of(function.function)
+    fallback not shape_called.contains(written)
+    var in_the_chain = chain_calls[key]
+    var everywhere = calls[key]
+    return in_the_chain == everywhere
 }

@@ -1,15 +1,21 @@
+uses build = Build()
+
 var handling = DynamicLibrary()
 var faulting = DynamicLibrary()
 
 func Probe() {
-    var handling_opened = handling.load_file("handling.dll")
+    var ending = "dll"
+    if build.target_operating_system == "linux" {
+        ending = "so"
+    }
+    var handling_opened = handling.load_file("handling.{ending}")
     crash handling_opened
     handling.declarations["read_or_answer"] = DynamicLibrary.FunctionDeclaration(
         "read_or_answer",
         [DynamicLibrary.Argument("address", Long)],
         Integer,
     )
-    var faulting_opened = faulting.load_file("fixture.dll")
+    var faulting_opened = faulting.load_file("fixture.{ending}")
     crash faulting_opened
     faulting.declarations["read_integer_at"] = DynamicLibrary.FunctionDeclaration(
         "read_integer_at",

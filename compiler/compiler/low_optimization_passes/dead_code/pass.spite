@@ -1,54 +1,89 @@
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
-var readings = List<Integer>()
-var register_total = 0
-var removed_any = false
+var is_needed = List<Boolean>()
+var waiting = List<Integer>()
+var makers = List<Compiler.Instruction>()
+var makers_before = List<Integer>()
+var last_makers = List<Integer>()
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
 }
 
-# ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
+# ../../../documentation/optimizations.md#a-value-nobody-reads-is-not-computed
 func transformed(): LowIntermediaryRepresentation.LowFunction {
     if function.is_resumable {
         return function
     }
-    register_total = function.register_count
-    removed_any = true
-    while removed_any {
-        removed_any = false
-        count_the_readings()
-        function.blocks.each(remove_the_dead)
-    }
+    make_the_room()
+    function.blocks.each(read_the_block)
+    follow_what_is_needed()
+    function.blocks.each(remove_the_dead)
     return function
 }
 
-func count_the_readings() {
-    readings.clear()
-    var index = 0
-    while index < register_total {
-        readings.append(0)
-        index = index + 1
-    }
-    var block_index = 0
-    while block_index < function.blocks.count {
-        var block = function.blocks[block_index]
-        var instruction_index = 0
-        while instruction_index < block.instructions.count {
-            var instruction = block.instructions[instruction_index]
-            operands.read(instruction)
-            operands.uses.each(count_a_reading)
-            instruction_index = instruction_index + 1
-        }
-        block_index = block_index + 1
+func make_the_room() {
+    var register = 0
+    while register < function.register_count {
+        is_needed.append(false)
+        last_makers.append(-1)
+        register = register + 1
     }
 }
 
-func count_a_reading(register: Integer) {
-    var count = readings[register]
-    crash count != null
-    readings[register] = count + 1
+func read_the_block(block: LowIntermediaryRepresentation.LowBlock) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        operands.read(instruction)
+        if is_removable(instruction) and not checks.is_checked_at(block.instructions, index) {
+            note_the_maker(instruction)
+        } else {
+            operands.uses.each(need)
+        }
+        index = index + 1
+    }
+}
+
+func note_the_maker(instruction: Compiler.Instruction) {
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        var before = last_makers[register]
+        crash before != null
+        last_makers[register] = makers.count
+        makers.append(instruction)
+        makers_before.append(before)
+        index = index + 1
+    }
+}
+
+func need(register: Integer) {
+    fallback is_needed[register] != true
+    is_needed[register] = true
+    waiting.append(register)
+}
+
+func follow_what_is_needed() {
+    while not waiting.is_empty {
+        var register = waiting.remove_last()
+        crash register != null
+        need_what_makes(register)
+    }
+}
+
+func need_what_makes(register: Integer) {
+    var place = last_makers[register]
+    crash place != null
+    while place >= 0 {
+        var maker = makers[place]
+        crash maker
+        operands.read(maker)
+        operands.uses.each(need)
+        place = makers_before[place]
+        crash place != null
+    }
 }
 
 func remove_the_dead(block: LowIntermediaryRepresentation.LowBlock) {
@@ -65,7 +100,6 @@ func remove_the_dead(block: LowIntermediaryRepresentation.LowBlock) {
         index = index + 1
     }
     fallback dropped
-    removed_any = true
     block.instructions = kept
 }
 
@@ -73,17 +107,20 @@ func is_dead(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.source == instruction.target {
         return true
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.cannot_fault {
-        return readings[instruction.target] == 0
-    }
-    fallback operands.is_pure(instruction)
     operands.read(instruction)
-    fallback not operands.defines.is_empty
+    fallback is_removable(instruction)
     var index = 0
     while index < operands.defines.count {
         var register = operands.defines[index]
-        fallback readings[register] == 0
+        fallback is_needed[register] != true
         index = index + 1
     }
     return true
+}
+
+func is_removable(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return instruction.cannot_fault
+    }
+    return operands.is_pure(instruction)
 }

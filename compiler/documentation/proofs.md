@@ -388,6 +388,18 @@ long chain still reads each left side once, as below. The building itself reads 
   own build.
 - **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
 
+### A call in both branches stays when the condition changes what it reads
+
+- **Status**: built.
+- **Rule**: a call written in every branch of an `if` chain is told to be computed before the `if`, unless a condition of the chain calls
+  something that may assign an attribute, or write an item of a list, that the call reads, or both the condition and the call reach a C
+  function (a line read from the console twice is two lines). It is asked of the built program (`proofs/repeated_branch_calls`), where
+  every call is resolved and [what each may assign and read](#a-call-keeps-a-proof-it-cannot-change) is known, and only for the chains the
+  [written rule](../../documentation/style.md#the-compiler-fixes-what-has-one-fix) found.
+- **Falls back**: a chain in a function nothing built is told only when its conditions call nothing.
+- **Checked by**: tests/conditions, a_call_after_a_condition_that_changes_something and
+  a_call_in_both_branches_is_told_when_the_condition_moves_nothing_it_reads.
+
 ### A call keeps a proof it cannot change
 
 - **Status**: built, for every narrowing a read relies on without a test and for the `[]` and count proofs, which keep a test.
@@ -1188,8 +1200,11 @@ long chain still reads each left side once, as below. The building itself reads 
   `===` between two objects it made is worked out; one that may be a singleton stays for the run.
   Where it stops, the "may be null" error of the line adds what stopped it and in which class and line of the program (never of the library, where it names the call): a kind of value
   (a call, a foreign call, a function value, reflection, an attribute, an object being made) or the step budget.
+  What a singleton holds is unknown while compiling. A cast may count in one on its way, as a program's own `List` may:
+  the evaluator goes on with a number it doesn't know, the value is a present `T`, and the cast still runs, since its count
+  has to happen (mortaro/spite#1800).
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
-  a foreign call, a singleton, a write through a `this` it did not
+  a foreign call, a decision by a number it doesn't know, anything but a number read from a singleton, an object stored in one, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal: a cast constructor is ordinary code, so its loop may never end.
   Each literal is counted alone, so how many others a program has never decides whether one is proven (mortaro/spite#1704). A literal the compiler
@@ -1533,7 +1548,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   `values[at + 1]` and `values[at + 2]`; and a test of a compare's answer against zero (what `crash values[pick]`
   writes) proves as the compare does, its sides turned around.
 - **Buys**: a tight loop over numbers costs a load per item.
-- **Missing**: in the scalar loop a second list keeps its test on every pass (only the vector loop tests once).
+- **Missing**: in the scalar loop a second list keeps its test on every pass (only the vector loop tests once), and so does
+  the first list when it is read after the second one's test: `positions[entity]` after `crash velocities[entity]`, in
+  `while entity < positions.count`.
 - **Falls back**: each read keeps its unsigned test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests`, run on the low representation before the
   pass `low_optimization_passes/proven_bounds` twice in each cleaning (once early, and once after the loop's
@@ -1581,7 +1598,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   The ways are only walked for an earlier test of the same registers with the same answer.
 - **Buys**: a second bound test of an index already tested (`crash values[at]` then `values[at]`) and any repeated
   test of the same values are not made; the branch becomes a jump.
-- **Missing**: a function of more than 2000 blocks.
+- **Missing**: a function of more than 2000 blocks; an index beside the tested one. `weight_of(index - 1)`, copied into
+  `while index < cells.count`, tests `index - 1` against the count again, and so does `weight_of(index + 1)` below
+  `cells.count - 1`.
 - **Falls back**: the test is made again.
 - **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning and when the bounds are settled
   (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
@@ -1703,7 +1722,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   by its range, and any unsigned receiver by the bits it keeps (from 0 to 2^(width - count) - 1, so
   `hashed._shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`, #594); loops widen counters and
   count passes; a total holds at most `passes` terms, also when it adds in a branch of an `if`, as long as no way
-  through one pass adds to it twice
+  through one pass adds to it twice. A local that adds a constant, as in `found = found + 1`, is a counter and a total: it keeps what both ways leave,
+  so counting the items of a list needs no check (#116)
   ([proofs.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
   on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
@@ -1913,7 +1933,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Status**: built.
 - **Rule**: a local made from a dictionary literal of literal keys and values, every later mention of which is
   `name[literal]` and never assigned, holds exactly those entries. A read of a key it holds is its value, still a
-  `T?`; a read of a key it does not hold is known to be `null`, so `crash points["platinum"]` is the compile error a
+  `T?`; a read of a key it does not hold is known to be `null`, so `crash points["platinum"] != null` is the compile error a
   `crash` that folds false is, with the reason `the dictionary written out as 'points' holds no key 'platinum'`, in
   every build, `--repl` included.
 - **Buys**: no dictionary, no hashing, when every read asks a key it holds.
@@ -2461,7 +2481,7 @@ every build.
 - **Lives in**: the proof `proofs/folded_crashes`, run once the facts are answered; `crashes.spite` (`build_crash`)
   stops compiling the block after a `crash` it folded.
 - **Checked by**: tests/failure/folded_crash, tests/settings/folded_build_crash, tests/failure/folded_crash_and_side,
-  tests/templates/empty_walk_crash, tests/functions/snapshot_argument_writes, tests/numbers/folded_crash_numbers,
+  tests/templates/empty_walk_crash, tests/functions/snapshot_argument_writes, tests/failure/folded_crash_checked,
   tests/failure/folded_crash_after_a_decided_if; tests/failure/folded_crash_uncalled, tests/failure/folded_checks, tests/failure/folded_crash_not_decided.
 
 ### A crash over a preloaded file is worked out
@@ -4220,8 +4240,9 @@ refuses nothing (D1781).
 ### A list its setup fills holds what the setup made
 
 - **Status**: built.
-- **Rule**: a list attribute read only by the one function that appends its parameter to it and by counted loops
-  over it, written by nothing but its default, and filled only from the class's setup with objects the setup makes
+- **Rule**: a list attribute read only by functions whose one statement appends their parameter to it (a copy made for
+  each class it is given counts as one) and by counted loops over it, written by nothing but a default that makes it
+  empty, filled only from the class's setup with objects the setup makes, and walked by nothing the setup calls
   (a `register` called anywhere else leaves the loop as written, D1781),
   holds exactly those objects, in the order the setup made them, whenever a function of the object runs after its
   setup.
@@ -4230,7 +4251,8 @@ refuses nothing (D1781).
 - **Falls back**: the loop as written; nothing is refused.
 - **Lives in**: the proof `proofs/setup_lists`, a speed proof run after the acceptance proofs; it records each walk it
   proves (`HighProgram.setup_list_walks`) for `high_optimization_passes/setup_list_calls`.
-- **Checked by**: the compiler's own stages (their `run` is direct calls in its low representation).
+- **Checked by**: `tests/optimizing`: `a_list_its_setup_fills_is_walked_by_direct_calls` and
+  `a_list_that_may_differ_from_its_setup_keeps_its_loop`.
 
 ### A constructor fills a list with a fixed number of items
 
@@ -5918,7 +5940,9 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   attribute gives it a new list, and every read of it calls a function that doesn't keep or answer the list.
   Otherwise it is an error. Where the fixer may not write (another
   package's file), and in a function the drop calls, such a line is an error.
-- **Not read**: a drop the compiler wrote itself, and what C does when it calls back.
+- **Not read**: a drop the compiler wrote itself, what C does when it calls back, and a drop of the library in a program that
+  reopens a function of the library (mortaro/spite#1800). The library's drops were judged with its own classes before the compiler was released, and
+  nobody could repair a file of the library because of a `List` of their own.
 - **Lives in**: `proofs/drops_only_give_back`, the texts in
   `validators/high_intermediary_representation/more_than_giving_back` and `validators/high_intermediary_representation/let_go_in_drop`,
   the removal in `fixes/after_building/let_go_in_drop`.
@@ -6152,7 +6176,10 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   `proofs/rules_after_building`, reading whether the builder built each declared hole as text:
   `statements.spite`, `note_a_lone_hole`, so `'var shown = label'` is named for any text, an attribute or a call
   included).
+- **A condition runs before its branches**, so a call that a condition changes the answer of
+  [stays where it is](#a-call-in-both-branches-stays-when-the-condition-changes-what-it-reads).
 - **Checked by**: tests/templates/walk_with_function, argument_walk_without_function, repeated_branch_call,
+  a_call_after_a_condition_that_changes_something,
   repeated_branch_call_chain, switch_chain, switch_chain_else_if, switch_chain_or, lone_hole and its variants.
 
 ## Every loop in a proof settles with no round limit
