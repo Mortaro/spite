@@ -54,7 +54,6 @@ var locals = List<String>()
 var aliases = Dictionary<String, String>()
 var made_count = 0
 var summaries = Dictionary<String, List<BackReferenceStore>>()
-var attributes_by_ends = Dictionary<String, Dictionary<String, List<String>>>()
 var named_counts = Dictionary<String, Integer>()
 var is_summarizing = false
 var expands_while_summarizing = false
@@ -79,7 +78,6 @@ var waiting = Dictionary<String, Boolean>()
 var summarized_functions = Dictionary<String, FunctionModel>()
 var summarizing_name = ""
 var reading_key = ""
-var made_here = ""
 var reading_class = ""
 var classes_of_locals = Dictionary<String, String>()
 var classes_of_the_made = Dictionary<String, String>()
@@ -96,7 +94,6 @@ var parameter_names = List<String>()
 var lists_of_locals = Dictionary<String, String>()
 
 var _any_class = "*"
-var _dot_code = 46
 
 func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
     var key = attribute.key
@@ -244,7 +241,6 @@ func summarize_a_function(function: FunctionModel) {
     }
     fallback summary.count != known_count
     summaries[summary_key] = summary
-    attributes_by_ends.remove_at(summary_key)
     let_the_callers_wait(summary_key)
 }
 
@@ -440,7 +436,7 @@ func expand_a_call(name: String, receiver_key: String, call: AbstractSyntaxTree.
                 follow_a_store(store, holder, value, summary, summary_key)
             }
             if is_judging and not is_placed {
-                judge_what_is_not_placed(store, summary, summary_key, call)
+                judge_what_is_not_placed(store, summary, call)
             }
         }
         store_index = store_index + 1
@@ -457,7 +453,7 @@ func follow_a_store(
 ) {
     fallback not holder.is_empty and not store.attribute.is_empty and not value.is_empty
     if store.is_left_out or deepens_around_a_cycle(store, holder, value, summary_key) {
-        var is_answered = store.is_answered or is_answered_in(summary, summary_key, store)
+        var is_answered = store.is_answered or is_answered_in(summary, store)
         fold_a_store(store, holder, value, is_answered)
         return
     }
@@ -484,11 +480,8 @@ func fold_a_store(store: BackReferenceStore, holder: String, value: String, is_a
 }
 
 func head_of(key: String): String {
-    var dot = key.index_of(".")
-    if dot == null {
-        return key
-    }
-    var head = key.slice(0, dot)
+    var parts = key.split(".")
+    var head = parts[0]
     crash head != null
     return head
 }
@@ -500,20 +493,13 @@ func deepens_around_a_cycle(store: BackReferenceStore, holder: String, value: St
 }
 
 func parts_of(key: String): Integer {
-    var parts = 1
-    var index = 0
-    while index < key.length {
-        if key.byte_at(index) == _dot_code {
-            parts = parts + 1
-        }
-        index = index + 1
-    }
-    return parts
+    var parts = key.split(".")
+    return parts.count
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_made_by_this_reading(key: String): Boolean {
-    return key.starts_with(made_here)
+    return key.starts_with("#{reading_key}:")
 }
 
 func placed_key(key: String, receiver_key: String, argument_keys: List<String>): String? {
@@ -653,7 +639,6 @@ func place_of_the_slots(declaration: AbstractSyntaxTree.Shapes.Declarations.Func
 func start_reading(function: FunctionModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var function_key = function.key
     reading_key = function_key.replace(".", ":")
-    made_here = "#{reading_key}:"
     reading_class = function.owner
     made_count = 0
     stores = List<BackReferenceStore>()
@@ -1474,34 +1459,17 @@ func holds_one_object(slot: String): Boolean {
     return held.kind == 'object' and held.is_nullable
 }
 
-func is_answered_in(summary: List<BackReferenceStore>, summary_key: String, store: BackReferenceStore): Boolean {
-    var known = attributes_by_ends[summary_key]
-    if known == null {
-        var gathered = attributes_with_their_ends(summary)
-        attributes_by_ends[summary_key] = gathered
-        known = gathered
-    }
-    var attributes = known["{store.value}|{store.holder}"]
-    fallback attributes != null
-    return attributes.count > 1 or attributes[0] != store.attribute
-}
-
-# ../../documentation/proofs.md#the-back-reference-study-finds-a-store-by-its-ends
-func attributes_with_their_ends(summary: List<BackReferenceStore>): Dictionary<String, List<String>> {
-    var found = Dictionary<String, List<String>>()
+func is_answered_in(summary: List<BackReferenceStore>, store: BackReferenceStore): Boolean {
     var index = 0
     while index < summary.count {
-        var store = summary[index]
-        var ends = "{store.holder}|{store.value}"
-        var known = found[ends]
-        if known == null {
-            found[ends] = [store.attribute]
-        } else if not known.contains(store.attribute) {
-            known.append(store.attribute)
+        var other = summary[index]
+        var closes = other.holder == store.value and other.value == store.holder
+        if closes and other.attribute != store.attribute {
+            return true
         }
         index = index + 1
     }
-    return found
+    return false
 }
 
 # ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
@@ -1533,10 +1501,9 @@ func note_the_list_of_a_local(name: String, value: Compiler.Expression) {
 func judge_what_is_not_placed(
     store: BackReferenceStore,
     summary: List<BackReferenceStore>,
-    summary_key: String,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
-    fallback not store.is_answered and not is_answered_in(summary, summary_key, store)
+    fallback not store.is_answered and not is_answered_in(summary, store)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
