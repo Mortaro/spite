@@ -1067,8 +1067,8 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     var shown_path = path_of_an_index(index)
     var hint = index_hint_of(owner, index)
     var read = HighIntermediaryRepresentation.Values.Call(function, target, arguments, shown_path, hint)
-    var written_keys = WrittenKeys(context)
-    written_keys.note_a_missing_key(index, read)
+    var remembered = RememberedKeys(context)
+    remembered.note_a_missing_key(index, read)
     var unchecked = context.scope.narrowed_type_of(shown_path)
     var checks_a_literal = is_a_reflection_list(owner) and values.is_a_number_literal(index.index)
     if checks_a_literal and unchecked == null {
@@ -1381,8 +1381,8 @@ func note_a_called_item_read(
         return
     }
     fallback shrunk.holds_items(call.function.owner)
-    var written_keys = WrittenKeys(context)
-    fallback not written_keys.is_kept_to_itself(call.receiver, context.line)
+    var remembered = RememberedKeys(context)
+    fallback not remembered.is_kept_to_itself(call.receiver, context.line)
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
     fallback start < end or not context.loop_bases.is_empty

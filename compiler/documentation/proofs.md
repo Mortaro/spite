@@ -2041,7 +2041,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **A key that is surely not there** (all keys written are literals, and this one is none of them) is refused where the
   value is used, naming the first eight keys.
 - **Cost**: one walk of the statements after each such declaration, only in the program's own files.
-- **Lives in**: `high_intermediary_representation/building/written_keys.spite` and `kept_dictionary.spite`.
+- **Lives in**: `high_intermediary_representation/building/remembered_keys.spite` and `kept_dictionary.spite`.
 - **Checked by**: tests/dictionaries/a_written_key_needs_no_check, and the programs a_key_that_may_be_taken_out,
   a_check_on_a_written_key and a_key_that_was_never_written.
 
