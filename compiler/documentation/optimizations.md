@@ -9130,11 +9130,7 @@ wrote, so it may join only when a changed order cannot be noticed, and there is 
 ### A map by a member is such a walk too
 
 `particles.map_energies()` asks every particle for its `energy`. When `energy` is worked out by a function (`func get_energy(): Integer`),
-that is the same loop as `particles.map(energy_of)`, and it runs in bands by the same rule:
-
-```gdscript piece
-var energies = particles.map_energies()
-```
+that is the same loop as `particles.map(energy_of)`, and it runs in bands by the same rule.
 
 - `is_a_member_map` in `walk_shapes.spite` knows the loop, and `FirstAnswer.asked_with` asks the element itself where a named function gets the element.
 - It holds for a list whose items are a class of the program that isn't null and isn't a singleton.
