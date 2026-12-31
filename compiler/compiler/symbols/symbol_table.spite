@@ -131,15 +131,15 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var tree = parsed_once(parsing, class_file, is_generated)
     fallback not gathering.has_failed(reading_check)
     if may_rewrite(class_file.path, is_generated) {
-        var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(this, tree, class_file.simple_name)
-        var undoubled = doubled.shortened(parsing.tokens, text)
+        var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix()
+        var undoubled = doubled.shortened_in(this, tree, class_file.simple_name, parsing.tokens, text)
         if not doubled.found_problems.is_empty {
             parsing = parsing.again(undoubled)
             tree = file_reading.tree_of(parsing)
             doubled.found_problems.each(parsing.token_fixes.append)
         }
-        var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(this, tree, class_file.simple_name)
-        var plain = own_namespace.shortened(parsing.tokens, undoubled)
+        var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix()
+        var plain = own_namespace.shortened_in(this, tree, class_file.simple_name, parsing.tokens, undoubled)
         if not own_namespace.found_problems.is_empty {
             parsing = parsing.again(plain)
             tree = file_reading.tree_of(parsing)

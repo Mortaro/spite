@@ -1,22 +1,23 @@
 var rule = Validators.AbstractSyntaxTree.DoubledPath.Validator()
 var found_problems = List<Diagnostics.Problem>()
 var lines = List<String>()
-var table: Symbols.SymbolTable
-var tree: AbstractSyntaxTree.Shapes.SourceFile
-var class_name: String
+var no_folders = Mapping.FolderMap()
+var table = Symbols.SymbolTable(no_folders)
+var tree = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var class_name = ""
 
-func Fix(
+# ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
+func shortened_in(
     starting_table: Symbols.SymbolTable,
     starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
     starting_class_name: String,
-) {
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    text: String,
+): String {
     table = starting_table
     tree = starting_tree
     class_name = starting_class_name
-}
-
-# ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
-func shortened(tokens: List<AbstractSyntaxTree.Tokens.Token>, text: String): String {
+    found_problems = List<Diagnostics.Problem>()
     lines = text.split("\n")
     var index = tokens.count - 1
     while index >= 0 {
@@ -24,6 +25,28 @@ func shortened(tokens: List<AbstractSyntaxTree.Tokens.Token>, text: String): Str
         index = index - 1
     }
     return lines.join("\n")
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'paths'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    fallback being_fixed.symbols and being_fixed.parsing
+    var shortened = shortened_in(
+        being_fixed.symbols,
+        being_fixed.tree,
+        being_fixed.class_name,
+        being_fixed.parsing.tokens,
+        being_fixed.text,
+    )
+    fallback not found_problems.is_empty
+    being_fixed.found.add_all(found_problems)
+    being_fixed.write_the_text(shortened)
 }
 
 # ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
