@@ -23,7 +23,9 @@ func evaluated(lowered: LowIntermediaryRepresentation.LowFunction): EvaluatedFun
     if not flow.analysed(function, limit) {
         return made
     }
-    unroll_the_loops(limit)
+    if not lowered.is_reached_by_stops_alone {
+        unroll_the_loops(limit)
+    }
     if flow.gave_up {
         return made
     }
@@ -40,6 +42,7 @@ func evaluated(lowered: LowIntermediaryRepresentation.LowFunction): EvaluatedFun
 func beside(lowered: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
     var made = LowIntermediaryRepresentation.LowFunction(lowered.key, lowered.parameter_count)
     made.register_count = lowered.register_count
+    made.is_reached_by_stops_alone = lowered.is_reached_by_stops_alone
     var index = 0
     while index < lowered.blocks.count {
         var written = lowered.blocks[index]

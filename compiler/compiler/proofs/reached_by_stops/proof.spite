@@ -1,0 +1,54 @@
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var reached_otherwise = Dictionary<String, Boolean>()
+var after_a_fault = List<String>()
+var waiting = List<LowIntermediaryRepresentation.LowFunction>()
+
+# ../../../documentation/proofs.md#a-function-only-a-stop-reaches-is-written-small
+func proved(low: LowIntermediaryRepresentation.LoweredProgram) {
+    program = low
+    by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+    reached_otherwise = Dictionary<String, Boolean>()
+    program.lowered_functions.each(note_a_function)
+    after_a_fault = program.keys_a_fault_reaches()
+    var named = program.keys_the_runtime_names()
+    named.each(reach)
+    while not waiting.is_empty {
+        follow_a_function()
+    }
+    program.lowered_functions.each(mark)
+}
+
+func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    by_key[function.key] = function
+}
+
+func reach(key: String) {
+    fallback not reached_otherwise.contains(key) and not after_a_fault.contains(key)
+    var function = by_key[key]
+    fallback function
+    reached_otherwise[key] = true
+    waiting.append(function)
+}
+
+func follow_a_function() {
+    var function = waiting.remove_last()
+    fallback function
+    var blocks = StopBlocks(function, program.entry)
+    var index = 0
+    while index < function.blocks.count {
+        if not blocks.only_stops_follow(index) {
+            var going_on = LowIntermediaryRepresentation.LowFunction(function.key, function.parameter_count)
+            var block = function.blocks[index]
+            going_on.blocks.append(block)
+            var names = LowIntermediaryRepresentation.NamedFunctions(going_on)
+            names.called.each(reach)
+            names.pointed_at.each(reach)
+        }
+        index = index + 1
+    }
+}
+
+func mark(function: LowIntermediaryRepresentation.LowFunction) {
+    function.is_reached_by_stops_alone = not reached_otherwise.contains(function.key)
+}

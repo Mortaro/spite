@@ -1,0 +1,51 @@
+uses console = Console()
+uses program = Program()
+
+var _most_bytes: Long = 60000
+var _least_bytes: Long = 1000
+
+# ../../../../compiler/documentation/optimizations.md#what-only-a-crash-runs-is-written-small
+func TheCodeOfACrashIsSmall() {
+    var size = bytes_of("Spite.Fault.")
+    console.print("the report is there and small:", size > _least_bytes and size < _most_bytes)
+    var level = Level(size)
+    level.stop_when_it_is_known()
+}
+
+func bytes_of(prefix: String): Long {
+    var executable = program.executable_path()
+    crash executable
+    var stem = executable.replace(".exe", "")
+    var map_path: Path? = "{stem}.functions"
+    crash map_path
+    var map = File(map_path)
+    var written = map.read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var total: Long = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split("\t")
+        if parts.count > 2 and parts[2].starts_with(prefix) {
+            total = total + number_of(parts[1]) - number_of(parts[0])
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func number_of(hexadecimal: String): Long {
+    var total: Long = 0
+    var index = 0
+    while index < hexadecimal.length {
+        var code: Long = hexadecimal.byte_at(index)
+        var digit = code - 48
+        if digit > 9 {
+            digit = code - 87
+        }
+        total = total * 16 + digit
+        index = index + 1
+    }
+    return total
+}

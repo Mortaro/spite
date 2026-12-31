@@ -1,0 +1,67 @@
+# ../../../documentation/proofs.md#a-function-only-a-stop-reaches-is-written-small
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var edges = LowOptimizationPasses.BlockEdges()
+var ends_by_itself: Boolean
+
+var _stopping = List<Boolean>()
+
+func StopBlocks(starting_function: LowIntermediaryRepresentation.LowFunction, entry: String) {
+    function = starting_function
+    ends_by_itself = function.key == entry
+    edges.read_the_function(function)
+    find_the_stops()
+}
+
+func only_stops_follow(block_index: Integer): Boolean {
+    return _stopping[block_index] == true
+}
+
+func find_the_stops() {
+    var waiting = List<Integer>()
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        var stops_here = block.instructions.any(is_a_stop)
+        _stopping.append(stops_here)
+        if stops_here {
+            waiting.append(index)
+        }
+        index = index + 1
+    }
+    while not waiting.is_empty {
+        var stopping = waiting.remove_last()
+        crash stopping != null
+        var arriving = edges.predecessors[stopping]
+        crash arriving != null
+        var position = 0
+        while position < arriving.count {
+            var from = arriving[position]
+            if _stopping[from] != true and leads_only_to_stops(from) {
+                _stopping[from] = true
+                waiting.append(from)
+            }
+            position = position + 1
+        }
+    }
+}
+
+func is_a_stop(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Exit {
+        return not ends_by_itself
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Stop
+    return not instruction.continues
+}
+
+func leads_only_to_stops(block_index: Integer): Boolean {
+    var leaving = edges.successors[block_index]
+    crash leaving != null
+    var index = 0
+    while index < leaving.count {
+        var next = leaving[index]
+        fallback _stopping[next] == true
+        index = index + 1
+    }
+    return true
+}
