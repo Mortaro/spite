@@ -1718,6 +1718,18 @@ func test_a_sum_nobody_reads_is_not_added() {
 }
 
 # ../../compiler/documentation/optimizations.md#the-counter-is-a-number-too
+func test_an_if_between_decimals_runs_in_lanes() {
+    var program = Started("optimizing", "an_if_between_decimals_runs_in_lanes")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["every item is right: true", "odd ones: -0 nan 2 -0 nan 2", "clip runs in lanes: true", "clip_doubles runs in lanes: true", "where_marked runs in lanes: true", "mark_the_large runs in lanes: true", "mark_the_wide runs in lanes: true", "one_of_two runs in lanes: true"])
+}
+
+func test_the_largest_number_of_a_loop_is_found_in_lanes() {
+    var program = Started("optimizing", "the_largest_number_of_a_loop_is_found_in_lanes")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["every number is found: true", "what the loop starts with: 5 2000000000 -2000000000 100", "a loop keeps the largest and the largest in lanes: true", "a loop keeps the smallest and the smallest in lanes: true", "a loop keeps the largest and the smallest in lanes: true", "the largest Long runs in lanes: false"])
+}
+
 func test_a_counter_used_as_a_number_runs_in_lanes() {
     var program = Started("optimizing", "a_counter_used_as_a_number_runs_in_lanes")
     program.flags = ["--release", "--low-ir"]

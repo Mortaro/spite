@@ -25,6 +25,8 @@ var call_shape: CallShape
 var _compare_greater_doublewords_opcode = 102
 var _unpack_high_quadwords_opcode = 109
 var _widen_bytes_to_doublewords_opcode = 49
+var _smallest_doublewords_opcode = 57
+var _largest_doublewords_opcode = 61
 var _broadcast_doubleword_opcode = 88
 var _move_into_vector_opcode = 110
 var _shuffle_doublewords_opcode = 112
@@ -554,7 +556,12 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         var format = looping.accumulator_formats[index]
         crash format
         var lane = accumulator_lane(looping, index)
-        reduce_the_lanes(lane, format)
+        var joining = extreme_opcode_of(looping, lane)
+        if joining > 0 {
+            reduce_to_the_extreme(lane, joining)
+        } else {
+            reduce_the_lanes(lane, format)
+        }
         var check = looping.check_lanes[index]
         crash check != null
         if check >= 0 {
@@ -589,7 +596,8 @@ func accumulator_lane(looping: LowIntermediaryRepresentation.Instructions.Vector
     var step_index = 0
     while step_index < looping.setup.count {
         var step = looping.setup[step_index]
-        if step.operation == 'zero' and step.source == accumulator {
+        var is_carried = step.operation == 'zero' or step.operation == 'entering'
+        if is_carried and step.source == accumulator {
             return step.target
         }
         step_index = step_index + 1
@@ -650,6 +658,10 @@ func emit_a_setup_step(step: LowIntermediaryRepresentation.Vector.Step) {
         lay_out_the_places(step)
         return
     }
+    if step.operation == 'entering' {
+        spread_what_enters(step)
+        return
+    }
     var target = physical_of(step.target, 0)
     var long = is_long(step.target)
     var source_xmm = -1
@@ -702,6 +714,9 @@ func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
         'zero': return
         'places': return
         'count': emit_a_count(step, copy)
+        'entering': return
+        'largest': emit_an_extreme(step, copy)
+        'smallest': emit_an_extreme(step, copy)
     }
 }
 
@@ -736,6 +751,70 @@ func emit_a_count(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
     encoder.vector_registers(1, 1, false, false, _move_into_vector_opcode, target, 0, encoder.rax)
     encoder.vector_registers(2, 1, false, long, _broadcast_doubleword_opcode, target, 0, target)
     encoder.vector_registers(1, 1, false, long, adding, target, target, places)
+}
+
+# ../../../documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func spread_what_enters(step: LowIntermediaryRepresentation.Vector.Step) {
+    var long = is_long(step.target)
+    read_into(encoder.rdx, step.source)
+    var copy = 0
+    while copy < unroll {
+        var target = physical_of(step.target, copy)
+        encoder.vector_registers(1, 1, false, false, _move_into_vector_opcode, target, 0, encoder.rdx)
+        encoder.vector_registers(2, 1, false, long, _broadcast_doubleword_opcode, target, 0, target)
+        copy = copy + 1
+    }
+}
+
+func emit_an_extreme(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
+    var target = physical_of(step.target, copy)
+    var left = physical_of(step.left, copy)
+    var right = physical_of(step.right, copy)
+    var long = is_long(step.target)
+    var opcode = opcode_of_an_extreme(step)
+    encoder.vector_registers(2, 1, false, long, opcode, target, left, right)
+}
+
+func opcode_of_an_extreme(step: LowIntermediaryRepresentation.Vector.Step): Integer {
+    if step.operation == 'largest' {
+        return _largest_doublewords_opcode
+    }
+    fallback step.operation == 'smallest'
+    return _smallest_doublewords_opcode
+}
+
+func extreme_opcode_of(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, lane: Integer): Integer {
+    var index = 0
+    while index < looping.body.count {
+        var step = looping.body[index]
+        if step.target == lane {
+            return opcode_of_an_extreme(step)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func reduce_to_the_extreme(lane: Integer, opcode: Integer) {
+    var kept = physical_of(lane, 0)
+    var long = is_long(lane)
+    var copy = 1
+    while copy < unroll {
+        var other = physical_of(lane, copy)
+        encoder.vector_registers(2, 1, false, long, opcode, kept, kept, other)
+        copy = copy + 1
+    }
+    if long {
+        encoder.vector_registers(3, 1, false, true, 25, kept, 0, scratch)
+        encoder.byte(1)
+        encoder.vector_registers(2, 1, false, false, opcode, kept, kept, scratch)
+    }
+    encoder.vector_registers(1, 1, false, false, _shuffle_doublewords_opcode, scratch, 0, kept)
+    encoder.byte(78)
+    encoder.vector_registers(2, 1, false, false, opcode, kept, kept, scratch)
+    encoder.vector_registers(1, 1, false, false, _shuffle_doublewords_opcode, scratch, 0, kept)
+    encoder.byte(1)
+    encoder.vector_registers(2, 1, false, false, opcode, kept, kept, scratch)
 }
 
 func emit_a_load(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
@@ -1093,6 +1172,12 @@ func write_the_sum(looping: LowIntermediaryRepresentation.Instructions.VectorLoo
         encoder.vector_registers(1, 1, is_double, false, _move_into_vector_opcode, scratch, 0, encoder.rdx)
         encoder.vector_registers(1, prefix, false, false, 88, scratch, scratch, total)
         encoder.vector_registers(1, 1, is_double, false, _move_out_of_vector_opcode, scratch, 0, encoder.rdx)
+        write_from(accumulator, encoder.rdx)
+        return
+    }
+    if extreme_opcode_of(looping, lane) > 0 {
+        encoder.vector_registers(1, 1, false, false, _move_out_of_vector_opcode, total, 0, encoder.rdx)
+        code("48 63 D2")
         write_from(accumulator, encoder.rdx)
         return
     }

@@ -1,0 +1,94 @@
+uses program = Program()
+
+var _written = ""
+
+func largest(values: List<Integer>, start: Integer): Integer {
+    var most = start
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > most {
+            most = value
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func smallest(values: List<Integer>, start: Integer): Integer {
+    var least = start
+    var index = 0
+    while index < values.count {
+        least = least.minimum(values[index])
+        index = index + 1
+    }
+    return least
+}
+
+func furthest(values: List<Integer>): Integer {
+    var most = 0
+    var least = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value >= most {
+            most = value
+        }
+        if least > value {
+            least = value
+        }
+        index = index + 1
+    }
+    return most - least
+}
+
+func largest_long(values: List<Long>): Long {
+    var most: Long = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > most {
+            most = value
+        }
+        index = index + 1
+    }
+    return most
+}
+
+# ../../../../compiler/documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func is_kept_in_lanes(first: String, second: String): Boolean {
+    if _written.is_empty {
+        _written = low_text()
+    }
+    var pieces = _written.split(" = vector loop of ")
+    var index = 1
+    while index < pieces.count {
+        var piece = pieces[index]
+        var loop_text = piece.split("| limits=")[0]
+        crash loop_text != null
+        if loop_text.contains(" = {first} whole_32") and loop_text.contains(" = {second} whole_32") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func runs_in_lanes(name: String): Boolean {
+    var own = _written.split("Loops.{name}:")[1]
+    fallback own != null
+    var own_text = own.split("\nfunction ")[0]
+    crash own_text != null
+    return own_text.contains(" = vector loop of ")
+}
+
+func low_text(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

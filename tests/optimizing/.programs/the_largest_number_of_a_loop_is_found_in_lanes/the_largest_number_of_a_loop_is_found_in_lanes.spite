@@ -1,0 +1,69 @@
+uses console = Console()
+
+var loops = Loops()
+var counts = [0, 1, 7, 8, 9, 15, 16, 17, 33, 40, 70]
+
+var _large = 2000000000
+
+# ../../../../compiler/documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func TheLargestNumberOfALoopIsFoundInLanes() {
+    var right = true
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        var agrees = is_right(count)
+        right = right and agrees
+        index = index + 1
+    }
+    console.print("every number is found:", right)
+    var none = List<Integer>()
+    var nothing_larger = loops.largest(none, 5)
+    var hundred = List<Integer>()
+    var wide = List<Long>()
+    while hundred.count < 100 {
+        hundred.append(hundred.count)
+        wide.append(hundred.count)
+    }
+    var start_stays = loops.largest(hundred, _large)
+    var smallest_stays = loops.smallest(hundred, -_large)
+    var most_wide = loops.largest_long(wide)
+    console.print("what the loop starts with:", nothing_larger, start_stays, smallest_stays, most_wide)
+    show("largest", "largest")
+    show("smallest", "smallest")
+    show("largest", "smallest")
+    var takes_long = loops.runs_in_lanes("largest_long")
+    console.print("the largest Long runs in lanes:", takes_long)
+}
+
+func is_right(count: Integer): Boolean {
+    var values = List<Integer>()
+    while values.count < count {
+        values.append(values.count % 5 - 2)
+    }
+    var place = 0
+    while place < count {
+        var before = values[place]
+        crash before != null
+        values[place] = _large + place
+        var most = loops.largest(values, -_large)
+        values[place] = -_large - place
+        var least = loops.smallest(values, _large)
+        values[place] = 100
+        var apart = loops.furthest(values)
+        var below_zero = loops.smallest(values, 0)
+        var is_found = most == _large + place and least == -_large - place
+        var is_apart = apart == 100 - below_zero
+        if not is_found or not is_apart {
+            console.print("wrong with a count of {count} at {place}:", most, least, apart)
+            return false
+        }
+        values[place] = before
+        place = place + 1
+    }
+    return true
+}
+
+func show(first: String, second: String) {
+    var is_found = loops.is_kept_in_lanes(first, second)
+    console.print("a loop keeps the {first} and the {second} in lanes:", is_found)
+}
