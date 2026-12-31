@@ -116,8 +116,7 @@ func keeps_the_program_open(flag: String): Boolean {
 
 # ../../../../../documentation/repl.md#how-it-works
 func check_the_reload_build(): Validators.Answer {
-    var plan = BuildPlan()
-    fallback plan.continues_a_session and not plan.swaps
+    fallback environment.continues_a_session and not environment.swaps_code
     return mistake(
         "'--reload-at' is given by a running --hot-reload program when it compiles a change, with the flags it was built with: build with --hot-reload, and the program reloads itself",
     )
@@ -126,13 +125,12 @@ func check_the_reload_build(): Validators.Answer {
 # ../../../../../documentation/compiler.md#linux-builds
 func check_the_target(): Validators.Answer {
     var target = environment.target_operating_system
-    var plan = BuildPlan()
-    fallback plan.is_set(target) and target != build.target_operating_system
+    fallback environment.is_set(target) and target != build.target_operating_system
     var system = "'--target-operating-system={target}' builds a program for another system than this compiler's ({build.target_operating_system})"
     if environment.hot_reload {
         return mistake("{system}, and '--hot-reload' reloads a program this compiler runs: leave out one of them")
     }
-    if plan.has_a_session {
+    if environment.swaps_code {
         return mistake("{system}, and '--repl' runs a program this compiler talks to: leave out one of them")
     }
     fallback not environment.validate_unreached and not environment.build
@@ -141,8 +139,7 @@ func check_the_target(): Validators.Answer {
 
 # ../../../../../documentation/compiler.md#see-the-classes-desugared
 func check_the_desugaring(): Validators.Answer {
-    var plan = BuildPlan()
-    fallback environment.desugar and not plan.is_set(environment.final_classes)
+    fallback environment.desugar and not environment.is_set(environment.final_classes)
     return mistake(
         "'--desugar' says how '--final-classes' writes the classes, and no '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar",
     )
@@ -196,8 +193,7 @@ func check_the_outputs(): Validators.Answer {
     if reload_answer.is_a_mistake {
         return reload_answer
     }
-    var plan = BuildPlan()
-    fallback environment.validate_unreached and not environment.build and plan.is_set(environment.executable_path)
+    fallback environment.validate_unreached and not environment.build and environment.is_set(environment.executable_path)
     return mistake(
         "'--executable-path' says where the executable goes, and '--validate-unreached' alone builds none: give --build too",
     )
@@ -205,10 +201,9 @@ func check_the_outputs(): Validators.Answer {
 
 # ../../../../../documentation/repl.md#how-it-works
 func check_the_reload(): Validators.Answer {
-    var plan = BuildPlan()
-    fallback plan.continues_a_session
+    fallback environment.continues_a_session
     var read_address: Long? = environment.reload_at
-    fallback read_address == null or not plan.is_set(environment.executable_path)
+    fallback read_address == null or not environment.is_set(environment.executable_path)
     return mistake(
         "'--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both",
     )
@@ -314,7 +309,7 @@ func check_the_port(): Validators.Answer {
 # ../../../../../documentation/compiler.md#build-options
 func check_the_system(): Validators.Answer {
     var value = environment.target_operating_system
-    fallback not value.is_empty
+    fallback environment.is_set(value)
     var systems = Generators.Systems()
     if not systems.names.contains(value) {
         var known = systems.told(systems.names, "or")

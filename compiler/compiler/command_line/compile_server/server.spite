@@ -48,14 +48,13 @@ func serve() {
     gathering.failure_telling = Diagnostics.ToldAtOnce()
     fixes.go_on_after_a_fix()
     fixes.leave_a_changed_file_to_the_next_reload()
-    var plan = BuildPlan()
     var outputs = Outputs(command_line)
     var quick = QuickReload(command_line, outputs)
     var server = Tcp.Server()
     var port = server.listen_at_a_free_port()
     fallback port > 0
     listening_port_now = port
-    if plan.writes_the_start {
+    if environment.writes_the_start {
         holds_the_program = wrote_the_start(outputs, quick)
         if not holds_the_program {
             server.close()
@@ -66,8 +65,7 @@ func serve() {
     environment.reload_at = "0"
     environment.build = true
     command_line.reloads = true
-    command_line.decide_the_plan()
-    if not plan.writes_the_start {
+    if not environment.writes_the_start {
         wait_until_the_code_is_taken()
         fallback build_what_runs(outputs, quick)
         launch.write_the_port(port, id)
@@ -138,7 +136,8 @@ func build_what_runs(outputs: Outputs, quick: QuickReload): Boolean {
     var lowering = LowIntermediaryRepresentation(kept)
     var whole = lowering.run()
     quick.keep_the_routines(whole)
-    var low_passes = command_line.plan.low_passes()
+    var low_listing = PassLists.LowPassList()
+    var low_passes = low_listing.passes
     var low = low_passes.run(whole)
     var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
     unchanged.note_the_digests()
@@ -162,15 +161,16 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var lowering = LowIntermediaryRepresentation(kept)
     var whole = lowering.run()
     quick.keep_the_routines(whole)
-    var plan = BuildPlan()
-    var low_passes = plan.low_passes()
+    var low_listing = PassLists.LowPassList()
+    var low_passes = low_listing.passes
     var low = low_passes.run(whole)
     var written_functions = LowIntermediaryRepresentation.WrittenFunctions()
     written_functions.crash_on_an_unwritten_call(low)
     var lowered = clock.now()
     first_calls.link(low, kept)
     var linked = clock.now()
-    var generator = command_line.plan.generator_for(low)
+    var generating = Generators.GeneratorOfTheBuild()
+    var generator = generating.made_for(low)
     outputs.write_the_started_program(kept, low, generator)
     var launch = Launch(command_line)
     var id = environment.compile_server
@@ -217,7 +217,7 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     gathering.start(program_path, holds_a_program)
     var map = command_line.mapped_folders()
     var constants = command_line.build_constants()
-    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
+    var symbol_stage = Symbols(map, command_line.program_folder, constants)
     var symbols = symbol_stage.run()
     if symbol_stage.starts_over {
         fixes.start_over()
@@ -237,8 +237,9 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     model.running = command_line.running_program()
     outputs.take_the_sources(symbols, model)
     var built_constants = command_line.build_constants()
-    var building = HighIntermediaryRepresentation(model, resolution.resolver, built_constants, command_line.plan)
-    var proofs = command_line.plan.proofs()
+    var building = HighIntermediaryRepresentation(model, resolution.resolver, built_constants)
+    var proof_listing = PassLists.ProofList(false)
+    var proofs = proof_listing.listed
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
     gathering.tell_what_was_found()
@@ -247,7 +248,8 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     var proven = proofs.run(built)
     gathering.goes_on = false
     fallback not gathering.has_found_something
-    var high_passes = command_line.plan.high_passes()
+    var high_listing = PassLists.HighPassList()
+    var high_passes = high_listing.passes
     return high_passes.run(proven)
 }
 
@@ -354,7 +356,6 @@ func answered_the_question(
     var quick_call = QuickCall(command_line)
     if asking == "program" {
         environment.reload_at = address
-        command_line.decide_the_plan()
         if quick_call.asks() {
             first_calls.forget_the_start()
             quick_call.write_the_call()

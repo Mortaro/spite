@@ -1,4 +1,4 @@
-# ../../documentation/architecture.md#the-plan-chooses-which-files-are-read
+# ../../documentation/architecture.md#the-build-chooses-which-files-are-read
 
 type ProgramReading {
     holds_conversions: Boolean
@@ -11,25 +11,17 @@ var map = Mapping.FolderMap()
 var starts_over = false
 var program_folder: String
 var build_constants: Dictionary<String, String>
-var plan: BuildPlan
 
-func Symbols(
-    starting_map: Mapping.FolderMap,
-    starting_folder: String,
-    starting_constants: Dictionary<String, String>,
-    starting_plan: BuildPlan,
-) {
+func Symbols(starting_map: Mapping.FolderMap, starting_folder: String, starting_constants: Dictionary<String, String>) {
     map = starting_map
     program_folder = starting_folder
     build_constants = starting_constants
-    plan = starting_plan
 }
 
 func run(): SymbolTable {
     var symbols = SymbolTable(map)
     symbols.build_constants = build_constants
-    symbols.plan = plan
-    symbols.conversions.holds = plan.program_reading().holds_conversions
+    symbols.conversions.holds = symbols.program_reading().holds_conversions
     var entry = symbols.entry_class(program_folder)
     symbols.read_the_standard_library()
     symbols.read_class(entry)

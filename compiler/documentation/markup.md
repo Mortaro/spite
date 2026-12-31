@@ -126,6 +126,6 @@ was just made, and `Place.parent` would no longer be
 ## Builds with hot reload
 
 A reload has to find the running objects again when tags were added or moved, so a build with `--hot-reload` or a REPL names each tag by its path among
-the tags and not by its line, and keeps every brace as a piece, even one that reads nothing. The build plan hands these differences to the desugarer as a
-set of settings ([architecture.md](architecture.md#markup-is-given-its-live-hooks-by-the-plan)). How a reload runs a constructor again is in
+the tags and not by its line, and keeps every brace as a piece, even one that reads nothing. The symbol table hands these differences to the desugarer as a
+set of settings ([architecture.md](architecture.md#markup-is-given-its-live-hooks-by-the-build)). How a reload runs a constructor again is in
 [hot_reload.md](hot_reload.md#a-reload-that-changes-the-tags).

@@ -36,7 +36,7 @@ made, and never reaches back.
 
 | Stage | What it does here | Page |
 |---|---|---|
-| 1. settings and plan | reads `--release`, finds `shop/shop.spite`, and chooses which steps this kind of build runs | [settings_and_plan.md](settings_and_plan.md) |
+| 1. settings | reads `--release`, finds `shop/shop.spite`, and chooses which steps this kind of build runs | [settings_and_plan.md](settings_and_plan.md) |
 | 2. reading | makes a tree of `shop.spite`, meets the names `Item`, `List` and `Console`, and reads their files too | [reading.md](reading.md), [cache.md](cache.md) |
 | 3. name resolution | finds that `items` is a `List<Item>`, and makes that class from the template `List` | [name_resolution.md](name_resolution.md) |
 | 4. the high representation | writes the program again as values and calls: `sum_price()` is now a loop over the items that adds up their `price` | [high_representation.md](high_representation.md) |
@@ -116,4 +116,4 @@ Its tests stand in [`tests/`](../../tests/README.md), with [how to run them](../
 
 ---
 
-Start with: [settings and the build plan](settings_and_plan.md).
+Start with: [settings and what a build does](settings_and_plan.md).

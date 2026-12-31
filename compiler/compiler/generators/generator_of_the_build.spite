@@ -1,0 +1,65 @@
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-build
+
+uses environment = Environment()
+uses checks = CommandLine.AskedChecks()
+
+func made_for(low: LowIntermediaryRepresentation.LoweredProgram): X64.Generator {
+    var shape = call_shape()
+    var allocating = value_allocation()
+    var keeping = block_keeping(low)
+    var system = target()
+    var generator = X64.Generator(low, shape, allocating, keeping, system)
+    generator.crash_rescuing = crash_rescuing()
+    generator.marks_its_code = environment.machine_code
+    generator.allows_only_small_executables = checks.allows_only_small_executables
+    return generator
+}
+
+func call_shape(): X64.CallShape {
+    if environment.swaps_code {
+        return X64.Slotted()
+    }
+    return X64.Direct()
+}
+
+func value_allocation(): X64.ValueAllocation {
+    if environment.optimizes_the_program {
+        var registers = X64.Allocation.Registers()
+        registers.checks_the_split_gains = checks.checks_the_split_gains
+        return registers
+    }
+    return X64.Allocation.OwnSlots()
+}
+
+# ../../documentation/architecture.md#the-allocator-keeps-its-blocks-plainly-or-walkably
+func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): X64.BlockKeeping {
+    if low.walks_the_blocks {
+        return X64.WalkedBlocks()
+    }
+    var plain = X64.PlainBlocks()
+    plain.counts_each_allocation = low.counts_memory
+    return plain
+}
+
+# ../../documentation/architecture.md#the-targets
+func target(): X64.Target {
+    var systems = Systems()
+    systems.swaps_code = environment.swaps_code
+    var found = systems.target_of(environment.target_operating_system)
+    crash found
+    return found
+}
+
+# ../../documentation/architecture.md#a-file-beside-the-executable
+func executable_ending(): String {
+    var chosen = target()
+    return chosen.executable_ending
+}
+
+# ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func crash_rescuing(): X64.CrashRescuing {
+    if environment.swaps_code {
+        return X64.RescuedCrashes()
+    }
+    return X64.StoppedCrashes()
+}

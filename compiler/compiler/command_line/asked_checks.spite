@@ -1,12 +1,32 @@
 # ../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
 
+singleton
+
 uses process = Program()
+uses environment = Environment()
 
 var known = ["body_reads", "drop_a_read", "reflection_fills", "first_fills", "small_executables", "split_gains"]
 var asked = List<String>()
 var unknown = List<String>()
+var checks_the_body_reads = false
+var drops_a_read = false
+var checks_the_fills = false
+var compares_the_first_fills = false
+var allows_only_small_executables = false
+var checks_the_split_gains = false
+
+func AskedChecks() {
+    read_what_is_asked()
+    checks_the_body_reads = asked.contains("body_reads")
+    drops_a_read = asked.contains("drop_a_read")
+    checks_the_fills = asked.contains("reflection_fills")
+    compares_the_first_fills = asked.contains("first_fills")
+    allows_only_small_executables = asked.contains("small_executables")
+    checks_the_split_gains = asked.contains("split_gains")
+}
 
 func read_what_is_asked() {
+    fallback not environment.answers_in_the_server
     var written = process.environment("SPITE_COMPILER_CHECKS")
     fallback written
     var words = written.split(",")
@@ -23,12 +43,6 @@ func take_a_word(word: String) {
     unknown.append(trimmed)
 }
 
-# ../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
 func get_is_any(): Boolean {
     return not asked.is_empty or not unknown.is_empty
-}
-
-# ../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
-func asks(check: String): Boolean {
-    return asked.contains(check)
 }

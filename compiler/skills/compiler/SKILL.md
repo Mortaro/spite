@@ -367,8 +367,8 @@ tick its boxes: that comes after the [review](reviewing.md).
   `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
   Every constructor starts with its own block, so a making through a constructor runs no other defaults; what it
   replaces is taken out of that block (`defaults_left_out`).
-- **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
-  list in `build_plan/`, or hand the stage a setting or an implementation
+- **Only `Environment` knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
+  list in `pass_lists/`, or hand the stage a setting or an implementation
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
   `compiler_stages_never_test_the_mode` lists the places that still do: never add one.
 
@@ -399,12 +399,12 @@ place in shared code has to be found and changed for it.
 |---|---|
 | a flag | one `var` line in `compiler/spite/environment.spite`, read typed (`environment.hot_reload`); when more must be said about it, one line in `command_line/setting_kinds.spite` ([settings](../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings)) |
 | a process the compiler starts with its settings | the words of `CommandLine.SettingKinds.flag_words` over `CommandLine.build_constants()` (or `Launch.words_for`); never `--name=value` written again ([a setting as text](../../documentation/settings_and_plan.md#a-setting-as-text)) |
-| a check only compiler work needs, that reports and changes nothing | a word in `build_plan/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
+| a check only compiler work needs, that reports and changes nothing | a word in `command_line/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
 | a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |
-| a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `build_plan/proof_list.spite` |
-| a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, registered in `build_plan/high_pass_list.spite` |
-| a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, registered in `build_plan/low_pass_list.spite` |
+| a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `pass_lists/proof_list.spite` |
+| a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, registered in `pass_lists/high_pass_list.spite` |
+| a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, registered in `pass_lists/low_pass_list.spite` |
 | something done by hand with a finished compiler (compare two, time one) | a task of the [workbench](../../documentation/workbench.md), `compiler/workbench/`; never a shell or Python script (D5550) |
 | a text the compiler prints from its data | `printers/<name>/printer.spite`, class `Printer(input)` with `text()` |
 

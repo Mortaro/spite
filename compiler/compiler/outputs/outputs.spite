@@ -1,5 +1,5 @@
 # ../../documentation/architecture.md#the-targets
-# ../../documentation/architecture.md#the-plan-chooses-what-a-build-writes
+# ../../documentation/architecture.md#the-build-chooses-what-is-written
 
 type Generator {
     low: LowIntermediaryRepresentation.LoweredProgram
@@ -22,6 +22,7 @@ type ProgramWriting {
 uses root_keys = Mapping.RootKeys()
 uses console = Console()
 uses cache = Cache()
+uses environment = Environment()
 var program = Program()
 
 var command_line = CommandLine()
@@ -45,7 +46,7 @@ func take_the_sources(starting_symbols: Symbols.SymbolTable, starting_model: Mod
 
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
 func reads_the_sources_after(): Boolean {
-    var writing = command_line.plan.program_writing()
+    var writing = program_writing()
     if command_line.writes_high_ir or writing.reads_the_sources {
         return true
     }
@@ -68,7 +69,7 @@ func run(
 ) {
     write_what_the_settings_ask(high, low)
     fallback low and generator
-    var writing = command_line.plan.program_writing()
+    var writing = program_writing()
     writing.write(this, high, low, generator)
 }
 
@@ -144,7 +145,7 @@ func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
     if not serving.started_id.is_empty {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
     }
-    if command_line.plan.runs_the_tests {
+    if environment.runs_the_tests {
         runner.environment_variables["SPITE_TEST"] = ""
     }
     restarts.leave_out_of(runner)
@@ -262,7 +263,8 @@ func write_the_class_names(low: LowIntermediaryRepresentation.LoweredProgram) {
 
 # ../../../documentation/repl.md#how-it-works
 func answer_unchanged(high: HighIntermediaryRepresentation.HighProgram) {
-    var wiring = command_line.plan.session()
+    var development = Development()
+    var wiring = development.session()
     var session = wiring.told(high)
     session.each(say)
     console.print("unchanged")
@@ -288,7 +290,8 @@ func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator:
     names.changed_classes = high.reload_changed_classes
     program_model.order.each(names.add_a_class)
     generator.run_reload(program_model.reload_host, address, names)
-    var wiring = command_line.plan.session()
+    var development = Development()
+    var wiring = development.session()
     var session = wiring.told(high)
     session.each(told.append)
     var index = 0
@@ -525,4 +528,15 @@ func write_text(text: String, extension: String) {
     var writing = CommandLine.Attempt(path, written)
     var writable_answer = writable.check(writing)
     writable_answer.tell()
+}
+
+# ../../documentation/architecture.md#the-build-chooses-what-is-written
+func program_writing(): ProgramWriting {
+    if environment.reloads {
+        return ReloadWriting()
+    }
+    if environment.swaps_code {
+        return HostedExecutableWriting()
+    }
+    return ExecutableWriting()
 }

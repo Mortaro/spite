@@ -1,3 +1,5 @@
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -14,7 +16,7 @@ func BuildSettingReads(starting_context: Context, starting_values: Values) {
 func folded_build_read(target: Compiler.Value, name: String): Compiler.Value? {
     var held = target.value_type
     fallback held.kind == 'object' and held.name == "Build" and not held.is_nullable
-    fallback context.plan.folds_every_build_setting or is_settled_by_the_build(name) or is_a_library_option(name)
+    fallback environment.folds_every_build_setting or is_settled_by_the_build(name) or is_a_library_option(name)
     context.folded_build_reads = context.folded_build_reads + 1
     var folded = folded_setting_named(name)
     if folded.class == HighIntermediaryRepresentation.Values.TextConstant {

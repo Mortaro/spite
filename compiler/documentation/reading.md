@@ -73,7 +73,7 @@ reads, and those get a hidden observer.
 through its mentions waits on a list (`mention_reading.spite`), so a long chain of classes needs no deep stack. Reflection
 can name a class later still, while the program is being built, and it is read then.
 
-A check reads every file instead, named or not, and [the plan](settings_and_plan.md#no-stage-tests-the-mode) is what
+A check reads every file instead, named or not, and [`Environment`](settings_and_plan.md#no-stage-tests-the-mode) is what
 chooses between the two.
 
 When everything has been read:

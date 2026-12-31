@@ -3,6 +3,7 @@
 uses clock = Clock()
 uses gathering = Diagnostics.Gathering()
 uses fixes = Fixes()
+uses environment = Environment()
 
 var command_line = CommandLine()
 var outputs = Outputs(command_line)
@@ -132,7 +133,7 @@ func keep_the_session() {
 # ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
 func fuse_the_chains(rebuilt: List<HighIntermediaryRepresentation.HighFunction>) {
     var kept_step_by_step = high.keys_keeping_a_chain
-    var fusing = HighOptimizationPasses.FusedChains.Pass(command_line.plan.translates_alone)
+    var fusing = HighOptimizationPasses.FusedChains.Pass(environment.translates_alone)
     fused_now = fusing.fused_again(high, rebuilt)
     var index = 0
     while index < fused_now.count {
@@ -212,7 +213,6 @@ func answered(address: String): List<String> {
     unread_judge.forget_the_rebuilt()
     before_the_line.let_go()
     command_line.environment.reload_at = address
-    command_line.decide_the_plan()
     command_line.read_the_reload_host()
     crash command_line.reload_host
     high.model.reload_host = command_line.reload_host
@@ -491,7 +491,7 @@ func read_the_typed_functions() {
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func get_line_meets_a_changed_file(): Boolean {
     fallback takes_the_line and not changed_paths.is_empty
-    return not command_line.environment.hot_reload
+    return not command_line.environment.watches_the_folders
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
@@ -693,7 +693,7 @@ func take_the_typed_digest() {
 func fresh_model(): Model.ProgramModel? {
     var map = command_line.mapped_folders()
     var constants = command_line.build_constants()
-    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
+    var symbol_stage = Symbols(map, command_line.program_folder, constants)
     var symbols = symbol_stage.run()
     fresh_digests = symbols.read_digests.digests
     if symbol_stage.starts_over {
@@ -1205,7 +1205,7 @@ func keeps_the_left_out_defaults(
     var keys_before = high.trimmed_keys
     var left_out_before = high.left_out_by_constructor
     var asking_started = clock.now()
-    var asked = HighOptimizationPasses.ReplacedDefaults.Pass(command_line.plan.translates_alone)
+    var asked = HighOptimizationPasses.ReplacedDefaults.Pass(environment.translates_alone)
     asked.rebuilt = rebuilt
     asked.optimized(high)
     var asking_finished = clock.now()
@@ -1353,7 +1353,8 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     mismatch = "objects of {gone_round} may now hold each other in a ring the running code does not look for"
     fallback gone_round.is_empty
     var lowering_finished = clock.now()
-    var generator = command_line.plan.generator_for(lowered)
+    var generating = Generators.GeneratorOfTheBuild()
+    var generator = generating.made_for(lowered)
     answer = outputs.written_reload(high, generator)
     kept_cycles.keep(lowered, high.model)
     var written = clock.now()
@@ -1389,7 +1390,8 @@ func lowered_alone(
     high.lowered_now = List<HighIntermediaryRepresentation.HighFunction>()
     low.gates_crashes = whole_gates_crashes
     low.vector_loops = whole_vector_loops
-    var low_passes = command_line.plan.low_passes()
+    var low_listing = PassLists.LowPassList()
+    var low_passes = low_listing.passes
     var lowered = low_passes.run(low)
     var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(lowered)
     unchanged.writes_the_waiting = true

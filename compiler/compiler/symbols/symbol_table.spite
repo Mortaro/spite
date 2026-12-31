@@ -3,6 +3,7 @@ uses scalars = Model.Scalars()
 uses fixes = Fixes()
 uses gathering = Diagnostics.Gathering()
 uses awaited = Diagnostics.Awaited()
+uses environment = Environment()
 var program = Program()
 
 var wraps_functions = false
@@ -35,7 +36,6 @@ var unknown_names = List<String>()
 var paths_read = List<String>()
 var class_files = Dictionary<String, Mapping.ClassFile>()
 var build_constants = Dictionary<String, String>()
-var plan = BuildPlan()
 var entry_path = ""
 var judges_the_loads = false
 var mentioned_from = Dictionary<String, List<String>>()
@@ -152,7 +152,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var fixed = fixed_text(class_file, text, tree, is_generated, parsing, kept_fixes)
     if fixed != text {
         text = fixed
-        if plan.swaps and not fixes.left_paths.contains(class_file.path) {
+        if environment.swaps_code and not fixes.left_paths.contains(class_file.path) {
             read_digests.note_the_written(class_file.path, text)
         }
         var read_back = fixes.read_back_of(class_file.path)
@@ -301,7 +301,7 @@ func text_of_the_class(path: String): String {
     var text: String? = null
     if bytes != null {
         text = bytes.read_as_string()
-        if plan.swaps {
+        if environment.swaps_code {
             read_digests.note_the_first(path, bytes)
         }
     }
@@ -948,7 +948,7 @@ func follow_a_files_loads(class_file: Mapping.ClassFile) {
 
 # ../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
 func note_the_asked(path: String) {
-    fallback plan.swaps and not standard_library.holds(path)
+    fallback environment.swaps_code and not standard_library.holds(path)
     var bytes = source_texts.bytes_of(path)
     fallback bytes != null
     read_digests.note_the_first(path, bytes)
@@ -1767,4 +1767,25 @@ func class_file_for(path: String): Mapping.ClassFile? {
 func not_yet_resolved(): String {
     var names = unknown_names
     return names.join(", ")
+}
+
+# ../../documentation/architecture.md#the-build-chooses-which-files-are-read
+func program_reading(): ProgramReading {
+    if environment.validate_unreached or environment.meets_the_files_as_loaded {
+        return EveryFile()
+    }
+    return ReachedFiles()
+}
+
+# ../../documentation/architecture.md#markup-is-given-its-live-hooks-by-the-build
+func live_settings(): AbstractSyntaxTree.Markup.LiveSettings {
+    var settings = AbstractSyntaxTree.Markup.LiveSettings()
+    var adds_live_hooks = environment.adds_live_hooks
+    settings.names_tags_by_place = adds_live_hooks
+    settings.keeps_every_brace_live = adds_live_hooks
+    settings.keeps_every_setter = adds_live_hooks
+    settings.dispatches_the_writes = adds_live_hooks
+    settings.assembles_again = adds_live_hooks
+    settings.listens_to_reloads = adds_live_hooks
+    return settings
 }

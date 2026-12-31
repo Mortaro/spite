@@ -18,7 +18,7 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
 `run` does the stage. `compiler/compiler.spite` only makes each stage and calls its `run`, in this order:
 
     command_line                           the settings, the program they name, the last build removed
-    build_plan                             once the program's `Build` is read: the plan, which chooses the proofs and
+    pass_lists                             once the program's `Build` is read: the lists that choose the proofs and
                                            passes below and the settings each is given (no stage tests the mode)
     mapping                                the program's folders; then validators/mapping
     symbols                                the entry class and every class it names, a class at a time as names ask
@@ -81,12 +81,12 @@ registered:
 | high_optimization_passes | `HighOptimizationPass` | `optimized(HighIntermediaryRepresentation.HighProgram)` |
 | low_optimization_passes | `LowOptimizationPass` | `optimized(LowIntermediaryRepresentation.LoweredProgram)` |
 
-The build's plan chooses the passes (`build_plan/`, [settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)):
-`build_plan/proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` each register, in their own setup, in
-order, with the stage's `register(pass)`, the passes the plan runs, each made there and never changed; the stage's
+Three lists choose the passes (`pass_lists/`, [settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)):
+`pass_lists/proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` each register, in their own setup, in
+order, with the stage's `register(pass)`, the passes the build runs, each made there and never changed; the stage's
 `run` runs them in that order. That setup is the stage's list: there is no `every_pass.spite` or `every_proof.spite`
-(D1924). A pass that one plan runs and another does not is left out of the list, never skipped by a test of the
-mode inside the pass; a pass that a plan runs differently is a second entry beside it or is handed a setting when it
+(D1924). A pass that one build runs and another does not is left out of the list, never skipped by a test of the
+mode inside the pass; a pass that a build runs differently is a second entry beside it or is handed a setting when it
 is made ([settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)). `register` crashes once `run` has started. A high pass's entry is its folder's `pass.spite`
 (class `Pass`), which the list registers; a low pass's entry class is named for the folder and is what the list registers,
 and a low pass whose work is per function keeps that work in its `pass.spite` (`Pass(function)`), its entry class running it over every selected function (`LoweredProgram.is_selected`: every
@@ -355,7 +355,7 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   where a range proves it as in any other function. The new functions are then placed right after the first
   function whose call the pass replaced, where the builder would have built them, so the order of the others stays
   as it was. `replaced` records the function a call reached before a pass
-  replaced it, for `unreached_functions`. In a build that keeps every observer (the plan's
+  replaced it, for `unreached_functions`. In a build that keeps every observer (`Environment`'s
   `leaves_out_unheard_observers` is false) the new functions tell theirs too.
   A pass that leaves built functions out makes the context forget them (`keep_queued_only`), so a function a later
   pass asks for again is built again: a heap's functions asking for a `Buffer` function an earlier pass left out as
@@ -412,8 +412,8 @@ itself, as `Column<$system_type.argument_class("update_each", 0)>` is.
 
 Every function of the program's own classes, a generic class's too, is built in a build that checks everything
 (`--validate-unreached`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
-refuses only in what the program reaches (D4540, mortaro/spite#872): the plan hands the builder its
-`UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--validate-unreached`, else
+refuses only in what the program reaches (D4540, mortaro/spite#872): the stage hands the builder its
+`UnreachedChecking` (`HighIntermediaryRepresentation.unreached_checking()`), `EveryFunctionChecked` for `--validate-unreached`, else
 `ReachedFunctionsChecked`, which builds none of them. `--validate-unreached` with `--build` asks for both: every
 function is checked and the program is still lowered and built, which is how the spec runner compiles conformance and
 docs tests ([architecture.md](architecture.md#checking-the-functions-nobody-calls)). One that takes a member a walk hands it (as
@@ -615,7 +615,7 @@ finds the mistakes in it (D1975, which replaces D1886). The test `compiler_pages
 | helper | next to what uses it: beside the one pass or proof that reads it; in the stage folder when several passes read it (`high_optimization_passes/references.spite`, `low_optimization_passes/machine.spite`); on the representation when proofs share it (`high_intermediary_representation/writes.spite`); in the tree's folder when rules and fixes share it (`abstract_syntax_tree/unused_names`). A pass may run another pass's `Pass` (`known_headers`, `partial_evaluation`), which is no helper (D1925) |
 | other | `diagnostics`, `model`, `folder_layout`, `generators/<target>`, `development` (what a development start leaves to the first call), what the stages share: no stage of their own, so no layout beyond the emitter's; `cache`, the store that sits at stage boundaries, which no stage knows it reads from ([cache.md](cache.md)) |
 
-The passes and proofs are registered in the constructor of the plan's list for their stage (`build_plan/`), in order;
+The passes and proofs are registered in the constructor of the list for their stage (`pass_lists/`), in order;
 that constructor takes the place of an `every_pass.spite` or `every_proof.spite`, and is the list a pass folder is
 added to (D1924).
 
@@ -638,12 +638,12 @@ collaborators that write one kind of function (`working`, `settling`, `callbacks
 
 ### The lowering is given its settings
 
-Where a build that swaps code lowers a program differently, the lowering reads a setting the plan gives it, never the
-mode: `BuildPlan.lowering_settings()` fills a `LowIntermediaryRepresentation.LoweringSettings`, which the lowering keeps
-on the program (`program.settings`; D4531, mortaro/spite#863). Each is what a plan that swaps code needs, since a reload
+Where a build that swaps code lowers a program differently, the lowering reads a setting it is given, never the
+mode: `LowIntermediaryRepresentation.settings_of_the_build()` fills a `LowIntermediaryRepresentation.LoweringSettings`, which the lowering keeps
+on the program (`program.settings`; D4531, mortaro/spite#863). Each is what a build that swaps code needs, since a reload
 replaces code and state the build cannot see:
 
-| setting | read by | a plan that swaps code |
+| setting | read by | a build that swaps code |
 |---|---|---|
 | `shares_the_empty_room` | `values.spite`, `statements.spite`, `intrinsics.spite` ([an empty list holds no room of its own](optimizations.md#an-empty-list-holds-no-room-of-its-own)) | false: each list makes its own |
 | `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
@@ -700,8 +700,8 @@ Any other value names a class the build counts without a lock on purpose
 
 ### The lowering is given what a development build adds
 
-What only a build that swaps code lowers is a `LowIntermediaryRepresentation.LoweringAdditions` the plan hands the
-lowering (`BuildPlan.lowering_additions()`, D4531, mortaro/spite#864). `development/reload_additions.spite` counts
+What only a build that swaps code lowers is a `LowIntermediaryRepresentation.LoweringAdditions` handed to the
+lowering (`Development.lowering_additions()`, D4531, mortaro/spite#864). `development/reload_additions.spite` counts
 every allocation in a very large program, and otherwise lays out the blocks a reload walks
 ([optimizations.md](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and, in a build
 with a session or one whose code reads its live allocations, counts in each thread's allocator state
@@ -825,7 +825,7 @@ makes one of them faster makes all of them faster.
   program when its files are read. A `load` in a file nothing names counts as it does when every file is read (#705, D3342).
   A file whose code never writes the word `load` isn't even lexed: `LoadWord` looks for it outside comments and longer names
   (`payload`, `loaded`), which leaves 5 of the library's 212 files. Only one that writes the keyword is parsed.
-- `read_the` hands every unread file of one kind of source to the plan's `ProgramReading.read_or_note`. Only what a reading
+- `read_the` hands every unread file of one kind of source to the build's `ProgramReading.read_or_note`. Only what a reading
   names is read (#694), unless `--validate-unreached` asks for everything (#702): a file is read when the reading is
   `EveryFile` (that flag, or a session without hot reload) or when it reopens a class declared outside its root. Any other one
   is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the judgement stays
@@ -1280,8 +1280,8 @@ A new system brings this, and nothing else:
 ## The targets
 
 A target is a folder of `generators/` (`windows_x64`, `linux_x64`), chosen once by which one `compiler/compiler.spite`
-asks the plan for (`BuildPlan.target()`, from `--target-operating-system`). There is one generator, `x64/generator.spite`'s
-`X64.Generator` (the outputs stage takes it as an `Outputs.Generator`); the plan hands it the target, an `X64.Target`
+asks `Generators.GeneratorOfTheBuild` for (`target()`, from `--target-operating-system`). There is one generator, `x64/generator.spite`'s
+`X64.Generator` (the outputs stage takes it as an `Outputs.Generator`); that class hands it the target, an `X64.Target`
 (`windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite`) that names the system's convention, what it refuses,
 its `SystemEmitting` and its executable writer. No other code asks which system it builds for (D1709). Every piece of logic is written once, in the low IR or in
 `generators/x64`, and a target's folder holds only what truly differs per system (D5058): its calling convention
@@ -1349,7 +1349,7 @@ decimal registers, for a variadic function, and Microsoft x64 needs nothing.
 
 A struct passed by value (`DynamicLibrary.CValue<Point>`) is laid out in a room first (`ForeignStructs.laid_out`), and the
 convention says how it goes on: `words_of_an_argument` and `words_of_an_answer` answer the words it is split into, or null
-when the address of the room goes instead. The lowering asks them of a setting of the plan (`struct_passing`), which is
+when the address of the room goes instead. The lowering asks them of one of its settings (`struct_passing`), which is
 the target's convention, so no stage asks which system it builds for:
 
 - **Microsoft x64:** a struct of 1, 2, 4 or 8 bytes is one whole-number argument, any other is the address of the room.
@@ -1438,7 +1438,7 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 
 | File | System detail |
 |---|---|
-| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: the plan gives it the target (`BuildPlan.target()`, `generator_for(low)`), and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
+| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: `Generators.GeneratorOfTheBuild` gives it the target, and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
 | `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, and an import of a system library by name |
 | `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, and the fault signals a crash rescue unblocks |
 | `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810) |
@@ -1503,10 +1503,10 @@ What each takes and answers:
 - `unwind_finder(start, length, finder)`: the function finder answers the unwind entry of any code placed between start and start + length, code a reload swapped in; answers 1, or 0 when the system took no finder.
 - `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `kept_memory_given_back()`, `free_blocks_grouped(size, count)`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
-### A call shape and a value allocation are chosen by the plan
+### A call shape and a value allocation are chosen by the build
 
 Two things a build that swaps code writes differently are implementations of one contract each, declared in
-`generators/x64/x64.spite`, and the plan hands the target the one it chose (`BuildPlan.call_shape()` and
+`generators/x64/x64.spite`, and `Generators.GeneratorOfTheBuild` hands the target the one it chose (`call_shape()` and
 `value_allocation()`, D4531, mortaro/spite#863); no emitter, executable writer or allocator asks the mode:
 
 - **`CallShape`**: how a function starts and how a call of a shared routine is noted. `x64/direct/` starts a function
@@ -1520,8 +1520,8 @@ Two things a build that swaps code writes differently are implementations of one
   (`Allocation.give_each_value_its_slot`, [hot_reload.md](hot_reload.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),
   as `allocate` does for a resumable function.
 
-A plan that swaps code chooses `Slotted` and `OwnSlots`, a held development build `Direct` and `OwnSlots` (it is
-the same plain translation, mortaro/spite#946), and every other plan `Direct` and `Registers`, which write the bytes
+A build that swaps code gets `Slotted` and `OwnSlots`, a held development build `Direct` and `OwnSlots` (it is
+the same plain translation, mortaro/spite#946), and every other build `Direct` and `Registers`, which write the bytes
 a release build wrote before.
 
 ### A thread reserves the stack its frames need
@@ -1541,17 +1541,17 @@ the system refuses the region the thread stays on the kernel's stack. A thread t
 ### The allocator keeps its blocks plainly or walkably
 
 The small-block allocator each target writes (`small_blocks.spite`) keeps its chunks and large blocks through a
-`Generators.X64.BlockKeeping` (`generators/x64/x64.spite`) the plan picks from the lowered program
-(`BuildPlan.block_keeping(low)`, D4531, mortaro/spite#864). `x64/plain_blocks.spite` lays out the allocator's state
+`Generators.X64.BlockKeeping` (`generators/x64/x64.spite`) is picked from the lowered program
+(`GeneratorOfTheBuild.block_keeping(low)`, D4531, mortaro/spite#864). `x64/plain_blocks.spite` lays out the allocator's state
 itself and lists nothing. `x64/walked_blocks.spite`, for a lowering that laid out blocks to walk, takes the state the
 lowering made, keeps each block's class tag, and links every chunk and large block into lists a reload walks to find
 the running program's objects ([optimizations.md](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
 A plain keeping also says whether each allocation is counted (`counts_each_allocation`, for a lowering that counts the memory: the tracked routines, no inlined blocks, the class id in the header). Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
 
-### Markup is given its live hooks by the plan
+### Markup is given its live hooks by the build
 
-The markup desugarer writes plain code; what a build that reloads adds to it is a set of settings the plan hands it
-(`BuildPlan.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, mortaro/spite#864): tags named by
+The markup desugarer writes plain code; what a build that reloads adds to it is a set of settings the symbol table hands it
+(`SymbolTable.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, mortaro/spite#864): tags named by
 their place so a reload finds them again (`names_tags_by_place`), every brace kept as a piece a reload runs again
 (`keeps_every_brace_live`), every setter kept (`keeps_every_setter`), the writes dispatched through `_live_written`
 (`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
@@ -1559,32 +1559,32 @@ their place so a reload finds them again (`names_tags_by_place`), every brace ke
 on; every other build none, and writes the code a release build wrote before. The desugared entry of the cache is
 kept under them.
 
-### The plan chooses which files are read
+### The build chooses which files are read
 
-Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it
-(`BuildPlan.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` reads a file only once something names it or it reopens a class from outside; the
+Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` that `Environment` decides
+(`SymbolTable.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` reads a file only once something names it or it reopens a class from outside; the
 rest is only noted for its mentions. `symbols/every_file.spite`, for `--validate-unreached` and for a session without hot reload
 (`--repl --hot-reload=false`, whose lines are compiled against the files as the program loaded them), reads every file
 of the program; a hot-reload build, a session included, reads as a release build does (D4855, #926).
 
-### The plan chooses what a build writes
+### The build chooses what is written
 
-Once the generator has run, `outputs/outputs.spite` hands the program to an `Outputs.ProgramWriting` the plan chose
-(`BuildPlan.program_writing()`, D4531, mortaro/spite#864). `outputs/executable_writing.spite` writes the crash map,
+Once the generator has run, `outputs/outputs.spite` hands the program to an `Outputs.ProgramWriting` it chose
+(`Outputs.program_writing()`, D4531, mortaro/spite#864). `outputs/executable_writing.spite` writes the crash map,
 the executable and its class names and runs the program when asked. `outputs/hosted_executable_writing.spite`, for a
-plan that swaps code on Windows, also writes the reload host and keeps the build for the compile server
-([hot_reload.md](hot_reload.md#the-manifest)). `outputs/reload_writing.spite`, for the reload plan, writes the reload
+build that swaps code on Windows, also writes the reload host and keeps the build for the compile server
+([hot_reload.md](hot_reload.md#the-manifest)). `outputs/reload_writing.spite`, for a reload, writes the reload
 library and tells what it changed ([hot_reload.md](hot_reload.md#the-parts)). Whether the sources are kept after
 lowering is the writing's answer too (`reads_the_sources`): the two that write a host or a reload read them.
 
-### A session is wired in by the plan
+### A session is wired in by the build
 
 A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program once the builder is quiet, through the
-`Development.Reloading` the plan picks (`BuildPlan.reloading()`: `development/added_reloader.spite`, or
+`Development.Reloading` that `Development` picks (`reloading()`: `development/added_reloader.spite`, or
 `development/no_reloader.spite`, which adds nothing; `development/running_classes.spite` gives each `type` the classes
 back that the [running program gave it](hot_reload.md#a-type-keeps-every-class-the-running-program-gave-it)); the builder does not ask whether the build swaps. Whether the
 program also takes lines at a console or a port is a `Development.SessionWiring` (`development/development.spite`)
-the plan hands the builder (`BuildPlan.session()`, D4531, mortaro/spite#864). `development/session.spite` writes the
+the builder is handed (`Development.session()`, D4531, mortaro/spite#864). `development/session.spite` writes the
 typed session and its typed lines, holds the program in `start`, starts the loop on the console or on a port (the one
 asked, or one it chooses and leaves in `<program>.repl_port`), and makes `serve` the program's prompt;
 `development/no_session.spite` writes a `start` with no program and nothing else. The builder and the reload point's
@@ -1593,9 +1593,9 @@ source writer (`building/reload/source.spite`) never ask whether there is a sess
 ### A class layout is packed or movable
 
 Where a class's attributes sit is decided by `high_intermediary_representation/layout/layout.spite` (`Layout`, made
-by the `layouts_by_use` pass) through a `Layout.ClassPlacing` the plan hands it (`BuildPlan.class_layout()`, D4531,
+by the `layouts_by_use` pass) through a `Layout.ClassPlacing` the pass picks (`class_layout()`, D4531,
 mortaro/spite#863). `layout/packed.spite` lays out every class in place and seeds no class id. `layout/movable.spite`,
-for a plan that swaps code, seeds the class ids from the running program and lays out each of the program's own
+for a build that swaps code, seeds the class ids from the running program and lays out each of the program's own
 classes to move ([hot_reload.md](hot_reload.md#a-reload-moves-objects-to-new-attributes)): an attribute keeps the
 place the running program gave it, a new one takes a hole or the end, and the size leaves room to grow. The running
 layouts it reads are those of the running program's host (`ProgramModel.running`, an empty host when nothing runs

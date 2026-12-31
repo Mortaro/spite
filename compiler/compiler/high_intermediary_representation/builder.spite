@@ -3,6 +3,8 @@ uses scalar_answers = Model.ScalarAnswers()
 uses byte_enums = Model.ByteEnums()
 uses error_lines = Diagnostics.ErrorLines()
 uses awaited = Diagnostics.Awaited()
+uses checks = CommandLine.AskedChecks()
+uses environment = Environment()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -38,7 +40,7 @@ func bridge_every_class() {
 
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func build(): HighProgram {
-    var starting = context.plan.starting()
+    var starting = context.starting()
     starting.start(this)
     var symbols = context.resolver.state.symbols
     var is_wrapping = not symbols.wrapping_classes.is_empty
@@ -85,14 +87,12 @@ func get_must_start_again(): Boolean {
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func start_again() {
     context.program.standing.ask_again()
-    var plan = context.plan
     var constants = context.build_constants
     var judges = context.site_judges
     var asked = context.asked
     asked.start_again()
     context = Building.Context(context.program, context.resolver)
     context.asked = asked
-    context.plan = plan
     context.build_constants = constants
     context.site_judges = judges
     statements_state = Building.StatementsState(context)
@@ -109,7 +109,7 @@ func start_again() {
 func built_once(): HighProgram {
     bridge_every_class()
     scalar_answers.settle(context.program)
-    byte_enums.settle(context.program, not context.plan.holds)
+    byte_enums.settle(context.program, environment.optimizes_the_program)
     find_the_wrapped_functions()
     var entry_class = context.program.class_named(context.program.entry)
     crash entry_class
@@ -493,7 +493,8 @@ func build_the_needed(): List<HighFunction> {
 func add_the_reloader() {
     fallback not reloader_added
     reloader_added = true
-    var reloading = context.plan.reloading()
+    var development = Development()
+    var reloading = development.reloading()
     reloading.add_the_reloader(this)
 }
 
@@ -591,7 +592,7 @@ func written_calls_grew(features: String): Boolean {
 func describe_again(reflection: Building.Reflection, repeated: Building.RepeatedFills) {
     var index = 0
     while index < context.filled.count {
-        if context.plan.swaps or repeated.is_out_of_date(index) {
+        if environment.swaps_code or repeated.is_out_of_date(index) {
             refill(context.filled[index])
         }
         index = index + 1
@@ -663,7 +664,7 @@ func need_the_fault_report() {
     var report = fault.function_named(library_members.fault_report)
     fallback report
     context.need(report)
-    fallback context.plan.needs_the_fault_frames
+    fallback environment.swaps_code
     var walking = fault.function_named(library_members.fault_frames)
     fallback walking
     context.need(walking)
@@ -1100,7 +1101,7 @@ func finish_after_the_defaults(function: Model.FunctionModel, defaults: Statemen
 func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_class = owner
     context.current_function = function
-    context.body_reads.start(context.plan.checks_the_body_reads)
+    context.body_reads.start(checks.checks_the_body_reads)
     context.object_count = 0
     context.build_reads_before_the_body = context.folded_build_reads
     statements_state.values.temporary_count = 0
@@ -1196,7 +1197,7 @@ func keep_the_reads(function: Model.FunctionModel) {
 
 # ../../documentation/high_representation.md#checking-the-records
 func check_the_body_reads() {
-    fallback context.plan.checks_the_body_reads and not gathering.has_found_something
+    fallback checks.checks_the_body_reads and not gathering.has_found_something
     var firsts = program.built_functions.copy()
     var told = Building.ToldBefore()
     var before = Building.Checkpoint(context, program)
@@ -1231,7 +1232,7 @@ func check_the_body_reads() {
 
 # ../../documentation/architecture.md#checking-the-fills
 func keep_the_first_fill(known: String, made: HighFunction) {
-    fallback context.plan.checks_the_fills and not context.first_fills.contains(known)
+    fallback checks.checks_the_fills and not context.first_fills.contains(known)
     context.first_fills[known] = printed(made)
 }
 
@@ -1242,7 +1243,7 @@ func printed(made: HighFunction): String {
 
 # ../../documentation/architecture.md#checking-the-fills
 func check_the_fills() {
-    fallback context.plan.checks_the_fills and not gathering.has_found_something
+    fallback checks.checks_the_fills and not gathering.has_found_something
     var kept = context.fills.copy()
     var told = Building.ToldBefore()
     var before = Building.Checkpoint(context, program)
@@ -1265,7 +1266,7 @@ func check_the_fills() {
                 said_the_same = said_the_same + 1
             }
         }
-        if context.plan.compares_the_first_fills {
+        if checks.compares_the_first_fills {
             kept_text = first_text
         }
         if kept_text != fresh_text {
@@ -1316,7 +1317,7 @@ func read_again(first: HighFunction): String {
     var first_text = first_printer.text()
     var count_before = program.built_functions.count
     context.site_ordinals = Dictionary<String, Integer>()
-    context.body_reads.forgets_one = context.plan.drops_a_read
+    context.body_reads.forgets_one = checks.drops_a_read
     build_unless_filtered_out(function)
     context.body_reads.forgets_one = false
     fallback program.built_functions.count > count_before

@@ -1,7 +1,7 @@
-# Settings and the build plan
+# Settings and what a build does
 
 Before the compiler reads a line of your program, it answers two questions: what was I asked to do, and how does a build
-of that kind go? The first answer is the settings, the second is the build plan.
+of that kind go? Both answers are given by one class, the compiler's own `Environment`.
 
     spite                    a development build: starts fast, swaps in what you save
     spite --release          a release build: every optimisation
@@ -34,7 +34,7 @@ bare `--test` means the same as `--test=true`: every test.
 
 ### What it answers
 
-The stages read a setting as an ordinary typed attribute, `environment.hot_reload`, and so does the plan. A value the
+The stages read a setting as an ordinary typed attribute, `environment.cache_path`. A value the
 library already checked (a Boolean, a number, a text after `=`) is never checked again; the compiler only checks what the
 library cannot know, such as a port from 1 to 65535 or a system it writes for. Beside that, `Environment` answers:
 
@@ -63,8 +63,8 @@ of the same name. The few settings that need more said about them are named once
 
 Two things still need the settings as texts: the conditions a program's `Build` fields are folded from, and the words a
 process the compiler starts is given. `Environment.setting_texts()` is the one walk that makes them: a Boolean that is on is
-`true`, one given as off is `false`, and any other setting that is not empty or `0` is its text. The plan counts a text
-setting as given by the same rule (`BuildPlan.is_set`).
+`true`, one given as off is `false`, and any other setting that is not empty or `0` is its text. A text
+setting counts as given by the same rule (`Environment.is_set`).
 `CommandLine.build_constants()` puts them beside the program's own `Build` fields, and `SettingKinds.flag_words` turns
 such a dictionary back into `--name=value` words, leaving out what a reload or a start must not be given. Only a Boolean
 that is `true` becomes the bare `--name`: a setting of the compiler's whose declaration is a Boolean, and a field of the
@@ -82,33 +82,43 @@ Some runs are answered before any stage starts, each by a class in `command_line
 - The compile server, started beside a development build, stays up and answers questions
   ([development builds](development_builds.md)).
 
-## The build plan
+## What a build does
 
-The plan is made from the settings by `BuildPlan()`, which reads the typed `Environment` itself, once the settings are
-read and again (`decide()`) when the program's `Build` has been read. It says which kind of build this is:
+What a build does often follows from several settings: code is swapped with `--hot-reload`, `--repl` or `--repl-port`. Each such answer is a getter of the
+compiler's `Environment`, named for what the build does. Whoever needs it asks `Environment`, which is a singleton, so nothing is handed around.
 
-| Kind | When |
+```gdscript
+func get_swaps_code(): Boolean {
+    return calls_quickly or hot_reload
+}
+```
+
+| Getter | True for |
 |---|---|
-| release | `--release` |
-| development | everything else on Windows, and `--development`, `--hot-reload`, `--repl`, `--repl-port` |
-| validation | `--validate-unreached` without `--build` |
-| reload | a running program asked for its changed code |
-| typed line | a line was typed into a running program |
+| `optimizes_the_program` | a release build |
+| `swaps_code` | `--hot-reload`, `--repl`, `--repl-port` |
+| `calls_quickly` | `--repl`, `--repl-port` |
+| `is_lowered` | everything but `--validate-unreached` without `--build` |
+| `reloads` | code for a program that already runs |
+| `has_a_running_program` | the same, once that program runs |
+| `starts_a_development_program` | a build that swaps code, when it starts a program |
 
-Then it answers every question the stages have about it: which proofs and passes run, in which order, and which
-implementation of a part to use.
+A getter reads the settings each time it is asked. So it is right after the program's `Build` was read, and in the compile server, which builds several
+times and changes `reload_at` in between.
+
+Two answers come from outside, for the tests that watch every count: `watches_the_counts` and `forgotten_class`, set by `watch_the_counts`.
 
 ### No stage tests the mode
 
-**A build's kind is tested in one place, the plan.** Nothing after it asks "is this a hot reload?". Where two kinds of
-build need different behaviour, the plan does one of three things:
+**A build's kind is tested in one place, `Environment`.** Nothing else asks for `--release` or `--hot-reload` itself. Where two kinds of
+build need different behaviour, one of three things happens:
 
-- **It leaves a pass or proof out of a list.** `proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` are the
+- **A pass or proof is left out of a list.** `proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` are the
   lists, in the order they run. A development build runs no low pass at all, so its low list is empty. A build with a REPL leaves out the proof that every
   attribute is read, since a typed line may read it.
-- **It hands a stage a setting**, named for what it does and not for the build that wants it: `shrinks_every_class`,
+- **A stage is handed a setting**, named for what it does and not for the build that wants it: `shrinks_every_class`,
   `follows_parameters`.
-- **It hands a stage one of two implementations** of the same `type`, each in a folder of its own:
+- **A stage uses one of two implementations** of the same `type`, each in a folder of its own:
 
 | What is chosen | Release | A build that swaps code |
 |---|---|---|
@@ -123,13 +133,13 @@ build need different behaviour, the plan does one of three things:
 Which files are read (`ProgramReading`) is chosen the same way: the ones the program reaches, or, for a check and for a
 session without hot reload, all of them.
 
-So every stage can be read without knowing which builds exist, and a new kind of build is a new plan and not a new `if` in
+So every stage can be read without knowing which builds exist, and a new kind of build is a new answer in `Environment` and not a new `if` in
 every stage. The test `compiler_stages_never_test_the_mode` reads the compiler's source and fails when a stage tests the mode.
 It names the few places that still do. A place that is gone comes off its list, and none is added.
 
 ### A test run starts the program itself
 
-With `--test` the plan hands the builder another start (`testing/`). It writes one small class, `Spite.TestRun`, which becomes the entry:
+With `--test` the builder uses another start (`testing/`). It writes one small class, `Spite.TestRun`, which becomes the entry:
 it makes the program's entry class, so the constructor runs as always, and then calls the tests by name. No later
 stage knows of it, and a build without the flag has the same bytes as before.
 
@@ -178,9 +188,9 @@ hand it to `Test` as `not named`, and a run of the whole program leaves it out.
 ### Checks for whoever works on the compiler
 
 A check that only reports, and that no program's author needs, is asked for with one process variable,
-`SPITE_COMPILER_CHECKS`, a list of words separated by commas. The plan reads it from the process, not from the
+`SPITE_COMPILER_CHECKS`, a list of words separated by commas. `CommandLine.AskedChecks` reads it from the process, not from the
 settings, so a program setting of the same name never turns a check on. No flag, `Environment` attribute or `.env` line
-reaches it. `build_plan/asked_checks.spite` holds the words there are:
+reaches it. `command_line/asked_checks.spite` holds the words there are:
 
 | Word | What it does |
 |---|---|
@@ -193,10 +203,7 @@ reaches it. `build_plan/asked_checks.spite` holds the words there are:
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
-the checks there are, so a typing mistake never looks like a clean check. Only a plan that a compile goes by asks for the variable
-(`BuildPlan.ask_for_the_checks`): many objects hold a plan by default that their constructor replaces, and such a default is
-[left out](optimizations.md#defaults-the-constructor-replaces-are-never-made) only while making it asks the system nothing.
-A compile server ignores the variable, and a compile that asks for a check
+the checks there are, so a typing mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
 neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the
 compile fails.
 
@@ -212,7 +219,8 @@ Older test hooks have process variables of their own and could move here: `SPITE
 | the order of everything | `compiler.spite` |
 | the settings | `../spite/environment.spite`, `command_line/settings.spite`, `command_line/setting_kinds.spite`, `command_line/command_line.spite` |
 | what a wrong flag is told | `validators/command_line/` |
-| the plan and its three lists | `build_plan/` |
+| what a build does | `../spite/environment.spite` |
+| the three lists | `pass_lists/` |
 
 ---
 
