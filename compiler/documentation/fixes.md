@@ -103,7 +103,8 @@ parameter, or another class has a function of the same name.
 ### A getter and a function change places
 
 A function that only answers a value of its object becomes a getter, and a getter that makes something new becomes a function
-([the rule](../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)), with all their reads and calls. A name stays where the
+([the rule](../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)), with all their reads and calls,
+in every file and in the same compile. A name stays where the
 function is passed as a value, wrapped, called by a tag, or asked for by a `type`. It is an error that names both places where the new name is taken, a `type` reads
 the getter as an attribute, or a read stands inside an argument.
 

@@ -35,26 +35,33 @@ func fixed_into_a_getter(
     fallback answer.is_fixable
     var read_name = called.read_name_of(copies.declaration.name)
     var getter_name = names.getter_of(read_name)
-    write_the_copied_calls_as_reads(context, copies.place, read_name)
-    rename(context, copies, getter_name, "{answer.fix}: renamed it")
+    var count = write_the_calls_as_reads(context, context.copied_calls, copies.place, read_name)
+    count = count + write_the_calls_as_reads(context, context.plain_calls, copies.place, read_name)
+    var told = "renamed it"
+    if count > 0 {
+        told = "renamed it and wrote {count} of its calls as reads"
+    }
+    rename(context, copies, getter_name, "{answer.fix}: {told}")
 }
 
 # ../../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
-func write_the_copied_calls_as_reads(
+func write_the_calls_as_reads(
     context: HighIntermediaryRepresentation.Building.Context,
+    sites: List<HighIntermediaryRepresentation.Building.GetterSite>,
     place: String,
     read_name: String,
-) {
+): Integer {
+    var count = 0
     var index = 0
-    while index < context.copied_calls.count {
-        var site = context.copied_calls[index]
-        crash site.called.declaration
-        var reached = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
-        if reached.place == place and replacements.replacement_of(site.expression) == null {
+    while index < sites.count {
+        var site = sites[index]
+        if rule.is_a_read_to_call(context, site, place) and replacements.replacement_of(site.expression) == null {
             write_a_read(context, site, read_name)
+            count = count + 1
         }
         index = index + 1
     }
+    return count
 }
 
 func write_a_read(

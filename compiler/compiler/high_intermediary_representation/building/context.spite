@@ -162,6 +162,7 @@ var written_call_count = 0
 var written_calls_described = 0
 var getter_sites = List<GetterSite>()
 var copied_calls = List<GetterSite>()
+var plain_calls = List<GetterSite>()
 var handed_on_calls = List<GetterSite>()
 var handed_on_needs = List<GetterSite>()
 var functions_used_by_name = Dictionary<String, Boolean>()
@@ -434,16 +435,22 @@ func note_a_handed_on_need(called: Model.FunctionModel) {
 }
 
 # ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
-func note_a_copied_call(called: Model.FunctionModel, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+func note_a_call_with_no_arguments(
+    called: Model.FunctionModel,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
     fallback call.arguments.is_empty and called.parameters.is_empty and called.declaration
     var is_generic = not current_class.bound_types.is_empty or not current_function.bound_type_name.is_empty
     var is_a_copy = current_function.typed_copy or current_function.is_a_walk_copy or not current_function.bound_parameter.is_empty
-    fallback is_generic or is_a_copy
     var library = Mapping.LibraryFile()
     fallback library.standard_library.is_the_program or not library.holds(called.declaration.path)
     var written = path
     var site = GetterSite(written, called, call, current_function)
-    copied_calls.append(site)
+    if is_generic or is_a_copy {
+        copied_calls.append(site)
+    } else if not call.is_written_by_the_compiler {
+        plain_calls.append(site)
+    }
 }
 
 # ../../../documentation/proofs.md#whether-an-answer-is-already-there

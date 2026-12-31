@@ -3,8 +3,13 @@
 var open_functions = List<String>()
 var given_names = Dictionary<String, Boolean>()
 var whole_functions = Dictionary<String, Boolean>()
+var locals_written = Dictionary<String, Boolean>()
+var functions_that_act = Dictionary<String, Boolean>()
+var is_read = false
 
 func read(context: HighIntermediaryRepresentation.Building.Context) {
+    fallback not is_read
+    is_read = true
     open_functions = context.open_functions
     context.built_so_far.each(note_a_whole_function)
     var library = Mapping.LibraryFile()
@@ -34,6 +39,30 @@ func note_what_is_given_in(tree: AbstractSyntaxTree.Shapes.SourceFile) {
         var is_whole = whole_functions.contains("{tree.path}|{found.function_name}")
         if not is_whole and statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
             note_a_target(statement.target)
+            note_what_acts(tree.path, found.function_name, statement.target)
+        } else if not is_whole and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+            locals_written["{tree.path}|{found.function_name}|{statement.name}"] = true
+        }
+        index = index + 1
+    }
+    note_the_calls(walk, tree.path)
+}
+
+# ../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func note_what_acts(path: String, function_name: String, target: Compiler.Expression?) {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback not locals_written.contains("{path}|{function_name}|{target.name}")
+    }
+    functions_that_act["{path}|{function_name}"] = true
+}
+
+# ../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func note_the_calls(walk: AbstractSyntaxTree.Walk, path: String) {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+            functions_that_act["{path}|{found.function_name}"] = true
         }
         index = index + 1
     }
@@ -54,4 +83,15 @@ func is_left_open(function: Model.FunctionModel): Boolean {
 
 func gives(name: String): Boolean {
     return given_names.contains(name)
+}
+
+# ../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func may_give(function: Model.FunctionModel, name: String): Boolean {
+    return is_left_open(function) and gives(name)
+}
+
+# ../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func may_act(function: Model.FunctionModel): Boolean {
+    fallback function.declaration and is_left_open(function)
+    return functions_that_act.contains("{function.declaration.path}|{function.declaration.declared_key}")
 }

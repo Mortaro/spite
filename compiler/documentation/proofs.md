@@ -1125,6 +1125,19 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: a check that a left-open function really doesn't need stays too, and nobody is told.
 - **Checked by**: tests/packages/a_check_another_build_needs_stays_in_the_file.
 
+### A correction another system needs otherwise is not written
+
+- **Status**: built (mortaro/spite#1801).
+- **Rule**: a correction of the source that rests on what this build left out isn't written. After `if build.target_operating_system == "windows" { named = temporary }`
+  a build for Linux sees `var named: Path? = "/tmp"` only ever hold a `Path`, but the `?` stays, since Windows gives it a value that may be missing. A
+  function that only answers what is there on one system and calls something on the other keeps its name without `get_`.
+- **How**: both ask the functions [left open](#a-check-another-build-needs-stays). The `?` stays when an open function gives something to the local or
+  the attribute (`Proofs.LeftOutCode.may_give`, `gives`). A function doesn't become a getter when it is, or calls, an open one whose text holds a call or writes to
+  something that is no local (`LeftOutCode.may_act`, `Facts.reaches_one_of`).
+- **Falls back**: a correction that would have been right on every system stays unwritten in such a function, and nobody is told. One that has nothing to do
+  with the left-out code is written as before. A getter that does something on this system still becomes a function, since that is right on both.
+- **Checked by**: tests/settings/what_one_system_leaves_out_corrects_nothing.
+
 ### A value that is always there is taken out of a condition
 
 - **Status**: built (mortaro/spite#1413).
@@ -2185,7 +2198,7 @@ program on under its own name, is never judged.
 - **Buys**: a rename never leaves a line behind that only some of its copies can read.
 - **Falls back**: the functions stay functions.
 - **Lives in**: `proofs/getters_give_what_is_there/copied_calls.spite`, from the calls that `building/context.spite`
-  notes (`note_a_copied_call`); the error in `validators/high_intermediary_representation/getter_answer`.
+  notes (`note_a_call_with_no_arguments`); the error in `validators/high_intermediary_representation/getter_answer`.
 - **Checked by**: tests/getters/a_getter_called_in_a_copy_is_read_there, tests/unions/union_named_outside,
   tests/getters/a_getter_read_in_a_copy_beside_another_getter.
 
