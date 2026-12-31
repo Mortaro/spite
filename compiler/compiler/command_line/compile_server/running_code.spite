@@ -1,0 +1,62 @@
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+
+var uses_threads = false
+var uses_the_pool = false
+var watches_waits = false
+var gates_crashes = false
+var vector_loops = 0
+var counts_memory = false
+var counts_in_states = false
+var foreign_sites = List<String>()
+var foreign_site_numbers = List<Long>()
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func keep(whole: LowIntermediaryRepresentation.LoweredProgram) {
+    uses_threads = whole.uses_threads
+    uses_the_pool = whole.uses_the_pool
+    watches_waits = whole.watches_waits
+    gates_crashes = whole.gates_crashes
+    vector_loops = whole.vector_loops
+    counts_memory = whole.counts_memory
+    counts_in_states = whole.counts_in_states
+    foreign_sites = whole.foreign_sites
+    foreign_site_numbers = whole.foreign_site_numbers
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func lowered_alone(
+    high: HighIntermediaryRepresentation.HighProgram,
+    host: Model.ReloadHost,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+): LowIntermediaryRepresentation.LoweredProgram {
+    high.lowered_now = rebuilt
+    high.lowers_only_some = true
+    var facts = HighOptimizationPasses.AnsweredFacts.Pass()
+    if facts.should_run(high) {
+        facts.optimized(high)
+    }
+    var lowering = LowIntermediaryRepresentation(high)
+    lowering.counts_like_the_running = counts_memory
+    lowering.counts_in_states_like_the_running = counts_in_states
+    lowering.kept_foreign_sites = foreign_sites
+    lowering.kept_foreign_site_numbers = foreign_site_numbers
+    lowering.threads_like_the_running = uses_threads
+    lowering.pool_like_the_running = uses_the_pool
+    lowering.watches_waits_like_the_running = watches_waits
+    var low = lowering.run()
+    foreign_sites = low.foreign_sites
+    foreign_site_numbers = low.foreign_site_numbers
+    high.lowers_only_some = false
+    high.lowered_now = List<HighIntermediaryRepresentation.HighFunction>()
+    low.gates_crashes = gates_crashes
+    low.vector_loops = vector_loops
+    var low_listing = PassLists.LowPassList()
+    var low_passes = low_listing.passes
+    var lowered = low_passes.run(low)
+    var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(lowered)
+    unchanged.writes_the_waiting = true
+    unchanged.note_the_digests()
+    unchanged.leave_out_what_the_program_runs(host)
+    unchanged.keep_what_was_not_lowered(host)
+    return lowered
+}
