@@ -1,0 +1,99 @@
+# ../../../documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+
+var library_members = Symbols.LibraryMembers()
+var reads = Dictionary<String, Integer>()
+var plain_reads = Dictionary<String, Integer>()
+var replaced = Dictionary<String, Boolean>()
+var sets = Dictionary<String, ValueSet>()
+var are_the_librarys = false
+var rebuilt = Dictionary<String, Model.FunctionModel>()
+var adding = [
+    library_members.list_append
+    library_members.list_prepend
+    library_members.list_insert
+    library_members.list_set_at
+]
+var answering = [
+    library_members.list_get_at
+    library_members.first
+    library_members.last
+    library_members.list_remove_first
+    library_members.list_remove_last
+]
+var keeping = [
+    library_members.list_count
+    library_members.list_is_empty
+    library_members.list_clear
+    library_members.remove_at
+]
+
+# ../../../documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+func note_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback is_a_list(value.value_type.name)
+        count_one(reads, value.attribute)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        var list = list_of(value)
+        fallback list
+        var name = value.function.name
+        fallback adding.contains(name) or answering.contains(name) or keeping.contains(name)
+        count_one(plain_reads, list)
+    }
+}
+
+func count_one(counts: Dictionary<String, Integer>, attribute: Model.AttributeModel) {
+    var key = attribute.key
+    var known = counts[key]
+    var count = 1
+    if known != null {
+        count = known + 1
+    }
+    counts[key] = count
+}
+
+func is_a_list(name: String): Boolean {
+    return name.starts_with("List_of_")
+}
+
+func list_of(call: HighIntermediaryRepresentation.Values.Call): Model.AttributeModel? {
+    fallback is_a_list(call.function.owner)
+    fallback call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return call.receiver.attribute
+}
+
+# ../../../documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+func note_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    fallback written.value.class != HighIntermediaryRepresentation.Values.MakeObject or not written.value.arguments.is_empty
+    var key = written.attribute.key
+    replaced[key] = true
+}
+
+func holds_only_what_is_added(attribute: Model.AttributeModel): Boolean {
+    var key = attribute.key
+    fallback are_the_librarys and not replaced.contains(key) and not rebuilt.contains(key)
+    return reads[key] == plain_reads[key]
+}
+
+func items_of(attribute: Model.AttributeModel): ValueSet {
+    var key = attribute.key
+    var found = sets[key]
+    if found {
+        return found
+    }
+    var made = ValueSet()
+    if not holds_only_what_is_added(attribute) {
+        made.make_any()
+    }
+    sets[key] = made
+    return made
+}
+
+func list_added_to(call: HighIntermediaryRepresentation.Values.Call): Model.AttributeModel? {
+    fallback adding.contains(call.function.name)
+    return list_of(call)
+}
+
+func list_answering(call: HighIntermediaryRepresentation.Values.Call): Model.AttributeModel? {
+    fallback answering.contains(call.function.name)
+    return list_of(call)
+}

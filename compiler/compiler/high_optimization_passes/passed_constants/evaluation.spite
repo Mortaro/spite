@@ -9,6 +9,7 @@ var is_unsupported = false
 var occurrence = 0
 
 var _most_combinations = 64
+var _library_members = Symbols.LibraryMembers()
 
 func Evaluation(starting_held: HeldValues) {
     known = starting_held
@@ -127,7 +128,18 @@ func is_pure(value: Compiler.Value?): Boolean {
         var compared_value = value.arguments[0]
         return is_pure(value.receiver) and is_pure(compared_value)
     }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven' {
+        return is_a_pure_item(value.converted)
+    }
     return false
+}
+
+# ../../../documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+func is_a_pure_item(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.name == _library_members.list_get_at and known.opening.listed.list_of(value)
+    var index = value.arguments[0]
+    return is_pure(value.receiver) and is_pure(index)
 }
 
 func is_a_constant(value: Compiler.Value): Boolean {
@@ -206,10 +218,14 @@ func input_key(value: Compiler.Value): String {
         }
         return unique_key()
     }
-    if value.class == HighIntermediaryRepresentation.Values.Call {
+    if value.class == HighIntermediaryRepresentation.Values.Call or is_proven_present(value) {
         return unique_key()
     }
     return ""
+}
+
+func is_proven_present(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven'
 }
 
 func unique_key(): String {
@@ -225,7 +241,14 @@ func values_of_an_input(value: Compiler.Value): ValueSet {
         return known.read_attribute_set(value.attribute)
     }
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        return known.answer_set(value.function)
+        return known.called_set(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven' and value.converted {
+        var held = values_of_an_input(value.converted)
+        if value.value_type.is_nullable {
+            return held
+        }
+        return held.without("null")
     }
     var unknown = ValueSet()
     unknown.make_any()

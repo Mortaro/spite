@@ -4279,11 +4279,23 @@ refuses nothing (D1781).
 
 ### A list only its class fills holds only what it fills
 
-- **Status**: missing.
-- **Rule**: a list attribute filled only by its own class with values the compiler can list decides `==` against a
-  value it never holds.
-- **Falls back**: the test runs.
-- **Checked by**: tests/programs/listed_values (output only).
+- **Status**: built (mortaro/spite#77).
+- **Rule**: a list an attribute holds has only the items the program puts into it. When every mention of the attribute
+  is the receiver of `append`, `prepend`, `insert`, `[index]`, `[index] = value`, `first`, `last`, `count`, `is_empty`,
+  `clear`, `remove_at`, `remove_first` or `remove_last`, and the attribute is only ever given a new empty list, nothing
+  else can put an item in. The list then holds the constants those calls hand it (at most 8), found by the walk of
+  [the proof about constants](#a-parameter-every-call-passes-the-same-constant-is-that-constant), and an `==`
+  against a value it never holds is decided.
+- **A local** that is declared once and never assigned again holds one of the values its declaration may have, so
+  `var step = steps[index]` is followed as well.
+- **Example**: in `steps.append(step)` called with `'double'` and `'halve'` only, `if step == 'forbidden'` and its
+  branch leave the program, however many items the list gets.
+- **Falls back**: the test runs. That is so when the list is passed on, copied, given a name, watched (`subscribe`) or
+  read by a function the proof does not name, when its items
+  [are written in its declaration](optimizations.md#a-list-of-constants-nothing-changes-is-made-once), and in a program that
+  [replaces a function of `List`](#a-program-that-replaces-a-function-of-a-list-keeps-its-own).
+- **Lives in**: `high_optimization_passes/passed_constants/listed_items.spite`.
+- **Checked by**: tests/optimizing/a_value_a_list_never_holds_is_not_tested, tests/programs/listed_values.
 
 ### A list its setup fills holds what the setup made
 

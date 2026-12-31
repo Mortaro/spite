@@ -1,0 +1,56 @@
+uses console = Console()
+uses program = Program()
+
+# ../../../../compiler/documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+func AValueAListNeverHoldsIsNotTested() {
+    var path = program.executable_path()
+    crash path != null
+    var pipeline = Pipeline()
+    var index = 0
+    while index < path.length {
+        pipeline.add('double')
+        pipeline.add('halve')
+        index = index + 1
+    }
+    var ran = pipeline.run_the_steps(3)
+    var handed_on = HandedOn()
+    handed_on.fill()
+    var handed = handed_on.handed_to_a_function
+    var named = handed_on.given_another_name
+    var set = handed_on.set_by_its_index
+    var replaced = handed_on.replaced_as_a_whole
+    console.print("ran:", ran)
+    console.print("a forbidden step is seen:", handed, named, set, replaced)
+    _show("run_the_steps")
+}
+
+func _show(name: String) {
+    var steps = _function_named(name)
+    var adds_the_answer = steps.contains("7777")
+    console.print(name, "adds the forbidden answer:", adds_the_answer)
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("AValueAListNeverHoldsIsNotTested.") and function.contains(".{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
