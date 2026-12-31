@@ -8066,7 +8066,7 @@ reads the class number as before.
 Most such classes hold constants. [An attribute nothing changes has no slot](#untouched-attributes-have-no-slot), and
 neither has [a list of constants](#a-list-of-constants-nothing-changes-is-made-once), so this class holds nothing:
 
-```gdscript
+```gdscript piece
 var owner = "Spite"
 var operators = ["sum", "subtract", "multiply", "divide"]
 
