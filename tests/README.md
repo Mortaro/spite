@@ -137,7 +137,7 @@ A bug that shows only in some runs can't be asked this way. Its test leaves out 
 ### A test about one system
 
 Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal
-numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`. A test of something only one system has, such as one of its libraries, begins with
+numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`, and a piece the same way: `piece system=windows`. A test of something only one system has, such as one of its libraries, begins with
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own.
 

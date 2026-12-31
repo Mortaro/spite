@@ -283,7 +283,7 @@ func take_spite_block(opening: Integer, information: String, text: String) {
 }
 
 # ../README.md#every-block-is-a-program-or-says-what-it-is
-func add_a_piece(opening: Integer, text: String, is_inside: Boolean) {
+func add_a_piece(opening: Integer, words: List<String>, text: String) {
     var slashless = _page.replace("/", "_")
     var dotless = slashless.replace(".", "_")
     var slug = dotless.lower_case
@@ -292,7 +292,8 @@ func add_a_piece(opening: Integer, text: String, is_inside: Boolean) {
     program.line = opening + 1
     program.name = "{slug}_line{program.line}"
     program.is_piece = true
-    program.is_inside = is_inside
+    program.is_inside = words.contains("inside")
+    read_entry_words(program, words)
     program.source_name = _pieces.source_name(text, program.name)
     var relative = "{program.source_name}.spite"
     var wrapped = _pieces.wrapped(text, program.source_name)
@@ -418,12 +419,8 @@ func remove_the_folder(path: Path) {
 # ../README.md#every-block-is-a-program-or-says-what-it-is
 func note_an_untitled_block(opening: Integer, words: List<String>, text: String) {
     fallback not words.contains("error")
-    if words.contains("piece") {
-        add_a_piece(opening, text, false)
-        return
-    }
-    if words.contains("inside") {
-        add_a_piece(opening, text, true)
+    if words.contains("piece") or words.contains("inside") {
+        add_a_piece(opening, words, text)
         return
     }
     untitled.append("{_path}:{opening + 1}")

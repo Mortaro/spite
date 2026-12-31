@@ -600,7 +600,7 @@ reaches a file, a wait or the system's linker, and a proof about a list holds ac
 The standard library has a folder `common` for all systems and one for each system, which [reopens](packages.md#monkey-patching-mods) the classes that work
 differently there. `Program` on Windows, for example, gets this function:
 
-```gdscript piece
+```gdscript piece system=windows
 uses kernel = Windows.Kernel32()
 
 var _usual_path_length = 260
