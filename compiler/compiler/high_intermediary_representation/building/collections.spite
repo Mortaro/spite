@@ -1,3 +1,4 @@
+var is_told_by_its_items = false
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -187,11 +188,26 @@ func list_value(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, expe
         }
     }
     var list_type = list_type_for(literal, wanted)
+    is_told_by_its_items = list_type_of_a_place(wanted) == null
+    literal.entries.each(note_what_tells_its_class)
     if not literal.text_of_the_tag.is_empty {
         judge_a_text_body(literal, list_type)
     }
     var no_start = 0
     return gathered_list(list_type, literal.entries, no_start)
+}
+
+# ../../../../documentation/values_and_types.md#pseudo-literals
+func note_what_tells_its_class(item: Compiler.Expression) {
+    if item.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        item.tells_the_class_of_its_place = is_told_by_its_items
+    } else if item.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        item.entries.each(note_what_tells_its_class)
+    } else if item.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        item.pairs.each(note_what_tells_its_class)
+    } else if item.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral and item.value {
+        note_what_tells_its_class(item.value)
+    }
 }
 
 # ../../../../documentation/markup.md#text-between-tags
@@ -217,16 +233,21 @@ func dictionary_value(
             var member = union_literals.braces_member(literal, present)
             return dictionary_value(literal, member)
         }
+        is_told_by_its_items = false
         if is_filled_by_entries(present) {
+            literal.pairs.each(note_what_tells_its_class)
             return gathered_dictionary(literal, present)
         }
         if is_a_json(present) {
+            literal.pairs.each(note_what_tells_its_class)
             var members = json_members_type(present)
             return gathered_dictionary(literal, members)
         }
     }
     if is_written_with_keys(literal) {
         var own_type = dictionary_type_by_its_keys(literal)
+        is_told_by_its_items = true
+        literal.pairs.each(note_what_tells_its_class)
         return gathered_dictionary(literal, own_type)
     }
     if expected == null {
@@ -628,15 +649,21 @@ func is_filled_by_items(wanted: Model.Type): Boolean {
     return true
 }
 
+# ../../../../documentation/collections.md#a-literal-is-cast-like-any-value
+func list_type_of_a_place(expected: Model.Type?): Model.Type? {
+    fallback expected
+    var present = expected.present()
+    if is_filled_by_items(present) {
+        return present
+    }
+    fallback is_a_json(present)
+    return context.resolver.monomorphiser.list_type_of(present)
+}
+
 func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, expected: Model.Type?): Model.Type {
-    if expected {
-        var present = expected.present()
-        if is_filled_by_items(present) {
-            return present
-        }
-        if is_a_json(present) {
-            return context.resolver.monomorphiser.list_type_of(present)
-        }
+    var given = list_type_of_a_place(expected)
+    if given {
+        return given
     }
     var inference = NameResolution.Inference()
     var written = inference.list_type_of(literal)

@@ -150,7 +150,8 @@ can't be written) has no key: nothing is kept in a sealed cache there, and the b
 A tree belongs to a compiler's source, not to its executable. While building, the compiler digests every text it reads,
 and [writes the digest of them all into the executable](#an-executable-says-its-own-source). A running compiler reads those 32 bytes of
 its own file and uses them as the name of its tree, so a Windows and a Linux compiler of the same source share
-one. The library's folder for one system is left out of the digest, since only its system calls differ. So is a class the compiler
+one. The library's folder for one system is left out of the digest, since only its system calls differ. So is a folder named
+`systems/windows` or `systems/linux` that holds the system built for, such as [the compiler's own](architecture.md), for the same reason. So is a class the compiler
 writes itself, such as `Spite.ReloadPoint`: it holds the program's folder, and the same source would have another name in
 every folder.
 

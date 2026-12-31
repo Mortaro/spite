@@ -1,0 +1,18 @@
+uses console = Console()
+
+var fixture = DynamicLibrary()
+
+func AnOverflowInALibraryWithoutTheCLibraryIsReported() {
+    var opened = fixture.load_file("fixture.so")
+    crash opened
+    fixture.declarations["call_itself"] = DynamicLibrary.FunctionDeclaration(
+        "call_itself",
+        [DynamicLibrary.Argument("depth", Integer)],
+        Integer,
+    )
+    console.print("before the overflow")
+    var call = DynamicLibrary.Call(fixture.declarations["call_itself"])
+    call.arguments["depth"] = 1
+    var answered = call.call()
+    console.print(answered)
+}

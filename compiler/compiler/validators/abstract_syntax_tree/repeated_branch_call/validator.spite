@@ -5,12 +5,22 @@ var branch_calls = List<String>()
 var branch_names = List<String>()
 var call_names = List<String>()
 var argument_lists = List<String>()
+var condition_names = List<String>()
+var a_condition_calls_its_own = false
+var is_in_a_condition = false
 var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
 var reading = true
 var gathered = Validators.Answer()
+var chains = List<AbstractSyntaxTree.Shapes.Statements.IfStatement>()
+var function_names = List<String>()
+var repeated_names = List<String>()
+var callee_names = Dictionary<String, String>()
 
 func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
     gathered = Validators.Answer()
+    chains = List<AbstractSyntaxTree.Shapes.Statements.IfStatement>()
+    function_names = List<String>()
+    repeated_names = List<String>()
     path = walk.file.path
     class_name = starting_class_name
     argument_lists = List<String>()
@@ -36,7 +46,10 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     var branches = List<AbstractSyntaxTree.Shapes.Statements.Block>()
     var current: AbstractSyntaxTree.Shapes.Statements.IfStatement? = first
     var has_a_last_else = false
+    condition_names = List<String>()
+    a_condition_calls_its_own = false
     while current {
+        note_a_condition(current.condition)
         crash current.then_branch
         branches.append(current.then_branch)
         var else_branch = current.else_branch
@@ -47,7 +60,7 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
             add_the_last_else(branches, else_branch)
         }
     }
-    fallback has_a_last_else
+    fallback has_a_last_else and not a_condition_calls_its_own
     var shared = calls_in_every(branches)
     fallback not shared.is_empty
     var repeated = shared[0]
@@ -61,6 +74,26 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     problem.function_name = function_name
     problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
+    var callee_name = callee_names[repeated]
+    crash callee_name != null
+    chains.append(first)
+    function_names.append(function_name)
+    repeated_names.append(callee_name)
+}
+
+# ../../../../documentation/proofs.md#the-short-form-is-proven-the-same-and-the-long-form-refused
+func note_a_condition(condition: Compiler.Expression?) {
+    branch_names = List<String>()
+    is_in_a_condition = true
+    read_expression(condition)
+    is_in_a_condition = false
+    branch_names.each(condition_names.append)
+}
+
+# ../../../../documentation/proofs.md#the-short-form-is-proven-the-same-and-the-long-form-refused
+func only_asks(name: String): Boolean {
+    var questions = ["is_", "has_", "starts_with", "ends_with", "contains"]
+    return questions.any(name.starts_with)
 }
 
 func calls_in_every(branches: List<AbstractSyntaxTree.Shapes.Statements.Block>): List<String> {
@@ -93,7 +126,7 @@ func next_link(
 
 func calls_of(branch: AbstractSyntaxTree.Shapes.Statements.Block?): List<String> {
     branch_calls = List<String>()
-    branch_names = List<String>()
+    branch_names = condition_names.copy()
     reading = true
     crash branch
     branch.statements.each(read_statement)
@@ -134,6 +167,10 @@ func read_a_nested_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatemen
 
 func stop_reading() {
     reading = false
+}
+
+func note_present_names(expression: Compiler.Expression) {
+    note_names(expression)
 }
 
 func note_names(expression: Compiler.Expression?) {
@@ -193,7 +230,7 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         var link = links[index]
         crash link
         var joins = link.operator == 'and' or link.operator == 'or'
-        if not joins {
+        if is_in_a_condition or not joins {
             read_expression(link.right)
         }
         index = index - 1
@@ -221,9 +258,41 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
         var printer = Printers.Spite.ExpressionPrinter(call)
         var written = printer.text()
         branch_calls.append(written)
+        callee_names[written] = callee_name_of(call)
     }
     call.arguments.each(read_present)
     note_the_receiver(call)
+}
+
+func callee_name_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var callee = call.callee
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return callee.name
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return callee.name
+    }
+    return ""
+}
+
+# ../../../../documentation/proofs.md#a-call-in-both-branches-stays-when-the-condition-changes-what-it-reads
+func asks_a_call(first: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    var current: AbstractSyntaxTree.Shapes.Statements.IfStatement? = first
+    while current {
+        walk.read_expression(current.condition)
+        var else_branch = current.else_branch
+        current = null
+        if else_branch {
+            current = next_link(else_branch)
+        }
+    }
+    return walk.expressions.any(is_a_call)
+}
+
+func is_a_call(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    return found.expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
 }
 
 # ../../../../../documentation/metaprogramming.md#templates-over-arguments
@@ -256,8 +325,15 @@ func is_a_construction(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
 
 func note_the_receiver(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var callee = call.callee
+    if is_in_a_condition and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        var changes_its_own = not only_asks(callee.name) and not is_a_construction(call)
+        a_condition_calls_its_own = a_condition_calls_its_own or changes_its_own
+    }
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback not is_in_a_condition or not only_asks(callee.name)
     note_names(callee.target)
+    fallback is_in_a_condition
+    call.arguments.each(note_present_names)
 }
 
 func read_names(expression: Compiler.Expression?) {

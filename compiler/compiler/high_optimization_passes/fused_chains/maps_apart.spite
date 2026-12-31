@@ -19,13 +19,11 @@ func MapsApart(
 # ../../../documentation/proofs.md#a-map-may-wait-for-the-steps-before-it
 func may_run_apart(): Boolean {
     var last = chain.steps.last
-    var mapping = chain.calls.last
-    crash last and mapping
-    fallback shapes.is_a_map(last.function)
-    var passed = mapping.arguments.first
-    fallback passed.class == HighIntermediaryRepresentation.Values.Function.Value and chain.is_held(passed.receiver)
-    fallback waiting.may_wait(passed.function)
-    var asked_by_the_map = asked_by(last, mapping)
+    crash last and chain.calls.last
+    var called = called_by(last, chain.calls.last)
+    fallback called
+    fallback waiting.may_wait(called)
+    var asked_by_the_map = asked_by(last, chain.calls.last)
     var index = 0
     while index < chain.steps.count - 1 {
         var step = chain.steps[index]
@@ -37,6 +35,16 @@ func may_run_apart(): Boolean {
         index = index + 1
     }
     return true
+}
+
+func called_by(last: Step, mapping: HighIntermediaryRepresentation.Values.Call): Model.FunctionModel? {
+    if shapes.is_a_member_map(last.function) {
+        return shapes.member_called
+    }
+    fallback shapes.is_a_map(last.function)
+    var passed = mapping.arguments.first
+    fallback passed.class == HighIntermediaryRepresentation.Values.Function.Value and chain.is_held(passed.receiver)
+    return passed.function
 }
 
 func asked_by(step: Step, call: HighIntermediaryRepresentation.Values.Call): List<Compiler.Statement> {

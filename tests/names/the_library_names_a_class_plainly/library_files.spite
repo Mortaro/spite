@@ -1,0 +1,37 @@
+var _files = List<File>()
+
+func LibraryFiles(place: Path) {
+    var library = Directory(place)
+    _read_a_folder(library)
+}
+
+func files_naming(name: String): List<String> {
+    var naming = List<String>()
+    var index = 0
+    while index < _files.count {
+        var file = _files[index]
+        var text = file.read_as_string()
+        crash text != null
+        if text.contains(name) {
+            naming.append(file.path)
+        }
+        index = index + 1
+    }
+    return naming
+}
+
+func _read_a_folder(folder: Directory) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            _read_a_folder(entry)
+        }
+        if entry.class == File and entry.file_name.ends_with(".spite") {
+            _files.append(entry)
+        }
+        index = index + 1
+    }
+}

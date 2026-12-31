@@ -95,7 +95,12 @@ var c_thread_maker_label = -1
 var c_thread_releaser_label = -1
 
 var _no_such_thread = "FD"
+var _no_such_address = "F2"
+var _near_the_stack_pointer = "00 00 11 00"
+var _in_a_large_frame = "00 00 01 40"
+var _zeros_of_the_record = "60 05 00 00"
 var _thread_block_size = "00 20 00 00"
+var _block_and_signal_stack = "00 20 04 00"
 var _beside_a_threads_stack = 274_432
 var _block_after_the_stack = 266_240
 var _record_after_the_stack = 4_064
@@ -117,7 +122,6 @@ var _store_decimal_register = "7F"
 var _load_decimal_register = "6F"
 var _keeping = "51 52 56 57 41 50 41 51 41 52 41 53"
 var _giving_back = "41 5B 41 5A 41 59 41 58 5F 5E 5A 59 C3"
-var _map_anonymous_pages_of_a_block = "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
@@ -169,11 +173,9 @@ func emit_the_start(entry: String): Integer {
 
 # ../../../documentation/architecture.md#a-thread-reserves-the-stack-its-frames-need
 func give_the_first_thread_its_stack() {
+    raise_the_stack_limit()
     var reserved = state.value_allocation.reserved_stack
-    if reserved < _room_under_the_first_stack {
-        raise_the_first_threads_stack_limit()
-        return
-    }
+    fallback reserved >= _room_under_the_first_stack
     with_a_size("31 FF BE", reserved + _guard_page)
     code("BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05")
     code(_is_a_failed_call)
@@ -193,7 +195,7 @@ func thread_mapping_size(): Integer {
 }
 
 # ../../../documentation/architecture.md#the-linux-target
-func raise_the_first_threads_stack_limit() {
+func raise_the_stack_limit() {
     code("48 83 EC 10 BF 03 00 00 00 48 89 E6 B8 61 00 00 00 0F 05")
     with_a_size("B8", state.value_allocation.reserved_stack)
     code("48 3B 44 24 08 48 0F 47 44 24 08 48 3B 04 24 48 0F 42 04 24 48 89 04 24")
@@ -595,8 +597,7 @@ func emit_the_thread_start() {
     var started = encoder.jump()
     land(child)
     code("BF 01 10 00 00 4C 89 CE B8 9E 00 00 00 0F 05 B8 BA 00 00 00 0F 05 65 48 89 04 25 48 00 00 00 31 ED")
-    code("48 83 EC 20 49 8D 81 00 00 FC FF 48 89 04 24 48 C7 44 24 08 00 00 00 00 48 C7 44 24 10 {_signal_stack_size}")
-    code("48 89 E7 31 F6 B8 83 00 00 00 0F 05 48 83 C4 20")
+    give_the_signal_stack_below("49 8D 81")
     code("48 8B 04 24 48 8B 7C 24 08 FF D0 89 C3")
     emit_the_c_block_release()
     code("89 DF B8 3C 00 00 00 0F 05")
@@ -606,6 +607,13 @@ func emit_the_thread_start() {
     land(no_region)
     code(_answer_zero)
     land(started)
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func give_the_signal_stack_below(address_from_the_block: String) {
+    code("48 83 EC 20 {address_from_the_block} 00 00 FC FF")
+    code("48 89 04 24 48 C7 44 24 08 00 00 00 00 48 C7 44 24 10 {_signal_stack_size}")
+    code("48 89 E7 31 F6 B8 83 00 00 00 0F 05 48 83 C4 20")
 }
 
 # ../../../documentation/architecture.md#the-linux-target
@@ -650,14 +658,16 @@ func emit_the_spite_thread_adopting() {
     var owned = encoder.jump_if(_jump_if_equal)
     code("50")
     var claimed = emit_the_ended_threads_block()
-    code(_map_anonymous_pages_of_a_block)
+    code("BE {_block_and_signal_stack}")
+    code(_map_anonymous_pages)
     code(_is_a_failed_call)
     var no_block = encoder.jump_if(_jump_if_above)
-    code("49 89 C0 48 89 00 48 8B 04 24 49 89 40 48")
+    code("48 05 {_signal_stack_size} 49 89 C0 48 89 00 48 8B 04 24 49 89 40 48")
     emit_the_adopted_block_kept()
     land(claimed)
     code("48 83 EC 10 BF 03 10 00 00 48 89 E6 B8 9E 00 00 00 0F 05 48 8B 04 24 48 83 C4 10 49 89 80 {c_block}")
     code("BF 01 10 00 00 4C 89 C6 B8 9E 00 00 00 0F 05")
+    give_the_signal_stack_below("49 8D 80")
     land(no_block)
     code("48 83 C4 08")
     land(own)
@@ -782,8 +792,10 @@ func emit_the_fault_listening() {
     )
     code("48 89 E7 31 F6 B8 83 00 00 00 0F 05 48 83 C4 20 48 83 EC 20")
     var over = encoder.jump()
+    var reading = encoder.position
+    code("BF FF FF FF FF 31 D2 41 BA 08 00 00 00 B8 0E 00 00 00 0F 05 83 F8 {_no_such_address} C3")
     var handler = encoder.position
-    emit_the_signal_handler()
+    emit_the_signal_handler(reading)
     var restorer = encoder.position
     code("B8 0F 00 00 00 0F 05")
     land(over)
@@ -803,16 +815,17 @@ func emit_the_fault_listening() {
 }
 
 # ../../../documentation/architecture.md#the-linux-target
-func emit_the_signal_handler() {
+func emit_the_signal_handler(reading: Integer) {
     code("48 81 EC 88 05 00 00 49 89 FC 49 89 F5 49 89 D6 48 8D BC 24 D0 04 00 00 31 C0 B9 14 00 00 00 F3 48 AB")
+    find_where_the_stack_is_there(reading)
     code(
         "B8 05 00 00 C0 41 83 FC 08 75 05 B8 94 00 00 C0 41 83 FC 04 75 05 B8 1D 00 00 C0 41 83 FC 06 75 05 B8 15 00 00 40",
     )
-    code("41 83 FC 0B 75 20 49 8B 4D 10 49 2B 8E A0 00 00 00 48 81 C1 00 00 01 00 48 81 F9 00 00 11 00 73 05")
+    code("41 83 FC 0B 75 1C 49 8B 4D 10 49 2B 8E A0 00 00 00 48 81 C1 00 00 01 00 48 39 D9 73 05")
     code("B8 FD 00 00 C0 89 84 24 D0 04 00 00 49 8B 8E A8 00 00 00 48 89 8C 24 E0 04 00 00")
     code("C7 84 24 E8 04 00 00 02 00 00 00 49 8B 8E C0 00 00 00 31 D2 F6 C1 02 74 05 BA 01 00 00 00")
     code("F6 C1 10 74 05 BA 08 00 00 00 48 89 94 24 F0 04 00 00 49 8B 4D 10 48 89 8C 24 F8 04 00 00")
-    code("49 8B 8E A0 00 00 00 48 89 8C 24 98 00 00 00 49 8B 4E 78 48 89 8C 24 A0 00 00 00")
+    code("4C 89 BC 24 98 00 00 00 49 8B 4E 78 48 89 8C 24 A0 00 00 00")
     code("49 8B 8E A8 00 00 00 48 89 8C 24 F8 00 00 00 48 8D 8C 24 D0 04 00 00 48 89 8C 24 70 05 00 00")
     code("48 8D 0C 24 48 89 8C 24 78 05 00 00 48 8D BC 24 70 05 00 00")
     at_label("FF 15", fault_handler_label)
@@ -824,6 +837,22 @@ func emit_the_signal_handler() {
     land(no_filter)
     code("31 C0 48 89 84 24 D0 04 00 00 48 89 84 24 D8 04 00 00 48 89 84 24 E0 04 00 00 48 89 84 24 E8 04 00 00")
     code("44 89 E7 48 8D B4 24 D0 04 00 00 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05 48 81 C4 88 05 00 00 C3")
+}
+
+# ../../../documentation/architecture.md#a-fault-where-the-stack-has-ended
+func find_where_the_stack_is_there(reading: Integer) {
+    code("BB {_near_the_stack_pointer} 4D 8B BE A0 00 00 00 49 81 BE A8 00 00 00 FF FF FF 7F")
+    var in_the_program = encoder.jump_if(_jump_if_below_or_equal)
+    code("4C 89 FE")
+    call_at(reading)
+    var is_there = encoder.jump_if(_jump_if_not_equal)
+    code("BB {_in_a_large_frame} 4D 8B 7E 78 4C 89 FE")
+    call_at(reading)
+    var has_a_frame = encoder.jump_if(_jump_if_not_equal)
+    code("4C 8D BC 24 {_zeros_of_the_record}")
+    land(in_the_program)
+    land(is_there)
+    land(has_a_frame)
 }
 
 func refer_to(target: Integer) {
