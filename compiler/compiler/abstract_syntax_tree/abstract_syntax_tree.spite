@@ -74,11 +74,16 @@ func tree_of_the_text(): Shapes.SourceFile {
         var fixing = Fixes.Tokens.EveryFix()
         token_fixes = fixing.fixed(path, fixes_as_class, text, tokens, lexer.unread, lexer.comments)
     }
-    var rules = Validators.AbstractSyntaxTree.EveryRule()
-    rules.check_the_spelling(path, tokens, lexer.unread, lexer.comments)
+    var marks = bit_marks_of(lexer.unread)
     var parser = Parser(path, namespace, tokens)
+    parser.bit_marks = marks
     parser.comment_places.comments = comments
     var tree = parser.parse_file()
+    if marks {
+        marks.forget_what_was_read()
+    }
+    var rules = Validators.AbstractSyntaxTree.EveryRule()
+    rules.check_the_spelling(path, tokens, lexer.unread, lexer.comments)
     if not fixes_as_class.is_empty {
         var colons = Fixes.Tokens.MissingColon.Fix()
         var written_colons = colons.fixed(path, fixes_as_class, tokens, parser.unfit)
@@ -86,6 +91,9 @@ func tree_of_the_text(): Shapes.SourceFile {
         while not written_colons.is_empty and tries < 8 {
             written_colons.each(token_fixes.append)
             parser = Parser(path, namespace, tokens)
+            if marks {
+                parser.bit_marks = marks.for_another_reading()
+            }
             parser.comment_places.comments = comments
             tree = parser.parse_file()
             written_colons = colons.fixed(path, fixes_as_class, tokens, parser.unfit)
@@ -99,7 +107,25 @@ func tree_of_the_text(): Shapes.SourceFile {
         rules.check_the_budget(tree, budgeted_class)
     }
     tree.comments = comments
+    if parser.bit_marks.has_found_any {
+        parser.bit_marks.signs.each(tokens.remove)
+        tell_the_bits(tree)
+    }
     return tree
+}
+
+# ../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func tell_the_bits(tree: Shapes.SourceFile) {
+    var walk = Walk(tree)
+    var bits = Fixes.AbstractSyntaxTree.BitOperator.Fix()
+    var written_bits = bits.fixed(walk, fixes_as_class)
+    written_bits.each(token_fixes.append)
+}
+
+# ../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func bit_marks_of(unread: List<Tokens.Unreadable>): Parser.BitMarks? {
+    fallback not fixes_as_class.is_empty
+    return Parser.BitMarks(tokens, unread)
 }
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check

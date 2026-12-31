@@ -1,0 +1,175 @@
+var has_found_any = false
+var read = List<AbstractSyntaxTree.Tokens.Unreadable>()
+var signs = List<AbstractSyntaxTree.Tokens.Token>()
+var inverted = "~"
+var inverting_function = "bits_inverted"
+var raised = "**"
+var raising_function = "power"
+var text_around: AbstractSyntaxTree.Tokens.Token? = null
+var marks_around: BitMarks? = null
+var tokens: List<AbstractSyntaxTree.Tokens.Token>
+var unread: List<AbstractSyntaxTree.Tokens.Unreadable>
+
+var _functions = {
+    "&": "bits_and"
+    "|": "bits_or"
+    "^": "bits_exclusive_or"
+    "<<": "shifted_left"
+    ">>": "shifted_right"
+}
+var _ranks = {"|": 1, "^": 2, "&": 3, "<<": 4, ">>": 4}
+var _closest = 5
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func BitMarks(
+    starting_tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    starting_unread: List<AbstractSyntaxTree.Tokens.Unreadable>,
+) {
+    tokens = starting_tokens
+    unread = starting_unread
+}
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func for_a_hole(
+    text_position: Integer,
+    hole_tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    hole_unread: List<AbstractSyntaxTree.Tokens.Unreadable>,
+): BitMarks {
+    var marks = BitMarks(hole_tokens, hole_unread)
+    marks.marks_around = this
+    marks.text_around = tokens[text_position]
+    return marks
+}
+
+func note_a_find() {
+    has_found_any = true
+    fallback marks_around and text_around
+    if not marks_around.signs.contains(text_around) {
+        marks_around.signs.append(text_around)
+    }
+    marks_around.note_a_find()
+}
+
+func get_loosest(): Integer {
+    return 1
+}
+
+func get_closest(): Integer {
+    return _closest
+}
+
+func function_of(written: String): String {
+    var function = _functions[written]
+    crash function != null
+    return function
+}
+
+func rank_of(written: String): Integer {
+    var rank = _ranks[written]
+    crash rank != null
+    return rank
+}
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func written_before(position: Integer): String? {
+    var piece = piece_before(position)
+    if piece {
+        fallback _functions[piece.written] != null and piece.following != "="
+        return piece.written
+    }
+    var doubled = doubled_at(position)
+    fallback doubled != null and doubled != raised
+    return doubled
+}
+
+func has_a_piece_before(position: Integer): Boolean {
+    var piece = piece_before(position)
+    return piece != null
+}
+
+func inverts_at(position: Integer): Boolean {
+    var piece = piece_before(position)
+    fallback piece
+    return piece.written == inverted
+}
+
+func raises_at(position: Integer): Boolean {
+    return doubled_at(position) == raised
+}
+
+func taken_before(position: Integer): AbstractSyntaxTree.Tokens.Unreadable? {
+    var piece = piece_before(position)
+    fallback piece
+    read.append(piece)
+    return piece
+}
+
+func give_back(piece: AbstractSyntaxTree.Tokens.Unreadable) {
+    read.remove(piece)
+}
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func forget_what_was_read() {
+    read.each(forget_a_piece)
+}
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func for_another_reading(): BitMarks {
+    var read_before = read.copy()
+    return BitMarks(tokens, read_before)
+}
+
+func forget_a_piece(piece: AbstractSyntaxTree.Tokens.Unreadable) {
+    unread.remove(piece)
+}
+
+func piece_before(position: Integer): AbstractSyntaxTree.Tokens.Unreadable? {
+    fallback not unread.is_empty
+    var after = tokens[position]
+    fallback after
+    var index = 0
+    while index < unread.count {
+        var piece = unread[index]
+        if stands_between(piece, position, after) and not read.contains(piece) {
+            fallback piece.reading == 'mark' and piece.following != piece.written
+            return piece
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func stands_between(
+    piece: AbstractSyntaxTree.Tokens.Unreadable,
+    position: Integer,
+    after: AbstractSyntaxTree.Tokens.Token,
+): Boolean {
+    fallback comes_before(piece.line, piece.column, after)
+    if position == 0 {
+        return true
+    }
+    var before = tokens[position - 1]
+    crash before
+    return not comes_before(piece.line, piece.column, before)
+}
+
+func comes_before(line: Integer, column: Integer, token: AbstractSyntaxTree.Tokens.Token): Boolean {
+    if token.line != line {
+        return line < token.line
+    }
+    return column < token.column
+}
+
+func doubled_at(position: Integer): String? {
+    var first = tokens[position]
+    var second = tokens[position + 1]
+    var third = tokens[position + 2]
+    fallback first and second and third
+    fallback first.kind == 'less' or first.kind == 'greater' or first.kind == 'star'
+    fallback touches(first, second) and not touches(second, third)
+    return "{first.lexeme}{second.lexeme}"
+}
+
+func touches(first: AbstractSyntaxTree.Tokens.Token, second: AbstractSyntaxTree.Tokens.Token): Boolean {
+    return second.kind == first.kind and second.line == first.line and second.column == first.column + 1
+}
