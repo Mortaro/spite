@@ -1,6 +1,6 @@
 /* The foreign library tests/an_overflow_in_c_on_a_thread_c_made_is_reported calls: it calls the program on a thread of
    its own with 1 MiB of stack, and the program calls the function that fills it:
-   zig cc -target x86_64-windows-gnu -shared -O1 -s -mno-stack-arg-probe -o fixture.dll fixture.c
+   x86_64-w64-mingw32-gcc -shared -O1 -s -mno-stack-arg-probe -static-libgcc -o fixture.dll fixture.c
    gcc -shared -fPIC -O1 -s -o fixture.so fixture.c */
 #define STACK_SIZE 1048576
 #ifdef _WIN32
