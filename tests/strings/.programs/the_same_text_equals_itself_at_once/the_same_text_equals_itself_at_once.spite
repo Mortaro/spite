@@ -1,43 +1,14 @@
 uses console = Console()
-uses clock = Clock()
-
-var _doublings = 22
-var _times = 200
+uses program = Program()
 
 func TheSameTextEqualsItselfAtOnce() {
     say_what_is_equal()
-    var text = doubled("ab")
-    var other = doubled("ab")
-    var with_itself = took(text, text)
-    var with_an_equal = took(text, other)
-    var is_at_once = with_itself * 10 < with_an_equal
-    console.print("the same text at once: {is_at_once}")
-}
-
-func doubled(start: String): String {
-    var text = start
-    var round = 0
-    while round < _doublings {
-        text = "{text}{text}"
-        round = round + 1
-    }
-    return text
-}
-
-func took(left: String, right: String): Long {
-    var started = clock.elapsed()
-    var equal = 0
-    var round = 0
-    while round < _times {
-        if left == right {
-            equal = equal + 1
-        }
-        round = round + 1
-    }
-    var ended = clock.elapsed()
-    crash equal == _times
-    var taken = ended - started
-    return taken.total('microseconds')
+    var comparing = function_text("TheSameTextEqualsItselfAtOnce.say_what_is_equal")
+    var halves = comparing.split("String._matches_at(")
+    var before_the_bytes = halves.first
+    crash before_the_bytes != null and halves.count > 1
+    var looks_where_they_are_kept = before_the_bytes.contains("in String._buffer")
+    console.print("the bytes are read only when the two keep them apart: {looks_where_they_are_kept}")
 }
 
 func say_what_is_equal() {
@@ -62,4 +33,31 @@ func say_what_is_equal() {
 
 func named(number: Integer): String {
     return "a name that is longer than one room {number}"
+}
+
+func function_text(name: String): String {
+    var functions = "\n{low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

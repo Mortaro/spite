@@ -173,8 +173,9 @@ A test asks what happened, not how long it took. A busy computer makes a right p
 | something ends | wait for its end. A limit only keeps a stuck test from hanging, so it is minutes away |
 
 The same goes for the compiler and the library: code that waits a fixed time for another process guesses. Wait for its lock, its end or its answer.
-How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Older tests](https://github.com/mortaro/spite/issues/1855) that still
-compare a time are being changed. `style/only_time_is_timed` lists the tests that read a clock, so a new one says why it does.
+How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Four tests](https://github.com/mortaro/spite/issues/1855) of how long the compiler takes still
+compare a time, until the compiler counts what they ask about. `style/only_time_is_timed` lists the tests that read a clock by
+why they do, so a new one says why it does.
 
 ### No script of one system
 

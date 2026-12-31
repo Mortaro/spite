@@ -1,10 +1,8 @@
 uses program = Program()
-uses clock = Clock()
 
 var _files = Files()
 var _place: Path = "."
 var _folder: Path = ".spite/shared_by_two"
-var _longest_wait = Duration(120, 'seconds')
 
 # ../../../../compiler/documentation/cache.md#many-sessions-at-once
 func SharedPrograms() {
@@ -120,13 +118,12 @@ func _check_of(name: Path, cache: Path): Process {
 }
 
 func _answer_of(name: String): String {
-    var started = clock.elapsed()
     var a_moment = Duration(50, 'milliseconds')
     var ended: Path? = "{_place}/{name}.ended"
     var told: Path? = "{_place}/{name}.txt"
     crash ended and told
     var code = _files.text_of(ended).trimmed
-    while code.is_empty and clock.elapsed() - started < _longest_wait {
+    while code.is_empty {
         program.sleep(a_moment)
         code = _files.text_of(ended).trimmed
     }
