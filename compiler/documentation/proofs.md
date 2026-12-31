@@ -1913,7 +1913,9 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Status**: built.
 - **Rule**: a local made from a dictionary literal of literal keys and values, every later mention of which is
   `name[literal]` and never assigned, holds exactly those entries. A read of a key it holds is its value, still a
-  `T?`; a read of a key it does not hold is known to be `null`, in every build, `--repl` included.
+  `T?`; a read of a key it does not hold is known to be `null`, so `crash points["platinum"]` is the compile error a
+  `crash` that folds false is, with the reason `the dictionary written out as 'points' holds no key 'platinum'`, in
+  every build, `--repl` included.
 - **Buys**: no dictionary, no hashing, when every read asks a key it holds.
 - **Falls back**: the dictionary is made and read as written.
 - **Lives in**: the proof `proofs/literal_dictionaries`, before `folded_crashes`, which records each such dictionary
