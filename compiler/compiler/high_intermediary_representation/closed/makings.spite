@@ -778,7 +778,7 @@ func operated(operation: HighIntermediaryRepresentation.Values.MachineOperation)
         if both_known {
             return compared(operation, left.number, right.number)
         }
-        return unknown()
+        return compared_objects(operation, left, right)
     }
     if is_on_decimals(operation) {
         return failed()
@@ -855,6 +855,25 @@ func compared(operation: HighIntermediaryRepresentation.Values.MachineOperation,
     var is_signed = meanings.is_signed(operation.left.value_type)
     var holds = numbers.compared(comparison, left, right, is_signed)
     return boolean_of(holds)
+}
+
+# ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
+func compared_objects(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+    left: Value,
+    right: Value,
+): Value {
+    if left.object == null or right.object == null or left.object.is_constant and right.object.is_constant {
+        return unknown()
+    }
+    var is_same = left.object === right.object
+    if operation.operator == 'equal' {
+        return boolean_of(is_same)
+    }
+    if operation.operator == 'not_equal' {
+        return boolean_of(not is_same)
+    }
+    return unknown()
 }
 
 func comparison_of(
