@@ -6,7 +6,7 @@ func ATestForOneSystemRunsThereAndIsSkippedOnTheOther() {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
     var running = Process(compiler, ["--test"])
-    running.working_directory = "{build.program}/programs/systems"
+    running.working_directory = build.program.joined("programs/systems")
     running.with_errors = true
     var code = running.run()
     var printed = running.read_output_as_string()
@@ -27,8 +27,7 @@ func ATestForOneSystemRunsThereAndIsSkippedOnTheOther() {
 }
 
 func show_the_line_of(system: String) {
-    var path: Path? = "{build.program}/programs/systems/tests/system_tests.spite"
-    crash path
+    var path = build.program.joined("programs/systems/tests/system_tests.spite")
     var written = File(path).read_as_string()
     crash written != null
     var is_there = written.contains("fallback build.target_operating_system == \"{system}\"")

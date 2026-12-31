@@ -472,7 +472,7 @@ uses console = Console()
 uses build = Build()
 
 func LoadedProgram() {
-    var named_folder = build.program.ends_with("loaded_program")
+    var named_folder = build.program.name == "loaded_program"
     console.print("loaded from", named_folder)
     console.print("for this machine", build.target_operating_system == build.operating_system)
 }

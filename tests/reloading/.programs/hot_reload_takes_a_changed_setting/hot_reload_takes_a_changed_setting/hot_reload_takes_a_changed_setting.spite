@@ -14,8 +14,7 @@ func HotReloadTakesAChangedSetting() {
     var before = settings.in_words()
     before.each(show)
     var changed = text_of("../build_after.txt")
-    var build_file: Path? = "{build.program}/../spite/build.spite"
-    crash build_file
+    var build_file = build.program.joined("../spite/build.spite")
     write(build_file, changed)
     var waited = 0
     while reload.generation() == 0 and waited < _most_waits {
@@ -30,8 +29,7 @@ func HotReloadTakesAChangedSetting() {
 }
 
 func answer_of_a_new_build(settings_text: String): String {
-    var root: Path? = "{build.program}/.spite/fresh"
-    crash root
+    var root = build.program.joined(".spite/fresh")
     make_a_folder(root)
     var spite_folder = root.joined("spite")
     make_a_folder(spite_folder)
@@ -67,9 +65,8 @@ func answer_of_a_new_build(settings_text: String): String {
     return printed
 }
 
-func text_of(name: String): String {
-    var path: Path? = "{build.program}/{name}"
-    crash path
+func text_of(name: Path): String {
+    var path = build.program.joined(name)
     var file = File(path)
     var text = file.read_as_string()
     crash text != null

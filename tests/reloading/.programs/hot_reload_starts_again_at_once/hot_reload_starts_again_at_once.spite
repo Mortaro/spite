@@ -9,8 +9,7 @@ var _was_held = false
 
 # ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func HotReloadStartsAgainAtOnce() {
-    var child: Path? = "{build.program}/quick"
-    crash child
+    var child = build.program.joined("quick")
     make_a_folder(child)
     var quick_file = child.joined("quick.spite")
     copy_a_text("quick.txt", quick_file)
@@ -38,7 +37,7 @@ func hold_what_the_watcher_reads(folder: Path) {
     var index = 0
     while index < entries.count {
         var entry = entries[index]
-        if entry.class == File and entry.path.contains("compile_server_watch") {
+        if entry.class == File and entry.path.written.contains("compile_server_watch") {
             hold(entry.path)
         }
         index = index + 1
@@ -97,9 +96,8 @@ func ran_once(child: Path): Boolean {
     return false
 }
 
-func copy_a_text(name: String, to: Path) {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text != null

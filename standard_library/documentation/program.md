@@ -149,7 +149,7 @@ each one does.
 |---|---|
 | `build.target_operating_system` | the system it is built for: `"windows"` or `"linux"` |
 | `build.operating_system` | the system it was built on |
-| `build.program` | the folder of the program |
+| `build.program` | the folder of the program, as a [`Path`](files.md#path): `build.program.joined("notes.txt")` is a file in it |
 | `build.development` | whether this is a build for working on the program, not for others to use |
 | `build.hot_reload` | whether changes you save go into the running program |
 | `build.repl`, `build.repl_port` | whether you can type lines into it, and at which port |

@@ -83,9 +83,8 @@ func whole_builds(): Integer {
     return parts.count - 1
 }
 
-func text_of(name: String): String {
-    var path: Path? = "{build.program}/{name}"
-    crash path
+func text_of(name: Path): String {
+    var path = build.program.joined(name)
     var file = File(path)
     fallback file.exists()
     var text = file.read_as_string()
@@ -93,10 +92,11 @@ func text_of(name: String): String {
     return text
 }
 
-func write_over(target: String, source: String) {
-    var text = text_of("../../{source}")
-    var target_path: Path? = "{build.program}/{target}"
-    crash target_path
+func write_over(target: Path, source: String) {
+    var source_path: Path? = "../../{source}"
+    crash source_path
+    var text = text_of(source_path)
+    var target_path = build.program.joined(target)
     var target_file = File(target_path)
     crash target_file.write_string(text)
 }

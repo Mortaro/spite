@@ -82,23 +82,23 @@ func write_a_part(index: Integer) {
         ""
     ]
     var text = lines.join("\n")
-    write_text("broken/part{index}.spite", text)
+    var part: Path? = "broken/part{index}.spite"
+    crash part
+    write_text(part, text)
 }
 
-func make_a_folder(place: String) {
+func make_a_folder(place: Path) {
     var folder_path = path_of(place)
     var folder = Directory(folder_path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func write_text(place: String, text: String) {
+func write_text(place: Path, text: String) {
     var file_path = path_of(place)
     crash File(file_path).write_string(text)
 }
 
-func path_of(place: String): Path {
-    var place_path: Path? = "{build.program}/{place}"
-    crash place_path
-    return place_path
+func path_of(place: Path): Path {
+    return build.program.joined(place)
 }
