@@ -1,0 +1,113 @@
+uses console = Console()
+uses program = Program()
+
+var numbers = List<Integer>()
+
+# ../../../../compiler/documentation/optimizations.md#a-number-written-back-to-the-slot-it-came-from-is-not-written
+func ANumberWrittenBackIsNotWritten() {
+    var index = 0
+    while index < 10 {
+        numbers.append(index)
+        index = index + 1
+    }
+    var totals = [
+        written_back(numbers)
+        written_back_in_a_branch(numbers, 4)
+        written_after_a_change(numbers)
+        written_after_another_write(numbers)
+        written_to_the_next(numbers)
+    ]
+    console.print(totals, numbers)
+    show_what_each_writes()
+}
+
+func written_back(from: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < from.count {
+        var number = from[index]
+        total = total + number
+        from[index] = number
+        index = index + 1
+    }
+    return total
+}
+
+func written_back_in_a_branch(from: List<Integer>, most: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < from.count {
+        var number = from[index]
+        if number < most {
+            total = total + number
+            from[index] = number
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func written_after_a_change(from: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < from.count {
+        var number = from[index]
+        number = number + 1
+        from[index] = number
+        total = total + number
+        index = index + 1
+    }
+    return total
+}
+
+func written_after_another_write(from: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < from.count {
+        var number = from[index]
+        from[0] = 7
+        from[index] = number
+        total = total + number
+        index = index + 1
+    }
+    return total
+}
+
+func written_to_the_next(from: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < from.count - 1 {
+        var number = from[index]
+        from[index + 1] = number
+        total = total + number
+        index = index + 1
+    }
+    return total
+}
+
+func show_what_each_writes() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("\nfunction ANumberWrittenBackIsNotWritten.written_")
+    var index = 1
+    while index < functions.count {
+        var function = functions[index].split("\nfunction ").first
+        crash function != null
+        var name = function.split("(").first
+        crash name != null
+        if not name.contains(" ") {
+            var writes = function.split("\n").count_where(is_a_write)
+            console.print("written_{name}:", writes)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_write(line: String): Boolean {
+    return line.trimmed.starts_with("List_of_Integer.set_at(")
+}
