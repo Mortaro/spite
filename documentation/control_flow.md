@@ -524,6 +524,49 @@ answer, such as whether a `Cat` is a `Fish`.
 
 `if creature.class == Cat or creature.class == Fish { }` works as well. Inside, you can do what both can.
 
+#### A `fallback` on several classes
+
+After `fallback creature.class == Cat or creature.class == Fish` or the same `crash`, the rest of the block can do what both can too:
+
+```gdscript title=several_classes_doc/circle.spite
+var size = 2
+```
+```gdscript title=several_classes_doc/square.spite
+var size = 3
+```
+```gdscript title=several_classes_doc/line.spite
+var length = 5
+```
+```gdscript title=several_classes_doc/several_classes_doc.spite entry
+union Drawing {
+    Circle
+    Square
+    Line
+}
+
+uses console = Console()
+
+func SeveralClassesDoc() {
+    var circle = Circle()
+    show_size(circle)
+    var square = Square()
+    show_size(square)
+    var line = Line()
+    show_size(line)
+}
+
+func show_size(drawing: Drawing) {
+    fallback drawing.class == Circle or drawing.class == Square
+    console.print("size", drawing.size)
+}
+```
+```output
+size 2
+size 3
+```
+
+What one of the tested classes lacks is refused, and the message names that class.
+
 A generic class is named with its types and without parentheses, `found.class == Storage<Health>`:
 
 ```gdscript title=generic_class_test_doc/storage.spite

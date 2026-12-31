@@ -1,0 +1,77 @@
+union Shape {
+    Circle
+    Square
+    Triangle
+}
+
+union Rounded {
+    Circle
+    Square
+}
+
+uses console = Console()
+
+func AGuardOnSeveralClassesNarrows() {
+    var circle = Circle()
+    var square = Square()
+    var triangle = Triangle()
+    var shapes: List<Shape> = [circle, square, triangle]
+    shapes.each(show)
+    shapes.each(show_as_rounded)
+    shapes.each(show_twice)
+    shapes.each(show_a_name_they_share)
+    var sizes = shapes.map(size_of)
+    console.print("sizes", sizes)
+    show_what_may_be_missing(square)
+    show_what_may_be_missing(triangle)
+    show_what_may_be_missing(null)
+    insist(circle)
+}
+
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func show(shape: Shape) {
+    fallback shape.class == Circle or shape.class == Square
+    console.print("size", shape.size)
+}
+
+func show_as_rounded(shape: Shape) {
+    fallback shape.class == Circle or shape.class == Square
+    var rounded: Rounded = shape
+    console.print("rounded", rounded.class)
+}
+
+func show_twice(shape: Shape) {
+    var index = 0
+    while index < 2 {
+        index = index + 1
+        crash index < 3
+        if index == 2 {
+            fallback shape.class == Square or shape.class == Triangle
+            console.print("corners", shape.corners)
+        }
+    }
+    console.print("both passes", shape.name)
+}
+
+func show_a_name_they_share(shape: Shape) {
+    fallback shape.class == Circle or shape.class == Square
+    console.print("named", shape.name)
+}
+
+func size_of(shape: Shape): Integer {
+    fallback shape.class == Circle or shape.class == Square
+    if shape.size > 2 {
+        return shape.size * 10
+    }
+    return shape.size
+}
+
+func show_what_may_be_missing(shape: Shape?) {
+    fallback shape.class == Square or shape.class == Triangle
+    console.print("there", shape.corners)
+}
+
+func insist(shape: Shape) {
+    crash shape.class == Circle or shape.class == Square
+    console.print("insisted", shape.size)
+}

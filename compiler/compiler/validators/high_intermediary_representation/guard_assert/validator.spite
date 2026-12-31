@@ -44,9 +44,6 @@ func check_a_terminal_if(
         return Validators.Answer()
     }
     var statement = terminal_if_of(site)
-    if statement and reads_what_it_tests_per_class(statement) {
-        return Validators.Answer()
-    }
     if tree and statement {
         crash statement.then_branch
         var kept = statement.then_branch.statements
@@ -91,7 +88,7 @@ func check_an_if_before_the_empty_answer(
     fallback returned and statement and tree_of_the_last_if(context, site)
     var guards = Validators.AbstractSyntaxTree.DefaultGuard.Validator()
     fallback site.function.declaration and not guards.refuses_a_fallback_of(site.function.declaration, site.owner)
-    fallback not follows_another_guard(site) and not reads_what_it_tests_per_class(statement)
+    fallback not follows_another_guard(site)
     fallback not sites.changes_the_line(context, site.statement_line) and not sites.changes_the_line(context, returned.line)
     fallback not defaults.asks_an_unwritten_question(statement.condition)
     crash statement.then_branch
@@ -143,45 +140,6 @@ func tree_of_the_last_if(
 ): AbstractSyntaxTree.Shapes.SourceFile? {
     fallback site.function.declaration and site.function.declaration.body and site.function.declaration.body.statements === site.block
     return sites.tree_of_every_copy(context)
-}
-
-# ../../../../../documentation/control_flow.md#valueclass--class
-func reads_what_it_tests_per_class(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
-    var condition = statement.condition
-    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'or'
-    var tested = tested_by_every_part(condition)
-    fallback not tested.is_empty and statement.then_branch
-    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-    var walk = AbstractSyntaxTree.Walk(no_file)
-    walk.read_block(statement.then_branch)
-    var index = 0
-    while index < walk.expressions.count {
-        var found = walk.expressions[index].expression
-        if text_of(found) == tested {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func tested_by_every_part(condition: Compiler.Expression?): String {
-    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    if condition.operator == 'or' {
-        var left = tested_by_every_part(condition.left)
-        var right = tested_by_every_part(condition.right)
-        fallback left == right
-        return left
-    }
-    fallback condition.operator == 'equal_equal' and condition.is_a_type_test
-    var asked = condition.left
-    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    return text_of(asked.target)
-}
-
-func text_of(written: Compiler.Expression?): String {
-    var printer = Printers.Spite.ExpressionPrinter(written)
-    return printer.text()
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

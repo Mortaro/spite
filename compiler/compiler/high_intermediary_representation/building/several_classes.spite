@@ -1,0 +1,124 @@
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+
+uses gathering = Diagnostics.Gathering()
+
+var state: StatementsState
+
+func SeveralClasses(starting_state: StatementsState) {
+    state = starting_state
+}
+
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func build_the_rest_per_class(written: List<Compiler.WrittenStatement>, index: Integer): Boolean {
+    fallback index + 1 < written.count and not state.rest_is_folded_away and not gathering.stops_the_running_check
+    var statement = written[index]
+    var condition = condition_of_a_guard(statement)
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'or'
+    fallback is_asked_while_running()
+    var copies = ClassTestCopies(state)
+    var tests = copies.class_tests_of_an_or(condition)
+    fallback tests.count > 1
+    var rest = rest_of(written, index + 1)
+    fallback needs_the_class(rest, tests)
+    var keyword = "fallback"
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        keyword = "crash"
+    }
+    var statements = Statements(state)
+    var check = statements.checking_text(keyword, condition, statement.line)
+    var made = copies.block_per_class(rest, tests, 0, check)
+    statements.add(made)
+    return true
+}
+
+func condition_of_a_guard(statement: Compiler.WrittenStatement?): Compiler.Expression? {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        return statement.condition
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement
+    return statement.condition
+}
+
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func is_asked_while_running(): Boolean {
+    var index = state.built.count - 1
+    while index >= 0 {
+        var built = state.built[index]
+        if built.class == HighIntermediaryRepresentation.Statements.If {
+            return not is_decided(built.condition)
+        }
+        index = index - 1
+    }
+    return false
+}
+
+func is_decided(condition: Compiler.Value?): Boolean {
+    fallback condition
+    if condition.class == HighIntermediaryRepresentation.Values.Negation {
+        return is_decided(condition.negated)
+    }
+    var numbers = DecidedNumbers(state)
+    return numbers.decided_number_of(condition) != null
+}
+
+func rest_of(written: List<Compiler.WrittenStatement>, start: Integer): AbstractSyntaxTree.Shapes.Statements.Block {
+    var statements = List<Compiler.WrittenStatement>()
+    var index = start
+    while index < written.count {
+        var statement = written[index]
+        statements.append(statement)
+        index = index + 1
+    }
+    var rest = AbstractSyntaxTree.Shapes.Statements.Block(statements)
+    crash statements.first and statements.last
+    rest.line = statements.first.line
+    rest.end_line = statements.last.line
+    return rest
+}
+
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func needs_the_class(
+    rest: AbstractSyntaxTree.Shapes.Statements.Block,
+    tests: List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>,
+): Boolean {
+    fallback tests.first
+    var class_read = tests.first.left
+    fallback class_read.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var path = text_of(class_read.target)
+    var value = state.values.value_of(class_read.target, null)
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_block(rest)
+    var named = 0
+    var answered_by_all = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index].expression
+        if text_of(found) == path {
+            named = named + 1
+        }
+        if found.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and text_of(found.target) == path and every_class_has(value.value_type, found.name) {
+            answered_by_all = answered_by_all + 1
+        }
+        index = index + 1
+    }
+    return named > answered_by_all
+}
+
+func every_class_has(tested_type: Model.Type, name: String): Boolean {
+    var names = Model.LanguageNames()
+    if name == names.class_member {
+        return true
+    }
+    var present = tested_type.present()
+    fallback present.kind == 'union'
+    var fitting = Fitting(state.context, state.values)
+    var united = fitting.union_model_of(present)
+    var holders = state.values.classes_holding(united, name)
+    return holders.count == united.members.count
+}
+
+func text_of(written: Compiler.Expression?): String {
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    return printer.text()
+}
