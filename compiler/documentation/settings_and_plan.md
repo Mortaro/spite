@@ -168,6 +168,22 @@ notes then begin with the tests that are not wanted.
 The executable is called `<program>_test`, so a test run takes nothing away from the program that may be running beside it.
 `Test._start` in the library is the one place that decides how a test is started.
 
+### A test jumps over its sleeps
+
+With `--test` the plan answers `jumps_over_sleeps`, except in a session, which swaps code and lives in real time. `Program.sleep` and `Clock` of the library ask
+`_jumps_over_sleeps()`, a function without a body. The builder answers it with `1` or `0` (`building/calls.spite`), so any other build has neither the question
+nor the code behind it.
+
+Two words of the program's data hold the time (`LoweredProgram.time_state`): the nanoseconds jumped so far, and whether the test keeps to real time. The low
+function `_time_jumps_over` (`lowering/time_jumps.spite`) adds a sleep to the first word and answers yes. It answers no, and the sleep is a real one:
+
+- after `_keeps_to_real_time()`, which the library calls wherever a program reaches something outside itself: a process, a window, a socket, a folder it
+  watches, a file it writes or locks, a function handed to a library
+- while the pool of threads has a work that isn't finished, since that work goes on in real time
+
+The scheduler of started calls has the jumped time in its ticks and asks the same function before it rests (`lowering/scheduling.spite`). It only rests when no
+call can go on, so jumping to the next wake-up keeps the order. Waiting for a helper thread never jumps.
+
 ### A loaded folder may reopen the test program
 
 A loaded folder named like the program [adds to it](../../documentation/packages.md#monkey-patching-mods), so in a program `tests` that loads

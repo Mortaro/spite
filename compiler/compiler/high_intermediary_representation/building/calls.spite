@@ -1390,6 +1390,10 @@ func called(
     if preloaded {
         return preloaded
     }
+    var jumping = jumps_over_sleeps(function)
+    if jumping {
+        return jumping
+    }
     var fronts = FrontForms(context)
     var front_answer = fronts.answered_by_the_plan(function)
     if front_answer {
@@ -1591,6 +1595,19 @@ func volumes_preloaded(function: Model.FunctionModel): Compiler.Value? {
     context.folded_build_reads = context.folded_build_reads + 1
     var boolean = context.boolean()
     return HighIntermediaryRepresentation.Values.WholeNumber(boolean, preloads, false)
+}
+
+# ../../../documentation/settings_and_plan.md#a-test-jumps-over-its-sleeps
+func jumps_over_sleeps(function: Model.FunctionModel): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.jumps_over_sleeps and not function.has_a_body
+    var answer = 0
+    if context.plan.jumps_over_sleeps {
+        answer = 1
+    }
+    context.folded_build_reads = context.folded_build_reads + 1
+    var boolean = context.boolean()
+    return HighIntermediaryRepresentation.Values.WholeNumber(boolean, answer, false)
 }
 
 # ../../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself

@@ -149,6 +149,26 @@ fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
 
 The test says `pieces.count == 2` and the report says `pieces.count=3`. To look around while a program runs, [send it lines](repl.md#remote---repl-port).
 
+## A test never waits for a sleep
+
+A test that sleeps for an hour is done at once. The time of the test jumps to where the sleep ends, and the clock has moved on by exactly that hour:
+
+```gdscript piece
+func test_a_ticket_runs_out() {
+    var started = clock.elapsed()
+    var an_hour = Duration(1, 'hours')
+    program.sleep(an_hour)
+    crash clock.elapsed() - started >= an_hour
+}
+```
+
+`clock.now()` moves on too. Of [calls that wait at the same time](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) the one that sleeps the shortest still
+wakes first.
+
+A test that has to do with something outside it waits for real, since nobody else's time jumps. From the moment it makes a `Process`, a `Window` or a
+`ForeignCallback`, opens a connection or a server, watches a folder, writes or locks a file, or loads a library of its own, every sleep takes as long as it
+says. So does a sleep while work of the same test still runs on another thread. The program itself, built without `--test`, always sleeps as written.
+
 ## Every way through a test reaches a `crash`
 
 A test that ends without a `crash` passes and has checked nothing. So that is an error:

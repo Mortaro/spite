@@ -376,6 +376,25 @@ func live_bytes(): Lowered {
     return counted_at(lowering.state.program.live_bytes_label)
 }
 
+# ../../../documentation/settings_and_plan.md#a-test-jumps-over-its-sleeps
+func jumped_over(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var given = call.arguments[0]
+    crash given
+    var milliseconds = lowering.lower_value(given)
+    var machine = MachineWriting(lowering)
+    var time_jumps = TimeJumps(machine)
+    var answer = time_jumps.jumped_over(milliseconds.value)
+    return lowering.single(answer)
+}
+
+# ../../../documentation/settings_and_plan.md#a-test-jumps-over-its-sleeps
+func kept_to_real_time(): Lowered {
+    var machine = MachineWriting(lowering)
+    var time_jumps = TimeJumps(machine)
+    time_jumps.keep_to_real_time()
+    return Lowered(-1, -1)
+}
+
 # ../../../documentation/optimizations.md#a-session-counts-its-memory-in-each-threads-state
 func summed_in_the_states(offset: Integer): Lowered {
     var program = lowering.state.program
@@ -962,6 +981,15 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
     }
     if call.function.name == library_members.program_intrinsic_live_bytes {
         return live_bytes()
+    }
+    if call.function.name == library_members.program_intrinsic_jumps_over {
+        return jumped_over(call)
+    }
+    if call.function.name == library_members.clock_intrinsic_jumped_nanoseconds {
+        return counted_at(lowering.state.program.time_state)
+    }
+    if call.function.name == library_members.keeps_to_real_time {
+        return kept_to_real_time()
     }
     if call.function.name == library_members.foreign_callback_let_go {
         return let_go(call)
