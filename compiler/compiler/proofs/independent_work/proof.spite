@@ -8,8 +8,6 @@ var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunctio
 var quiet_keys = List<String>()
 var loud_keys = List<String>()
 var studying = List<String>()
-var run_names = List<String>()
-var read_value: Compiler.Value? = null
 var allowing_halts = true
 
 func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -41,14 +39,12 @@ func note_the_built() {
 
 func mark_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
-    run_names = List<String>()
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
         mark_a_statement(statement)
         index = index + 1
     }
-    run_names = List<String>()
 }
 
 func mark_a_statement(statement: Compiler.Statement) {
@@ -57,7 +53,6 @@ func mark_a_statement(statement: Compiler.Statement) {
         return
     }
     mark_inside(statement)
-    run_names = List<String>()
 }
 
 func mark_inside(statement: Compiler.Statement) {
@@ -78,48 +73,34 @@ func mark_inside(statement: Compiler.Statement) {
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func mark_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
-    var opened = false
     while link {
         var current = link
         mark_a_block(current.then_branch)
         link = current.else_if
-        if link {
-            run_names = List<String>()
-            opened = true
-        } else {
+        if link == null {
             mark_a_block(current.else_branch)
         }
     }
-    fallback opened
-    run_names = List<String>()
 }
 
 func mark_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
     var is_work = declared.hides.is_empty and is_a_number(declared.declared_type) and is_quiet_work(declared.value)
     if not is_work {
-        run_names = List<String>()
+        declared.is_a_quiet_number = declared.hides.is_empty and never_shows_anything(declared)
         return
     }
     declared.is_quiet_work = true
     allowing_halts = false
     declared.quiet_work_may_halt = not is_quiet_work(declared.value)
     allowing_halts = true
-    if run_names.is_empty or reads_the_run(declared.value) {
-        run_names = List<String>()
-    } else {
-        declared.stands_apart_from_the_run_before = true
-    }
-    run_names.append(declared.name)
 }
 
-func reads_the_run(value: Compiler.Value?): Boolean {
-    read_value = value
-    return run_names.any(is_read)
-}
-
-func is_read(name: String): Boolean {
-    var uses = HighIntermediaryRepresentation.Ownership.Uses()
-    return uses.in_value(read_value, name) > 0
+# ../../../documentation/optimizations.md#independent-calls-run-at-once-wherever-they-stand
+func never_shows_anything(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    allowing_halts = false
+    var is_quiet = is_a_quiet_declaration(declared)
+    allowing_halts = true
+    return is_quiet
 }
 
 func is_quiet_work(value: Compiler.Value?): Boolean {

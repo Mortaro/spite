@@ -39,14 +39,14 @@ func overlap_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     }
     var start = 0
     while start < block.statements.count {
-        var length = run_length_at(block, start)
-        if length >= 2 and pays(block, start, length) {
-            overlapped(block, start, length)
+        var places = run_at(block, start)
+        if places.count >= 2 {
+            overlapped(block, places)
         }
-        if length < 1 {
-            length = 1
+        if places.last != null {
+            start = places.last
         }
-        start = start + length
+        start = start + 1
     }
 }
 
@@ -78,39 +78,56 @@ func overlap_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     }
 }
 
-func run_length_at(block: HighIntermediaryRepresentation.Statements.Block, start: Integer): Integer {
-    var first = block.statements[start]
-    fallback starts_a_run(first)
-    var length = 1
-    while start + length < block.statements.count {
-        var next = block.statements[start + length]
-        if not joins_the_run(next) {
-            return length
-        }
-        length = length + 1
-    }
-    return length
-}
-
-func starts_a_run(statement: Compiler.Statement?): Boolean {
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
-    return statement.is_quiet_work
-}
-
-func joins_the_run(statement: Compiler.Statement?): Boolean {
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
-    return statement.is_quiet_work and statement.stands_apart_from_the_run_before
-}
-
-func pays(block: HighIntermediaryRepresentation.Statements.Block, start: Integer, length: Integer): Boolean {
+# ../../../documentation/optimizations.md#independent-calls-run-at-once-wherever-they-stand
+func run_at(block: HighIntermediaryRepresentation.Statements.Block, start: Integer): List<Integer> {
+    var places = List<Integer>()
+    var names = List<String>()
+    var may_halt = false
     var index = start
-    while index < start + length {
-        var call = work_at(block, index)
-        crash call
-        fallback weights.weight_of_call(call) >= least_weight
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if reads_one_of(statement, names) {
+            return places
+        }
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and is_worth_a_thread(statement) {
+            places.append(index)
+            names.append(statement.name)
+            may_halt = may_halt or statement.quiet_work_may_halt
+        } else if places.is_empty or not may_stand_between(statement, may_halt) {
+            return places
+        }
         index = index + 1
     }
-    return true
+    return places
+}
+
+func reads_one_of(statement: Compiler.Statement, names: List<String>): Boolean {
+    var index = 0
+    while index < names.count {
+        if uses.in_statement(statement, names[index]) > 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_worth_a_thread(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    fallback declared.is_quiet_work and declared.value.class == HighIntermediaryRepresentation.Values.Call
+    return weights.weight_of_call(declared.value) >= least_weight
+}
+
+# ../../../documentation/optimizations.md#independent-calls-run-at-once-wherever-they-stand
+func may_stand_between(statement: Compiler.Statement, a_run_may_halt: Boolean): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare and shows_nothing(statement) {
+        return true
+    }
+    var is_an_assignment = statement.class == HighIntermediaryRepresentation.Statements.Assign
+    return not a_run_may_halt and not is_an_assignment and not may_leave(statement)
+}
+
+func shows_nothing(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    return declared.is_a_quiet_number or declared.is_quiet_work and not declared.quiet_work_may_halt
 }
 
 func work_at(
@@ -124,14 +141,16 @@ func work_at(
     return value
 }
 
-func overlapped(block: HighIntermediaryRepresentation.Statements.Block, start: Integer, length: Integer) {
-    var last = start + length - 1
-    var index = start
-    while index < last {
-        var statement = block.statements[index]
-        var work = work_at(block, index)
+func overlapped(block: HighIntermediaryRepresentation.Statements.Block, places: List<Integer>) {
+    var last = places.last
+    crash last != null
+    var index = 0
+    while index < places.count - 1 {
+        var place = places[index]
+        var statement = block.statements[place]
+        var work = work_at(block, place)
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and work {
-            start_on_the_pool(block, index, last, statement, work)
+            start_on_the_pool(block, place, last, statement, work)
         }
         index = index + 1
     }
