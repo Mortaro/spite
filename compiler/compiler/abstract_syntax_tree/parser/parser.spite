@@ -20,6 +20,9 @@ var lost = false
 var comment_places = CommentPlaces()
 var numbers_are_the_compilers = false
 var bit_marks: BitMarks? = null
+var change_signs = ChangeSigns()
+var read_signs = List<AbstractSyntaxTree.Tokens.Token>()
+var calls_read = 0
 var depth = 0
 var path: String
 var namespace: String
@@ -851,17 +854,14 @@ func load_statement(): Compiler.WrittenStatement {
 }
 
 func simple_statement(line: Integer): Compiler.WrittenStatement {
-    var value = expression()
-    if check('equals') {
-        step()
-        var right = expression()
-        var assigned = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(value, right)
-        assigned.line = line
-        return assigned
-    }
-    var written = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(value)
-    written.line = line
-    return written
+    var simple = SimpleStatement(this)
+    return simple.read(line)
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func get_starts_a_change(): Boolean {
+    fallback bit_marks
+    return change_signs.stand_at(tokens, position)
 }
 
 func block(): AbstractSyntaxTree.Shapes.Statements.Block {
@@ -1151,7 +1151,7 @@ func sum_expression(): Compiler.Expression {
     while keep_going {
         var kind = current.kind
         var adds = kind == 'plus' or kind == 'minus'
-        if adds and (starts_a_line or follows_a_sign) {
+        if adds and (starts_a_line or follows_a_sign or starts_a_change) {
             adds = false
         }
         if adds {
@@ -1171,7 +1171,7 @@ func product_expression(): Compiler.Expression {
     while keep_going {
         var kind = current.kind
         var scales = kind == 'star' or kind == 'slash' or kind == 'percent'
-        if scales and not follows_a_sign {
+        if scales and not follows_a_sign and not starts_a_change {
             step()
             var right = negated_expression()
             value = binary_of(value, kind, right)
@@ -1353,6 +1353,7 @@ func call_after(
     var arguments = List<Compiler.Expression>()
     read_arguments(arguments)
     closing_parenthesis_expected('arguments_close')
+    calls_read = calls_read + 1
     var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(before, generic_arguments, arguments)
     call.line = before.line
     call.column = before.column
@@ -1863,6 +1864,7 @@ func hole_between(inner: String): Compiler.Expression? {
         hole_parser.bit_marks = bit_marks.for_a_hole(position - 1, hole_tokens, hole_lexer.unread)
     }
     var value = hole_parser.expression_of_a_hole()
+    calls_read = calls_read + hole_parser.calls_read
     var marks = hole_parser.bit_marks
     if marks {
         marks.forget_what_was_read()

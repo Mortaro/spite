@@ -248,6 +248,15 @@ no difference where the sign stands: in an argument, a condition, a list, a text
 A sign that isn't one of the program's words is no token: the lexer keeps it aside. `parser/bit_marks.spite` finds the sign that stands before a token. The file
 is parsed before its spelling is judged, and a sign the parser had no place for is the error that it was.
 
+### A change written with the signs of another language
+
+`+=`, `-=`, `*=`, `/=`, `%=`, `++` and `--` are read where a statement may stand, and written out as `target = target + value`, whatever the target is:
+`ages[0] += 5` becomes `ages[0] = ages[0] + 5`, `++total` becomes `total = total + 1`, and `answer *= 3 + 1` becomes `answer = answer * (3 + 1)`.
+
+It is an error instead where no statement stands, as in a condition, an attribute's default or `{ }` in a tag, and when the target holds a call,
+as in `pick().count += 1`, since writing the target twice would call it twice: the call goes on a line of its own first. So is a `+=` whose next line is
+indented no deeper, since it has no value.
+
 ### One call gets one fix
 
 `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.

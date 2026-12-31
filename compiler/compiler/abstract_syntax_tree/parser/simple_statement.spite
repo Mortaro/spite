@@ -1,0 +1,113 @@
+var parser: Parser
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func SimpleStatement(starting_parser: Parser) {
+    parser = starting_parser
+}
+
+func read(line: Integer): Compiler.WrittenStatement {
+    if parser.starts_a_change and parser.change_signs.step_at(parser.tokens, parser.position) {
+        return before_the_target(line)
+    }
+    var start = parser.position
+    var calls_before = parser.calls_read
+    var value = parser.expression()
+    if parser.check('equals') {
+        parser.step()
+        var right = parser.expression()
+        var assigned = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(value, right)
+        assigned.line = line
+        return assigned
+    }
+    if parser.starts_a_change and parser.calls_read == calls_before {
+        return after_the_target(line, start, value)
+    }
+    var written = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(value)
+    written.line = line
+    return written
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func before_the_target(line: Integer): Compiler.WrittenStatement {
+    var sign = parser.advance()
+    var second = parser.advance()
+    var start = parser.position
+    var calls_before = parser.calls_read
+    var target = parser.postfix_expression()
+    if parser.calls_read != calls_before {
+        var unread = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(target)
+        unread.line = line
+        return unread
+    }
+    parser.read_signs.append(sign)
+    parser.read_signs.append(second)
+    return stepped(line, start, sign, target)
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func after_the_target(line: Integer, start: Integer, target: Compiler.Expression): Compiler.WrittenStatement {
+    var sign = parser.advance()
+    var second = parser.advance()
+    if second.kind == 'equals' and has_no_value(start, second) {
+        var unread = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(target)
+        unread.line = line
+        return unread
+    }
+    parser.read_signs.append(sign)
+    parser.read_signs.append(second)
+    if second.kind == 'equals' {
+        var value = parser.expression()
+        return changed(line, start, sign, "{sign.lexeme}=", target, value)
+    }
+    return stepped(line, start, sign, target)
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func has_no_value(start: Integer, sign: AbstractSyntaxTree.Tokens.Token): Boolean {
+    var first = parser.tokens[start]
+    crash first
+    var following = parser.current
+    return following.line > sign.line and following.column <= first.column
+}
+
+func stepped(
+    line: Integer,
+    start: Integer,
+    sign: AbstractSyntaxTree.Tokens.Token,
+    target: Compiler.Expression,
+): Compiler.WrittenStatement {
+    var one = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "1")
+    one.written = "1"
+    one.line = sign.line
+    one.column = sign.column
+    return changed(line, start, sign, "{sign.lexeme}{sign.lexeme}", target, one)
+}
+
+func changed(
+    line: Integer,
+    start: Integer,
+    sign: AbstractSyntaxTree.Tokens.Token,
+    operator: String,
+    target: Compiler.Expression,
+    value: Compiler.Expression,
+): Compiler.WrittenStatement {
+    sign.is_read_as_a_change = true
+    var again = read_again(start)
+    var computed = parser.binary_of(again, sign.kind, value)
+    var written = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, computed)
+    written.line = line
+    written.written_operator = operator
+    return written
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func read_again(start: Integer): Compiler.Expression {
+    var again = Parser(parser.path, parser.namespace, parser.tokens)
+    again.position = start
+    again.use_line = parser.use_line
+    crash parser.bit_marks
+    var marks = parser.bit_marks.for_another_reading()
+    marks.tells_the_signs = false
+    again.bit_marks = marks
+    return again.postfix_expression()
+}

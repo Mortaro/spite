@@ -1,0 +1,61 @@
+var rule = Validators.AbstractSyntaxTree.CompoundAssignment.Validator()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var class_name = ""
+var found_problems = List<Diagnostics.Problem>()
+
+func runs_while_reading(): Boolean {
+    return true
+}
+
+func must_run_after(): List<Class> {
+    return [BitOperator.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'parsed'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var walked_file = being_fixed.walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
+# ../../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    walk = starting_walk
+    class_name = starting_class_name
+    found_problems = List<Diagnostics.Problem>()
+    walk.statements.each(fix_found)
+    return found_problems
+}
+
+func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    fix_an_assignment(found, statement)
+}
+
+func fix_an_assignment(
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+) {
+    var answer = rule.check(statement)
+    fallback answer.is_fixable
+    walk.mark_changed(found)
+    var operator = statement.written_operator
+    statement.written_operator = ""
+    var printer = Printers.Spite.StatementPrinter(statement)
+    var written = printer.text()
+    var problem = Diagnostics.Problem(walk.file.path, statement.line, "Spite has no '{operator}'; wrote '{written}'")
+    problem.class_name = class_name
+    problem.is_fix = true
+    var target = Printers.Spite.ExpressionPrinter(statement.target)
+    var added = target.text()
+    if operator == "++" or operator == "--" {
+        added = "{added} 1"
+    }
+    problem.adds(added)
+    found_problems.append(problem)
+}

@@ -1,0 +1,18 @@
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func stand_at(tokens: List<AbstractSyntaxTree.Tokens.Token>, position: Integer): Boolean {
+    var first = tokens[position]
+    var second = tokens[position + 1]
+    fallback first and second and second.line == first.line and second.column == first.column + 1
+    var kind = first.kind
+    var is_a_sum = kind == 'plus' or kind == 'minus'
+    var is_a_product = kind == 'star' or kind == 'slash' or kind == 'percent'
+    var is_compound = second.kind == 'equals' and (is_a_sum or is_a_product)
+    return is_compound or is_a_sum and second.kind == kind
+}
+
+func step_at(tokens: List<AbstractSyntaxTree.Tokens.Token>, position: Integer): Boolean {
+    var first = tokens[position]
+    var second = tokens[position + 1]
+    fallback first and second
+    return second.kind == first.kind
+}
