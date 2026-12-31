@@ -1526,14 +1526,14 @@ The names and places of all skipped tests are written into the text that `Spite.
 
 - **Status**: partly built (done differently).
 - **Rule**: inside `while index < values.count` with the counter stepped last, the count is read once and the
-  items with no test; a second list indexed by the counter is tested once before the loop
+  items with no test; a second list indexed by the counter is [tested before the loop](#one-limit-stands-for-the-counts-of-several-lists)
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)). A window read
   `values[at + k]` is proven by a test of `at + m` against the same count on the one way into it, `k <= m`, with
   `at` never negative and not written in between, so `while at + 2 < values.count` proves `values[at]`,
   `values[at + 1]` and `values[at + 2]`; and a test of a compare's answer against zero (what `crash values[pick]`
   writes) proves as the compare does, its sides turned around.
 - **Buys**: a tight loop over numbers costs a load per item.
-- **Missing**: in the scalar loop a second list keeps its test on every pass (only the vector loop tests once).
+- **Missing**: a second list that is tested after something else of the pass was decided, in an `if` for example, keeps its test.
 - **Falls back**: each read keeps its unsigned test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests`, run on the low representation before the
   pass `low_optimization_passes/proven_bounds` twice in each cleaning (once early, and once after the loop's
@@ -1544,6 +1544,32 @@ The names and places of all skipped tests are written into the text that `Spite.
   it recorded. With `lowering/list_reads.spite`, `low_optimization_passes/loop_invariants` and
   `low_optimization_passes/vector_loops`.
 - **Checked by**: tests/loops/counted_loops, tests/paths/strided_counted_loops, tests/programs/decided_comparisons, tests/testing/window_reads_one_test.
+
+### A test further up proves a bound too
+
+- **Status**: built (mortaro/spite#162).
+- **Rule**: the test that proves a read needn't be the last one before it. The search goes from the read upwards, past every test about something
+  else, to one of the same index and count. Where two ways meet, as after an `if`, it goes on from the block that both came through. It gives up
+  as soon as a block on any of these ways writes the index or the count, so a loop that steps the index ends the search.
+- **Buys**: with `crash weights[index] != null` between `while index < values.count` and `values[index]`, the second read is still not tested. Before,
+  the search ended at the first test it met.
+- **Falls back**: the read keeps its test.
+- **Lives in**: `proofs/bounds_proven_by_signed_tests/study.spite` (`proven_by_a_signed_test`, `block_above`).
+- **Checked by**: tests/optimizing/a_second_list_is_tested_before_the_loop.
+
+### One limit stands for the counts of several lists
+
+- **Status**: built (mortaro/spite#162).
+- **Rule**: in `while index < values.count` whose pass begins with a test of the same index against another count (`crash weights[index] != null`), the
+  smaller of the two counts proves both. A pass below it needs neither test. The first pass at or above it asks what the source asks: the
+  loop's own test, and then the pass from its beginning with every test in it. When all of them but the last hold, the last one can't, so it isn't
+  asked, and no way leads from there back into the loop: inside it no register is spent on the counts.
+- **Needs**: an index that is never negative and isn't written before the test, two counts that are made before the loop, and a loop without another
+  loop in it. Up to 16 instructions may stand between the loop's test and the last test of a count, since they are written twice.
+- **Buys**: [a second list is tested before the loop](optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop), and a third one with it.
+- **Falls back**: the pass keeps its tests.
+- **Lives in**: the low proof `proofs/limits_before_the_loop`, which notes the loops for the pass `low_optimization_passes/limited_loops`.
+- **Checked by**: tests/optimizing/a_second_list_is_tested_before_the_loop.
 
 ### An index below a count is at most one less
 

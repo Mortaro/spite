@@ -1,0 +1,160 @@
+# ../../../documentation/optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+
+var _limited = LowIntermediaryRepresentation.LimitedLoop(0, 0, 0, 0)
+var _first_copy = 0
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func transformed(): LowIntermediaryRepresentation.LowFunction {
+    function.limited_loops.each(limit_a_loop)
+    function.limited_loops.clear()
+    return function
+}
+
+func limit_a_loop(limited: LowIntermediaryRepresentation.LimitedLoop) {
+    _limited = limited
+    var testing = function.blocks[limited.header]
+    crash testing
+    var branch = testing.instructions.last
+    crash branch.class == LowIntermediaryRepresentation.Instructions.Branch
+    var limit = smallest_count()
+    _first_copy = function.blocks.count + 1
+    var asking_again = LowIntermediaryRepresentation.LowBlock()
+    asking_again.place = testing.place
+    var is_left = new_register()
+    var compared_again = LowIntermediaryRepresentation.Instructions.Compare(
+        is_left,
+        'less',
+        limited.counter,
+        limited.count,
+        true,
+    )
+    asking_again.instructions.append(compared_again)
+    var leaving = LowIntermediaryRepresentation.Instructions.Branch(is_left, _first_copy, branch.when_false)
+    asking_again.instructions.append(leaving)
+    function.blocks.append(asking_again)
+    limited.path.each(copy_a_block)
+    miss_the_last_test()
+    var index = 0
+    while index < limited.tested.count {
+        take_the_test_out(limited.tested[index], limited.going_on[index])
+        index = index + 1
+    }
+    var is_below = new_register()
+    var last = testing.instructions.count - 1
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_below, 'less', limited.counter, limit, true)
+    var staying = LowIntermediaryRepresentation.Instructions.Branch(is_below, branch.when_true, _first_copy - 1)
+    testing.instructions[last] = compared
+    testing.instructions.append(staying)
+}
+
+func new_register(): Integer {
+    var made = function.register_count
+    function.register_count = made + 1
+    return made
+}
+
+# ../../../documentation/proofs.md#one-limit-stands-for-the-counts-of-several-lists
+func smallest_count(): Integer {
+    var asking = LowIntermediaryRepresentation.LowBlock()
+    var smallest = _limited.count
+    var index = 0
+    while index < _limited.limits.count {
+        var count = _limited.limits[index]
+        var is_smaller = new_register()
+        var smaller = new_register()
+        var compared = LowIntermediaryRepresentation.Instructions.Compare(is_smaller, 'less', count, smallest, true)
+        asking.instructions.append(compared)
+        var picked = LowIntermediaryRepresentation.Instructions.Select(smaller, is_smaller, count, smallest)
+        asking.instructions.append(picked)
+        smallest = smaller
+        index = index + 1
+    }
+    var onward = LowIntermediaryRepresentation.Instructions.Jump(_limited.header)
+    asking.instructions.append(onward)
+    enter_through(function.blocks.count)
+    function.blocks.append(asking)
+    return smallest
+}
+
+func enter_through(place: Integer) {
+    var entering = function.blocks[_limited.entering]
+    crash entering
+    asking_place_in(entering, place)
+}
+
+func asking_place_in(entering: LowIntermediaryRepresentation.LowBlock, place: Integer) {
+    var last = entering.instructions.last
+    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        last.block = place
+        return
+    }
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        if last.when_true == _limited.header {
+            last.when_true = place
+        }
+        if last.when_false == _limited.header {
+            last.when_false = place
+        }
+        return
+    }
+    var onward = LowIntermediaryRepresentation.Instructions.Jump(place)
+    entering.instructions.append(onward)
+}
+
+func copy_a_block(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var made = LowIntermediaryRepresentation.LowBlock()
+    made.place = block.place
+    var index = 0
+    while index < block.instructions.count {
+        var copied = block.instructions[index].copy()
+        lead_to_the_copies(copied)
+        made.instructions.append(copied)
+        index = index + 1
+    }
+    function.blocks.append(made)
+}
+
+# ../../../documentation/proofs.md#one-limit-stands-for-the-counts-of-several-lists
+func miss_the_last_test() {
+    crash function.blocks.last
+    crash _limited.going_on.last != null
+    var last = function.blocks.last.instructions.count - 1
+    var branch = function.blocks.last.instructions[last]
+    crash branch.class == LowIntermediaryRepresentation.Instructions.Branch
+    var missing = branch.when_false
+    if branch.when_false == _limited.going_on.last {
+        missing = branch.when_true
+    }
+    function.blocks.last.instructions[last] = LowIntermediaryRepresentation.Instructions.Jump(missing)
+}
+
+func lead_to_the_copies(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Jump {
+        instruction.block = copy_of(instruction.block)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Branch {
+        instruction.when_true = copy_of(instruction.when_true)
+        instruction.when_false = copy_of(instruction.when_false)
+    }
+}
+
+func copy_of(block_index: Integer): Integer {
+    var at = _limited.path.index_of(block_index)
+    if at == null {
+        return block_index
+    }
+    return _first_copy + at
+}
+
+func take_the_test_out(block_index: Integer, going_on: Integer?) {
+    var block = function.blocks[block_index]
+    crash block
+    crash going_on != null
+    block.instructions[block.instructions.count - 1] = LowIntermediaryRepresentation.Instructions.Jump(going_on)
+}

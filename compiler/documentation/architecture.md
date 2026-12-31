@@ -172,6 +172,9 @@ their narrowed types, the block and the statement's place in it); `proofs.md` li
    functions it changed.
 3. `bounds_proven_by_signed_tests`: which unsigned bound tests a signed test of the same values already proved, and
    which sign tests a never negative value decides; before each `proven_bounds`, in every cleaning.
+4. `limits_before_the_loop`: which counted loops begin their pass with a test of the counter against another count, so
+   that the smaller count proves both; once, after the last bounds are settled
+   and right before `limited_loops`.
 
 ### The high passes, in order
 

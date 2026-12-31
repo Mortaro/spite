@@ -1716,3 +1716,17 @@ func test_a_sum_nobody_reads_is_not_added() {
     program.flags = ["--release", "--low-ir"]
     crash program.still_misses("mortaro/spite#1787", ["reached: 5", "decimal additions in the loop: 1"])
 }
+
+# ../../compiler/documentation/optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop
+func test_a_second_list_is_tested_before_the_loop() {
+    var program = Started("optimizing", "a_second_list_is_tested_before_the_loop")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["two lists: 438018 172974 1", "three lists: 396198 612979", "a shorter list ends it: 438018 348803", "a shorter list is left out: 672631 658684", "a counter that jumps: 18992", "tests in a pass over two lists: 1", "over three lists: 1"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop
+func test_a_shorter_second_list_stops_in_the_same_pass() {
+    var program = Started("optimizing", "a_shorter_second_list_stops_in_the_same_pass")
+    program.flags = ["--release", "--low-ir"]
+    crash program.stops(["item 0: 4", "item 1: 14", "spite: the program stopped at a_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15 in AShorterSecondListStopsInTheSamePass.told, site 6c453025 (weights[index] is missing: index 2, count 2)", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15\tAShorterSecondListStopsInTheSamePass\ttold", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:7\tAShorterSecondListStopsInTheSamePass\tAShorterSecondListStopsInTheSamePass"])
+}
