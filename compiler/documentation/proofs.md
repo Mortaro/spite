@@ -3224,15 +3224,17 @@ every build.
 - **Status**: built (D4240 to confirm).
 - **Rule**: the back-reference study above gives the same facts however many stores a function gathers; finding the
   stores that answer one store costs about what those answers cost, not a pass over every store the function holds.
-- **How**: three questions of that study pair one store with others: the stores that link back to it (`x.a = y`
+- **How**: four questions of that study pair one store with others: the stores that link back to it (`x.a = y`
   beside `y.f = x`, `link_back`), the earlier stores that close a pair through one attribute
-  (`note_the_closing_slots`), and whether a summary or a reading's folded stores already hold a store
-  (`is_new_in`). Each was a pass over every store of the function for every store, so a function whose calls
+  (`note_the_closing_slots`), whether a summary or a reading's folded stores already hold a store
+  (`is_new_in`), and whether another attribute of a called function's summary answers a store
+  (`is_answered_in`, mortaro/spite#1598). Each was a pass over every store of the function for every store, so a function whose calls
   expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--validate-unreached`
   pays once anything asks whether an attribute holds no count while building (a deep copy through a table does,
   mortaro/spite#653's `--desugar`), and every `--build` pays at layout. Each question now looks its stores up by
   their ends: a function's stores by holder and value, the earlier stores by holder, attribute and value, a
-  summary's and a reading's folded stores by holder, attribute and value. Every store found is checked with the
+  summary's and a reading's folded stores by holder, attribute and value, and the attributes of a summary by holder and
+  value, gathered when the first call asks and again once the summary changes. Every store found is checked with the
   same comparison as before, and each list keeps the order its stores were written in, so the links, closing slots
   and summaries come out the same and in the same order.
 - **Why it is the same answer**: a store the lookup leaves out has other ends than the ones asked for, so the old
