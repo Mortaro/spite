@@ -1,0 +1,67 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _look_milliseconds = 20
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadACopyKeepsTheServerWhenTheFirstProgramEnds() {
+    var child: Path? = "{build.program}/twice"
+    crash child
+    remove_the_folder(child)
+    make_a_folder(child)
+    copy_a_text("twice.txt", child.joined("twice.spite"))
+    copy_a_text("greeter.txt", child.joined("greeter.spite"))
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var words = ["--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
+    var running = Process(compiler, words)
+    running.working_directory = child
+    var code = running.run_attached()
+    console.print("the run ended:", code)
+    write_a_text(child.joined("run_ended.txt"), "now")
+    var result_path = child.joined("result.txt")
+    wait_until_there(result_path)
+    var result_file = File(result_path)
+    var result = result_file.read_as_string()
+    crash result != null
+    console.print(result)
+}
+
+func wait_until_there(path: Path) {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    while not is_there(path) {
+        program.sleep(pause)
+    }
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    write_a_text(to, text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func is_there(path: Path): Boolean {
+    var file = File(path)
+    return file.exists()
+}

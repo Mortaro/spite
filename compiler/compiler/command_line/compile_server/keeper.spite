@@ -1,6 +1,7 @@
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 
 uses environment = Environment()
+uses restarts = Fixes.Restarts()
 var program = Program()
 
 var command_line = CommandLine()
@@ -9,8 +10,6 @@ var told_the_console = false
 var _most_starts = 1000
 var _restart_pause_milliseconds = 3000
 var _look_pause_milliseconds = 200
-var _program_patience = 25
-var _writing_patience = 600
 
 func Keeper(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -56,7 +55,9 @@ func keep_a_server_running(id: String, launch: Launch) {
     while starts < _most_starts and not launch.is_stopped(id) {
         serve_once(id, launch)
         starts = starts + 1
-        program.sleep(pause)
+        if not launch.is_stopped(id) {
+            program.sleep(pause)
+        }
     }
 }
 
@@ -114,12 +115,11 @@ func watch(id: String) {
         stop_the_server(id, launch)
         return
     }
-    if waited_for_the_program(id, launch) {
-        wait_while_the_program_runs(id, launch)
-    }
+    wait_for_the_run_to_end(launch)
     if waits_for_the_start {
-        wait_for_the_kept_build(launch)
+        launch.wait_until_the_start_is_written()
     }
+    wait_while_the_program_runs(id, launch)
     stop_the_server(id, launch)
 }
 
@@ -139,40 +139,57 @@ func waited_for_the_start(watching_path: Path, launch: Launch): Boolean {
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func waited_for_the_program(id: String, launch: Launch): Boolean {
-    var running_path = launch.running_path_of(id)
-    var pause = Duration(_look_pause_milliseconds, 'milliseconds')
-    var tries = 0
-    while tries < _program_patience and not launch.is_a_file(running_path) {
-        program.sleep(pause)
-        tries = tries + 1
-    }
-    return launch.is_a_file(running_path)
+func wait_for_the_run_to_end(launch: Launch) {
+    var written = program.environment(restarts.run_lock_name)
+    fallback written != null
+    var path: Path? = written
+    fallback path
+    launch.wait_for_the_holder(path)
+    launch.remove_a_file(path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func wait_while_the_program_runs(id: String, launch: Launch) {
-    var lock_path = launch.lock_path_of(id)
-    var lock_file = File(lock_path)
-    var held = lock_file.lock()
-    if held {
-        held.unlock()
+    var gate_path = launch.lock_path_of(id)
+    var gate_file = File(gate_path)
+    var somebody_runs = true
+    while somebody_runs {
+        var gate = gate_file.lock()
+        var marks = launch.marks_of(id)
+        somebody_runs = not marks.is_empty
+        if not somebody_runs {
+            forget_the_run(id, launch)
+        }
+        if gate {
+            gate.unlock()
+        }
+        var index = 0
+        while index < marks.count {
+            outlast(marks[index], gate_file, launch)
+            index = index + 1
+        }
     }
-    var running_path = launch.running_path_of(id)
-    launch.remove_a_file(running_path)
-    launch.remove_a_file(lock_path)
+    launch.remove_a_file(gate_path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func wait_for_the_kept_build(launch: Launch) {
-    var kept_path = command_line.beside_the_executable("development_start_kept")
-    var ended_path = command_line.beside_the_executable("development_start_ended")
-    var pause = Duration(_look_pause_milliseconds, 'milliseconds')
-    var tries = 0
-    while tries < _writing_patience and not launch.is_a_file(kept_path) and not launch.is_a_file(ended_path) {
-        program.sleep(pause)
-        tries = tries + 1
+func outlast(mark: Path, gate_file: File, launch: Launch) {
+    launch.wait_for_the_holder(mark)
+    var gate = gate_file.lock()
+    launch.remove_a_file(mark)
+    if gate {
+        gate.unlock()
     }
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func forget_the_run(id: String, launch: Launch) {
+    var stop_path = launch.stop_path_of(id)
+    launch.write_a_file(stop_path, id)
+    var watching_path = launch.watching_path_of(id)
+    launch.remove_a_file(watching_path)
+    var running_path = launch.running_path_of(id)
+    launch.remove_a_file(running_path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program

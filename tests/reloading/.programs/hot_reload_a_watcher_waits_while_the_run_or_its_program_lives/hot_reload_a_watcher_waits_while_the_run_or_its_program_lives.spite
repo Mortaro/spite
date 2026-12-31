@@ -1,0 +1,72 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _look_milliseconds = 20
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadAWatcherWaitsWhileTheRunOrItsProgramLives() {
+    var child: Path? = "{build.program}/watched"
+    crash child
+    remove_the_folder(child)
+    make_a_folder(child)
+    var made = child.joined(".spite")
+    make_a_folder(made)
+    var built = child.joined(".spite/build")
+    make_a_folder(built)
+    var quick_file = child.joined("quick.spite")
+    write_a_text(quick_file, "func Quick() \{ }\n")
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var words = [
+        "--build"
+        "--standard-library-path={here}/../../../../standard_library"
+        "--executable-path={child}/.spite/build/quick.exe"
+        "--watches-the-program=WATCHED"
+    ]
+    var watching = Process(compiler, words)
+    watching.working_directory = child
+    var run_lock = built.joined("run.lock")
+    watching.environment_variables["SPITE_RUN_LOCK"] = "{run_lock}"
+    var watching_path = built.joined("quick.compile_server_watch_WATCHED")
+    write_a_text(watching_path, "WATCHED")
+    var run_file = File(run_lock)
+    var run = run_file.lock()
+    crash run
+    crash watching.start()
+    var mark_path = built.joined("quick.running_WATCHED_0.lock")
+    var mark_file = File(mark_path)
+    var mark = mark_file.lock()
+    crash mark
+    run.unlock()
+    console.print("the run is over and the program lives, so the watcher stays:", is_there(watching_path))
+    mark.unlock()
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    while is_there(watching_path) {
+        program.sleep(pause)
+    }
+    var stop_path = built.joined("quick.compile_server_stop_WATCHED")
+    console.print("the program ended, so the watcher told the keeper to stop:", is_there(stop_path))
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func is_there(path: Path): Boolean {
+    var file = File(path)
+    return file.exists()
+}
