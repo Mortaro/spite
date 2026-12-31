@@ -204,6 +204,9 @@ Where it matters exactly which C type is meant, name it:
 
 You don't cast anything yourself. Values are cast when you fill an argument and when you use the result:
 
+`DynamicLibrary.CLong` is C's `long`, 4 bytes on Windows and 8 on Linux, and takes and answers a `Long` on both, so one source calls `labs` or `strtol` on
+either. On Windows a number that doesn't fit 4 bytes stops the program, naming the argument.
+
 ```gdscript title=c_classes/c_classes.spite entry system=windows
 uses console = Console()
 var kernel = DynamicLibrary()

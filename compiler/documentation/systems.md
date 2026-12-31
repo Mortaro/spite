@@ -19,7 +19,7 @@ such as the `drop` of an object that is let go of, it doesn't see.
 To add a function: declare it in `common` without a body, write it for each system, and add its line here.
 
 Three functions of `DynamicLibrary` (`_open_library`, `_open_a_system_library` and `_close_library`) have a body for Linux only: on Windows the compiler writes them.
-`DynamicLibrary.CLong` is made from an `Integer` on Windows and from a `Long` on Linux, because C's `long` differs. `TimeZone.drop` stands on Windows alone: it closes the
+`DynamicLibrary.CLong` is made from a `Long` on every system, and Windows, where C's `long` is 4 bytes, halts on one that doesn't fit. `TimeZone.drop` stands on Windows alone: it closes the
 calendar of the system, and Linux opens none.
 
 ## One program is lowered alike for every system

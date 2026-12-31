@@ -127,7 +127,7 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
     }
     if conversion.kind == 'proven' {
         if from_type.is_nullable or converted.presence >= 0 {
-            stop_if_missing(converted, conversion.shown)
+            stop_if_missing_for(converted, conversion)
         }
         if converted.holds_a_class and conversion.value_type.kind == 'shape' {
             return two_words_into_a_shape(converted, from_type, conversion.value_type)
@@ -270,6 +270,18 @@ func stop_with_words_if_missing(converted: Lowered, words: String) {
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
     lowering.emit(stopped)
     lowering.switch_to(after)
+}
+
+# ../../../../documentation/foreign_libraries.md#c-classes
+func stop_if_missing_for(converted: Lowered, conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    var name = conversion.argument_name
+    if name.is_empty {
+        stop_if_missing(converted, conversion.shown)
+        return
+    }
+    var place = "at {state.path}:{state.line} in {state.reported_function}"
+    var words = "spite: the argument '{name}' holds a number that doesn't fit what C takes there, {place}\n"
+    stop_with_words_if_missing(converted, words)
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
