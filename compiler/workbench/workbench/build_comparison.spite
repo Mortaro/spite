@@ -20,8 +20,8 @@ var _tries_for_a_start = 600
 
 # ../../documentation/workbench.md#compare-what-two-compilers-build
 func run(): Boolean {
-    var old = given(environment.old_compiler, "--old-compiler")
-    var new = given(environment.new_compiler, "--new-compiler")
+    var old = checkout.compiler_given(environment.old_compiler, "--old-compiler")
+    var new = checkout.compiler_given(environment.new_compiler, "--new-compiler")
     disk.clear_folder(_work)
     leftovers.end_with_this_one()
     var standard_library_folder = _work.joined("repositories/standard_library")
@@ -51,18 +51,6 @@ func run(): Boolean {
     }
     console.print("first that differs: {first_that_differs}\nbuilds and logs kept in {_work}/built")
     return false
-}
-
-func given(compiler: String, name: String): Path {
-    if compiler.is_empty {
-        telling.fail("name both compilers: {name}=<path> is missing")
-    }
-    var path = checkout.absolute(compiler)
-    var file = File(path)
-    if not file.exists() {
-        telling.fail("{name} names {path}, and there is no such file")
-    }
-    return path
 }
 
 func programs(): List<Directory> {

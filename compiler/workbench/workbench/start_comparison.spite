@@ -9,6 +9,7 @@ uses leftovers = Leftovers()
 var _work: Path = "."
 var _settle = 30
 var _rounds = 2
+var _slower = 10
 var _most_told = 10
 var _never = Duration(9999, 'seconds')
 var _allowed_beside = Duration(5, 'seconds')
@@ -49,12 +50,14 @@ func run(): Boolean {
     var old_shown = shown(old_best)
     var new_shown = shown(new_best)
     console.print("best first output: old {old_shown}, new {new_shown}")
+    var slower = _slower
+    if environment.slower > 0 {
+        slower = environment.slower
+    }
     var old_nanoseconds = old_best.total('nanoseconds')
-    var allowed = old_best + Duration(old_nanoseconds / 100 * environment.slower, 'nanoseconds') + _allowed_beside
+    var allowed = old_best + Duration(old_nanoseconds / 100 * slower, 'nanoseconds') + _allowed_beside
     if new_best > allowed {
-        console.print(
-            "the new compiler's cold start is slower than the old one's by more than {environment.slower}% and 5 s",
-        )
+        console.print("the new compiler's cold start is slower than the old one's by more than {slower}% and 5 s")
         _is_good = false
     }
     disk.remove_folder(_work)

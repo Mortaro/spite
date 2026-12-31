@@ -1,0 +1,58 @@
+uses console = Console()
+uses program = Program()
+uses environment = Environment()
+
+var ending = Ending()
+
+var _old = [99, 100, 101]
+var _slower = [110, 111, 112]
+var _a_little_slower = [102, 102, 103]
+var _faster = [50, 51, 52]
+var _overlapping = [99, 150, 200]
+var _far_slower = 10000
+
+# ../../../../compiler/documentation/workbench.md#compare-the-speed-of-two-compilers
+func TheWorkbenchComparesSpeed() {
+    load "../../../../compiler/workbench/spite"
+    load "../../../../compiler/workbench/workbench"
+    if environment.task == 'end_what_is_left' {
+        ending.wait_and_end()
+        return
+    }
+    judge("slower", _slower)
+    judge("a little slower", _a_little_slower)
+    judge("faster", _faster)
+    judge("overlapping", _overlapping)
+    compare_one_compiler_with_itself()
+}
+
+func judge(name: String, taken: List<Integer>) {
+    var comparing = Workbench.SpeedComparison()
+    var both = {"old": timings_of(_old), "new": timings_of(taken)}
+    var is_good = comparing.judge(name, both)
+    console.print("{name} is good enough: {is_good}")
+}
+
+func timings_of(taken: List<Integer>): Workbench.Timings {
+    var made = Workbench.Timings()
+    var index = 0
+    while index < taken.count {
+        var length = Duration(taken[index], 'milliseconds')
+        made.add(length)
+        index = index + 1
+    }
+    return made
+}
+
+func compare_one_compiler_with_itself() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    environment.old_compiler = compiler
+    environment.new_compiler = compiler
+    environment.folder = ".tried/small"
+    environment.rounds = 2
+    environment.slower = _far_slower
+    var comparing = Workbench.SpeedComparison()
+    var is_good = comparing.run()
+    console.print("one compiler twice is good enough: {is_good}")
+}

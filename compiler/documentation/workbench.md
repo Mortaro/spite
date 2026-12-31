@@ -21,6 +21,7 @@ On Linux the executable is `.spite/build/workbench`. It leaves 0 when the task c
 | `compare_builds` | [builds the compiler and the tests' programs with two compilers](#compare-what-two-compilers-build) and compares the bytes |
 | `time_a_start` | [times a development start](#time-a-development-start) and tells how much memory it takes |
 | `compare_starts` | [holds the first start of a big program to an older compiler](#hold-a-start-to-an-older-compiler) |
+| `compare_speed` | [holds the speed of two compilers](#compare-the-speed-of-two-compilers), and of the programs they build, against each other |
 | `time_the_naive_compiler` | [shows that a development build of the compiler stays quick](#time-the-naive-compiler) |
 | `prove_a_landing` | [builds, checks and tests a commit](#prove-a-landing), a line for each step, and names what failed |
 | `release` | tells what [a release](#release-the-compiler) would do. Only Mortaro lets it do that |
@@ -34,24 +35,25 @@ A path is seen from the folder you are in.
 | Setting | For | What it says |
 |---|---|---|
 | `--compiler=<path>` | `fixed_point`, `prove_a_landing`, `time_a_start`, `time_the_naive_compiler` | the compiler to use. Without it, the installed one, `compiler/.spite/spite.exe` |
-| `--old-compiler=<path>`, `--new-compiler=<path>` | `compare_builds`, `compare_starts` | the two to compare |
+| `--old-compiler=<path>`, `--new-compiler=<path>` | `compare_builds`, `compare_starts`, `compare_speed` | the two to compare |
 | `--new-compiler=<path>` | `prove_a_landing` | the compiler to prove, already built: nothing is built for this system |
 | `--tests=optimizing,proofs` | `prove_a_landing` | only the topics whose name begins with one of these |
 | `--since=origin/master` | `prove_a_landing` | what the commit is compared with, to test first what changed |
-| `--rounds=4` | `fixed_point`, `compare_starts` | how many rounds at most (4), or how many starts of each compiler (2) |
+| `--rounds=4` | `fixed_point`, `compare_starts`, `compare_speed` | how many rounds at most (4), how many starts of each compiler (2), or how many builds and runs of each (6) |
 | `--tests=arithmetic,list_` | `compare_builds` | only the tests whose name begins with one of these |
 | `--jobs=2` | `compare_builds` | how many programs are built at once |
 | `--leave-out-the-compiler` | `compare_builds` | doesn't build the compiler itself, for a quick run |
-| `--folder=<path>` | `time_a_start`, `compare_starts` | the program to start. For `compare_starts` it is seen from the source folder |
+| `--folder=<path>` | `time_a_start`, `compare_starts`, `compare_speed` | the program to start or to build. For `compare_starts` it is seen from the source folder |
 | `--source=<path>` | `compare_starts` | the folder that is copied for every start |
-| `--flags="--hot-reload"` | `time_a_start`, `compare_starts` | what the compiler is started with |
+| `--flags="--hot-reload"` | `time_a_start`, `compare_starts`, `compare_speed` | what the compiler is started with (`--hot-reload`). For `compare_speed`, what both programs are started with (nothing) |
 | `--runs=2` | `time_a_start` | how many starts. The second is the warm one |
 | `--touch=<file>`, `--edit=<file> --from=<text> --to=<text>` | `time_a_start` | [a change between two starts](#a-change-between-two-starts) |
 | `--lines=<file>` | `time_a_start` | lines to type into the running program, one on each line of that file |
 | `--time-limit=900`, `--closing=300` | `time_a_start`, `compare_starts` | how many seconds a start may take, and how many it may take to end |
 | `--settle=10` | `time_a_start`, `compare_starts` | how many seconds it goes on once the program has answered, so the server's peak is seen (30 for `compare_starts`) |
 | `--memory-limit=8000` | `time_a_start`, `compare_starts` | stops a start whose processes hold more MB than this together |
-| `--slower=10` | `compare_starts` | how many percent slower the new compiler may be |
+| `--slower=10` | `compare_starts`, `compare_speed` | how many percent slower the new compiler may be (10, or 3 for `compare_speed`) |
+| `--second-round` | `compare_speed` | lets each compiler [build the compiler first](#the-second-round) |
 | `--naive-limit=50` | `time_the_naive_compiler` | how many seconds the test may take |
 | `--version=0.0.1` | `release` | the version to release |
 | `--really-release` | `release` | does it, instead of telling what it would do |
@@ -152,6 +154,33 @@ turn starts the program from a fresh copy of the source folder, so every start i
 - the two programs print different lines,
 - the program prints nothing with the new compiler.
 
+## Compare the speed of two compilers
+
+    workbench --task=compare_speed --old-compiler=<path> --new-compiler=<path> --folder=<a program>
+
+It shows whether a change made something slower. The two compilers build the program in turns, each time with an empty cache, and then the two
+programs run in turns with `--flags`. For the build and for the program it tells the lowest, the middle and the highest time of each side and the
+most memory, and says one of three things:
+
+- **no difference shown**: the times of the two sides overlap,
+- **slower**: every time of the new side is above every time of the old one,
+- **faster**: every time of the new side is below.
+
+The percent is the difference of the two middles. The task leaves 1 when the new side is more than 3 percent slower (`--slower`), and when the two programs
+print something different. What they printed then stays in the folder it names.
+
+Both compilers have to be built the same way, or the comparison says nothing about the change. A development build keeps every function
+and a release leaves out those it wrote into their callers. So the task counts the functions in the `.functions` files beside the two, and refuses them when one
+holds less than four fifths of the other's.
+
+The memory is looked at in a run of its own before the timed ones. It shows as `?` for a program that ends before it's seen. Let nothing else run
+meanwhile, and take [a program that runs for one to five seconds](../skills/compiler/SKILL.md#a-program-to-measure-with).
+
+### The second round
+
+A compiler that writes slower machine code builds a small program as fast as before. It shows only once it has built itself. With
+`--second-round` each compiler builds the compiler of this checkout first, as a release, and those two are compared.
+
 ## Time the naive compiler
 
     workbench --task=time_the_naive_compiler
@@ -186,6 +215,9 @@ stays out of it, since that needs a computer with nothing else to do.
 It runs one topic of `tests/` after the other, each in both builds, in a copy of the commit. One topic takes much less memory than
 [all of them](../../tests/README.md#on-a-small-computer). What is most likely to break comes first: the topics where a test changed since
 `--since`, then those that failed in the last landing, then the tests that read optimised code, and then the rest.
+
+A test run corrects old spellings in the tests, like every build. Those files belong into the commit, so it names them, each with the change to take over.
+A folder whose name begins with a dot, like `tests/.shared/`, is no topic: programs of many topics load it.
 
 ### Started again after a stop
 
@@ -246,6 +278,7 @@ and follows links.
 |---|---|
 | the settings | `spite/environment.spite` |
 | the tasks | `workbench/workbench.spite`, and one file for each beside it |
+| the times of the two sides | `workbench/timings.spite` |
 | starting a program and watching it | `workbench/start_run.spite`, `workbench/running_processes.spite` |
 | ending what is left | `workbench/leftovers.spite` |
 | copying and comparing files | `workbench/disk.spite` |

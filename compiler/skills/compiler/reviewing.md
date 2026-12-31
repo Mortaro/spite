@@ -86,7 +86,8 @@ Several pull requests land together, because one full proof takes hours and cost
    It builds twice, builds for the other system, checks the standard library for both and runs every test in both builds, without anybody
    watching. Read what it printed once, at the end: looking in between costs more than all the reading of the change. Look at every new failure. A real step
    back is repaired now or taken out again.
-4. **Compare the speed** on a computer with nothing else to do: the programs of the baseline, and the compiler building itself.
+4. **Compare the speed** on a computer with nothing else to do: the programs of the baseline, and the compiler building itself. The task
+   [`compare_speed`](../../documentation/workbench.md#compare-the-speed-of-two-compilers) does it for one program.
 5. **Publish**: `master` first, then the compiler in use. Keep the three compilers before it, so that going back takes a minute.
 6. **Close issues last**, one after the other, and look at GitHub's `master` for the commit each time. Every box has a test or an output that shows it.
    An issue with an open box stays open, or the rest moves to an issue of its own. Take the assignment off.
