@@ -5,6 +5,9 @@ var branch_calls = List<String>()
 var branch_names = List<String>()
 var call_names = List<String>()
 var argument_lists = List<String>()
+var condition_names = List<String>()
+var a_condition_calls_its_own = false
+var is_in_a_condition = false
 var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
 var reading = true
 var gathered = Validators.Answer()
@@ -43,7 +46,10 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     var branches = List<AbstractSyntaxTree.Shapes.Statements.Block>()
     var current: AbstractSyntaxTree.Shapes.Statements.IfStatement? = first
     var has_a_last_else = false
+    condition_names = List<String>()
+    a_condition_calls_its_own = false
     while current {
+        note_a_condition(current.condition)
         crash current.then_branch
         branches.append(current.then_branch)
         var else_branch = current.else_branch
@@ -54,7 +60,7 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
             add_the_last_else(branches, else_branch)
         }
     }
-    fallback has_a_last_else
+    fallback has_a_last_else and not a_condition_calls_its_own
     var shared = calls_in_every(branches)
     fallback not shared.is_empty
     var repeated = shared[0]
@@ -73,6 +79,21 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     chains.append(first)
     function_names.append(function_name)
     repeated_names.append(callee_name)
+}
+
+# ../../../../documentation/proofs.md#the-short-form-is-proven-the-same-and-the-long-form-refused
+func note_a_condition(condition: Compiler.Expression?) {
+    branch_names = List<String>()
+    is_in_a_condition = true
+    read_expression(condition)
+    is_in_a_condition = false
+    branch_names.each(condition_names.append)
+}
+
+# ../../../../documentation/proofs.md#the-short-form-is-proven-the-same-and-the-long-form-refused
+func only_asks(name: String): Boolean {
+    var questions = ["is_", "has_", "starts_with", "ends_with", "contains"]
+    return questions.any(name.starts_with)
 }
 
 func calls_in_every(branches: List<AbstractSyntaxTree.Shapes.Statements.Block>): List<String> {
@@ -105,7 +126,7 @@ func next_link(
 
 func calls_of(branch: AbstractSyntaxTree.Shapes.Statements.Block?): List<String> {
     branch_calls = List<String>()
-    branch_names = List<String>()
+    branch_names = condition_names.copy()
     reading = true
     crash branch
     branch.statements.each(read_statement)
@@ -205,7 +226,7 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         var link = links[index]
         crash link
         var joins = link.operator == 'and' or link.operator == 'or'
-        if not joins {
+        if is_in_a_condition or not joins {
             read_expression(link.right)
         }
         index = index - 1
@@ -300,7 +321,12 @@ func is_a_construction(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
 
 func note_the_receiver(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var callee = call.callee
+    if is_in_a_condition and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        var changes_its_own = not only_asks(callee.name) and not is_a_construction(call)
+        a_condition_calls_its_own = a_condition_calls_its_own or changes_its_own
+    }
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback not is_in_a_condition or not only_asks(callee.name)
     note_names(callee.target)
 }
 
