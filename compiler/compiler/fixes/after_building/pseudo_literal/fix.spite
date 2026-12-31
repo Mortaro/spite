@@ -77,8 +77,8 @@ func took_the_question_mark(
     site: HighIntermediaryRepresentation.Building.LiteralSite,
     left_out: Proofs.LeftOutCode,
 ) {
-    var answer = rule.check_a_question_mark(context, site)
-    fallback answer.is_fixable and not another_system_needs_it(context, site, left_out)
+    var answer = rule.check_a_question_mark(context, site, left_out)
+    fallback answer.is_fixable
     if site.attribute {
         fallback site.attribute.declaration
         took_it_from_an_attribute(context, site.attribute.declaration)
@@ -93,20 +93,6 @@ func took_the_question_mark(
     var problem = problem_of(context, site.statement.line, "'{site.statement.name}' is always there; wrote '{after}'")
     problem.rewrites(before, after)
     writer.found_later(tree, problem)
-}
-
-# ../../../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
-func another_system_needs_it(
-    context: HighIntermediaryRepresentation.Building.Context,
-    site: HighIntermediaryRepresentation.Building.LiteralSite,
-    left_out: Proofs.LeftOutCode,
-): Boolean {
-    fallback not context.open_functions.is_empty
-    left_out.read(context)
-    if site.attribute {
-        return left_out.gives(site.attribute.name)
-    }
-    return left_out.may_give(site.function, site.local_name)
 }
 
 func took_it_from_an_attribute(
