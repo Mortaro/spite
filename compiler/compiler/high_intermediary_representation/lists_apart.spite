@@ -15,83 +15,108 @@ func note_a_change(call: Values.Call, mark: String, assignments: Assignments) {
     var owner = call.function.owner
     var place = shrunk_lists.place_of(call.receiver)
     if place.class == Values.LocalRead {
-        note_a_changed_local(place, owner, mark, assignments)
+        note_a_changed_local(place, call, mark, assignments)
+        return
+    }
+    if place.class == Values.ThisRead {
+        note_any_list_of(owner, mark, assignments.current_writes)
+        assignments.current_writes.append("{mark}this:{owner}")
         return
     }
     if place.class == Values.AttributeRead {
         var attribute_key = assignments.attribute_key_of(place.attribute)
-        assignments.current_writes.append("{mark}*{owner}")
         assignments.current_writes.append("{mark}{attribute_key}")
-        note_which_list(place, mark, true, assignments)
-        return
     }
-    note_any_list_of(owner, mark, assignments.current_writes)
-    fallback place
-    note_which_list(place, mark, false, assignments)
+    assignments.current_writes.append("{mark}*{owner}")
+    note_which_list(call, mark, assignments)
 }
 
-func note_a_changed_local(local: Values.LocalRead, owner: String, mark: String, assignments: Assignments) {
+func note_a_changed_local(local: Values.LocalRead, call: Values.Call, mark: String, assignments: Assignments) {
     if assignments.is_reading_a_logged_value {
         assignments.current_writes.append("{mark}local:{local.name}")
         return
     }
     fallback not assignments.fresh_locals.contains(local.name)
-    note_any_list_of(owner, mark, assignments.current_writes)
-    note_which_list(local, mark, false, assignments)
+    assignments.current_writes.append("{mark}*{call.function.owner}")
+    note_which_list(call, mark, assignments)
 }
 
 func note_any_list_of(owner: String, mark: String, written: List<String>) {
     written.append("{mark}*{owner}")
-    written.append("{mark}{owner}")
+    written.append("{mark}lost:{owner}")
+}
+
+# ../../documentation/proofs.md#a-function-the-program-adds-to-a-list-changes-the-list-it-is-called-on
+func note_an_added_function(call: Values.Call, mark: String, assignments: Assignments): Boolean {
+    var place = shrunk_lists.place_of(call.receiver)
+    fallback place and place.class != Values.ThisRead
+    if assignments.is_reading_a_logged_value {
+        fallback changes_its_own_list(call, mark, assignments)
+        note_a_change(call, mark, assignments)
+        return true
+    }
+    fallback place.class != Values.LocalRead or not assignments.fresh_locals.contains(place.name)
+    note_which_list(call, mark, assignments)
+    return false
+}
+
+# ../../documentation/proofs.md#a-function-the-program-adds-to-a-list-changes-the-list-it-is-called-on
+func changes_its_own_list(call: Values.Call, mark: String, assignments: Assignments): Boolean {
+    if is_changed_by_name(call, mark) {
+        return true
+    }
+    var own_list = "{mark}this:{call.function.owner}"
+    return assignments.reaches_a_writer(call.function.key, own_list, own_list)
+}
+
+func is_changed_by_name(call: Values.Call, mark: String): Boolean {
+    if mark == "[-]" {
+        return shrunk_lists.is_shrinking(call.function.name)
+    }
+    return shrunk_lists.may_move_an_item(call.function.name)
 }
 
 # ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
-func note_which_list(list: Compiler.Value, mark: String, is_named_by_its_attribute: Boolean, assignments: Assignments) {
+func note_which_list(call: Values.Call, mark: String, assignments: Assignments) {
     var function_key = assignments.current_function_key
     var key = function_key
     if assignments.reads_on_what_it_made {
         key = "{function_key}@made"
     }
-    var changed = ChangedList(key, function_key, mark, is_named_by_its_attribute, list)
     if followed {
-        var own_keys = keys_of_its_group(changed, followed)
-        own_keys.each(assignments.current_writes.append)
+        var own_key = key_of_its_group(call, mark, function_key, followed)
+        assignments.current_writes.append(own_key)
         return
     }
     fallback not has_read_the_program
+    var changed = ChangedList(key, function_key, mark, call)
     changed_lists.append(changed)
 }
 
 # ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
-func keys_of_its_group(changed: ChangedList, told_apart: KeptLists): List<String> {
-    var own_keys = List<String>()
-    var group = told_apart.group_in_sight(changed.list, changed.function_key)
-    if group.is_empty {
-        return own_keys
+func key_of_its_group(call: Values.Call, mark: String, function_key: String, told_apart: KeptLists): String {
+    if call.receiver {
+        var group = told_apart.group_in_sight(call.receiver, function_key)
+        if not group.is_empty {
+            return "{mark}group:{group}"
+        }
     }
-    own_keys.append("{changed.mark}group:{group}")
-    if not changed.is_named_by_its_attribute {
-        own_keys.append("{changed.mark}unnamed:{group}")
-    }
-    return own_keys
+    return "{mark}lost:{call.function.owner}"
 }
 
 # ../../documentation/proofs.md#two-lists-that-never-meet-are-told-apart
 func watch_only_its_own(watched: List<String>, read: Values.Call, function_key: String, assignments: Assignments) {
     fallback read.receiver
     var told_apart = follow_every_list(assignments)
-    var group = told_apart.group_in_sight(read.receiver, function_key)
-    fallback not group.is_empty
-    var owner = read.function.owner
+    var is_in_sight = not told_apart.group_in_sight(read.receiver, function_key).is_empty
+    fallback is_in_sight or told_apart.is_out_of_sight(read.receiver, function_key)
     var index = 0
     while index < watched.count {
         var key = watched[index]
         var mark = key.slice(0, 3)
         crash mark != null
-        if key == "{mark}*{owner}" {
-            watched[index] = "{mark}group:{group}"
-        } else if key == "{mark}{owner}" {
-            watched[index] = "{mark}unnamed:{group}"
+        if key == "{mark}*{read.function.owner}" {
+            watched[index] = key_of_its_group(read, mark, function_key, told_apart)
         }
         index = index + 1
     }
@@ -106,14 +131,11 @@ func follow_every_list(assignments: Assignments): KeptLists {
     var index = 0
     while index < changed_lists.count {
         var changed = changed_lists[index]
-        var own_keys = keys_of_its_group(changed, told_apart)
-        var writer = assignments.indices[changed.key]
-        crash writer != null
-        var key_index = 0
-        while key_index < own_keys.count {
-            var own_key = own_keys[key_index]
+        if changes_its_own_list(changed.call, changed.mark, assignments) {
+            var own_key = key_of_its_group(changed.call, changed.mark, changed.function_key, told_apart)
+            var writer = assignments.indices[changed.key]
+            crash writer != null
             assignments.note_a_writer(own_key, writer)
-            key_index = key_index + 1
         }
         index = index + 1
     }

@@ -1195,7 +1195,7 @@ func follows_the_pieces_read_now(call: Values.Call): Boolean {
 }
 
 func is_library_code(function: Model.FunctionModel): Boolean {
-    fallback skips_fresh_objects
+    fallback skips_fresh_objects and not is_added_by_the_program(function)
     var owner = model.class_named(function.owner)
     fallback owner
     return library.holds(owner.file.path)
@@ -1218,12 +1218,31 @@ func note_the_items_read(call: Values.Call) {
 func note_a_moved_item(call: Values.Call) {
     fallback skips_fresh_objects and not is_in_the_library
     var owner = call.function.owner
-    fallback shrunk_lists.holds_items(owner) and shrunk_lists.may_move_an_item(call.function.name)
+    fallback shrunk_lists.holds_items(owner)
+    if not shrunk_lists.may_move_an_item(call.function.name) {
+        note_an_added_function(call)
+        return
+    }
     last_move = call.function.written_name
     lists_apart.note_a_change(call, "[~]", this)
     fallback shrunk_lists.is_shrinking(call.function.name)
     last_shrink = last_move
     lists_apart.note_a_change(call, "[-]", this)
+}
+
+# ../../documentation/proofs.md#a-function-the-program-adds-to-a-list-changes-the-list-it-is-called-on
+func note_an_added_function(call: Values.Call) {
+    fallback is_added_by_the_program(call.function)
+    if lists_apart.note_an_added_function(call, "[~]", this) {
+        last_move = call.function.written_name
+    }
+    fallback lists_apart.note_an_added_function(call, "[-]", this)
+    last_shrink = call.function.written_name
+}
+
+func is_added_by_the_program(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    return not library.holds(function.declaration.path)
 }
 
 # ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
