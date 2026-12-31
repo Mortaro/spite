@@ -14,35 +14,43 @@ func HotReloadAKeptServerEndsWithItsKeeper() {
     make_a_folder(made)
     var built = child.joined(".spite/build")
     make_a_folder(built)
-    var quick_file = child.joined("quick.spite")
-    write_a_text(quick_file, "func Quick() \{ }\n")
+    var entry_file = child.joined("served.spite")
+    write_a_text(entry_file, "uses console = Console()\n\nfunc Served() \{\n    console.print(\"served\")\n}\n")
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
     crash here != null and compiler != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building_words = ["--build", "--hot-reload", library]
+    var building = Process(compiler, building_words)
+    building.working_directory = child
+    var built_code = building.run()
+    console.print("built:", built_code)
     var words = [
         "--build"
-        "--standard-library-path={here}/../../../../standard_library"
-        "--executable-path={child}/.spite/build/quick.exe"
+        library
+        "--executable-path={child}/.spite/build/served.exe"
         "--compile-server=KEPT"
         "--is-kept-by-a-keeper"
     ]
     var serving = Process(compiler, words)
     serving.working_directory = child
-    var watching_path = built.joined("quick.compile_server_watch_KEPT")
+    var watching_path = built.joined("served.compile_server_watch_KEPT")
     write_a_text(watching_path, "KEPT")
-    var keeper_path = built.joined("quick.compile_server_keeper_KEPT.lock")
+    var keeper_path = built.joined("served.compile_server_keeper_KEPT.lock")
     var keeper_file = File(keeper_path)
     var keeper = keeper_file.lock()
     crash keeper
     crash serving.start()
-    var port = port_of_the_server(built.joined("quick.compile_server"))
-    console.print("the keeper lives and the server listens:", is_reached(port))
+    var port_path = built.joined("served.compile_server")
+    var port = port_of_the_server(port_path)
+    var is_listening = is_answering(port)
+    console.print("the keeper lives and the server listens:", is_listening)
     if build.target_operating_system != "windows" {
         remove_the_folder(made)
     }
     keeper.unlock()
     var pause = Duration(_look_milliseconds, 'milliseconds')
-    while is_reached(port) {
+    while is_answering(port) {
         program.sleep(pause)
     }
     console.print("the keeper ended, so the server did too")
@@ -56,7 +64,9 @@ func port_of_the_server(path: Path): Integer {
         var text = file.read_as_string()
         if text and text.contains(" KEPT") {
             var parts = text.split(" ")
-            var number: Integer? = parts[0]
+            var first = parts[0]
+            crash first
+            var number: Integer? = first
             if number {
                 port = number
             }
@@ -68,11 +78,12 @@ func port_of_the_server(path: Path): Integer {
     return port
 }
 
-func is_reached(port: Integer): Boolean {
+func is_answering(port: Integer): Boolean {
     var socket = Tcp.Client()
-    fallback socket.connect_locally(port)
+    fallback socket.connect_locally(port) and socket.write_line("ping id=ANOTHER")
+    var reply = socket.read_line()
     socket.close()
-    return true
+    return reply != null
 }
 
 func make_a_folder(path: Path) {

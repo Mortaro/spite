@@ -1,6 +1,7 @@
 uses program = Program()
 
 var greeter = Greeter()
+
 var _look_milliseconds = 20
 var _copy_name = "TWICE_IS_THE_COPY"
 
@@ -22,28 +23,24 @@ func Twice() {
 func be_the_copy() {
     write_a_text("marked.txt", "now")
     wait_for("run_ended.txt")
-    write_a_text("greeter.spite", "func greeting(): String \{\n    return \"new\"\n}\n")
+    write_a_text("greeter.spite", "func get_greeting(): String \{\n    return \"new\"\n}\n")
     var pause = Duration(_look_milliseconds, 'milliseconds')
-    while greeter.greeting() == "old" {
+    while greeter.greeting == "old" {
         program.sleep(pause)
     }
-    var greeting = greeter.greeting()
+    var greeting = greeter.greeting
     write_a_text("result.txt", "after the run ended, the copy greets {greeting}")
 }
 
-func wait_for(name: String) {
-    var path: Path? = name
-    crash path
-    var file = File(path)
+func wait_for(name: Path) {
+    var file = File(name)
     var pause = Duration(_look_milliseconds, 'milliseconds')
     while not file.exists() {
         program.sleep(pause)
     }
 }
 
-func write_a_text(name: String, text: String) {
-    var path: Path? = name
-    crash path
-    var file = File(path)
+func write_a_text(name: Path, text: String) {
+    var file = File(name)
     crash file.write_string(text)
 }

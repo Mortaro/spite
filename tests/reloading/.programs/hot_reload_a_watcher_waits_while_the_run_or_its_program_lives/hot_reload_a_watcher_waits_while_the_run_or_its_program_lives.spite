@@ -28,7 +28,7 @@ func HotReloadAWatcherWaitsWhileTheRunOrItsProgramLives() {
     var watching = Process(compiler, words)
     watching.working_directory = child
     var run_lock = built.joined("run.lock")
-    watching.environment_variables["SPITE_RUN_LOCK"] = "{run_lock}"
+    watching.environment_variables["SPITE_RUN_LOCK"] = run_lock
     var watching_path = built.joined("quick.compile_server_watch_WATCHED")
     write_a_text(watching_path, "WATCHED")
     var run_file = File(run_lock)
@@ -40,14 +40,16 @@ func HotReloadAWatcherWaitsWhileTheRunOrItsProgramLives() {
     var mark = mark_file.lock()
     crash mark
     run.unlock()
-    console.print("the run is over and the program lives, so the watcher stays:", is_there(watching_path))
+    var watching_is_there = is_there(watching_path)
+    console.print("the run is over and the program lives, so the watcher stays:", watching_is_there)
     mark.unlock()
     var pause = Duration(_look_milliseconds, 'milliseconds')
     while is_there(watching_path) {
         program.sleep(pause)
     }
     var stop_path = built.joined("quick.compile_server_stop_WATCHED")
-    console.print("the program ended, so the watcher told the keeper to stop:", is_there(stop_path))
+    var stop_is_there = is_there(stop_path)
+    console.print("the program ended, so the watcher told the keeper to stop:", stop_is_there)
 }
 
 func make_a_folder(path: Path) {
