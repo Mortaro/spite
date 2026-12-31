@@ -444,11 +444,14 @@ func test_a_fault_on_a_thread_c_made_names_no_function() {
     crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x10\tcode=0xc0000005\tat=ucrtbase.dll+0x..."])
 }
 
-func test_a_linux_build_reports_a_fault_on_a_thread_c_made() {
-    fallback build.target_operating_system == "linux"
-    var program = Started("foreign", "a_linux_build_reports_a_fault_on_a_thread_c_made")
-    program.flags = ["--target-operating-system=linux"]
-    crash program.stops(["before the fault", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.so+0x...\tforeign=fault_on_a_new_thread\tlibrary=fixture.so\tfrom=a_linux_build_reports_a_fault_on_a_thread_c_made/a_linux_build_reports_a_fault_on_a_thread_c_made.spite:17", "spite.caller\tALinuxBuildReportsAFaultOnAThreadCMade.ALinuxBuildReportsAFaultOnAThreadCMade", "spite.caller\t_start"])
+func test_a_fault_on_a_thread_c_made_names_no_c_call() {
+    var program = Started("foreign", "a_fault_on_a_thread_c_made_names_no_c_call")
+    var library = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        program.flags = ["--target-operating-system=linux"]
+        library = "fixture.so"
+    }
+    crash program.stops(["before the fault", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat={library}+0x..."])
 }
 
 func test_a_linux_build_stays_flat_when_c_starts_threads_that_call_back() {

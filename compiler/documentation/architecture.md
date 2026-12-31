@@ -1693,6 +1693,10 @@ for a block whose thread has ended (`tgkill` with signal 0 answers that no such 
 compare-exchange of the identity at `0x48`, with what that thread left in it, and maps a new one only when none has
 ended (mortaro/spite#913).
 That block stays when the thread ends, since C ends its threads without telling Spite.
+A thread C made that never called Spite would read its maker's places in a fault, and name a C call it did not make. So
+the fault handler compares `gettid` with the identity at `0x48` too, and a thread that is not the owner of its block is
+given an empty one, mapped above the first signal stack. Its report names no C call, as on Windows, where such a thread's
+places start empty. A call to C pays nothing for it.
 
 #### A Wayland window that goes marks its record
 
