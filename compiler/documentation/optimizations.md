@@ -6148,12 +6148,14 @@ the reads to the number's private `_byte_at(index)`, which answers nothing for a
 does. The lowering reads any byte of a number's room this way (`low_intermediary_representation/lowering/intrinsics.spite`).
 
 ```gdscript piece
+var _modulus = 65521
+
 func digest_of(value: Integer): Integer {
     var bytes: Buffer = value
     var digest = 0
     var index = 0
     while bytes[index] != null {
-        digest = digest * 31 % 65521 + bytes[index]
+        digest = digest * 31 % _modulus + bytes[index]
         index = index + 1
     }
     return digest
