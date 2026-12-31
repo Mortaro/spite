@@ -197,17 +197,19 @@ func compile() {
 
 # README.md#a-program-beside-its-spite-folder
 func from_the_copy(line: String): String {
-    var words = line.replace(_format_mark, "").split(": ")
-    crash words.first != null
-    var place = words.first
+    var told = line
+    var mark = ""
+    if line.starts_with(_format_mark) {
+        told = line.replace(_format_mark, "")
+        mark = _format_mark
+    }
+    var place = told.split(": ").first
+    crash place != null
     var is_a_place = place.contains(".spite") and not place.contains(" ") and not place.contains("://")
-    if not is_a_place or place.starts_with("{name}/") or place.starts_with("/") or place.starts_with("..") {
+    if not is_a_place or place.starts_with("{name}/") or place.starts_with("/") {
         return line
     }
-    if line.starts_with(_format_mark) {
-        return "{_format_mark}{name}/{place}"
-    }
-    return "{name}/{line}"
+    return "{mark}{name}/{told}"
 }
 
 func arguments_for_the_compiler(): List<String> {
