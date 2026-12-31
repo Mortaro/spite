@@ -5375,15 +5375,22 @@ in order there without `Loud` as well, since the shape could be another pass's i
   function uses it. That function may also make room, with `while known.count <= number` around nothing but
   `known.append(null)`, in its own block and before it stores. Any other use of the list's `count` or `append` would tell who
   asked first.
+- **Two caches one function fills**: `width_of(number)` and `height_of(number)` each look into a cache of their own, and
+  whichever misses calls `measure(number)`, which fills both. So `measure` is called from a function that never looks into
+  the other cache. That call is allowed when `measure` is the only function that stores in the cache, only stores in it,
+  and always does (in its own block, before any `return`), when its other parameters follow from the key as above, and
+  when the caller looked the same key up in another cache of the singleton. Each of the caches is proven this way by itself, so
+  `measure` runs once for a key, and both hold the same whoever asked first.
 - **Example that must not run in bands**: `first_of(name, number)`, which stores `number` under a new `name`: with one
   thread the first item of each name decides, in bands whichever came first. The same for `is_new(name)`, which answers
   true the first time only, and for a second function that looks into the cache without filling it.
-- **Missing**: two caches one function fills; a list filled beforehand with a number that stands for "not known yet";
+- **Missing**: one function that looks into two caches; two lists one function fills; a list filled beforehand with a number that stands for "not known yet";
   a parameter that follows from the key through a call.
 - **Falls back**: the attribute is shared as any other, so the write into it refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`, `owned/cache_fills.spite`.
 - **Checked by**: tests/optimizing/band_asking_who_came_first_runs_in_order, tests/optimizing/band_passes_ask_a_memo_and_read_files,
-  tests/optimizing/band_passes_ask_a_list_and_a_cache_of_several_parameters.
+  tests/optimizing/band_passes_ask_a_list_and_a_cache_of_several_parameters,
+  tests/optimizing/band_passes_ask_two_caches_one_function_fills.
 
 ### A list the function made is appended to by chunks
 

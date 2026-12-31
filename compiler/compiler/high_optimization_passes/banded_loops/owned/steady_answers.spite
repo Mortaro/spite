@@ -13,6 +13,9 @@ var is_steady = true
 var has_stored = false
 var is_a_list = false
 var given_shape = ""
+var handed_name = ""
+var asking: HighIntermediaryRepresentation.HighFunction? = null
+var language_names = Model.LanguageNames()
 var fills = CacheFills()
 var library_members = Symbols.LibraryMembers()
 var model: Model.ClassModel
@@ -259,6 +262,7 @@ func makes_the_cache_again(built: HighIntermediaryRepresentation.HighFunction): 
 func note_who_asks(built: HighIntermediaryRepresentation.HighFunction) {
     fallback is_steady
     current_key = built.function.key
+    asking = built
     var values = walk.values_in(built.body)
     values.each(note_an_asking)
 }
@@ -286,7 +290,76 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call, called_key: S
     var caller_place = keeper_keys.index_of(current_key)
     fallback caller_place == null or not hands_its_key_on(call, called_place, caller_place)
     fallback not asked_keys.contains(called_key)
+    fallback caller_place != null or not is_asked_for_another_cache(call, called_place)
     asked_keys.append(called_key)
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func is_asked_for_another_cache(call: HighIntermediaryRepresentation.Values.Call, called_place: Integer): Boolean {
+    var filler = keepers[called_place]
+    var key_name = key_names[called_place]
+    crash filler
+    crash key_name != null
+    fallback asking and not is_a_list and fills_it_alone(filler)
+    var names = filler.function.parameters.map(name_of)
+    var place = names.index_of(key_name)
+    fallback place != null
+    var handed = call.arguments[place]
+    handed_name = local_name(handed)
+    fallback not handed_name.is_empty
+    var asked_first = walk.values_in(asking.body).filter(looks_the_handed_key_up)
+    fallback not asked_first.is_empty
+    fallback filler.function.parameters.count == 1 or gives_what_follows_from_the_key(filler, key_name)
+    return true
+}
+
+func looks_the_handed_key_up(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.receiver
+    var name = value.function.name
+    fallback name == language_names.get_at_name or name == language_names.contains_name
+    fallback value.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var asked = value.receiver.attribute
+    return asked.owner == model.key and asked.name != attribute.name and local_name(value.arguments.first) == handed_name
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func fills_it_alone(filler: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var filler_key = filler.function.key
+    var index = 0
+    while index < keepers.count {
+        var keeper = keepers[index]
+        var uses = walk.values_in(keeper.body).filter(is_a_use_of_the_cache)
+        if keeper.function.key == filler_key {
+            fallback uses.all(is_a_plain_store)
+        } else {
+            fallback not uses.any(is_a_plain_store)
+        }
+        index = index + 1
+    }
+    return always_stores(filler.body)
+}
+
+func always_stores(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and asks_the_cache(statement.value, "set_at") {
+            return true
+        }
+        var statement_alone = only(statement)
+        fallback count_the_returns(statement_alone) == 0
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_use_of_the_cache(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return is_the_cache(value.receiver)
+}
+
+func is_a_plain_store(value: Compiler.Value): Boolean {
+    return asks_the_cache(value, "set_at")
 }
 
 func is_named_as_the_shape(keeper: HighIntermediaryRepresentation.HighFunction): Boolean {
