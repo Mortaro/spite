@@ -1,0 +1,14 @@
+# Three bugs that are only partly repaired (2026-12-31)
+
+You are a fresh session with a branch of your own. Read `how_to_work.md` on this branch first, above all the parts dated 2026-12-30. What is different today:
+
+- **Your base is `landing_38`**, not `next`: `git fetch origin landing_38 && git reset --hard origin/landing_38` on your own branch before anything else. It holds 62 pull requests that land today. Open your pull request against `landing_38`, as a draft, with your first push.
+- Get the offered compiler with `spite-update`. If it refuses the source of `landing_38` although you changed nothing, say so in your pull request, write your tests and your analysis first, and run `spite-update` again an hour later: the compiler of this base is being built and is offered then.
+- The tests are in `tests/`, as `tests/README.md` shows. Everything is tested on the Linux machine you run on: that is why you have this work. Name in "Where it ran" what still has to run on Windows.
+- Every commit ends with `Co-authored-by: Claude MODEL <noreply@anthropic.com>`, with the model you really are.
+- An issue may be partly done: look at `git log --oneline --grep='#N'` and at its ticked boxes, and at the newest rows of `decisions/DECISIONS.md` about it. The newest decision wins.
+- At the end: all topics of `tests/` once, in both builds, with the compiler you built. Then `Ready: <commit>`, "Left", and end. Nobody answers questions.
+
+1. **mortaro/spite#1714**, its last box: the order in which a chain calls its functions never depends on whether a proof succeeds. A chain whose steps may change its list walks a copy already (`git log --grep='#1714'`). What is left: a chain runs step by step when one step may write what a **later step is given**. The proof there goes by class. Example: `is_lit` writes one `Dial`, and the chain's next step is given `goal.level` of another `Dial`. The order must be the same as in the joined loop, in every build. Ask yourself what a copy costs for 100,000 items, and don't copy where nothing can change the list.
+2. **mortaro/spite#1506**, the open boxes: tests for a class only written as bytes inside a union and inside a generic class, and an attribute that nothing reads takes no room in the object while it runs (its bytes are checked and skipped).
+3. **mortaro/spite#1584**: its old program is refused today (a `drop()` can't start calls any more). Find out whether anything else can start a call from inside a started one: a constructor, a setter, `==`, `+`. Run such a program 1,000 times on Linux. Show by reading `lowering/scheduling.spite` whether the check can see "no sleeping call" at a moment when one is about to sleep. If it can, repair it. If it can't, write down why, in three sentences. A real circle must still be reported, and a test must say so.
