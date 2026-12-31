@@ -37,9 +37,10 @@ func is_told(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Bo
 
 func refuse(found: AbstractSyntaxTree.Walk.Found.Expression, chain: AbstractSyntaxTree.ChainedComparisons) {
     var written = chain.written_text()
+    var middle = chain.called_twice()
     var advice = ""
-    if chain.called_twice {
-        var middle_printer = Printers.Spite.ExpressionPrinter(chain.called_twice)
+    if middle {
+        var middle_printer = Printers.Spite.ExpressionPrinter(middle)
         var shown = middle_printer.text()
         advice = "both comparisons need '{shown}', so keep it in a 'var' on the line above and join them with 'and'"
     } else {
@@ -58,7 +59,7 @@ func refuse(found: AbstractSyntaxTree.Walk.Found.Expression, chain: AbstractSynt
 
 # ../../../../../documentation/functions_and_operators.md#comparisons-beside-each-other
 func check_a_chain(chain: AbstractSyntaxTree.ChainedComparisons): Validators.Answer {
-    fallback chain.called_twice == null
+    fallback chain.called_twice() == null
     var fixable = Validators.Answer()
     fixable.fix = "compare the answers"
     return fixable
