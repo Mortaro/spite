@@ -36,8 +36,10 @@ func APinStaysInItsRepository() {
 }
 
 func write_the_repository() {
-    var repository = root.joined("repo")
-    make_directory(repository)
+    load "../../../.shared/own_repository"
+    var folder = root.joined("repo")
+    make_directory(folder)
+    var repository = OwnRepository(folder)
     var outside = "../../../../../../outside"
     write_class("kit", "widget", "var size = 3\n")
     write_class("tools", "wrench", "var size = 5\n")
@@ -45,12 +47,12 @@ func write_the_repository() {
     write_a_loader("preloading", "bundle", "Bundle", "preload \"{outside}/secret.spite\"")
     write_a_loader("following", "follower", "Follower", "load \"../linked\"")
     write_class("holding", "keeper", "var size = 7\n")
-    git(repository, ["init", "--quiet"])
-    git(repository, ["config", "core.autocrlf", "false"])
-    git(repository, ["add", "."])
+    repository.begin()
+    repository.git(["config", "core.autocrlf", "false"])
+    repository.git(["add", "."])
     add_a_link("linked", "../../../../../outside")
     add_a_link("holding/linked", outside)
-    git(repository, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
+    repository.git(["commit", "--quiet", "--no-verify", "-m", "first"])
 }
 
 func add_a_link(name: String, target: String) {
