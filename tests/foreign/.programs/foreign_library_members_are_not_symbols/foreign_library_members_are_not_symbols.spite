@@ -2,8 +2,18 @@ uses console = Console()
 uses build = Build()
 
 func ForeignLibraryMembersAreNotSymbols() {
-    var opened = libraries()
-    var wanted = wanted_name
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        var opened_there = windows.libraries()
+        look_at(opened_there, windows.wanted, windows.has_a_handle)
+        return
+    }
+    var linux = OnLinux()
+    var opened_here = linux.libraries()
+    look_at(opened_here, linux.wanted, linux.has_a_handle)
+}
+
+func look_at(opened: List<DynamicLibrary>, wanted: String, has_a_handle: Boolean) {
     var found = opened.find_by_file_name(wanted)
     crash found
     console.print("found by file name:", found.file_name == wanted)
@@ -11,37 +21,9 @@ func ForeignLibraryMembersAreNotSymbols() {
     var first = sorted[0]
     crash first
     console.print("first by file name:", first.file_name == wanted)
-    var has_a_handle = a_handle
     console.print("a handle is the attribute, not a symbol:", has_a_handle)
     var attribute_count = DynamicLibrary.attributes.count
     var function_count = DynamicLibrary.functions.count
     var is_listed = attribute_count > 0 and function_count > 0
     console.print("attributes and functions are reflection:", is_listed)
-}
-
-func libraries(): List<DynamicLibrary> {
-    if build.target_operating_system == "windows" {
-        var windows = OnWindows()
-        return windows.libraries()
-    }
-    var linux = OnLinux()
-    return linux.libraries()
-}
-
-func get_wanted_name(): String {
-    if build.target_operating_system == "windows" {
-        var windows = OnWindows()
-        return windows.wanted
-    }
-    var linux = OnLinux()
-    return linux.wanted
-}
-
-func get_a_handle(): Boolean {
-    if build.target_operating_system == "windows" {
-        var windows = OnWindows()
-        return windows.has_a_handle
-    }
-    var linux = OnLinux()
-    return linux.has_a_handle
 }

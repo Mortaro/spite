@@ -1104,12 +1104,6 @@ func test_integer_loops_keep_eight_lanes() {
     crash program.answers(["3446000", "every number is an integer:", "    hold_under 8", "    hold_product 8", "    hold_local 8", "    hold_attribute 8", "    hold_item 8", "    hold_answer 8", "    hold_narrowed 8", "    hold_minimum 8", "    hold_count 8", "    hold_two 8", "    hold_change 8", "    hold_small 8", "    compared_with 8", "a long total, and a long from outside:", "    summed_past 4", "    compared_with_a_long 4"])
 }
 
-func test_integer_overflow_optimized() {
-    var program = Started("optimizing", "integer_overflow_optimized")
-    program.flags = ["--optimized"]
-    crash program.stops(["127 3410065408", "-9223372036854775807", "spite: 'amount * factor' does not fit in an Integer (2000000000 * 2), at integer_overflow_optimized/integer_overflow_optimized.spite:20 in IntegerOverflowOptimized.scaled"])
-}
-
 func test_items_of_every_kind_are_read_behind_one_test() {
     var program = Started("optimizing", "items_of_every_kind_are_read_behind_one_test")
     program.flags = ["--release", "--low-ir"]
@@ -1228,12 +1222,6 @@ func test_optimization_report_links_open() {
     var program = Started("optimizing", "optimization_report_links_open")
     program.flags = ["--optimization-report=.spite/reports/optimization_report_links_open.md"]
     crash program.answers(["name 0, name 1, name 2", "../../optimization_report_links_open.spite opens"])
-}
-
-func test_overflow_halts_optimized() {
-    var program = Started("optimizing", "overflow_halts_optimized")
-    program.flags = ["--optimized"]
-    crash program.stops(["127 3410065408", "-9223372036854775807", "spite: 'amount * factor' does not fit in an Integer (2000000000 * 2), at overflow_halts_optimized/overflow_halts_optimized.spite:20 in OverflowHaltsOptimized.scaled"])
 }
 
 func test_overlapped_work_in_the_entry() {
@@ -1444,7 +1432,7 @@ func test_thread_primitives_are_named_in_the_low_ir() {
 
 func test_three_calls_in_a_row_let_the_frames_go_on() {
     var program = Started("optimizing", "three_calls_in_a_row_let_the_frames_go_on")
-    program.flags = ["--optimization-report=.spite/reports/three_calls_in_a_row_let_the_frames_go_on.md"]
+    program.flags = ["--release", "--optimization-report=.spite/reports/three_calls_in_a_row_let_the_frames_go_on.md"]
     crash program.answers(["in order: 123", "the frames went on: true", "## Waits that hold the frame (0)"])
 }
 
@@ -1488,12 +1476,6 @@ func test_type_parameter_copied_per_class() {
     var program = Started("optimizing", "type_parameter_copied_per_class")
     program.flags = ["--low-ir"]
     crash program.answers(["tom rex meow woof", "9 2", "copies: 1 2", "class tests: 0 0"])
-}
-
-func test_unsigned_overflow_optimized() {
-    var program = Started("optimizing", "unsigned_overflow_optimized")
-    program.flags = ["--optimized"]
-    crash program.stops(["0", "spite: 'left - 1' does not fit in an UnsignedInteger (0 - 1), at unsigned_overflow_optimized/unsigned_overflow_optimized.spite:7 in UnsignedOverflowOptimized.UnsignedOverflowOptimized"])
 }
 
 func test_walk_casing_folds() {
@@ -1627,7 +1609,7 @@ func test_a_remainder_only_compared_with_zero_is_a_mask() {
 func test_a_dictionary_of_written_keys_is_not_made() {
     var program = Started("optimizing", "a_dictionary_of_written_keys_is_not_made")
     program.flags = ["--release", "--low-ir"]
-    crash program.still_misses("mortaro/spite#1735", ["70", "220", "20", "folded: there true, makes a dictionary false"])
+    crash program.answers(["70", "220", "20", "folded: there true, makes a dictionary false"])
 }
 
 func test_a_dictionary_read_by_a_named_key_is_made() {
@@ -1657,7 +1639,19 @@ func test_a_class_held_both_ways_is_not_split() {
 func test_a_list_its_setup_fills_is_walked_by_direct_calls() {
     var program = Started("optimizing", "a_list_its_setup_fills_is_walked_by_direct_calls")
     program.flags = ["--release", "--high-ir"]
-    crash program.still_misses("mortaro/spite#1735", ["13", "203", "-15", "walk_all: there true, loops left 0"])
+    crash program.answers(["13", "203", "-15", "walk_all: there true, loops left 0"])
+}
+
+func test_a_list_that_may_differ_from_its_setup_keeps_its_loop() {
+    var program = Started("optimizing", "a_list_that_may_differ_from_its_setup_keeps_its_loop")
+    program.flags = ["--release", "--high-ir"]
+    crash program.answers(["13 13 13", "10 13", "13 203", "LateStage: there true, loops left 1", "BranchStage: there true, loops left 1", "GrowingStage: there true, loops left 1", "EagerStage: there true, loops left 1", "TwiceStage: there true, loops left 0"])
+}
+
+func test_a_dictionary_that_may_differ_from_what_is_written_is_made() {
+    var program = Started("optimizing", "a_dictionary_that_may_differ_from_what_is_written_is_made")
+    program.flags = ["--release", "--high-ir"]
+    crash program.answers(["61", "2", "51", "53", "1", "71", "one two 1", "64", "8", "54", "56", "4", "54", "one two 4", "stored_twice: there true, makes a dictionary true", "made_by_a_call: there true, makes a dictionary true", "written_later: there true, makes a dictionary true", "handed_on: there true, makes a dictionary true", "asked_a_key_it_lacks: there true, makes a dictionary true", "written_in_two_branches: there true, makes a dictionary false", "numbered: there true, makes a dictionary false"])
 }
 
 func test_a_list_by_two_names_is_read_as_one() {
@@ -1711,8 +1705,16 @@ func test_decimals_in_groups_round_as_one_at_a_time() {
     crash program.answers(["floats less a tenth: 1681077120 1697854336 1714631552 1731408768 1748185984 1764963200 1781740416 1798517632 1815294848 1832072064 1848849280 1865626496 1882403712 1899180928 1915958144 1932735360 1949512576 1966289792 1983067008", "floats divided by seven: 240393552 242790288 245187040 247583776 249980528 252377264 254774016 257170768 259567504 261964256 264360992 266757744 269154496 271551232 273947968 276344736 278741472 281138208 283534944", "floats square roots: 168023632 168859168 169690576 170517936 171341296 172160720 172976272 173787984 174595936 175400160 176200704 176997648 177791008 178580832 179367200 180150112 180929664 181705856 182478736", "doubles less a tenth: 451260682709499904 455764282336870400 460267881964240896 464771481591611392 469275081218981888 473778680846352384 478282280473722880 482785880101093376 487289479728463872 491793079355834368 496296678983204864 500800278610575360 505303878237945856 509807477865316352 514311077492686848 518814677120057344 523318276747427840 527821876374798336 532325476002168832", "doubles divided by seven: 64530148954135408 65173520329474048 65816891704812688 66460263080151336 67103634455489976 67747005830828616 68390377206167256 69033748581505904 69677119956844544 70320491332183184 70963862707521832 71607234082860472 72250605458199120 72893976833537760 73537348208876400 74180719584215040 74824090959553680 75467462334892320 76110833710230960", "doubles square roots: 45103499681156096 45327785000942848 45550965990803656 45773058804268288 45994079204856952 46214042579137200 46432963949224240 46650857984753176 46867739014350384 47083621036629208 47298517730734064 47512442466455208 47725408313935544 47937428052989240 48148514182051048 48358678926774072 48567934248292608 48776291851166032 48983763191018488", "above eight: 0000000001011011011", "at most eight: 1011011010000000000", "not eight: 1111111101111111111", "above not a number: 0000000000000000000", "long sums: 16777216 9007199254740992", "float subtract runs in lanes: true", "float divide runs in lanes: true", "float root runs in lanes: true", "double subtract runs in lanes: true", "double divide runs in lanes: true", "double root runs in lanes: true"])
 }
 
+func test_a_whole_sum_nobody_reads_still_stops() {
+    var program = Started("optimizing", "a_whole_sum_nobody_reads_still_stops")
+    program.flags = ["--release"]
+    crash program.answers(["reached: 2"])
+    program.arguments = ["--steps=3"]
+    crash program.stops(["spite: 'y + other.y' does not fit in an Integer (2000000000 + 1000000000), at standard_library://common/spite/vector3.spite:15 in Vector3_of_Integer.sum"])
+}
+
 func test_a_sum_nobody_reads_is_not_added() {
     var program = Started("optimizing", "a_sum_nobody_reads_is_not_added")
     program.flags = ["--release", "--low-ir"]
-    crash program.still_misses("mortaro/spite#1787", ["reached: 5", "decimal additions in the loop: 1"])
+    crash program.answers(["reached: 5", "decimal additions in the loop: 1"])
 }

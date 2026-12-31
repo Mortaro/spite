@@ -107,6 +107,7 @@ shows you an error.
 | | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |
 | | a comma between two entries of an enum or a union, or after the last | each entry on its own line |
 | | an enum value written without quotes or in double quotes | the value in single quotes |
+| | `job == "knight"`, `"knight": …` in a `switch`, with an enum | `job == 'knight'`, `'knight': …` |
 
 Several repairs can meet in one place. They are made one after the other in the same compile.
 

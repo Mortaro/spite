@@ -2,13 +2,18 @@ uses program = Program()
 
 var in_flight = 0
 var done = 0
+var has_every_job = false
 
-var _slow_job_milliseconds: Long = 300
+var _most_waits = 10000
 
 func slow_job() {
-    var three_hundred_milliseconds = Duration(_slow_job_milliseconds, 'milliseconds')
+    var one_millisecond = Duration(1, 'milliseconds')
     in_flight = in_flight + 1
-    program.sleep(three_hundred_milliseconds)
+    var waits = 0
+    while not has_every_job and waits < _most_waits {
+        program.sleep(one_millisecond)
+        waits = waits + 1
+    }
     in_flight = in_flight - 1
     done = done + 1
 }

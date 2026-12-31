@@ -14,6 +14,7 @@ var _zero: Byte = 0
 var _output_handle = -11
 var _errors_handle = -12
 var _pause_milliseconds = 200
+var _page_437 = 437
 
 # ../../../../standard_library/documentation/processes.md#the-consoles-text
 func OnWindows() {
@@ -22,6 +23,12 @@ func OnWindows() {
         "GetStdHandle",
         [DynamicLibrary.Argument("kind", DynamicLibrary.CInt)],
         DynamicLibrary.CPointer,
+    )
+    library.declarations["console_page"] = DynamicLibrary.FunctionDeclaration("GetConsoleOutputCP", [], Integer)
+    library.declarations["set_console_page"] = DynamicLibrary.FunctionDeclaration(
+        "SetConsoleOutputCP",
+        [DynamicLibrary.Argument("page", DynamicLibrary.CInt)],
+        Nothing,
     )
     library.declarations["write_bytes"] = DynamicLibrary.FunctionDeclaration(
         "WriteFile",
@@ -44,6 +51,8 @@ func ask() {
     }
     var own_path = program.executable_path()
     crash own_path
+    var console_page = DynamicLibrary.Call(library.declarations["console_page"])
+    var page_before = console_page.call()
     show_output(own_path, "code page")
     show_output(own_path, "code page lines")
     show_output(own_path, "cut letter")
@@ -52,17 +61,26 @@ func ask() {
     errors.environment_variables["WRITES"] = "code page errors"
     errors.keeps_errors_apart = true
     crash errors.run() == 0
+    console_page = _page_437
     var told = errors.read_errors_as_string()
     crash told != null
     var output = errors.read_output_as_string()
     crash output != null
     console.print("errors:", told.trimmed, "output:", output.length)
+    console_page = page_before
+}
+
+func set_console_page(page: Integer) {
+    var call = DynamicLibrary.Call(library.declarations["set_console_page"])
+    call.arguments["page"] = page
+    call.call()
 }
 
 func show_output(own_path: String, writes: String) {
     var process = Process(own_path, [])
     process.environment_variables["WRITES"] = writes
     crash process.run() == 0
+    console_page = _page_437
     var output = process.read_output_as_string()
     if output == null {
         console.print("{writes}:", output)

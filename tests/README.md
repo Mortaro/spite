@@ -25,6 +25,27 @@ $ ../compiler/compiler/.spite/build/compiler --test --release --standard-library
 `--test=UnionTests` runs one group, and `--test=test_union_declared_with_equals` one test
 ([testing](../documentation/testing.md#run-some-of-the-tests)).
 
+### On a small computer
+
+All tests are one program, and compiling it needs 10 GB of free memory on Windows and more than 14 GB on Linux. With less memory, run one topic after
+the other. Commit your work, then make a second folder where the topics can go away, in the folder above `tests`:
+
+```bash
+git worktree add --detach ../one_topic
+mkdir -p ../one_topic/compiler/compiler/.spite/build
+cp compiler/compiler/.spite/build/compiler* ../one_topic/compiler/compiler/.spite/build/
+cd ../one_topic/tests
+for topic in $(git ls-tree -d --name-only HEAD); do
+    git reset -q --hard
+    git rm -rq $(git ls-tree -d --name-only HEAD | grep -vx "$topic")
+    ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library < /dev/null > ../$topic.txt 2>&1
+    echo "$topic: $(grep -c '^pass ' ../$topic.txt) passed, $(grep -c '^fail ' ../$topic.txt) failed, $(grep -c 'error: ' ../$topic.txt) errors"
+done
+```
+
+A topic with 0 passed didn't compile: its text file says why. Do the same with `--release`. Afterwards `git worktree remove --force ../one_topic` takes
+the folder away. This section goes when the compiler does it by itself (mortaro/spite#1798).
+
 ## Where things stand
 
 ```text
@@ -115,9 +136,30 @@ A bug that shows only in some runs can't be asked this way. Its test leaves out 
 
 ### A test about one system
 
-Everything general runs on both systems, as one test with one answer. A test of something only one system has, such as one of its libraries, begins with
+Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal
+numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`. A test of something only one system has, such as one of its libraries, begins with
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own.
+
+### A line written as an object goes
+
+A `drop()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:
+
+```gdscript piece
+uses witness = Witness()
+
+func Shelf() {
+    load "../../../.shared/witness"
+}
+
+func drop() {
+    witness.tell("a shelf goes")
+}
+```
+
+It stands in `tests/.shared/witness/`, and what each system does in its own way in `tests/.shared/linux/witness/` and
+`tests/.shared/windows/witness/`. The path is the same from `.programs/` and from the copy that a test compiles. What more than one program
+needs goes into `.shared/` too, never into a copy beside each.
 
 ### A test that listens
 
@@ -140,6 +182,22 @@ crash program.is_changed("shop.spite", ["- var first = ages.get_at(\"ann\")", "+
 
 What the compiler wrote has to compile as it stands: a second round may fix nothing more and find no new mistake. `is_refused` and
 `is_healed` check that by themselves.
+
+### A program that loads a commit
+
+A load with a commit, as `load "../engine@6c7dca9/core"`, needs a repository with that commit. The program brings it along: `.commits/1/` holds the files of the first commit,
+`.commits/2/` what the second one changes or adds, and so on. The copy gets a repository made from them, `.repository`, before the compiler starts:
+
+```gdscript piece
+func PinnedWidgets() {
+    load "./.repository@2aab8d4/package"
+}
+```
+
+Author and date are always the same, so the commits have the same numbers on every computer. A changed file gives new ones: run the test, and
+`git log --oneline` in `.copies/TOPIC/NAME/.repository` shows them.
+
+No test loads a commit of this repository. It would fail wherever the history is missing, in a shallow clone or a downloaded ZIP.
 
 ### A program beside its `spite` folder
 

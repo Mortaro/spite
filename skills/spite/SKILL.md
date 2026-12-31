@@ -207,10 +207,20 @@ func test_every_test_starts_anew() {
 ```
 
 - **Run them:** `spite --test` in the folder of the tests, and `--test=CartTests` or `--test=test_a_price_is_added` for some of them. When one passes, run them all.
+  The command decides by itself how many run at once, so there is no order to think about and nothing to set.
+- **Before you hand your work in, run both builds:** `spite --test` and `spite --test --release`. The optimised program is another one, and it has to give the same answers.
+- **The name says what is true:** `test_a_price_is_added`, not `test_cart_2`. Whoever reads "failed" knows what is broken without opening the file.
 - **Check values with `crash`, never by printing them.** Printed text proves nothing: nobody compares it. A failed `crash` names the file, the line and
   the values. Print only what you want to see while you look for a fault.
+- **Compare inside the `crash`:** `crash cart.total == 15` shows both numbers when it fails, and `crash is_right` shows only `false`.
 - **See it fail once.** Write the test before the repair, or make the expected number wrong for one run. A test that can't fail checks nothing.
-- **Test the edges:** empty, one, the last one, a missing value, wrong input. Write down the value you expect, don't work it out with the code you test.
+- **Test the edges:** empty, one, the last one, a missing value, wrong input. Write down the value you expect, don't work it out with the code you test,
+  and don't copy it from what the program printed.
+- **Send in damaged data** where something comes from outside: a file, a message, the command line. Cut it in half, change a byte, write a huge number. The answer is `null` or an error, and
+  the program goes on.
+- **Tests run at the same time.** A test that writes a file uses a folder of its own, and one that listens takes a free port on `127.0.0.1`.
+- **Never compare a measured time.** The computer does other things too, so such a test fails now and then. Count something instead: how often a function ran, how much was read.
+- **A test that fails now and then has found a fault,** in the program or in itself. Look for it, don't run the test again until it passes.
 - **Every way through a test reaches a `crash`,** or the compiler refuses it. So write `crash price`, not `fallback price`, for something that has to be there.
 - **Only for one system:** start with `fallback build.target_operating_system == "linux"`. Elsewhere the test counts as skipped. In the same way,
   `fallback not build.development` leaves a test about speed or memory to `spite --test --release`.
@@ -369,7 +379,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   ordinary function and `age = 1` only stores; so is a `get_age` with a parameter. The ones the compiler
   writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
   after the written ones (a written private `_spark` included, so a walk and its wrappers reach it; naming it,
-  `Seat.functions["_spark"]`, is refused outside `Seat`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
+  `Seat.functions["_spark"]`, is refused outside `Seat`; `.visibility` of a function or attribute declaration is `'public'` or `'private'`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.

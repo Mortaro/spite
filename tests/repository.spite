@@ -1,0 +1,38 @@
+var folder: Path
+
+var _date = "2026-01-01T00:00:00Z"
+var _settings = [
+    "-c"
+    "user.name=spite"
+    "-c"
+    "user.email=spite@example.com"
+    "-c"
+    "core.autocrlf=false"
+    "-c"
+    "commit.gpgsign=false"
+]
+
+# README.md#a-program-that-loads-a-commit
+func Repository(starting_folder: Path) {
+    folder = starting_folder
+}
+
+func begin() {
+    git(["init", "--quiet", "--object-format=sha1"])
+}
+
+func commit(message: String) {
+    git(["add", "."])
+    git(["commit", "--quiet", "--no-verify", "-m", message])
+}
+
+func git(words: List<String>) {
+    var given = _settings.copy()
+    words.each(given.append)
+    var process = Process("git", given)
+    process.working_directory = folder
+    process.environment_variables["GIT_AUTHOR_DATE"] = _date
+    process.environment_variables["GIT_COMMITTER_DATE"] = _date
+    var code = process.run()
+    crash code == 0
+}

@@ -1,0 +1,36 @@
+var _written = DynamicLibrary.CBuffer(4)
+var _standard_output: Long
+
+func Witness() {
+    crash _system.load_file("kernel32.dll")
+    _system.declarations["standard_handle"] = DynamicLibrary.FunctionDeclaration(
+        "GetStdHandle",
+        [DynamicLibrary.Argument("kind", DynamicLibrary.CInt)],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["write_file"] = DynamicLibrary.FunctionDeclaration(
+        "WriteFile",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("length", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("written", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("overlapped", DynamicLibrary.CPointer)
+        ],
+        Nothing,
+    )
+    var asked = DynamicLibrary.Call(_system.declarations["standard_handle"])
+    asked.arguments["kind"] = -11
+    _standard_output = asked.call()
+}
+
+func tell(line: String) {
+    var text = "{line}\n"
+    var writing = DynamicLibrary.Call(_system.declarations["write_file"])
+    writing.arguments["handle"] = _standard_output
+    writing.arguments["text"] = text
+    writing.arguments["length"] = text.length
+    writing.arguments["written"] = _written
+    writing.arguments["overlapped"] = 0
+    writing.call()
+}

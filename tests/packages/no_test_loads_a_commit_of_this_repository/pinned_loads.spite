@@ -1,0 +1,80 @@
+var _found = List<String>()
+
+# ../../README.md#a-program-that-loads-a-commit
+func found_in(tests: Path): List<String> {
+    var top = Directory(tests)
+    _read_the_topics(top)
+    return _found
+}
+
+# ../../README.md#a-program-that-loads-a-commit
+func leaves_the_program(line: String, depth: Integer): Boolean {
+    var words = line.trimmed
+    fallback words.starts_with("load \"") or words.starts_with("preload \"")
+    var halves = words.split("@")
+    fallback halves.count > 1 and halves[0]
+    var before = halves[0]
+    var steps = before.split("..").count - 1
+    return steps > depth + 1
+}
+
+func _read_the_topics(folder: Directory) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory and not entry.folder_name.starts_with(".") {
+            var place: Path? = "{entry.path}/.programs"
+            crash place
+            var programs = Directory(place)
+            if programs.exists() {
+                _read_the_programs(programs)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func _read_the_programs(programs: Directory) {
+    var entries = programs.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            _read_a_folder(entry, 0)
+        }
+        index = index + 1
+    }
+}
+
+func _read_a_folder(folder: Directory, depth: Integer) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            _read_a_folder(entry, depth + 1)
+        }
+        if entry.class == File and entry.file_name.ends_with(".spite") {
+            _read_a_file(entry, depth)
+        }
+        index = index + 1
+    }
+}
+
+func _read_a_file(file: File, depth: Integer) {
+    var text = file.read_as_string()
+    fallback text != null and text.contains("load \"")
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if leaves_the_program(line, depth) {
+            _found.append("{file.path}:{index + 1}")
+        }
+        index = index + 1
+    }
+}
