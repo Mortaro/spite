@@ -39,9 +39,7 @@ var _found = List<String>()
 
 # ../../README.md#no-clock-decides-whether-something-works
 func test_only_time_is_timed() {
-    var folder: Path? = build.program
-    crash folder
-    look_in(folder)
+    look_in(build.program)
     crash _found == List<String>()
 }
 
@@ -52,13 +50,11 @@ func look_in(path: Path) {
     var index = 0
     while index < entries.count {
         var entry = entries[index]
-        var shown = entry.path.replace("\\", "/")
+        var shown: String = entry.path
         if entry.class == File {
             judge(entry, shown)
         } else if not is_left_out(shown) {
-            var below: Path? = shown
-            crash below
-            look_in(below)
+            look_in(entry.path)
         }
         index = index + 1
     }
@@ -88,7 +84,7 @@ func reads_a_clock(text: String): Boolean {
 }
 
 func is_allowed(shown: String): Boolean {
-    var folder = "{build.program}/".replace("\\", "/")
+    var folder = "{build.program}/"
     var inside = shown.replace(folder, "")
     var lists = [
         _about_what_a_clock_answers

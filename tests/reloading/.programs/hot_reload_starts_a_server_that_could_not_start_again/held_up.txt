@@ -3,10 +3,10 @@ uses program = Program()
 uses build = Build()
 
 var piece = Piece()
-var stem = "{build.program}/.spite/build/held_up"
+var stem = build.program.joined(".spite/build/held_up")
 
-var _compiler_path = "{build.program}/../compiler/spite.exe"
-var _path_meanwhile = "{build.program}/../compiler/away.exe"
+var _compiler_path = build.program.joined("../compiler/spite.exe")
+var _path_meanwhile = build.program.joined("../compiler/away.exe")
 var _most_rounds = 6000
 var _pause = 20
 
@@ -48,21 +48,15 @@ func port_of_a_server(before: String): String {
 }
 
 func take_the_compiler_away() {
-    var compiler_path: Path? = _compiler_path
-    var away_path: Path? = _path_meanwhile
-    crash compiler_path and away_path
-    var compiler = File(compiler_path)
+    var compiler = File(_compiler_path)
     compiler.is_executable = false
-    crash compiler.move_to(away_path)
+    crash compiler.move_to(_path_meanwhile)
 }
 
 func bring_the_compiler_back() {
-    var compiler_path: Path? = _compiler_path
-    var away_path: Path? = _path_meanwhile
-    crash compiler_path and away_path
-    var compiler = File(away_path)
+    var compiler = File(_path_meanwhile)
     compiler.is_executable = true
-    crash compiler.move_to(compiler_path)
+    crash compiler.move_to(_compiler_path)
 }
 
 func end_the_server(told: String) {
@@ -94,9 +88,7 @@ func save() {
 }
 
 func beside(extension: String): Path {
-    var path: Path? = "{stem}.{extension}"
-    crash path
-    return path
+    return stem.with_extension(extension)
 }
 
 func text_of(path: Path): String {

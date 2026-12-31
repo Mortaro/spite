@@ -32,9 +32,9 @@ func ACompileInAContainerGoesByItsLimit() {
 }
 
 func make_the_folders() {
-    var top = folder_at("")
+    var top = folder_at(".")
     crash not top.exists() or top.remove_all()
-    var places = ["", "/groups", "/groups/outer", "/groups/outer/inner"]
+    var places: List<Path> = [".", "groups", "groups/outer", "groups/outer/inner"]
     var index = 0
     while index < places.count {
         var folder = folder_at(places[index])
@@ -43,9 +43,8 @@ func make_the_folders() {
     }
 }
 
-func folder_at(place: String): Directory {
-    var path: Path? = "{build.program}/.spite/container{place}"
-    crash path
+func folder_at(place: Path): Directory {
+    var path = build.program.joined(".spite/container").joined(place)
     return Directory(path)
 }
 
@@ -62,8 +61,7 @@ func show(what: String) {
     console.print(what, groups.installed, groups.free_memory, groups.free_swap)
 }
 
-func write(name: String, text: String) {
-    var path: Path? = "{build.program}/.spite/container/{name}"
-    crash path
+func write(name: Path, text: String) {
+    var path = build.program.joined(".spite/container").joined(name)
     crash File(path).write_string(text)
 }
