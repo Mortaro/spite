@@ -329,6 +329,9 @@ There is no `condition && <Tag />`. Use an [`if`](#statements-among-the-children
 
 ### A list in a brace is followed
 
+The items of a placed list are never null, since a tree holds no null: a brace over a `List<Crate?>` is refused. The list
+itself may be a `List<Crate>?`, and nothing is placed while it is null.
+
 What you append to the list is placed, what you remove leaves the tree, and the others are not touched. An append costs the same in a long list as in a
 short one:
 
