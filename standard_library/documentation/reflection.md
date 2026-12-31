@@ -192,6 +192,7 @@ An `AttributeDeclaration` is what a class says about an attribute. An `Attribute
 | `attribute.value` | `Attribute` | the value in that object. Set it to change the object |
 | `attribute.declaration` | `Attribute` | its `AttributeDeclaration` |
 | `attribute.owner_class` | `AttributeDeclaration` | the class it is written in |
+| `attribute.visibility` | `AttributeDeclaration` | `'public'` or `'private'`, see [Visibility](#visibility) |
 | `attribute.source_file()` | `AttributeDeclaration` | the [`File`](files.md) it is written in |
 
 Setting `attribute.value` goes past a `set_` function that the class may have. Inside a function that goes through an object's attributes, `attribute.instance` is that object.
@@ -242,11 +243,57 @@ around, such as `rex.bark` without parentheses, is one as well.
 | `declared.calls`, `declared.called_by` | the functions it calls, and those that call it |
 | `declared.wrappers` | the functions [put around it](../../documentation/metaprogramming.md#function-wrappers) |
 | `declared.owner_class` | the class it is written in |
+| `declared.visibility` | `'public'` or `'private'`, see [Visibility](#visibility) |
 | `declared.source_file()`, `declared.source_line` | where it is written |
 | `declared.source` | `written` for a function that you wrote. For one that the compiler added, a text that begins with `compiler` |
 | `declared.fingerprint` | a `Long` that stands for it, like that of a class |
 | `declared.name_fits("update_<phase>")` | whether its name has that form |
 | `declared.hole`, `declared.index` | in a [template over functions](../../documentation/metaprogramming.md): the part of the name that changes, and which one it is |
+
+### Visibility
+
+A class lists its private attributes and functions too. `declared.visibility`, a `Class.Visibility`, says which ones they are, for a function and for an
+attribute:
+
+```gdscript title=what_is_private/safe.spite
+var label = "savings"
+
+var _turns = 3
+
+func opens(turns: Integer): Boolean {
+    return _is_right(turns)
+}
+
+func _is_right(turns: Integer): Boolean {
+    return turns == _turns
+}
+```
+```gdscript title=what_is_private/what_is_private.spite entry
+uses console = Console()
+
+func WhatIsPrivate() {
+    var safe = Safe()
+    var is_open = safe.opens(3)
+    console.print(safe.label, is_open)
+    Safe.attributes.each(show_an_attribute)
+    Safe.functions.each(show_a_private_function)
+}
+
+func show_an_attribute(attribute: AttributeDeclaration) {
+    console.print(attribute.name, attribute.visibility)
+}
+
+func show_a_private_function(function: FunctionDeclaration) {
+    fallback function.visibility == 'private'
+    console.print(function.name)
+}
+```
+```output
+savings true
+label public
+_turns private
+_is_right
+```
 
 | Write on an `Argument` | You get |
 |---|---|

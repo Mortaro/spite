@@ -1,0 +1,37 @@
+uses console = Console()
+uses gzip = Gzip()
+
+var _whole = 16777216
+
+func APackedBufferWithAWrongSizeIsRefused() {
+    var plain = Buffer()
+    while plain.filled_bytes < _whole {
+        plain.append(97)
+    }
+    var packed = gzip.compress(plain)
+    var unpacked = gzip.decompress(packed)
+    crash unpacked != null
+    console.print("16 MiB come back:", unpacked.filled_bytes == _whole)
+    var at = packed.filled_bytes - 4
+    packed.write_integer_little_endian_at(at, 10)
+    show_refused("says 10 bytes and holds 16 MiB", packed)
+    packed.write_integer_little_endian_at(at, -1)
+    show_refused("says 4 GiB and holds 16 MiB", packed)
+    var small = gzip.compress("abc")
+    var last = small.filled_bytes - 4
+    small.write_integer_little_endian_at(last, 4)
+    show_refused("says a byte more than it holds", small)
+    small.write_integer_little_endian_at(last, 2)
+    show_refused("says a byte less than it holds", small)
+    small.write_integer_little_endian_at(last, 3)
+    var right = gzip.decompress(small)
+    crash right != null
+    var text = right.read_as_string()
+    crash text != null
+    console.print(text)
+}
+
+func show_refused(what: String, packed: Buffer) {
+    var unpacked = gzip.decompress(packed)
+    console.print("{what}: refused", unpacked == null)
+}

@@ -1,0 +1,104 @@
+uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
+
+var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var rule = Validators.HighIntermediaryRepresentation.TextForSymbol.Validator()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+
+# ../../../../../documentation/values_and_types.md#enums
+func fixed_a_comparison(
+    context: HighIntermediaryRepresentation.Building.Context,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left_type: Model.Type,
+    right_type: Model.Type,
+) {
+    var right_answer = rule.check(context, binary.right, left_type)
+    if right_answer.is_fixable and binary.right {
+        fixed(context, binary.right, left_type)
+        return
+    }
+    var tree = sites.tree_of_a_value(context, binary)
+    fallback tree and binary.left
+    var name = rule.text_of(binary.left)
+    fallback name != null
+    sites.reach_the_value(context, binary)
+    var twin = replacements.twin_of(binary)
+    var printer = Printers.Spite.ExpressionPrinter(binary)
+    var shown = printer.text()
+    var symbol = symbol_of(name, binary.left.line)
+    turn_around(binary, symbol)
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        turn_around(twin, symbol)
+    }
+    var turned_printer = Printers.Spite.ExpressionPrinter(binary)
+    var turned = turned_printer.text()
+    var shown_type = shown_enum(context, right_type)
+    var rewriting = Diagnostics.Rewriting(context.path, "\"{name}\"", "'{name}'")
+    var rewritings = [rewriting]
+    tell(
+        context,
+        tree,
+        "'{shown}' compares a text with {naming.article_of(shown_type)} {shown_type}, whose values stand in single quotes; wrote '{turned}'",
+        rewritings,
+    )
+}
+
+# ../../../../../documentation/values_and_types.md#enums
+func fixed(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression,
+    compared: Model.Type,
+) {
+    var answer = rule.check(context, written, compared)
+    fallback answer.is_fixable
+    var tree = sites.tree_of_a_value(context, written)
+    var name = rule.text_of(written)
+    crash tree and name != null
+    sites.reach_the_value(context, written)
+    var symbol = symbol_of(name, written.line)
+    replacements.add(written, symbol)
+    var shown_type = shown_enum(context, compared)
+    var list = List<Diagnostics.Rewriting>()
+    tell(
+        context,
+        tree,
+        "\"{name}\" is a text, and {naming.article_of(shown_type)} {shown_type} has its values in single quotes; wrote '{name}'",
+        list,
+    )
+}
+
+func symbol_of(name: String, line: Integer): AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+    var symbol = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('symbol_literal', name)
+    symbol.line = line
+    return symbol
+}
+
+func shown_enum(context: HighIntermediaryRepresentation.Building.Context, compared: Model.Type): String {
+    var present = compared.present()
+    var shown = context.shown(present)
+    var described_names = HighIntermediaryRepresentation.Building.DescribedNames()
+    return described_names.simple_name_of(shown)
+}
+
+func turn_around(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    symbol: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression,
+) {
+    binary.left = binary.right
+    binary.right = symbol
+}
+
+func tell(
+    context: HighIntermediaryRepresentation.Building.Context,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    said: String,
+    rewritings: List<Diagnostics.Rewriting>,
+) {
+    var path = context.path
+    var problem = Diagnostics.Problem(path, context.line, said)
+    problem.class_name = naming.plain_class_name(context.current_class.shown)
+    problem.function_name = naming.shown_function_name(context.current_function)
+    problem.is_fix = true
+    rewritings.each(problem.rewritings.append)
+    writer.found_later(tree, problem)
+}

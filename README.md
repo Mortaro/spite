@@ -12,6 +12,14 @@ compiles it, is written in Spite, builds itself and writes machine code directly
 about 150 MB. There's no toolchain to set up, no C compiler and no libc. Your program carries only what it uses:
 a released hello world is one file of about 0.3 MB.
 
+Installing it is one line, a download of about 40 MB. On Linux:
+
+```bash
+curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
+```
+
+The build for Windows follows. Then type `spite` in the folder of a program ([getting started](documentation/getting_started.md)).
+
 **It reads like a high-level language and runs like a low-level one.** There is less to learn than in TypeScript, and every program
 looks single-threaded: no threads, no locks, no `async`, no memory to manage. Underneath, the compiler finds what can run at once,
 proves that it is safe, spreads it over your processor's cores and lays out memory for them, as an expert would do by hand in a

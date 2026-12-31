@@ -1,0 +1,83 @@
+# ../../../../../documentation/values_and_types.md#enums
+func check_a_comparison(
+    context: HighIntermediaryRepresentation.Building.Context,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left_type: Model.Type,
+    right_type: Model.Type,
+): Validators.Answer {
+    var on_the_right = check(context, binary.right, left_type)
+    if on_the_right.is_fixable {
+        return on_the_right
+    }
+    var on_the_left = check(context, binary.left, right_type)
+    if on_the_left.is_fixable {
+        fallback not binary.is_a_maybe_comparison
+        return on_the_left
+    }
+    var missing_on_the_right = check_a_missing_value(context, binary.right, left_type)
+    if missing_on_the_right.is_a_mistake {
+        return missing_on_the_right
+    }
+    return check_a_missing_value(context, binary.left, right_type)
+}
+
+# ../../../../../documentation/values_and_types.md#enums
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression?,
+    compared: Model.Type,
+): Validators.Answer {
+    var name = text_of(written)
+    fallback name != null and written
+    var enumeration = enumeration_read_from_text(context, compared)
+    fallback enumeration and enumeration.values.contains(name)
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    fallback sites.tree_of_a_value(context, written)
+    var fixable = Validators.Answer()
+    fixable.fix = "write the value in single quotes"
+    return fixable
+}
+
+func check_a_missing_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression?,
+    compared: Model.Type,
+): Validators.Answer {
+    var name = text_of(written)
+    fallback name != null
+    var enumeration = enumeration_read_from_text(context, compared)
+    fallback enumeration and not enumeration.values.contains(name)
+    var text = missing_value("\"{name}\"", enumeration)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(context, text)
+}
+
+func missing_value(literal: String, enumeration: Model.EnumModel): String {
+    var joined = enumeration.values.join("', '")
+    return "the literal {literal} does not convert: '{enumeration.name}' has no such value, only '{joined}'"
+}
+
+# ../../../../../documentation/values_and_types.md#enums
+func enumeration_read_from_text(
+    context: HighIntermediaryRepresentation.Building.Context,
+    compared: Model.Type,
+): Model.EnumModel? {
+    fallback compared.kind == 'enumeration'
+    var key_names = Model.KeyNames()
+    var owner_key = key_names.owner_of(compared.name)
+    var owner = context.program.class_named(owner_key)
+    fallback owner
+    var present = compared.present()
+    var text = context.text()
+    var conversion = owner.conversion_into(present.name, text)
+    fallback conversion == null or not conversion.is_the_authors_own
+    return context.program.enum_of(present)
+}
+
+func text_of(written: Compiler.Expression?): String? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    fallback written.pieces.count == 1
+    var piece = written.pieces[0]
+    fallback piece and piece.hole == null
+    return piece.value
+}

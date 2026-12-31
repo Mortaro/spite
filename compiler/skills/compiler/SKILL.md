@@ -45,7 +45,7 @@ git grep -h -i -E "typed cop|per class" -- decisions | awk -F'|' -v since="$sinc
 **Is it built already?** Look for the work under the issue's number and under the feature's words, then try it:
 
 ```bash
-git log origin/master --oneline --grep="#N\b"
+git log origin/next --oneline --grep="#N\b"
 gh pr list -R mortaro/spite --state all --search "N"
 git grep -n -i -E "typed cop|per class" -- documentation compiler/documentation tests
 ```
@@ -68,13 +68,16 @@ a new public name, stop here and ask. Name both sentences.
 
 ```bash
 git fetch origin
-git worktree add ../spite_N -b a_name_for_the_change origin/master
+git worktree add ../spite_N -b a_name_for_the_change origin/next
 mkdir -p ../spite_N/compiler/.spite
 cp compiler/.spite/spite.exe compiler/.spite/spite.functions ../spite_N/compiler/.spite/
 cd ../spite_N
 ```
 
-**Check:** `git status` is clean, and `git branch --show-current` answers your new name.
+**`next`, not `master`.** `next` holds everything that is finished and lands on `master` together. Your branch starts there and your pull request goes
+there. If you were given a branch that starts at `master` and has no work yet, move it first: `git fetch origin && git reset --hard origin/next`.
+
+**Check:** `git status` is clean, `git branch --show-current` answers your new name, and `git merge-base --is-ancestor origin/next HEAD && echo yes` answers `yes`.
 
 ### 3. See the fault
 
@@ -109,7 +112,8 @@ there too, it isn't the issue's fault that you tested.
 **Check:** it says `fail`, and the reason is the fault of the issue. A mistake in the test or a missing word in your own expected text is a fault
 of the test. If it passes, it doesn't test the issue.
 
-Then add the relatives: another type, an attribute as well as a local, a call through a function value.
+Then add the relatives: another type, an attribute as well as a local, a call through a function value. One of them is the case that must **not**
+change: a repair that also catches its neighbour is the most common step back here.
 
 What to show for which kind of change, and how to run the tests: [Test the compiler](#test-the-compiler).
 
@@ -197,7 +201,7 @@ in its own test and cost 8 % there.
 such a pair: one is a development build and the other a release. So build the commit you started from too:
 
 ```bash
-git worktree add --detach ../spite_N_before "$(git merge-base HEAD origin/master)"
+git worktree add --detach ../spite_N_before "$(git merge-base HEAD origin/next)"
 mkdir -p ../spite_N_before/compiler/.spite
 cd ../spite_N_before/compiler/compiler
 ../../../spite_N/compiler/.spite/spite_before.exe --build --development --hot-reload=false --standard-library-path=../../standard_library --executable-path=../.spite/spite.exe < /dev/null
@@ -302,17 +306,17 @@ need. The page that describes the feature must be true now.
 
 ```bash
 git status --short
-git diff --name-only "$(git merge-base HEAD origin/master)"
+git diff --name-only "$(git merge-base HEAD origin/next)"
 ```
 
-Every file in both lists is one you meant to change. Put any other back with `git checkout origin/master -- <file>`. For experiments, copy
+Every file in both lists is one you meant to change. Put any other back with `git checkout origin/next -- <file>`. For experiments, copy
 a test's folder to a place outside of the repository.
 
 ```bash
 git add <each file by its name>
 git commit
 git push -u origin a_name_for_the_change
-gh pr create -R mortaro/spite --base master --title "🐛 what works now" --body-file ../text_of_the_pull_request.md
+gh pr create -R mortaro/spite --base next --title "🐛 what works now" --body-file ../text_of_the_pull_request.md
 ```
 
 The title starts with a gitmoji, as a commit does: 🐛 for a repair, ✨ for something new, ⚡ for speed, 📝 for pages. The commit's form stands in [AGENTS.md](../../../AGENTS.md#commits), with the name of the model you really are. The text of the pull request:
@@ -519,7 +523,7 @@ Most of them had landed long ago, and between them lay forgotten repairs of two 
 Every piece of work arrives as a pull request, also when it was made on the same computer, so that the owner can follow later
 how each change came about.
 
-1. **Push early, as a draft.** Open the pull request against `master` with your first commit, and push after each finished step.
+1. **Push early, as a draft.** Open the pull request against `next` with your first commit, and push after each finished step.
    Work that only lies on one computer is lost with it.
    When the test that shows your fault stands only in the branch of a landing, begin from that branch and give it as `--base`. Your pull request
    then shows only your own change.
@@ -536,8 +540,15 @@ how each change came about.
    later is a new pull request. If it isn't ready, say which test fails.
 7. **Whoever lands it reads the change** ([how](reviewing.md)), joins it with the others that are ready, and builds and tests them as one. A change with a
    step back, a covered symptom or a weakened test stays out, with a comment that says what is missing. The rest lands without it.
-8. **The credit stays with the model that did the work.** Each commit names the model that wrote it, and the text of the pull request begins with
-   it: `Written by Claude Haiku 5.5`. Join with a merge, never a squash. A repair by somebody else is a commit of its own.
+8. **Every commit names its author**, the model and version that wrote it, as its last line:
+
+   ```text
+   Co-authored-by: Claude Haiku 5.5 <noreply@anthropic.com>
+   ```
+
+   Write the name you run as, not the one of this example. The owner wants this line in every commit, also when the tool you work in leaves it
+   out by default, and a hook refuses a commit without it. The text of the pull request begins with the same name: `Written by Claude Haiku 5.5`.
+   Join with a merge, never a squash, so each commit keeps its author. A repair by somebody else is a commit of its own.
 
 ## Changing what the cache keeps
 
@@ -667,6 +678,8 @@ More to know:
 - While you work, run your tests and those of the code you touched. All of them run once, for the landing.
 - **Leave the cache alone.** All builds share it, so the library is read once. Don't delete it, and give a test a cache of its own
   only when the test is about the cache.
+- **All tests at once need a large computer:** 10 GB of free memory on Windows and more than 14 GB on Linux, until mortaro/spite#1798 is done. With less, run them
+  [one topic after the other](../../../tests/README.md#on-a-small-computer). It's the same proof, and faster too.
 - Each test still writes its program to the disk (mortaro/spite#1691). So don't run a large group again and again to look for one fault: run the one test.
 - **A failure is real until you know its cause.** Run the test alone and with the compiler from before your change. "It fails now and then" is a fault too.
 - Linux runs before the push, not after it. A listing that only Linux reaches once stopped every hot reload there, while Windows passed all tests.

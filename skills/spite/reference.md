@@ -286,7 +286,8 @@ func is_alive(): Boolean {
   the compiler makes is named apart from the others in its function: a second `OrderLine(12)` in the same function
   becomes `order_line_2` (`fixed:`), a third `order_line_3`.
 - The two branches of an `if`/`else` never compute the same call (`'measure(2)' is computed in both branches`):
-  compute it once before the `if`. An operator, or a call by an operator's name (`at.sum(1)`), does not count.
+  compute it once before the `if`. An operator, or a call by an operator's name (`at.sum(1)`), does not count, and neither does a call on something that
+  the condition already calls (`if reader.skip(2) { ... reader.read(4) }`), since it has to run after it.
 - An `if`/`else` never sits directly inside a branch of another `if`/`else`: move the inner decision into a
   function named for what it decides, or use one `switch` when both test which member of a union or which value
   of an enum a value is. A
@@ -721,7 +722,7 @@ its read is the error everywhere.
   }
   ```
 
-- An enum's values are single quoted and resolve from where they are used (declared without quotes, in double quotes or with commas: fixed for you). A reopening file that declares the
+- An enum's values are single quoted and resolve from where they are used (declared without quotes, in double quotes or with commas: fixed for you). A text beside one, in a comparison or as a `case`, is its value: `mood == "sad"` becomes `mood == 'sad'` by itself, and a text that names no value is an error listing the ones there are. A reopening file that declares the
   enum again replaces it: its list is all the values the enum has, so adding one means restating the rest. An enum is a class, and `Course.values` lists its values
   in order, an ordinary list: `Course.values.each(list_course)` calls `list_course(course: Course)` once per value,
   unrolled while compiling (`$value_type.values` in a generic). Text becomes a value only as a `Course?`:

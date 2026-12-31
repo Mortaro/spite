@@ -366,7 +366,26 @@ func statement_end_text(
     if after_the_parameters and found.kind == 'class_name' {
         return "a function's answer is written after a ':', as in 'func total(): Integer', and found '{found.lexeme}'"
     }
+    if found.kind == 'question' and has_a_colon_after(tokens, piece.at) {
+        return "Spite has no 'a ? b : c': write the choice as an 'if'"
+    }
     return "'{found.lexeme}' is left over after the end of the statement: a statement is one line"
+}
+
+# ../../../../../documentation/control_flow.md#if
+func has_a_colon_after(tokens: List<AbstractSyntaxTree.Tokens.Token>, from: Integer): Boolean {
+    var first = tokens[from]
+    crash first
+    var index = from + 1
+    while index < tokens.count {
+        var token = tokens[index]
+        fallback token.line == first.line
+        if token.kind == 'colon' {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func is_a_generic_list(

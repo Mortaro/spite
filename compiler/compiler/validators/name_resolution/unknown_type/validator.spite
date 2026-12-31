@@ -31,14 +31,16 @@ func another_systems_namespace(written: String, building: String): String {
 # ../../../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 func system_a_use_is_of(
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
-    building: String,
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    symbols: Symbols.SymbolTable,
 ): String {
     fallback declaration.is_a_use
     var value = declaration.value
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var printer = Printers.Spite.ExpressionPrinter(value.callee)
     var written = printer.text()
-    return another_systems_namespace(written, building)
+    fallback symbols.find(written, file.namespace) == null
+    return another_systems_namespace(written, symbols.standard_library.system)
 }
 
 # ../../../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
@@ -62,13 +64,13 @@ func is_typed_by_a_use(
     file: AbstractSyntaxTree.Shapes.SourceFile,
     written: String,
     line: Integer,
-    building: String,
+    symbols: Symbols.SymbolTable,
 ): Boolean {
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.line == line {
-            var system = system_a_use_is_of(declaration, building)
+            var system = system_a_use_is_of(declaration, file, symbols)
             if not system.is_empty and written.starts_with("{system}.") {
                 return true
             }

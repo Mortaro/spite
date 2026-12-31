@@ -1046,7 +1046,8 @@ spite.map	the .functions file can't be read, so no function is named: /home/pets
 ### A fault a foreign library catches itself
 
 Some C libraries fault on purpose and catch it, such as a graphics driver that tries out memory. On Windows, the library gets to handle its own
-faults first, and only what it leaves is reported. That is the same in a development build.
+faults first, and only what it leaves is reported. On Linux, the library puts in a signal handler of its own while it tries, and puts back the one it
+found. A fault after that is reported as before. Both are the same in a development build.
 
 ### Who called the C function
 

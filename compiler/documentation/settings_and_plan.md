@@ -133,7 +133,7 @@ With `--test` the plan hands the builder another start (`testing/`). It writes o
 it makes the program's entry class, so the constructor runs as always, and then calls the tests by name. No later
 stage knows of it, and a build without the flag has the same bytes as before.
 
-```gdscript piece
+```gdscript error
 func TestRun() {
     var tester = Test(Shop)
     tester._take_the_notes("Shop.Orders.OrderTests.test_is_open\tunwanted")

@@ -11,6 +11,7 @@ var numbers = Numbers()
 var answers = Dictionary<String, Held>()
 var evaluated_keys = Dictionary<String, Boolean>()
 var stops = Dictionary<String, String>()
+var met_the_outside = Dictionary<String, Boolean>()
 var is_the_whole_build = true
 var proven_sites = Dictionary<String, HighIntermediaryRepresentation.Building.LiteralSite>()
 var gave_up = 0
@@ -104,6 +105,7 @@ func prove_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
         var answer = evaluator.answer_of(call)
         if answer {
             answers[key] = answer
+            met_the_outside[key] = evaluator.met_the_outside
         } else {
             stops[key] = evaluator.stopped_at
         }
@@ -115,6 +117,10 @@ func prove_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
         if stop != null and not stop.is_empty {
             call.not_worked_out = "'{site.shown_conversion}' of {site.shown_literal} is not worked out while compiling: it stops at {stop}"
         }
+        return
+    }
+    if met_the_outside[key] == true and found.kind != 'absent' {
+        call.is_a_present_literal = true
         return
     }
     call.is_worked_out_while_compiling = true
