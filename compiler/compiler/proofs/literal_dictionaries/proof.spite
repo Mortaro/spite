@@ -12,6 +12,7 @@ var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var made_name = ""
 var dictionary_name = ""
+var is_named_apart = false
 var dictionary_key = ""
 var keys = List<Compiler.Value>()
 var entries = List<Compiler.Value>()
@@ -181,7 +182,11 @@ func is_written_out(block: HighIntermediaryRepresentation.Statements.Block, inde
     }
     fallback not keys.is_empty and position < block.statements.count
     var naming = block.statements[position]
-    return names_the_dictionary(naming) and is_only_read_by_its_keys()
+    is_named_apart = names_the_dictionary(naming)
+    if not is_named_apart {
+        dictionary_name = made_name
+    }
+    return is_only_read_by_its_keys()
 }
 
 func stores_an_entry(statement: Compiler.Statement?): Boolean {
@@ -315,9 +320,14 @@ func is_only_read_by_its_keys(): Boolean {
     var mentions = Mentions(this)
     mentions.count_in(current.body)
     missed = mentions.missed
+    var stores = keys.count
     var made_reads = keys.count + 1
-    var only_reads = mentions.named == mentions.reads + mentions.missed
-    return only_reads and mentions.made_reads == made_reads and mentions.declared == 1 and mentions.written == 0
+    if is_named_apart {
+        stores = 0
+    }
+    var only_reads = mentions.named == mentions.reads + mentions.missed + stores
+    var is_stored_and_named = mentions.made_reads == made_reads or not is_named_apart
+    return only_reads and is_stored_and_named and mentions.declared == 1 and mentions.written == 0
 }
 
 func is_a_folded_read(value: Compiler.Value): Boolean {

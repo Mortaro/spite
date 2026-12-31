@@ -8,6 +8,7 @@ var client = Tcp.Client()
 
 var _port = 48731
 var _most_looks = 600
+var _most_answers = 100
 var _look_pause_milliseconds = 50
 
 # ../../../../standard_library/documentation/processes.md
@@ -41,12 +42,24 @@ func look_at(way: String) {
     child.environment_variables["LISTENS_AND_STARTS"] = way
     crash child.start()
     var has_ended = came("ended")
-    var answers = client.connect_locally(_port)
+    var answers = keeps_answering()
     write("looked")
     var still_ran = came("left")
     console.print(
         "{way}: the listener ended {has_ended}, its program still ran {still_ran}, the port answers {answers}",
     )
+}
+
+func keeps_answering(): Boolean {
+    var pause = Duration(_look_pause_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_answers {
+        fallback client.connect_locally(_port)
+        client.close()
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    return true
 }
 
 func listen_and_start(way: String) {
@@ -98,7 +111,13 @@ func write(name: String) {
 func forget(name: String) {
     var file = mark(name)
     fallback file.exists()
-    crash file.remove()
+    var pause = Duration(_look_pause_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not file.remove() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    crash not file.exists()
 }
 
 func came(name: String): Boolean {

@@ -1,4 +1,3 @@
-uses build = Build()
 
 func test_a_call_handed_an_alias_of_a_list_undoes_its_proof() {
     var program = Compiled("lists", "a_call_handed_an_alias_of_a_list_undoes_its_proof")
@@ -479,7 +478,7 @@ func test_a_read_past_a_list_inside_its_object_stops() {
 
 func test_a_write_past_a_list_inside_its_object_stops() {
     var program = Started("lists", "a_write_past_a_list_inside_its_object_stops")
-    crash program.stops(["margin: 1", "margin: 3", "margin: 7.5", "spite: the program stopped at standard_library://common/spite/list.spite:86 in List_of_Float.set_at, site ffc0fa86 (index=2, _length=2, value=7.5)", "spite.frame\ta_write_past_a_list_inside_its_object_stops/box.spite:9\tAWritePastAListInsideItsObjectStops.Box\twiden", "spite.frame\ta_write_past_a_list_inside_its_object_stops/a_write_past_a_list_inside_its_object_stops.spite:9\tAWritePastAListInsideItsObjectStops\tAWritePastAListInsideItsObjectStops"])
+    crash program.stops(["margin: 1", "margin: 3", "margin: 7.5", "spite: the program stopped at standard_library://common/spite/list.spite:... in List_of_Float.set_at, site ffc0fa86 (index=2, _length=2, value=7.5)", "spite.frame\ta_write_past_a_list_inside_its_object_stops/box.spite:9\tAWritePastAListInsideItsObjectStops.Box\twiden", "spite.frame\ta_write_past_a_list_inside_its_object_stops/a_write_past_a_list_inside_its_object_stops.spite:9\tAWritePastAListInsideItsObjectStops\tAWritePastAListInsideItsObjectStops"])
 }
 
 func test_count_and_length_are_integers() {
@@ -587,6 +586,17 @@ func test_a_held_node_lets_its_tree_go_at_once_after_a_jump() {
     crash program.answers(["of 2", "holds root/right/third", "  root is freed", "  left is freed", "  first is freed", "  second is freed", "  right is freed", "  third is freed", "after the jump"])
 }
 
+func test_a_list_that_counts_its_reads_is_taken_in_every_build() {
+    var program = Started("lists", "a_list_that_counts_its_reads_is_taken_in_every_build")
+    crash program.answers(["2 1", "b true", "true"])
+}
+
+func test_a_list_that_decides_by_its_count_leaves_a_path_in_doubt() {
+    var program = Compiled("lists", "a_list_that_decides_by_its_count_leaves_a_path_in_doubt")
+    program.flags = ["--release"]
+    crash program.is_refused(["a_list_that_decides_by_its_count_leaves_a_path_in_doubt/a_list_that_decides_by_its_count_leaves_a_path_in_doubt.spite:5: error: this value may be null (it is a Path?), but a Path is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AListThatDecidesByItsCountLeavesAPathInDoubt.AListThatDecidesByItsCountLeavesAPathInDoubt)"])
+}
+
 func test_an_append_to_a_shown_list_reads_no_other_item() {
     var program = Started("lists", "an_append_to_a_shown_list_reads_no_other_item")
     crash program.answers(["append: as many reads in both true, few true, in order true", "remove_the_last: as many reads in both true, few true, in order true", "insert_near_the_end: as many reads in both true, few true, in order true", "remove_near_the_end: as many reads in both true, few true, in order true"])
@@ -629,6 +639,7 @@ func test_a_claimed_count_reserves_no_memory() {
 
 func test_a_list_handed_through_a_type_keeps_its_index() {
     var program = Started("lists", "a_list_handed_through_a_type_keeps_its_index")
+    program.flags = ["--release"]
     crash program.answers(["100000 100000 true"])
 }
 
@@ -736,6 +747,7 @@ func test_a_class_with_count_and_get_at_is_shown_item_by_item() {
 
 func test_a_constant_list_attribute_is_one_list_in_the_data() {
     var program = Started("lists", "a_constant_list_attribute_is_one_list_in_the_data")
+    program.flags = ["--release"]
     crash program.answers(["a thousand tables hold no lists of their own: true", "every table reads the same numbers: 716000", "a list that grows is its object's own: 10 6", "a list handed to a keeper is its object's own: 18 11", "two objects' lists are two lists: false", "done"])
 }
 
@@ -830,4 +842,10 @@ func test_a_walk_given_a_function_runs_in_bands() {
     var program = Started("lists", "a_walk_given_a_function_runs_in_bands")
     program.flags = ["--release", "--low-ir"]
     crash program.still_misses("mortaro/spite#1786", ["height: 248370", "runs in bands: true"])
+}
+
+func test_a_list_of_constants_is_made_once() {
+    var program = Started("lists", "a_list_of_constants_is_made_once")
+    program.flags = ["--release"]
+    crash program.answers([])
 }

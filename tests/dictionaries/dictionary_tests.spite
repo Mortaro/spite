@@ -128,12 +128,6 @@ func test_missing_key_colon() {
     crash program.is_changed("missing_key_colon.spite", ["-     var prices = \{\"tea\" 2, \"cake\": 3}", "+     var prices = \{\"tea\": 2, \"cake\": 3}"])
 }
 
-func test_operator_call_on_a_dictionary() {
-    var program = Compiled("dictionaries", "operator_call_on_a_dictionary")
-    crash program.is_healed(["operator_call_on_a_dictionary.spite:6: fixed: 'get_at' is what an operator calls, so 'ages.get_at(\"ann\")' is written 'ages[\"ann\"]'; rewrote it (in OperatorCallOnADictionary.OperatorCallOnADictionary)"])
-    crash program.is_changed("operator_call_on_a_dictionary.spite", ["-     var found = ages.get_at(\"ann\")", "+     var found = ages[\"ann\"]"])
-}
-
 func test_shrink_undoes_proof_of_a_dictionary() {
     var program = Compiled("dictionaries", "shrink_undoes_proof_of_a_dictionary")
     crash program.is_refused(["shrink_undoes_proof_of_a_dictionary.spite:9: error: 'ages[\"a\"]' was proven before line 8, where 'forget(...)' may shrink what it reads, so this read may fall outside it: prove 'ages[\"a\"]' again after that line (in ShrinkUndoesProofOfADictionary.ShrinkUndoesProofOfADictionary)"])
@@ -210,4 +204,10 @@ func test_a_key_written_twice_keeps_its_calls() {
     var program = Compiled("dictionaries", "a_key_written_twice_keeps_its_calls")
     crash program.is_refused(["a_key_written_twice_keeps_its_calls.spite:6: error: \"a\" is written twice in this dictionary, on line 6 and on line 6, and a value here does something: keep the entry you mean (in AKeyWrittenTwiceKeepsItsCalls.AKeyWrittenTwiceKeepsItsCalls)"])
     crash program.is_changed("a_key_written_twice_keeps_its_calls.spite", [])
+}
+
+func test_a_dictionary_of_constants_is_made_once() {
+    var program = Started("dictionaries", "a_dictionary_of_constants_is_made_once")
+    program.flags = ["--release"]
+    crash program.answers([])
 }

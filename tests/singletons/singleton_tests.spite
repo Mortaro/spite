@@ -1,5 +1,3 @@
-uses build = Build()
-
 func test_a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof() {
     var program = Compiled("singletons", "a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof")
     crash program.is_refused(["a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof.spite:9: error: 'numbers.last' was proven before line 8, where 'hire(...)' may assign '_length', which 'get_last' reads, so this read would call it again unproven: prove 'numbers.last' again after that line (in ACallMakingAnObjectWhoseSingletonHoldsTheListUndoesItsProof.ACallMakingAnObjectWhoseSingletonHoldsTheListUndoesItsProof)"])
@@ -161,6 +159,11 @@ func test_singleton_circle_through_a_constructor() {
 func test_singleton_circle_through_an_object() {
     var program = Compiled("singletons", "singleton_circle_through_an_object")
     crash program.is_refused(["metronome.spite:4: error: singleton 'SingletonCircleThroughAnObject.Metronome' makes 'SingletonCircleThroughAnObject.Tick', which binds 'SingletonCircleThroughAnObject.Metronome': singletons initialise each other in a circle, so one of them has to reach the other some other way, such as by binding it in the class that uses both (in SingletonCircleThroughAnObject.Metronome.)"])
+}
+
+func test_singletons_that_make_each_other_stop_the_program() {
+    var program = Started("singletons", "singletons_that_make_each_other_stop_the_program")
+    crash program.stops(["spite: singleton 'SingletonsThatMakeEachOtherStopTheProgram.Registry' binds 'SingletonsThatMakeEachOtherStopTheProgram.Catalog', which binds 'SingletonsThatMakeEachOtherStopTheProgram.Registry': singletons initialise each other in a circle"])
 }
 
 func test_spite_class_reopening_declares_is_singleton() {
