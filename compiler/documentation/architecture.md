@@ -1152,7 +1152,8 @@ build back. A fill that differs is named, `a fill says what is no longer so: Spi
 that differs. It ends with `reflection fills: 210, made again 12, 3 of them for nothing, 0 stale`.
 
 With `first_fills` it compares the first fill of each class instead of the last one, so a program whose fills had to
-be made again names them. The spec `a_fill_is_made_again_only_when_it_would_differ` runs both.
+be made again names them. The test `a_fill_is_made_again_only_when_it_would_differ` runs both, on a class that is made in
+a function only its own description asks for.
 
 ### The waiting functions are built in the order they were asked for
 
