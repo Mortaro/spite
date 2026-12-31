@@ -7,6 +7,20 @@ var rule = Validators.AbstractSyntaxTree.LocalNames.Validator()
 var abbreviations = AbstractSyntaxTree.Names.Abbreviations()
 var underscore = 95
 
+func must_run_after(): List<Class> {
+    return [AfterReturn.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var walked_file = being_fixed.walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     walk = starting_walk
