@@ -1,0 +1,97 @@
+enum Change {
+    'append'
+    'remove_the_last'
+    'insert_near_the_end'
+    'remove_near_the_end'
+}
+
+type Piece {
+    tree_node: TreeNode<AnAppendToAPassedListWalksNoList.Piece>
+}
+
+type Host {
+    books: List<Book>
+    board: Function<Board?>
+}
+
+uses console = Console()
+uses reads = Reads()
+
+var _short = 100
+var _long = 10000
+var _from_the_end = 10
+var _few_reads = 90
+
+# ../../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func AnAppendToAPassedListWalksNoList() {
+    load "../spite"
+    var short_shelf = Shelf()
+    var long_shelf = Shelf()
+    compare_each("shelf", short_shelf, long_shelf)
+    var short_rack = Rack()
+    var long_rack = Rack()
+    compare_each("rack", short_rack, long_rack)
+    var short_hall = Hall()
+    var long_hall = Hall()
+    compare_each("hall", short_hall, long_hall)
+}
+
+func compare_each(
+    name: String,
+    short: AnAppendToAPassedListWalksNoList.Host,
+    long: AnAppendToAPassedListWalksNoList.Host,
+) {
+    short.books = books(_short)
+    long.books = books(_long)
+    compare(name, 'append', short, long)
+    compare(name, 'remove_the_last', short, long)
+    compare(name, 'insert_near_the_end', short, long)
+    compare(name, 'remove_near_the_end', short, long)
+}
+
+func books(wanted: Integer): List<Book> {
+    var made = List<Book>()
+    while made.count < wanted {
+        var book = Book()
+        made.append(book)
+    }
+    return made
+}
+
+func compare(
+    name: String,
+    change: Change,
+    short: AnAppendToAPassedListWalksNoList.Host,
+    long: AnAppendToAPassedListWalksNoList.Host,
+) {
+    var few = reads_of(change, short)
+    var many = reads_of(change, long)
+    var in_order = shows_its_books(long)
+    console.print("{name} {change}: as many reads in both {few == many}, few {many <= _few_reads}, in order {in_order}")
+}
+
+func reads_of(change: Change, host: AnAppendToAPassedListWalksNoList.Host): Integer {
+    var made = Book()
+    var place = host.books.count - _from_the_end
+    var before = reads.count
+    switch change {
+        'append': host.books.append(made)
+        'remove_the_last': host.books.remove_at(host.books.count - 1)
+        'insert_near_the_end': host.books.insert(place, made)
+        'remove_near_the_end': host.books.remove_at(place)
+    }
+    return reads.count - before
+}
+
+func shows_its_books(host: AnAppendToAPassedListWalksNoList.Host): Boolean {
+    var board = host.board()
+    fallback board
+    var placed = board.tree_node.find_direct_children(Book)
+    fallback placed.count == host.books.count
+    var index = 0
+    while index < placed.count {
+        fallback placed[index] === host.books[index]
+        index = index + 1
+    }
+    return true
+}

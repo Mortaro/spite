@@ -15,6 +15,8 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
     parsing.live_settings = symbols.live_settings()
     parsing.children_types = children_types_of(tree)
     parsing.brace_types = brace_types_of(tree)
+    parsing.tags_taking_whole_lists = tags_taking_whole_lists(tree)
+    parsing.types_of_values = types_of_values(tree, parsing)
     learn_the_namesakes(tree)
     var written = tree.declarations.copy()
     parsing.desugar(tree)
@@ -110,6 +112,47 @@ func brace_types_of(tree: AbstractSyntaxTree.Shapes.SourceFile): Dictionary<Stri
     return types
 }
 
+# ../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func tags_taking_whole_lists(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var tags = placing.tags_holding_children()
+    var brace_types = BraceTypes(symbols)
+    var found = List<String>()
+    var index = 0
+    while index < tags.count {
+        var tag = tags[index]
+        var takes_them = brace_types.takes_whole_lists(tag, tree.namespace)
+        var answer = yes_or_no(takes_them)
+        asked.add("whole\t{tag}", answer)
+        if takes_them {
+            found.append(tag)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func types_of_values(tree: AbstractSyntaxTree.Shapes.SourceFile, parsing: AbstractSyntaxTree): List<String> {
+    var brace_types = BraceTypes(symbols)
+    var items = parsing.children_types.values()
+    var list_types = parsing.brace_types.values()
+    list_types.map(brace_types.item_of_a_list).each(items.append)
+    var found = List<String>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var may_be_one = brace_types.may_be_a_value(item, tree)
+        var answer = yes_or_no(may_be_one)
+        asked.add("value\t{item}", answer)
+        if may_be_one {
+            found.append(item)
+        }
+        index = index + 1
+    }
+    return found
+}
+
 # ../../documentation/cache.md#the-desugared-entry
 func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
     var singletons = SingletonAttributes(symbols)
@@ -140,6 +183,14 @@ func answer_now(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile, si
     }
     if kind == "brace" {
         return brace_types.list_type_of(about, tree)
+    }
+    if kind == "whole" {
+        var takes_them = brace_types.takes_whole_lists(about, tree.namespace)
+        return yes_or_no(takes_them)
+    }
+    if kind == "value" {
+        var may_be_one = brace_types.may_be_a_value(about, tree)
+        return yes_or_no(may_be_one)
     }
     crash kind == "namesakes"
     var namesakes = Namesakes(symbols)

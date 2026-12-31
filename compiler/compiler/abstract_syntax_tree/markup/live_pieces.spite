@@ -58,6 +58,7 @@ var region_owners = List<String>()
 var children_regions = List<Integer>()
 var followed_regions = List<Integer>()
 var followed_items = List<String>()
+var passed_lists = Dictionary<Integer, Compiler.Expression>()
 var brace_types = Dictionary<String, String>()
 var reads_a_list = false
 var region_bodies = List<List<Compiler.WrittenStatement>>()
@@ -952,8 +953,10 @@ func accepts_a_region(printed: String, line: Integer): Boolean {
     var definitions = lines.join("\n")
     region_definitions[index] = definitions
     piece_definers["_live_in_{index}"] = printed_definers
+    piece_definers["_live_follows_{index}"] = printed_definers
     piece_lines["_live_{index}"] = line
     piece_lines["_live_in_{index}"] = line
+    piece_lines["_live_follows_{index}"] = line
     piece_lines["_live_hand_{index}"] = line
     used_definers.each(copied_definers.append)
     note_the_reads(index)
@@ -1017,6 +1020,12 @@ func add_a_list_region(index: Integer, owner: String, item: String, lowered: Lis
     var lines = List<String>()
     lines.append("func _live_{index}() \{")
     lines.append("    fallback _live_run_{index} > 0 and _live_site_{owner}")
+    if passed_lists[index] {
+        lines.append("    if _live_follows_{index}(_live_site_{owner}.children) \{")
+        lines.append("        _live_site_{owner}.{tree_names.children_moved}()")
+        lines.append("        return")
+        lines.append("    }")
+    }
     lines.append("    var live_given = _live_in_{index}(_live_site_{owner}, _live_site_{owner}.children)")
     lines.append("    fallback _live_site_{owner}")
     lines.append("    _live_site_{owner}.children = live_given")
@@ -1029,6 +1038,8 @@ func add_a_list_region(index: Integer, owner: String, item: String, lowered: Lis
     lines.append("    _live_count_{index} = live_put_{index}.count")
     lines.append("    return live_put_{index}.whole()")
     lines.append("}")
+    var following = Written.Following(this, index, item)
+    following.add_to(lines, at)
     var text = lines.join("\n")
     pieces[index] = text
 }
@@ -1104,6 +1115,12 @@ func learn_a_followed_list(index: Integer, value: Compiler.Expression?): Boolean
     followed_regions.append(index)
     followed_items.append(item)
     return true
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func learn_a_passed_list(index: Integer, value: Compiler.Expression?) {
+    fallback value and learn_a_followed_list(index, value)
+    passed_lists[index] = value
 }
 
 func add_the_rotations(lines: List<String>, index: Integer) {

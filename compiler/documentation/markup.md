@@ -17,6 +17,7 @@ The code is in `compiler/compiler/abstract_syntax_tree/markup/`:
 | `site_regions.spite`, `kept_block.spite` | an `if`, `while` or `switch` with tags in it |
 | `taken_sites.spite` | taking back the objects of the last run |
 | `tree_placing.spite` | the place in the tree that a tag gives its object, and the children passed to a component |
+| `written/following.spite` | the function that hands on one change of a passed list |
 | `reload_members.spite`, `written/dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
 | `source_lines.spite` | which line of your file each generated statement belongs to |
 
@@ -81,8 +82,8 @@ Every run that `_live_wake()` starts stands inside the one before it, so `_live_
 the count: at 1000 the program stops, right inside the write.
 A crash that leaves the program running can leave `_live_placing` true, so a reload sets it back (`_live_starts_over()`) before it runs the pieces.
 
-Among the children passed to another component, it changes its part of the list that was passed, `_live_passed_<tag>`, and hands over a copy of the whole.
-So the component's setter sees every change.
+Among the children passed to another component, it makes a new list out of the one that was passed and its own part, and hands that over. So the
+component's setter sees every change. Only a list in a brace [changes the list that was passed itself](#a-change-of-a-list-hands-on-only-what-it-changed).
 
 ## Taking an object back
 
@@ -122,6 +123,23 @@ among the children or takes one of them out, and never kept when an object stand
 The entry comes through `add_child()`, as every entry of a whole run does. Handed over as an argument of its own, it would count as linked by the object that
 was just made, and `Place.parent` would no longer be
 [a back reference](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects).
+
+### A change of a list hands on only what it changed
+
+A list placed inside another component's tag, `<Board>{books}</Board>`, is passed on as a part of the board's `children`. So the brace of the class that
+writes the tag doesn't touch the tree: `_live_follows_<n>()` makes the change that `books` told in `children` too, one entry in or out at its place there. The
+board's own `{children}` hears that and places one entry, [as above](#a-change-of-a-list-places-only-what-it-changed). A brace that passes its `children` on to a
+third component does the same.
+
+It hands a change on only when `books` holds one entry more or less than after the last run, and, before it takes one out, when that very entry stands at its
+place. Otherwise, and for every change that is no `append`, `insert` or `remove_at`, the brace runs whole and `children` gets a new list.
+
+`_live_<n>()` then calls the board's `_children_moved()`. It is empty until a piece of a third class reads the board's `children`: then it tells that they
+were written, as the setter does.
+
+It always runs whole when the class of the tag has no `{children}`, or writes a `get_children` or a `set_children` of its own, which has to see every change
+as a new list. So it does for texts, numbers and enums, also in a union: a value can't be told from another by what object it is. The desugar asks both of the
+other classes (`BraceTypes.takes_whole_lists`, `may_be_a_value`).
 
 ## Builds with hot reload
 

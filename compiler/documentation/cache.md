@@ -218,8 +218,9 @@ the build reads the file itself and keeps the entry again, in a newer pack that 
 
 ## The desugared entry
 
-The desugar of tags asks other classes four things: whether an attribute's class is a singleton, which class the
-children of a tag's class have, which list stands in a brace, and which names of the library a file takes for itself.
+The desugar of tags asks other classes six things: whether an attribute's class is a singleton, which class the
+children of a tag's class have, whether that class has to get them as a new list at each change, which list stands in a brace,
+whether an entry of such a list may be a value, and which names of the library a file takes for itself.
 The record keeps those questions with their answers. The desugar that needs types is not in it
 ([the typed desugar](high_representation.md#the-typed-desugar)).
 

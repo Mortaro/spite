@@ -1512,7 +1512,8 @@ its read is the error everywhere.
   block, nor when the class writes its own `children`).
 - A list in a brace is placed and followed: `{items}`, `{store.items}`, `{visible_items()}`. `append`, `insert`, `remove_at`,
   `clear`, a sort or a new list in the attribute changes the tree at once, and entries that stay are not touched. Build no
-  `while` that only writes `{item}`. `null` places nothing.
+  `while` that only writes `{item}`. `null` places nothing. An append costs the same in a long list as in a short one, at the
+  top of a constructor and inside another component's tag; in an `if` or `while`, or with a `set_children` of its own, it looks at every entry.
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps)

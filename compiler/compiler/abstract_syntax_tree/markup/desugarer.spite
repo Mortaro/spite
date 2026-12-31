@@ -18,6 +18,9 @@ var placing_children = false
 var placing_in_place = false
 var region_spot = 0
 var list_holders = List<String>()
+var whole_list_holders = List<String>()
+var tags_taking_whole_lists = List<String>()
+var types_of_values = List<String>()
 var held_items = Dictionary<String, String>()
 var held_children = Validators.AbstractSyntaxTree.HeldChildren.Validator()
 var function_name = ""
@@ -58,8 +61,9 @@ func receive_the_children() {
     var attribute = placing.children_attribute
     fallback attribute and not placing.children_braces().is_empty
     var generated = GeneratedMembers(file)
-    var text = "var {tree_names.children_place}: {tree_names.place_class}? = null"
-    var made = generated.parsed_declarations(text, attribute.line)
+    var standing_place = "var {tree_names.children_place}: {tree_names.place_class}? = null"
+    var moved = "func {tree_names.children_moved}() \{\n}"
+    var made = generated.parsed_declarations("{standing_place}\n\n{moved}", attribute.line)
     made.each(generated.add_a_declaration)
 }
 
@@ -923,6 +927,9 @@ func hand_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element, name: 
     fallback answer.mistakes.is_empty
     held_items[name] = item
     list_holders.append(name)
+    if tags_taking_whole_lists.contains(element.tag) or types_of_values.contains(item) or item.contains("$") {
+        whole_list_holders.append(name)
+    }
     var list_name = "{name}_children"
     types.taken.append(list_name)
     var no_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
@@ -1044,12 +1051,23 @@ func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree
 
 # ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
 func follows_its_list(holder: String, child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
-    fallback placing_in_place and live_region >= 0 and not list_holders.contains(holder)
+    fallback placing_in_place and live_region >= 0
+    if list_holders.contains(holder) {
+        learn_a_passed_list(holder, child.expression)
+        return false
+    }
     fallback live.learn_a_followed_list(live_region, child.expression)
     var region = live_region
     place_a_line("var live_change_{region} = _live_moved_{region}", child.line)
     place_a_line("_live_moved_{region} = null", child.line)
     return true
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func learn_a_passed_list(holder: String, value: Compiler.Expression?) {
+    var item = live.item_of_a_list(value)
+    fallback not whole_list_holders.contains(holder) and not types_of_values.contains(item)
+    live.learn_a_passed_list(live_region, value)
 }
 
 # ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
