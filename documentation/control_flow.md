@@ -287,6 +287,45 @@ function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or
 functions it calls either. So is one that counts away from its end, as `while index < 10` with only `index = index - 1` in it. Write what ends it: `while running`, with `running = false` where it stops. A loop that waits, sleeps or
 reads input is fine, and so is one left by a `return` or by the end of the program.
 
+### A program that runs on
+
+A game, a server or a program that watches a folder runs until something ends it. Its loop asks for exactly that, so whoever reads the
+`while` knows when it is over. A game asks its [window](../standard_library/documentation/window.md): `while window.is_open`. Any other program
+keeps an attribute for it, and the line that ends the program sets it to `false`:
+
+```gdscript title=ticker/ticker.spite entry
+uses console = Console()
+uses program = Program()
+
+var running = true
+var ticks = 0
+
+func Ticker() {
+    while running {
+        tick()
+        var pause = Duration(10, 'milliseconds')
+        program.sleep(pause)
+    }
+    console.print("goodbye")
+}
+
+func tick() {
+    ticks = ticks + 1
+    console.print("tick", ticks)
+    fallback ticks == 3
+    running = false
+}
+```
+```output
+tick 1
+tick 2
+tick 3
+goodbye
+```
+
+That is better than a `while true` with a way out hidden somewhere inside: the end has a name, any function can bring it about, and what stands
+after the loop, like the goodbye here, always runs.
+
 **A loop must be able to go round twice.** One that always ends in its first round is an `if`.
 
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
