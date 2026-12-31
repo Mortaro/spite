@@ -698,6 +698,24 @@ func note_the_check(path: String, check: String) {
     checks.last[path] = check
 }
 
+# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+func let_the_program_own(path: String) {
+    var index = narrowed.count - 1
+    while index >= 0 {
+        var frame = narrowed[index]
+        crash frame != null
+        if frame[path] {
+            var own_checks = checks[index]
+            crash own_checks != null
+            var check = own_checks[path]
+            fallback check != null and check.starts_with("the key written on line ")
+            own_checks[path] = "an earlier check"
+            return
+        }
+        index = index - 1
+    }
+}
+
 func check_of(path: String): String? {
     var index = narrowed.count - 1
     while index >= 0 {
