@@ -1507,7 +1507,11 @@ func writes_bytes(function: Model.FunctionModel): Boolean {
     return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == library_members.buffer_move_the_start or name == library_members.buffer_use_foreign_storage
 }
 
-func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): Boolean {
+func writes_only_to(
+    harmless: Dictionary<String, Boolean>,
+    statements: List<Compiler.Statement>,
+    from: Integer,
+): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
     held_drops.hold_nothing_yet()
@@ -1517,13 +1521,18 @@ func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): B
         read_a_statement(statement)
         index = index + 1
     }
-    fallback current_writes.is_empty
+    fallback current_writes.all(harmless.contains)
     note_the_drops_reached(drops)
     var calls = current_calls
-    return calls.all(reaches_no_writer)
+    index = 0
+    while index < calls.count {
+        fallback reaches_no_writer(calls[index], harmless)
+        index = index + 1
+    }
+    return true
 }
 
-func reaches_no_writer(key: String): Boolean {
+func reaches_no_writer(key: String, harmless: Dictionary<String, Boolean>): Boolean {
     fallback key != "$value" and key != "$foreign" and key != "$unknown" and not key.starts_with("$value:")
     if not indices.contains(key) {
         return true
@@ -1535,8 +1544,10 @@ func reaches_no_writer(key: String): Boolean {
         var written_key = written_keys[index]
         var found = writers[written_key]
         crash found != null
-        var writer = first_reached(reached, found)
-        fallback writer < 0
+        if not harmless.contains(written_key) {
+            var writer = first_reached(reached, found)
+            fallback writer < 0
+        }
         index = index + 1
     }
     return true

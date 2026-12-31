@@ -4973,16 +4973,19 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### A copy nothing changes is the original
 
 - **Status**: built.
-- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything (no attribute, no list,
+- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything the copy could hold (no attribute, no list,
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program asks a copied class which object it is (`===`, `!==` or another comparison of addresses, such as a dictionary
   with that class as its key, if the program makes one or reaches a function of it other than its count and `is_empty`; the
   `equals` a class is given compares attributes and is not read for this); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+- **What the copy can't hold**: an attribute that is a number, a `Boolean` or an enum, of a class that is neither the copied class nor reached from it
+  through its attributes, its items or its keys. `tally.total = tally.total + copied.sum_total()` changes a `Tally`, and no list of orders holds one
+  (mortaro/spite#98). A write of the same class keeps the copy, since the object may be the one that was copied.
 - **Buys**: the copy is the original, counted once more: no object is made and none let go
   ([optimizations.md](optimizations.md#a-deep-copy-nothing-changes-is-the-original)).
-- **Falls back**: the copy, as written: a write anywhere while it lives, a call whose effects are not known, a copy
+- **Falls back**: the copy, as written: any other write while it lives, a call whose effects are not known, a copy
   kept or answered, a comparison of a copied class anywhere, a copied class code on another thread can reach, a program
   that starts a call which waits (a join may let it run on), an interactive build.
   Nothing is an error, and nothing changes in what the program prints.
@@ -4991,8 +4994,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
 - **Checked by**: tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
   tests/dictionaries/a_copy_is_another_key_than_its_original, tests/optimizing/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
-  only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object and
-  tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
+  only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object,
+  tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
   tests/optimizing/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
   the list they walk is copied; read from the high representation).
 

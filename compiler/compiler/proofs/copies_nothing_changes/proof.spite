@@ -15,6 +15,7 @@ var keeps_nothing = true
 var shareable = List<String>()
 var unshareable = List<String>()
 var asking = List<String>()
+var copied_classes = List<String>()
 
 func check(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
@@ -92,6 +93,8 @@ func judge(statements: List<Compiler.Statement>, at: Integer) {
     fallback statement.declared_type.name == copied_type.name
     asking = List<String>()
     fallback is_shareable(copied_type.name)
+    copied_classes = List<String>()
+    note_a_copied_class(copied_type.name)
     declared_after = List<String>()
     declared_after.append(statement.name)
     keeps_nothing = true
@@ -101,7 +104,9 @@ func judge(statements: List<Compiler.Statement>, at: Integer) {
         follow_a_statement(later)
         index = index + 1
     }
-    fallback keeps_nothing and assignments.writes_nothing_from(statements, at + 1)
+    fallback keeps_nothing
+    var harmless = numbers_of_other_classes()
+    fallback assignments.writes_only_to(harmless, statements, at + 1)
     statement.shares_the_original = true
 }
 
@@ -194,6 +199,68 @@ func type_is_shareable(held: Model.Type): Boolean {
     return false
 }
 
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func note_a_copied_class(class_key: String) {
+    fallback not copied_classes.contains(class_key)
+    copied_classes.append(class_key)
+    var model = program.class_named(class_key)
+    crash model
+    model.declared_attributes.each(note_a_copied_attribute)
+    var bound_names = model.bound_types.keys()
+    var index = 0
+    while index < bound_names.count {
+        var bound_name = bound_names[index]
+        var bound = model.bound_types[bound_name]
+        if bound {
+            note_a_copied_type(bound)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_copied_attribute(attribute: Model.AttributeModel) {
+    note_a_copied_type(attribute.attribute_type)
+}
+
+func note_a_copied_type(held: Model.Type) {
+    fallback held.kind == 'object' and program.class_named(held.name)
+    note_a_copied_class(held.name)
+}
+
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func numbers_of_other_classes(): Dictionary<String, Boolean> {
+    var harmless = Dictionary<String, Boolean>()
+    var class_index = 0
+    while class_index < program.order.count {
+        var model = program.order[class_index]
+        if not copied_classes.contains(model.key) {
+            var index = 0
+            while index < model.declared_attributes.count {
+                var attribute = model.declared_attributes[index]
+                if is_a_harmless_write(attribute) {
+                    harmless[attribute.key] = true
+                }
+                index = index + 1
+            }
+        }
+        class_index = class_index + 1
+    }
+    return harmless
+}
+
+func is_a_harmless_write(attribute: Model.AttributeModel): Boolean {
+    fallback not copied_classes.contains(attribute.owner)
+    return is_plain(attribute.attribute_type)
+}
+
+func follow_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    if not is_a_harmless_write(written.attribute) {
+        keeps_nothing = false
+        return
+    }
+    follow_both(written.object, written.value)
+}
+
 func follow_a_statement(statement: Compiler.Statement) {
     switch statement {
         HighIntermediaryRepresentation.Statements.Declare: follow_a_declaration(statement)
@@ -204,7 +271,7 @@ func follow_a_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.While: follow_a_while(statement)
         HighIntermediaryRepresentation.Statements.Stop: follow_a_stop(statement)
         HighIntermediaryRepresentation.Statements.Block: follow_a_block(statement)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: keeps_nothing = false
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: follow_an_attribute_write(statement)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: keeps_nothing = false
     }
 }
