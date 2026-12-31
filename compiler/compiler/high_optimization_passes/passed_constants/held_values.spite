@@ -10,6 +10,8 @@ var walked_key = ""
 var walked_is_open = true
 var walked_parameters = Dictionary<String, Integer>()
 var assigned_names = Dictionary<String, Boolean>()
+var declared_values = Dictionary<String, Compiler.Value>()
+var depth = 0
 var library_members = Symbols.LibraryMembers()
 var lowered_attribute_names: List<String> = [
     library_members.buffer
@@ -25,6 +27,8 @@ var lowered_attribute_names: List<String> = [
     library_members.foreign_callback_cell
 ]
 var roots = Roots()
+
+var _deepest = 4
 
 func HeldValues(starting_opening: Opening) {
     opening = starting_opening
@@ -120,6 +124,7 @@ func start_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     walked_is_open = is_open(function)
     walked_parameters = Dictionary<String, Integer>()
     assigned_names = Dictionary<String, Boolean>()
+    declared_values = Dictionary<String, Compiler.Value>()
     note_the_assigned(built.body)
     var index = 0
     while index < function.parameters.count {
@@ -139,6 +144,8 @@ func note_the_assigned(block: HighIntermediaryRepresentation.Statements.Block?) 
 func note_an_assignment(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Assign {
         assigned_names[statement.name] = true
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        note_a_declared(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.If {
         note_the_assigned_in_an_if(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {
@@ -146,6 +153,15 @@ func note_an_assignment(statement: Compiler.Statement) {
     } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
         note_the_assigned(statement)
     }
+}
+
+# ../../../documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+func note_a_declared(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    if declared.value == null or declared_values.contains(declared.name) {
+        assigned_names[declared.name] = true
+        return
+    }
+    declared_values[declared.name] = declared.value
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -161,7 +177,25 @@ func note_the_assigned_in_an_if(branch: HighIntermediaryRepresentation.Statement
     }
 }
 
+# ../../../documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+func declared_set(value: Compiler.Value): ValueSet {
+    if depth >= _deepest {
+        var unknown = ValueSet()
+        unknown.make_any()
+        return unknown
+    }
+    depth = depth + 1
+    var evaluation = Evaluation(this)
+    var set = evaluation.values_of(value)
+    depth = depth - 1
+    return set
+}
+
 func local_set(name: String): ValueSet {
+    var declared = declared_values[name]
+    if declared and not assigned_names.contains(name) and not walked_parameters.contains(name) {
+        return declared_set(declared)
+    }
     var set = ValueSet()
     var position = walked_parameters[name]
     if walked_is_open or position == null {
@@ -193,4 +227,25 @@ func answer_set(function: Model.FunctionModel): ValueSet {
     }
     var found = answer_of(key)
     return found.copied()
+}
+
+# ../../../documentation/proofs.md#a-list-only-its-class-fills-holds-only-what-it-fills
+func item_set(list: Model.AttributeModel): ValueSet {
+    var found = opening.listed.set_of(list)
+    if is_an_open_attribute(list) {
+        found.make_any()
+    }
+    return found
+}
+
+func called_set(call: HighIntermediaryRepresentation.Values.Call): ValueSet {
+    var list = opening.listed.list_answering(call)
+    if list == null {
+        return answer_set(call.function)
+    }
+    note_a_reader(list)
+    var items = item_set(list)
+    var answered = items.copied()
+    answered.add("null")
+    return answered
 }

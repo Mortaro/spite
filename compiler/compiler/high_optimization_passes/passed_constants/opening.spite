@@ -4,6 +4,7 @@ var open_functions = Dictionary<String, Boolean>()
 var shape_members = Dictionary<String, Boolean>()
 var open_classes = Dictionary<String, Boolean>()
 var open_attribute_names = Dictionary<String, Boolean>()
+var listed = ListedItems()
 
 # ../../../documentation/proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func note_the_functions(built: List<HighIntermediaryRepresentation.HighFunction>) {
@@ -26,6 +27,8 @@ func note_a_statement(statement: Compiler.Statement) {
         open_attribute_names[statement.member] = true
         var setter = "set_{statement.member}"
         shape_members[setter] = true
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        listed.note_a_write(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.If {
         note_an_if(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {
@@ -49,6 +52,7 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
+    listed.note_a_value(value)
     if value.class == HighIntermediaryRepresentation.Values.Function.Value {
         open_a_function(value.function)
     } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
