@@ -1284,6 +1284,9 @@ func tell_from_the_setter(
 ) {
     var setter = generated.setter_of(name)
     var told_name = "_jsx_tell(\"{told}\")"
+    if name == "children" {
+        tell_when_a_child_moves(watched, generated, told_name)
+    }
     fallback not call_at_the_end(watched, generated, setter, told_name)
     var place = attributes.index_of(name)
     fallback place != null
@@ -1294,8 +1297,6 @@ func tell_from_the_setter(
     lines.append("    attributes[\"{name}\"].value = value")
     lines.append("    {told_name}")
     lines.append("}")
-    fallback name == "children"
-    tell_when_a_child_moves(watched, generated, told_name)
 }
 
 # ../../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
@@ -1307,8 +1308,7 @@ func tell_when_a_child_moves(
     var holds = Holds(this)
     var moved = holds.function_named(watched, tree_names.children_moved)
     fallback moved and moved.body
-    var told = holds.statement_of(generated, told_name, moved.line)
-    moved.body.statements.append(told)
+    append_once(generated, moved.body, told_name, moved.line)
 }
 
 func call_at_the_end(
