@@ -11,6 +11,9 @@ var hidden = Dictionary<String, Boolean>()
 var untold = List<String>()
 var callees = Dictionary<String, List<String>>()
 var hides_itself = Dictionary<String, Boolean>()
+var reads_reached = Dictionary<String, List<String>>()
+var writes_reached = Dictionary<String, List<String>>()
+var studied_count = 0
 var facts: HighIntermediaryRepresentation.Building.Facts
 var purity: HighIntermediaryRepresentation.Building.Purity
 
@@ -38,7 +41,59 @@ func has_a_body(key: String): Boolean {
 }
 
 func read_by(key: String): List<String> {
-    return facts.attribute_reach(key, false)
+    study_what_it_calls(key)
+    return reach_of(key, facts.attribute_reads, reads_reached)
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func study_what_it_calls(key: String) {
+    facts.study([key])
+    fallback facts.studied.count != studied_count
+    studied_count = facts.studied.count
+    reads_reached = Dictionary<String, List<String>>()
+    writes_reached = Dictionary<String, List<String>>()
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func reach_of(
+    key: String,
+    noted: Dictionary<String, List<String>>,
+    remembered: Dictionary<String, List<String>>,
+): List<String> {
+    var known = remembered[key]
+    if known != null {
+        return known
+    }
+    var found = Dictionary<String, Boolean>()
+    var seen = Dictionary<String, Boolean>()
+    var waiting = [key]
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next != null
+        if not seen.contains(next) {
+            seen[next] = true
+            note_each(found, noted[next])
+            add_the_called(waiting, facts.studied_callees[next])
+        }
+    }
+    var reached = found.keys()
+    remembered[key] = reached
+    return reached
+}
+
+func note_each(found: Dictionary<String, Boolean>, touched: List<String>?) {
+    fallback touched != null
+    var index = 0
+    while index < touched.count {
+        var slot = touched[index]
+        found[slot] = true
+        index = index + 1
+    }
+}
+
+func add_the_called(waiting: List<String>, called: List<String>?) {
+    fallback called != null
+    called.each(waiting.append)
 }
 
 func everything_read_by(key: String): List<String> {
@@ -58,7 +113,8 @@ func everything_read_by(key: String): List<String> {
 }
 
 func written_by(key: String): List<String> {
-    return facts.attribute_reach(key, true)
+    study_what_it_calls(key)
+    return reach_of(key, facts.attribute_writes, writes_reached)
 }
 
 func is_unknown(key: String): Boolean {

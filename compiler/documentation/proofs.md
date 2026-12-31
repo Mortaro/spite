@@ -2299,7 +2299,7 @@ program on under its own name, is never judged.
 - **Rule**: a function that changes nothing anyone else can see, prints nothing, calls no C function and doesn't wait
   ([whether a function is pure](#whether-a-function-is-pure)) answers from its arguments and from the attributes it reads. A second call with the same
   arguments answers the same when nothing between the two writes one of those attributes or gives one of the names in its arguments another value.
-- **Between the calls**: every statement is read, with everything it calls (`Facts.attribute_reach`). What can't be followed forgets every answer: a call through a
+- **Between the calls**: every statement is read, with everything it calls (`repeated_calls/reaches.spite`). What can't be followed forgets every answer: a call through a
   function value, wherever it stands in what is called (`Reaches.does_hidden_work`), a C function, a call that waits, a function without a body. The library's own
   primitives have none; those that write an item (`List._write_value`) count as writing everything their class holds, and one of `Buffer`'s as writing what each class
   holds whose buffer the caller reads. A block that ends in a `crash` isn't followed: nothing comes after it.
