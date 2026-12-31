@@ -54,14 +54,16 @@ func check_a_found_crash(
 func check_a_missing_key(
     context: HighIntermediaryRepresentation.Building.Context,
     branch: HighIntermediaryRepresentation.Statements.If,
-    holds: Boolean,
-    why: String,
+    decided: Integer,
+    reasons: List<String>,
 ): Validators.Answer {
+    fallback decided >= 0
+    var holds = decided == 1
     var site = HighIntermediaryRepresentation.Building.CheckSite('decided_condition', context)
     site.keyword = "if"
     site.written = branch.written_condition
     site.holds = holds
-    site.source = why
+    site.source = reasons.join("; ")
     if not branch.leaves_unless.is_empty {
         site.keyword = "fallback"
         site.written = branch.leaves_unless

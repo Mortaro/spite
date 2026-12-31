@@ -2459,7 +2459,8 @@ every build.
   library's list code only scales its byte counts by that size (its capacity grows to the larger of twice itself and
   what is wanted, both counted in that size), so every positive size takes the same path. A taken `fallback`'s record
   (`Spite.Asserts.failed` with no stream) is no output, so it is passed over, and the trail a crash report prints loses
-  that making's lines. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
+  that making's lines. Whether two names hold the same object is known when the run made one of the two objects; two constants
+  may be one literal, so that stays unknown. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
   same state. A write inside a branch to a local or an object from outside it keeps the value only when both agree, and
   leaves it unknown otherwise, so the state afterwards holds for whichever branch the program takes; an object made in
   the branch is written as usual, since nothing outside it exists on the other ways. After a branch that may have
