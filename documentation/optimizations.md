@@ -129,7 +129,7 @@ class test the value's type answers, and `not`, `and` and `or` over them. The br
 and in a generic class it is not even required to compile for that class: in `Store<String>` the
 `value * 2` below is never built, so it is never refused.
 
-```gdscript
+```gdscript piece
 generic $value_type
 
 func doubled(value: $value_type): String {
@@ -436,7 +436,7 @@ program holds: a default whose constructor calls a function on an object it is h
 the list to be an `append` or the matching write-back, and it does not apply to a program that makes work on other
 threads.
 
-```gdscript
+```gdscript piece
 singleton
 
 var pages = List<Page>()
@@ -612,9 +612,9 @@ holder. `Item` grows by the size of an `Owner`, `item.owner` is the address of t
 numbers of the new `Owner` into the room. An `Owner` made only to be handed to `Item` is then made in registers, so
 making an item is one allocation instead of two.
 
-```gdscript
-var price = 0
-var owner = Owner(0)
+```gdscript piece
+var price: Integer
+var owner: Owner
 
 func Item(new_price: Integer, new_owner: Owner) {
     price = new_price
@@ -822,18 +822,17 @@ So a program that asks for `Class.instances` stays a few megabytes, and a class 
 A constructor that assigns an attribute before anything can read it makes its objects with a copy of the class's
 defaults that leaves that attribute out, so the default is never made.
 
-```gdscript
-var values = List<Integer>()
-var label = "none"
+```gdscript piece
+var counts = Counts()
 
 func Holder(start: Integer) {
-    values = List<Integer>()
-    values.append(start)
-    label = "made"
+    counts = Counts()
+    counts.add(start)
 }
 ```
 
-`Holder(start)` makes neither the default list nor the default text. It applies to an attribute the constructor
+`Holder(start)` never makes the default `Counts`. A default that is only a number, a text or an empty list is taken
+out of the file itself. It applies to an attribute the constructor
 assigns in its own body outside any `if` or loop before any statement that reads it or passes `this` on, when the
 default is quiet: a constant, a text, or an object whose making assigns only its own attributes and whose class has
 no `drop()`. A making that does more is quiet too when the compiler can run it to its end while compiling, on what it
@@ -1581,9 +1580,10 @@ appends, and calls that one function. It reads what a function does, not what it
 `find_by_` template and a function you add to `List` yourself all join. A chain has any number of steps, in any
 order, and a `Dictionary`'s `values()` and `keys()` can start one.
 
-```gdscript
+```gdscript piece
 var total = lamps.filter_is_lit().sum_brightness()
 var rows = book.values().filter(is_open).map_owner().count_where(is_adult)
+console.print(total, rows)
 ```
 
 The first line calls `is_lit` then `brightness` on the first lamp, then on the second. Neither line makes a list. What
@@ -1910,7 +1910,7 @@ positions before it, as a banded crash may already be a later position's.
 
 ### A pass may ask a singleton that remembers answers, and read files
 
-```gdscript
+```gdscript piece
 singleton
 
 var known = Dictionary<String, Integer>()
@@ -1978,7 +1978,7 @@ What you can observe: the time and the same output. Not in `--hot-reload`, `--re
 
 ### A loop in a locked singleton runs in bands under its lock
 
-```gdscript
+```gdscript piece
 singleton
 
 var names = List<String>()
@@ -2201,7 +2201,7 @@ A singleton class of the program with no attributes, no `drop()`, no back refere
 that take nothing and do nothing is one object written into the executable's data. A read of it is the address of
 that object: no slot to load, no test that it is made, no allocation and nothing let go at exit.
 
-```gdscript
+```gdscript piece
 singleton
 
 func doubled(value: Integer): Integer {

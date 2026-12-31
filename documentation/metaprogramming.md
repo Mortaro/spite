@@ -419,8 +419,10 @@ Rock has no run_each 3
 
 A walk is for every member. A template is for one, named in the call. You make one by writing a slot, `<word: Type>`, into the function's name:
 
-```gdscript
-func show_<attribute: AttributeDeclaration>(label: Label)
+```gdscript piece
+func show_<attribute: AttributeDeclaration>(label: Label) {
+    console.print(label.attributes[attribute].value)
+}
 ```
 
 The slot is called `attribute`, and a call writes what it stands for in its place: `show_text(label)`, `show_copies(label)` and so on. One copy is compiled for each name that you call:
@@ -578,11 +580,14 @@ that would.
 `phase.returns` is the class of what it returns, or `Nothing`. An `if` on it is decided for each copy, so functions that return something and functions that don't can
 share one template:
 
-```gdscript
-if phase.returns == Boolean {
-    fallback system.phase()
-} else {
-    system.phase()
+```gdscript piece
+func call_<phase: FunctionDeclaration>(system: System): Boolean {
+    if phase.returns == Boolean {
+        fallback system.phase()
+    } else {
+        system.phase()
+    }
+    return true
 }
 ```
 
@@ -1110,8 +1115,10 @@ Only the `wrappers` of a function work like this. A list of yours with that name
 
 ### The wrapper's signature
 
-```gdscript
-func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
+```gdscript piece
+func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
+    return call.call()
+}
 ```
 
 - **`wrapped`** is the function. `wrapped.name` is its name, `wrapped.instance` the object it is called on. `wrapped(amount * 2)` goes on with other

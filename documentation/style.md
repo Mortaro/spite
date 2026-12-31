@@ -240,9 +240,11 @@ attribute is only reported, and the save still goes in, so you can write the att
 
 A comment is one line with a link to a heading in a markdown file. It stands above a function, or at the top of the file for the whole class:
 
-```gdscript
+```gdscript piece
 # notes.md#why-this-program-exists
 func Game() {
+    console.print("hello")
+}
 ```
 
 The path starts at the folder of the file. The compiler checks that the page and the heading exist, so a link can't go stale. The anchor is the one that
@@ -272,9 +274,11 @@ Between functions, a comment in the wrong place moves to the top of the file. In
 
 You can also link to a page of a Spite repository on GitHub, with its full address:
 
-```gdscript
+```gdscript piece
 # https://github.com/mortaro/spite/blob/master/documentation/style.md#comments-are-links
 func Game() {
+    console.print("hello")
+}
 ```
 
 When the compiler moves a file or a page, the links to it follow.

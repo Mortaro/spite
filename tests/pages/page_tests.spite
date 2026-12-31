@@ -1,11 +1,10 @@
 var _parts = 24
-var _most_untitled = 89
 
 # ../README.md#every-block-is-a-program-or-says-what-it-is
 func test_every_block_says_what_it_is() {
     var documentation = Documentation(".copies/pages/untitled")
     documentation.read_pages()
-    crash documentation.untitled.count == _most_untitled
+    crash documentation.untitled.is_empty
 }
 
 # ../README.md#the-programs-of-the-pages
@@ -27,6 +26,26 @@ func test_a_piece_may_lack_only_the_rest_of_its_program() {
     crash lacks_a_class.is_empty
     crash not is_wrong.is_empty
     crash not is_fixed.is_empty
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func test_a_piece_that_may_leave_is_put_in_a_function() {
+    var pieces = Pieces()
+    var leaves = pieces.wrapped("fallback player\nplayer.jump()", "jumping_player")
+    var stays = pieces.wrapped("player.jump()", "jumping_player")
+    var alone = pieces.wrapped("singleton\n\nvar jumps = 0", "jumping_player")
+    crash leaves.contains("func shown() \{\n    fallback player\n    player.jump()\n\}")
+    crash stays.contains("func JumpingPlayer() \{\n    player.jump()\n\}")
+    crash alone == "singleton\n\nvar jumps = 0"
+}
+
+# ../README.md#every-block-is-a-program-or-says-what-it-is
+func test_a_piece_is_named_after_its_constructor() {
+    var pieces = Pieces()
+    var constructed = pieces.source_name("func Shelf() \{\n\}", "line_4")
+    var private = pieces.source_name("func _open(path: String) \{\n\}", "line_4")
+    crash constructed == "shelf"
+    crash private == "line_4"
 }
 
 # ../../documentation/self_healing.md

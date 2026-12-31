@@ -13,9 +13,21 @@ The compiler reads its own settings the way any Spite program does
 ([programs.md](../../documentation/programs.md#run-time-settings-environment)): `compiler/spite/environment.spite` declares
 each one as a `var` with its default, and that line is the whole declaration of a flag.
 
-```gdscript
+```gdscript title=spite/environment.spite
 var high_ir = false
 var cache_path = ""
+```
+```gdscript title=a_flag_is_a_setting/a_flag_is_a_setting.spite entry vars=cache-path:kept
+uses console = Console()
+uses environment = Environment()
+
+func AFlagIsASetting() {
+    load "../spite"
+    console.print("cache in", environment.cache_path, "high representation", environment.high_ir)
+}
+```
+```output
+cache in kept high representation false
 ```
 
 The library fills each from its flag or its variable (`--cache-path=...`, `CACHE_PATH`), checks its type, and refuses a
@@ -87,7 +99,7 @@ Some runs are answered before any stage starts, each by a class in `command_line
 What a build does often follows from several settings: code is swapped with `--hot-reload`, `--repl` or `--repl-port`. Each such answer is a getter of the
 compiler's `Environment`, named for what the build does. Whoever needs it asks `Environment`, which is a singleton, so nothing is handed around.
 
-```gdscript
+```gdscript piece
 func get_swaps_code(): Boolean {
     return calls_quickly or hot_reload
 }

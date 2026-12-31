@@ -402,14 +402,15 @@ address and a commit, and compiling fetches it. There is no index that everythin
 
 The form is `<repository>@<commit>/<folder>`. The folder is optional. Without one, the repository's top folder is loaded:
 
-```gdscript
+```gdscript piece
 func Game() {
-    load "github.com/example/engine@6c7dca9/core"
+    load "../engine@6c7dca9/core"
     load "../audio@b41e0d2/plugins/ogg_plugin"
 }
 ```
 
-- **The repository** is an address on the internet, or a path to one on your disk that starts with `./` or `../`. It has to be the repository's own top
+- **The repository** is an address on the internet, as in `load "github.com/example/engine@6c7dca9/core"`, or a path to one on your disk that
+  starts with `./` or `../`. It has to be the repository's own top
   folder.
 - **The commit** has 7 to 40 digits, as git shows them. A branch or a tag is an error, since it would move.
 - **No part starts with `-`**, neither the repository, the commit nor the folder, since git would read it as an option.
@@ -443,13 +444,13 @@ same whether you build the package or a program that pins it. A `load` without a
 
 If your program and a plugin pin the same repository at different commits, both get one package:
 
-```gdscript
+```gdscript piece
 func Game() {
     load "../engine@6c7dca9/core"
     load "../minimap@b41e0d2/minimap"
 }
 ```
-```gdscript
+```gdscript piece
 func Minimap() {
     load "../../engine@41c09e2/core"
 }

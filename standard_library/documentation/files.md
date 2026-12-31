@@ -480,7 +480,7 @@ func QuietFolder() {
 Files that are inside your program. `preload "assets"` puts a folder into the executable, and `Volume("assets")` reads it. Then you
 can give somebody a single file.
 
-```gdscript
+```gdscript piece
 uses console = Console()
 uses assets = Volume("assets")
 

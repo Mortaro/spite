@@ -2592,7 +2592,7 @@ every build.
 - **Rule**: the run of [the section above](#a-crash-over-a-preloaded-file-is-worked-out) follows a call too. If a line runs every time its function does, every
   local it names is known, a preloaded file stands behind one of them, and the run comes to a `crash` that is false, the line is refused:
 
-  ```gdscript
+  ```gdscript piece
   var knight = Model(text)
   var helmet = knight.object("helmt_3_01")
   ```

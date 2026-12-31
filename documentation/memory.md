@@ -2,14 +2,15 @@
 
 You make objects and use them. Spite frees each one as soon as nothing refers to it any more:
 
-```gdscript
+```gdscript piece
 func greet() {
-    var hero = Hero("ada")      # made here
+    var hero = Hero("ada")
     hero.greet()
-}                               # freed here, the last name for it is gone
+}
 ```
 
-There is nothing to write for this, no garbage collector and no pause. This page shows what sharing means, how to copy, what happens to objects that
+The hero is made in the first line and freed at the end of the function, where its last name is gone. There is nothing to write for this, no garbage
+collector and no pause. This page shows what sharing means, how to copy, what happens to objects that
 point at each other, and how to look for a leak.
 
 ## How it works
@@ -1044,7 +1045,7 @@ You don't need this to use Spite. It is here for reading the files of the standa
 
 A class that holds memory holds a `Buffer` and says how many bytes it needs:
 
-```gdscript
+```gdscript inside
 var _buffer = Buffer(1)
 ```
 
@@ -1055,7 +1056,7 @@ The compiler lays that room out at the front of the object.
 A `Buffer` has functions without a body. The compiler writes those, since reading memory can't be said in Spite. There is one to read and one to write each
 width:
 
-```gdscript
+```gdscript inside
 func _read_byte_at(at: Integer): Byte
 
 func _write_byte_at(at: Integer, value: Byte)
@@ -1096,7 +1097,7 @@ copied.
 A number is a room of its own width: one byte for `Tiny` and `Byte`, two for `Short` and `UnsignedShort`, four for `Integer`, `UnsignedInteger` and
 `Float`, eight for `Long`, `UnsignedLong` and `Double`. A `Boolean` is one byte.
 
-```gdscript
+```gdscript inside
 var _buffer = Buffer(4)
 
 func get_this(): Integer {
@@ -1116,7 +1117,7 @@ Each number class has a cast constructor for each of the others ([values_and_typ
 
 A text is a room of bytes and a length:
 
-```gdscript
+```gdscript inside
 var _buffer = Buffer(16)
 var _length = 0
 
@@ -1135,7 +1136,7 @@ Only a few private functions of the class touch the room. No public function cha
 
 A list is a room of items and a count. The two functions that read and write an item have no body, since an item can be of any type:
 
-```gdscript
+```gdscript inside
 func _read_value(index: Integer): $element_type
 
 func _write_value(index: Integer, value: $element_type)

@@ -203,13 +203,25 @@ Every option is a field of the class `Build`:
 
 A program sets its own defaults, and adds options of its own, in [`spite/build.spite`](programs.md#compile-time-settings-build):
 
-```gdscript
-var debug_memory = true
+```gdscript title=spite/build.spite
+var trace_fallbacks = true
 var player_count = 4
+```
+```gdscript title=options_of_a_build/options_of_a_build.spite entry
+uses console = Console()
+uses build = Build()
+
+func OptionsOfABuild() {
+    load "../spite"
+    console.print(build.player_count, "players, fallbacks traced:", build.trace_fallbacks)
+}
+```
+```output
+4 players, fallbacks traced: true
 ```
 
 A default there is a number, a text or `true` or `false`, written out. In the built program every option is a constant, so
-`if build.debug_memory { }` costs nothing and leaves only one branch.
+`if build.trace_fallbacks { }` costs nothing and leaves only one branch.
 
 ### A place the program's files name
 
@@ -396,14 +408,14 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 
 is written as
 
-```gdscript
+```gdscript inside
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes.get_at(0)
     crash first != null
     if not first.less_than(step) {
         sizes.set_at(0, first.subtract(step))
     }
-    return first.negated.multiply(step)
+    return first.get_negated().multiply(step)
 }
 ```
 
@@ -413,7 +425,7 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 | `a == b`, `a != b` | `a.equals(b)`, `not a.equals(b)` |
 | `a < b`, `a > b` | `a.less_than(b)`, `a.greater_than(b)` |
 | `a <= b`, `a >= b` | `not a.greater_than(b)`, `not a.less_than(b)` |
-| `-a` | `a.negated` |
+| `-a` | `a.get_negated()` |
 | `a[x]`, `a[x] = v` | `a.get_at(x)`, `a.set_at(x, v)` |
 
 An attribute without a setter or getter gets the ones [the compiler writes](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
