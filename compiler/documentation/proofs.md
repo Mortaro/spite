@@ -466,7 +466,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: the pass `proofs/narrowings_kept_across_calls` (its own folder), run on the high representation
   once every function is built. The builder records each narrowed read
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
-  built since its check (`statements.spite`: `log_the_calls_of`); what a call may assign is
+  built since its check (`logged_writes.spite`: `log_the_calls_of`); what a call may assign is
   `high_intermediary_representation/assignments.spite` read for narrowings (`read_for_narrowings`).
 - **Checked by**: tests/testing/a_class_test_after_undoing_asks_again, tests/missing_values/what_a_crash_reports_undoes_no_proof, tests/constructors/a_constructors_own_made_attribute_keeps_a_proof, tests/constructors/a_constructors_call_on_what_it_made_keeps_a_proof, tests/generics/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/functions/receiver_call_effects, tests/functions/same_name_call_effects, tests/foreign/foreign_callback_keeps_proofs,
   tests/functions/value_call_reaches_functions_taken_later,

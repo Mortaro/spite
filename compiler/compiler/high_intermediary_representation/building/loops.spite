@@ -46,8 +46,9 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     var condition_work = state.context.pending
     state.context.pending = List<Compiler.Statement>()
     var condition_start = state.context.logged_calls.count
-    condition_work.each(statements.log_the_calls_of)
-    statements.log_a_value(condition, statement.line)
+    var logged = LoggedWrites(state)
+    condition_work.each(logged.log_the_calls_of)
+    logged.log_a_value(condition, statement.line)
     state.facts_checks = List<String>()
     statements.read_facts(statement.condition)
     state.condition_start = condition_start
@@ -67,7 +68,7 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
         state.context.loop_reads = List<String>()
     }
     var last_test = state.context.logged_calls.count
-    condition_work.each(statements.log_the_calls_of)
+    condition_work.each(logged.log_the_calls_of)
     statements.log_a_condition_that_calls(written_condition, condition, statement.line)
     if condition_work.is_empty {
         var made = HighIntermediaryRepresentation.Statements.While(condition, body, statement.line)
