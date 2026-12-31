@@ -749,3 +749,17 @@ func _utf8_highest_second(lead: Integer): Integer {
     }
     return _highest_continuation_byte
 }
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+func _holds_the_run(target: Buffer, start: Integer, wanted: Integer): Boolean {
+    var shortest_worth_a_copy = 32
+    fallback wanted >= shortest_worth_a_copy and start >= 0 and start < filled_bytes
+    return target === this or start <= filled_bytes - wanted
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+func _append_the_run(other: Buffer, start: Integer, wanted: Integer) {
+    var kept = filled_bytes
+    filled_bytes = kept + wanted
+    _copy_forward(kept, other, start, wanted)
+}

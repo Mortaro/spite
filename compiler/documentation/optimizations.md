@@ -1309,6 +1309,36 @@ func shout(line: String): String {
 
 When it applies: every call of these functions. What a moron can observe: the time.
 
+## Bytes appended one by one are copied in one block
+
+A decoder writes out a run it has met before by appending it byte by byte, often from the very buffer it writes:
+
+```gdscript piece
+func repeat(output: Buffer, distance: Integer, length: Integer) {
+    var from = output.filled_bytes - distance
+    var index = 0
+    while index < length {
+        var copied = output[from + index]
+        crash copied != null
+        output.append(copied)
+        index = index + 1
+    }
+}
+```
+
+The pass `high_optimization_passes/appended_runs` asks once before such a loop whether it would run at all, and whether
+every byte it will read is there (`Buffer._holds_the_run`), and then makes room once and copies the run (`Buffer._append_the_run`, whose loop is
+[one block copy](#bytes-are-copied-in-one-block)). In a buffer that repeats itself a byte is there as soon as the one
+before it is written, so its first one is enough; the copy runs forwards, so a run longer than its distance repeats like
+in the loop. The loop stays behind it, with nothing left
+to do. Where a byte is missing it runs as written, so it stops or leaves at the same one, with the same report. It also
+runs as written for fewer than 32 bytes, since a block copy takes longer to start than such a loop takes to end.
+
+When it applies: the loop reads one byte with `[ ]` at a start plus the index, leaves by a `crash` or a `fallback` when there is
+none, appends it and steps the index by one up to an end; the buffers, the start and the end are names it doesn't
+assign. The byte may have a name or be written twice (`crash source[index] != null`, then `output.append(source[index])`).
+A `--development` build keeps the loop. What a moron can observe: the time.
+
 ## A number's own value is its register
 
 Inside a number's class, `get_this()` reads the number from the `Buffer` the class declares as `_buffer`. The

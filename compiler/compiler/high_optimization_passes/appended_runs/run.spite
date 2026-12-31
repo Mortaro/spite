@@ -1,0 +1,71 @@
+# ../../../documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+
+var runs = HighOptimizationPasses.CopiedRuns.Runs()
+var loop: HighIntermediaryRepresentation.Statements.While
+var index: HighIntermediaryRepresentation.Values.LocalRead
+var end: Compiler.Value
+var source: Compiler.Value
+var start: Compiler.Value
+var target: Compiler.Value
+
+func Run(
+    starting_loop: HighIntermediaryRepresentation.Statements.While,
+    starting_index: HighIntermediaryRepresentation.Values.LocalRead,
+    starting_end: Compiler.Value,
+    starting_source: Compiler.Value,
+    starting_start: Compiler.Value,
+    starting_target: Compiler.Value,
+) {
+    loop = starting_loop
+    index = starting_index
+    end = starting_end
+    source = starting_source
+    start = starting_start
+    target = starting_target
+}
+
+func first_read(): Compiler.Value {
+    return runs.from(start, index.name, index.value_type)
+}
+
+func any_left(): Compiler.Value {
+    var at_index = HighIntermediaryRepresentation.Values.LocalRead(index.value_type, index.name)
+    var end_read = end_again()
+    return HighIntermediaryRepresentation.Values.MachineOperation(
+        loop.condition.value_type,
+        'less',
+        at_index,
+        end_read,
+        null,
+    )
+}
+
+func bytes_left(): Compiler.Value {
+    var at_index = HighIntermediaryRepresentation.Values.LocalRead(index.value_type, index.name)
+    var end_read = end_again()
+    return HighIntermediaryRepresentation.Values.MachineOperation(
+        index.value_type,
+        'subtract',
+        end_read,
+        at_index,
+        null,
+    )
+}
+
+func end_again(): Compiler.Value {
+    return written_again(end)
+}
+
+func source_again(): Compiler.Value {
+    return written_again(source)
+}
+
+func target_again(): Compiler.Value {
+    return written_again(target)
+}
+
+func written_again(value: Compiler.Value): Compiler.Value {
+    var made = runs.again(value)
+    crash made
+    return made
+}

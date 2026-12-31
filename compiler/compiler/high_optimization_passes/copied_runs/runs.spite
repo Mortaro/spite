@@ -1,0 +1,94 @@
+# ../../../documentation/optimizations.md#bytes-are-copied-in-one-block
+
+func is_a_step(stepping: Compiler.Statement, index_name: String): Boolean {
+    fallback stepping.class == HighIntermediaryRepresentation.Statements.Assign and stepping.name == index_name
+    fallback stepping.value and stepping.value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback stepping.value.operator == 'add'
+    fallback stepping.value.left and stepping.value.left.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback stepping.value.left.name == index_name
+    fallback stepping.value.right and stepping.value.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return stepping.value.right.number == 1
+}
+
+func is_steady(value: Compiler.Value, index_name: String): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return true
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name != index_name
+}
+
+func is_a_steady_buffer(value: Compiler.Value, index_name: String): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name != index_name
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object
+    if value.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    fallback value.object.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.object.name != index_name
+}
+
+func start_of(at: Compiler.Value, index_name: String): Compiler.Value? {
+    if at.class == HighIntermediaryRepresentation.Values.LocalRead and at.name == index_name {
+        return HighIntermediaryRepresentation.Values.WholeNumber(at.value_type, 0, false)
+    }
+    fallback at.class == HighIntermediaryRepresentation.Values.MachineOperation and at.operator == 'add'
+    fallback at.right and at.right.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback at.right.name == index_name
+    fallback at.left and is_steady(at.left, index_name)
+    return at.left
+}
+
+func from(start: Compiler.Value, index_name: String, index_type: Model.Type): Compiler.Value {
+    var at_index = HighIntermediaryRepresentation.Values.LocalRead(index_type, index_name)
+    if start.class == HighIntermediaryRepresentation.Values.WholeNumber and start.number == 0 {
+        return at_index
+    }
+    var start_again = again(start)
+    crash start_again
+    return HighIntermediaryRepresentation.Values.MachineOperation(index_type, 'add', start_again, at_index, null)
+}
+
+func again(value: Compiler.Value): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return HighIntermediaryRepresentation.Values.ThisRead(value.value_type)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return HighIntermediaryRepresentation.Values.WholeNumber(value.value_type, value.number, false)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    crash value.object
+    var object_again = again(value.object)
+    crash object_again
+    var read = value.copy()
+    read.object = object_again
+    return read
+}
+
+func are_the_same(first: Compiler.Value?, second: Compiler.Value?): Boolean {
+    if first.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return second.class == HighIntermediaryRepresentation.Values.LocalRead and first.name == second.name
+    }
+    if first.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return second.class == HighIntermediaryRepresentation.Values.ThisRead
+    }
+    if first.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return second.class == HighIntermediaryRepresentation.Values.WholeNumber and first.number == second.number
+    }
+    if first.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback second.class == HighIntermediaryRepresentation.Values.AttributeRead
+        return first.attribute.key == second.attribute.key and are_the_same(first.object, second.object)
+    }
+    fallback first.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback second.class == HighIntermediaryRepresentation.Values.MachineOperation and first.operator == second.operator
+    return are_the_same(first.left, second.left) and are_the_same(first.right, second.right)
+}
