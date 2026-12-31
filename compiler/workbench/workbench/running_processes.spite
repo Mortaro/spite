@@ -106,9 +106,7 @@ func _read_what_linux_tells() {
 func _read_a_process_of_linux(folder: Directory) {
     var identifier: Long? = folder.folder_name
     fallback identifier != null
-    var place: Path? = folder.path
-    crash place
-    var cmdline_file = place.joined("cmdline")
+    var cmdline_file = folder.path.joined("cmdline")
     var command = disk.text_of(cmdline_file)
     fallback not command.is_empty
     var zero = Rune(0)
@@ -116,11 +114,11 @@ func _read_a_process_of_linux(folder: Directory) {
     var executable = words[0]
     crash executable != null
     var line = words.join(" ")
-    var status = place.joined("status")
+    var status = folder.path.joined("status")
     var parent = _number_after(status, "PPid:")
     var peak = _kilobytes_in(status, "VmHWM:")
     var bytes = _kilobytes_in(status, "VmRSS:")
-    var stat_file = place.joined("stat")
+    var stat_file = folder.path.joined("stat")
     var started = _start_on_linux(stat_file)
     var process = RunningProcess(identifier, parent, started, executable, line, peak, bytes)
     _found.append(process)
