@@ -948,6 +948,12 @@ func test_hot_reload_an_error_in_another_file_is_void_again() {
     crash program.answers(["the desk is 5 wide", "spite: ...desk.spite:4: error: text is not an Integer until it is read as one, and text that is not a number has none to give: declare the value 'Integer?', which reads the text through 'Integer(from: String)' and is null when the text is not a number that fits, and narrow it (in HotReloadAnErrorInAnotherFileIsVoidAgain.Desk.get_width)", "error: the reload was refused, and the program keeps all of its code: the change to shelf.spite breaks what the running code of desk.spite was proven with, and desk.spite did not change, so it no longer compiles as it is (the errors above): change desk.spite to compile with it, or start the program again", "1 error", "spite: unchanged", "void: ...desk.spite:4", "no errors", "the desk is 5 wide"])
 }
 
+func test_hot_reload_refuses_a_drop_that_does_more() {
+    var program = Started("reloading", "hot_reload_refuses_a_drop_that_does_more")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["a crate 0", "spite: ...box.spite:10: error: 'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: void: ...box.spite:10", "...box.spite:10: error: 'drop' only gives things back to C, but this changes 'taken' of another object: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: unchanged", "void: ...box.spite:10", "no errors", "a crate 0"])
+}
+
 func test_hot_reload_answers_a_refused_line() {
     var program = Started("reloading", "hot_reload_answers_a_refused_line")
     program.flags = ["--hot-reload", "--repl-port=47371"]

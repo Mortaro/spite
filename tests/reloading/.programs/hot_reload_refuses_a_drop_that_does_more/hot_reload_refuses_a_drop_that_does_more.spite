@@ -1,0 +1,56 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses shelf = Shelf()
+
+var _most_waits = 2400
+
+# ../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func HotReloadRefusesADropThatDoesMore() {
+    var box = Box()
+    console.print(box.label, shelf.taken)
+    save_box_from("printing.txt", ": status 1")
+    save_box_from("counting.txt", ": status 1")
+    save_box_from("good.txt", "answered unchanged")
+    var again = Box()
+    console.print(again.label, shelf.taken)
+    program.exit(0)
+}
+
+func save_box_from(name: String, answer: String) {
+    var told = answers_logged(answer)
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_buffer()
+    crash text != null
+    var to_path: Path? = "{build.program}/box.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_buffer(text)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while answers_logged(answer) == told and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var until_it_is_shown = Duration(1, 'seconds')
+    program.sleep(until_it_is_shown)
+}
+
+func answers_logged(answer: String): Integer {
+    return log_text().split(answer).count
+}
+
+func log_text(): String {
+    var executable = program.executable_path()
+    crash executable != null
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.compile_server.log"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text != null
+    return text
+}
