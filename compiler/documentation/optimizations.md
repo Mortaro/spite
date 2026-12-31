@@ -2769,20 +2769,42 @@ The attributes of a class are the format of its bytes, so a program that makes a
 [never reads](proofs.md#a-class-made-from-bytes-reads-every-attribute). Such an attribute takes no room in the object: the function that fills it from
 bytes reads and checks the value, moves on behind it and lets it go. A text that isn't valid still makes the whole message `null`.
 
-```gdscript piece
+```gdscript title=received_messages/message.spite
 var score = 0
 var story = ""
 var name = ""
 ```
+```gdscript title=received_messages/received_messages.spite entry
+uses console = Console()
 
-A program that makes a thousand of these from bytes and prints their `name` holds a thousand names and no story.
+func ReceivedMessages() {
+    var file = File("message.bytes")
+    var bytes = file.read_as_buffer()
+    var message = message_in(bytes)
+    if message {
+        console.print("from", message.name)
+    } else {
+        console.print("no message yet")
+    }
+}
+
+func message_in(bytes: Buffer?): Message? {
+    fallback bytes
+    return bytes
+}
+```
+```output
+no message yet
+```
+
+A program that holds a thousand such messages and prints their `name` holds a thousand names and no story.
 
 `high_optimization_passes/filled_from_bytes` takes the write out of the fill (`Buffer.fill_Message`) when no built function reads the attribute, by its name
 or through a `type`. Nothing writes it any more then, and it goes with the other [untouched attributes](#untouched-attributes-have-no-slot). A program that
 writes the class as bytes too, or as `Json`, compares or walks it, reads every attribute there, and keeps them.
 
-An attribute whose default makes an object of the program's own class (`var inside = Message()`) stays, as any untouched attribute with such a default does. When the
-program has a `drop()` of its own, only numbers, enums and texts go: a list of objects would be let go earlier than its holder. Development builds and
+An attribute whose default makes an object of the program's own class (`var inside = Message()`) goes as well when [making it only fills the object
+itself](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). Its bytes are still read and checked. When the program has a `drop()` of its own, only numbers, enums and texts go: a list of objects would be let go earlier than its holder. Development builds and
 sessions keep the slots, since code added later may read them.
 
 - Checked by tests/optimizing/an_attribute_only_its_bytes_know_has_no_slot.
