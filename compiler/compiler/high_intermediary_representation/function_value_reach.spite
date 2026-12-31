@@ -106,7 +106,7 @@ func gather(
     switch value {
         Values.Function.Value: return gather_a_taken_function(value, found, found_keys)
         Values.LocalRead: return gather_a_local(value, function_key, found, found_keys)
-        Values.AttributeRead: return gather_a_place("attribute:{value.attribute.owner}.{value.attribute.name}", found, found_keys)
+        Values.AttributeRead: return gather_a_place("attribute:{value.attribute.key}", found, found_keys)
         Values.Conversion: return gather_a_conversion(value, function_key, found, found_keys)
         Values.Call: return gather_a_call(value, found, found_keys)
         Values.ShapeCall: return gather_a_shape_call(value, found, found_keys)
@@ -489,7 +489,7 @@ func walk_into(value: Compiler.Value?, key: String) {
 func walk_an_attribute_write(written: Statements.Assign.Attribute) {
     visit(written.object)
     var attribute = written.attribute
-    walk_into(written.value, "attribute:{attribute.owner}.{attribute.name}")
+    walk_into(written.value, "attribute:{attribute.key}")
 }
 
 func walk_a_shape_write(written: Statements.Assign.ThroughShape) {
@@ -627,7 +627,7 @@ func visit_an_attribute(read: Values.AttributeRead) {
     visited = -1
     fallback is_a_function(read.value_type)
     var attribute = read.attribute
-    visited = place("attribute:{attribute.owner}.{attribute.name}")
+    visited = place("attribute:{attribute.key}")
 }
 
 func visit_a_conversion(conversion: Values.Conversion) {

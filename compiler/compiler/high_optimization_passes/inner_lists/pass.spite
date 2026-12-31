@@ -63,7 +63,7 @@ func note_the_lists_of(holder: Model.ClassModel) {
     var index = 0
     while index < holder.declared_attributes.count {
         var attribute = holder.declared_attributes[index]
-        var key = key_of(attribute)
+        var key = attribute.key
         if may_lie_inside(attribute) and layout.has_slot_named(key) {
             candidates[key] = attribute.attribute_type.name
         }
@@ -74,7 +74,7 @@ func note_the_lists_of(holder: Model.ClassModel) {
 func may_lie_inside(attribute: Model.AttributeModel): Boolean {
     var held = attribute.attribute_type
     fallback held.kind == 'object' and not held.is_nullable and not layout.is_back(attribute)
-    var key = key_of(attribute)
+    var key = attribute.key
     fallback not high.attributes_through_shapes.contains(key)
     var list_model = high.model.class_named(held.name)
     fallback list_model
@@ -182,7 +182,7 @@ func study_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements
 }
 
 func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute, in_the_defaults: Boolean) {
-    var key = key_of(written.attribute)
+    var key = written.attribute.key
     fallback counts.contains(key)
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var starts_empty = is_an_empty_list(written.value)
@@ -234,13 +234,13 @@ func leave_out_what_is_started(value: Compiler.Value?) {
 func leave_out_a_list(value: Compiler.Value?) {
     var read = list_read_of(value)
     fallback read
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     left_out[key] = true
 }
 
 func list_read_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
-    var key = key_of(value.attribute)
+    var key = value.attribute.key
     fallback counts.contains(key)
     return value
 }
@@ -258,7 +258,7 @@ func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         var argument = call.arguments[index]
         var handed = list_read_of(argument)
         if handed {
-            var key = key_of(handed.attribute)
+            var key = handed.attribute.key
             var is_held = is_held_here(handed.object)
             var ends_first = ends_before_it_answers(call)
             leave_out_unless(key, is_held and ends_first)
@@ -271,7 +271,7 @@ func study_a_receiver(
     read: HighIntermediaryRepresentation.Values.AttributeRead,
     call: HighIntermediaryRepresentation.Values.Call,
 ) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     if call.function.name == language_names.set_at_name {
         count_uses(key, 1)
     }
@@ -357,8 +357,4 @@ func lay_inside(key: String) {
         }
         index = index + 1
     }
-}
-
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
 }
