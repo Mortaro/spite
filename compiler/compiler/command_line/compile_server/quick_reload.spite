@@ -27,17 +27,8 @@ var added_attribute_names = List<String>()
 var kept_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var fresh_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var spent = ""
-var whole_uses_threads = false
-var whole_foreign_sites = List<String>()
-var whole_foreign_site_numbers = List<Long>()
-var whole_uses_the_pool = false
-var whole_watches_waits = false
-var whole_gates_crashes = false
-var whole_vector_loops = 0
 var kept_cycles = KeptCycles()
 var differences = Differences()
-var whole_counts_memory = false
-var whole_counts_in_states = false
 var lowering_spent = ""
 var studies_spent = ""
 var studied_again: String? = ""
@@ -72,6 +63,7 @@ var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
 var default_types = RetypedDefaults()
 var unread_files = UnreadFiles()
+var running_program = RunningProgram()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -334,7 +326,7 @@ func answered(address: String): List<String> {
     lay_out_the_new_classes()
     unread_judge.note_the_rebuilt(high, refilled)
     refilled.each(rebuilt.append)
-    var counts_the_memory = whole_counts_memory or whole_counts_in_states
+    var counts_the_memory = running_program.counts_memory or running_program.counts_in_states
     if not counts_the_memory and reads_the_live_memory(rebuilt) {
         return full("the new code reads the live allocations, which the running program does not count")
     }
@@ -1307,16 +1299,8 @@ func lower_too(
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep_the_routines(whole: LowIntermediaryRepresentation.LoweredProgram) {
-    whole_uses_threads = whole.uses_threads
-    whole_uses_the_pool = whole.uses_the_pool
-    whole_watches_waits = whole.watches_waits
-    whole_gates_crashes = whole.gates_crashes
-    whole_vector_loops = whole.vector_loops
+    running_program.keep(whole)
     kept_cycles.keep(whole, high.model)
-    whole_counts_memory = whole.counts_memory
-    whole_counts_in_states = whole.counts_in_states
-    whole_foreign_sites = whole.foreign_sites
-    whole_foreign_site_numbers = whole.foreign_site_numbers
 }
 
 # ../../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
@@ -1338,14 +1322,14 @@ func reads_the_live_memory(rebuilt: List<HighIntermediaryRepresentation.HighFunc
 func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepresentation.HighFunction>): Boolean {
     var lowering_started = clock.now()
     high.studied_functions = 0
-    var lowered = lowered_alone(host, rebuilt)
+    var lowered = running_program.lowered_alone(high, host, rebuilt)
     var unwritten = first_unwritten_call(lowered)
     var called = built_named(high.built_functions, unwritten)
     while called and rebuilt.count < high.built_functions.count {
         mismatch = "the new code calls {unwritten}, which only code nothing reached had asked for"
         fallback not line_reach.kept_aside.contains(unwritten) and not line_reach.left_keys.contains(unwritten)
         rebuilt.append(called)
-        lowered = lowered_alone(host, rebuilt)
+        lowered = running_program.lowered_alone(high, host, rebuilt)
         unwritten = first_unwritten_call(lowered)
         called = built_named(high.built_functions, unwritten)
     }
@@ -1366,43 +1350,6 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     var writing_milliseconds = writing_time.total('milliseconds')
     lowering_spent = "lowering, digests and passes {lowering_milliseconds} ms, {high.studied_functions} functions studied, {line_reach.brought.count} brought along, {line_reach.left_keys.count} left aside, emitting and writing {writing_milliseconds} ms"
     return true
-}
-
-# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-func lowered_alone(
-    host: Model.ReloadHost,
-    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
-): LowIntermediaryRepresentation.LoweredProgram {
-    high.lowered_now = rebuilt
-    high.lowers_only_some = true
-    var facts = HighOptimizationPasses.AnsweredFacts.Pass()
-    if facts.should_run(high) {
-        facts.optimized(high)
-    }
-    var lowering = LowIntermediaryRepresentation(high)
-    lowering.counts_like_the_running = whole_counts_memory
-    lowering.counts_in_states_like_the_running = whole_counts_in_states
-    lowering.kept_foreign_sites = whole_foreign_sites
-    lowering.kept_foreign_site_numbers = whole_foreign_site_numbers
-    lowering.threads_like_the_running = whole_uses_threads
-    lowering.pool_like_the_running = whole_uses_the_pool
-    lowering.watches_waits_like_the_running = whole_watches_waits
-    var low = lowering.run()
-    whole_foreign_sites = low.foreign_sites
-    whole_foreign_site_numbers = low.foreign_site_numbers
-    high.lowers_only_some = false
-    high.lowered_now = List<HighIntermediaryRepresentation.HighFunction>()
-    low.gates_crashes = whole_gates_crashes
-    low.vector_loops = whole_vector_loops
-    var low_listing = PassLists.LowPassList()
-    var low_passes = low_listing.passes
-    var lowered = low_passes.run(low)
-    var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(lowered)
-    unchanged.writes_the_waiting = true
-    unchanged.note_the_digests()
-    unchanged.leave_out_what_the_program_runs(host)
-    unchanged.keep_what_was_not_lowered(host)
-    return lowered
 }
 
 # ../../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has
