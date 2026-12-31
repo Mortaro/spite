@@ -1,8 +1,8 @@
 singleton
 
 type TreeFix {
-    should_run: Function<FileBeingFixed, Boolean>
-    rewrite: Function<FileBeingFixed, Nothing>
+    should_run: Function<Fixes.FileBeingFixed, Boolean>
+    rewrite: Function<Fixes.FileBeingFixed, Nothing>
     must_run_after: Function<List<Class>>
 }
 
@@ -13,27 +13,27 @@ var _made_classes = List<Class>()
 var _placed = List<TreeFix>()
 var _placed_classes = List<Class>()
 
-# ../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+# ../documentation/fixes.md#bits-written-with-the-signs-of-another-language
 func fix_the_signs(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
-    var being_fixed = FileBeingFixed(tree, class_name, 'parsed')
+    var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'parsed')
     run(being_fixed)
     return being_fixed.found.problems
 }
 
-# ../../documentation/architecture.md#a-fix-on-the-tree
+# ../documentation/architecture.md#a-fix-on-the-tree
 func fix_the_declarations(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String) {
-    var being_fixed = FileBeingFixed(tree, class_name, 'declarations')
+    var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'declarations')
     run(being_fixed)
 }
 
-# ../../documentation/cache.md#the-fixed-entry
+# ../documentation/cache.md#the-fixed-entry
 func fixed_with_the_answers(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     class_name: String,
     questions: Symbols.FileQuestions,
 ): List<Diagnostics.Problem> {
     questions.mark(tree)
-    var being_fixed = FileBeingFixed(tree, class_name, 'checked')
+    var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'checked')
     being_fixed.questions = questions
     var walk = being_fixed.walk()
     tree.rewrites.conditions_before = walk.counted_conditions()
@@ -43,27 +43,27 @@ func fixed_with_the_answers(
     return being_fixed.found.problems
 }
 
-# ../../documentation/cache.md#the-fixed-entry
+# ../documentation/cache.md#the-fixed-entry
 func fixed_with_the_tags(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     class_name: String,
     symbols: Symbols.SymbolTable,
 ): List<Diagnostics.Problem> {
-    var being_fixed = FileBeingFixed(tree, class_name, 'tagged')
+    var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'tagged')
     being_fixed.symbols = symbols
     run(being_fixed)
     return being_fixed.found.problems
 }
 
-# ../../../documentation/classes_and_files.md#a-folder-is-a-class
+# ../../documentation/classes_and_files.md#a-folder-is-a-class
 func with_shorter_paths(
     symbols: Symbols.SymbolTable,
     class_name: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     parsing: Compiler.AbstractSyntaxTree,
     text: String,
-): FileBeingFixed {
-    var being_fixed = FileBeingFixed(tree, class_name, 'paths')
+): Fixes.FileBeingFixed {
+    var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'paths')
     being_fixed.symbols = symbols
     being_fixed.parsing = parsing
     being_fixed.text = text
@@ -71,7 +71,7 @@ func with_shorter_paths(
     return being_fixed
 }
 
-# ../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+# ../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
 func regrouped_text(
     symbols: Symbols.SymbolTable,
     class_file: Mapping.ClassFile,
@@ -86,7 +86,7 @@ func regrouped_text(
     }
     var singleton_attributes = Symbols.SingletonAttributes(symbols)
     singleton_attributes.mark(tree)
-    var being_fixed = FileBeingFixed(tree, class_file.simple_name, 'regrouped')
+    var being_fixed = Fixes.FileBeingFixed(tree, class_file.simple_name, 'regrouped')
     run(being_fixed)
     var problems = being_fixed.found.problems
     if problems.is_empty {
@@ -96,16 +96,15 @@ func regrouped_text(
     return symbols.fixes.rewritten(class_file.path, text, tree, problems, reading)
 }
 
-# ../../documentation/architecture.md#a-fix-on-the-tree
-func run(being_fixed: FileBeingFixed) {
+# ../documentation/architecture.md#a-fix-on-the-tree
+func run(being_fixed: Fixes.FileBeingFixed) {
     if _placed.is_empty {
-        AbstractSyntaxTree.nested_classes.each(open)
+        Fixes.AbstractSyntaxTree.nested_classes.each(open)
         place_all()
     }
     var index = 0
     while index < _placed.count {
         var fix = _placed[index]
-        crash fix
         if fix.should_run(being_fixed) {
             fix.rewrite(being_fixed)
         }
@@ -123,7 +122,7 @@ func add(part: Class) {
     _made_classes.append(part)
 }
 
-# ../../documentation/architecture.md#a-fix-on-the-tree
+# ../documentation/architecture.md#a-fix-on-the-tree
 func place_all() {
     while _placed.count < _made.count {
         var ready = first_ready()
