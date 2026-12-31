@@ -110,7 +110,7 @@ func gather_in(block: Statements.Block?) {
 func gather(statement: Compiler.Statement) {
     switch statement {
         Statements.If: gather_in_a_choice(statement)
-        Statements.While: gather_in(statement.body)
+        Statements.While: gather_in_a_loop(statement)
         Statements.Block: gather_in(statement)
         Statements.Declare: gather_on_the_lines(statement)
         Statements.Assign: gather_on_the_lines(statement)
@@ -120,6 +120,14 @@ func gather(statement: Compiler.Statement) {
         Statements.Return: gather_on_the_lines(statement)
         Statements.Stop: return
     }
+}
+
+func gather_in_a_loop(loop: Statements.While) {
+    if loop.condition {
+        var asked = Statements.Evaluate(loop.condition, loop.line)
+        gather_on_the_lines(asked)
+    }
+    gather_in(loop.body)
 }
 
 func gather_on_the_lines(statement: Compiler.Statement) {

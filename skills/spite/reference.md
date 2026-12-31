@@ -1877,7 +1877,7 @@ seeds from `Cryptography.SecureRandom`; not for secrets, which come from `Crypto
 `integer_between(low, high)` (both ends, crashes when `low > high`), `chance(probability)`, `normal(mean,
 deviation)`, `weighted_index(weights)`, `distinct_indices(count, total)`, `order(count)`, `child()`, `direction_2d()`,
 `direction_3d()`, `point_in_circle(radius)`, `point_in_sphere(radius)` and `rotation()`; it answers positions and a list
-is read with its own `[]` (`crates[dice.integer_between(0, last)]`, no `pick` on `List`), or
+is read with its own `[]` (`var place = dice.integer_between(0, last)`, then `crates[place]`, no `pick` on `List`), or
 `random_list_item(items)` answers one item of any list, as the list's own item class (a `Crate?` for a
 `List<Crate>`, `null` when empty); `Random.Bag<T>` with `items`,
 `random`, `draw(): T?` and `left` draws each item once per refill, `value.to_half_precision()` / `bits.half_precision_to_float()`
