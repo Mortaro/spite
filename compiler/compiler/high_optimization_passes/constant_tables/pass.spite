@@ -25,8 +25,35 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     if not shareable.is_empty {
         var asked = shareable.keys()
         uses.judge_the_receivers_of(asked)
+        fold_the_reads_of(asked)
     }
     high.model.order.each(take_out_the_tables_of)
+}
+
+# ../../../documentation/optimizations.md#a-read-of-a-constant-table-by-a-constant-key-is-its-entry
+func fold_the_reads_of(asked: List<String>) {
+    var shared_tables = Dictionary<String, HighIntermediaryRepresentation.ConstantTable>()
+    var index = 0
+    while index < asked.count {
+        var key = asked[index]
+        var shared = shared_table_of(key)
+        if shared {
+            shared_tables[key] = shared
+        }
+        index = index + 1
+    }
+    fallback not shared_tables.is_empty
+    var entry_reads = EntryReads(program, shared_tables)
+    entry_reads.fold()
+    var keys = shared_tables.keys()
+    index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if not entry_reads.is_still_read(key) {
+            uses.read_keys.remove_at(key)
+        }
+        index = index + 1
+    }
 }
 
 func note_the_tables_of(model: Model.ClassModel) {

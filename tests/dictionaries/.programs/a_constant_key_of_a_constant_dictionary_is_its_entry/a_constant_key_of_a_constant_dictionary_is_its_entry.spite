@@ -1,0 +1,52 @@
+uses console = Console()
+uses program = Program()
+
+var written = List<String>()
+
+# ../../../../compiler/documentation/optimizations.md#a-read-of-a-constant-table-by-a-constant-key-is-its-entry
+func AConstantKeyOfAConstantDictionaryIsItsEntry() {
+    var shop = Shop()
+    var pears = shop.price_of_two_pears
+    var has_a_cherry = shop.has_a_cherry
+    console.print("two pears:", pears, "a cherry:", has_a_cherry)
+    var name = shop.name_of_minus_three()
+    var has_a_name = shop.has_a_name_for_three()
+    console.print("-3 is", name, "and 3 has a name:", has_a_name)
+    var shelf = shop.shelf_of_salt
+    var sold = shop.last_sold
+    var weight = shop.weights_beside
+    console.print("salt:", shelf, "last:", sold, "weight:", weight)
+    var raised = shop.raise_the_apple()
+    var raised_again = shop.raise_the_apple()
+    console.print("a dictionary that changes:", raised, raised_again)
+    var asked = "left middle".split(" ")
+    var known = asked.map(shop.asked_and_known)
+    console.print("names only known now:", known)
+    read_the_low_ir()
+    var looked_up = is_looked_up("Shelf")
+    var still_looked_up = is_looked_up("Integer")
+    console.print("asks a dictionary of shelves:", looked_up, "of numbers:", still_looked_up)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    written = text.split("\n")
+}
+
+func is_looked_up(value_name: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function Dictionary_of_String_and_") and line.contains("{value_name}.get_at:") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
