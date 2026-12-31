@@ -236,7 +236,8 @@ then on. So the server keeps the file as it keeps every other file once the line
 (`QuickReload.keep_the_new_classes`). The next question finds what the program runs, and a save of that file goes the quick way.
 
 A compile of the whole program lists only the files it read (`ReloadFacts.add_the_files`): it leaves out a class that only an earlier line or an earlier save used, and a
-server that starts after it knows nothing of the class. A later line that names the class again gives it the number and the places it had
+server that starts after it knows nothing of the class. If the whole compile was for a line that names the class, the manifest does list its file: the server goes on as long
+as the file is still on the disk as it ran, since it would build the same code from it (`RunningProgram.stands_on_the_disk`). A later line that names the class again gives it the number and the places it had
 (`Layout.lay_out_a_new_class`). If its attributes or the values of its enums changed meanwhile, the line is compiled whole, which checks what the running objects allow
 (`RunningProgram.class_unlike`).
 

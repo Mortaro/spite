@@ -3,6 +3,7 @@
 var host: Model.ReloadHost
 
 var _library = Mapping.LibraryFile()
+var _disk_facts = Outputs.ReloadFacts()
 
 func RunningProgram(starting_host: Model.ReloadHost) {
     host = starting_host
@@ -13,9 +14,8 @@ func file_unlike(kept_digests: Dictionary<String, String>): String {
     var running_index = 0
     while running_index < host.file_paths.count {
         var path = host.file_paths[running_index]
-        var is_missing = host.file_digests[path] == "missing"
-        if not _library.is_typed_code(path) and not is_missing and not kept_digests.contains(path) {
-            return "{path} (not kept)"
+        if not kept_digests.contains(path) and not stands_on_the_disk(path) {
+            return "{path} changed since a line used it"
         }
         running_index = running_index + 1
     }
@@ -31,6 +31,16 @@ func file_unlike(kept_digests: Dictionary<String, String>): String {
         index = index + 1
     }
     return ""
+}
+
+# ../../../documentation/hot_reload.md#a-line-may-use-a-class-nothing-used-before
+func stands_on_the_disk(path: String): Boolean {
+    if _library.is_typed_code(path) {
+        return true
+    }
+    var file_path: Path? = path
+    crash file_path
+    return host.file_digests[path] == _disk_facts.digest_of_file(file_path)
 }
 
 # ../../../documentation/hot_reload.md#a-line-may-use-a-class-nothing-used-before
