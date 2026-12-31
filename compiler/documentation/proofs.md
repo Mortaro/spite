@@ -2190,7 +2190,7 @@ program on under its own name, is never judged.
 - **Between the calls**: every statement is read, with everything it calls (`Facts.attribute_reach`). What can't be followed forgets every answer: a call through a
   function value, wherever it stands in what is called (`Reaches.does_hidden_work`), a C function, a call that waits, a function without a body. The library's own
   primitives have none; those that write an item (`List._write_value`) count as writing everything their class holds, and one of `Buffer`'s as writing what each class
-  holds whose buffer the caller reads. What only runs as the program stops isn't followed.
+  holds whose buffer the caller reads. A block that ends in a `crash` isn't followed: nothing comes after it.
 - **Other threads**: a program that starts calls, or that C may call back, shares nothing.
 - **When an object goes**: a program with a `drop()` of its own shares nothing, since such a function runs without a call and may call C. A function that reads an attribute
   that points back shares nothing either, since a back reference holds no count.
