@@ -1,0 +1,110 @@
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+
+var is_another = false
+
+var _numbers = List<Long>()
+var _names = List<String>()
+var _bytes = List<List<Integer>>()
+var _met = List<HeldObject>()
+var _earlier: LoopLook?
+
+func LoopLook(frame: Frame, starting_earlier: LoopLook?) {
+    _earlier = starting_earlier
+    note(frame.receiver)
+    var locals = frame.locals.values()
+    note_all(locals)
+    var index = 0
+    while index < _met.count and not is_another {
+        note_what_it_holds(_met[index])
+        index = index + 1
+    }
+    note_the_bytes()
+    _met.each(forget)
+}
+
+func forget(object: HeldObject) {
+    object.place_in_a_look = -1
+}
+
+func note_all(values: List<Held>) {
+    var count: Long = values.count
+    note_a_number(count)
+    var index = 0
+    while index < values.count and not is_another {
+        note(values[index])
+        index = index + 1
+    }
+}
+
+func note(held: Held) {
+    note_a_name(held.kind)
+    if held.kind == 'whole' {
+        note_a_number(held.whole)
+    } else if held.kind == 'decimal' {
+        note_a_decimal(held.decimal)
+    }
+    fallback held.object
+    if held.object.place_in_a_look < 0 {
+        held.object.place_in_a_look = _met.count
+        _met.append(held.object)
+    }
+    var place: Long = held.object.place_in_a_look
+    note_a_number(place)
+}
+
+func note_a_decimal(decimal: Double) {
+    var numbers = Numbers()
+    var bits = numbers.bits_of_a_decimal(decimal, "Double")
+    note_a_number(bits)
+}
+
+func note_what_it_holds(object: HeldObject) {
+    note_a_name(object.class_key)
+    var names = object.held_attributes.keys()
+    var count: Long = names.count
+    note_a_number(count)
+    names.each(note_a_name)
+    var values = object.held_attributes.values()
+    note_all(values)
+    note_all(object.items)
+}
+
+func note_the_bytes() {
+    var index = 0
+    while index < _met.count and not is_another {
+        var bytes = _met[index].bytes
+        if _earlier and _earlier.bytes_at(index) != bytes {
+            is_another = true
+        } else if _earlier == null {
+            var kept = bytes.copy()
+            _bytes.append(kept)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_number(number: Long) {
+    if _earlier and _earlier.number_at(_numbers.count) != number {
+        is_another = true
+    }
+    _numbers.append(number)
+}
+
+func note_a_name(name: String) {
+    if _earlier and _earlier.name_at(_names.count) != name {
+        is_another = true
+    }
+    _names.append(name)
+}
+
+func number_at(place: Integer): Long? {
+    return _numbers[place]
+}
+
+func name_at(place: Integer): String? {
+    return _names[place]
+}
+
+func bytes_at(place: Integer): List<Integer>? {
+    return _bytes[place]
+}

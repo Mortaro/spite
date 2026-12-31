@@ -171,6 +171,7 @@ func run_an_if(made: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func run_a_while(looped: HighIntermediaryRepresentation.Statements.While) {
+    var memory = LoopMemory()
     var running = true
     while running {
         var condition = evaluated(looped.condition)
@@ -182,6 +183,11 @@ func run_a_while(looped: HighIntermediaryRepresentation.Statements.While) {
         if running {
             run_block(looped.body)
             running = not failed and not frame.is_returning and counts_a_step()
+        }
+        if running and memory.comes_back(frame) {
+            running_line = looped.line
+            stops_at("a loop that comes back to values it had before, so it never ends")
+            return
         }
     }
 }

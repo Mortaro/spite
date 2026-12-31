@@ -1232,14 +1232,19 @@ long chain still reads each left side once, as below. The building itself reads 
   against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
   `===` between two objects it made is worked out; one that may be a singleton stays for the run.
   Where it stops, the "may be null" error of the line adds what stopped it and in which class and line of the program (never of the library, where it names the call): a kind of value
-  (a call, a foreign call, a function value, reflection, an attribute, an object being made) or the step budget.
+  (a call, a foreign call, a function value, reflection, an attribute, an object being made), a loop that never ends or the step budget.
   What a singleton holds is unknown while compiling. A cast may count in one on its way, as a program's own `List` may:
   the evaluator goes on with a number it doesn't know, the value is a present `T`, and the cast still runs, since its count
   has to happen (mortaro/spite#1800).
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a decision by a number it doesn't know, anything but a number read from a singleton, an object stored in one, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
-  buffer, or more than 1 000 000 steps for one literal: a cast constructor is ordinary code, so its loop may never end.
+  buffer, a loop that comes back to values it had before, or more than 1 000 000 steps for one literal: a cast constructor is ordinary code, so its loop may never end.
+  A loop comes back when everything its function can reach at the start of a pass (locals, `this`, and every object behind them) is
+  what it was at the start of an earlier pass. The code then does the same again, for ever, so no program that ends is refused for it
+  (mortaro/spite#1707). `LoopMemory` keeps what it sees at pass 1,000, 2,000, 4,000 and so on, and compares each later pass with that, so a circle of
+  any length is found and a short loop pays nothing. The step budget is still needed for a loop that has new values in every pass, such as a count that
+  walks away from its end.
   Each literal is counted alone, so how many others a program has never decides whether one is proven (mortaro/spite#1704). A literal the compiler
   makes up (a reflected class's `source_files` and `source_directories` paths) counts no steps at all, in any class:
   its text is where the program's folder sits, so no budget may depend on it (mortaro/spite#801).
