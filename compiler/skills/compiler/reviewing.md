@@ -47,6 +47,7 @@ needs a test in the same pull request. A wrong place is a reason to send it back
 
 - The new test stands beside its relatives: search for the class or the message with `git grep` first. If a test for it exists, it is extended, and no second one is made.
 - It's a test and not a leftover: no program for trying things out, no copied helper class, no file that nothing reads.
+- No clock decides: neither the test nor the change [waits a fixed time](../../../tests/README.md#no-clock-decides-whether-something-works) and then takes something for done or failed.
 - It checks with `crash`, as the [Spite skill](../../../skills/spite/SKILL.md#test-what-you-write) says. Printed text is for tests of the printing itself.
 - It runs on both systems, unless only one of them has the feature.
 - A pull request without a test says why none is possible. "It was hard to test" isn't a reason.
@@ -68,6 +69,7 @@ run of every test that reads optimised code. If one of those tests got a new exp
 ## 5. Decide
 
 - **It lands** when every claim holds. Join it with a merge, never a squash, so the credit stays with whoever wrote it.
+  Look at each commit first (`git log --format='%h %s%n%(trailers:key=Co-authored-by)' next..branch`): it names the model that really wrote it.
 - **Small faults** you repair in a commit of your own.
 - **Anything else goes back**, in one comment: the file and line, the input that goes wrong, what happens, and what should happen. Say what
   is already right, so that it stays. Don't write the solution as a riddle: a small model needs the rule, what must not change, and which wrong repair would look right.

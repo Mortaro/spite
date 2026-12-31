@@ -1,6 +1,6 @@
 uses build = Build()
 
-var _statm = "/proc/self/statm"
+var _statm: Path = "/proc/self/statm"
 var _bytes_a_page: Long = 4096
 
 func bytes_held(): Long {
@@ -8,10 +8,8 @@ func bytes_held(): Long {
         var windows = OnWindows()
         return windows.bytes_held()
     }
-    var path: Path? = _statm
-    crash path
-    var text = File(path).read_as_string()
-    crash text.class == String
+    var text = File(_statm).read_as_string()
+    crash text != null
     var fields = text.split(" ")
     var written = fields[1]
     crash written != null
