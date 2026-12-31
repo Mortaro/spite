@@ -4225,7 +4225,7 @@ functions could write it after the proof.
 It is proven by `proofs/set_lists` and made by the high pass `high_optimization_passes/indexed_lists`, which writes
 `contains$set`, `index_of$set`, `contains$asked`, `index_of$asked`, `append$set`, `_index_paid_for$set` and
 `_index_built$set` for each indexed list class; they are in the function map. `tests/loops/small_set_searched_in_a_loop` searches a 22-item set made from a literal
-three million times and checks it takes no longer than the same search of a list that is not a set.
+three million times, checks it answers as a list that is not a set does, and that the low representation asks the index.
 
 ### A search loop over such a list is one lookup
 
@@ -4308,8 +4308,8 @@ copy, a `join`, a walk) keeps moving its items on each `remove_first`.
 It is proven by `proofs/set_lists` and made by the high pass `high_optimization_passes/queued_lists`, which writes
 `count$queue`, `is_empty$queue`, `first$queue`, `get_at$queue`, `remove_first$queue` and `clear$queue` for each
 queued list class; they are in the function map. `tests/lists/a_list_used_as_a_queue_takes_from_its_front` drains a
-queue of a million numbers in at most three times what ten queues of a hundred thousand take (plus 40 ms), where
-the plain list took 85 seconds for the long one, and checks that a list read by `each` or held in another list
+queue of a million numbers, which took the plain list 85 seconds, checks that it takes from its front through
+`remove_first$queue`, and checks that a list read by `each` or held in another list
 answers as before.
 
 ## A development build's list keeps where its front is
@@ -4418,8 +4418,8 @@ class kept as a heap; they are in the function map. `<key>` is the attribute's n
 read through a function, followed by `_then_<attribute>` when ties are broken by one, and ends in `_latest` for
 `<=`.
 `tests/lists/a_list_used_as_a_priority_queue_takes_its_smallest_quickly` searches a 600 by 600 grid around a wall with
-such an open list and checks the path, the order of every take, and that the search takes at most a third of the
-time the same search with a plain scan takes (plus 30 ms); there the search takes 61 to 71 ms, where the plain scan
+such an open list and checks the path, the order of every take, and that the search takes through the heap where
+the same search with a plain scan does not; measured there, the search takes 61 to 71 ms, where the plain scan
 took 648 to 741 ms. `tests/numbers/a_list_used_as_a_priority_queue_with_decimal_keys_takes_as_its_scan_does` does the same
 with a `Float` estimate (about 80 ms against 370 ms), and checks a run of 30000 appends and takes with `nan`,
 `-0.0`, `0.0` and both infinities against the plain scan, take for take.
