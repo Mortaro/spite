@@ -169,6 +169,10 @@ func stop_reading() {
     reading = false
 }
 
+func note_present_names(expression: Compiler.Expression) {
+    note_names(expression)
+}
+
 func note_names(expression: Compiler.Expression?) {
     call_names = List<String>()
     read_names(expression)
@@ -328,6 +332,8 @@ func note_the_receiver(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback not is_in_a_condition or not only_asks(callee.name)
     note_names(callee.target)
+    fallback is_in_a_condition
+    call.arguments.each(note_present_names)
 }
 
 func read_names(expression: Compiler.Expression?) {
