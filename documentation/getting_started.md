@@ -212,12 +212,11 @@ changes. To update, run the line of a [newer build](https://github.com/Mortaro/s
 
 ### Build it from its source
 
-The compiler builds itself, and needs no other tool. `spite.functions` belongs to the compiler you start with: with it, a crash of the compiler names
-the function. You find both files of each build on [its release page](https://github.com/Mortaro/spite/releases).
+The compiler builds itself, and needs no other tool than the one file you just installed.
 
 ```bash
 gh repo clone mortaro/spite
-# put the compiler as spite.exe (on Linux too) and spite.functions in spite/compiler/.spite/
+# put the compiler in spite/compiler/.spite/ as spite.exe, on Linux too
 cd spite/compiler/workbench/workbench
 ../../.spite/spite.exe --release --build
 .spite/build/workbench --task=fixed_point

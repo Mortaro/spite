@@ -1,5 +1,6 @@
 singleton
 
+uses console = Console()
 uses program = Program()
 uses environment = Environment()
 uses telling = Telling()
@@ -57,15 +58,22 @@ func compiler_to_use(): Path {
     if not environment.compiler.is_empty {
         used = absolute(environment.compiler)
     }
-    var map_path = map_of(used)
     var executable = File(used)
-    var map = File(map_path)
-    if not executable.exists() or not map.exists() {
-        telling.fail(
-            "there is no compiler to begin with: put it at {used}, with {map_path} beside it, or name one with --compiler=<path>",
-        )
+    if not executable.exists() {
+        telling.fail("there is no compiler to begin with: put it at {used}, or name one with --compiler=<path>")
+    }
+    if not has_a_map(used) {
+        var map_path = map_of(used)
+        console.print("there is no {map_path}, so a crash of this compiler would name no function")
     }
     return used
+}
+
+# ../../documentation/workbench.md#a-compiler-without-its-names
+func has_a_map(compiler: Path): Boolean {
+    var map_path = map_of(compiler)
+    var map = File(map_path)
+    return map.exists()
 }
 
 func map_of(compiler: Path): Path {
