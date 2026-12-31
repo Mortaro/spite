@@ -1296,14 +1296,6 @@ func kill_through(function: LowIntermediaryRepresentation.LowFunction, instructi
         }
         return
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        if not places.is_one_owners_place(instruction.region) {
-            var address_passed = List<Integer>()
-            var address = provenance(function, instruction.address, address_passed)
-            kill_for(function, address)
-        }
-        return
-    }
     if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.SystemPrimitive {
         var index = 0
         while index < instruction.arguments.count {
@@ -1313,7 +1305,13 @@ func kill_through(function: LowIntermediaryRepresentation.LowFunction, instructi
             kill_for(function, held)
             index = index + 1
         }
+        return
     }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Store
+    fallback not places.is_one_owners_place(instruction.region)
+    var address_passed = List<Integer>()
+    var address = provenance(function, instruction.address, address_passed)
+    kill_for(function, address)
 }
 
 func kill_for(function: LowIntermediaryRepresentation.LowFunction, found: String) {
