@@ -10,6 +10,9 @@ func load_file(path: String): Boolean {
     if _is_a_system_library(path) {
         handle = _open_a_system_library(path)
     } else {
+        if _jumps_over_sleeps() {
+            _keeps_to_real_time()
+        }
         handle = _open_library(path)
     }
     return handle != 0
@@ -32,3 +35,8 @@ func _open_a_system_library(path: String): Long
 func _open_library(path: String): Long
 
 func _close_library(library_handle: Long)
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#a-test-never-waits-for-a-sleep
+func _jumps_over_sleeps(): Boolean
+
+func _keeps_to_real_time()

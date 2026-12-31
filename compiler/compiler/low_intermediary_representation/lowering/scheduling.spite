@@ -459,7 +459,15 @@ func write_pause() {
     var rounded_up = machine.plus_number(microseconds, _up_to_a_millisecond)
     var thousand = machine.constant_of(_in_a_millisecond)
     var waiting = machine.quotient_of(rounded_up, thousand)
-    call_with("_scheduler_rest", waiting)
+    if lowering.state.program.settings.jumps_over_sleeps {
+        var time_jumps = TimeJumps(machine)
+        var jumped = time_jumps.jumped_over(waiting)
+        var has_jumped = machine.opened_unless(jumped)
+        call_with("_scheduler_rest", waiting)
+        machine.closed(has_jumped)
+    } else {
+        call_with("_scheduler_rest", waiting)
+    }
     machine.closed(is_due)
     machine.answered_nothing()
     machine.finish()
@@ -545,6 +553,11 @@ func write_ticks() {
     var scaled = machine.product_of(rest, million)
     var part = machine.quotient_of(scaled, per_second)
     var microseconds = machine.sum_of(whole, part)
+    if lowering.state.program.settings.jumps_over_sleeps {
+        var time_jumps = TimeJumps(machine)
+        var jumped = time_jumps.jumped_microseconds()
+        microseconds = machine.sum_of(microseconds, jumped)
+    }
     machine.answered(microseconds)
     machine.finish()
 }

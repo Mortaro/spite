@@ -1,0 +1,64 @@
+# ../../../documentation/settings_and_plan.md#a-test-jumps-over-its-sleeps
+
+var no_state = FunctionLoweringState()
+var no_lowering = FunctionLowering(no_state)
+var machine = MachineWriting(no_lowering)
+var key = "_time_jumps_over"
+
+var _keeps_to_real_time = 8
+var _nanoseconds_in_a_millisecond = 1000000
+var _nanoseconds_in_a_microsecond = 1000
+
+func TimeJumps(starting_machine: MachineWriting) {
+    machine = starting_machine
+}
+
+# ../../../documentation/settings_and_plan.md#a-test-jumps-over-its-sleeps
+func write_the_jump() {
+    machine.begin(key, 1)
+    var time = state()
+    var is_real = machine.loaded(time, _keeps_to_real_time)
+    answer_no_when(is_real)
+    if machine.program.uses_the_pool {
+        var pool = machine.data_at(machine.program.pool_state)
+        var unfinished = machine.loaded(pool, machine.program.unfinished_works)
+        var others_run = machine.compared_to('greater', unfinished, 0)
+        answer_no_when(others_run)
+    }
+    var in_one = machine.constant_of(_nanoseconds_in_a_millisecond)
+    var slept = machine.product_of(0, in_one)
+    var before = machine.loaded(time, 0)
+    var after = machine.sum_of(before, slept)
+    machine.stored(time, 0, after)
+    var yes = machine.constant_of(1)
+    machine.answered(yes)
+    machine.finish()
+}
+
+func answer_no_when(condition: Integer) {
+    var jumping = machine.opened_when(condition)
+    var no = machine.constant_of(0)
+    machine.answered(no)
+    machine.closed(jumping)
+}
+
+func jumped_over(milliseconds: Integer): Integer {
+    var passed = machine.one_listed(milliseconds)
+    return machine.called(key, passed)
+}
+
+func jumped_microseconds(): Integer {
+    var time = state()
+    var nanoseconds = machine.loaded(time, 0)
+    var in_one = machine.constant_of(_nanoseconds_in_a_microsecond)
+    return machine.quotient_of(nanoseconds, in_one)
+}
+
+func keep_to_real_time() {
+    var time = state()
+    machine.stored_number(time, _keeps_to_real_time, 1)
+}
+
+func state(): Integer {
+    return machine.data_at(machine.program.time_state)
+}

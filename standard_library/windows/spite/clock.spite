@@ -18,6 +18,9 @@ func elapsed(): Duration {
     var ticks = _reading.read_long_little_endian_at(0)
     crash ticks != null
     var nanoseconds = ticks / _ticks_per_second * 1000000000 + ticks % _ticks_per_second * 1000000000 / _ticks_per_second
+    if _jumps_over_sleeps() {
+        nanoseconds = nanoseconds + _jumped_nanoseconds()
+    }
     return Duration(nanoseconds, 'nanoseconds')
 }
 
@@ -28,6 +31,10 @@ func now(): Instant {
     var whole = Duration(hundreds_of_nanoseconds / 10000000 - _seconds_from_1601_to_1970, 'seconds')
     var part = Duration(hundreds_of_nanoseconds % 10000000 * 100, 'nanoseconds')
     var since_1970 = whole + part
+    if _jumps_over_sleeps() {
+        var jumped = _jumped_nanoseconds()
+        since_1970 = since_1970 + Duration(jumped, 'nanoseconds')
+    }
     return Instant(since_1970)
 }
 
