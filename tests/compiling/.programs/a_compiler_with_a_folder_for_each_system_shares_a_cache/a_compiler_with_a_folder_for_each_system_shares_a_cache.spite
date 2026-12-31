@@ -1,0 +1,76 @@
+uses console = Console()
+uses program = Program()
+
+var _root: Path = ".spite"
+var _digest_at: Long = 480
+var _digest_bytes = 32
+
+# ../../../../compiler/documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func ACompilerWithAFolderForEachSystemSharesACache() {
+    write_the_program()
+    var windows = digest_built_for("windows")
+    var linux = digest_built_for("linux")
+    var differing = 0
+    var at = 0
+    while at < windows.count {
+        if windows[at] != linux[at] {
+            differing = differing + 1
+        }
+        at = at + 1
+    }
+    console.print("both say the same source:", differing == 0)
+}
+
+func write_the_program() {
+    var folder = _root.joined("own_systems")
+    crash Directory(folder).create()
+    var systems = _root.joined("own_systems/systems")
+    crash Directory(systems).create()
+    var cache_folder = _root.joined("own_systems/cache")
+    crash Directory(cache_folder).create()
+    var stamp = _root.joined("own_systems/cache/executable_stamp.spite")
+    crash File(stamp).write_string("var held = 1\n")
+    write_a_system("windows", "1")
+    write_a_system("linux", "2")
+    var written = "uses console = Console()\nuses build = Build()\n\nfunc OwnSystems() \{\n    if build.target_operating_system == \"windows\" \{\n        load \"./systems/windows\"\n    } else \{\n        load \"./systems/linux\"\n    }\n    var stamp = Cache.ExecutableStamp()\n    var reach = Reach()\n    var reached = reach.one\n    console.print(stamp.held, reached)\n}\n"
+    var entry = _root.joined("own_systems/own_systems.spite")
+    crash File(entry).write_string(written)
+}
+
+func write_a_system(system: String, answer: String) {
+    var folder: Path? = "{_root}/own_systems/systems/{system}"
+    var reach: Path? = "{_root}/own_systems/systems/{system}/reach.spite"
+    crash folder and reach
+    crash Directory(folder).create()
+    crash File(reach).write_string("var one = {answer}\n")
+}
+
+func digest_built_for(target: String): List<Integer> {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var process = Process(
+        compiler,
+        [
+            "--build"
+            "--hot-reload=false"
+            "--target-operating-system={target}"
+            "--executable-path=.spite/{target}.exe"
+        ],
+    )
+    process.working_directory = _root.joined("own_systems")
+    var code = process.run()
+    crash code != null
+    crash code == 0
+    var executable: Path? = "{_root}/own_systems/.spite/{target}.exe"
+    crash executable
+    var digest = File(executable).read_buffer_at(_digest_at, _digest_bytes)
+    crash digest != null
+    var bytes = List<Integer>()
+    var at = 0
+    while at < _digest_bytes {
+        var byte: Integer = digest[at]
+        bytes.append(byte)
+        at = at + 1
+    }
+    return bytes
+}

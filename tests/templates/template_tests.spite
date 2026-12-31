@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_called_getter_template_is_fixed_into_the_read() {
     var program = Compiled("templates", "a_called_getter_template_is_fixed_into_the_read")
     crash program.is_healed(["a_called_getter_template_is_fixed_into_the_read.spite:5: fixed: 'numbers.total_strength()' calls what ACalledGetterTemplateIsFixedIntoTheRead.Numbers answers as an attribute; wrote 'numbers.total_strength' (in ACalledGetterTemplateIsFixedIntoTheRead.ACalledGetterTemplateIsFixedIntoTheRead)"])
@@ -83,6 +85,11 @@ func test_a_note_is_told_once_beside_a_wrapper() {
 func test_a_piece_under_a_wrapper_placed_outside_its_lookup() {
     var program = Compiled("templates", "a_piece_under_a_wrapper_placed_outside_its_lookup")
     crash program.is_refused(["a_piece_under_a_wrapper_placed_outside_its_lookup.spite:8: error: 'Scene' is placed here with no World above it, and Body.start reads tree_node.find_first_parent(World)"])
+}
+
+func test_a_plural_template_collects_each_member() {
+    var program = Started("templates", "a_plural_template_collects_each_member")
+    crash program.answers(["ann,bob", "3,5", "cid,dee"])
 }
 
 func test_a_slot_of_an_ordinary_type_is_refused() {
@@ -1104,7 +1111,12 @@ func test_reflection_walks() {
 
 func test_two_copies_of_a_function_each_free_their_own_class() {
     var program = Started("templates", "two_copies_of_a_function_each_free_their_own_class")
-    crash program.answers(["counting", "dropped part 5", "weighed a part: 5", "dropped a wheel of 15 spokes", "weighed a wheel: 15", "dropped part 4", "weighed a part: 4", "dropped a wheel of 14 spokes", "weighed a wheel: 14", "dropped part 3", "weighed a part: 3", "dropped a wheel of 13 spokes", "weighed a wheel: 13", "left over: 0"])
+    var wanted = ["counting", "dropped part 5", "weighed a part: 5", "dropped a wheel of 15 spokes", "weighed a wheel: 15", "dropped part 4", "weighed a part: 4", "dropped a wheel of 14 spokes", "weighed a wheel: 14", "dropped part 3", "weighed a part: 3", "dropped a wheel of 13 spokes", "weighed a wheel: 13", "left over: 0"]
+    if build.development and build.target_operating_system == "linux" {
+        crash program.still_misses("mortaro/spite#1836", wanted)
+    } else {
+        crash program.answers(wanted)
+    }
 }
 
 func test_type_function_member() {

@@ -97,6 +97,39 @@ func is_a_member_each(function: Model.FunctionModel): Boolean {
     return true
 }
 
+# ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+func is_a_member_map(function: Model.FunctionModel): Boolean {
+    member_called = null
+    position = ""
+    item = ""
+    going = ""
+    gathered = ""
+    answered = ""
+    walks_a_range = false
+    takes_the_index = false
+    fallback function.parameters.is_empty and not function.is_a_constructor
+    var built = bodies[function.key]
+    fallback built
+    var statements = built.body.statements
+    fallback statements.count == 4 and makes_an_empty_list(statements[0])
+    fallback starts_a_walk(statements, 1) and not walks_a_range
+    var loop = statements[2]
+    fallback loop.class == Statements.While and walks_to_the_end(loop.condition)
+    var inside = loop.body.statements
+    fallback inside.count == 4 and reads_the_item(inside[0])
+    var answer = inside[1]
+    fallback answer.class == Statements.Declare
+    var called = answer.value
+    fallback called.class == Values.Call and called.arguments.is_empty
+    fallback is_local(called.receiver, item)
+    answered = answer.name
+    fallback appends_the_answer(inside[2]) and adds_one(inside[3], position)
+    var ending = statements[3]
+    fallback ending.class == Statements.Return and is_local(ending.value, gathered)
+    member_called = called.function
+    return true
+}
+
 func walk_statements_of(function: Model.FunctionModel): List<Compiler.Statement>? {
     takes_the_index = false
     walks_a_range = false

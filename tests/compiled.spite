@@ -262,9 +262,33 @@ func copy_the_program() {
     make_a_folder(topic_folder)
     var from = program_folder()
     copy_a_folder(from, to)
+    make_its_commits()
     fallback is_a_repository
     var repository = project_folder().joined(".git")
     make_a_folder(repository)
+}
+
+# README.md#a-program-that-loads-a-commit
+func make_its_commits() {
+    var first = project_folder().joined(".commits/1")
+    fallback Directory(first).exists()
+    var place = project_folder().joined(".repository")
+    make_a_folder(place)
+    var repository = Repository(place)
+    repository.begin()
+    var number = 1
+    var is_there = true
+    while is_there {
+        var numbered: Path? = ".commits/{number}"
+        crash numbered
+        var state = project_folder().joined(numbered)
+        is_there = Directory(state).exists()
+        if is_there {
+            copy_a_folder(state, place)
+            repository.commit(number)
+        }
+        number = number + 1
+    }
 }
 
 func make_a_folder(path: Path) {

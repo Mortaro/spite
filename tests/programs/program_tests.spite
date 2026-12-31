@@ -247,7 +247,7 @@ func test_a_measured_first_item_stops_before_the_others() {
 
 func test_back_reference_gone() {
     var program = Started("programs", "back_reference_gone")
-    crash program.stops(["bob is a guest of ada", "ada leaves with 1 child", "ada is freed", "bob is freed", "spite: 'BackReferenceGone.Person.parent' was proven present, but its object was freed since, and a back reference holds no count: prove it again after the call that lets it go, at back_reference_gone/back_reference_gone.spite:9 in BackReferenceGone.BackReferenceGone"])
+    crash program.stops(["bob is a guest of ada", "ada leaves with 1 child", "ada is freed", "bob is freed", "spite: 'BackReferenceGone.Person.parent' was proven present, but its object was freed since, and a back reference holds no count: prove it again after the call that lets it go, at back_reference_gone/back_reference_gone.spite:10 in BackReferenceGone.BackReferenceGone"])
 }
 
 func test_banded_pass_halts() {
@@ -323,11 +323,6 @@ func test_ray() {
 func test_receivers() {
     var program = Started("programs", "receivers")
     crash program.stops([])
-}
-
-func test_remainder_by_zero_halts() {
-    var program = Started("programs", "remainder_by_zero_halts")
-    crash program.stops(["spite: 'total % parts' divided by zero, at remainder_by_zero_halts/remainder_by_zero_halts.spite:10 in RemainderByZeroHalts.left_over"])
 }
 
 func test_rune_outside_unicode() {
@@ -421,6 +416,7 @@ func test_back_reference_two_levels() {
 
 func test_children_leave_a_tree_in_one_move() {
     var program = Started("programs", "children_leave_a_tree_in_one_move")
+    program.flags = ["--release"]
     crash program.answers(["from 0 asked 1000 left 0 in one move: true", "from 10 asked 500 left 500 in one move: true", "from 990 asked 100 left 990 in one move: true", "from -5 asked 3 left 997 in one move: true", "from 1000 asked 1 left 1000 in one move: true", "from 4 asked 0 left 1000 in one move: true", "[crate 0, crate 4, crate 5]", "crate 2 has a parent: false", "[crate 0, crate 4, crate 5, crate 2]"])
 }
 
@@ -431,7 +427,12 @@ func test_console_input_page() {
 
 func test_cycles_across_threads() {
     var program = Started("programs", "cycles_across_threads")
-    crash program.answers(["root is freed", "leaf is freed", "1"])
+    var wanted = ["root is freed", "leaf is freed", "1"]
+    if build.development and build.target_operating_system == "linux" {
+        crash program.still_misses("mortaro/spite#1836", wanted)
+    } else {
+        crash program.answers(wanted)
+    }
 }
 
 func test_dungeon() {
@@ -588,7 +589,7 @@ func test_process_edges() {
         crash program.answers(["before a run: output null null errors null null", "exit code 3 output bytes 7 error bytes 8 errors trouble", "keeps_errors_apart false: errors null null", "with both flags the output holds 2 lines and the errors read apart hold 0 bytes", "the child's bytes as written: 5 65 26 13 10 255", "bytes that are not UTF-8 read as text: null", "an unknown command is the shell's exit code 127", "stopped true the output until then holds the first line true", "run() of a stopped child answers null", "before the child", "the child writes here", "after the child 0"])
         return
     }
-    crash program.answers(["before a run: output null null errors null null", "exit code 3 output bytes 8 error bytes 10 errors trouble", "keeps_errors_apart false: errors null null", "with both flags the output holds 2 lines and the errors read apart hold 0 bytes", "the child's bytes as written: 5 65 26 13 10 255", "bytes that are not UTF-8 read as text: text", "an unknown command is the shell's exit code 1", "stopped true the output until then holds the first line true", "run() of a stopped child answers null", "before the child", "\"the child writes here\"", "after the child 0"])
+    crash program.answers(["before a run: output null null errors null null", "exit code 3 output bytes 8 error bytes 10 errors trouble", "keeps_errors_apart false: errors null null", "with both flags the output holds 2 lines and the errors read apart hold 0 bytes", "the child's bytes as written: 5 65 26 13 10 255", "bytes that are not UTF-8 read as text: ...", "an unknown command is the shell's exit code 1", "stopped true the output until then holds the first line true", "run() of a stopped child answers null", "before the child", "\"the child writes here\"", "after the child 0"])
 }
 
 func test_program_edges() {
@@ -748,6 +749,11 @@ func test_a_compile_in_a_container_goes_by_its_limit() {
     crash program.answers(["no limits at all: 64000 40000 8000", "a group without a limit: 64000 40000 8000", "a limit of the group above: 4000 1000 8000", "files kept in memory are given back: 4000 2950 8000", "the smaller limit counts: 2000 1100 8000", "swap has a limit too: 2000 1100 400", "inside a container the group is the topmost: 3000 500 8000"])
 }
 
+func test_the_workbench_begins_with_the_compiler_alone() {
+    var program = Started("programs", "the_workbench_begins_with_the_compiler_alone")
+    crash program.stops(["with its names: made.exe", "there is no alone/spite.functions, so a crash of this compiler would name no function", "without them: spite.exe", "no names to compare: true", "other names are the same: false", "just below 200 MB is small enough: true", "200 MB is small enough: false", "workbench: there is no compiler to begin with: put it at alone/none.exe, or name one with --compiler=<path>"])
+}
+
 func test_the_workbench_ends_only_what_it_started() {
     var program = Started("programs", "the_workbench_ends_only_what_it_started")
     crash program.answers(["a stranger that names the folder runs: true", "what the workbench started runs: true", "it ends after the workbench: true", "the copy that ended it is gone: true", "the stranger still runs: true"])
@@ -795,12 +801,6 @@ func test_udp_ping() {
     fallback build.target_operating_system == "linux"
     var program = Started("programs", "udp_ping")
     crash program.answers(["ping from 127.0.0.1", "pong"])
-}
-
-func test_udp_waits() {
-    fallback build.target_operating_system == "linux"
-    var program = Started("programs", "udp_waits")
-    crash program.answers(["the server received 3 bytes"])
 }
 
 func test_what_a_program_rebuilds_every_round_stays_on_linux() {

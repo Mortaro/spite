@@ -1,0 +1,39 @@
+uses console = Console()
+uses environment = Environment()
+uses disk = Workbench.Disk()
+uses checkout = Workbench.Checkout()
+
+var _two_hundred_megabytes: Long = 200000000
+
+func ask_which_compiler() {
+    disk.make_folder("alone")
+    disk.write("alone/spite.exe", "a compiler")
+    disk.write("alone/made.exe", "a compiler")
+    disk.write("alone/made.functions", "its names")
+    disk.write("alone/other.exe", "a compiler")
+    disk.write("alone/other.functions", "other names")
+    environment.compiler = "alone/made.exe"
+    var with_names = checkout.compiler_to_use()
+    console.print("with its names:", with_names.name)
+    environment.compiler = "alone/spite.exe"
+    var without_names = checkout.compiler_to_use()
+    console.print("without them:", without_names.name)
+}
+
+func ask_for_one_that_is_not_there() {
+    environment.compiler = "alone/none.exe"
+    var nothing = checkout.compiler_to_use()
+    console.print("never told:", nothing)
+}
+
+func ask_the_fixed_point() {
+    var building = Workbench.FixedPoint()
+    var alone = building.has_the_same_map("alone/spite.exe", "alone/made.exe")
+    console.print("no names to compare:", alone)
+    var other = building.has_the_same_map("alone/other.exe", "alone/made.exe")
+    console.print("other names are the same:", other)
+    var below = building.fits(_two_hundred_megabytes - 1)
+    console.print("just below 200 MB is small enough:", below)
+    var at_the_limit = building.fits(_two_hundred_megabytes)
+    console.print("200 MB is small enough:", at_the_limit)
+}

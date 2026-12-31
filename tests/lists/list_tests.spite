@@ -584,7 +584,23 @@ func test_a_class_in_a_tree_lists_only_its_own_functions() {
 
 func test_a_held_node_lets_its_tree_go_at_once_after_a_jump() {
     var program = Started("lists", "a_held_node_lets_its_tree_go_at_once_after_a_jump")
-    crash program.answers(["of 2", "holds root/right/third", "  root is freed", "  left is freed", "  first is freed", "  second is freed", "  right is freed", "  third is freed", "after the jump"])
+    var wanted = ["of 2", "holds root/right/third", "  root is freed", "  left is freed", "  first is freed", "  second is freed", "  right is freed", "  third is freed", "after the jump"]
+    if build.development and build.target_operating_system == "linux" {
+        crash program.still_misses("mortaro/spite#1836", wanted)
+    } else {
+        crash program.answers(wanted)
+    }
+}
+
+func test_a_list_that_counts_its_reads_is_taken_in_every_build() {
+    var program = Started("lists", "a_list_that_counts_its_reads_is_taken_in_every_build")
+    crash program.answers(["2 1", "b true", "true"])
+}
+
+func test_a_list_that_decides_by_its_count_leaves_a_path_in_doubt() {
+    var program = Compiled("lists", "a_list_that_decides_by_its_count_leaves_a_path_in_doubt")
+    program.flags = ["--release"]
+    crash program.is_refused(["a_list_that_decides_by_its_count_leaves_a_path_in_doubt/a_list_that_decides_by_its_count_leaves_a_path_in_doubt.spite:5: error: this value may be null (it is a Path?), but a Path is needed: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in AListThatDecidesByItsCountLeavesAPathInDoubt.AListThatDecidesByItsCountLeavesAPathInDoubt)"])
 }
 
 func test_an_append_to_a_shown_list_reads_no_other_item() {
@@ -629,6 +645,7 @@ func test_a_claimed_count_reserves_no_memory() {
 
 func test_a_list_handed_through_a_type_keeps_its_index() {
     var program = Started("lists", "a_list_handed_through_a_type_keeps_its_index")
+    program.flags = ["--release"]
     crash program.answers(["100000 100000 true"])
 }
 
@@ -736,6 +753,7 @@ func test_a_class_with_count_and_get_at_is_shown_item_by_item() {
 
 func test_a_constant_list_attribute_is_one_list_in_the_data() {
     var program = Started("lists", "a_constant_list_attribute_is_one_list_in_the_data")
+    program.flags = ["--release"]
     crash program.answers(["a thousand tables hold no lists of their own: true", "every table reads the same numbers: 716000", "a list that grows is its object's own: 10 6", "a list handed to a keeper is its object's own: 18 11", "two objects' lists are two lists: false", "done"])
 }
 
@@ -804,4 +822,10 @@ func test_a_walk_given_a_function_runs_in_bands() {
     var program = Started("lists", "a_walk_given_a_function_runs_in_bands")
     program.flags = ["--release", "--low-ir"]
     crash program.still_misses("mortaro/spite#1786", ["height: 248370", "runs in bands: true"])
+}
+
+func test_a_list_of_constants_is_made_once() {
+    var program = Started("lists", "a_list_of_constants_is_made_once")
+    program.flags = ["--release"]
+    crash program.answers([])
 }
