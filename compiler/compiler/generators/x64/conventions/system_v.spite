@@ -1,24 +1,83 @@
-# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
-func table(): Generators.X64.CallingConvention {
-    var made = Generators.X64.CallingConvention()
-    made.argument_registers.append(7)
-    made.argument_registers.append(6)
-    made.argument_registers.append(2)
-    made.argument_registers.append(1)
-    made.argument_registers.append(8)
-    made.argument_registers.append(9)
-    made.kept_registers.append(3)
-    made.kept_registers.append(12)
-    made.kept_registers.append(13)
-    made.kept_registers.append(14)
-    made.kept_registers.append(15)
-    made.scratch_registers.append(10)
-    made.scratch_registers.append(9)
-    made.scratch_registers.append(8)
-    made.first_kept_decimal = 16
-    made.shadow_space = 0
-    made.decimal_argument_registers = 8
-    made.tells_the_decimal_count = true
-    made.struct_words_in_registers = 2
-    return made
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+
+var argument_registers: List<Integer> = [7, 6, 2, 1, 8, 9]
+var kept_registers: List<Integer> = [3, 12, 13, 14, 15]
+var scratch_registers: List<Integer> = [10, 9, 8]
+var first_kept_decimal = 16
+var shadow_space = 0
+
+var _decimal_registers = 8
+var _words_in_registers = 2
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func places_of(
+    count: Integer,
+    decimal_sizes: List<Integer>,
+    struct_words: List<Integer>,
+): Generators.X64.ArgumentPlaces {
+    var places = Generators.X64.ArgumentPlaces()
+    var whole_count = 0
+    var stacked_count = 0
+    while places.all.count < count {
+        var first = places.all.count
+        var words = words_together_at(struct_words, first)
+        var decimals = decimals_among(decimal_sizes, first, words)
+        var finds_whole_registers = whole_count + words - decimals <= argument_registers.count
+        var finds_decimal_registers = places.decimal_count + decimals <= _decimal_registers
+        var is_small = words == 1 or words <= _words_in_registers
+        var fits = is_small and finds_whole_registers and finds_decimal_registers
+        while places.all.count < first + words {
+            if not fits {
+                places.on_the_stack(stacked_count)
+                stacked_count = stacked_count + 1
+            } else if is_a_decimal(decimal_sizes, places.all.count) {
+                places.in_a_decimal_register(places.decimal_count)
+            } else {
+                var register = argument_registers[whole_count]
+                crash register != null
+                places.in_a_register(register)
+                whole_count = whole_count + 1
+            }
+        }
+    }
+    return places
+}
+
+func words_together_at(struct_words: List<Integer>, index: Integer): Integer {
+    if index < struct_words.count {
+        return struct_words[index]
+    }
+    return 1
+}
+
+func decimals_among(decimal_sizes: List<Integer>, first: Integer, words: Integer): Integer {
+    var decimals = 0
+    var word = 0
+    while word < words {
+        if is_a_decimal(decimal_sizes, first + word) {
+            decimals = decimals + 1
+        }
+        word = word + 1
+    }
+    return decimals
+}
+
+func is_a_decimal(decimal_sizes: List<Integer>, index: Integer): Boolean {
+    return index < decimal_sizes.count and decimal_sizes[index] != 0
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func make_a_foreign_call_ready(encoder: Generators.X64.Encoder, decimal_count: Integer) {
+    encoder.move_small_immediate(encoder.rax, decimal_count)
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func words_of_an_argument(_size: Integer, decimal_sizes: List<Integer>): List<Integer>? {
+    return decimal_sizes
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func words_of_an_answer(_size: Integer, decimal_sizes: List<Integer>): List<Integer>? {
+    fallback decimal_sizes.count <= _words_in_registers
+    return decimal_sizes
 }

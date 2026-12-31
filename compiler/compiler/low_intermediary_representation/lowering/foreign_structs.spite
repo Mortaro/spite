@@ -169,7 +169,7 @@ func struct_or_null(argument: Compiler.Value): Integer {
     return address
 }
 
-# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention
 func pass_by_value(
     argument: Compiler.Value,
     arguments: List<Integer>,
@@ -180,13 +180,13 @@ func pass_by_value(
     var size = size_of(shape)
     var room = laid_out(argument)
     copies.append(room)
-    if not goes_in_words and not fits_in_registers(size) {
+    var sizes = words_of_an_argument(shape)
+    if sizes == null {
         arguments.append(room)
         decimal_sizes.append(0)
         struct_words.append(1)
         return
     }
-    var sizes = decimal_sizes_of_the_words(shape)
     var index = 0
     while index < sizes.count {
         var decimal_size = sizes[index]
@@ -209,29 +209,27 @@ func pass_by_value(
     }
 }
 
-func get_goes_in_words(): Boolean {
-    return lowering.state.program.settings.struct_words_in_registers > 0
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func words_of_an_argument(shape: Model.ShapeModel): List<Integer>? {
+    var size = size_of(shape)
+    var decimal_sizes = decimal_sizes_of_the_words(shape)
+    return lowering.state.program.settings.struct_passing.words_of_an_argument(size, decimal_sizes)
 }
 
-# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
-func fits_in_registers(size: Integer): Boolean {
-    if goes_in_words {
-        return size <= lowering.state.program.settings.struct_words_in_registers * _pointer_size
-    }
-    return size == 1 or size == 2 or size == 4 or size == 8
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func words_of_an_answer(shape: Model.ShapeModel): List<Integer>? {
+    var size = size_of(shape)
+    var decimal_sizes = decimal_sizes_of_the_words(shape)
+    return lowering.state.program.settings.struct_passing.words_of_an_answer(size, decimal_sizes)
 }
 
-# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention
 func decimal_sizes_of_the_words(shape: Model.ShapeModel): List<Integer> {
     var size = size_of(shape)
     var taken = padded(size, _pointer_size)
     var sizes = List<Integer>()
     while sizes.count * _pointer_size < taken {
-        if goes_in_words {
-            sizes.append(_pointer_size)
-        } else {
-            sizes.append(0)
-        }
+        sizes.append(_pointer_size)
     }
     note_the_whole_words(shape, 0, sizes)
     return sizes
@@ -273,7 +271,7 @@ func register_width_of(size: Integer): LowIntermediaryRepresentation.Instruction
     return 'bits_64'
 }
 
-# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention
 func answered_in_registers(answer_room: Integer, size: Integer, answered: List<Integer>) {
     var index = 0
     while index < answered.count {

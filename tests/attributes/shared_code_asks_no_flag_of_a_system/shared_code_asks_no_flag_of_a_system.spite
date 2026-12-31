@@ -1,0 +1,39 @@
+var _contracts: Path = "../compiler/compiler/generators/x64/x64.spite"
+var _asked_of_a_system = ["CallingConvention", "SystemEmitting"]
+var _flags = List<String>()
+var _found = 0
+
+# ../../../compiler/documentation/architecture.md#the-targets
+func test_shared_code_asks_no_flag_of_a_system() {
+    var file = File(_contracts)
+    var text = file.read_as_string()
+    crash text != null
+    var contract = ""
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("type ") {
+            contract = name_of(line)
+        } else if _asked_of_a_system.contains(contract) {
+            judge(contract, line)
+        }
+        index = index + 1
+    }
+    crash _found > 0
+    crash _flags.is_empty
+}
+
+func name_of(line: String): String {
+    var name = line.split(" ")[1]
+    crash name
+    return name
+}
+
+func judge(contract: String, line: String) {
+    var parts = line.trimmed.split(": ")
+    fallback parts.count == 2
+    _found = _found + 1
+    fallback parts[1] == "Boolean"
+    _flags.append("{contract}.{parts[0]} is a flag that only tells one system from another: make it a function of the system")
+}
